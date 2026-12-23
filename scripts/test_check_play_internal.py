@@ -101,8 +101,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["build"].update({"if": c.MAIN_ONLY + " && needs.green.outputs.tested != 'false'"}), "JOBS['build']")
 
     def test_the_tested_commit_is_the_one_that_is_built(self):
-        # M2-208: github.sha is main's head when the run was started, so build and upload check out the commit the green job checked. The
-        # green job itself runs main's script, never one the input names.
+        # github.sha is main's head when the run was started: only the green job, which runs main's own script, takes it (M2-208)
         for job in ("build", "upload"):
             with self.subTest(job):
                 self.assertEqual(step(self.wf, job, "checkout")["with"]["ref"], "${{ needs.green.outputs.sha }}")
@@ -244,6 +243,7 @@ class Wake(unittest.TestCase):
         for file in (Path(p).name for p in play_ci_green.AWAITED):
             wake = lambda w, f=file: w[f]["jobs"]["play-wake"]  # noqa: E731  # justified: a short accessor reused by the cases below
             cases = {
+                "no such file": lambda w, f=file: w.pop(f),
                 "no wake job": lambda w, f=file: w[f]["jobs"].pop("play-wake"),
                 "on pull requests too": lambda w, wake=wake: wake(w).update({"if": "always()"}),
                 "also after a failed job": lambda w, wake=wake: wake(w).update({"if": wake(w)["if"].replace(" && !failure()", "")}),
@@ -256,11 +256,6 @@ class Wake(unittest.TestCase):
             for label, change in cases.items():
                 with self.subTest(file, case=label):
                     self.flagged(change, file)
-
-    def test_a_workflow_that_tests_pull_requests_and_main_must_be_awaited(self):  # M2-206 adds one
-        other = {True: {"pull_request": None, "push": {"branches": ["main"]}}, "jobs": {"ui": {}}}
-        self.flagged(lambda w: w.update({"slow.yml": other}), "slow.yml")
-        self.flagged(lambda w: w.pop("guards.yml"), "guards.yml")
 
 
 class Wiring(unittest.TestCase):

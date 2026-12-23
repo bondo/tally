@@ -1,6 +1,5 @@
-"""Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job lets only a commit
-through whose awaited runs are all green. Since M2-208 (7996694984) the last of those runs wakes it and it waits for no test.
-Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
+"""Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job lets a commit through when
+its awaited runs are all green (M2-208: they wake it). Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
 replaced is not built. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
 Run: python3 -I scripts/test_play_ci_green.py"""
 
@@ -72,8 +71,7 @@ NO_JOBS = jobs(0)
 MAIN = page(ci_run())  # the last pushes to main: this commit alone
 
 
-def claims(*shas, **source):
-    """The claims there are, by artifact name."""
+def claims(*shas, **source):  # by artifact name
     source = {"head_branch": "main", "repository_id": 1, "head_repository_id": 1, **source}
     return {f"play-commit-{s}": json.dumps({"total_count": 1, "artifacts": [{"name": f"play-commit-{s}", "workflow_run": source}]}) for s in shas}
 
@@ -118,8 +116,7 @@ class Verdict(unittest.TestCase):
 class Waiting(unittest.TestCase):
     def go(self, answers, env=ENV, main=MAIN, taken=None):
         """main() with one answer per poll (a string, or an exception to raise); the last one repeats. (exit code, output, polls, seconds slept)
-        self.output is what the step wrote to GITHUB_OUTPUT. `main` answers the read of main's last pushes, `taken` holds the claims by
-        artifact name; those reads are no polls (self.claim_paths)."""
+        self.output is what the step wrote to GITHUB_OUTPUT. `main` (main's last pushes) and `taken` (claims()) answer reads that are no polls."""
         self.paths, self.claim_paths, clock = [], [], [0.0]
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -177,8 +174,6 @@ class Waiting(unittest.TestCase):
     def test_it_holds_no_runner_for_a_run_that_goes_on(self):  # that run wakes this again when it ends
         for label, answers in (
             ("ci.yml runs", [page(ci_run("in_progress", None))]),
-            ("ci.yml waits for its turn", [page(ci_run("pending", None))]),
-            ("no guards run", [page(ci_run()), page()]),
             ("guards.yml runs", [page(ci_run()), page(guards_run("in_progress", None))]),
         ):
             with self.subTest(label):

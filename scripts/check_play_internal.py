@@ -9,8 +9,7 @@ upload key of each commit of main that passed its checks, and uploads it to the 
     what is built is the tested commit. M2-193: it also ends green for a commit that is not to be built, so build's `if:` wants its output
     `tested` to be 'true'. It has actions: read, no environment and no secret, and claims the commit (one artifact) before the build;
   * M2-208 (7996694984): each workflow of AWAITED ends with the job WAKE_JOB, which needs every other job and, on main only, starts this
-    workflow for its commit; a workflow that tests pull requests and main is in AWAITED or NOT_AWAITED. Never workflow_run instead: it
-    runs in main's context for pull requests' runs too, so the environment's branch rule would not keep them out;
+    workflow for its commit; a workflow that tests pull requests and main is in AWAITED or NOT_AWAITED;
   * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
@@ -48,9 +47,8 @@ ENVIRONMENT = "play-internal"
 CONTEXT_NAMES = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
 BUILD_ON = "steps.gate.outputs.build == 'true'"
 GATE_RUN = "python3 -I scripts/play_gate.py"
-PLAY_EVENT = "${{ inputs.commit != '' && 'push' || 'workflow_dispatch' }}"  # for the gate: only a commit that was given is uploaded
 GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
-GATE_ENV["PLAY_EVENT"] = PLAY_EVENT
+GATE_ENV["PLAY_EVENT"] = "${{ inputs.commit != '' && 'push' || 'workflow_dispatch' }}"  # only a commit that was given is uploaded
 RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
 BUNDLE = ":app:bundleRelease"
 BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'

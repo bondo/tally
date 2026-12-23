@@ -1,12 +1,11 @@
 """M2-137 (owner decision 7929668571 item 2 on #1088): name the commit that testers may get, or none.
 
-The first job of .github/workflows/play-internal.yml runs this with no arguments. M2-208 (7996694984): no runner waits for main's tests, the
-last job of each workflow in AWAITED starts play-internal.yml with its commit (PLAY_COMMIT), which is untrusted: only what the API says of it
-counts. It writes `tested=true` and `sha=<commit>` to GITHUB_OUTPUT, the one answer the build job builds on, only when for each workflow in
-AWAITED the newest run for a push of this repository to main on it is completed with the conclusion success. An unfinished or missing run
+The first job of play-internal.yml runs this with no arguments. M2-208 (7996694984): the last job of each workflow in AWAITED starts it with
+its commit (PLAY_COMMIT), which is untrusted: only what the API says of it counts. It writes `tested=true` and `sha=<commit>` to GITHUB_OUTPUT
+only when the newest run of each of them for a push of this repository to main on that commit ended with success. An unfinished or missing run
 is asked for again for DEADLINE seconds only (the waking run ends just after its last job), then `tested=false`: its own end starts this again.
-At most once: the workflow claims the commit (the artifact CLAIM + sha) before the build. When it or a newer commit of main has a claim, the
-answer is `tested=false`. Without PLAY_COMMIT (a manual run, no upload) it asks for GITHUB_SHA, main's head, and reads no claim.
+A commit is claimed (the artifact CLAIM + sha) before the build; when it or a newer one of main has a claim, the answer is `tested=false`.
+Without PLAY_COMMIT (a manual run, no upload) it asks for GITHUB_SHA, main's head, and reads no claim.
 M2-193 (owner decision 7985426907): main is tested one run at a time, and GitHub cancels a waiting run when a newer one arrives; it
 never cancels a running one. A run that was still waiting for its turn has no jobs. So a cancelled run without jobs while main is at a
 newer commit was replaced: exit 0 with `tested=false`, nothing is built, and the newer commit's own play-internal run takes over. A
