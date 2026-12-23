@@ -6111,6 +6111,17 @@ notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle;
 
 
 [[task]]
+id = "M2-161"
+title = "End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; that number is reached (11 PRs carry a `trial: opus-check` comment, the latest of them #1216). One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). The owner kept Sonnet for ordinary review rounds (comment 7956655498 on #1088); M2-164 rewrites ORCHESTRATION 7.2.4, so this PR leaves it unchanged."
+
+[[task]]
 id = "M2-151"
 title = "CI follow-ups: benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin (#870)"
 milestone = "M2"
