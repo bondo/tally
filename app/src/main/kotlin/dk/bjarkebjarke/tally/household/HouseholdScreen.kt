@@ -52,11 +52,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
@@ -410,3 +416,30 @@ private fun NameError.text(): Int =
         NameError.Empty -> R.string.household_name_empty
         NameError.TooLong -> R.string.household_name_long
     }
+
+private class HouseholdStates : PreviewParameterProvider<HouseholdUiState> {
+    override val values =
+        sequenceOf(
+            HouseholdUiState(loaded = true),
+            HouseholdUiState(
+                loaded = true,
+                myUid = "a",
+                householdId = "h",
+                household = HouseholdState.Live("Nordvej 12", "a"),
+                members = listOf(HouseholdMember("a", "Anna"), HouseholdMember("b", "Bo")),
+                invites = listOf(InviteRow("code", 3)),
+            ),
+        )
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun HouseholdScreenPreview(
+    @PreviewParameter(HouseholdStates::class) state: HouseholdUiState,
+) {
+    TallyTheme {
+        HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {})))
+    }
+}

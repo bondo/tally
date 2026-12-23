@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
@@ -72,12 +73,15 @@ class CheckYourEmailColdStartTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
+    private fun CreateAccountViewModel.fill(email: String) {
+        nameChanged("Kim")
+        emailChanged(email)
+        passwordChanged("twelve chars!")
+    }
+
     private fun createModel(email: String = "kim@example.com") =
-        CreateAccountViewModel(account, FakeProfileRepository(steps), SavedStateHandle()).also {
-            it.nameChanged("Kim")
-            it.emailChanged(email)
-            it.passwordChanged("twelve chars!")
-        }
+        CreateAccountViewModel(account, FakeProfileRepository(steps), FakeSessionState(), SavedStateHandle())
+            .also { it.fill(email) }
 
     private fun show(model: CreateAccountViewModel) =
         compose.setContent {
@@ -102,10 +106,13 @@ class CheckYourEmailColdStartTest {
 
     @Test
     fun anExistingEmailEndsOnCheckYourEmailWithNobodySignedInAndNoEmailThenSignOutReturnsToSignIn() {
-        val model = createModel("Kim@Example.com")
+        val model =
+            CreateAccountViewModel(account, FakeProfileRepository(steps), FakeSessionState(), SavedStateHandle())
         show(model)
         compose.onNodeWithText("Sign in screen").performClick()
         compose.onNodeWithText("Email screen").performClick()
+        // Filled once the screen is open: opening it empties what was there (M2-180.2).
+        compose.runOnIdle { model.fill("Kim@Example.com") }
         compose.onNodeWithTag(CREATE_ACCOUNT_BUTTON_TAG).performClick()
         compose.onNodeWithText("Check your email").assertExists()
         compose.onNodeWithText("We sent a link to kim@example.com. Open it, then tap Continue.").assertExists()

@@ -19,9 +19,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 
@@ -30,7 +35,9 @@ const val RENAME_LIST_DIALOG_TAG = "rename_list_dialog"
 fun RenameListRoute(
     model: RenameListViewModel,
     id: String,
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
+    ClosedWithList(id, changingConfigurations, model::closed)
     val draft = model.uiState.collectAsStateWithLifecycle().value ?: return
     if (!model.isFor(id)) return
     RenameListDialog(draft, RenameListActions(model::nameChanged, model::rename, model::cancel))
@@ -80,4 +87,14 @@ internal fun RenameListDialog(
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.new_list_cancel)) } },
         confirmButton = { TextButton(actions.onRename) { Text(stringResource(R.string.rename_list_confirm)) } },
     )
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun RenameListDialogPreview() {
+    TallyTheme {
+        RenameListDialog(RenameDraft("", NameError.Empty), RenameListActions({}, {}, {}))
+    }
 }

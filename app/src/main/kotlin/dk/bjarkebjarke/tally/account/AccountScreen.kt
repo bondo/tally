@@ -70,6 +70,7 @@ fun AccountRoute(
     onTurnOffTwoStep: () -> Unit,
     modifier: Modifier = Modifier,
     twoStepOn: Boolean = false,
+    household: HouseholdRow = HouseholdRow.Unread,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val name by yourName.uiState.collectAsStateWithLifecycle()
@@ -90,6 +91,7 @@ fun AccountRoute(
             onTurnOnTwoStep,
             onTurnOffTwoStep,
             viewModel::twoStepMessageShown,
+            onGoToHousehold,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
@@ -125,6 +127,7 @@ fun AccountRoute(
         deleting,
         exporting,
         twoStepOn,
+        household = household,
     )
 }
 
@@ -132,7 +135,8 @@ private const val JSON_MIME = "application/json"
 
 /**
  * Wireframe 18: who is signed in; "Your name" (wireframe 43, M1-39.4), for a password account "Change password"
- * (M1-22.3) and the two-step row, the export, the crash-report switch and the privacy link (privacy Q10); then
+ * (M1-22.3) and the two-step row, the [household] row (M2-181.1), the export, the crash-report switch and the
+ * privacy link (privacy Q10); then
  * "Sign out" and "Delete account" (AUTH-04, M1-32.6; its dialogs are [DeleteAccountDialogs] of [deleting]); last the
  * [version] line (M2-181). The sign-out question is wireframe 39 or 45, or that of an unfinished deletion (M2-133);
  * a failed sign-out and "Password changed" are snackbars, reported shown at once.
@@ -151,6 +155,7 @@ fun AccountScreen(
     exporting: ExportUiState = ExportUiState(),
     twoStepOn: Boolean = false,
     version: String = BuildConfig.VERSION_NAME,
+    household: HouseholdRow = HouseholdRow.Unread,
 ) {
     val snackbar = remember { SnackbarHostState() }
     AccountSnackbars(snackbar, state, actions, exporting, exportActions)
@@ -178,6 +183,7 @@ fun AccountScreen(
                 ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
                 GroupDivider()
                 SettingsRows(state, actions, name.saved, nameActions.onEdit, twoStepOn)
+                HouseholdEntry(household, actions.onHousehold)
                 ActionRow(
                     R.string.account_export,
                     RowIcons(R.drawable.ic_download),
@@ -251,6 +257,22 @@ private fun SettingsRows(
         )
     }
 }
+
+/** Wireframe 18's Household row, which opens the household screen also when there is no household yet. */
+@Composable
+private fun HouseholdEntry(
+    household: HouseholdRow,
+    onClick: () -> Unit,
+) = ActionRow(
+    R.string.account_household,
+    RowIcons(R.drawable.ic_home_outlined, R.drawable.ic_chevron_right),
+    when (household) {
+        HouseholdRow.Unread -> null
+        HouseholdRow.None -> stringResource(R.string.account_household_none)
+        is HouseholdRow.Named -> household.name
+    },
+    onClick = onClick,
+)
 
 /** Wireframe 18's line between the groups, with its `.divider` gap above and below. */
 @Composable
@@ -341,7 +363,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
             DeleteAccountActions({}, {}, {}, {}, {}, {}),

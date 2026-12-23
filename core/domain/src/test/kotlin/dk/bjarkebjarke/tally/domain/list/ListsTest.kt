@@ -197,9 +197,10 @@ class ListsTest :
                 kept.forEach(lists::seed)
                 listOf(seeded("d", "me", null, true), seeded("e", "me", "h", true), seeded("f", "you", "h", true))
                     .forEach(lists::seed)
-                lists.finishDeletes() shouldBe listOf("d", "e", "f").associateWith { ListDeletion.Deleted }
+                val deleted = listOf("d", "e", "f").associateWith { ListDeletion.Deleted }
+                lists.finishDeletes() shouldBe FinishedDeletes(deleted, answered = true)
                 lists.all shouldBe kept
-                lists.finishDeletes() shouldBe emptyMap()
+                lists.finishDeletes() shouldBe FinishedDeletes(emptyMap(), answered = true)
             }
         }
 
@@ -220,9 +221,20 @@ class ListsTest :
                         unique.filter {
                             it.deleting && (it.createdBy == "me" || (household != null && it.sharedWith == household))
                         }
-                    lists.finishDeletes() shouldBe finished.associate { it.id to ListDeletion.Deleted }
+                    lists.finishDeletes().lists shouldBe finished.associate { it.id to ListDeletion.Deleted }
                     lists.all shouldBe unique - finished.toSet()
                 }
+            }
+        }
+
+        // trace: M2-173
+        test("a run of finishDeletes is complete when the server answered and no pass stopped in the middle") {
+            val ends = listOf(ListDeletion.Deleted, ListDeletion.Failed, ListDeletion.ReadOnly)
+            for (answered in listOf(true, false)) {
+                FinishedDeletes(emptyMap(), answered).complete shouldBe answered
+                FinishedDeletes(ends.associateBy { "$it" }, answered).complete shouldBe answered
+                FinishedDeletes((ends + ListDeletion.Left).associateBy { "$it" }, answered).complete shouldBe false
+                FinishedDeletes(mapOf("a" to ListDeletion.Left), answered).complete shouldBe false
             }
         }
 

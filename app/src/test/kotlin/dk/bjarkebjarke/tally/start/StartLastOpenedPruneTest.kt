@@ -1,7 +1,7 @@
 package dk.bjarkebjarke.tally.start
 
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
-import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
@@ -31,9 +31,16 @@ class StartLastOpenedPruneTest {
     /** The list deletes' resume never answers here, as offline: the prune must not wait for it. */
     private val lists =
         object : Lists by FakeLists("me") {
-            override suspend fun finishDeletes(): Map<String, ListDeletion> = awaitCancellation()
+            override suspend fun finishDeletes(): FinishedDeletes = awaitCancellation()
         }
     private val start = StartListDeletes(lists, prune, scope)
+
+    /** A resume that ends unanswered (M2-173), so each later home runs it again; [resumes] counts the runs. */
+    private val unanswered =
+        object : Lists by FakeLists("me") {
+            override suspend fun finishDeletes() = FinishedDeletes(emptyMap(), answered = false).also { resumes++ }
+        }
+    private var resumes = 0
 
     @After
     fun endScope() {
@@ -61,7 +68,8 @@ class StartLastOpenedPruneTest {
         var resumed = false
         val resuming =
             object : Lists by FakeLists("me") {
-                override suspend fun finishDeletes() = emptyMap<String, ListDeletion>().also { resumed = true }
+                override suspend fun finishDeletes() =
+                    FinishedDeletes(emptyMap(), answered = true).also { resumed = true }
             }
         StartListDeletes(resuming, prune, scope).shown(StartUiState.Ready(StartStep.Home))
         scope.runCurrent()
@@ -79,5 +87,39 @@ class StartLastOpenedPruneTest {
         show(StartStep.Home)
         show(StartStep.Home)
         server.collecting shouldBe 1
+    }
+
+    // trace: M2-173
+    @Test
+    fun aResumeThatRunsAgainStartsNoSecondPruneAndASignOutStillEndsTheFirst() {
+        val start = StartListDeletes(unanswered, prune, scope)
+        repeat(2) {
+            start.shown(StartUiState.Ready(StartStep.Home))
+            scope.runCurrent()
+        }
+        resumes shouldBe 2
+        server.collecting shouldBe 1 // the prune still waits by itself, so the second resume adds none
+
+        start.shown(StartUiState.Ready(StartStep.SignIn))
+        scope.runCurrent()
+        server.collecting shouldBe 0
+        server.answer = emptySet() // too late for the user who signed out
+        scope.runCurrent()
+        store.times shouldBe all
+    }
+
+    // trace: M2-173
+    @Test
+    fun aResumeThatRunsAgainAfterThePruneEndedDoesNotPruneAgain() {
+        val start = StartListDeletes(unanswered, prune, scope)
+        server.answer = setOf("kept", "gone")
+        start.shown(StartUiState.Ready(StartStep.Home))
+        scope.runCurrent()
+
+        server.answer = setOf("kept")
+        start.shown(StartUiState.Ready(StartStep.Home))
+        scope.runCurrent()
+        resumes shouldBe 2
+        store.times shouldBe all
     }
 }

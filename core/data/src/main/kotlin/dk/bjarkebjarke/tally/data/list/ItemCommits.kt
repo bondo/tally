@@ -108,10 +108,9 @@ internal class ItemCommits(
         val commit = write.commit()
         val gate = seams.gate?.invoke(batch)
         (gate?.continueWithTask { commit } ?: commit).addOnCompleteListener { done ->
-            val error = done.exception
             when {
                 done.isSuccessful -> (batch.change as? ItemChange.Create)?.let { back(sent, db, it.have) }
-                error is FirebaseFirestoreException && error.code == Code.PERMISSION_DENIED -> denied(sent)
+                done.exception.isDenial() -> denied(sent)
                 else -> lost(sent)
             }
             if (batch.write == ItemWrite.Update) { // M2-20.4.2: it may end found creates' wait, guarded as a give-back
@@ -123,10 +122,8 @@ internal class ItemCommits(
     /**
      * [sent], denied: the server's state read and classified with this client's later change of its item, then what
      * [CountedWrites.after] says: a Show is told of ([FirestoreSession.told]) before it is [classified]. A denied read
-     * is a list this client cannot read. Nothing when another user signed in or a sign-out came between (the instance
-     * of the read is no longer the session's), or when the read fails otherwise (no connection): there is nothing to
-     * classify on, and the listener shows the server's state. M2-20.4.1: a create's denial is noted first; a held tick
-     * or edit is not read back ([DeniedCreates.updateDenied]).
+     * is a list this client cannot read. Nothing unless [follows] says so. M2-20.4.1: a create's denial is noted first;
+     * a held tick or edit is not read back ([DeniedCreates.updateDenied]).
      */
     private fun denied(sent: Sent) {
         val itemId = sent.batch.change.itemId
@@ -152,9 +149,8 @@ internal class ItemCommits(
         val db = session.firestore()
         val readBack = seams.readBack ?: session::serverView
         started { readBack(db, sent.listId, itemId) }.addOnCompleteListener { read ->
-            val denied = (read.exception as? FirebaseFirestoreException)?.code == Code.PERMISSION_DENIED
-            val server = if (read.isSuccessful) read.result else ServerView.Unreadable.takeIf { denied }
-            if (server != null && current(sent.uid, db)) {
+            if (session.follows(read, auth, sent.uid, db)) {
+                val server = if (read.isSuccessful) read.result else ServerView.Unreadable
                 classified(answer(sent, server, db, quiet))
             } else {
                 lost(sent)
@@ -345,6 +341,21 @@ internal class ItemCommits(
         val sends: Int,
     )
 }
+
+/**
+ * Whether [ItemCommits] and [ListCommits] follow the denial of a write [uid] made on [db], once [read], the read-back
+ * after it, is answered. Not when another user signed in or a sign-out came between (the instance of the read is no
+ * longer the session's), nor when the read failed otherwise than denied (no connection): there is nothing to classify
+ * on, and the listener shows the server's state.
+ */
+internal fun FirestoreSession.follows(
+    read: Task<*>,
+    auth: FirebaseAuth,
+    uid: String,
+    db: FirebaseFirestore,
+): Boolean = (read.isSuccessful || read.exception.isDenial()) && auth.currentUser?.uid == uid && holds(db)
+
+internal fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
 
 private const val ITEM_COUNT = "itemCount"
 
