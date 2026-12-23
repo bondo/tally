@@ -1031,7 +1031,7 @@ def pacing_main(argv):
     ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
-                    help="saved gh api comment lists; none: read the state-issue chain with gh api")
+                    help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--ledger", metavar="FILE", help="the cost ledger to read first (default with no saved files: docs/ledger/cost-ledger.txt)")
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
@@ -1363,7 +1363,7 @@ def calibrate_main(argv):
     ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
-                    help="saved gh api comment lists; none: read the state-issue chain with gh api")
+                    help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--resets-at", required=True, help="the resetsAt of the window to calibrate (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="the current B in whole dollars (docs/DECISIONS.md PC2), used for every gap")
@@ -1454,7 +1454,7 @@ def unrowed_main(argv):
     ap.add_argument("replies", nargs="*", metavar="REPLY_JSON", help="saved get_session replies")
     ap.add_argument("--ledger", action="append", metavar="FILE", help="a metrics file (repeatable; default docs/metrics/*.txt)")
     ap.add_argument("--comments", action="append", metavar="COMMENTS_JSON",
-                    help="a saved gh api comment list (repeatable); none: read the state-issue chain with gh api")
+                    help="a saved gh api comment list (repeatable); none: read the metrics issues and the state-issue chain with gh api")
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--now", help="the current time, for --since (epoch seconds or ISO 8601 with a zone; default: the clock)")
     ap.add_argument("--since", help="the chain stops at the first issue whose comments are all older (default: 7 days before --now)")
