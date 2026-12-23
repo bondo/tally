@@ -8,6 +8,7 @@ more. Each left-out block is named by its first words. Exit status: 0 printed, 1
 import argparse
 import hashlib
 import sys
+from collections.abc import Container
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,15 +38,15 @@ LEFT_OUT = {
 }
 
 
-def digest(block):
+def digest(block: str) -> str:
     return hashlib.sha256(block.encode("utf-8")).hexdigest()[:16]
 
 
-def lead(block):
+def lead(block: str) -> str:
     return block.split("\n", 1)[0][:70]
 
 
-def section_lines(doc, section):
+def section_lines(doc: str, section: str) -> list[str]:
     start, stop = SECTIONS[section]
     lines = doc.split("\n")
     for first, line in enumerate(lines):
@@ -55,9 +56,10 @@ def section_lines(doc, section):
     raise ValueError(f"section {section} not found")
 
 
-def blocks(doc, section):
+def blocks(doc: str, section: str) -> list[str]:
     """The section's blocks after its heading: a bullet with its indented lines, a long paragraph, or wrapped lines."""
-    out, previous = [], ""
+    out: list[list[str]] = []
+    previous = ""
     for line in section_lines(doc, section)[1:]:
         if line and (not previous or line.startswith("* ") or (not line.startswith(" ") and max(len(line), len(previous)) >= LONG_LINE)):
             out.append([line])
@@ -67,13 +69,13 @@ def blocks(doc, section):
     return ["\n".join(b) for b in out]
 
 
-def excerpt(doc, section, left_out):
+def excerpt(doc: str, section: str, left_out: Container[str]) -> str:
     heading = section_lines(doc, section)[0]
     shown = [f"[left out: {lead(b)} ...]" if digest(b) in left_out else b for b in blocks(doc, section)]
     return "\n\n".join([heading, *shown]) + "\n"
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Print ORCHESTRATION §1.1 or §7.5 as the approver reads it.")
     group = ap.add_mutually_exclusive_group(required=True)
     group.add_argument("section", nargs="?", choices=sorted(SECTIONS))

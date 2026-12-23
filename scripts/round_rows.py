@@ -79,20 +79,20 @@ def accepted_rounds(history: list[Any], comments: list[Any]) -> set[int]:
 
 def collect(pr: dict[str, Any], comments: list[Any]) -> list[dict[str, Any]]:
     """One dict per round (ascending), counted as the module text says."""
-    history = findings.rounds(comments, strict=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    history = findings.rounds(comments, strict=True)
     if not history:
         raise findings.FindingsError("no findings blocks in the comments (a PR with no finished review round has no round rows)")
-    latest = findings.latest_findings(history)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
-    links = findings.deferral_links(pr, comments)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
-    open_now = findings.open_above_nit(latest, links)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    latest = findings.latest_findings(history)
+    links = findings.deferral_links(pr, comments)
+    open_now = findings.open_above_nit(latest, links)
     accepted = accepted_rounds(history, comments)
     last = max(r.round for r in history)
     out = []
     for n in sorted({r.round for r in history}):
         entries = [r for r in history if r.round == n]
-        own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+        own = {f["id"]: f for e in entries for f in e.findings if findings.round_of(f["id"]) == n}
         status = {fid: latest[fid]["status"] for fid in own}
-        primary = [e for e in entries if findings.is_primary(e, n)]  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+        primary = [e for e in entries if findings.is_primary(e, n)]
         own_primary = [e for e in primary if e.role not in OTHER_ROLES]  # a second reviewer that restates R ids is not the primary (#885)
         named = (own_primary or primary or entries[:1])[-1 if own_primary else 0]
         verdicts = [e.verdict for e in entries if e not in own_primary[:-1]]  # an earlier comment of the primary is superseded
@@ -110,7 +110,7 @@ def collect(pr: dict[str, Any], comments: list[Any]) -> list[dict[str, Any]]:
                 "disputed": None if undecided else sum(s == "disputed" for s in status.values()),
                 "withdrawn": None if undecided else sum(s == "withdrawn" for s in status.values()),
                 "fixed": sum(s == "fixed" for s in status.values()),
-                "deferred": None if undecided else [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+                "deferred": None if undecided else [fid for fid in own if findings.is_deferred(latest[fid], fid, links)],
                 "links": links,
             }
         )
@@ -162,7 +162,7 @@ def fetch(dest: str, run: Any, slug: str, number: int) -> None:
     """pr.json and comments.json into dest with REST calls only."""
     call = ["gh", "api", f"repos/{slug}/pulls/{number}"]
     pr_text = orch_wake._need(run, call)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
-    comments = findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    comments = findings.fetch_list(run, f"repos/{slug}/issues/{number}/comments")
     (Path(dest) / "pr.json").write_text(pr_text, encoding="utf-8")
     (Path(dest) / "comments.json").write_text(json.dumps(comments), encoding="utf-8")
 
@@ -199,11 +199,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run_on(dest: Path, a: argparse.Namespace) -> str:
-    pr = findings.read_json(dest, "pr.json")  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    pr = findings.read_json(dest, "pr.json")
     number = pr.get("number")
     if isinstance(number, bool) or not isinstance(number, int):
         raise findings.FindingsError("pr.json: number missing or not an integer (the PR data is incomplete)")
-    comments = findings.read_json(dest, "comments.json", need_list=True)  # type: ignore[no-untyped-call]  # justified: findings is not typed yet
+    comments = findings.read_json(dest, "comments.json", need_list=True)
     rounds = collect(pr, comments)
     if a.table:
         return table_text(rounds)
