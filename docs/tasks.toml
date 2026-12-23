@@ -6210,6 +6210,28 @@ depends_on = []
 notes = "Owner decision 7928611659 on #1088: after 10 checked trial PRs the Opus check ends; that number is reached (11 PRs carry a `trial: opus-check` comment, the latest of them #1216). One constant in scripts/pr_next.py; test_pr_next.py already mocks it both ways (R1-02 of M1-274). The owner kept Sonnet for ordinary review rounds (comment 7956655498 on #1088); M2-164 rewrites ORCHESTRATION 7.2.4, so this PR leaves it unchanged."
 
 [[task]]
+id = "M2-181"
+title = "Account screen follows wireframe 18: icons, chevrons, grouping, version line (#785)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #785 (review R12-02 of M1-47). Screen only; keeps the export, privacy and two-step rows and their words as main has them. The Household row was split off to M2-181.1 for the PR size limit"
+
+[[task]]
+id = "M2-181.1"
+title = "Account's Household row (wireframe 18, #785)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-181"]
+notes = "Split from M2-181 (PR size limit). The work, test-first, is in commits 222c444 (tests, MainActivity wiring) and 443a587, in refs/pull/1331/head: HouseholdRowViewModel and its test (AccountViewModel.kt is left alone, #1260), ProfileModels in AccountScreens and MainActivity, the row, account_household (en, da), ic_home_outlined and the tests in AccountScreenTest and AccountScreensTest. Change there: AccountActions.onHousehold takes no `= {}` default (M2-89). Re-records the AccountScreen goldens (golden-update). Closes #785. With no household the row stays visible with \"None\" under it, and a tap opens the household screen, where you can create or join one (owner decision 7972141982 item 4). Open owner question: whether Back from the household screen returns to Account (today: the home)"
+
+[[task]]
 id = "M2-151"
 title = "CI follow-ups: benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin (#870)"
 milestone = "M2"
