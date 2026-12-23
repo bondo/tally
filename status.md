@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 274/318 (86%) | 44 |
+| M2 | Inventory lists | 275/318 (86%) | 43 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 274/318 done (86%), 44 open.
+**Progress:** 275/318 done (86%), 43 open.
 
 ### Tasks
 
@@ -760,7 +760,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175 | Things nothing uses&#58; last-opened times of lists you cannot see are dropped (review C-10, app part) | done | none | implementer |  |
 | M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | in progress | M2-175 | implementer | [#1354](https://github.com/bondo/tally/issues/1354) |
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | in progress | none | implementer | [#1361](https://github.com/bondo/tally/issues/1361) |
-| M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | in progress | none | implementer | [#1346](https://github.com/bondo/tally/issues/1346) |
+| M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | in progress | M2-176 | implementer | [#1347](https://github.com/bondo/tally/issues/1347) |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
@@ -853,24 +853,23 @@ flowchart LR
     n28["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
     n29["M2-175.1 Test-only code leaves the shipped modu… (in progress)"]:::progress
     n30["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n31["M2-175.3 The handoff files of branches that no l… (in progress)"]:::progress
-    n32["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n33["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
-    n34["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n35["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
-    n36["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n37["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
-    n38["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n39["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n40["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n41["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
-    n42["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n43["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n44["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n45["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n31["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
+    n32["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
+    n33["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n34["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
+    n35["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n36["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
+    n37["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n38["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n39["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
+    n40["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
+    n41["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n42["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n43 --> n3
     n44 --> n3
-    n45 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -917,9 +916,8 @@ flowchart LR
     n40 --> n8
     n41 --> n8
     n42 --> n8
-    n43 --> n8
-    n35 --> n38
-    n41 --> n40
+    n34 --> n37
+    n40 --> n39
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1278,7 +1276,7 @@ flowchart LR
 | Class B | 20 | 5 |
 | Class C | 42 | 65 |
 
-Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 
 ### System level
 
@@ -1311,7 +1309,7 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1301](https://github.com/bondo/tally/issues/1301): M2-164&#58; ordinary full review rounds stay on Sonnet (standing rule)
+- **PR to merge** [#1328](https://github.com/bondo/tally/issues/1328): M2-182&#58; Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282)
+- **PR to merge** [#1333](https://github.com/bondo/tally/issues/1333): M4-01&#58; plan packing lists and trips (docs)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1346](https://github.com/bondo/tally/issues/1346): M2-175.3&#58; the handoff files of branches that no longer exist go (review C-10)
