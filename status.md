@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 251/272 (92%) | 21 |
+| M2 | Inventory lists | 252/273 (92%) | 21 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 251/272 done (92%), 21 open.
+**Progress:** 252/273 done (92%), 21 open.
 
 ### Tasks
 
@@ -726,6 +726,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-124 | Flaky startup job&#58; signin_email_button not found within 30 s (#1204) | done | none | implementer |  |
 | M2-134 | Continue with Google asks for the code when two-step verification is on (review P-04) | done | M2-49.5 | implementer |  |
+| M2-165 | CI&#58; the slow jobs run once a PR is ready; a label change re-runs only guards | done | none | implementer |  |
 | M2-155 | Tests&#58; the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849) | done | none | implementer |  |
 | M2-145 | Fix the flaky ListResumeEmulatorTest add on another phone after the delete flag (#1258) | done | none | implementer |  |
 | M2-125 | Fix the flaky ListScreensTest list-id wait (#1228) | done | none | implementer |  |
@@ -1032,7 +1033,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 28 | 19 |
+| Class A | 29 | 19 |
 | Class B | 16 | 5 |
 | Class C | 38 | 58 |
 
@@ -1069,14 +1070,13 @@ Apart, in no slice: 474 done rows without a class, 1 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1225](https://github.com/bondo/tally/issues/1225): M2-121&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04)
+- **PR to merge** [#1229](https://github.com/bondo/tally/issues/1229): Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0
+- **PR to merge** [#1233](https://github.com/bondo/tally/issues/1233): Bump the npm-minor-patch group across 1 directory with 5 updates
+- **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
 - **PR to merge** [#1242](https://github.com/bondo/tally/issues/1242): M2-135&#58; delete the prompt-wording checker, keep the label lists and stale names (C-01)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
 - **PR to merge** [#1263](https://github.com/bondo/tally/issues/1263): M2-147&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once mor…
-- **PR to merge** [#1277](https://github.com/bondo/tally/issues/1277): M2-153&#58; inject and test the startup trace sections
 - **PR to merge** [#1289](https://github.com/bondo/tally/issues/1289): M2-156&#58; an old removal notice no longer takes the lists out of sharing after a rejoin (#1240)
 - **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
-- **PR to merge** [#1298](https://github.com/bondo/tally/issues/1298): M2-161&#58; end the Opus check of the Sonnet review trial
-- **PR to merge** [#1309](https://github.com/bondo/tally/issues/1309): M2-168&#58; two-step setup with the authenticator app on the same phone
-- **PR to merge** [#1319](https://github.com/bondo/tally/issues/1319): M2-177&#58; a denied item write is not resent to a read-only list (#1137)
+- **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
