@@ -24,6 +24,12 @@ data class CreateListDraft(
     val error: NameError?,
 )
 
+/** A list just created: its id and type. */
+data class CreatedList(
+    val id: String,
+    val kind: ListKind,
+)
+
 /** The controls of the create-list dialog. */
 data class CreateListActions(
     val onName: (String) -> Unit,
@@ -51,10 +57,10 @@ class CreateListViewModel
             state.onEach(::saveDraft).launchIn(viewModelScope)
         }
 
-        private val createdId = MutableStateFlow<String?>(null)
+        private val createdId = MutableStateFlow<CreatedList?>(null)
 
-        /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
-        val created: StateFlow<String?> = createdId.asStateFlow()
+        /** The list just created, until [createdShown]: the screen opens it (state, not a callback). */
+        val created: StateFlow<CreatedList?> = createdId.asStateFlow()
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
         fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
@@ -78,7 +84,7 @@ class CreateListViewModel
                 when (val result = lists.create(draft.kind, draft.name)) {
                     is ListCreation.Created -> {
                         state.value = null
-                        createdId.value = result.id
+                        createdId.value = CreatedList(result.id, ListKind.PLAIN)
                     }
 
                     is ListCreation.InvalidName -> {

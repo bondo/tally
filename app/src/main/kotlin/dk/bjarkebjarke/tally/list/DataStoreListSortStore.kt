@@ -6,10 +6,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.io.File
 import java.io.IOException
@@ -41,6 +43,10 @@ class DataStoreListSortStore(
         } catch (ignored: IOException) {
             false
         }
+
+    override fun shownType(): Flow<ListTypeFilter> = flowOf(ListTypeFilter.COLLECTION)
+
+    override suspend fun saveShownType(filter: ListTypeFilter): Boolean = filter == ListTypeFilter.ALL
 }
 
 /** The order-choice DataStore over [file], for the app and its tests; a corrupt file is replaced by an empty one. */

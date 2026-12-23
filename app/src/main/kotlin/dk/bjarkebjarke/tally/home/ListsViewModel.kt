@@ -8,10 +8,12 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +39,10 @@ sealed interface ListsUiState {
         val sort: ListSort = ListSort.LAST_OPENED,
         /** The lists could not be read (M2-152): with no [rows] the screen says so and offers a retry. */
         val failed: Boolean = false,
+        /** The type shown (LIST-07). */
+        val type: ListTypeFilter = ListTypeFilter.ALL,
+        /** There are lists, and none is of [type]. */
+        val allHidden: Boolean = false,
     ) : ListsUiState
 }
 
@@ -62,6 +68,10 @@ class ListsViewModel
                 .flatMapLatest {
                     listsState(lists, me, details, banners.updates(), order(lastOpened, sortStore.choice(), chosen))
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        fun showType(filter: ListTypeFilter) = check(filter.stored.isNotEmpty())
+
+        fun listCreated(kind: ListKind) = check(kind.name.isNotEmpty())
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
         fun retry() {

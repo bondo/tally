@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -35,6 +36,7 @@ import java.time.Instant
 // trace: M2-29 LIST-01.1 LIST-01.2
 // trace: M2-96 LIST-01.7
 // trace: M2-152 LIST-01.3
+// trace: M2-198.1 LIST-07.1 LIST-07.2 LIST-07.3 LIST-07.5
 
 private fun list(
     id: String,
@@ -263,5 +265,135 @@ class ListsViewModelTest {
             val seen = states(model)
             model.sortBy(ListSort.NAME)
             ids(seen.last()) shouldBe listOf("c", "a", "b")
+        }
+
+    /** Two plain lists and one collection, by name: apple, Æble (collection), Zebra. */
+    private fun seedTypes() {
+        seedThree()
+        lists.seed(list("b", "sam", updated = 2).copy(name = "Æble", kind = ListKind.COLLECTION))
+    }
+
+    private fun loaded(seen: List<ListsUiState>) = seen.last() as ListsUiState.Loaded
+
+    @Test
+    fun withNothingStoredAllTypesAreShown() =
+        runTest {
+            seedTypes()
+            val state = loaded(states(viewModel()))
+            ids(state) shouldBe listOf("c", "b", "a")
+            state.type shouldBe ListTypeFilter.ALL
+            state.allHidden shouldBe false
+        }
+
+    @Test
+    fun choosingATypeShowsOnlyItAtOnceInTheChosenOrderAndSavesIt() =
+        runTest {
+            seedTypes()
+            val model = viewModel()
+            val seen = states(model)
+            model.sortBy(ListSort.NAME)
+            model.showType(ListTypeFilter.PLAIN)
+            ids(seen.last()) shouldBe listOf("c", "a")
+            loaded(seen).type shouldBe ListTypeFilter.PLAIN
+            sortStore.type shouldBe ListTypeFilter.PLAIN
+            model.showType(ListTypeFilter.COLLECTION)
+            ids(seen.last()) shouldBe listOf("b")
+            model.showType(ListTypeFilter.ALL)
+            ids(seen.last()) shouldBe listOf("c", "a", "b")
+            sortStore.type shouldBe ListTypeFilter.ALL
+        }
+
+    @Test
+    fun aStoredTypeIsUsedByANewViewModelAfterARestart() =
+        runTest {
+            seedTypes()
+            sortStore.type = ListTypeFilter.COLLECTION
+            val state = loaded(states(viewModel()))
+            ids(state) shouldBe listOf("b")
+            state.type shouldBe ListTypeFilter.COLLECTION
+        }
+
+    @Test
+    fun aTypeThatCannotBeSavedStillAppliesForNow() =
+        runTest {
+            seedTypes()
+            sortStore.writeFails = true
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            ids(seen.last()) shouldBe listOf("b")
+        }
+
+    @Test
+    fun aTypeNoListHasHidesEveryListAndSaysSo() =
+        runTest {
+            seedThree()
+            sortStore.type = ListTypeFilter.COLLECTION
+            val state = loaded(states(viewModel()))
+            state.rows shouldBe emptyList()
+            state.allHidden shouldBe true
+        }
+
+    @Test
+    fun withNoListsAtAllNothingIsHidden() =
+        runTest {
+            sortStore.type = ListTypeFilter.COLLECTION
+            loaded(states(viewModel())).allHidden shouldBe false
+        }
+
+    @Test
+    fun aFailedReadStaysAFailedReadUnderAFilter() =
+        runTest {
+            lists.unreadable = true
+            sortStore.type = ListTypeFilter.COLLECTION
+            val state = loaded(states(viewModel()))
+            state.failed shouldBe true
+            state.allHidden shouldBe false
+        }
+
+    @Test
+    fun creatingAListOfAHiddenTypeDropsTheChosenAndTheStoredFilter() =
+        runTest {
+            seedTypes()
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            lists.create(ListKind.PLAIN, "new")
+            model.listCreated(ListKind.PLAIN)
+            loaded(seen).type shouldBe ListTypeFilter.ALL
+            loaded(seen).rows.size shouldBe 4
+            sortStore.type shouldBe ListTypeFilter.ALL
+        }
+
+    @Test
+    fun creatingAListOfAHiddenTypeDropsAFilterThatIsOnlyStored() =
+        runTest {
+            sortStore.type = ListTypeFilter.COLLECTION
+            viewModel().listCreated(ListKind.PLAIN)
+            sortStore.type shouldBe ListTypeFilter.ALL
+        }
+
+    @Test
+    fun creatingAListOfAHiddenTypeDropsAChoiceThatCouldNotBeSaved() =
+        runTest {
+            seedTypes()
+            sortStore.writeFails = true
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            model.listCreated(ListKind.PLAIN)
+            loaded(seen).type shouldBe ListTypeFilter.ALL
+        }
+
+    @Test
+    fun creatingAListTheFilterShowsKeepsTheFilter() =
+        runTest {
+            seedTypes()
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            model.listCreated(ListKind.COLLECTION)
+            loaded(seen).type shouldBe ListTypeFilter.COLLECTION
+            sortStore.type shouldBe ListTypeFilter.COLLECTION
         }
 }

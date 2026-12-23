@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -32,6 +33,7 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.session.Authentication
@@ -139,6 +141,8 @@ class OpenListOfflineBannerWiringTest {
     private val fakeLists = FakeLists("sam", "h1")
     private val fakeItems = FakeItems("sam")
 
+    private val sortStore = FakeListSortStore()
+
     private val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
     init {
@@ -165,7 +169,7 @@ class OpenListOfflineBannerWiringTest {
     val lastOpened: LastOpenedStore = FakeLastOpenedStore()
 
     @BindValue @JvmField
-    val listSort: ListSortStore = FakeListSortStore()
+    val listSort: ListSortStore = sortStore
 
     @BindValue @JvmField
     val membership: CurrentMembership = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
@@ -282,6 +286,17 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         compose.onNodeWithText(GONE).assertIsDisplayed()
+    }
+
+    // trace: M2-198.1 LIST-07.5
+    @Test
+    fun creatingAListOfATypeTheFilterHidesTurnsTheFilterOff() {
+        sortStore.type = ListTypeFilter.COLLECTION
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Create list").performClick()
+        compose.onNodeWithText("List name").performTextInput("Movies")
+        compose.onNodeWithText("Create").performClick()
+        compose.waitUntil(TIMEOUT_MS) { sortStore.type == ListTypeFilter.ALL }
     }
 
     private companion object {

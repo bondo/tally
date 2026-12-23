@@ -26,4 +26,10 @@ interface ListSortStore {
 
     /** Stores [sort] in place of any other; false when it could not be written. */
     suspend fun save(sort: ListSort): Boolean
+
+    /** The stored type filter (LIST-07.3), again after each write; All until stored or when it cannot be read. */
+    fun shownType(): Flow<ListTypeFilter>
+
+    /** Stores [filter] in place of any other; false when it could not be written. */
+    suspend fun saveShownType(filter: ListTypeFilter): Boolean
 }

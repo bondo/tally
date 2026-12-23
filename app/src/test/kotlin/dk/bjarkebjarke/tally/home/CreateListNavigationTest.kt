@@ -63,7 +63,7 @@ class CreateListNavigationTest {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 onCreateList = model::open,
-                createList = { onCreated -> CreateListRoute(model, onCreated) },
+                createList = { onCreated -> CreateListRoute(model) { onCreated(it.id) } },
                 openList = {
                     id,
                     onBack,
