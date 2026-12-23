@@ -232,6 +232,7 @@
     <string name="lists_private">Private</string>
     <string name="lists_shared">Shared</string>
     <string name="lists_read_only">Read-only</string>
+    <string name="lists_pinned">Pinned</string>
     <string name="lists_shared_by">Shared by %1$s</string>
     <string name="new_list_title">New list</string>
     <string name="new_list_name">List name</string>
@@ -273,6 +274,8 @@
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
     <string name="open_list_menu">List menu</string>
+    <string name="open_list_pin">Pin list</string>
+    <string name="open_list_unpin">Unpin list</string>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>

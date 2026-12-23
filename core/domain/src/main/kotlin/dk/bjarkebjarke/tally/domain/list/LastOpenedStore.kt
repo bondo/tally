@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
- * When each list was last opened on this phone (M2.md L18, OQ-35, privacy Q13): app-private, list id to epoch
- * milliseconds, never sent anywhere. Written when a list opens, pruned to the lists the user can see, and deleted with
- * the rest of the phone's data at sign-out ([LastOpenedLocalUserData]). An implementation throws nothing but
- * `CancellationException`.
+ * What this phone keeps about single lists (M2.md L18, OQ-35, privacy Q13): when each was last opened (list id to
+ * epoch milliseconds) and which the user pinned (LIST-01.9). App-private, never sent anywhere, pruned to the lists the
+ * user can see, and deleted with the rest of the phone's data at sign-out ([LastOpenedLocalUserData]). An
+ * implementation throws nothing but `CancellationException`.
  */
 interface LastOpenedStore {
     /** Every stored time by list id. */
@@ -24,10 +24,19 @@ interface LastOpenedStore {
         atMs: Long,
     ): Boolean
 
-    /** Keeps only the entries of [visible] lists; false when it could not be written. */
+    /** The pinned lists' ids, again after each write; none when they cannot be read. */
+    fun pinned(): Flow<Set<String>>
+
+    /** Pins or unpins [listId]; false when it could not be written. */
+    suspend fun setPinned(
+        listId: String,
+        pinned: Boolean,
+    ): Boolean
+
+    /** Keeps only the times and pins of [visible] lists; false when it could not be written. */
     suspend fun retain(visible: Set<String>): Boolean
 
-    /** Deletes every entry; true also when there was none, false when it could not be written. */
+    /** Deletes every time and pin; true also when there was none, false when it could not be written. */
     suspend fun clear(): Boolean
 }
 

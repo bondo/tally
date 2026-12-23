@@ -96,6 +96,7 @@ fun OpenListScreen(
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
+    onPin: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
@@ -125,7 +126,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.takeIf { !it.readOnly }?.let { ListMenu(it, onRename, onDelete, onShare) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -169,8 +170,9 @@ fun OpenListScreen(
 }
 
 /**
- * The list's menu (wireframe 10): rename, Share (disabled with the reason while in no household, OQ-20) or, for the
- * creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ * The list's menu (wireframe 10): Pin or Unpin (LIST-01.11), rename, Share (disabled with the reason while in no
+ * household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ * A read-only list offers Pin or Unpin alone, as that writes nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
@@ -178,6 +180,7 @@ private fun ListMenu(
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
+    onPin: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -185,6 +188,15 @@ private fun ListMenu(
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.open_list_menu))
         }
         DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(
+                { Text(stringResource(if (list.pinned) R.string.open_list_unpin else R.string.open_list_pin)) },
+                onClick = {
+                    open = false
+                    onPin(!list.pinned)
+                },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_push_pin), null) },
+            )
+            if (list.readOnly) return@DropdownMenu
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {
@@ -475,6 +487,7 @@ private fun OpenListScreenPreview() {
             onRename = {},
             onDelete = { _, _ -> },
             onShare = { _, _ -> },
+            onPin = {},
             onUndo = {},
             onDismissNotice = {},
         )

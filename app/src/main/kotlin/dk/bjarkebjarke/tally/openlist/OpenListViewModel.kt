@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -76,6 +77,8 @@ sealed interface OpenListUiState {
         val household: String? = null,
         /** The list has a newer schemaVersion than this app knows: no edit control, an update prompt (M2-80.3). */
         val readOnly: Boolean = false,
+        /** The user pinned the list on this phone: the menu offers Unpin (LIST-01.11). */
+        val pinned: Boolean = false,
     ) : OpenListUiState
 }
 
@@ -262,6 +265,12 @@ class OpenListViewModel(
         missingOnly.value = on
     }
 
+    /** Pins or unpins the list shown, on this phone only (LIST-01.11); also a read-only one, as no list is written. */
+    fun setPinned(pinned: Boolean) {
+        val id = request.value?.id ?: return
+        viewModelScope.launch { lastOpened.setPinned(id, pinned) }
+    }
+
     /** Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place. */
     fun setHave(
         itemId: String,
@@ -335,57 +344,58 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                combine(open, names, missingOnly, householdName, ::Inputs)
+                val isPinned = lastOpened.pinned().map { id in it }.distinctUntilChanged()
+                combine(open, names, missingOnly, householdName, isPinned, ::Inputs)
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
                             state(it.read, user.uid, it.names, it.onlyMissing)
-                                .withHousehold(it.read, user.uid, it.household)
+                                .withMine(it, user.uid)
                         }
                     }
             }
         }
     }
-
-    private fun state(
-        read: OpenList,
-        myUid: String,
-        names: Map<String, String>,
-        only: Boolean,
-    ): OpenListUiState =
-        when (read) {
-            OpenList.Loading -> {
-                OpenListUiState.NotOnPhone
-            }
-
-            OpenList.AccessLost -> {
-                OpenListUiState.Gone
-            }
-
-            is OpenList.Open -> {
-                val sorted = sortItems(read.list.kind, read.items)
-                OpenListUiState.Loaded(
-                    name = read.list.name,
-                    kind = read.list.kind,
-                    progress = progress(read.items),
-                    sharing = ListRows.sharingOf(read.list, myUid, names),
-                    rows = if (only) onlyMissing(sorted) else sorted,
-                    onlyMissing = only,
-                    empty = read.items.isEmpty(),
-                    items = read.items,
-                    readOnly = !read.list.editable,
-                )
-            }
-        }
 }
 
-private fun OpenListUiState.withHousehold(
+private fun state(
     read: OpenList,
     myUid: String,
-    household: String?,
+    names: Map<String, String>,
+    only: Boolean,
 ): OpenListUiState =
-    if (this is OpenListUiState.Loaded && read is OpenList.Open) {
-        copy(mine = read.list.createdBy == myUid, household = household)
+    when (read) {
+        OpenList.Loading -> {
+            OpenListUiState.NotOnPhone
+        }
+
+        OpenList.AccessLost -> {
+            OpenListUiState.Gone
+        }
+
+        is OpenList.Open -> {
+            val sorted = sortItems(read.list.kind, read.items)
+            OpenListUiState.Loaded(
+                name = read.list.name,
+                kind = read.list.kind,
+                progress = progress(read.items),
+                sharing = ListRows.sharingOf(read.list, myUid, names),
+                rows = if (only) onlyMissing(sorted) else sorted,
+                onlyMissing = only,
+                empty = read.items.isEmpty(),
+                items = read.items,
+                readOnly = !read.list.editable,
+            )
+        }
+    }
+
+/** What is the user's own about the list: that they made it, their household and their pin. */
+private fun OpenListUiState.withMine(
+    inputs: Inputs,
+    myUid: String,
+): OpenListUiState =
+    if (this is OpenListUiState.Loaded && inputs.read is OpenList.Open) {
+        copy(mine = inputs.read.list.createdBy == myUid, household = inputs.household, pinned = inputs.pinned)
     } else {
         this
     }
@@ -398,6 +408,7 @@ private data class Inputs(
     val names: Map<String, String>,
     val onlyMissing: Boolean,
     val household: String?,
+    val pinned: Boolean,
 )
 
 /** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */

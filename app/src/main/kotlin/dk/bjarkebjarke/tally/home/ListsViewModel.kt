@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.pinnedFirst
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,9 +78,10 @@ class ListsViewModel
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
-/** What orders the rows: the last-opened times (epoch ms by list id) and the chosen [sort]. */
+/** What orders the rows: the last-opened times (epoch ms by list id), the [pinned] lists and the chosen [sort]. */
 private data class Order(
     val opened: Map<String, Long>,
+    val pinned: Set<String>,
     val sort: ListSort,
 )
 
@@ -88,7 +90,10 @@ private fun order(
     lastOpened: LastOpenedStore,
     stored: Flow<ListSort>,
     chosen: Flow<ListSort?>,
-): Flow<Order> = combine(lastOpened.times(), stored, chosen) { opened, kept, now -> Order(opened, now ?: kept) }
+): Flow<Order> =
+    combine(lastOpened.times(), lastOpened.pinned(), stored, chosen) { opened, pinned, kept, now ->
+        Order(opened, pinned, now ?: kept)
+    }
 
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
@@ -115,8 +120,8 @@ private fun listsState(
                 } ?: flowOf(emptyMap())
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
-            combine(lists.overview(), names, order, shown) { visible, byUid, (opened, sort), bar ->
-                val rows = ListRows.of(visible.orEmpty(), opened, user.uid, byUid, sort)
+            combine(lists.overview(), names, order, shown) { visible, byUid, (opened, pinned, sort), bar ->
+                val rows = pinnedFirst(ListRows.of(visible.orEmpty(), opened, user.uid, byUid, sort), pinned)
                 ListsUiState.Loaded(rows, bar, sort, failed = visible == null)
             }
         }

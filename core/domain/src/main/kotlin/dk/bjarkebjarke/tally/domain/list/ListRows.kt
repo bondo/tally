@@ -10,7 +10,18 @@ data class ListRow(
     val sharing: Sharing,
     /** The list has a newer schemaVersion than this app knows: it opens read-only (M2-80.3). */
     val readOnly: Boolean = false,
+    /** The user pinned it on this phone: it is first and has a mark (LIST-01.9, LIST-01.13). */
+    val pinned: Boolean = false,
 )
+
+/**
+ * LIST-01.9: the [pinned] lists' rows first and marked. The order the rows came in, the chosen one, holds inside the
+ * pinned and the other group, as the sort is stable.
+ */
+fun pinnedFirst(
+    rows: List<ListRow>,
+    pinned: Set<String>,
+): List<ListRow> = rows.map { it.copy(pinned = it.id in pinned) }.sortedByDescending { it.pinned }
 
 /** Private, or shared with the household; [by] is the creator's display name on someone else's list. */
 sealed interface Sharing {
