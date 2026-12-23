@@ -10,10 +10,10 @@ on:
 permissions:
   contents: read
 
-# As in ci.yml: a new push to a PR replaces its old run, the next merge cancels no run on main (M2-137).
+# As in ci.yml (M2-193): a new push to a PR replaces its old run; main is tested one run at a time, newest waiting commit next.
 concurrency:
-  group: guards-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  group: guards-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   guards:
