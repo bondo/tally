@@ -48,6 +48,9 @@ class EmailSignInViewModel
             }
         }
 
+        /** The screen was opened: not yet acted on. */
+        fun opened() = Unit
+
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }

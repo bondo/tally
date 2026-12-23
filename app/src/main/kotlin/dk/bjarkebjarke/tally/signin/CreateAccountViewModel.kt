@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignUpResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,7 @@ class CreateAccountViewModel
     constructor(
         private val account: PasswordAccount,
         private val profiles: ProfileRepository,
+        session: SessionState,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val state =
@@ -43,8 +45,16 @@ class CreateAccountViewModel
             )
         val uiState: StateFlow<CreateAccountUiState> = state.asStateFlow()
 
+        init {
+            // Not yet acted on.
+            viewModelScope.launch { session.signedIn().collect {} }
+        }
+
         /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
         private var screen = 0
+
+        /** The screen was opened: not yet acted on. */
+        fun opened() = Unit
 
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name

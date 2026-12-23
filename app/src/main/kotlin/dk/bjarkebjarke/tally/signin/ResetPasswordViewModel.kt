@@ -47,6 +47,9 @@ class ResetPasswordViewModel
             }
         }
 
+        /** The screen was opened: not yet acted on. */
+        fun opened() = Unit
+
         fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
         fun sendLink() {
