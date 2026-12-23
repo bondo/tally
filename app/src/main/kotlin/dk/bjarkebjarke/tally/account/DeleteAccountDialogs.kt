@@ -34,8 +34,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 
 const val DELETE_ACCOUNT_DIALOG_TAG = "delete_account_dialog"
 const val DELETE_ACCOUNT_PASSWORD_TAG = "delete_account_password_dialog"
@@ -237,3 +243,25 @@ private fun DeleteAccountError.text(): Int =
         DeleteAccountError.TooManyAttempts -> R.string.email_signin_too_many
         DeleteAccountError.SecondFactorExpired -> R.string.second_factor_expired_delete_account
     }
+
+private class DeleteAccountStates : PreviewParameterProvider<DeleteAccountUiState> {
+    override val values =
+        sequenceOf(
+            DeleteAccountUiState(DeleteAccountStep.Confirm),
+            DeleteAccountUiState(DeleteAccountStep.Password, passwordWrong = true),
+            DeleteAccountUiState(DeleteAccountStep.TransferFirst),
+            DeleteAccountUiState(error = DeleteAccountError.NeedsConnection),
+        )
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun DeleteAccountDialogsPreview(
+    @PreviewParameter(DeleteAccountStates::class) state: DeleteAccountUiState,
+) {
+    TallyTheme {
+        DeleteAccountDialogs(state, DeleteAccountActions({}, {}, {}, {}, {}, {}))
+    }
+}

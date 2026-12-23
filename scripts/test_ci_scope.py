@@ -474,14 +474,15 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
         self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
+    # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
         self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
-        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}",
-                                               "cancel-in-progress": True})  # M2-137: the next merge cancels no run on main
+        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
+                                               "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"})  # M2-193, as ci.yml
         self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
 
     def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
@@ -561,7 +562,7 @@ class CiWiring(unittest.TestCase):
             (differ, "persist-credentials: false", "persist-credentials: true"),
             (differ, "        with: { distribution: temurin, java-version: 21 }\n", "        with: { distribution: temurin, java-version: 17 }\n"),
             (differ, "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n", "        run: pip install -r scripts/requirements-ci.txt\n"),
-            (differ, "@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1", "@0000000000000000000000000000000000000000 # v6.4.1"),
+            (differ, "@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0", "@0000000000000000000000000000000000000000 # v6.5.0"),
         ]
         for problem, old, new in cases:
             with self.subTest(problem=problem, new=new):

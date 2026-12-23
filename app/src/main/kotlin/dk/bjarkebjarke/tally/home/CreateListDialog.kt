@@ -34,10 +34,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListKind
 
@@ -156,3 +160,14 @@ private fun NameError.text(): Int =
         NameError.Empty -> R.string.new_list_name_empty
         NameError.TooLong -> R.string.new_list_name_long
     }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CreateListDialogPreview() {
+    val draft = CreateListDraft("Christmas mobiles", ListKind.COLLECTION, error = null)
+    TallyTheme {
+        CreateListDialog(draft, CreateListActions({}, {}, {}, {}))
+    }
+}
