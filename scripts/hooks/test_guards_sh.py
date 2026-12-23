@@ -256,6 +256,20 @@ class CleanAndDisabledTests(GuardsCase):
         """A second hit at the far end of a long line must not be lost with the exemption."""
         self.assertRefused("app/src/main/kotlin/L.kt", "d.skip(1); val a = " + self.INSETS + "; val b = \"" + "x" * 300000 + "\"")
 
+    def test_window_insets_exemption_keeps_the_hit_when_its_sed_or_grep_fails(self):
+        """R1-01: a fake tool earlier on PATH fails only for the exemption's own call, else runs the real one."""
+        self.repo.write("app/src/main/kotlin/S.kt", "describe.only(\"a\")\n")
+        self.repo.git("add", "-A")
+        for tool, fails_on, rc in (("sed", "*WindowInsetsSides*", 1), ("grep", "-cE", 2)):
+            with self.subTest(tool=tool):
+                bin_dir = tempfile.mkdtemp(prefix="guards-bin-")
+                self.addCleanup(shutil.rmtree, bin_dir)
+                fake = os.path.join(bin_dir, tool)
+                with open(fake, "w") as f:
+                    f.write(f"#!/bin/sh\nfor a; do case $a in {fails_on}) exit {rc};; esac; done\nexec {shutil.which(tool)} \"$@\"\n")
+                os.chmod(fake, 0o755)
+                self.assertFails("guard: disabled test: app/src/main/kotlin/S.kt:1:", "--staged", PATH=bin_dir + os.pathsep + os.environ["PATH"])
+
     def test_enabled_false_is_allowed_in_production_code_only(self):
         self.repo.write("app/src/main/kotlin/P.kt", "val x = Feature(enabled = false)\n")
         self.repo.commit()
