@@ -7164,6 +7164,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 # slot 2
 [[task]]
+id = "M2-202"
+title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7990252998 on #1088 (proposal 12 of the CI speed review, 7973387338 on #1207). A paths-ignore list on codeql.yml's pull_request trigger, so no runner decides; a kind of file not listed is still scanned (shell scripts are listed: none of the three reads them). Pushes to main and the weekly run are unfiltered. Class C: config, and a missed scan shows on main. Environment: tooling."
+
+[[task]]
 id = "M2-172"
 title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
 milestone = "M2"
@@ -7419,6 +7430,17 @@ depends_on = ["M2-150"]
 notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years or with one, an edit of one field, an anonymise of one uid, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 1 and of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year. From review rounds 1 to 3: the household has made an invite and its member joined by one, a form has a household that made none, a founder's member doc has no viaInvite, users docs have a name, with a form each for one without a name and one without a household; and the invite, join, leave and adderless item forms such households send."
 
 # slot 3
+[[task]]
+id = "M2-203"
+title = "CI: the Gradle dependency list is submitted on main only, when build files change"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Proposal 8 of comment 7973387338 on #1207, started by owner decision 7990252998 on #1088. Our own workflow (.github/workflows/dependency-submission.yml, frozen by scripts/check_dependency_submission.py) submits on pushes to main that change a Gradle input, and by hand, under the job correlator and detector name of GitHub's automatic submission, so its snapshot replaces the automatic one. The owner turns the automatic submission off in the repository settings once the workflow is on main."
+
 [[task]]
 id = "M2-183"
 title = "Rules tests: try each mutant's known case first"
@@ -7905,7 +7927,7 @@ notes = "M2-FU items, one PR. #983: the goldens fact counts only an unedited own
 id = "M2-154.1"
 title = "Tooling: pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8463,6 +8485,17 @@ depends_on = []
 notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of branches that no longer exist (not TEMPLATE.md)."
 
 # slot 6
+[[task]]
+id = "M2-196"
+title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Docs only. Owner decision on #204 (#1088 comment 7972565311 item 1): the shared-quota risk is accepted for people the owner invites, App Check enforced before anyone else joins (PLAN 3.3, 7). Follow-up #706: PLAN 3.1's P3 residual names the household's last counted invite code as the exception. #716 keeps tracking App Check"
+
 [[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
@@ -9221,7 +9254,7 @@ notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames;
 id = "M2-128.2.1"
 title = "Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
