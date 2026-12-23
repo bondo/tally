@@ -256,9 +256,7 @@ def pr_scoped(text: str, pr: int | None) -> list[str]:
     ]
 
 
-def deferral_links(
-    pr: Mapping[str, Any], comments: Iterable[Any], keep: Callable[[str, str], bool] | None = None, number: int | None = None
-) -> dict[str, str]:
+def deferral_links(pr: Mapping[str, Any], comments: Iterable[Any], keep: Callable[[str, str], bool] | None = None, number: int | None = None) -> dict[str, str]:
     """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments.
     keep(id, issue), when given, filters each pair before the last one per id wins. number, when given, is this PR: a decision comment's
     `deferrals of #N` header for another PR drops the lines it scopes (pr_scoped)."""

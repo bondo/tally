@@ -409,9 +409,7 @@ def round_facts(
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
 
 
-def facts(
-    api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_risk: bool = False, cache: dict[int, list[Any]] | None = None
-) -> list[Fact]:
+def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_risk: bool = False, cache: dict[int, list[Any]] | None = None) -> list[Fact]:
     """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     head = pr["head"]["sha"]
