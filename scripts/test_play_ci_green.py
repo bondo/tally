@@ -169,6 +169,13 @@ class Waiting(unittest.TestCase):
                 self.assertNotIn("guards.yml", " ".join(self.paths))  # guards is not asked before the slow jobs are green
 
     # trace: M2-206
+    def test_the_message_names_the_workflow_that_is_missing_or_red(self):
+        for answer in (page(ci_run(), guards_run()), page(slow_run(conclusion="failure"))):
+            with self.subTest(answer):
+                out = self.go([page(ci_run()), answer])[1]
+                self.assertIn("ci-slow.yml", out.strip().splitlines()[-1], out)
+
+    # trace: M2-206
     def test_it_waits_for_slow_jobs_that_finish_after_the_quick_ones(self):
         answers = [page(ci_run()), page(), page(slow_run("queued", None)), page(slow_run("in_progress", None)), GREEN]
         code, out, polls, slept = self.go(answers)

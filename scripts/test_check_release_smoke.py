@@ -7,6 +7,7 @@ build without -Ptally.allowStandInRelease=true still fails) is tested by scripts
 """
 
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -27,6 +28,12 @@ APP_BUILD = "app/build.gradle.kts"
 PROPERTIES = "gradle.properties"
 FLAG = "-Ptally.allowStandInRelease=true"
 JOB_PROBLEM = c.JOB_PROBLEM
+
+
+def job_end(text, start):
+    """Where the job that starts at `start` ends: at the next job key, or at the end of the file."""
+    found = re.compile(r"(?m)^  [A-Za-z][\w-]*:$").search(text, text.index("\n", start) + 1)
+    return found.start() if found else len(text)
 
 
 def job_steps():
@@ -145,7 +152,7 @@ class Wiring(unittest.TestCase):
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / SLOW).read_text()
         start = text.index("  release-smoke:\n")
-        (self.root / SLOW).write_text(text[:start])  # the job is the last of ci-slow.yml
+        (self.root / SLOW).write_text(text[:start] + text[job_end(text, start) :])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):
@@ -299,7 +306,7 @@ class Wiring(unittest.TestCase):
     def test_a_different_emulator_api_level_is_reported(self):
         text = (self.root / SLOW).read_text()
         start = text.index("  release-smoke:\n")
-        end = len(text)  # release-smoke is the last job of ci-slow.yml
+        end = job_end(text, start)
         job = text[start:end].replace("api-level: 34", "api-level: 35")
         self.assertNotEqual(job, text[start:end], "the job has no api-level 34: update the test")
         (self.root / SLOW).write_text(text[:start] + job + text[end:])
@@ -324,7 +331,7 @@ class Wiring(unittest.TestCase):
     def test_enabling_the_kvm_only_in_the_ui_job_is_reported(self):
         text = (self.root / SLOW).read_text()
         start = text.index("  release-smoke:\n")
-        end = len(text)
+        end = job_end(text, start)
         job = text[start:end]
         at = job.index("      - name: enable KVM\n")
         stop = job.index("      - ", at + 10)

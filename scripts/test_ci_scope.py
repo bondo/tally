@@ -483,7 +483,7 @@ class TriggerShape(unittest.TestCase):
         for name in ("guards.yml", "codeql.yml", "startup.yml"):  # none of them may start the quick jobs' stand-ins on ready
             self.assertNotIn("ready_for_review", (workflow(name)[1].get("pull_request") or {}).get("types", []), name)
 
-    # trace: M2-206, M2-193
+    # trace: M2-206 M2-193
     def test_the_slow_workflow_holds_the_slow_jobs_and_runs_main_one_run_at_a_time(self):
         data, _on = workflow("ci-slow.yml")
         ci, _on = workflow("ci.yml")
@@ -698,7 +698,8 @@ class CiWiring(unittest.TestCase):
         # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
         step = "      - name: Gradle gate self-tests\n        run: python3 -I scripts/ci_scope.py selftests\n"
         for name, before in (("static", "      - name: gradle wrapper checksum check tests"), ("tasks", "      - name: tasks.py tests"),
-                             ("unit", "      - name: PIT task fixture tests")):
+                             ("unit", "      - name: PIT task fixture tests"), ("pit", "      - name: mutation tests"),
+                             ("screenshots", "      - name: screenshots match the goldens")):  # M2-206: the slow jobs too
             with self.subTest(name):
                 self.assertIn(f"{name}: runs ci_scope.py selftests (only the selftests job may)", self.mutated_in(name, before, step + before))
 
