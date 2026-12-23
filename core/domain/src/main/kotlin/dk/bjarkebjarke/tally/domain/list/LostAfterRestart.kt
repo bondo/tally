@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
+private const val TRIES = 5
+private const val RETRY_MS = 10_000L
+
 /** An item, or the list itself (never had), as the server holds it. */
 data class Held(
     val have: Boolean,
@@ -25,7 +28,7 @@ data class Wanted(
 ) {
     /** This change queued after [before], unanswered, of the same item: it leaves the have and edit of that one. */
     fun after(before: Wanted?): Wanted =
-        if (there) copy(have = have ?: before?.have, was = before?.was ?: was) else this
+        if (there) copy(have = have ?: before?.have, was = was ?: before?.was) else this
 
     /** Whether [held], null when it is not there, shows that the change landed. */
     fun landed(held: Held?): Boolean =
@@ -67,9 +70,9 @@ interface ServerCopy {
  * with the server, right after the queue was sent, and tells of all that did not land in one general message.
  *
  * Accepted: a name or years refused by newer rules go untold when something else, a tick of the same Save too, wrote
- * the item since or was unsent before; and the server is compared as it is when the check runs. So when the process
- * ends after its queue was sent and before the check, a change that landed and that another member then undid is told
- * of as lost at the next start.
+ * the item since or was unsent before, and a refused rename after any tick, add or removal on its list. The server is
+ * compared as it is when the check runs: a change that landed and that another member then undid is told of as lost
+ * when the process ended after the queue was sent and before the check, or had a later change of the item unanswered.
  */
 class LostAfterRestart(
     private val record: QueuedRecord,
@@ -86,10 +89,9 @@ class LostAfterRestart(
     /** Checks once, waiting for the connection; what the server did not answer for stays for the next start. */
     suspend fun run() {
         if (record.left().isEmpty() || !server.sent()) return
-        repeat(TRIES) {
-            if (compared()) return
-            delay(RETRY_MS)
-        }
+        var tries = 1
+        while (!compared() && tries++ < TRIES) delay(RETRY_MS)
+        if (untold.isNotEmpty()) lost.trySend(Unit) // once, for all tries
     }
 
     /** The message was shown to its end: its changes are forgotten. */
@@ -111,14 +113,8 @@ class LostAfterRestart(
             checked.partition { (change, held) -> null in held && change.wanted.landed(held[change.itemId]) }
         landed.forEach { (change, _) -> record.answered(change.id) }
         untold += refused.map { (change, _) -> change.id }
-        if (refused.isNotEmpty()) lost.trySend(Unit)
         return null !in lists.values
     }
 
     private suspend fun left() = record.left().filterNot { it.id in untold }
-
-    private companion object {
-        const val TRIES = 5
-        const val RETRY_MS = 10_000L
-    }
 }
