@@ -6,9 +6,8 @@ import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.ServerCopy
 
 /** The queued changes in memory (M2-213): what a process leaves here, the next one finds. */
-class FakeQueuedChangeStore(
-    var writeFails: Boolean = false,
-) : QueuedChangeStore {
+class FakeQueuedChangeStore : QueuedChangeStore {
+    var writeFails = false
     var changes: List<QueuedChange> = emptyList()
 
     override suspend fun all() = changes
@@ -19,17 +18,15 @@ class FakeQueuedChangeStore(
     }
 }
 
-/** What the server holds: [lists] by id, one not there unreadable; [offline], neither call is answered. */
-class FakeServerCopy(
-    var offline: Boolean = false,
-    val lists: MutableMap<String, Map<String?, Held>> = mutableMapOf(),
-) : ServerCopy {
+/** What the server holds: [lists] by id, one not there unreadable; [offline], no read answers; [sent]: the queue is. */
+class FakeServerCopy : ServerCopy {
+    var offline = false
+    var sent = true
+    val lists = mutableMapOf<String, Map<String?, Held>>()
     var reads = 0
+    var onRead: suspend () -> Unit = {} // runs before each read is answered
 
-    /** Runs before each read is answered. */
-    var onRead: suspend () -> Unit = {}
-
-    override suspend fun sent() = !offline
+    override suspend fun sent() = sent
 
     override suspend fun read(
         listId: String,

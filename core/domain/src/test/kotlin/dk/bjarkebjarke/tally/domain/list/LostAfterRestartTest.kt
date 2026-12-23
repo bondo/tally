@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 
-// trace: M2-213.1 SYNC-02.3 SYNC-02.5 SYNC-02.6
+// trace: M2-213.1 SYNC-02.5
 
 private val BEFORE = Instant.EPOCH
 private val NOW = BEFORE.plusSeconds(1)
@@ -34,10 +34,6 @@ private class Phone(
     private var runs = 0
     lateinit var record: QueuedRecord
     lateinit var lost: LostAfterRestart
-
-    init {
-        start()
-    }
 
     fun start() {
         record = QueuedRecord(store, scope.backgroundScope, "run${runs++}")
@@ -70,7 +66,7 @@ class LostAfterRestartTest :
         fun phoneTest(
             name: String,
             block: suspend TestScope.(Phone) -> Unit,
-        ) = test(name) { runTest { block(Phone(this)) } }
+        ) = test(name) { runTest { block(Phone(this).apply { start() }) } }
 
         // The decision table: a change, what the server holds of its item once the queue was sent, whether it is lost.
         listOf(
@@ -88,9 +84,10 @@ class LostAfterRestartTest :
             Triple(delete, Held(true, NOW), true), // another member ticked it meanwhile
         ).forEach { (change, held, lost) ->
             phoneTest("$change with $held on the server is ${if (lost) "told of once" else "not told of"}") { phone ->
+                phone.record.queued("l", "j", Wanted()) // another item of the list, which landed
                 phone.queued(change, was = BEFORE)
                 phone.start()
-                phone.server.lists["l"] = mapOf(null to LIST) + if (held == null) emptyMap() else mapOf("i" to held)
+                phone.server.lists["l"] = mapOf(null to LIST, "j" to LIST) + listOfNotNull(held?.let { "i" to it })
                 phone.check() shouldBe if (lost) 1 else 0
                 phone.store.changes.size shouldBe if (lost) 1 else 0 // kept until the message was shown
                 phone.lost.told()
@@ -100,20 +97,24 @@ class LostAfterRestartTest :
             }
         }
 
-        phoneTest(
-            "on lists that can no longer be read a tick, a delete and a new list are lost, in one message",
-        ) { phone ->
+        phoneTest("on unreadable lists a tick, a delete and a new list are lost, in one message") { phone ->
             phone.queued(tick)
             phone.record.queued("b", "i", Wanted.by(delete))
             phone.record.queued("new", null, Wanted())
             runCurrent()
             phone.start()
+            phone.server.onRead = { phone.server.offline = phone.server.reads == 2 } // "b" answers at the second try
             phone.check() shouldBe 1
+            phone.server.reads shouldBe 4
             phone.store.changes.size shouldBe 3
+            phone.lost.told()
+            runCurrent()
+            phone.store.changes shouldBe emptyList()
         }
 
         phoneTest("a new list and a rename that landed are not told of; a rename not written is") { phone ->
             phone.record.queued("new", null, Wanted())
+            phone.record.queued("l", null, Wanted(was = Instant.MIN)) // landed since: the next one's time counts
             phone.record.queued("l", null, Wanted(was = BEFORE))
             runCurrent()
             val left = phone.store.changes
@@ -125,16 +126,13 @@ class LostAfterRestartTest :
             phone.check() shouldBe 1
         }
 
-        phoneTest(
-            "a change answered while the process lived, or of a list the user deleted since, is not looked at",
-        ) { phone ->
-            phone.record.answered(phone.queued(tick))
+        phoneTest("a change answered while the process lived, or of a list deleted since, is forgotten") { phone ->
+            phone.record.queued("b", "j", Wanted())
+            phone.record.answered(phone.record.queued("b", "i", Wanted.by(tick)))
             phone.queued(edit)
             phone.record.deleted("l")
             runCurrent()
-            phone.start()
-            phone.check() shouldBe 0
-            phone.server.reads shouldBe 0
+            phone.store.changes.map { it.itemId } shouldBe listOf("j")
         }
 
         phoneTest("this process's own changes are left to the denials") { phone ->
@@ -146,23 +144,21 @@ class LostAfterRestartTest :
         phoneTest("offline nothing is told and the changes stay for the next start") { phone ->
             phone.queued(tick)
             phone.start()
-            phone.server.offline = true
+            phone.server.sent = false
             phone.check() shouldBe 0
-            phone.server.offline = false
+            phone.server.sent = true
             phone.start()
             phone.check() shouldBe 1
         }
 
-        test("a read the server did not answer is tried again, a few times, then stays for the next start") {
-            listOf(2 to 1, Int.MAX_VALUE to 0).forEach { (failing, told) ->
-                runTest {
-                    val phone = Phone(this)
-                    phone.queued(tick)
-                    phone.start()
-                    phone.server.onRead = { phone.server.offline = phone.server.reads <= failing }
-                    phone.check() shouldBe told
-                    phone.store.changes.size shouldBe 1
-                }
+        listOf(4 to 1, 5 to 0).forEach { (failing, told) ->
+            phoneTest("a read not answered $failing times: told $told times, kept for the next start") { phone ->
+                phone.queued(tick)
+                phone.start()
+                phone.server.onRead = { phone.server.offline = phone.server.reads <= failing }
+                phone.check() shouldBe told
+                phone.server.reads to testScheduler.currentTime shouldBe (5 to 40_000L) // 10 s between the tries
+                phone.store.changes.size shouldBe 1
             }
         }
 
@@ -188,6 +184,7 @@ class LostAfterRestartTest :
         phoneTest("a clear forgets every change, also one noted just before it, and tells when it could not") { phone ->
             phone.record.queued("l", "i", Wanted.by(tick))
             phone.record.clear() shouldBe true
+            runCurrent()
             phone.store.changes shouldBe emptyList()
             phone.store.writeFails = true
             phone.record.clear() shouldBe false
@@ -197,7 +194,7 @@ class LostAfterRestartTest :
             val changes = Arb.element(tick, tick.copy(have = false), edit, delete)
             checkAll(Arb.list(changes, 1..6), Arb.boolean()) { wishes, restarts ->
                 runTest {
-                    val phone = Phone(this)
+                    val phone = Phone(this).apply { start() }
                     val before = Held(false, BEFORE)
                     var held: Held? = before
                     wishes.asSequence().takeWhile { held != null }.forEach { change ->
@@ -221,8 +218,7 @@ class LostAfterRestartTest :
 /** The item once this change of [held] landed. */
 private fun ItemChange.on(held: Held?): Held? =
     when (this) {
-        is ItemChange.Create -> Held(have, NOW)
         is ItemChange.SetHave -> Held(have, NOW)
         is ItemChange.Edit -> held?.copy(updatedAt = NOW)
-        is ItemChange.Delete -> null
+        else -> null
     }
