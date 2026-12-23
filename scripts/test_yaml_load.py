@@ -42,8 +42,8 @@ DIFFER = (
     "%FOO bar\n---\na: 1",
     'a: "\\ud800"',
     "a: \ud800",
-    "[?]",
     "[e:]",
+    "[" * 600 + "]" * 600,  # the Python parser gives up, libyaml does not
     "[" * 1000 + "]" * 1000,
 )
 BROKEN = ("a: [", "a: 'x", "a: 1\n b: 2", "a: *none", "a: !!python/name:os.system", "- a\nb: 1", "a: @x")
@@ -52,7 +52,7 @@ ATOMS = (
     *("!!str ", "!x ", "|", "|-", ">", "'", '"', "\\", "%", "@", "`", "=", "<<", "~", ".", "...", "---", "  ", "\r", "\t", "\xe9", "\x85"),
     *("\u2028", "\ufeff", "\x07", "\ud800", "\\ud800", "x", "on", "null", "true", "0x", "_", "+", "${{ x }}"),
 )
-READERS = {"load", "safe_load", "load_all", "safe_load_all", "full_load", "unsafe_load"}
+READERS = {"load", "safe_load", "load_all", "safe_load_all", "full_load", "unsafe_load", "compose", "compose_all", "SafeLoader", "CSafeLoader"}
 
 
 def outcome(load: Callable[[str], Any], text: str) -> tuple[str, ...]:
@@ -74,7 +74,7 @@ def repo_yaml() -> list[Path]:
 
 
 def samples(count: int) -> list[str]:
-    """Random short texts, and repo lines with random insertions. Seeded: the same texts in every run."""
+    """Random short texts, and repo lines with random insertions. Seeded: the same texts for the same repo files."""
     rng = random.Random(194)
     files = [p.read_text(encoding="utf-8").split("\n") for p in repo_yaml()]
     out = []
@@ -93,14 +93,16 @@ def samples(count: int) -> list[str]:
 
 
 def own_readers(source: str) -> list[int]:
-    """The lines of `source` that read YAML without yaml_load: a yaml reader function by attribute, or imported from yaml."""
+    """The lines of `source` that read YAML without yaml_load: a reader of yaml by attribute or imported from it, or yaml under another name."""
     found = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Attribute) and node.attr in READERS and isinstance(node.value, ast.Name) and node.value.id == "yaml":
             found.append(node.lineno)
         if isinstance(node, ast.ImportFrom) and node.module == "yaml" and READERS & {a.name for a in node.names}:
             found.append(node.lineno)
-    return sorted(found)
+        if isinstance(node, ast.Import) and any(a.name == "yaml" and a.asname for a in node.names):
+            found.append(node.lineno)
+    return sorted(set(found))
 
 
 class Spy(yaml.SafeLoader):
@@ -118,6 +120,7 @@ class Refuses(Spy):
         raise yaml.YAMLError("the C parser refuses this")
 
 
+# trace: M2-194
 class SameResultTest(unittest.TestCase):
     def same(self, texts: tuple[str, ...] | list[str]) -> None:
         for text in texts:
@@ -140,6 +143,7 @@ class SameResultTest(unittest.TestCase):
         self.same(samples(6000))
 
 
+# trace: M2-194
 class ParserChoiceTest(unittest.TestCase):
     def setUp(self) -> None:
         Spy.uses = 0
@@ -150,7 +154,7 @@ class ParserChoiceTest(unittest.TestCase):
             self.assertIsNotNone(yaml_load.C_LOADER)
 
     def test_the_c_parser_reads_and_the_python_one_is_not_used(self) -> None:
-        text = "on: push\njobs:\n  a:\n    name: does it run? (yes)\n    run: |\n      if ! true; then echo ${{ x }}; fi\n    with: {n: 1, m: [a, b]}\n"
+        text = "on: push\nname: does it run? (yes)\nrun: |\n  if ! true; then echo ${{ x }}; fi\nwith: {n: 1, m: [a, b], q: 'really?', e: ''}\n"
         want = reference(text)
         with mock.patch.object(yaml_load, "C_LOADER", Spy), mock.patch.object(yaml, "load", side_effect=AssertionError("the Python parser ran")):
             self.assertEqual(yaml_load.safe_load(text), want)
@@ -186,6 +190,7 @@ class ParserChoiceTest(unittest.TestCase):
         self.assertIs(yaml_load.C_LOADER, getattr(yaml, "CSafeLoader", None))
 
 
+# trace: M2-194
 class WiringTest(unittest.TestCase):
     def test_every_script_and_script_test_reads_through_yaml_load(self) -> None:
         own = {"yaml_load.py", "test_yaml_load.py"}
@@ -195,6 +200,7 @@ class WiringTest(unittest.TestCase):
     def test_own_readers_negative_cases(self) -> None:
         self.assertEqual(own_readers("import yaml\nx = yaml.safe_load(t)\ny = yaml.load(t, Loader=yaml.SafeLoader)\n"), [2, 3])
         self.assertEqual(own_readers("from yaml import safe_load\n"), [1])
+        self.assertEqual(own_readers("import yaml as y\nimport yaml\nyaml.compose(t)\nyaml.SafeLoader(t).get_single_data()\n"), [1, 3, 4])
         self.assertEqual(own_readers("import yaml, yaml_load\nyaml_load.safe_load(t)\nexcept_ = yaml.YAMLError\ns = 'yaml.safe_load(t)'\n"), [])
 
     def test_verify_and_ci_run_these_tests(self) -> None:

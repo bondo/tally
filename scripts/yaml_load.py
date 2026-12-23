@@ -28,20 +28,19 @@ def _check(root: Any) -> None:
     """Raises _Differs for a composed document the two parsers can read differently."""
     todo, seen = [(root, False, 0)], set()
     while todo:
-        node, flow, depth = todo.pop()
+        node, in_flow, depth = todo.pop()
         if depth > MAX_DEPTH:
             raise _Differs
         if isinstance(node, yaml.ScalarNode):
             # plain (no quotes): a `?` inside [] or {} is refused by the Python parser; an empty one that is not null had a bare `!`
-            if not node.style and ((flow and "?" in node.value) or (not node.value and node.tag != _NULL)):
+            if not node.style and ((in_flow and "?" in node.value) or (not node.value and node.tag != _NULL)):
                 raise _Differs
             continue
-        flow = flow or bool(node.flow_style)
-        if (id(node), flow) in seen:  # an alias, possibly of a node that contains it
+        if id(node) in seen:  # an alias, possibly of a node that contains it
             continue
-        seen.add((id(node), flow))
-        for item in node.value:
-            todo += [(child, flow, depth + 1) for child in (item if isinstance(item, tuple) else (item,))]
+        seen.add(id(node))
+        for item in node.value:  # what is written inside [] or {} is flow itself, so only the parent's style counts
+            todo += [(child, bool(node.flow_style), depth + 1) for child in (item if isinstance(item, tuple) else (item,))]
 
 
 def safe_load(text: str) -> Any:
