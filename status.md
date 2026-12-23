@@ -668,9 +668,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-141, M2-121, M2-161, M2-181, M2-181.1, M2-151, M2-131, M2-131.1, M2-131.2, M2-101, M2-91, M2-81, M2-111, M2-171, M2-172, M2-142, M2-162, M2-112, M2-102, M2-102.1, M2-92, M2-82, M2-122, M2-152, M2-132, M2-132.1, M2-183, M2-183.1, M2-163, M2-163.1, M2-163.2, M2-163.3, … | implementer |  |
 | M2-160 | A test that the real rememberConfigurationChange is true in a configuration change (#896) | done | none | implementer |  |
 | M2-180 | Decide and record the lifetime of the view models (#863, part 1) (docs) | done | none | implementer |  |
-| M2-180.1 | The household screen drops its old messages when it is opened again (#863, part 2) | ready | M2-157 | implementer |  |
-| M2-180.2 | The sign-in forms drop old errors and passwords when they are opened again (#863, part 2) | ready | none | implementer |  |
-| M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | ready | none | implementer |  |
+| M2-180.1 | The household screen drops its old messages when it is opened again (#863, part 2) | in progress | M2-157 | implementer | [#1349](https://github.com/bondo/tally/issues/1349) |
+| M2-180.2 | The sign-in forms drop old errors and passwords when they are opened again (#863, part 2) | in progress | none | implementer | [#1350](https://github.com/bondo/tally/issues/1350) |
+| M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | in progress | none | implementer | [#1352](https://github.com/bondo/tally/issues/1352) |
 | M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | in progress | none | implementer | [#1348](https://github.com/bondo/tally/issues/1348) |
 | M2-180.5 | Nothing left open or typed reaches the next account after a sign-out (#863, part 2) | ready | none | implementer |  |
 | M2-180.6 | An answer that comes after Back opens no old dialog and is not lost (#863, part 2) | ready | none | implementer |  |
@@ -709,7 +709,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-122 | Privacy text matches what crash reporting sends, and email requests are answered through the ac… | done | none | implementer |  |
 | M2-152 | A refused lists read says so with a retry, not "no lists yet" (#862) | done | none | implementer |  |
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
-| M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | ready | M2-132 | implementer |  |
+| M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | in progress | M2-132 | implementer | [#1351](https://github.com/bondo/tally/issues/1351) |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | ready | M2-183 | implementer |  |
 | M2-163 | Checklist&#58; correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a r… | done | none | implementer |  |
@@ -729,7 +729,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-133 | Sign-out says so when an account deletion is unfinished, and offers to finish it (review P-03) | done | none | implementer |  |
 | M2-174 | Tooling&#58; approve_facts.py accepts a compile stub and a test-only dependency in the failing-test co… | done | none | implementer |  |
 | M2-154 | Tooling&#58; approve_facts.py reads only a real golden note (#983) and more veto forms (#888); #1021 | done | none | implementer |  |
-| M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | ready | M2-154 | implementer |  |
+| M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | in progress | M2-154 | implementer | [#1357](https://github.com/bondo/tally/issues/1357) |
 | M2-144 | Tooling&#58; the size count and the removed-check-setting guard leave out the whole-file deletion of … | done | none | implementer |  |
 | M2-144.1 | Tooling&#58; scripts/pr_size.py is a protected process file | ready | M2-144 | implementer |  |
 | M2-104 | Fix main ui&#58; HouseholdManagementTest, a removed member stays in members (#1077) | done | M2-101 | implementer |  |
@@ -755,7 +755,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
 | M2-115 | Export&#58; replacing an older file leaves no old text behind, items keep the app's order, and the CSV… | done | none | implementer |  |
 | M2-175 | Things nothing uses&#58; last-opened times of lists you cannot see are dropped (review C-10, app part) | done | none | implementer |  |
-| M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | ready | M2-175 | implementer |  |
+| M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | in progress | M2-175 | implementer | [#1354](https://github.com/bondo/tally/issues/1354) |
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | ready | none | implementer |  |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | in progress | none | implementer | [#1346](https://github.com/bondo/tally/issues/1346) |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
@@ -826,27 +826,27 @@ flowchart LR
     n6["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n7["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n8["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n9["M2-180.1 The household screen drops its old mes… (ready)"]:::ready
-    n10["M2-180.2 The sign-in forms drop old errors and … (ready)"]:::ready
-    n11["M2-180.3 An export that ends after a sign-out is… (ready)"]:::ready
+    n9["M2-180.1 The household screen drops its old mes… (in progress)"]:::progress
+    n10["M2-180.2 The sign-in forms drop old errors and … (in progress)"]:::progress
+    n11["M2-180.3 An export that ends after a sign-out is… (in progress)"]:::progress
     n12["M2-180.4 A list dialog or share message ends w… (in progress)"]:::progress
     n13["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
     n14["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
     n15["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n16["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
-    n17["M2-132.1 Privacy text says the crash-report choi… (ready)"]:::ready
+    n17["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
     n18["M2-183.1 Tooling: verify.sh shows the mutants'… (ready)"]:::ready
     n19["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
     n20["M2-163.2 Previews for the household, account, j… (in progress)"]:::progress
     n21["M2-163.3 Previews for the open-list components… (blocked)"]:::blocked
     n22["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
     n23["M2-163.5 Sign-in and second-factor code screens … (in progress)"]:::progress
-    n24["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (ready)"]:::ready
+    n24["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
     n25["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
     n26["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
     n27["M2-135.2 Delete the shard runner that only the p… (ready)"]:::ready
     n28["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n29["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
+    n29["M2-175.1 Test-only code leaves the shipped modu… (in progress)"]:::progress
     n30["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
     n31["M2-175.3 The handoff files of branches that no l… (in progress)"]:::progress
     n32["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
@@ -941,11 +941,11 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12, M3-13 | owner |  |
 | M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1 | owner |  |
 | M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06 | owner |  |
-| M3-02 | Domain&#58; history entries, their order, and what Undo and Redo do next | ready | none | implementer |  |
+| M3-02 | Domain&#58; history entries, their order, and what Undo and Redo do next | in progress | none | implementer | [#1358](https://github.com/bondo/tally/issues/1358) |
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | ready | M3-O3 | planner |  |
 | M3-04 | Data, step 1&#58; undo and redo of my own changes since the list was opened, in memory | blocked | M3-O3, M3-02, M2-128 | implementer |  |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04, M3-O4 | implementer |  |
-| M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0005 | ready | none | implementer |  |
+| M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0005 | in progress | none | implementer | [#1353](https://github.com/bondo/tally/issues/1353) |
 | M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | blocked | M3-O3, M3-O8 | implementer |  |
 | M3-08 | Rules 1&#58; a person's log, write and read entries | blocked | M3-07 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared, left or deleted | blocked | M3-08 | implementer |  |
@@ -979,11 +979,11 @@ flowchart LR
     n2["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n3["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n4["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
-    n5["M3-02 Domain: history entries, their order, … (ready)"]:::ready
+    n5["M3-02 Domain: history entries, their order, … (in progress)"]:::progress
     n6["M3-03 Wireframes and flow for undo, redo a… (ready)"]:::ready
     n7["M3-04 Data, step 1: undo and redo of my own… (blocked)"]:::blocked
     n8["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
-    n9["M3-06 Spike: history logs in the rules, the c… (ready)"]:::ready
+    n9["M3-06 Spike: history logs in the rules, the c… (in progress)"]:::progress
     n10["M3-07 PLAN amendments from the M3 plan: h… (blocked)"]:::blocked
     n11["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n12["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
@@ -1305,6 +1305,5 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
-- **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
+- **PR to merge** [#1315](https://github.com/bondo/tally/issues/1315): M2-163.2&#58; previews for household, account, join, home, second-factor and shared components
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
