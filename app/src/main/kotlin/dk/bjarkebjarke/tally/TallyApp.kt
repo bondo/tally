@@ -155,7 +155,11 @@ fun TallyApp(
     homeWait: HomeWait = remember { HomeWait() },
 ) {
     val drawHome = drawsHome(state, lists, homeWait)
-    ReportFullyDrawn(state, lists)
+    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
+    // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
+    // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
+    val ready = isFullyDrawn(state, lists)
+    ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
         // M2-42: uiautomator sees test tags as resource ids, so the startup script (M2-43) drives the real screens.
         Surface(modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -239,19 +243,14 @@ private fun backStackOf(
         invite?.let { add(JoinKey(it)) }
     }
 
-/**
- * M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also behind
- * a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
- */
-@Composable
-private fun ReportFullyDrawn(
+/** Ready, and on the home (also behind a notice) with the Lists overview's first value in (M2-29, #713). */
+private fun isFullyDrawn(
     state: StartUiState,
     lists: ListsUiState,
-) {
-    val onHome = state is StartUiState.Ready && (state.route is StartStep.Home || state.route is StartStep.Notice)
-    // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
-    val ready = state is StartUiState.Ready && (!onHome || lists !is ListsUiState.Loading)
-    ReportDrawnWhen { ready }
+): Boolean {
+    if (state !is StartUiState.Ready) return false
+    val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
+    return !onHome || lists !is ListsUiState.Loading
 }
 
 /** The start's finish of a deletion (M1-32.8): its dialogs, or the code screen while its prompt needs a code. */
