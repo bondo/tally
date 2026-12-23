@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 298/334 (89%) | 36 |
+| M2 | Inventory lists | 299/335 (89%) | 36 |
 | M3 | Undo and redo | 6/37 (16%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 298/334 done (89%), 36 open.
+**Progress:** 299/335 done (89%), 36 open.
 
 ### Tasks
 
@@ -774,6 +774,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | done | M2-175 | implementer |  |
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | in progress | none | implementer | [#1361](https://github.com/bondo/tally/issues/1361) |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
+| M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | in progress | M2-176 | implementer | [#1347](https://github.com/bondo/tally/issues/1347) |
@@ -1403,7 +1404,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 45 | 22 |
-| Class B | 25 | 6 |
+| Class B | 26 | 6 |
 | Class C | 49 | 68 |
 
 Apart, in no slice: 474 done rows without a class, 4 docs-only rows.
@@ -1441,6 +1442,5 @@ Apart, in no slice: 474 done rows without a class, 4 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1359](https://github.com/bondo/tally/issues/1359): M2-194&#58; the check scripts and their tests read YAML with the C parser
+- **PR to merge** [#1347](https://github.com/bondo/tally/issues/1347): M2-176.1&#58; a list closed or refused before the server answered opens the next time (#1264)
 - **PR to merge** [#1372](https://github.com/bondo/tally/issues/1372): M2-135.2&#58; delete the shard runner that only the prompt rule tests used
-- **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
