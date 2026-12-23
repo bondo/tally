@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.CrashReports
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,8 @@ import javax.inject.Inject
 
 /**
  * The Account screen's state (wireframe 18): who is signed in, and "Sign out" (AUTH-03)
- * with its question (wireframes 39 and 45). A finished sign-out needs no state here: the start gates leave the screen.
+ * with its question (wireframes 39 and 45, or that of an unfinished deletion). A finished sign-out needs no state here:
+ * the start gates leave the screen.
  */
 @HiltViewModel
 class AccountViewModel
@@ -26,6 +28,7 @@ class AccountViewModel
         private val profiles: AccountProfiles,
         private val crashReports: CrashReports,
         private val signOutSteps: SignOut,
+        private val deletion: DeleteAccount,
     ) : ViewModel() {
         private val state =
             MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
@@ -43,10 +46,17 @@ class AccountViewModel
             state.update { it.copy(sendCrashReports = on) }
         }
 
-        fun signOut(): Unit = begin { signOutSteps() }
+        /** "Sign out": with an unfinished deletion it asks first, as signing out cancels it (M2-133). */
+        fun signOut(): Unit = begin { if (deletion.isUnfinished()) null else signOutSteps() }
 
-        /** "Sign out anyway": whatever was not sent yet is lost. */
-        fun signOutAnyway(): Unit = begin { signOutSteps.discardingUnsentChanges() }
+        /**
+         * "Sign out anyway": whatever was not sent yet is lost. In the question of an unfinished deletion it answers
+         * the deletion only, so it signs out as "Sign out" does and unsent changes are still asked about (M2-133).
+         */
+        fun signOutAnyway() {
+            val aboutDeletion = state.value.question == SignOutQuestion.DeletionUnfinished
+            begin { if (aboutDeletion) signOutSteps() else signOutSteps.discardingUnsentChanges() }
+        }
 
         fun cancelSignOut() = state.update { it.copy(question = null) }
 
@@ -66,19 +76,25 @@ class AccountViewModel
         /** The screen has shown the two-step message: it does not show it again. */
         fun twoStepMessageShown() = state.update { it.copy(twoStepMessage = null) }
 
-        private fun begin(step: suspend () -> SignOutResult) {
+        /** Runs [step] once at a time; its null is the question of an unfinished deletion, with nothing run. */
+        private fun begin(step: suspend () -> SignOutResult?) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
             viewModelScope.launch {
                 val result = step()
                 state.update {
                     when (result) {
+                        null -> {
+                            it.copy(signingOut = false, question = SignOutQuestion.DeletionUnfinished)
+                        }
+
                         SignOutResult.SignedOut -> {
                             it.copy(signingOut = false)
                         }
 
                         SignOutResult.Failed -> {
-                            it.copy(signingOut = false, failed = true)
+                            // M2-132: the failed clear turned "Send crash reports" off already.
+                            it.copy(signingOut = false, failed = true, sendCrashReports = crashReports.isSending())
                         }
 
                         is SignOutResult.ConfirmUnsentChanges -> {
@@ -116,5 +132,8 @@ data class AccountUiState(
 /** What Account tells after the factor changed. */
 enum class TwoStepMessage { On, Off }
 
-/** Which text the "Sign out?" question uses: wireframe 39 when an unsent change is known, else wireframe 45. */
-enum class SignOutQuestion { NotSentYet, MayNotBeSent }
+/**
+ * Which text the "Sign out?" question uses: an unfinished account deletion's (M2-133), else wireframe 39 when an unsent
+ * change is known, else wireframe 45.
+ */
+enum class SignOutQuestion { NotSentYet, MayNotBeSent, DeletionUnfinished }

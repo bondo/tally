@@ -109,7 +109,10 @@ class Wiring(unittest.TestCase):
             "if on a step": ("      - name: enable KVM\n", "      - name: enable KVM\n        if: github.event_name == 'push'\n"),
             "continue-on-error": ("      - name: enable KVM\n", "      - name: enable KVM\n        continue-on-error: true\n"),
             "needs a skipped job": ("  ui:\n    name: ui\n", "  ui:\n    name: ui\n    needs: [never]\n"),
-            "quoted if on the job": ("  ui:\n    name: ui\n", "  ui:\n    name: ui\n    'if': false\n"),
+            "quoted if on the job": (
+                "    name: ui\n    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n",
+                "    name: ui\n    'if': false\n",
+            ),
             "no npm ci": ("run: npm ci --ignore-scripts --silent\n      - name: enable KVM", "run: npm install --silent\n      - name: enable KVM"),
             "npm ci runs install scripts": (
                 "run: npm ci --ignore-scripts --silent\n      - name: enable KVM",

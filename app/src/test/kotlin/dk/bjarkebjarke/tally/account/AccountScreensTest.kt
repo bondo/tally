@@ -79,13 +79,14 @@ class AccountScreensTest {
                 FakeGoogleCredentials(),
                 CoroutineScope(SupervisorJob()),
             ),
+            idleDeleteAccount(connectivity),
         )
     private val factor =
         FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com"))
     private val screens =
         AccountScreens(
             account,
-            YourNameViewModel(FakeProfileRepository(), connectivity),
+            YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
             idleDeleteAccountViewModel(connectivity),
             idleExportViewModel(connectivity),
             changePassword,

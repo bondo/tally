@@ -48,6 +48,9 @@ nobody uses a version the data no longer fits (M1-27).
 * Given I am offline and a minimum was read before, then the app uses that last value. <!-- ac: START-01.3 M1 -->
 * Given the minimum cannot be read (offline with no cached value), then the app starts normally: the gate never blocks
   a first offline start. <!-- ac: START-01.4 M1 -->
+* Given the app has not yet read a minimum above its version, when it starts, then it may show the home, or sign-in
+  when I am signed out, for about one round trip (signed out, about half a second longer) before the "Update the app"
+  screen replaces it. <!-- ac: START-01.5 M2 -->
 
 **AUTH-01 Sign in.** As a new user, I want to sign in with my Google account, or with an email and password if I
 prefer, so that my lists follow me to a new phone.
@@ -361,6 +364,9 @@ so that I know at a glance what I have.
   default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
 * Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
+* Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
+  "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
+  too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
 
 ## 5. Private and shared lists
 
