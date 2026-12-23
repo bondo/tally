@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -70,6 +73,7 @@ class AccountLateAnswersTest {
     private val pendingWrites = CompletableDeferred<Unit>()
     private val turnOn = CompletableDeferred<Unit>()
 
+    private val session = FakeSessionState(signedIn = true)
     private val userData = FakeLocalUserData()
     private val slowUserData =
         object : LocalUserData by userData {
@@ -116,7 +120,7 @@ class AccountLateAnswersTest {
                 PasswordAccount(connectivity, FakePasswordAuthentication(), NothingToClear) { 0L },
             ),
             TwoStepModels(
-                TotpEnrolViewModel(slowFactor, TotpKeyNote()) { profile },
+                TotpEnrolViewModel(slowFactor, TotpKeyNote(), session) { profile },
                 TotpTurnOffViewModel(factor) { profile },
                 SecondFactorViewModel(SecondFactor(connectivity, FakeSecondFactorResolver())),
             ),
@@ -235,6 +239,36 @@ class AccountLateAnswersTest {
         visitAccount()
         compose.onNodeWithText("Two-step verification is on").assertExists()
         compose.onNodeWithText("Turn off two-step verification").assertExists()
+    }
+
+    @Test
+    fun aTurnOnAnsweredAfterASignOutIsNotToldToTheNextAccount() {
+        openAccount()
+        sendCode()
+        back()
+        back()
+        compose.runOnUiThread { session.signedIn = false }
+        compose.waitForIdle()
+        compose.runOnUiThread { session.signedIn = true }
+        answer(turnOn)
+        visitAccount()
+        compose.onNodeWithText("Two-step verification is on").assertDoesNotExist()
+    }
+
+    /** A rotation is not leaving Account: what answered, or is about to, still shows. */
+    @Test
+    fun aConfigurationChangeDropsNoCheck() {
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            if (shown) screens.Account({}, {}, {}, {}, changingConfigurations = { true })
+        }
+        tap("Delete account")
+        shown = false
+        compose.waitForIdle()
+        answer(check)
+        shown = true
+        compose.waitForIdle()
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
     }
 
     @Test

@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.session.TotpMultiFactor
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
 import dk.bjarkebjarke.tally.domain.session.TotpStart
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -22,6 +23,7 @@ import org.junit.Test
 // trace: M2-49.4.1 AUTH-09.1 AUTH-09.2 AUTH-09.5
 // trace: M2-49.5.5 AUTH-09.5
 // trace: M2-168 AUTH-09.7 AUTH-09.9
+// trace: M2-180.6
 
 /** M2-49.4.1 (AUTH-09.1, AUTH-09.2, AUTH-09.5): wireframes 29 and 30 over a fake [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,7 +55,11 @@ class TotpEnrolViewModelTest {
     private fun viewModel(
         hasPassword: Boolean = true,
         gated: Boolean = false,
-    ) = TotpEnrolViewModel(if (gated) Gated(factor, startGate, finishGate) else factor, TotpKeyNote()) {
+    ) = TotpEnrolViewModel(
+        if (gated) Gated(factor, startGate, finishGate) else factor,
+        TotpKeyNote(),
+        FakeSessionState(),
+    ) {
         AccountProfile("Ann", "ann@example.com", hasPassword)
     }
 
@@ -78,7 +84,7 @@ class TotpEnrolViewModelTest {
     @Test
     fun anAccountThatSignedInAfterTheViewModelWasBuiltIsOfferedOnOpening() {
         var profile = AccountProfile(null, null)
-        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote()) { profile }
+        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { profile }
         viewModel.state().offered shouldBe false
         profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
         viewModel.opened()
@@ -90,12 +96,42 @@ class TotpEnrolViewModelTest {
     @Test
     fun aGoogleAccountThatSignedInAfterAPasswordOneIsNotOfferedOnOpening() {
         var profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
-        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote()) { profile }
+        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { profile }
         profile = AccountProfile("Ann", "ann@gmail.com", hasPassword = false)
         viewModel.opened()
         viewModel.state().offered shouldBe false
         viewModel.continueFromWarning()
         factor.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun anAnswerAfterASignOutByTheSessionIsDropped() {
+        val session = FakeSessionState(signedIn = true)
+        val viewModel =
+            TotpEnrolViewModel(Gated(factor, startGate, finishGate), TotpKeyNote(), session) {
+                AccountProfile("Ann", "ann@example.com", hasPassword = true)
+            }
+        startGate.complete(Unit)
+        viewModel.continueFromWarning()
+        viewModel.codeChanged(CODE)
+        viewModel.turnOn()
+        session.signedIn = false
+        viewModel.state() shouldBe TotpEnrolUiState()
+        finishGate.complete(Unit)
+        viewModel.state() shouldBe TotpEnrolUiState()
+    }
+
+    @Test
+    fun aKeyThatArrivesAfterASignOutByTheSessionIsDropped() {
+        val session = FakeSessionState(signedIn = true)
+        val viewModel =
+            TotpEnrolViewModel(Gated(factor, startGate, finishGate), TotpKeyNote(), session) {
+                AccountProfile("Ann", "ann@example.com", hasPassword = true)
+            }
+        viewModel.continueFromWarning()
+        session.signedIn = false
+        startGate.complete(Unit)
+        viewModel.state() shouldBe TotpEnrolUiState()
     }
 
     @Test
@@ -274,7 +310,10 @@ class TotpEnrolViewModelTest {
 
     private var account = AccountProfile("Ann", "ann@example.com", hasPassword = true)
 
-    private fun restorable(note: TotpKeyNote = TotpKeyNote()) = TotpEnrolViewModel(factor, note) { account }
+    private fun restorable(note: TotpKeyNote = TotpKeyNote()) =
+        TotpEnrolViewModel(factor, note, FakeSessionState()) {
+            account
+        }
 
     /** What Android gives back after it closed the app: the saved account, and nothing else. */
     private fun TotpKeyNote.afterProcessDeath() = TotpKeyNote().also { it.restore(account) }

@@ -29,6 +29,7 @@ import org.junit.Test
 // trace: M2-132
 // trace: M2-133 AUTH-03.1 AUTH-03.2
 // trace: M2-180.5
+// trace: M2-180.6
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -288,6 +289,28 @@ class AccountViewModelTest {
         viewModel.uiState.value.signingOut shouldBe false
         gate.complete(Unit)
         viewModel.uiState.value.question shouldBe null
+    }
+
+    @Test
+    fun leavingTheScreenDropsTheQuestion() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        viewModel.uiState.value.question shouldBe null
+    }
+
+    @Test
+    fun aSignOutThatFailsAfterTheScreenWasLeftIsStillTold() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        gate.complete(Unit)
+        viewModel.uiState.value.failed shouldBe true
+        viewModel.uiState.value.signingOut shouldBe false
     }
 
     @Test

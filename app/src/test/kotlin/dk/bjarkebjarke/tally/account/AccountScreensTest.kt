@@ -100,7 +100,7 @@ class AccountScreensTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor, TotpKeyNote()) { totpProfile },
+                TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { totpProfile },
                 TotpTurnOffViewModel(factor) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
                 SecondFactorViewModel(SecondFactor(connectivity, FakeSecondFactorResolver())),
             ),

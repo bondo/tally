@@ -126,6 +126,7 @@ private class Server :
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 // trace: M2-180.5
+// trace: M2-180.6
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -734,5 +735,33 @@ class DeleteAccountViewModelTest {
         model.secondFactorDone()
         server.steps shouldBe emptyList()
         model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun leavingAccountForgetsAnAnsweredCheck() {
+        val model = viewModel().also { it.start() }
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun leavingAccountForgetsARunningCheckAndANewOneCanStart() {
+        val gate = CompletableDeferred<Unit>()
+        server.readGate = gate
+        val model = viewModel().also { it.start() }
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState()
+        gate.complete(Unit)
+        model.state() shouldBe DeleteAccountUiState()
+        model.start()
+        model.state().step shouldBe DeleteAccountStep.Confirm
+    }
+
+    @Test
+    fun leavingAccountKeepsThePasswordPrompt() {
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Password, password = PASSWORD)
     }
 }
