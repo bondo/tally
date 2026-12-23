@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's directory off sys.path
-from check_test_results import CLASS, NOT_RUNNABLE, PACKAGE, test_classes_in  # noqa: E402  # justified: needs the path line above
+from check_test_results import CLASS, PACKAGE, test_classes_in  # noqa: E402  # justified: needs the path line above
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS_CMD = "python3 -I scripts/test_screenshots.py"
@@ -258,13 +258,23 @@ def capture_problems(root: str | Path) -> list[str]:
 
 SELECTED_RUN = re.compile(r"(?m)^\s*(?:if ! )?\./gradlew [^\n#]*:app:testDebugUnitTest [^\n#]*-Proborazzi\.test\.verify=true(?=[ ;])[^\n#]*")
 TEST_FILTER = re.compile(r"--tests '(\*[\w.*]*)'")
-GOLDEN_CAPTURE = re.compile(r"\bcapture(?:Golden|\w*Robo\w*)\(|\bRoborazziRule\(")
+GOLDEN_CAPTURE = re.compile(r"\bcaptureGolden\b|\bcapture\w*Robo\w*|\bRoborazziRule\b")  # bare names: imports and references too
 CAPTURE_HELPER = "app/src/test/kotlin/dk/bjarkebjarke/tally/GoldenCapture.kt"
+HELPER_FUNCTIONS = {"goldenBitmap", "captureGolden"}  # a further wrapper there would be a capture the names above miss
 # A top-level declaration (column 0) that a test class in another file could call or extend.
-SHAREABLE = re.compile(r"(?m)^(?:(?:internal|public|inline|suspend)\s+)*(?:fun|object)\b|^(?:(?:internal|public)\s+)*(?:abstract|open)\s+class\b")
-BUILD_FILTER = re.compile(
-    r"(?<![.\w])filter\s*(?:\{|\.(?:include|exclude|set|is))|TestsMatching|(?:include|exclude)(?:Categories|Tags|Engines)|\bexclude\([^)\n]*Test"
+SHAREABLE = re.compile(
+    r"(?m)^(?:(?:internal|public|inline|suspend|fun|sealed)\s+)*(?:fun|object|interface)\b|^(?:(?:internal|public)\s+)*(?:abstract|open)\s+class\b"
 )
+# A string literal is matched first, so a `//` inside it starts no comment.
+STRING_OR_COMMENT = re.compile(r'("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*(?s:.*?)\*/')
+BUILD_FILTER = re.compile(
+    r"(?<![.\w])filter\s*(?:\{|\.(?:include|exclude|set|is))|TestsMatching|(?:include|exclude)(?:Categories|Tags|Engines)|setExcludes|\bexclude\([^)\n]*Test"
+)
+
+
+def _code(text: str) -> str:
+    """Kotlin source without its comments."""
+    return STRING_OR_COMMENT.sub(lambda m: m.group(1) or "", text)
 
 
 def selection_problems(root: str | Path) -> list[str]:
@@ -280,14 +290,20 @@ def selection_problems(root: str | Path) -> list[str]:
     selected = [re.compile(re.escape(f).replace(r"\*", ".*")) for f in filters]
     for source in sorted(p for p in root.glob("app/src/test*/**/*") if p.suffix in (".kt", ".java")):
         name = source.relative_to(root).as_posix()
-        text = re.sub(r"(?m)//.*$|/\*(?s:.*?)\*/", "", source.read_text())
-        if name == CAPTURE_HELPER or not GOLDEN_CAPTURE.search(text):
+        text = _code(source.read_text())
+        if name == CAPTURE_HELPER:
+            declared = set(re.findall(r"\bfun\s+(?:[\w.]+\.)?(\w+)", text))
+            if declared - HELPER_FUNCTIONS or re.search(r"\b(?:class|object|interface)\s+\w", text):
+                problems.append(f"{name} may declare only goldenBitmap and captureGolden: the selection check knows a capture by its name")
+            continue
+        if not GOLDEN_CAPTURE.search(text):
             continue
         package = PACKAGE.search(text)
         prefix = f"{package.group(1)}." if package else ""
         classes = test_classes_in(text)
         unselected = [c for c in classes if not any(f.fullmatch(c) for f in selected)]
-        unselected += [prefix + d.group(2) for d in CLASS.finditer(text) if set(d.group(1).split()) & (NOT_RUNNABLE - {"private", "data", "enum"})]
+        # any other class that is not private: a test class could call or extend it
+        unselected += [prefix + d.group(2) for d in CLASS.finditer(text) if "private" not in d.group(1).split() and prefix + d.group(2) not in classes]
         if unselected or not classes:
             what = ", ".join(unselected) or "no test class"
             problems.append(f"{name} compares a golden but the screenshots job does not run it ({what}): name the class *ScreenshotTest")
@@ -297,10 +313,11 @@ def selection_problems(root: str | Path) -> list[str]:
     ci = (root / ".github/workflows/ci.yml").read_text()
     runs = [ln for step in _job_steps(ci, "unit") for ln in _active_lines(step) if ln.startswith("./gradlew ")]
     runs_all = any(re.search(r" testDebugUnitTest(?= |$)", ln) for ln in runs)
-    if not runs_all or any(re.search(r"--tests|-x\s+(?::app:)?testDebugUnitTest", ln) for ln in runs):
+    if not runs_all or any(re.search(r"--tests|(?:-x|--exclude-task)[\s=]+(?::app:)?testDebugUnitTest", ln) for ln in runs):
         problems.append("ci.yml unit job must run testDebugUnitTest with no --tests filter and no -x: it runs every app test")
-    for build in ("app/build.gradle.kts", "build.gradle.kts"):
-        if BUILD_FILTER.search(re.sub(r"(?m)//.*$", "", (root / build).read_text())):
+    convention = sorted(p.relative_to(root).as_posix() for p in root.glob("build-logic/*/src/**/*.kt"))
+    for build in ("app/build.gradle.kts", "build.gradle.kts", *convention):
+        if BUILD_FILTER.search(_code((root / build).read_text())):
             problems.append(f"{build} filters the tests of a test task, so a test could be left out of both jobs")
     return problems
 
@@ -323,7 +340,9 @@ def accessibility_problems(root: str | Path) -> list[str]:
 
 
 def main(root: str | Path = ROOT) -> int:
-    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + selection_problems(root) + accessibility_problems(root)
+    problems = (
+        wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + selection_problems(root) + accessibility_problems(root)
+    )
     for p in problems:
         print(f"check_screenshots: {p}")
     return 1 if problems else 0
