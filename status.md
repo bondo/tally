@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
-| M2 | Inventory lists | 278/319 (87%) | 41 |
+| M2 | Inventory lists | 279/321 (86%) | 42 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -492,7 +492,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 278/319 done (87%), 41 open.
+**Progress:** 279/321 done (86%), 42 open.
 
 ### Tasks
 
@@ -816,6 +816,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-89 | Screen callbacks without no-op defaults, and an architecture test that rejects &#96;on...&#58; () -&gt; Unit … | done | M2-88 | implementer |  |
 | M2-89.1 | Screen action bundles without no-op defaults&#58; AccountActions, ExportActions, ManageActions and th… | done | M2-89 | implementer |  |
 | M2-119 | Two tests that JUnit silently skipped now run, and the build fails on the next one (review T-02) | done | none | implementer |  |
+| M2-149 | Kover figures per module are recorded, and &#58;core&#58;data is measured (issue 865) | done | none | implementer |  |
+| M2-149.1 | &#58;core&#58;data coverage counts its emulator tests and has a floor | ready | M2-149 | implementer |  |
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
 
 ### Open tasks and what blocks them
@@ -865,11 +867,12 @@ flowchart LR
     n38["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
     n39["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
     n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n41["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n41 --> n3
     n42 --> n3
+    n43 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -914,6 +917,7 @@ flowchart LR
     n38 --> n8
     n39 --> n8
     n40 --> n8
+    n41 --> n8
     n32 --> n35
     n38 --> n37
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1397,7 +1401,7 @@ flowchart LR
 |---|---|---|
 | Class A | 39 | 19 |
 | Class B | 21 | 5 |
-| Class C | 43 | 65 |
+| Class C | 44 | 65 |
 
 Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 
