@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +45,7 @@ import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
 typealias AccountHost =
@@ -79,10 +80,13 @@ fun TallyApp(
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it.
+    // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it, so a
+    // home that still waits for its lists is not shown yet (M2-46).
     LaunchedEffect(state) {
+        val value = state
+        snapshotFlow { viewModel.homeWait.over || !value.isHome() }.first { it }
         withFrameNanos {}
-        viewModel.shown(state)
+        viewModel.shown(value)
     }
     TallyApp(
         state,
@@ -100,6 +104,7 @@ fun TallyApp(
         finishSecondFactor = finishSecondFactor,
         avatarInitial = avatarInitial,
         lists = lists,
+        homeWait = viewModel.homeWait,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
@@ -147,12 +152,10 @@ fun TallyApp(
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
     homeNotice: HomeNotice? = null,
+    homeWait: HomeWait = remember { HomeWait() },
 ) {
-    // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
-    // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
-    // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
-    val ready = isFullyDrawn(state, lists)
-    ReportDrawnWhen { ready }
+    val drawHome = drawsHome(state, lists, homeWait)
+    ReportFullyDrawn(state, lists)
     TallyTheme(darkTheme) {
         // M2-42: uiautomator sees test tags as resource ids, so the startup script (M2-43) drives the real screens.
         Surface(modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
@@ -190,6 +193,7 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> {
                                 HomeEntry(
+                                    drawHome,
                                     lists,
                                     listsActions,
                                     avatarInitial(),
@@ -204,10 +208,7 @@ fun TallyApp(
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
-                                AccountEntry(account, { close(Opened.Account) }) { screen ->
-                                    opened =
-                                        screen
-                                }
+                                AccountEntry(account, { close(Opened.Account) }) { screen -> opened = screen }
                             }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                             entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
@@ -238,17 +239,19 @@ private fun backStackOf(
         invite?.let { add(JoinKey(it)) }
     }
 
-/** How long the home waits for the lists' first value: a list read that never answers must not hide Account. */
-internal const val HOME_WAIT_MS = 1_000L
-
-/** Ready, and on the home (also behind a notice) with the Lists overview's first value in (M2-29, #713). */
-private fun isFullyDrawn(
+/**
+ * M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also behind
+ * a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
+ */
+@Composable
+private fun ReportFullyDrawn(
     state: StartUiState,
     lists: ListsUiState,
-): Boolean {
-    if (state !is StartUiState.Ready) return false
-    val onHome = state.route is StartStep.Home || state.route is StartStep.Notice
-    return !onHome || lists !is ListsUiState.Loading
+) {
+    val onHome = state is StartUiState.Ready && (state.route is StartStep.Home || state.route is StartStep.Notice)
+    // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
+    val ready = state is StartUiState.Ready && (!onHome || lists !is ListsUiState.Loading)
+    ReportDrawnWhen { ready }
 }
 
 /** The start's finish of a deletion (M1-32.8): its dialogs, or the code screen while its prompt needs a code. */
@@ -277,6 +280,7 @@ private fun AccountEntry(
 /** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */
 @Composable
 private fun HomeEntry(
+    draw: Boolean,
     lists: ListsUiState,
     actions: ListsActions,
     avatarInitial: String,
@@ -286,13 +290,7 @@ private fun HomeEntry(
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
-    // M2-46: the gates may pass before the lists are read. Drawing the empty home first made the offline start slower.
-    var waited by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(HOME_WAIT_MS)
-        waited = true
-    }
-    if (lists is ListsUiState.Loading && !waited) return
+    if (!draw) return
     HomeScreen(
         state = heldListRows(lists),
         actions = actions,
