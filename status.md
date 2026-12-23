@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 276/319 (86%) | 43 |
+| M2 | Inventory lists | 277/319 (86%) | 42 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 276/319 done (86%), 43 open.
+**Progress:** 277/319 done (86%), 42 open.
 
 ### Tasks
 
@@ -670,7 +670,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-180 | Decide and record the lifetime of the view models (#863, part 1) (docs) | done | none | implementer |  |
 | M2-180.1 | The household screen drops its old messages when it is opened again (#863, part 2) | in progress | M2-157 | implementer | [#1349](https://github.com/bondo/tally/issues/1349) |
 | M2-180.2 | The sign-in forms drop old errors and passwords when they are opened again (#863, part 2) | in progress | none | implementer | [#1350](https://github.com/bondo/tally/issues/1350) |
-| M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | in progress | none | implementer | [#1352](https://github.com/bondo/tally/issues/1352) |
+| M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | done | none | implementer |  |
 | M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | in progress | none | implementer | [#1348](https://github.com/bondo/tally/issues/1348) |
 | M2-180.5 | Nothing left open or typed reaches the next account after a sign-out (#863, part 2) | ready | none | implementer |  |
 | M2-180.6 | An answer that comes after Back opens no old dialog and is not lost (#863, part 2) | ready | none | implementer |  |
@@ -834,43 +834,42 @@ flowchart LR
     n8["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n9["M2-180.1 The household screen drops its old mes… (in progress)"]:::progress
     n10["M2-180.2 The sign-in forms drop old errors and … (in progress)"]:::progress
-    n11["M2-180.3 An export that ends after a sign-out is… (in progress)"]:::progress
-    n12["M2-180.4 A list dialog or share message ends w… (in progress)"]:::progress
-    n13["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
-    n14["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
-    n15["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n16["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
-    n17["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
-    n18["M2-183.1 Tooling: verify.sh shows the mutants'… (ready)"]:::ready
-    n19["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
-    n20["M2-163.3 Previews for the open-list components… (ready)"]:::ready
-    n21["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
-    n22["M2-163.5.1 Second-factor code screen over its host… (ready)"]:::ready
-    n23["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n24["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
-    n25["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n26["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
-    n27["M2-135.2 Delete the shard runner that only the p… (ready)"]:::ready
-    n28["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n29["M2-175.1 Test-only code leaves the shipped modu… (in progress)"]:::progress
-    n30["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n31["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n32["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
-    n33["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n34["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
-    n35["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n36["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
-    n37["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n38["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n39["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n40["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
-    n41["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n42["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n11["M2-180.4 A list dialog or share message ends w… (in progress)"]:::progress
+    n12["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
+    n13["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
+    n14["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
+    n15["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
+    n16["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
+    n17["M2-183.1 Tooling: verify.sh shows the mutants'… (ready)"]:::ready
+    n18["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
+    n19["M2-163.3 Previews for the open-list components… (ready)"]:::ready
+    n20["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
+    n21["M2-163.5.1 Second-factor code screen over its host… (ready)"]:::ready
+    n22["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
+    n23["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
+    n24["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n25["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
+    n26["M2-135.2 Delete the shard runner that only the p… (ready)"]:::ready
+    n27["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n28["M2-175.1 Test-only code leaves the shipped modu… (in progress)"]:::progress
+    n29["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
+    n30["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
+    n31["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
+    n32["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n33["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
+    n34["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n35["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
+    n36["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n37["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n38["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
+    n39["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
+    n40["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n42 --> n3
     n43 --> n3
-    n44 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -916,9 +915,8 @@ flowchart LR
     n39 --> n8
     n40 --> n8
     n41 --> n8
-    n42 --> n8
-    n34 --> n37
-    n40 --> n39
+    n33 --> n36
+    n39 --> n38
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1398,7 +1396,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 38 | 19 |
+| Class A | 39 | 19 |
 | Class B | 20 | 5 |
 | Class C | 42 | 65 |
 
