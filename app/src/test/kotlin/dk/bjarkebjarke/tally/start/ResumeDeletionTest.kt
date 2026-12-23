@@ -424,4 +424,113 @@ class ResumeDeletionTest {
         server.gate?.complete(Unit)
         resume.state() shouldBe ResumeState.Done()
     }
+
+    // trace: M2-191 AUTH-04.4
+    private fun ResumeDeletion.ui() = (state() as ResumeState.Blocked).ui
+
+    @Test
+    fun aFirebaseSignInWantedAgainAfterThePasswordAsksForItAgainWithNoError() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.ui() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Password, password = PASSWORD, required = true)
+        marker.saved shouldBe ME
+    }
+
+    @Test
+    fun aFailedRunAtThePromptShowsItsErrorThereAndCanBeSubmittedAgain() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        passwords.reauthenticateAnswer = PasswordAnswer.TooManyAttempts
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.ui() shouldBe
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = PASSWORD,
+                required = true,
+                error = DeleteAccountError.TooManyAttempts,
+                finishesAtNextStart = true,
+                hasFailed = true,
+            )
+        passwords.reauthenticateAnswer = PasswordAnswer.Done
+        server.authAnswer = DeletionAnswer.Done
+        resume.submitPassword()
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun atThePromptAWrongPasswordMarkIsClearedByTypingAndTheTextCanBeShown() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        passwords.reauthenticateAnswer = PasswordAnswer.Refused
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.passwordChanged("x")
+        resume.ui().passwordWrong shouldBe false
+        resume.togglePasswordShown()
+        resume.ui().passwordShown shouldBe true
+        resume.togglePasswordShown()
+        resume.ui().passwordShown shouldBe false
+    }
+
+    @Test
+    fun eachButtonActsOnItsOwnStepOnly() {
+        server.authAnswer = needsSignIn
+        val password = resume()
+        password.confirm()
+        server.steps.contains("reauthenticateWithGoogle") shouldBe false
+        profiles.profile = GOOGLE_ACCOUNT
+        val google = resume()
+        google.submitPassword()
+        passwords.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun theCodeStepFlagIsSpentOnceItIsShown() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.ui().secondFactorNeeded shouldBe true
+        resume.secondFactorShown()
+        resume.ui().secondFactorNeeded shouldBe false
+    }
+
+    @Test
+    fun aDoneStartIgnoresEveryButtonAndCodeAnswer() {
+        val resume = resume()
+        server.steps.clear()
+        resume.dismissed()
+        resume.confirm()
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.togglePasswordShown()
+        resume.secondFactorShown()
+        resume.secondFactorDone()
+        resume.secondFactorExpired()
+        resume.state() shouldBe ResumeState.Done()
+        server.steps shouldBe emptyList()
+        passwords.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun whileARunGoesOnASecondTapIsIgnoredAndWhatIsTypedIsKept() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        server.authAnswer = DeletionAnswer.Failed
+        server.gate = CompletableDeferred()
+        server.steps.clear()
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.submitPassword()
+        resume.passwordChanged("$PASSWORD!")
+        server.gate?.complete(Unit)
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+        resume.ui().password shouldBe "$PASSWORD!"
+        resume.ui().busy shouldBe false
+    }
 }

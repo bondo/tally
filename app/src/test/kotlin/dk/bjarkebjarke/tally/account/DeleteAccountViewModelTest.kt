@@ -615,6 +615,19 @@ class DeleteAccountViewModelTest {
         server.steps shouldBe emptyList()
     }
 
+    // trace: M2-191 AUTH-04.4
+    @Test
+    fun submittingThePasswordOutsideItsPromptRunsNothing() {
+        profiles.profile = GOOGLE_ACCOUNT
+        val viewModel = viewModel()
+        viewModel.submitPassword()
+        viewModel.start()
+        viewModel.submitPassword()
+        viewModel.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm)
+        passwords.steps shouldBe emptyList()
+        server.steps shouldBe emptyList()
+    }
+
     @Test
     fun aPasswordEditedWhileTheRunGoesOnIsNotMarkedWrong() {
         val gate = CompletableDeferred<Unit>()
