@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 259/287 (90%) | 28 |
+| M2 | Inventory lists | 260/291 (89%) | 31 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 259/287 done (90%), 28 open.
+**Progress:** 260/291 done (89%), 31 open.
 
 ### Tasks
 
@@ -747,6 +747,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
 | M2-115 | Export&#58; replacing an older file leaves no old text behind, items keep the app's order, and the CSV… | done | none | implementer |  |
+| M2-175 | Things nothing uses&#58; last-opened times of lists you cannot see are dropped (review C-10, app part) | done | none | implementer |  |
+| M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | ready | M2-175 | implementer |  |
+| M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | ready | none | implementer |  |
+| M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | ready | none | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
 | M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | ready | M2-136 | implementer |  |
 | M2-116 | Open list&#58; keeps its place after the background, and says why it is empty offline (review U-01, … | done | none | implementer |  |
@@ -816,14 +820,17 @@ flowchart LR
     n22["M2-163.5 Sign-in and second-factor code screens … (in progress)"]:::progress
     n23["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (ready)"]:::ready
     n24["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n25["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
-    n26["M2-128 Say so when a change is lost: an edit … (ready)"]:::ready
-    n27["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n28["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n29["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n25["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
+    n26["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
+    n27["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
+    n28["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
+    n29["M2-128 Say so when a change is lost: an edit … (ready)"]:::ready
+    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n31["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n32["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n28 --> n3
-    n29 --> n3
+    n31 --> n3
+    n32 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -855,6 +862,9 @@ flowchart LR
     n25 --> n8
     n26 --> n8
     n27 --> n8
+    n28 --> n8
+    n29 --> n8
+    n30 --> n8
     n19 --> n20
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
@@ -1063,7 +1073,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 30 | 19 |
-| Class B | 17 | 5 |
+| Class B | 18 | 5 |
 | Class C | 40 | 61 |
 
 Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
@@ -1106,7 +1116,6 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **PR to merge** [#1242](https://github.com/bondo/tally/issues/1242): M2-135&#58; delete the prompt-wording checker, keep the label lists and stale names (C-01)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
 - **PR to merge** [#1256](https://github.com/bondo/tally/issues/1256): M2-128.1&#58; say so on the Lists screen when a change is lost on a list that is not open (#964, #920)
-- **PR to merge** [#1263](https://github.com/bondo/tally/issues/1263): M2-147&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once mor…
 - **PR to merge** [#1289](https://github.com/bondo/tally/issues/1289): M2-156&#58; an old removal notice no longer takes the lists out of sharing after a rejoin (#1240)
 - **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
 - **PR to merge** [#1299](https://github.com/bondo/tally/issues/1299): M3-01&#58; plan undo and redo in each list (docs)
@@ -1115,4 +1124,3 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **PR to merge** [#1324](https://github.com/bondo/tally/issues/1324): M2-176&#58; a list opened right after it is created no longer stays empty (#1264, #790)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1340](https://github.com/bondo/tally/issues/1340): M2-183&#58; rules tests try each mutant's known case first
