@@ -2216,7 +2216,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         head = self.pr_branch(self.row("M0-01"), self.row("M0-FU"))  # drops M0-02
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03", deps=["M0-02"]))
         text = "\n".join(self.problems(head, tip))
-        self.assertRegex(text, r"validate")
+        self.assertRegex(text, r"scripts/tasks\.py fails on the merged tree")
         self.assertIn("M0-03", text)
 
     def test_a_validator_that_cannot_run_is_an_error(self):
@@ -2230,7 +2230,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
                 raise OSError("no python")
             return real(args, **kw)
 
-        with mock.patch.object(merge_ready.subprocess, "run", run_), self.assertRaisesRegex(merge_ready.MergeCheckError, r"validate failed to run"):
+        with mock.patch.object(merge_ready.subprocess, "run", run_), self.assertRaisesRegex(merge_ready.MergeCheckError, r"scripts/tasks\.py failed to run"):
             tree.document_problems(head, tip, [TASKS])
 
     def test_danish_text_in_the_merged_file_validates(self):  # the validator reads UTF-8 whatever the locale
@@ -2273,6 +2273,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
             tree.document_problems(head, "f" * 40, [TASKS])
 
 
+# trace: M2-205
 class DocumentOverlapTests(unittest.TestCase):
     """M2-205 (owner decision 7985666043): when every file that both the PR and main since the merge base changed is a document, the PR merges without an
     update, provided the document checks pass on the combined text; everything else refuses as before."""
@@ -2334,6 +2335,7 @@ class DocumentOverlapTests(unittest.TestCase):
         self.refused(api, r"tip of main cannot be read.*docs/PLAN\.md", called=False)
 
 
+# trace: M2-205
 class DocumentMergeGitTests(unittest.TestCase):
     """M2-205 with real git and the real check scripts on the merge of the PR head with main's tip."""
 
@@ -2371,7 +2373,7 @@ class DocumentMergeGitTests(unittest.TestCase):
     def test_a_combined_text_that_fails_the_link_check_refuses(self):  # each side is fine alone: the PR links a file that main removes
         self.write("docs/extra.md", "x\n")
         self.base2 = self.commit_all("extra")
-        head, tip = self.pair({PLAN_MD: self.TOP + "\n[x](extra.md)\n"}, {PLAN_MD: self.BOTTOM, "docs/extra.md": None})
+        head, tip = self.pair({PLAN_MD: PLAN.replace("first", "[x](extra.md)")}, {PLAN_MD: self.BOTTOM, "docs/extra.md": None})
         self.assertRegex("\n".join(self.problems(head, tip)), r"docs_check\.py.*broken-link extra\.md")
 
     def test_a_combined_tree_that_fails_the_trace_check_refuses(self):  # the PR closes the milestone, main adds a line that no test names
@@ -2431,9 +2433,9 @@ class DocumentMergeGitTests(unittest.TestCase):
                     raise error
                 return real(args, **kw)
 
-            with self.subTest(name=name), mock.patch.object(merge_ready.subprocess, "run", run_):
-                with self.assertRaisesRegex(merge_ready.MergeCheckError, rf"{re.escape(name)} failed to run"):
-                    tree.document_problems(head, tip, [PLAN_MD])
+            raised = self.assertRaisesRegex(merge_ready.MergeCheckError, rf"{re.escape(name)} failed to run")
+            with self.subTest(name=name), mock.patch.object(merge_ready.subprocess, "run", run_), raised:
+                tree.document_problems(head, tip, [PLAN_MD])
 
     def test_a_tree_that_cannot_be_written_out_is_an_error(self):
         head, tip = self.pair({PLAN_MD: self.TOP}, {PLAN_MD: self.BOTTOM})

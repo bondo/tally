@@ -8342,6 +8342,17 @@ risk_class = "C"
 depends_on = []
 notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of branches that no longer exist (not TEMPLATE.md)."
 
+[[task]]
+id = "M2-205"
+title = "Tooling: merge_ready.py merges without an update when only documents overlap with newer main"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
+
 # slot 6
 [[task]]
 id = "M2-176"
