@@ -87,7 +87,8 @@ export function settle(
     file = FILE,
 ): void {
     if (stale.length === 0) return;
-    console.warn(staleReport(stale));
+    // Not console.warn: jest hides that of a passing file when an agent runs it.
+    process.stderr.write(`${staleReport(stale)}\n`);
     if (!renew) return;
     const temporary = `${file}.${String(process.pid)}`;
     fs.writeFileSync(temporary, renewed(readCases(file), stale, names));
