@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TOTP_KEY_GIVEN_TO
 import dk.bjarkebjarke.tally.account.DeleteAccountModule
 import dk.bjarkebjarke.tally.account.IdleServer
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
@@ -51,11 +52,13 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -69,6 +72,7 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
@@ -226,6 +230,9 @@ class SignedOutStartTest {
     lateinit var startedActivity: StartedActivity
 
     @Inject
+    lateinit var totpKeyNote: TotpKeyNote
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -262,6 +269,23 @@ class SignedOutStartTest {
         compose.onNodeWithText(compose.activity.getString(R.string.create_account_name)).assertExists()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.auth_password)).assertExists()
+    }
+
+    /**
+     * M2-141: the view models that empty kept text are built while the sign-in flow shows, not only with their own
+     * screen, so text a process death left is seen by a sign-in or a sign-out.
+     *
+     * trace: M2-141
+     */
+    @Test
+    fun theViewModelsThatEmptyKeptTextAreBuiltWithTheSignInFlow() {
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        val built = compose.activity.viewModelStore.keys()
+        for (model in listOf(ResetPasswordViewModel::class, RenameListViewModel::class)) {
+            built.any { it.endsWith(model.java.canonicalName!!) } shouldBe true
+        }
     }
 
     /**
@@ -383,6 +407,21 @@ class SignedOutStartTest {
         pendingInvite.clear()
         Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(resaved)
         pendingInvite.code.value shouldBe null
+    }
+
+    /**
+     * M2-168: the account a two-step key was given to comes back in a new process, into the one note that the view
+     * model shares with the activity.
+     * trace: M2-168 AUTH-09.9
+     */
+    @Test
+    fun theNoteOfATwoStepKeyComesBackInANewProcess() {
+        hilt.inject()
+        val saved = Bundle().apply { putString(TOTP_KEY_GIVEN_TO, "ann@example.com") }
+        val restored = Robolectric.buildActivity(MainActivity::class.java).setup(saved)
+        val resaved = Bundle().also { restored.saveInstanceState(it) }
+        resaved.getString(TOTP_KEY_GIVEN_TO) shouldBe "ann@example.com"
+        totpKeyNote.account shouldBe "ann@example.com"
     }
 
     /**

@@ -23,7 +23,8 @@ interface Households {
     /**
      * HH-05 Leave (PLAN 3.1) of [householdId] as a plain member: the caller's invites to it beyond the batch's
      * [LEAVE_BATCH_INVITES] deleted first in pages ([inviteDeletes]), then one batch (the own member doc, the rest of
-     * the invites, the users-doc clear), then the app's household-name copy deleted (HH-06 household name).
+     * the invites, the users-doc clear), then the app's household-name copy deleted (HH-06 household name). The
+     * caller's lists shared with it are unshared before all that, and once more after the batch.
      */
     suspend fun leave(householdId: String): Leaving
 
@@ -298,6 +299,21 @@ suspend fun <T : Any> writeTries(
     failed: T,
     attempt: suspend () -> T?,
 ): T = (1..WRITE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: failed
+
+/**
+ * Whether a denied page of the owner's unshare in Remove member (PLAN 3.1, M2-147) ends it, so that the marker is
+ * deleted: the person is a [memberAgain] of the live household, or it was deleted. Otherwise a list changed after the
+ * query (its creator unshared or deleted it), or the [household] doc is not readable, and the lists are queried again.
+ */
+fun unshareEnds(
+    household: HouseholdState,
+    memberAgain: Boolean,
+): Boolean =
+    when (household) {
+        is HouseholdState.Live -> memberAgain
+        HouseholdState.Gone -> true
+        HouseholdState.Failed -> false
+    }
 
 /** The at most this many of the leaver's invite deletes that go in the Leave batch (ADR 0002 (e)). */
 const val LEAVE_BATCH_INVITES = 8

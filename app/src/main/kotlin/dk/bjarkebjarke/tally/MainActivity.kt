@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,7 +39,6 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.DeleteListRoute
 import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
-import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -68,6 +68,7 @@ import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 import dk.bjarkebjarke.tally.transition.isTransitioning
@@ -130,6 +131,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var pendingInvite: PendingInvite
 
+    @Inject
+    lateinit var totpKeyNote: TotpKeyNote
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pendingInvite.offer(intent.dataString)
@@ -143,6 +147,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
+        totpKeyNote.account?.let { outState.putString(TOTP_KEY_GIVEN_TO, it) }
     }
 
     private fun cleanUpWhenSignedOut() {
@@ -162,6 +167,7 @@ class MainActivity : ComponentActivity() {
             pendingInvite.offer(intent?.dataString)
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
+            totpKeyNote.restore(savedInstanceState.getString(TOTP_KEY_GIVEN_TO))
         }
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in: at once,
         // since sign-in may be on screen and a copy left behind goes before anyone signs in (#357). The update gate's
@@ -183,7 +189,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val banner by offlineBannerModel.banner.collectAsStateWithLifecycle()
-            val listNotice by openListModel.notice.collectAsStateWithLifecycle()
+            val homeNotice by openListModel.homeNotice.collectAsStateWithLifecycle()
+            val draft = createListModel.uiState.collectAsStateWithLifecycle()
+            val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
@@ -191,7 +199,7 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
+                homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack -> OpenListContent(id, onBack, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
@@ -236,7 +244,10 @@ class MainActivity : ComponentActivity() {
             snackbar = snackbar,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id, onBack)
+        DeleteListRoute(deleteListModel, id) {
+            openListModel.elsewhere.deletedHere(id)
+            onBack()
+        }
         ShareListRoute(shareListModel, id, snackbar)
     }
 
@@ -244,6 +255,9 @@ class MainActivity : ComponentActivity() {
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
         val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
+        // Built with the flow, not with their screens: text a process death kept is emptied by the next sign-in or
+        // sign-out only if its view model exists then (#866).
+        remember { listOf(resetPasswordModel, renameListModel) }
         val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
@@ -279,3 +293,4 @@ class MainActivity : ComponentActivity() {
 }
 
 internal const val PENDING_INVITE_LINK = "pendingInviteLink"
+internal const val TOTP_KEY_GIVEN_TO = "totpKeyGivenTo"

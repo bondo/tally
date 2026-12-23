@@ -8,12 +8,14 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.StartFacts
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.domain.start.startStep
+import dk.bjarkebjarke.tally.trace.SectionTracer
 import dk.bjarkebjarke.tally.trace.tracedUntilFirst
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,7 +54,7 @@ class StartViewModel
 
         val uiState: StateFlow<StartUiState> =
             combine(
-                update.updateRequired().orElse(false).tracedUntilFirst("gate:update"),
+                update.updateRequired().orElse(false).tracedUntilFirst("gate:update", gates.sections),
                 laterGates(session, gates),
                 resume.current,
             ) { required, later, resumed ->
@@ -102,12 +104,12 @@ class StartViewModel
         fun secondFactorExpired() = resume.secondFactorExpired()
 
         /**
-         * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
-         * self-heal's writes (the clear, then the copy's deletion) run in [externalScope], the application's, so
-         * leaving the app right after does not end them halfway.
+         * The user has seen the notice step's [notice], which the tapped dialog shows (M1-186's button until M1-21's
+         * dialog): it ends, and the self-heal's new check and its writes (the clear, then the copy's deletion) run in
+         * [externalScope], the application's, so leaving the app right after does not end them halfway.
          */
-        fun acknowledgeNotice() {
-            externalScope.launch { gates.notices.acknowledge() }
+        fun acknowledgeNotice(notice: HouseholdNotice) {
+            externalScope.launch { gates.notices.acknowledge(notice) }
         }
 
         /** The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. */
@@ -133,13 +135,15 @@ class StartViewModel
  */
 private fun <T> Flow<T>.orElse(fallback: T): Flow<T> = catch { emit(fallback) }
 
-/** The sources of the gates after sign-in: the verified email, the name and the household notice. */
+/** The sources of the gates after sign-in (verified email, name, household notice) and the gates' trace sections. */
 class LaterGates
     @Inject
     constructor(
         val email: EmailVerification,
         val name: NameState,
         val notices: HouseholdNotices,
+        /** Where every gate's section goes, the update gate's too (M2-153). */
+        val sections: SectionTracer,
     )
 
 /** The gates after the update gate. Signed out stops at sign-in without asking the later gates (no account yet). */
@@ -154,15 +158,15 @@ private fun laterGates(
                 gates.email
                     .verified()
                     .orElse(false)
-                    .tracedUntilFirst("gate:emailVerified"),
+                    .tracedUntilFirst("gate:emailVerified", gates.sections),
                 gates.name
                     .saved()
                     .orElse(false)
-                    .tracedUntilFirst("gate:name"),
+                    .tracedUntilFirst("gate:name", gates.sections),
                 gates.notices
                     .pending()
                     .orElse(null)
-                    .tracedUntilFirst("gate:selfHeal"),
+                    .tracedUntilFirst("gate:selfHeal", gates.sections),
             ) { verified, saved, notice ->
                 StartFacts(false, signedIn = true, emailVerified = verified, nameSaved = saved, notice = notice)
             }

@@ -10,11 +10,13 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.ExportActions
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdActions
 import dk.bjarkebjarke.tally.household.ManageActions
+import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
@@ -34,7 +36,7 @@ fun HomeScreenNoOps(
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
-    onListNotice: (() -> Unit)? = null,
+    notice: HomeNotice? = null,
     onRetry: () -> Unit = {},
 ) = HomeScreen(
     ListsActions(onCreateList, onSort, onRetry),
@@ -44,7 +46,7 @@ fun HomeScreenNoOps(
     state,
     avatarInitial,
     onAccount,
-    onListNotice,
+    notice,
 )
 
 @Composable
@@ -129,7 +131,7 @@ fun TallyAppNoOps(
     finishSecondFactor: SecondFactorSlot = { _, content -> content() },
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onAcknowledgeNotice: () -> Unit = {},
+    onAcknowledgeNotice: (HouseholdNotice) -> Unit = {},
     finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},

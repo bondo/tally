@@ -1,8 +1,9 @@
 name: CI
 
+# 7956734919 (M2-165): a draft skips firebase, pit, release-smoke, screenshots and ui; marking it ready runs everything on the same head. GitHub counts a skip as passed, scripts/merge_ready.py (SLOW_JOBS) does not. Labels restart only guards.yml.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -133,8 +134,10 @@ jobs:
   # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
   # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
+  # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
   pit:
     name: pit
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -160,6 +163,7 @@ jobs:
   # beside them in firebase-tooling. Both jobs install first. scripts/test_firebase_ts.py holds the split.
   firebase:
     name: firebase
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -229,11 +233,13 @@ jobs:
 
   ui:
     name: ui
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
@@ -255,7 +261,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # M2-121 (review T-04 on #1207): a PR that changes only docs, scripts, prompts and the like cannot affect the emulator tests. Decided
+      # here, inside the job, so the required check still reports; anything unknown and every run on main starts the emulator.
+      - name: does this change need the emulator? (M2-121)
+        id: scope
+        run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        if: steps.scope.outputs.emulator != 'skip'
         with:
           api-level: 34
           arch: x86_64
@@ -263,7 +275,7 @@ jobs:
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
           script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
-        if: always()
+        if: always() && steps.scope.outputs.emulator != 'skip'
         run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
       - name: connected test reports
         if: failure()
@@ -279,6 +291,7 @@ jobs:
 
   screenshots:
     name: screenshots
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -310,6 +323,7 @@ jobs:
   # (EXPECTED_JOB); Baseline and Startup Profiles are M6.
   release-smoke:
     name: release-smoke
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -351,28 +365,6 @@ jobs:
           arch: x86_64
           target: google_apis
           script: python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk
-
-  guards:
-    name: guards
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - name: guards
-        env:
-          GUARD_BASE: origin/${{ github.base_ref || 'main' }}
-          GOLDEN_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'golden-update') && '1' || '0' }}
-          GUARD_MAX_DIFF: ${{ contains(github.event.pull_request.labels.*.name, 'big-pr') && '1500' || '600' }}
-        run: ./scripts/guards.sh
-      - name: hook tests (full suite on every PR, eight shards in parallel)
-        run: python3 -I scripts/hooks/run_hook_tests.py --jobs 8
 
   tasks:
     name: tasks
@@ -500,10 +492,10 @@ jobs:
         run: python3 -I scripts/check_pages_deploy.py
       - name: shard runner tests (M1-213.3)
         run: python3 -I scripts/test_shard_tests.py
-      - name: prompt rule tests (four processes, split by test; M1-213.3)
-        run: python3 -I scripts/test_prompt_rules.py --jobs 4
-      - name: agent prompts carry the collaborator rules
-        run: python3 -I scripts/prompt_rules.py
+      - name: prompt label list tests (M2-135)
+        run: python3 -I scripts/test_check_prompt_labels.py
+      - name: agent prompts keep the label lists and drop the stale state files (M2-135)
+        run: python3 -I scripts/check_prompt_labels.py
       - name: docs/tasks.toml validates
         run: python3 -I scripts/tasks.py validate
       - name: docs check tests

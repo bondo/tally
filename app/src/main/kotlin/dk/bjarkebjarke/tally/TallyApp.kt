@@ -30,6 +30,7 @@ import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.home.heldListRows
 import dk.bjarkebjarke.tally.household.HouseholdNoticeDialog
+import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
 import dk.bjarkebjarke.tally.signin.NoVerifyEmailActions
 import dk.bjarkebjarke.tally.signin.SignInScreen
@@ -73,7 +74,7 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
-    onListNotice: (() -> Unit)? = null,
+    homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it.
@@ -103,7 +104,7 @@ fun TallyApp(
         listsActions = listsActions,
         createList = createList,
         openList = openList,
-        onListNotice = onListNotice,
+        homeNotice = homeNotice,
     )
 }
 
@@ -123,7 +124,7 @@ fun TallyApp(
 fun TallyApp(
     state: StartUiState,
     onInviteClose: () -> Unit,
-    onAcknowledgeNotice: () -> Unit,
+    onAcknowledgeNotice: (HouseholdNotice) -> Unit,
     onDismissTransferFirst: () -> Unit,
     listsActions: ListsActions,
     finishActions: DeleteAccountActions,
@@ -143,7 +144,7 @@ fun TallyApp(
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
-    onListNotice: (() -> Unit)? = null,
+    homeNotice: HomeNotice? = null,
 ) {
     // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
     // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
@@ -193,7 +194,7 @@ fun TallyApp(
                                     onOpenList = { id -> openedList = id },
                                     onHousehold = { opened = Opened.Household },
                                     onAccount = account?.let { { opened = Opened.Account } },
-                                    onListNotice = onListNotice,
+                                    homeNotice = homeNotice,
                                     createList = createList,
                                 )
                             }
@@ -277,7 +278,7 @@ private fun HomeEntry(
     onOpenList: (String) -> Unit,
     onHousehold: () -> Unit,
     onAccount: (() -> Unit)?,
-    onListNotice: (() -> Unit)?,
+    homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
     HomeScreen(
@@ -287,7 +288,7 @@ private fun HomeEntry(
         onHousehold = onHousehold,
         avatarInitial = avatarInitial,
         onAccount = onAccount,
-        onListNotice = onListNotice,
+        notice = homeNotice,
     )
     createList(onOpenList)
 }
@@ -299,7 +300,7 @@ private fun NoticeOverHome(
     lists: ListsUiState,
     avatarInitial: String,
     hasAccount: Boolean,
-    onAcknowledge: () -> Unit,
+    onAcknowledge: (HouseholdNotice) -> Unit,
 ) {
     HomeScreen(
         state = lists,
@@ -309,7 +310,7 @@ private fun NoticeOverHome(
         avatarInitial = avatarInitial,
         onAccount = if (hasAccount) ({}) else null,
     )
-    HouseholdNoticeDialog(notice, onAcknowledge)
+    HouseholdNoticeDialog(notice) { onAcknowledge(notice) }
 }
 
 /** Wireframe 38 after the start's finish of a deletion (M1-32.8); Go to household opens it over the home. */

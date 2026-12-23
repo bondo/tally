@@ -74,6 +74,8 @@ CHUNK = [
     # chunk 13 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1)
     "status_visual",
     "check_build_guards",
+    # chunk 14 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1)
+    "test_build_site",
 ]
 
 

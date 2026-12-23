@@ -153,6 +153,7 @@ STRICT_MODULES = [
     "build_site",
     "check_screenshots",
     "release_launch",
+    "play_upload",
     "test_gh_pages",
     "check_rules_deploy",
     "test_ruff_format_chunk6",
@@ -185,6 +186,12 @@ STRICT_MODULES = [
     "test_guards_yaml_fold",
     "collab_inbox",
     "test_check_action_pins",
+    "test_guard_pathname",
+    "test_guard_hardening",
+    "test_check_gradle_wrapper",
+    "test_orch_delegation",
+    "test_orchestrator_skill",
+    "test_guard_forms",
 ]
 
 
