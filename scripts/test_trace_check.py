@@ -281,6 +281,7 @@ def app_test(drop=None, server=None, before=""):
     return tag("M2-30 LIST-02.1") + before + "".join(parts.values())
 
 
+# trace: M2-216
 class EmulatorAppTest(unittest.TestCase):
     """M2-216 (#1367): an app/src/androidTest file that runs against the emulators is at the integration level too."""
 
@@ -296,7 +297,7 @@ class EmulatorAppTest(unittest.TestCase):
     def test_every_server_call_counts(self):
         for call in (
             'AdminReads.field("lists/1", "name")',
-            'AuthEmulator.openVerificationLink(link)',
+            "AuthEmulator.openVerificationLink(link)",
             'EmulatorRest.seedFields("lists/1", mapOf())',
             'EmulatorRest.seedDocument("lists/1", mapOf())',
             "EmulatorRest.commitAsAdmin(write)",
@@ -311,7 +312,7 @@ class EmulatorAppTest(unittest.TestCase):
                 self.assertEqual(self.levels_of_file(app_test(drop=part)), ["system"])
 
     def test_reaching_the_emulators_without_reading_or_writing_them_is_not_enough(self):
-        for call in ("EmulatorRest.requireRunning()", "val port = EmulatorRest.FIRESTORE_PORT", 'useEmulator(EmulatorRest.HOST, 1)'):
+        for call in ("EmulatorRest.requireRunning()", "val port = EmulatorRest.FIRESTORE_PORT", "useEmulator(EmulatorRest.HOST, 1)"):
             with self.subTest(call):
                 self.assertEqual(self.levels_of_file(app_test(server=call + "\n")), ["system"])
 
@@ -351,7 +352,11 @@ class EmulatorAppTest(unittest.TestCase):
                 self.assertEqual(self.levels_of_file(app_test(), rel), [level])
 
     def test_real_repository(self):
-        counted = {rel for level, rel, _, _ in trace.scan_tags(ROOT, {r[0] for r in trace.task_rows(ROOT)}, set(trace.scan_stories(ROOT)[1]))[1] if level == "integration"}
+        counted = {
+            rel
+            for level, rel, _, _ in trace.scan_tags(ROOT, {r[0] for r in trace.task_rows(ROOT)}, set(trace.scan_stories(ROOT)[1]))[1]
+            if level == "integration"
+        }
         app = "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/"
         self.assertIn(app + "AccountFlowTest.kt", counted)
         self.assertNotIn(app + "TotpTurnOffDialogTest.kt", counted)  # fakes only

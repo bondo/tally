@@ -198,6 +198,7 @@ class ClassTest(Base):
         self.assertEqual(m["unclassed"], [])
         self.assertEqual(m["docs_only"], [])
 
+    # trace: M2-216
     # M2-216 (#1367): app/ classes reach the integration level only through an app test that runs against the emulators.
     def test_class_a_app_code_with_an_emulator_app_test_is_covered(self):
         self.assertEqual(self.covered([row("M2-1", risk_class="A")], {COMPONENT: tag("M2-1"), SYSTEM: tag("M2-1") + EMULATOR}), 1)
