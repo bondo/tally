@@ -38,6 +38,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -274,6 +275,54 @@ class QueuedWritesRulesEmulatorTest {
             add.assertGivenBack(RENAMED, updates = 2)
         }
 
+    // As #1326, but the newer app ticked the item too: the server holds the tick, so the rename alone is told of.
+    @Test
+    fun aTickHeldByAnAddIsNotToldOfWhenTheNewerAppTickedTheItemItself() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands {
+                EmulatorRest.commitAsAdmin(
+                    update("lists/$listId/items/${add.opened.id}", "have" to bool(true)),
+                    update("lists/$listId", "haveCount" to int(1), "schemaVersion" to int(NEWER)),
+                )
+            }
+            classified()
+            add.assertNotSent(listOf(ItemDenial(listId, add.opened.id, DeniedWrite.Rejected)), have = true)
+        }
+
+    // The check finds the item gone, deleted on another phone: what was held is not dropped unseen (SYNC-02.3).
+    @Test
+    fun aRenameAndATickHeldByAnAddWhoseItemWasDeletedSinceTellOfTheRemovedItem() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands {
+                EmulatorRest.commitAsAdmin(
+                    JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/${add.opened.id}")),
+                    update("lists/$listId", "itemCount" to int(1)),
+                )
+            }
+            classified(DeniedWrite.Superseded, DeniedWrite.ItemRemoved) // the rename, by the tick made after it
+            assertEquals(listOf(ItemDenial(listId, add.opened.id, DeniedWrite.ItemRemoved)), told.value)
+        }
+
+    // A tick unticked again leaves nothing to give back, so the list is not read for it.
+    @Test
+    fun theListIsNotCheckedWhenTheGiveBackWouldSendNothing() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands(
+                held = { eggs ->
+                    listOf(
+                        true,
+                        false,
+                    ).forEach { assertEquals(ItemTick.Queued, add.phone.setHave(listId, eggs.id, it)) }
+                },
+            )
+            classified()
+            assertFalse(add.checking.isCompleted)
+            add.assertNotSent(emptyList())
+        }
+
     // A rename made while the list is checked is newer than the held one, which must not land over it.
     @Test
     fun aRenameMadeWhileTheListIsCheckedWinsOverTheHeldOne() =
@@ -318,6 +367,15 @@ class QueuedWritesRulesEmulatorTest {
     fun aCheckThatFailsOnACopyOfTheKnownVersionGivesBack() =
         onSharedList { listId, milk ->
             val add = ResentAdd(listId, milk) { unavailable() }
+            add.lands()
+            add.assertGivenBack(RENAMED, updates = 2)
+        }
+
+    // A connection that is up but silent never answers the check: it is given up, and the copy decides as above.
+    @Test
+    fun aCheckThatIsNeverAnsweredOnACopyOfTheKnownVersionGivesBack() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk) { TaskCompletionSource<ServerView>().task }
             add.lands()
             add.assertGivenBack(RENAMED, updates = 2)
         }
@@ -382,11 +440,16 @@ class QueuedWritesRulesEmulatorTest {
         var opened = milk // Eggs, once added
             private set
 
-        /** The add's resend landed; its answer reaches the phone's code once [meanwhile] ran. */
-        suspend fun lands(meanwhile: suspend () -> Unit = {}) {
+        /** The add, then [held]; the add's resend landed, its answer reaches the phone's code once [meanwhile] ran. */
+        suspend fun lands(
+            held: suspend (eggs: ListItem) -> Unit = {
+                assertEquals(ItemSave.Saved, phone.save(listId, it, ItemFields(RENAMED), true))
+            },
+            meanwhile: suspend () -> Unit = {},
+        ) {
             val eggs = (phone.add(listId, ItemFields("Eggs")) as ItemAdd.Added).id
             opened = opened.copy(id = eggs, name = "Eggs")
-            assertEquals(ItemSave.Saved, phone.save(listId, opened, ItemFields(RENAMED), true))
+            held(opened)
             FirebaseEmulator.loadWritesDeniedRules()
             try {
                 db.enableNetwork().await()
@@ -407,13 +470,16 @@ class QueuedWritesRulesEmulatorTest {
             assertNotSent(List(2) { ItemDenial(listId, opened.id, DeniedWrite.Rejected) })
         }
 
-        suspend fun assertNotSent(denials: List<ItemDenial>) {
+        suspend fun assertNotSent(
+            denials: List<ItemDenial>,
+            have: Boolean = false,
+        ) {
             assertEquals(denials, told.value)
             assertEquals(
                 listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update, ItemWrite.Create),
                 queued.toList(),
             )
-            assertServer("Eggs", have = false)
+            assertServer("Eggs", have)
         }
 
         /** After the add's resend [updates] ticks and edits were queued: the item is [name], ticked, nothing told. */
