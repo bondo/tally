@@ -40,6 +40,18 @@ R1 = "2026-11-12,M0.5-13,60,1,session_r,abc1234,def5678,0,1,2,3,0,0,0,changes_re
 I1 = "2026-11-10,M0-1,session_a,destructive-git,work lost,reflog,deny hook"
 
 
+REAL_METRICS_ISSUES = getattr(am, "metrics_issues", None)
+NO_METRICS = mock.patch.object(am, "metrics_issues", return_value=([], []))
+
+
+def setUpModule():
+    NO_METRICS.start()  # no test lists the real metrics issue; MetricsIssueTests patches its own answer (M1-289)
+
+
+def tearDownModule():
+    NO_METRICS.stop()
+
+
 def block(kind, header, *rows):
     return f"# metrics:{kind}\n{header}\n" + "\n".join(rows) + "\n"
 
@@ -2678,6 +2690,176 @@ class UnrowedTests(unittest.TestCase):
             am.main(["unrowed", "--help"])
         for word in ("REPLY_JSON", "idle or completed", "running", "cost_usd", "?"):
             self.assertIn(word, out.getvalue())
+
+
+class ListApi:
+    """The issues list of one label: `items` on page 1, then an empty page."""
+
+    def __init__(self, *items, fail=None):
+        self.items, self.fail, self.asked = list(items), fail, []
+
+    def get(self, path):
+        self.asked.append(path)
+        if self.fail:
+            raise OSError(self.fail)
+        return self.items if path.endswith("&page=1") else []
+
+
+def issue_item(number, state="open", user="bondo", association="OWNER", label="orchestrator-metrics"):
+    return {"number": number, "state": state, "closed_at": None if state == "open" else "2026-11-01T00:00:00Z",
+            "labels": [{"name": label}], "user": {"login": user}, "author_association": association}
+
+
+class MetricsIssueTests(unittest.TestCase):
+    """M1-289 (#1026): metrics rows are on the issue labelled orchestrator-metrics; rows on the state issues are still read."""
+
+    RESETS = "2026-12-05T00:00:00Z"
+    NOW = "2026-12-01T00:00:00Z"
+    AT = "2026-11-30T10:00:00Z"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.ledger = self.dir / "cost-ledger.txt"
+        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
+
+    def world(self, issues, opened=(), numbers=None, argv=(), list_fail=None):
+        """Runs argv with `issues` as {number: (body, comments)}; `opened`/`numbers` are the labelled issues."""
+        def fetch(n):
+            if n not in issues:
+                raise ValueError(f"#{n}: cannot read the issue")
+            return issues[n]
+
+        def labelled():
+            if list_fail:
+                raise ValueError(list_fail)
+            return list(opened), sorted(opened if numbers is None else numbers)
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "metrics_issues", labelled), \
+                mock.patch.object(am, "LEDGER_FILE", self.ledger), redirect_stdout(out), redirect_stderr(err):
+            code = am.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def pace(self, issues, **kw):
+        argv = ["pacing", "--state-issue", "30", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
+                "--orchestrator-rate", "4", "--worker-rate", "2"]
+        code, out, err = self.world(issues, argv=argv, **kw)
+        return code, dict(line.split(": ", 1) for line in out.splitlines() if ": " in line), err
+
+    def state(self, *comments):
+        return ("State.\n", list(comments))
+
+    def test_the_labelled_issues_are_the_owners_open_and_closed_ones(self):
+        api = ListApi(issue_item(50), issue_item(40, "closed"), issue_item(60, user="mallory"),
+                      issue_item(61, association="COLLABORATOR"), issue_item(62, label="orchestrator-state"))
+        self.assertEqual(REAL_METRICS_ISSUES(api, "bondo/tally"), ([50], [40, 50]))
+        self.assertIn("labels=orchestrator-metrics&", api.asked[0])
+
+    def test_no_labelled_issue_and_two_open_ones_are_answers_not_errors(self):
+        self.assertEqual(REAL_METRICS_ISSUES(ListApi(), "bondo/tally"), ([], []))
+        self.assertEqual(REAL_METRICS_ISSUES(ListApi(issue_item(5), issue_item(6)), "bondo/tally"), ([5, 6], [5, 6]))
+
+    def test_an_unreadable_list_is_an_error_never_an_empty_one(self):
+        with self.assertRaises(ValueError) as caught:
+            REAL_METRICS_ISSUES(ListApi(fail="HTTP 500"), "bondo/tally")
+        self.assertIn("orchestrator-metrics", str(caught.exception))
+
+    def test_pacing_counts_a_row_on_the_metrics_issue_and_one_on_both_once(self):
+        issues = {30: self.state(metrics_comment(1, self.AT, sess("a", "10.00"))),
+                  50: self.state(metrics_comment(2, self.AT, sess("a", "10.00"), sess("b", "5.00")))}
+        code, f, err = self.pace(issues, opened=[50])
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"], err), (0, "15.00", "2", ""))
+
+    def test_a_closed_metrics_issue_is_still_read(self):
+        issues = {30: self.state(), 40: self.state(metrics_comment(1, self.AT, sess("old", "2.00"))),
+                  50: self.state(metrics_comment(2, self.AT, sess("new", "3.00")))}
+        code, f, err = self.pace(issues, opened=[50], numbers=[40, 50])
+        self.assertEqual((code, f["spent_usd"]), (0, "5.00"), err)
+
+    def test_with_no_metrics_issue_the_state_rows_count_and_it_says_so(self):
+        code, f, err = self.pace({30: self.state(metrics_comment(1, self.AT, sess("a", "10.00")))})
+        self.assertEqual((code, f["spent_usd"]), (0, "10.00"), err)
+        self.assertIn("no open issue labelled `orchestrator-metrics`", err)
+
+    def test_two_open_metrics_issues_are_both_read_and_named(self):
+        issues = {30: self.state(), 50: self.state(metrics_comment(1, self.AT, sess("a", "1.00"))),
+                  51: self.state(metrics_comment(2, self.AT, sess("b", "2.00")))}
+        code, f, err = self.pace(issues, opened=[50, 51])
+        self.assertEqual((code, f["spent_usd"]), (0, "3.00"), err)
+        self.assertIn("#50, #51", err)
+
+    def test_an_unreadable_list_or_metrics_issue_is_an_error_with_no_figure(self):
+        for kw in ({"list_fail": "the list is down"}, {"opened": [99]}):
+            with self.subTest(**kw):
+                code, f, err = self.pace({30: self.state()}, **kw)
+                self.assertEqual((code, f), (1, {}))
+                self.assertIn("the list is down" if "list_fail" in kw else "#99", err)
+
+    def test_calibrate_reads_a_reading_from_the_metrics_issue(self):
+        issues = {30: self.state(), 50: self.state(usage_comment(1, "2026-12-10T10:00:00Z", usage_row()))}
+        code, out, err = self.world(issues, opened=[50], argv=["calibrate", "--state-issue", "30", "--resets-at", WINDOW, "--budget", "1600"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("readings: 1", out)
+
+    def test_unrowed_finds_the_row_on_the_metrics_issue(self):
+        idle = self.dir / "idle.json"
+        idle.write_text(json.dumps(reply("session_a")), encoding="utf-8")
+        other = self.dir / "other.json"
+        other.write_text(json.dumps(reply("session_b")), encoding="utf-8")
+        issues = {30: self.state(), 50: self.state(metrics_comment(1, self.AT, sess("session_a", "1.00")))}
+        code, out, err = self.world(issues, opened=[50], argv=["unrowed", "--state-issue", "30", "--now", self.NOW, "--ledger", str(self.ledger),
+                                                             str(idle), str(other)])
+        self.assertEqual(code, 0, err)
+        self.assertEqual([line.split(" | ")[0] for line in out.splitlines()], ["session_b"])
+
+    def test_ledger_add_without_files_reads_the_state_issues_and_the_metrics_issue(self):
+        issues = {30: self.state(metrics_comment(1, self.AT, sess("a", "1.00"))),
+                  20: self.state(metrics_comment(2, self.AT, sess("b", "2.00"))),
+                  50: self.state(metrics_comment(3, self.AT, sess("a", "1.00"), sess("c", "3.00")))}
+        with mock.patch.object(am.merge_ready, "find_state_issues", return_value=(30, 20)), \
+                mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"):
+            code, out, err = self.world(issues, opened=[50], argv=["ledger-add", "--ledger", str(self.ledger)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("3 added, 1 already", out)
+
+    def test_metrics_issue_target_prints_where_a_new_row_goes(self):
+        argv = ["metrics-issue", "target", "--state-issue", "30"]
+        self.assertEqual(self.world({}, opened=[50], argv=argv)[:2], (0, "50\n"))
+        code, out, err = self.world({}, argv=argv)
+        self.assertEqual((code, out), (0, "30\n"))
+        self.assertIn("no open issue labelled `orchestrator-metrics`", err)
+        code, out, err = self.world({}, opened=[50, 51], argv=argv)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("#50, #51", err)
+
+    def test_metrics_issue_comments_prints_every_labelled_issues_comments(self):
+        issues = {40: self.state(comment(1, self.AT, "a")), 50: self.state(comment(2, self.AT, "b"))}
+        code, out, err = self.world(issues, opened=[50], numbers=[40, 50], argv=["metrics-issue", "comments"])
+        self.assertEqual((code, [c["id"] for c in json.loads(out)]), (0, [1, 2]), err)
+        code, out, err = self.world({}, argv=["metrics-issue", "comments"])
+        self.assertEqual((code, json.loads(out)), (0, []))
+        self.assertIn("no open issue labelled", err)
+
+
+class MetricsDuplicateRowTests(unittest.TestCase):
+    """M1-289: a row saved from both the state issue and the metrics issue is one row; differing rows are still an error."""
+
+    def test_identical_rows_in_two_blocks_count_once(self):
+        for kind, header, row in (("round", ROUND_HDR, R1), ("review", REVIEW_HDR, V1), ("escaped", ESCAPED_HDR, E1),
+                                  ("incident", INCIDENT_HDR, I1), ("usage", ",".join(am.SCHEMA["usage"][0]), usage_row())):
+            with self.subTest(kind=kind):
+                rows, errors = run(block(kind, header, row), block(kind, header, row))
+                self.assertEqual((len(rows), errors), (1, []))
+
+    def test_two_identical_incidents_in_one_block_are_both_kept(self):
+        rows, errors = run(block("incident", INCIDENT_HDR, I1, I1))
+        self.assertEqual((len(rows), errors), (2, []))
+
+    def test_differing_rows_with_one_key_are_still_an_error(self):
+        other = R1.replace("def5678", "def9999")
+        _, errors = run(block("round", ROUND_HDR, R1), block("round", ROUND_HDR, other))
+        self.assertTrue(errors)
 
 
 class FetchIssueTests(unittest.TestCase):

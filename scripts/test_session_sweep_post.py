@@ -40,11 +40,31 @@ def session_block(sid, cost="0.33", tokens="10,20,30,40"):
     return f"# metrics:session\n{','.join(ss.agent_metrics.SESSION_ROW_COLUMNS)}\n{row}\n"
 
 
+def metrics_answer(argv, metrics, list_fail=False):
+    """gh's answer to a read of the metrics issues ({number: (state, comments)}): the labelled list or one issue's comments; else None."""
+    path = argv[2]
+    if "labels=orchestrator-metrics" in path:
+        if list_fail:
+            return 1, "", "gh: HTTP 500"
+        items = [
+            {"number": n, "state": state, "closed_at": None if state == "open" else "2026-11-01T00:00:00Z",
+             "labels": [{"name": "orchestrator-metrics"}], "user": {"login": "bondo"}, "author_association": "OWNER"}
+            for n, (state, _) in metrics.items()
+        ]
+        return 0, json.dumps(items if path.endswith("&page=1") else []), ""
+    for n, (_, comments) in metrics.items():
+        if f"/issues/{n}/comments" in path and "-F" not in argv:
+            return 0, json.dumps(comments), ""
+    return None
+
+
 class Fake:
     """Stands in for every subprocess: a script is recognised by its file name, gh by its first word (a gh without -F reads the
     state issue's comments: `comments`, or `read_fail`)."""
 
-    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None, comments=(), read_fail=False, rows=None):
+    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None, comments=(), read_fail=False, rows=None,
+                 metrics=None, list_fail=False):
+        self.metrics, self.list_fail = metrics or {}, list_fail  # metrics: {number: (state, comments)} of the labelled issues
         self.calls, self.comment_id, self.row_fail, self.round_fail = [], comment_id, row_fail or {}, round_fail or {}
         self.notes, self.gh_fail, self.state_fail = notes or {}, gh_fail, state_fail or {}
         self.comments, self.read_fail, self.rows = list(comments), read_fail, rows or {}
@@ -52,6 +72,9 @@ class Fake:
     def __call__(self, argv):
         self.calls.append(argv)
         if argv[0] == "gh":
+            answered = metrics_answer(argv, self.metrics, self.list_fail)
+            if answered:
+                return answered
             if "-F" not in argv:
                 return (1, "", "gh: HTTP 500") if self.read_fail else (0, json.dumps(self.comments), "")
             if self.gh_fail:
@@ -315,7 +338,7 @@ class PreviousIssuePostTests(Case):
         fake = Fake()
 
         def run(argv):
-            if argv[0] == "gh" and "-F" not in argv:
+            if argv[0] == "gh" and "-F" not in argv and "labels=" not in argv[2]:
                 fake.calls.append(argv)
                 if "/issues/9/" in argv[2]:
                     return (1, "", "gh: HTTP 500") if previous_down else (0, json.dumps(list(previous)), "")
@@ -368,6 +391,59 @@ class PreviousIssuePostTests(Case):
 
 
 # trace: M1-275
+# trace: M1-289
+class MetricsIssuePostTests(Case):
+    """#1026: the rows go to the issue labelled orchestrator-metrics; with none yet, to the state issue as before."""
+
+    def posted(self, cid, cost, at="2026-12-18T12:00:00Z"):
+        return {"id": cid, "created_at": at, "body": "Archived.\n" + session_block("session_a", cost)}
+
+    def post_to(self, **fake):
+        return self.post(sess("session_a"), run=Fake(**fake))
+
+    def writes(self):
+        return [c[2] for c in self.gh_calls() if "-F" in c]
+
+    def test_the_comment_goes_to_the_metrics_issue_and_the_state_step_keeps_the_state_issue(self):
+        code, out, err = self.post_to(metrics={50: ("open", [])})
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.splitlines(), ["comment 900", "archive session_a"])
+        self.assertEqual(self.writes(), [f"repos/{REPO}/issues/50/comments"])
+        saved = json.loads((self.dir / "posted.json").read_text(encoding="utf-8"))
+        self.assertEqual((saved["issue"], saved["comment"]), (15, 900))
+
+    def test_with_no_metrics_issue_it_posts_on_the_state_issue_and_says_so(self):
+        for metrics in ({}, {40: ("closed", [])}):
+            with self.subTest(metrics=metrics):
+                code, out, err = self.post_to(metrics=metrics)
+                self.assertEqual((code, err), (0, ""))
+                self.assertIn("no open issue labelled `orchestrator-metrics`", out.splitlines()[0])
+                self.assertEqual(self.writes(), [f"repos/{REPO}/issues/15/comments"])
+
+    def test_two_open_metrics_issues_post_nothing_and_name_them(self):
+        code, out, err = self.post_to(metrics={50: ("open", []), 51: ("open", [])})
+        self.assertEqual((code, out, self.writes()), (1, "", []))
+        for needle in ("#50, #51", "post nothing, archive nothing"):
+            self.assertIn(needle, err)
+
+    def test_a_list_that_cannot_be_read_posts_nothing(self):
+        code, out, err = self.post_to(list_fail=True)
+        self.assertEqual((code, out, self.writes()), (1, "", []))
+        self.assertIn("orchestrator-metrics", err)
+
+    def test_a_lower_row_than_one_on_a_metrics_issue_open_or_closed_posts_nothing(self):
+        for state in ("open", "closed"):
+            with self.subTest(state=state):
+                code, _, err = self.post_to(metrics={50: (state, [self.posted(3, "0.58")])})
+                self.assertEqual((code, self.writes()), (1, []))
+                self.assertIn("comment 3", err)
+
+    def test_a_row_on_the_state_issue_and_the_metrics_issue_is_one_row(self):
+        code, out, err = self.post_to(comments=[self.posted(3, "0.33")], metrics={50: ("open", [self.posted(4, "0.33")])})
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual([x for x in out.splitlines() if x.startswith("re-archive")], ["re-archive: session_a identical to 3"])
+
+
 class OldReplyPostTests(Case):
     """#1020: `plan` checks the age when it copies; `post` can run later, so it checks too."""
 
