@@ -3,9 +3,9 @@
 Run: python3 -I scripts/test_play_gate.py
 
 The gate gets only whether each name is set (HAS_<name> = true|false, from `secrets.X != ''` and `vars.X != ''` in the step's env:)
-and the kind of run (PLAY_KIND). It writes build= and upload= to $GITHUB_OUTPUT, one line to $GITHUB_STEP_SUMMARY and, when a
+and the event (PLAY_EVENT). It writes build= and upload= to $GITHUB_OUTPUT, one line to $GITHUB_STEP_SUMMARY and, when a
 name is missing, a ::notice:: naming each missing name with its owner to-do; it exits 0 when off. Every combination of present and
-missing names is checked against an oracle written here, for both kinds; then the bad inputs, which must fail without writing a
+missing names is checked against an oracle written here, for both events; then the bad inputs, which must fail without writing a
 decision and without echoing what they were given.
 """
 
@@ -35,12 +35,12 @@ SERVICES = "GOOGLE_SERVICES_JSON"
 WIF = ("WIF_PROVIDER", "PLAY_WIF_SERVICE_ACCOUNT")
 ALL = (*KEY, SERVICES, *WIF)
 TODO = {KEY[0]: "MO-O10", KEY[1]: "MO-O10", SERVICES: "M1-O1", WIF[0]: "MO-O12", WIF[1]: "MO-O12"}
-KINDS = ("tested-main", "manual")
+EVENTS = ("push", "workflow_dispatch")
 
 
-def presence_env(present, kind="tested-main"):
+def presence_env(present, event="push"):
     env = {f"HAS_{name}": "true" if name in present else "false" for name in ALL}
-    env["PLAY_KIND"] = kind
+    env["PLAY_EVENT"] = event
     return env
 
 
@@ -74,28 +74,28 @@ class Run:
 
 
 class EveryCombination(unittest.TestCase):
-    """All 32 presence combinations, for both kinds, against the rule in the M6-05 row."""
+    """All 32 presence combinations, for both events, against the rule in the M6-05 row."""
 
     def test_build_and_upload_decisions(self):
-        for kind in KINDS:
+        for event in EVENTS:
             for bits in itertools.product((False, True), repeat=len(ALL)):
                 present = {name for name, on in zip(ALL, bits, strict=True) if on}
-                with self.subTest(kind=kind, present=sorted(present)):
-                    d = g.decide({name: name in present for name in ALL}, kind)
+                with self.subTest(event=event, present=sorted(present)):
+                    d = g.decide({name: name in present for name in ALL}, event)
                     build = {*KEY, SERVICES} <= present
                     self.assertEqual(d.build, build)
                     # the AAB is kept only by a manual run that builds it (R1-01)
-                    self.assertEqual("keeps the AAB" in d.message, kind == "manual" and build, d.message)
+                    self.assertEqual("keeps the AAB" in d.message, event == "workflow_dispatch" and build, d.message)
                     self.assertEqual("nothing is built" in d.message, not build, d.message)
-                    self.assertEqual(d.upload, build and kind == "tested-main" and set(WIF) <= present)
+                    self.assertEqual(d.upload, build and event == "push" and set(WIF) <= present)
 
     def test_the_message_names_each_missing_name_with_its_owner_todo_and_no_present_one_as_missing(self):
-        for kind in KINDS:
+        for event in EVENTS:
             for bits in itertools.product((False, True), repeat=len(ALL)):
                 present = {name for name, on in zip(ALL, bits, strict=True) if on}
                 missing = [name for name in ALL if name not in present]
-                with self.subTest(kind=kind, present=sorted(present)):
-                    d = g.decide({name: name in present for name in ALL}, kind)
+                with self.subTest(event=event, present=sorted(present)):
+                    d = g.decide({name: name in present for name in ALL}, event)
                     self.assertNotIn("\n", d.message)
                     self.assertEqual(d.notice, bool(missing))
                     tail = d.message.partition(" Missing: ")[2]
@@ -117,7 +117,7 @@ class EveryCombination(unittest.TestCase):
             for bits in itertools.product((False, True), repeat=len(ALL)):
                 present = {name for name, on in zip(ALL, bits, strict=True) if on}
                 with self.subTest(pair=pair, present=sorted(present)):
-                    d = g.decide({name: name in present for name in ALL}, "tested-main")
+                    d = g.decide({name: name in present for name in ALL}, "push")
                     have = [name for name in pair if name in present]
                     half = len(have) == 1
                     self.assertEqual(f"{have[0]} is set without it" in d.message if half else False, half, d.message)
@@ -130,44 +130,44 @@ class EveryCombination(unittest.TestCase):
 class Messages(unittest.TestCase):
     """The exact wording of the main cases, so a reviewer reads what the owner will see."""
 
-    def message(self, present, kind="tested-main"):
-        return g.decide({name: name in present for name in ALL}, kind).message
+    def message(self, present, event="push"):
+        return g.decide({name: name in present for name in ALL}, event).message
 
-    def test_nothing_set_on_tested_main(self):
+    def test_nothing_set_on_a_push(self):
         self.assertEqual(
             self.message(set()),
-            "Play internal track: build off, upload off (tested-main; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
+            "Play internal track: build off, upload off (push; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
             " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do MO-O10); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
             " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
-    def test_everything_set_on_tested_main(self):
-        self.assertEqual(self.message(set(ALL)), "Play internal track: build on, upload on (tested-main).")
+    def test_everything_set_on_a_push(self):
+        self.assertEqual(self.message(set(ALL)), "Play internal track: build on, upload on (push).")
 
     def test_everything_set_on_a_dispatch(self):
         self.assertEqual(
-            self.message(set(ALL), "manual"),
-            "Play internal track: build on, upload off (manual; a manual run uploads nothing and keeps the AAB as an artifact).",
+            self.message(set(ALL), "workflow_dispatch"),
+            "Play internal track: build on, upload off (workflow_dispatch; a manual run uploads nothing and keeps the AAB as an artifact).",
         )
 
     def test_nothing_set_on_a_dispatch_promises_no_artifact(self):
         self.assertEqual(
-            self.message(set(), "manual"),
-            "Play internal track: build off, upload off (manual; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
+            self.message(set(), "workflow_dispatch"),
+            "Play internal track: build off, upload off (workflow_dispatch; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
             " PLAY_UPLOAD_KEYSTORE_PASSWORD (owner to-do MO-O10); secret GOOGLE_SERVICES_JSON (owner to-do M1-O1); variables WIF_PROVIDER"
             " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
-    def test_build_only_on_tested_main(self):
+    def test_build_only_on_a_push(self):
         self.assertEqual(
             self.message({*KEY, SERVICES}),
-            "Play internal track: build on, upload off (tested-main). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
+            "Play internal track: build on, upload off (push). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
     def test_half_set_pairs(self):
         self.assertEqual(
             self.message({KEY[0], SERVICES, WIF[1]}),
-            "Play internal track: build off, upload off (tested-main; nothing is built). Missing: secret PLAY_UPLOAD_KEYSTORE_PASSWORD (half-set pair:"
+            "Play internal track: build off, upload off (push; nothing is built). Missing: secret PLAY_UPLOAD_KEYSTORE_PASSWORD (half-set pair:"
             " PLAY_UPLOAD_KEYSTORE_B64 is set without it; owner to-do MO-O10); variable WIF_PROVIDER (half-set pair: PLAY_WIF_SERVICE_ACCOUNT"
             " is set without it; owner to-do MO-O12).",
         )
@@ -191,7 +191,7 @@ class Script(unittest.TestCase):
         r = Run(self, presence_env(set()))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "false", "upload": "false"})
-        msg = g.decide(dict.fromkeys(ALL, False), "tested-main").message
+        msg = g.decide(dict.fromkeys(ALL, False), "push").message
         self.assertEqual(r.summary, msg + "\n")
         self.assertEqual(r.notices(), [f"::notice title=Play internal track setup incomplete::{msg}"])
         self.assertEqual(r.stderr, "")
@@ -200,11 +200,11 @@ class Script(unittest.TestCase):
         r = Run(self, presence_env(set(ALL)))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "true"})
-        self.assertEqual(r.summary, "Play internal track: build on, upload on (tested-main).\n")
+        self.assertEqual(r.summary, "Play internal track: build on, upload on (push).\n")
         self.assertEqual(r.notices(), [])
 
     def test_a_dispatch_with_everything_set_builds_without_upload_and_no_notice(self):
-        r = Run(self, presence_env(set(ALL), "manual"))
+        r = Run(self, presence_env(set(ALL), "workflow_dispatch"))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "false"})
         self.assertEqual(r.notices(), [])
@@ -256,15 +256,15 @@ class BadInput(unittest.TestCase):
                     r = Run(self, env)
                     self.assert_refused(r, f"HAS_{name}")
 
-    def test_a_kind_other_than_tested_main_or_manual_is_refused_unechoed(self):
-        for kind in ("push", "workflow_dispatch", "Manual", "", self.SECRETISH):
-            with self.subTest(kind=kind):
-                self.assert_refused(Run(self, presence_env(set(ALL), kind)), "PLAY_KIND")
+    def test_an_event_other_than_push_or_workflow_dispatch_is_refused_unechoed(self):
+        for event in ("pull_request", "pull_request_target", "schedule", "Push", "", self.SECRETISH):
+            with self.subTest(event=event):
+                self.assert_refused(Run(self, presence_env(set(ALL), event)), "PLAY_EVENT")
 
-    def test_a_missing_kind_is_refused(self):
+    def test_a_missing_event_is_refused(self):
         env = presence_env(set(ALL))
-        del env["PLAY_KIND"]
-        self.assert_refused(Run(self, env), "PLAY_KIND")
+        del env["PLAY_EVENT"]
+        self.assert_refused(Run(self, env), "PLAY_EVENT")
 
     def test_the_runner_files_must_be_given(self):
         r = Run(self, presence_env(set(ALL)), output=False)
@@ -315,7 +315,7 @@ class BadInput(unittest.TestCase):
 
         for fail_on in ("write", "close"):
             with self.subTest(fail_on=fail_on), mock.patch.object(g, "open", functools.partial(lambda mode, *a, **k: Broken(mode), fail_on), create=True):
-                env = {**presence_env(set(ALL)), "GITHUB_OUTPUT": "/runner/out", "GITHUB_STEP_SUMMARY": "/runner/sum", "PLAY_KIND": "tested-main"}
+                env = {**presence_env(set(ALL)), "GITHUB_OUTPUT": "/runner/out", "GITHUB_STEP_SUMMARY": "/runner/sum", "PLAY_EVENT": "push"}
                 buf = io.StringIO()
                 self.assertEqual(g.run(env, buf), 1)
                 self.assertTrue(buf.getvalue().startswith("::error title=Play gate::"), buf.getvalue())
@@ -330,11 +330,11 @@ class BadInput(unittest.TestCase):
         self.assertTrue(p.stderr.startswith("usage: python3 -I scripts/play_gate.py"), p.stderr)
         self.assertEqual(p.stdout, "")
 
-    def test_the_decision_function_refuses_an_unknown_kind_and_a_short_mapping(self):
+    def test_the_decision_function_refuses_an_unknown_event_and_a_short_mapping(self):
         with self.assertRaises(g.GateError):
             g.decide(dict.fromkeys(ALL, True), "pull_request")
         with self.assertRaises(g.GateError):
-            g.decide(dict.fromkeys(ALL[:-1], True), "tested-main")
+            g.decide(dict.fromkeys(ALL[:-1], True), "push")
 
 
 class Wiring(unittest.TestCase):
