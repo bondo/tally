@@ -378,7 +378,8 @@ single region only once billing exists. What is billed[^price]:
 
 Rules of thumb:
 * One snapshot listener per open list, detached when the screen closes, so items
-  are served from the local cache when you go back. Sorting and filtering run
+  are served from the local cache when you go back. One the server has not answered stays until the answer, 60 s at
+  most, so a list closed offline is read once if the connection returns by then (M2-176.1). Sorting and filtering run
   on the client over that listener's data. Lists are capped at 2,000 items: the counted item create is denied past
   `itemCount <= 2000` (section 3.1, Items; M2-10) and the add-item UI says the list is full.
 * Estimate (redone for C4): 10 users, each opening a 300-item list 10 times a day, more than 30 minutes
