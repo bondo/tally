@@ -1054,6 +1054,12 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual([c["body"] for c in read("state-comments.json")],
                          ["big-pr on #1", "hello", "big-pr on #2, recorded before the rotation"])  # the current state issue, then the previous one
 
+    def test_the_comments_of_a_merged_labelled_pr_are_fetched_too(self):  # trace: M1-291 (#1027)
+        note = {"id": 6, "user": {"login": "bondo"}, "body": "big-pr: #300, one concern"}
+        self.fetch(FakeGh({f"repos/{SLUG}/pulls/300": json.dumps(acc.merged(300, "bondo", labels=["big-pr"])),
+                           f"repos/{SLUG}/issues/300/comments": json.dumps([note])}))
+        self.assertEqual(json.loads((self.dir / "pr-notes.json").read_text()), {"300": [note]})
+
     def test_an_open_golden_update_pr_on_an_unlisted_branch_gets_its_commit_list(self):  # trace: M1-291 (#886)
         gh = FakeGh({f"repos/{SLUG}/pulls/331": json.dumps(acc.pr(331, "m1/b", "f" * 40, labels=["golden-update"])),
                      f"repos/{SLUG}/issues/331/comments": json.dumps([])})

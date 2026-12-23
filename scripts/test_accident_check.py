@@ -377,6 +377,12 @@ class PrNoteTests(unittest.TestCase):  # trace: M1-291 (#1027): the note is on t
     def test_a_note_on_another_prs_thread_does_not_count(self):
         self.assertEqual(len(self.run_check("big-pr", [pr_note(BIG_NOTE)], number="13")[0]), 1)
 
+    def test_a_note_on_a_merged_pr_records_its_label(self):
+        for label, text in (("golden-update", GOLDEN_NOTE), ("big-pr", BIG_NOTE)):
+            with self.subTest(label=label):
+                inp = inputs(**{"merged-prs": [merged(12, "bondo", labels=[label])], "pr-notes": {"12": [pr_note(text)]}})
+                self.assertEqual(accident_check.check(inp, SINCE), ([], []))
+
     def test_a_note_on_the_state_issue_still_counts(self):
         inp = inputs(**{"open-prs": [pr(12, labels=["big-pr"])], "state-comments": [note("big-pr on #12")], "pr-notes": {"12": []}})
         self.assertEqual(accident_check.check(inp, SINCE), ([], []))
@@ -457,6 +463,14 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
             with self.subTest(name=name):
                 self.assert_hit(comments=comments)
         self.assert_hit(comments=[pr_note(f"golden-update on #12, head {NOTED[:7]}, round 1")], where="state-comments")
+
+    def test_a_golden_note_never_records_big_pr(self):
+        """The held push allowance is the golden-update label's only."""
+        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])]
+        golden = pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
+        inp = inputs(**{"open-prs": [pr(12, sha=M1, labels=["big-pr"])], "pr-commits": {"12": chain}, "state-comments": [golden]})
+        hits, _ = accident_check.check(inp, SINCE, api=PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({}))
+        self.assertTrue(len(hits) == 1 and "(c)" in hits[0] and "big-pr" in hits[0], hits)
 
     def test_a_merged_pr_needs_the_note_at_its_head(self):
         """The re-check and the new note are owed before the merge: the allowance is for an open PR only."""
