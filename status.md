@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
-| M2 | Inventory lists | 281/321 (87%) | 40 |
+| M2 | Inventory lists | 284/324 (87%) | 40 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -492,7 +492,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 281/321 done (87%), 40 open.
+**Progress:** 284/324 done (87%), 40 open.
 
 ### Tasks
 
@@ -747,6 +747,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-124 | Flaky startup job&#58; signin_email_button not found within 30 s (#1204) | done | none | implementer |  |
 | M2-134 | Continue with Google asks for the code when two-step verification is on (review P-04) | done | M2-49.5 | implementer |  |
+| M2-195 | Tooling&#58; the startup measurement and orch_wake tests stop waiting and starting Python | done | none | implementer |  |
 | M2-165 | CI&#58; the slow jobs run once a PR is ready; a label change re-runs only guards | done | none | implementer |  |
 | M2-155 | Tests&#58; the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849) | done | none | implementer |  |
 | M2-145 | Fix the flaky ListResumeEmulatorTest add on another phone after the delete flag (#1258) | done | none | implementer |  |
@@ -798,10 +799,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
 | M2-98 | Fix the flaky ListDeleteEmulatorTest 60 s timeout in the ui job | done | none | implementer |  |
 | M2-108 | Fix the flaky ItemCapListTest seed&#58; HTTP 499 from the Firestore emulator (#1147) | done | none | implementer |  |
-| M2-128 | Say so when a change is lost&#58; an edit to a removed item, a refused new list or rename (review… | blocked | M2-79, M2-33, M2-128.1, M2-128.2, M2-128.3 | implementer |  |
+| M2-128 | Say so when a change is lost&#58; an edit to a removed item, a refused new list or rename (review… | done | M2-79, M2-33, M2-128.1, M2-128.2, M2-128.3 | implementer |  |
 | M2-128.1 | App&#58; a change lost on a list that is not open is told of on the Lists screen (part of M2-128&#58; #964… | done | M2-79, M2-33 | implementer |  |
-| M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | in progress | M2-128.1 | implementer | [#1344](https://github.com/bondo/tally/issues/1344) |
+| M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | done | M2-128.1 | implementer |  |
+| M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | ready | M2-128.2 | implementer |  |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
+| M2-128.4 | A new list refused once keeps its items and stays open while it is sent again (follow-up of M2… | ready | M2-128.2 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
@@ -861,8 +864,8 @@ flowchart LR
     n32["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
     n33["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n34["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n35["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n36["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
+    n35["M2-128.2.1 Tests for when a denied list change is… (ready)"]:::ready
+    n36["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
     n37["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
     n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n39["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
@@ -915,7 +918,6 @@ flowchart LR
     n38 --> n8
     n39 --> n8
     n30 --> n33
-    n36 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1007,7 +1009,6 @@ flowchart LR
     n28["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n29["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n30["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n31["M2-128 Say so when a change is lost: an edit … (blocked)"]:::ext
     n6 --> n0
     n11 --> n1
     n15 --> n2
@@ -1016,7 +1017,6 @@ flowchart LR
     n25 --> n3
     n9 --> n4
     n5 --> n7
-    n31 --> n7
     n7 --> n8
     n0 --> n8
     n4 --> n10
@@ -1277,7 +1277,7 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-05.1.2.2.4 | mypy --strict&#58; play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; about 27 errors) | done | M6-05.1.2.2, M6-05.1.1.3 | implementer |  |
-| M6-05.1.3 | mypy --strict, step 2n&#58; the next five modules, one per-module section each (issue 40; about 366 … | ready | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.3 | mypy --strict, step 2n&#58; the next five modules, one per-module section each (issue 40; about 366 … | in progress | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 | implementer | [#1383](https://github.com/bondo/tally/issues/1383) |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
 | M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-03, M6-06 | implementer |  |
@@ -1290,7 +1290,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 ruff format, chunk 15: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n2["M6-05.1.3 mypy --strict, step 2n: the next five … (ready)"]:::ready
+    n2["M6-05.1.3 mypy --strict, step 2n: the next five … (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n3
     n2 --> n3
@@ -1395,9 +1395,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 39 | 19 |
+| Class A | 41 | 19 |
 | Class B | 22 | 5 |
-| Class C | 45 | 65 |
+| Class C | 46 | 65 |
 
 Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 
@@ -1435,5 +1435,7 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **PR to merge** [#1301](https://github.com/bondo/tally/issues/1301): M2-164&#58; ordinary full review rounds stay on Sonnet (standing rule)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1344](https://github.com/bondo/tally/issues/1344): M2-128.2&#58; a refused new list or rename is sent once more, then dropped and told of (D-04)
+- **PR to merge** [#1348](https://github.com/bondo/tally/issues/1348): M2-180.4&#58; a list dialog or share message ends with its list (#863)
+- **PR to merge** [#1353](https://github.com/bondo/tally/issues/1353): M3-06&#58; history logs in the rules, the call counts and the offline queue (spike, ADR 0006)
 - **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
+- **PR to merge** [#1358](https://github.com/bondo/tally/issues/1358): M3-02&#58; history entries, their order, and the Undo and Redo stacks
