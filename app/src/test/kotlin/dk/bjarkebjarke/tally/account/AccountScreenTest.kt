@@ -4,9 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.getOrNull
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -27,17 +30,20 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.NoOpExportActions
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 // trace: M1-25 AUTH-03.3 AUTH-03.4
 // trace: M1-48.3 AUTH-10.4
@@ -489,5 +495,53 @@ class AccountScreenTest {
     fun theTwoStepRowInDanish() {
         show(AccountUiState(profile.copy(hasPassword = true)))
         compose.onNodeWithText("Slå totrinsbekræftelse til").assertHasClickAction()
+    }
+
+    /** Whether anything is drawn where the row of [title] has its leading icon. */
+    private fun hasLeadingIcon(title: String): Boolean {
+        val pixels =
+            compose
+                .onNodeWithText(title)
+                .performScrollTo()
+                .captureToImage()
+                .toPixelMap()
+        val left = with(compose.density) { Sizes.screenGutter.roundToPx() }
+        val columns = left until left + with(compose.density) { Sizes.icon.roundToPx() }
+        return columns.any { x -> (0 until pixels.height).any { y -> pixels[x, y] != pixels[0, 0] } }
+    }
+
+    /** Owner decision 7972141982 item 3. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "en-w360dp-h900dp-xhdpi")
+    fun exportAndPrivacyHaveALeadingIconLikeTheOtherRows() {
+        show()
+        listOf("Sign out", "Export lists", "Privacy policy").map(::hasLeadingIcon) shouldBe listOf(true, true, true)
+    }
+
+    /** The text each line of [title] starts with, to the end of the title. */
+    private fun lineStarts(title: String): List<String> {
+        val layouts = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(title, useUnmergedTree = true).fetchSemanticsNode()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        return (0 until layout.lineCount).map { title.substring(layout.getLineStart(it)) }
+    }
+
+    /** R1-01: a long Danish word at twice the font size breaks between its parts, not anywhere. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "da-w360dp-h640dp-xhdpi", fontScale = 2f)
+    fun theCrashTitleBreaksBetweenItsPartsAtTwiceTheFontSize() {
+        show()
+        lineStarts("Send nedbrudsrapporter") shouldContain "rapporter"
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "da-w320dp-h640dp-xhdpi", fontScale = 2f)
+    fun theTwoStepTitleBreaksBetweenItsPartsOnASmallPhone() {
+        show(AccountUiState(profile.copy(hasPassword = true)))
+        lineStarts("Slå totrinsbekræftelse til") shouldContain "bekræftelse til"
     }
 }

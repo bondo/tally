@@ -181,11 +181,14 @@ fun AccountScreen(
                 ActionRow(
                     R.string.account_export,
                     stringResource(R.string.account_export_body),
+                    RowIcons(R.drawable.ic_download),
                     enabled = !exporting.working,
                     onClick = exportActions.onStart,
                 )
                 CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
-                ActionRow(R.string.account_privacy) { openLink(uriHandler::openUri, privacyUrl) }
+                ActionRow(R.string.account_privacy, icons = RowIcons(R.drawable.ic_shield)) {
+                    openLink(uriHandler::openUri, privacyUrl)
+                }
                 GroupDivider()
                 ActionRow(
                     R.string.account_sign_out,

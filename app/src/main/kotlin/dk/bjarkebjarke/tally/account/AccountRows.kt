@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
@@ -109,7 +111,8 @@ private fun RowText(
         Text(
             stringResource(title),
             color = titleColor,
-            style = MaterialTheme.typography.bodyLarge,
+            // A long Danish word at a large font size breaks between its parts, with a hyphen.
+            style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
         )
         body?.let {
             Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

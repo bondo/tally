@@ -6097,7 +6097,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-181"]
-notes = "Split from M2-181 (PR size limit). The work, test-first, is in commit 443a587 on the history of m2/account-screen-wireframe-181 (that PR's head ref): HouseholdRowViewModel and its test (AccountViewModel.kt is left alone, #1260), ProfileModels in AccountScreens and MainActivity, the row, account_household (en, da), ic_home_outlined and the tests in AccountScreenTest and AccountScreensTest. Change there: AccountActions.onHousehold takes no `= {}` default (M2-89). Re-records the AccountScreen goldens (golden-update). Closes #785. Open owner question: what the row says with no household, and whether Back from the household screen returns to Account (today: the home)"
+notes = "Split from M2-181 (PR size limit). The work, test-first, is in commits 222c444 (tests, MainActivity wiring) and 443a587, in refs/pull/1331/head: HouseholdRowViewModel and its test (AccountViewModel.kt is left alone, #1260), ProfileModels in AccountScreens and MainActivity, the row, account_household (en, da), ic_home_outlined and the tests in AccountScreenTest and AccountScreensTest. Change there: AccountActions.onHousehold takes no `= {}` default (M2-89). Re-records the AccountScreen goldens (golden-update). Closes #785. With no household the row stays visible with \"None\" under it, and a tap opens the household screen, where you can create or join one (owner decision 7972141982 item 4). Open owner question: whether Back from the household screen returns to Account (today: the home)"
 
 [[task]]
 id = "M2-151"
