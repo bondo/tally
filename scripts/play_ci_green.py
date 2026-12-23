@@ -5,6 +5,7 @@ get only a commit whose own CI run on main passed. It asks for the runs of ci.ym
 workflow run then builds, and never for another commit's. Exit 0 only when the newest such run is completed with the conclusion
 success. A run that is not done, or not there yet, is asked for again every INTERVAL seconds. Any other conclusion, DEADLINE seconds
 without an answer, MAX_FAILED_READS failed reads in a row and a bad environment all exit 1 with one ::error:: line.
+Then the same must hold for guards.yml, a required check outside ci.yml (M2-165).
 It reads the API through `gh` with GH_TOKEN, the job's own token (actions: read), and reaches no secret. Standard library only.
 Run: python3 -I scripts/play_ci_green.py   Tests: scripts/test_play_ci_green.py."""
 
@@ -18,6 +19,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 CI_PATH = ".github/workflows/ci.yml"
+GUARDS_PATH = ".github/workflows/guards.yml"  # M2-165: a required check outside ci.yml, so main is green only with it
 GREEN, RED, WAIT = "green", "red", "wait"
 INTERVAL = 60
 DEADLINE = 170 * 60  # CI takes about 30 minutes; several merges close together queue for runners. The job's timeout is 180 minutes.
@@ -34,12 +36,12 @@ class AnswerError(Exception):
     """A read that failed or gave something else than a list of runs."""
 
 
-def verdict(answer: Any, sha: str) -> tuple[str, str]:
+def verdict(answer: Any, sha: str, workflow: str = CI_PATH) -> tuple[str, str]:
     """(GREEN, RED or WAIT, what was seen) from one answer of the runs API. A run of another commit, event, branch or workflow never counts."""
     runs = answer.get("workflow_runs") if isinstance(answer, dict) else None
     if not isinstance(runs, list) or not all(isinstance(r, dict) and type(r.get("run_number")) is int for r in runs):
         raise AnswerError("the answer is not a list of workflow runs")
-    want = {"event": "push", "head_branch": "main", "head_sha": sha, "path": CI_PATH}
+    want = {"event": "push", "head_branch": "main", "head_sha": sha, "path": workflow}
     ours = [r for r in runs if all(r.get(k) == v for k, v in want.items())]
     if not ours:
         return WAIT, "no CI run on this commit yet"
@@ -83,18 +85,20 @@ def main(
         if not rule.fullmatch(env.get(name, "")):
             return refuse(f"{name} is missing or not as expected (a commit on main, run as a workflow step)")
     sha = env["GITHUB_SHA"]
-    path = f"repos/{env['GITHUB_REPOSITORY']}/actions/workflows/{CI_PATH.rsplit('/', 1)[1]}/runs?branch=main&event=push&head_sha={sha}&per_page=100"
-    end, failed = clock() + DEADLINE, 0
+    end, failed, todo = clock() + DEADLINE, 0, [CI_PATH, GUARDS_PATH]
     while True:
+        path = f"repos/{env['GITHUB_REPOSITORY']}/actions/workflows/{todo[0].rsplit('/', 1)[1]}/runs?branch=main&event=push&head_sha={sha}&per_page=100"
         try:
-            state, seen = verdict(json.loads(fetch(path)), sha)
+            state, seen = verdict(json.loads(fetch(path)), sha, todo[0])
             failed = 0
         except (AnswerError, ValueError) as e:
             failed += 1
             state, seen = WAIT, f"read {failed} of at most {MAX_FAILED_READS} failed: {e}"
         if state == GREEN:
-            say(f"CI on {sha} is green; {seen}")
-            return 0
+            say(f"CI on {sha} is green ({todo.pop(0)}); {seen}")
+            if not todo:
+                return 0
+            continue
         if state == RED or failed == MAX_FAILED_READS:
             return refuse(seen)
         if clock() + INTERVAL > end:

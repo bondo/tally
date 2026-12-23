@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -29,7 +30,7 @@ class YourNameViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = YourNameViewModel(profiles, connectivity)
+    private fun viewModel() = YourNameViewModel(profiles, connectivity, SavedStateHandle())
 
     private fun editing(name: String) =
         viewModel().apply {
