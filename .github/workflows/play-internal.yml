@@ -1,11 +1,10 @@
 name: play-internal
 
 # M6-03 (owner decision 7436548042 on #582): builds the AAB signed with the Play upload key and uploads it to the Play internal track, for
-# each commit of main that passed its checks (M2-137, owner decision 7929668571). M2-208 (7996694984): no runner waits for those checks. The
-# last job of each workflow in play_ci_green.AWAITED starts this one with its commit. That input is untrusted: the green job lets a commit
-# through only when the API says that every awaited run for its push to main is green and that no earlier run took it or a newer one, then
-# claims it, and build and upload check out that commit, never main's newer head. A red, replaced (M2-193) or unfinished run builds nothing.
-# Never workflow_run instead: it would run in main's context, secrets in reach, for pull requests' CI runs too.
+# each commit of main that passed its checks (M2-137, owner decision 7929668571). M2-208 (7996694984): the last job of each workflow in
+# play_ci_green.AWAITED starts this one with its commit. That input is untrusted: the green job lets a commit through only when the API says
+# that every awaited run for its push to main is green and that no earlier run took it or a newer one, then claims it; build and upload check
+# out that commit. Never workflow_run instead: it would run in main's context, secrets in reach, for pull requests' CI runs too.
 # Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05) gets only
 # whether each secret and variable is set and decides whether to build and whether to upload; when off the run ends green with a
 # notice. Build and upload run in the environment play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload

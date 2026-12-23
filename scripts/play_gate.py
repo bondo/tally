@@ -1,8 +1,8 @@
 """The off switch of the Play internal workflow (M6-05, owner decision 7436548042): whether to build the AAB and whether to upload it.
 
 Run by the workflow's first step (M6-03) with no arguments. Input is presence only, never a value: for each name N below, the step's
-env: sets HAS_N to `${{ secrets.N != '' }}` or `${{ vars.N != '' }}`, which GitHub renders as the text true or false; PLAY_EVENT is
-`push` for a tested commit of main and `workflow_dispatch` for a manual run (M2-208). Output: `build=` and `upload=true|false` in $GITHUB_OUTPUT, one line
+env: sets HAS_N to `${{ secrets.N != '' }}` or `${{ vars.N != '' }}`, which GitHub renders as the text true or false; the event comes
+from PLAY_EVENT, `push` for a tested commit (M2-208). Output: `build=true|false` and `upload=true|false` appended to $GITHUB_OUTPUT, one line
 appended to $GITHUB_STEP_SUMMARY and, when a name is missing, a ::notice:: naming each missing name with its owner to-do. A gate that
 is off exits 0, so the run ends green until the owner's setup exists. Bad input (a HAS_ variable missing or not exactly true or
 false, another event, no runner files, a runner file that cannot be opened) exits 1 with an ::error:: that names the variable but never

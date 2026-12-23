@@ -475,10 +475,10 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
     # trace: M2-193
-    def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):  # and the wake job check_play_internal.py freezes
+    def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
-        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards", "play-wake"], {"contents": "read"}))
+        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards", "play-wake"], {"contents": "read"}))  # M2-208: the wake job is frozen elsewhere
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
         self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
