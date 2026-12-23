@@ -43,15 +43,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -78,8 +75,8 @@ import java.time.Instant
 const val OPEN_LIST_ITEMS_TAG = "open_list_items"
 
 /**
- * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, "n of m" with Private or
- * Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
+ * The open list (ITEM-04, ITEM-05; wireframes 05 and 22, M2-31.2): the list's name, its type, "n of m" and Private
+ * or Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded only the
  * [banner] is drawn, and offline a list this phone does not hold says so (M2-116). The item sheets (M2-32) are
  * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says "You have them
@@ -271,6 +268,14 @@ private fun Header(
             verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
+            val collection = state.kind == ListKind.COLLECTION
+            SummaryPart(
+                if (collection) R.drawable.ic_collections else R.drawable.ic_list,
+                stringResource(if (collection) R.string.new_list_collection else R.string.new_list_plain),
+                color,
+                style,
+            )
+            Dot(color, style)
             Text(
                 if (state.empty) {
                     stringResource(R.string.open_list_no_items)
@@ -283,26 +288,16 @@ private fun Header(
             Dot(color, style)
             val shared = state.sharing as? Sharing.Shared
             val by = shared?.by
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val icon = if (shared == null) R.drawable.ic_lock else R.drawable.ic_group
-                Icon(painterResource(icon), null, Modifier.size(SummaryIconSize), tint = color)
-                Text(
-                    when {
-                        shared == null -> stringResource(R.string.lists_private)
-                        by == null -> stringResource(R.string.lists_shared)
-                        else -> stringResource(R.string.lists_shared_by, by)
-                    },
-                    color = color,
-                    style = style,
-                )
-            }
-            if (state.empty && state.kind == ListKind.COLLECTION) {
-                Dot(color, style)
-                Text(stringResource(R.string.new_list_collection), color = color, style = style)
-            }
+            SummaryPart(
+                if (shared == null) R.drawable.ic_lock else R.drawable.ic_group,
+                when {
+                    shared == null -> stringResource(R.string.lists_private)
+                    by == null -> stringResource(R.string.lists_shared)
+                    else -> stringResource(R.string.lists_shared_by, by)
+                },
+                color,
+                style,
+            )
         }
         if (state.empty) return@Column
         FilterChip(
@@ -319,12 +314,6 @@ private fun Header(
         )
     }
 }
-
-@Composable
-private fun Dot(
-    color: Color,
-    style: TextStyle,
-) = Text("·", Modifier.clearAndSetSemantics {}, color = color, style = style)
 
 /** Wireframe 13: the list has no items; a collection also says years can come now or later. */
 @Composable
