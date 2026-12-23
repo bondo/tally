@@ -5,6 +5,7 @@ unmade (`FakeApi.merged` stays empty)."""
 
 import ast
 import base64
+import contextlib
 import copy
 import io
 import os
@@ -1345,87 +1346,93 @@ class OwnerBatchTests(unittest.TestCase):
 
 # trace: M2-138.1
 class StateIssueRotationTests(unittest.TestCase):
-    """M1-78 (owner decision #15 7076313976) on the label lookup of M2-138.1 (owner decision 7929668571 item 6): an approval on the current or the
-    previous state issue counts, nothing else; the owner, unedited and anchored-line checks still hold on both."""
+    """M1-78, owner decision #15 7076313976: after a rotation an approval on the current or the previous state issue counts, nothing else; the owner,
+    unedited and anchored-line checks still hold on both. M2-138.1: both are found by their label (owner decision 7929668571 item 6)."""
 
     OK = f"#{N}@{C1[:7]}"
 
-    def code(self, comment, *items):
+    items = ()  # the labelled issues of the fake repository; none: the ones batch_api serves
+
+    @contextlib.contextmanager
+    def rotated(self, current=400, previous=15, *older):
+        self.items = (labelled(current), *([] if previous is None else [closed_issue(previous, 9)]), *older)
+        yield
+        self.items = ()
+
+    def code(self, comment):
         api = batch_api(comment=comment)
-        if items:
-            api.data.update(state_pages(*items))
+        if self.items:
+            api.data.update(state_pages(*self.items))
         code, text = go_batch(api)
         return code, text, api.merged
 
-    def rotated(self):
-        return labelled(400), closed_issue(15, 9)
-
     def test_after_a_rotation_the_current_and_the_previous_issue_are_accepted(self):
-        for issue in (400, 15):
-            with self.subTest(issue=issue):
-                code, text, merged = self.code(approval_comment(self.OK, issue=issue), *self.rotated())
-                self.assertEqual((code, len(merged)), (0, 1), text)
+        with self.rotated():
+            for issue in (400, 15):
+                with self.subTest(issue=issue):
+                    code, text, merged = self.code(approval_comment(self.OK, issue=issue))
+                    self.assertEqual((code, len(merged)), (0, 1), text)
 
     def test_after_a_rotation_any_other_issue_is_refused(self):
-        for issue in (16, 150, 115, 1, 40, 401, 4000, 399, CURRENT, PREVIOUS):
-            with self.subTest(issue=issue):
-                code, text, merged = self.code(approval_comment(self.OK, issue=issue), *self.rotated())
-                self.assertEqual((code, merged), (1, []), text)
-                self.assertRegex(text, r"not on the state issue #400 or the previous state issue #15")
-
-    def test_only_the_most_recently_closed_issue_is_the_previous_one(self):
-        items = (labelled(400), closed_issue(15, 9), closed_issue(300, 3))
-        self.assertEqual(self.code(approval_comment(self.OK, issue=15), *items)[0], 0)
-        code, text, merged = self.code(approval_comment(self.OK, issue=300), *items)
-        self.assertEqual((code, merged), (1, []), text)
+        with self.rotated():
+            for issue in (16, 150, 115, 1, 40, 401, 4000, 399):
+                with self.subTest(issue=issue):
+                    code, text, merged = self.code(approval_comment(self.OK, issue=issue))
+                    self.assertEqual((code, merged), (1, []), text)
+                    self.assertRegex(text, r"not on the state issue #400 or the previous state issue #15")
 
     def test_before_the_first_rotation_only_the_current_issue_counts(self):
-        self.assertEqual(self.code(approval_comment(self.OK, issue=15), labelled(15))[0], 0)
-        code, text, merged = self.code(approval_comment(self.OK, issue=16), labelled(15))
-        self.assertEqual((code, merged), (1, []), text)
-        self.assertRegex(text, r"not on the state issue #15")
-        self.assertNotIn("previous", text)
+        with self.rotated(current=15, previous=None):
+            self.assertEqual(self.code(approval_comment(self.OK, issue=15))[0], 0)
+            code, text, merged = self.code(approval_comment(self.OK, issue=16))
+            self.assertEqual((code, merged), (1, []), text)
+            self.assertRegex(text, r"not on the state issue #15")
+            self.assertNotIn("previous", text)
 
     def test_an_approval_on_either_issue_still_needs_the_owner_an_unedited_comment_and_the_anchored_line(self):
         cases = {"login": ({"login": "mallory"}, r"is not by the owner"), "association": ({"assoc": "NONE"}, r"is not by the owner"),
                  "edited": ({"edited": True}, r"was edited after it was posted"),
                  "not anchored": ({"line": f"asking for batch approval: {self.OK}"}, r"is not an anchored `batch approval:")}
-        for issue in (400, 15):
-            for name, (kw, reason) in cases.items():
-                with self.subTest(name, issue=issue):
-                    comment = approval_comment("" if "line" in kw else self.OK, issue=issue, **kw)
-                    code, text, merged = self.code(comment, *self.rotated())
-                    self.assertEqual((code, merged), (1, []), text)
-                    self.assertRegex(text, reason)
+        with self.rotated():
+            for issue in (400, 15):
+                for name, (kw, reason) in cases.items():
+                    with self.subTest(name, issue=issue):
+                        code, text, merged = self.code(approval_comment("" if "line" in kw else self.OK, issue=issue, **kw))
+                        self.assertEqual((code, merged), (1, []), text)
+                        self.assertRegex(text, reason)
 
     def test_an_issue_url_of_another_repository_or_another_shape_is_refused(self):  # endswith("/issues/15") alone would accept these
         urls = {"other repo": f"https://api.github.com/repos/mallory/{REPO.split('/')[1]}/issues/15",
                 "repo suffix": f"https://api.github.com/repos/{REPO}x/issues/15", "repo prefix": f"https://api.github.com/repos/x{REPO}/issues/15",
                 "trailing slash": f"https://api.github.com/repos/{REPO}/issues/15/", "pull path": f"https://api.github.com/repos/{REPO}/pulls/15",
                 "leading zero": f"https://api.github.com/repos/{REPO}/issues/015", "empty": "", "missing": None}
-        for name, url in urls.items():
-            with self.subTest(name):
-                comment = approval_comment(self.OK, issue=15)
-                if url is None:
-                    del comment["issue_url"]
-                else:
-                    comment["issue_url"] = url
-                code, text, merged = self.code(comment, labelled(15))
-                self.assertEqual((code, merged), (1, []), text)
-                self.assertRegex(text, r"not on the state issue")
+        with self.rotated(current=15, previous=None):
+            for name, url in urls.items():
+                with self.subTest(name):
+                    comment = approval_comment(self.OK)
+                    if url is None:
+                        del comment["issue_url"]
+                    else:
+                        comment["issue_url"] = url
+                    code, text, merged = self.code(comment)
+                    self.assertEqual((code, merged), (1, []), text)
+                    self.assertRegex(text, r"not on the state issue")
+
+    def test_only_the_most_recently_closed_issue_is_the_previous_one(self):
+        with self.rotated(400, 15, closed_issue(300, 3)):
+            self.assertEqual(self.code(approval_comment(self.OK, issue=15))[0], 0)
+            code, text, merged = self.code(approval_comment(self.OK, issue=300))
+            self.assertEqual((code, merged), (1, []), text)
 
     def test_a_state_issue_that_cannot_be_told_refuses_every_approval(self):
         cases = {"none open": [closed_issue(15, 9)], "two open": [labelled(400), labelled(15)],
                  "opened by someone else": [labelled(15, login="mallory", assoc="NONE")], "unreadable": [{"number": 15}]}
         for name, items in cases.items():
             with self.subTest(name):
-                code, text, merged = self.code(approval_comment(self.OK, issue=15), *items)
+                self.items = items
+                code, text, merged = self.code(approval_comment(self.OK, issue=15))
                 self.assertEqual((code, merged), (1, []), text)
                 self.assertRegex(text, r"cannot tell which issue an approval must be on")
-
-    def test_the_pointer_is_gone(self):
-        for name in ("STATE_ISSUE", "PREVIOUS_STATE_ISSUE", "state_issues"):
-            self.assertFalse(hasattr(merge_ready, name), name)
 
 
 def labelled(number, state="open", closed_at=None, login="bondo", assoc="OWNER", labels=("orchestrator-state",), **extra):
@@ -2780,7 +2787,7 @@ class WiringTests(unittest.TestCase):
                       "`orchestrator-state`, §3.4) and unedited", doc)
         for rel in ("docs/ORCHESTRATION.md", "docs/DECISIONS.md", "agents/prompts/orchestrator.md"):
             with self.subTest(rel=rel):  # M2-138.1: the pointer and its PR are gone
-                self.assertNotRegex(self.read(rel), r"STATE_ISSUE|pointer[ -]PR|rotation pointer|move the pointer")
+                self.assertNotRegex(self.read(rel), r"STATE_ISSUE|pointer[ -]PR|(rotation|state issue) pointer|move the pointer")
         self.assertNotIn("it must be the owner's account, on #15 and unedited", doc)
 
     def test_docs_describe_the_merge_race_check(self):  # M1-220

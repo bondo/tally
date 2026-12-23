@@ -203,12 +203,15 @@ class StateIssuesByLabel(unittest.TestCase):
         d = world(**{f"repos/{REPO}/issues/4242/comments": self.VETO})
         self.assertEqual(self.veto(d, 4242), ("FAIL", "veto #7 at #4242 comment 9"))
 
-    def test_the_big_pr_record_is_read_from_the_labelled_issues(self):
+    def test_only_the_current_and_previous_issue_hold_a_record_that_passes_an_item(self):
         record = {"id": 9, "author_association": "OWNER", "body": "big-pr on #7, one concern, round 1"}
         files = [{"filename": "scripts/test_x.py", "additions": 500, "deletions": 0}, {"filename": "scripts/x.py", "additions": 90, "deletions": 0}]
         pr = dict(world()[f"repos/{REPO}/pulls/7"], labels=[{"name": "big-pr"}])
-        d = world(**{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/files": files, f"repos/{REPO}/issues/{PREVIOUS}/comments": [record]})
-        self.assertEqual(fact(facts(d), "3", "size")[0], "PASS")
+        items = state_pages(state_issue(CURRENT), state_issue(PREVIOUS, 21), state_issue(900, 20))
+        for issue, want in ((PREVIOUS, "PASS"), (900, "FAIL")):  # an older issue is read for vetoes only
+            d = world(**items, **{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/files": files, f"repos/{REPO}/issues/900/comments": []})
+            d[f"repos/{REPO}/issues/{issue}/comments"] = [record]
+            self.assertEqual(fact(facts(d), "3", "size")[0], want, issue)
 
     def test_a_state_issue_that_cannot_be_told_is_a_problem_never_a_pass(self):
         pr = {k: v for k, v in world()[f"repos/{REPO}/pulls/7"].items() if k != "created_at"}
