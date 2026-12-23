@@ -140,6 +140,7 @@ class RemoveItemViewModelTest {
             collecting()
             model.open("l1") // not seeded: no longer readable
             model.notice.value shouldBe OpenListNotice.ListGone
+            model.homeNotice.value?.notice shouldBe OpenListNotice.ListGone
             model.close()
             model.notice.value shouldBe OpenListNotice.ListGone
             model.dismissNotice()
@@ -155,6 +156,7 @@ class RemoveItemViewModelTest {
             items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
             model.uiState.value shouldBe OpenListUiState.Gone
             model.notice.value shouldBe OpenListNotice.ListGone
+            model.homeNotice.value?.notice shouldBe OpenListNotice.ListGone
         }
 
     @Test

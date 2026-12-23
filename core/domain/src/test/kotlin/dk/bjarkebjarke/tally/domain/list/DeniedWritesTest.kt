@@ -15,6 +15,7 @@ import io.kotest.property.checkAll
 
 // trace: M2-20.2
 // trace: M2-79.1
+// trace: M2-177 LIST-01.8
 
 private val anyNoted: Arb<Pair<String, ItemChange>> =
     Arb.bind(Arb.element("l1", "l2"), Arb.element("a", "b", "c"), Arb.int(0..3), Arb.boolean()) { list, id, kind, b ->
@@ -91,10 +92,23 @@ class DeniedWritesTest :
             CountedWrites.MAX_SENDS shouldBe 3 // a Stale batch is resent twice at most
             checkAll(Arb.enum<DeniedWrite>(), Arb.int(1..6)) { kind, sends ->
                 withClue("$kind after $sends sends") {
-                    CountedWrites.after(kind, sends) shouldBe
+                    CountedWrites.after(kind, sends, editable = true) shouldBe
                         expectedAfter(kind, sends)
                 }
             }
+        }
+
+        // #1137, property: on a list read-only for this app nothing is resent, whatever the kind and however often it
+        // was sent; a Rejected change is told of at once, every other kind is followed as after its last send.
+        test("no kind is resent to a read-only list, and a Rejected change is told of at once") {
+            checkAll(Arb.enum<DeniedWrite>(), Arb.int(1..6)) { kind, sends ->
+                withClue("$kind after $sends sends") {
+                    CountedWrites.after(kind, sends, editable = false) shouldBe
+                        expectedAfter(kind, CountedWrites.MAX_SENDS)
+                }
+            }
+            CountedWrites.after(DeniedWrite.Rejected, 1, editable = false) shouldBe AfterDenial.Show
+            CountedWrites.after(DeniedWrite.Stale, 1, editable = false) shouldBe AfterDenial.Drop
         }
 
         // L5: a Rejected create is resent with the caller's own uid, which the rules always take, and else with null:

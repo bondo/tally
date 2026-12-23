@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.account
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +22,8 @@ import javax.inject.Inject
 /**
  * Account's "Your name" (AUTH-12, wireframe 43, M1-39.4): the saved name, followed live, and its edit dialog. "Save"
  * checks the name as create account does (wireframe 26) and runs [ProfileRepository.rename] only with a connection
- * (SYNC-03); the dialog closes once the rename is done and stays open with a message when it is not.
+ * (SYNC-03); the dialog closes once the rename is done and stays open with a message when it is not. An open
+ * dialog and its typed name survive process death in the saved state (#866).
  */
 @HiltViewModel
 class YourNameViewModel
@@ -29,12 +31,20 @@ class YourNameViewModel
     constructor(
         private val profiles: ProfileRepository,
         private val connectivity: Connectivity,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(YourNameUiState())
+        private val state =
+            MutableStateFlow(YourNameUiState(editing = savedState.get<String>(NAME_KEY)?.let(::NameEdit)))
         val uiState: StateFlow<YourNameUiState> = state.asStateFlow()
         private var renaming: Job? = null
 
         init {
+            viewModelScope.launch {
+                state.collect {
+                    val typed = it.editing?.name
+                    if (typed == null) savedState.remove<String>(NAME_KEY) else savedState[NAME_KEY] = typed
+                }
+            }
             viewModelScope.launch {
                 profiles.savedName().collect { name ->
                     // No name: signed out (the view model outlives a sign-out in its activity), so the dialog goes.
@@ -93,6 +103,10 @@ class YourNameViewModel
                 ConnectionResult.NeedsConnection -> open.copy(saving = false, message = NameEditMessage.NeedsConnection)
                 else -> open.copy(saving = false, message = NameEditMessage.Failed)
             }
+
+        private companion object {
+            const val NAME_KEY = "name"
+        }
     }
 
 /** What Account's "Your name" row and its dialog (wireframe 43) do; onName gets the text typed. */

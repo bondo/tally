@@ -50,12 +50,13 @@ SIGN_RUN = (
 )
 EXPECTED_JOB = {
     "name": "release-smoke",
+    "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [
         {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"persist-credentials": False}},
         {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": 21}},
-        {"uses": "gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c"},
+        {"uses": "gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb"},
         # Any gradlew command needs the python pin (check_ci_hardening.py, #336): the build files run python3 Execs behind ordinary tasks.
         {"uses": "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "with": {"python-version": "3.13"}},
         {"name": "PyYAML for the gate scripts (setup-python has none; M1-44)", "run": "pip install --require-hashes -r scripts/requirements-ci.txt"},

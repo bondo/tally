@@ -530,6 +530,9 @@ dependencies {
     testImplementation(libs.hilt.android.testing)
     // M1-66: CredentialManagerGoogleCredentialsTest builds Google ID token credentials and reads the requests.
     testImplementation(libs.googleid)
+    // M2-153: SectionWiringTest builds core/data's FirestoreHouseholdStart with nobody signed in.
+    testImplementation(libs.firebase.auth)
+    testImplementation(libs.firebase.firestore)
     kspTest(libs.hilt.compiler)
     testRuntimeOnly(libs.junit.vintage.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -562,6 +565,10 @@ kover {
             excludes {
                 // UI is covered by Compose UI tests and screenshot tests, not by JVM line coverage.
                 annotatedBy("androidx.compose.runtime.Composable", "androidx.compose.ui.tooling.preview.Preview")
+                // Preview code too (PLAN section 4): the classes that only feed a preview its states.
+                inheritedFrom( // justified: preview data only, never shipped logic
+                    "androidx.compose.ui.tooling.preview.PreviewParameterProvider",
+                )
                 // Android entry points and generated classes have no JVM-testable logic.
                 classes(
                     "dk.bjarkebjarke.tally.MainActivity",

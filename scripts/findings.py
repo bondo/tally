@@ -20,7 +20,8 @@ from typing import NamedTuple
 import orch_wake
 
 FetchError = orch_wake.FetchError
-JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+# The closing fence starts its own line or follows the JSON's last `}` (#890 R1, #898); no valid JSON line ends in ``` otherwise.
+JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?(?:^|\}[ \t]*))```[ \t]*$", re.S | re.M)
 RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range end: short SHAs and trailing text occur
 RANGE_BASE_RE = re.compile(r"\s*([0-9a-f]{7,40})")
 FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
