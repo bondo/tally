@@ -256,10 +256,11 @@ class StepPlansTest :
             val pending = step.copy(last = step.last.copy(at = null))
             listOf(null, world.annas).forEach { StepPlans.othersSince(pending, later, ME, it) shouldBe NOTHING }
             StepPlans.othersSince(pending, later, ME, null, EVERYTHING) shouldBe EVERYTHING
-            // The phone's copy of an unconfirmed add has a createdAt by the phone's clock: the entry keeps null.
-            val new = item.values.copy(createdAt = null)
-            val undo = StepPlans.plan(pending.copy(last = pending.last.copy(change = Add(new))), item, 1, ME, NOTHING)
-            undo.shouldBeInstanceOf<StepPlan.Write>().change shouldBe Remove(new, mine = false)
+            // The phone's copy of an unconfirmed add has a createdAt by the phone's clock: the entry keeps its own.
+            listOf(null, item.createdAt).map { Add(item.values.copy(createdAt = it)) }.forEach {
+                val undo = StepPlans.plan(pending.copy(last = pending.last.copy(change = it)), item, 1, ME, NOTHING)
+                undo.shouldBeInstanceOf<StepPlan.Write>().change shouldBe Remove(it.item, mine = false)
+            }
         }
 
         test("a last write by someone else without an entry counts as a change of the whole item") {
