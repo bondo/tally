@@ -253,12 +253,9 @@ const HANDED = "by an owner who did not create the household";
 const NO_INVITE = "of a household that made no invite";
 const LIMIT = "with a name at the limit";
 const SHORT = "with a name of one code point";
-const USER_NAMES = [
-    ...["user.saveName", "user.create", "user.rename", "household.create", "household.join"],
-];
-const ITEM_NAMES = [
-    ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-];
+const ADDS = ["item.create", "item.create.had"];
+const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
+const ITEM_NAMES = [...ADDS, "item.undo", "item.edit", "item.edit.clearYear"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
@@ -666,10 +663,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["user.rename"],
     ],
     // At each limit the app allows, a rule narrower by one (#1282).
-    [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", USER_NAMES],
+    [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
     [LIMIT, "to item names of 199", "{1,200}", "{1,199}", ITEM_NAMES],
-    [SHORT, "to names of 2 or more", "{1,50}", "{2,50}", USER_NAMES],
+    [SHORT, "to names of 2 or more", "{1,50}", "{2,50}", [...USER_NAMES, "household.join"]],
     [SHORT, "to list names of 2 or more", "{1,80}", "{2,80}", ["list.create", "list.rename"]],
     [SHORT, "to item names of 2 or more", "{1,200}", "{2,200}", ITEM_NAMES],
     [

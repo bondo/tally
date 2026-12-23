@@ -219,6 +219,7 @@ const P = {
     list: `lists/${LIST}`,
     item: `lists/${LIST}/items/${ITEM}`,
     alice: `users/${ALICE}`,
+    bob: `households/${HOME}/members/${BOB}`,
 };
 const listPatch = (extra: Fields): Fields => ({ ...BASE[P.list], ...extra });
 const NO_ITEM = { [P.item]: null, [P.list]: listPatch({ itemCount: 0, haveCount: 0 }) };
@@ -229,8 +230,8 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.create": { [P.alice]: null },
     "user.rename": {},
     "user.clearHousehold": { [`households/${HOME}/members/${ALICE}`]: null },
-    "user.delete": { [P.alice]: { householdId: null } },
-    "household.create": { [P.alice]: { householdId: null } },
+    "user.delete": { [P.alice]: { householdId: null, name: "Old" } },
+    "household.create": { [P.alice]: { householdId: null, name: "Old" } },
     "invite.create.window": { [P.home]: household() },
     "invite.create.counted": {
         [P.home]: household({
@@ -240,7 +241,10 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
         }),
     },
     "invite.revoke": { [P.inv]: invite(BOB) },
-    "household.join": { [P.inv]: invite(ALICE), [`users/${CAROL}`]: { householdId: null } },
+    "household.join": {
+        [P.inv]: invite(ALICE),
+        [`users/${CAROL}`]: { householdId: null, name: "Old" },
+    },
     "household.leave": { [P.inv]: invite(BOB) },
     "member.remove": { [P.inv]: invite(BOB) },
     "member.remove.markerDelete": { [P.marker]: { removedAt: T0 } },
@@ -297,36 +301,32 @@ export interface Form {
     adds?: Record<string, Fields>;
 }
 const NO_YEARS: Fields = { releaseYear: undefined, reReleaseYear: undefined };
-const YEARLESS = { "item.create": NO_YEARS, "item.create.had": NO_YEARS };
-// The three alternatives of an Undo, each with these fields.
-const undo = (fields: Fields): Record<string, Fields> => ({
-    ...{ "item.undo": fields, "item.undo.stamped": fields, "item.undo.noAdder": fields },
-});
+const ADDS = ["item.create", "item.create.had"];
+const UNDOS = ["item.undo", "item.undo.stamped", "item.undo.noAdder"];
+const NULLED = ["item.anonymise.account", "item.anonymise.former"];
+const each = (ids: string[], fields: Fields): Record<string, Fields> =>
+    Object.fromEntries(ids.map((id) => [id, fields]));
 // The adds and the edit of an item, each with both years set to this one.
-const inYear = (year: number): Record<string, Fields> => {
-    const years = { releaseYear: year, reReleaseYear: year };
-    return { "item.create": years, "item.create.had": years, "item.edit": years };
-};
-// A name of n code points, each two UTF-16 units, since the limits count code points; and every write of a name, with
-// names of these lengths: a person's or a household's, a list's, an item's.
-const ofLength = (n: number): string => "\u{1F600}".repeat(n);
-const withNames = (user: number, list: number, item: number): Record<string, Fields> => {
-    const [name, inList] = [{ name: ofLength(user) }, { name: ofLength(list) }];
-    const ofItem = { name: ofLength(item) };
-    const member = { displayName: ofLength(user) };
+const YEARED = [...ADDS, "item.edit"];
+const inYear = (year: number): Record<string, Fields> =>
+    each(YEARED, { releaseYear: year, reReleaseYear: year });
+const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
+const MEMBER_NAMES = ["user.rename.member", "household.create.member", "household.join.member"];
+const ITEM_NAMES = [...ADDS, ...UNDOS, "item.edit", "item.edit.clearYear"];
+// Every write of a name, with names of this many code points: a person's or household's, a list's, an item's. Each code
+// point is two UTF-16 units, since the limits count code points.
+const withNames = (...lengths: [number, number, number]): Record<string, Fields> => {
+    const [user, list, item] = lengths.map((n) => "\u{1F600}".repeat(n));
     return {
-        ...{ "user.saveName": name, "user.create": name, "user.rename": name },
-        ...{ "household.create": name, "household.create.member": member },
-        ...{ "user.rename.member": member, "household.join.member": member },
-        ...{ "list.create": inList, "list.rename": inList, "item.create": ofItem },
-        ...{ "item.create.had": ofItem, "item.edit": ofItem, "item.edit.clearYear": ofItem },
-        ...undo(ofItem),
+        ...each(USER_NAMES, { name: user }),
+        ...each(MEMBER_NAMES, { displayName: user }),
+        ...each(["list.create", "list.rename"], { name: list }),
+        ...each(ITEM_NAMES, { name: item }),
     };
 };
 const NAMED = [
-    ...["user.saveName", "user.create", "user.rename", "household.create", "household.join"],
-    ...["list.create", "list.rename", "item.create", "item.create.had", "item.undo"],
-    ...["item.edit", "item.edit.clearYear"],
+    ...[...USER_NAMES, "household.join", "list.create", "list.rename"],
+    ...[...ADDS, "item.undo", "item.edit", "item.edit.clearYear"],
 ];
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
@@ -445,7 +445,7 @@ export const FORMS: Form[] = [
     {
         name: "by the household's creator, who handed it over",
         groups: ["household.leave"],
-        world: { [P.home]: { createdBy: BOB } },
+        world: { [P.home]: { createdBy: BOB }, [P.bob]: { viaInvite: undefined } },
     },
     // After an account deletion, a former member's anonymise or an Undo without an adder.
     {
@@ -498,12 +498,23 @@ export const FORMS: Form[] = [
         groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],
         as: ALICE,
     },
-    // What another device, or this one before it lost the connection, already deleted.
+    // Someone alone in a household may never have invited anyone.
     {
-        name: "of a doc already gone",
-        groups: ["list.delete.items"],
-        world: { [P.item]: null },
+        name: "of a household that made no invite",
+        groups: [
+            ...["user.rename", "household.delete", "household.cleanup.removed"],
+            ...["household.cleanup.members", "household.selfHeal.markers"],
+        ],
+        world: {
+            [P.home]: {
+                inviteWindow: undefined,
+                invitesInWindow: undefined,
+                countedInvite: undefined,
+            },
+        },
     },
+    // What another device, or this one before it lost the connection, already deleted.
+    { name: "of a doc already gone", groups: ["list.delete.items"], world: { [P.item]: null } },
     {
         name: "of a doc already gone",
         groups: [
@@ -522,6 +533,7 @@ export const FORMS: Form[] = [
         world: {
             [P.home]: { createdBy: BOB },
             [`households/${HOME}/members/${ALICE}`]: { viaInvite: CODE },
+            [P.bob]: { viaInvite: undefined },
         },
     },
     {
@@ -537,7 +549,7 @@ export const FORMS: Form[] = [
         name: "on a PLAIN list",
         groups: ["item.create", "item.create.had"],
         world: { [P.list]: { kind: "PLAIN" } },
-        values: YEARLESS,
+        values: each(ADDS, NO_YEARS),
     },
     {
         name: "on a PLAIN list",
@@ -548,7 +560,7 @@ export const FORMS: Form[] = [
     {
         name: "with no years, on a COLLECTION list",
         groups: ["item.create", "item.create.had"],
-        values: YEARLESS,
+        values: each(ADDS, NO_YEARS),
     },
     {
         name: "with no years, on a COLLECTION list",
@@ -558,19 +570,13 @@ export const FORMS: Form[] = [
     },
     {
         name: "with a release year alone",
-        groups: ["item.create", "item.create.had"],
-        values: {
-            "item.create": { reReleaseYear: undefined },
-            "item.create.had": { reReleaseYear: undefined },
-        },
+        groups: ADDS,
+        values: each(ADDS, { reReleaseYear: undefined }),
     },
     {
         name: "with a re-release year alone",
-        groups: ["item.create", "item.create.had"],
-        values: {
-            "item.create": { releaseYear: undefined },
-            "item.create.had": { releaseYear: undefined },
-        },
+        groups: ADDS,
+        values: each(ADDS, { releaseYear: undefined }),
     },
     {
         name: "of the re-release year, cleared",
@@ -579,24 +585,18 @@ export const FORMS: Form[] = [
         values: { "item.edit.clearYear": { releaseYear: undefined } },
         adds: { "item.edit.clearYear": { reReleaseYear: FV.delete() } },
     },
-    // One person added the item and another edited it last, so only one uid is nulled.
+    // One person added the item and another edited it last, or the adder is already gone, so only one uid is nulled.
     {
         name: "of the adder alone",
-        groups: ["item.anonymise.account", "item.anonymise.former"],
+        groups: NULLED,
         world: { [P.item]: { updatedBy: BOB } },
-        values: {
-            "item.anonymise.account": { updatedBy: undefined },
-            "item.anonymise.former": { updatedBy: undefined },
-        },
+        values: each(NULLED, { updatedBy: undefined }),
     },
     {
         name: "of the last editor alone",
-        groups: ["item.anonymise.account", "item.anonymise.former"],
-        world: { [P.item]: { createdBy: BOB } },
-        values: {
-            "item.anonymise.account": { createdBy: undefined },
-            "item.anonymise.former": { createdBy: undefined },
-        },
+        groups: NULLED,
+        world: { [P.item]: { createdBy: null } },
+        values: each(NULLED, { createdBy: undefined }),
     },
     { name: "of the name alone", groups: ["item.edit"], values: { "item.edit": NO_YEARS } },
     {
@@ -616,12 +616,12 @@ export const FORMS: Form[] = [
     {
         name: "with an item not had",
         groups: ["item.undo"],
-        values: { ...undo({ have: false }), "item.undo.list": { haveCount: undefined } },
+        values: { ...each(UNDOS, { have: false }), "item.undo.list": { haveCount: undefined } },
     },
     {
         name: "with the deleted item's years",
         groups: ["item.undo"],
-        adds: undo({ releaseYear: 2000, reReleaseYear: 2001 }),
+        adds: each(UNDOS, { releaseYear: 2000, reReleaseYear: 2001 }),
     },
     { name: "with a name at the limit", groups: NAMED, values: withNames(50, 80, 200) },
     { name: "with a name of one code point", groups: NAMED, values: withNames(1, 1, 1) },
@@ -635,14 +635,10 @@ export const FORMS: Form[] = [
         groups: ["item.create", "item.create.had", "item.undo"],
         world: { [P.list]: { itemCount: 1999 } },
     },
-    {
-        name: "with the first year",
-        groups: ["item.create", "item.create.had", "item.edit"],
-        values: inYear(1900),
-    },
+    { name: "with the first year", groups: YEARED, values: inYear(1900) },
     {
         name: "with the last year",
-        groups: ["item.create", "item.create.had", "item.edit"],
+        groups: YEARED,
         values: inYear(new Date().getUTCFullYear() + 50),
     },
 ];
