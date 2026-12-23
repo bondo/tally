@@ -1,12 +1,12 @@
 """Checks the release smoke build with R8 in CI (M1-33, best-practices checklist follow-up 7) and its launch on the emulator (M2-54).
 
-  * ci.yml `release-smoke` job: the parsed job equals one frozen mapping (EXPECTED_JOB): it builds `:app:assembleRelease` with
+  * ci-slow.yml `release-smoke` job (M2-206): the parsed job equals one frozen mapping (EXPECTED_JOB): it builds `:app:assembleRelease` with
     `-Ptally.allowStandInRelease=true` (no google-services.json in CI, so the demo-tally stand-in; M1-30), then checks that R8 wrote its
     mapping file and that the APK is unsigned. It then signs a copy under app/build/release-smoke with a throwaway key made in the job
     (keytool, a random password that stays in the environment; the build output stays unsigned), enables KVM and, in the emulator runner
     pinned and configured as in the `ui` job, runs scripts/release_launch.py (install, launch, the sign-in screen shows, no crash).
     No secret, no signing key from outside the job, no upload. Any other key, step, flag, `if` or `needs` fails,
-  * the opt-in flag appears in no other ci.yml job, no workflow-level key of ci.yml (env reaches every job), no other workflow, no local
+  * the opt-in flag appears in no other ci.yml or ci-slow.yml job, no workflow-level key of either (env reaches every job), no other workflow, no local
     composite action (.github/actions), no shell script under scripts/ (verify.sh, screenshots.sh, ...) and not in the root
     gradle.properties: any other release build must still fail (tested by scripts/test_google_services_release_gate.py),
   * the release build type keeps `isMinifyEnabled = true`, or the smoke build would not run R8,
@@ -89,7 +89,9 @@ EXPECTED_JOB = {
         },
     ],
 }
-JOB_PROBLEM = "ci.yml jobs.release-smoke (parsed) is not equal to EXPECTED_JOB in check_release_smoke.py"
+HOME = "ci-slow.yml"  # the workflow that holds the job (M2-206)
+CI_FILES = ("ci.yml", HOME)
+JOB_PROBLEM = "ci-slow.yml jobs.release-smoke (parsed) is not equal to EXPECTED_JOB in check_release_smoke.py"
 MINIFY_PROBLEM = "app/build.gradle.kts: the release build type must set isMinifyEnabled = true, or the smoke build does not run R8"
 
 
@@ -105,25 +107,28 @@ def _has_flag(text: str) -> bool:
     return any(FLAG in ln for ln in _active_lines(text))
 
 
-def _ci(root: Path) -> dict[str, Any]:
-    return yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}
+def _workflow(root: Path, name: str) -> dict[str, Any]:
+    return yaml.safe_load((root / ".github/workflows" / name).read_text()) or {}
 
 
-def _jobs(root: Path) -> dict[str, Any]:
-    return _ci(root).get("jobs") or {}
+def _jobs(root: Path, name: str) -> dict[str, Any]:
+    return _workflow(root, name).get("jobs") or {}
 
 
 def job_problems(root: Path) -> list[str]:
-    return [] if _jobs(root).get(JOB) == EXPECTED_JOB else [JOB_PROBLEM]
+    return [] if _jobs(root, HOME).get(JOB) == EXPECTED_JOB else [JOB_PROBLEM]
 
 
 def flag_problems(root: Path) -> list[str]:
     """Every place that could pass the stand-in opt-in to a release build other than the frozen job."""
-    found = [f"ci.yml job {name}" for name, job in _jobs(root).items() if name != JOB and FLAG in json.dumps(job)]
-    if FLAG in json.dumps({key: value for key, value in _ci(root).items() if key != "jobs"}):
-        found.append("ci.yml workflow-level keys")
+    found: list[str] = []
+    for workflow in CI_FILES:
+        jobs = _jobs(root, workflow).items()
+        found += [f"{workflow} job {name}" for name, job in jobs if (workflow, name) != (HOME, JOB) and FLAG in json.dumps(job)]
+        if FLAG in json.dumps({key: value for key, value in _workflow(root, workflow).items() if key != "jobs"}):
+            found.append(f"{workflow} workflow-level keys")
     for path in sorted((root / ".github/workflows").glob("*.y*ml")):
-        if path.name != "ci.yml" and _has_flag(path.read_text()):
+        if path.name not in CI_FILES and _has_flag(path.read_text()):
             found.append(path.name)
     for path in sorted((root / ".github/actions").rglob("*.y*ml")):  # local composite actions run inside whichever job uses them
         if _has_flag(path.read_text()):

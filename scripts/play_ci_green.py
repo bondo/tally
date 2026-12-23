@@ -1,10 +1,11 @@
 """M2-137 (owner decision 7929668571 item 2 on #1088): wait until the CI run on this commit is green, or fail.
 
 The first job of .github/workflows/play-internal.yml runs this with no arguments; the build and the upload need that job, so testers
-get only a commit whose own CI run on main passed. It asks for the runs of ci.yml for a push to main on GITHUB_SHA, the commit the same
+get only a commit whose own CI runs on main passed. It asks for the runs of ci.yml for a push to main on GITHUB_SHA, the commit the same
 workflow run then builds, and never for another commit's. It writes `tested=true` to GITHUB_OUTPUT, the one answer the build job builds
 on, only when the newest such run is completed with the conclusion success. A run that is not done, or not there yet, is asked for
-again every INTERVAL seconds. Then the same must hold for guards.yml, a required check outside ci.yml (M2-165).
+again every INTERVAL seconds. Then the same must hold for ci-slow.yml, which has the five jobs a draft skips (M2-206), and for guards.yml
+(M2-165): both hold required checks outside ci.yml. Each workflow has its own queue on main, so any one of them can be replaced.
 M2-193 (owner decision 7985426907): main is tested one run at a time, and GitHub cancels a waiting run when a newer one arrives; it
 never cancels a running one. A run that was still waiting for its turn has no jobs. So a cancelled run without jobs while main is at a
 newer commit was replaced: exit 0 with `tested=false`, nothing is built, and the newer commit's own play-internal run takes over. A
@@ -23,6 +24,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 CI_PATH = ".github/workflows/ci.yml"
+SLOW_PATH = ".github/workflows/ci-slow.yml"  # M2-206: firebase, pit, release-smoke, screenshots and ui
 GUARDS_PATH = ".github/workflows/guards.yml"  # M2-165: a required check outside ci.yml, so main is green only with it
 GREEN, RED, WAIT, CANCELLED, REPLACED = "green", "red", "wait", "cancelled", "replaced"
 INTERVAL = 60
@@ -127,7 +129,7 @@ def main(
         if not rule.fullmatch(env.get(name, "")):
             return refuse(f"{name} is missing or not as expected (a commit on main, run as a workflow step)")
     sha = env["GITHUB_SHA"]
-    end, failed, todo = clock() + DEADLINE, 0, [CI_PATH, GUARDS_PATH]
+    end, failed, todo = clock() + DEADLINE, 0, [CI_PATH, SLOW_PATH, GUARDS_PATH]
     while True:
         path = f"repos/{env['GITHUB_REPOSITORY']}/actions/workflows/{todo[0].rsplit('/', 1)[1]}/runs?branch=main&event=push&head_sha={sha}&per_page=100"
         try:

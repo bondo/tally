@@ -1,6 +1,6 @@
 """CI hardening rules (M1-44, issues 189 and 127). Fails closed: a rule that cannot be read is a problem.
 
-  * every job in ci.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
+  * every job in ci.yml, ci-slow.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
   * python and node come from actions/setup-python and actions/setup-node, not from the runner image: a job that runs python3, pip,
     a shell script that runs python3, node, npm or npx (or a script that runs node) has the setup step before its first such step,
     one python minor and one node major in every job,
@@ -41,8 +41,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CI_NAME = ".github/workflows/ci.yml"
+SLOW_NAME = ".github/workflows/ci-slow.yml"  # M2-206: the jobs a draft skips; held to the rules of ci.yml
 GUARDS_NAME = ".github/workflows/guards.yml"
-WORKFLOWS = (CI_NAME, GUARDS_NAME, ".github/workflows/status.yml")
+WORKFLOWS = (CI_NAME, SLOW_NAME, GUARDS_NAME, ".github/workflows/status.yml")
 CODEQL = ".github/workflows/codeql.yml"
 WORKFLOW_DIR = ".github/workflows"
 README = "README.md"
@@ -285,7 +286,7 @@ def debug_apk_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*.y*ml")):
         text = path.read_text()
-        dropped = DROPPED_EVERYWHERE + (DROPPED_IN_CI if path.name == "ci.yml" else ())
+        dropped = DROPPED_EVERYWHERE + (DROPPED_IN_CI if path.name in ("ci.yml", "ci-slow.yml") else ())
         problems += [f"{path.name}: names {word} (the debug APK is dropped, M1-217)" for word in dropped if word in text]
     if "## Debug APK" in (root / README).read_text().splitlines():
         problems.append(f"{README} has a 'Debug APK' section (the debug APK is dropped, M1-217)")
@@ -293,9 +294,9 @@ def debug_apk_problems(root):
 
 
 def ci_context_problems(root):
-    """ci.yml and guards.yml run repository scripts on pull requests: neither names a secret, at the workflow level, in a job or in a step."""
+    """ci.yml, ci-slow.yml and guards.yml run repository scripts on pull requests: none names a secret, at the workflow level, in a job or in a step."""
     problems = []
-    for path in (CI_NAME, GUARDS_NAME):
+    for path in (CI_NAME, SLOW_NAME, GUARDS_NAME):
         workflow, name = _load(root, path), path.rsplit("/", 1)[1]
         inherit = any(isinstance(j, dict) and "secrets" in j for j in (workflow.get("jobs") or {}).values())
         if inherit or _names_context(workflow):
@@ -306,7 +307,7 @@ def ci_context_problems(root):
 def other_workflow_context_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*")):
-        if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
+        if path.suffix not in (".yml", ".yaml") or path.name in ("ci.yml", "ci-slow.yml"):
             continue
         try:
             workflow = yaml.safe_load(path.read_text()) or {}
@@ -324,26 +325,45 @@ def other_workflow_context_problems(root):
 # M2-193 (owner decision 7985426907, changing 7929668571 item 2): the pushes to main share one group, so GitHub finishes the running run,
 # keeps only the newest waiting one and cancels those between (never `queue: max`, which keeps them all). A PR's new run replaces its old one.
 CONCURRENCY = {"group": "ci-${{ github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}
+SLOW_CONCURRENCY = {**CONCURRENCY, "group": "ci-slow-${{ github.ref }}"}  # M2-206: its own group, or each workflow would cancel the other
+# M2-206: marking a PR ready starts ci-slow.yml only; the quick jobs have already run on that commit.
+PR_TYPES = ["opened", "synchronize", "reopened"]
+# per workflow: its concurrency, its pull_request types and how many artifact uploads each job may have
+SURFACES = (
+    (CI_NAME, CONCURRENCY, PR_TYPES, {"unit": 1}),
+    (SLOW_NAME, SLOW_CONCURRENCY, [*PR_TYPES, "ready_for_review"], {"screenshots": 1, "ui": 1}),
+)
+
+
+def _surface_problems(root, path, concurrency, types, uploads):
+    workflow, name = _load(root, path), path.rsplit("/", 1)[1]
+    jobs = workflow.get("jobs") or {}
+    problems = []
+    if workflow.get("permissions") != {"contents": "read"}:
+        problems.append(f"{name} must keep the workflow `permissions: contents: read`")
+    triggers = workflow.get("on", workflow.get(True))
+    if triggers != {"pull_request": {"types": types}, "push": {"branches": ["main"]}}:
+        problems.append(f"{name} trigger must be exactly pull_request with types {types} and push to main (no other trigger, filter or type)")
+    if workflow.get("concurrency") != concurrency or any("concurrency" in (job or {}) for job in jobs.values()):
+        problems.append(f"{name} concurrency must be exactly {concurrency}, with none on a job: main is tested one run at a time")
+    for job_name, job in jobs.items():
+        if sum(_is_upload(s) for s in _steps(job)) > uploads.get(job_name, 0):
+            problems.append(
+                f"{name}: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports "
+                "(once each; never an APK)"
+            )
+    return problems
 
 
 def ci_surface_problems(root):
-    ci = _load(root, CI_NAME)
-    jobs = ci.get("jobs") or {}
-    unit = jobs.get("unit") or {}
+    problems = [p for surface in SURFACES for p in _surface_problems(root, *surface)]
+    slow_jobs = (_load(root, SLOW_NAME).get("jobs") or {}).values()
+    if any("permissions" in (job or {}) for job in slow_jobs):
+        problems.append("ci-slow.yml: no job may have permissions of its own")
+    unit = (_load(root, CI_NAME).get("jobs") or {}).get("unit") or {}
     steps = _steps(unit)
-    problems = []
-    if ci.get("permissions") != {"contents": "read"} or "permissions" in unit:
-        problems.append("ci.yml must keep the workflow `permissions: contents: read`, with no permissions of its own on the unit job")
-    triggers = ci.get("on", ci.get(True))
-    if not isinstance(triggers, dict) or set(triggers) != {"pull_request", "push"} or (triggers.get("push") or {}).get("branches") != ["main"]:
-        problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
-    if ci.get("concurrency") != CONCURRENCY or any("concurrency" in (job or {}) for job in jobs.values()):
-        problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: main is tested one run at a time")
-    for name, job in jobs.items():
-        if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
-            problems.append(
-                "ci.yml: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports (once each; never an APK)"
-            )
+    if "permissions" in unit:
+        problems.append("ci.yml must keep the unit job without permissions of its own")
     if any(_is_upload(s) for job in (_load(root, GUARDS_NAME).get("jobs") or {}).values() for s in _steps(job)):
         problems.append("guards.yml: artifact upload (it runs repository scripts on pull requests and publishes nothing)")
     if steps.count(EXPECTED_REPORTS) != 1:
