@@ -8154,3 +8154,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
+
+[[task]]
+id = "M2-169"
+title = "An open list shows its type: icon and word first in the summary line"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner request #1088 comment 7959857734, decision comment 7959970721; brief in #1300. Every open list, with or without items: icon and Collection or Plain list first in the line under the name. The Lists screen does not change. Records goldens"
