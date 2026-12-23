@@ -126,7 +126,8 @@ class ListReadBackEmulatorTest {
     ) {
         db.disableNetwork().await()
         commits.commit(id, ListChange("Movies"), uid)
-        EmulatorRest.commitAsAdmin(JSONObject().put("delete", EmulatorRest.document("lists/$id")))
+        val delete = JSONObject().put("delete", EmulatorRest.document("lists/$id"))
+        EmulatorRest.commitAsAdmin(delete, idempotent = true)
         db.enableNetwork().await()
         assertEquals(DeniedWrite.AccessLost, next())
         assertEquals(listOf(ItemDenial(id, null, DeniedWrite.AccessLost)), told)
@@ -143,7 +144,10 @@ class ListReadBackEmulatorTest {
         }
     }
 
-    /** [block] with Ann signed in and what is told of collected into [told], before the denial is classified. */
+    /**
+     * [block] with Ann signed in and what is told of collected into [told], before the denial is classified: on
+     * [dispatcher], Unconfined for the reason of `collectToldOf` in [CountedRacesEmulatorTest] (#928).
+     */
     private fun signedIn(
         dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
         block: suspend (uid: String) -> Unit,
