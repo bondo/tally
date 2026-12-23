@@ -8174,6 +8174,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 
 # slot 5
 [[task]]
+id = "M2-215"
+title = "Rules tests: the three states the app can leave a list or an item in that no compatibility row sends (#1342)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-182"]
+notes = "Follow-up #1342 of PR #1328 (R4-01). Area security-rules, tests only (firebase/test), firebase/firestore.rules unchanged. More FORMS in compat.ts, each with a rule narrowed on a copy that fails exactly its rows: the unshare of a list being deleted (by its creator, and by the owner for a removed member), the creator's writes on a list still shared with a deleted household, and a re-release year before the release year."
+
+[[task]]
 id = "M2-195"
 title = "Tooling: the startup measurement and orch_wake tests stop waiting and starting Python"
 milestone = "M2"
