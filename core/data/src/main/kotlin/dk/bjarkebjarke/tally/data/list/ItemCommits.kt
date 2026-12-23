@@ -35,10 +35,14 @@ internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<Server
 /** The tests' seam: a task the answer of a queued batch's commit waits for, or null: the batch. */
 internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
-/** [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]). */
+/**
+ * [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]), how long
+ * a give-back waits for its check of the list ([checkSeconds]).
+ */
 internal class CommitSeams(
     val readBack: ReadBack? = null,
     val gate: CommitGate? = null,
+    val checkSeconds: Long = CHECK_SECONDS,
 )
 
 /**
@@ -249,27 +253,31 @@ internal class ItemCommits(
 
     /**
      * #1326, #1327: [backs], due later than the read-back of their create, given back once the list was read again, as
-     * a newer app may have written it since; planned on the item as read then, so what the server holds by now is
-     * neither sent nor told of (an item gone since: as before, so its denial tells of it). When the read fails or
-     * takes over [CHECK_SECONDS] (no connection) the phone's copy of the list decides, as for any change made offline;
-     * with no copy, or on a list being deleted, they are sent, and the denial tells of the lost list. Till then they
-     * are in memory only, as while held: not shown, not queued, nor seen by a sign-out.
+     * a newer app may have written it since. Planned on the item as read then, if still there, so a tick the server
+     * holds by now is neither sent nor told of; one that changed nothing on the item before is left out, as it would
+     * undo another phone's. When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
+     * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
+     * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
+     * not shown, not queued, nor seen by a sign-out.
      */
     private fun checkedBack(
         by: Sent,
         db: FirebaseFirestore,
         backs: List<GivenBack<Sent>>,
     ) {
-        if (CountedWrites.replayed(backs).isEmpty() || !current(by.uid, db)) return
+        val due = CountedWrites.replayed(backs).map { (sent, _) -> sent }
+        if (due.isEmpty() || !current(by.uid, db)) return
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
         var now = backs
         Tasks
-            .withTimeout(check, CHECK_SECONDS, TimeUnit.SECONDS)
+            .withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS)
             .continueWithTask { read ->
                 if (read.isSuccessful) {
                     val server = read.result as? ServerView.Readable
-                    server?.have?.let { have -> now = backs.map { it.copy(have = have) } }
+                    server?.have?.let { have ->
+                        now = backs.map { back -> GivenBack(have, back.changes.filter { (sent, _) -> sent in due }) }
+                    }
                     Tasks.forResult(server?.editable != false)
                 } else {
                     started { session.list(by.listId).get(Source.CACHE) }

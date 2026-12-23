@@ -387,7 +387,7 @@ class QueuedWritesRulesEmulatorTest {
     @Test
     fun aCheckThatIsNeverAnsweredOnACopyOfTheKnownVersionGivesBack() =
         onSharedList { listId, milk ->
-            val add = ResentAdd(listId, milk) { TaskCompletionSource<ServerView>().task }
+            val add = ResentAdd(listId, milk, CommitSeams().checkSeconds) { TaskCompletionSource<ServerView>().task }
             add.lands()
             add.assertGivenBack(RENAMED, updates = 2)
         }
@@ -427,6 +427,7 @@ class QueuedWritesRulesEmulatorTest {
     private inner class ResentAdd(
         private val listId: String,
         milk: ListItem,
+        checkSeconds: Long = LONG_CHECK_S,
         listRead: (real: () -> Task<ServerView>) -> Task<ServerView> = { it() },
     ) {
         val checking = CompletableDeferred<Unit>()
@@ -450,6 +451,7 @@ class QueuedWritesRulesEmulatorTest {
                         queued.count { write -> write == ItemWrite.Create } == 2 && batch.write == ItemWrite.Create
                     }
                 },
+                checkSeconds,
             )
         val phone =
             FirestoreItems(
@@ -549,6 +551,7 @@ class QueuedWritesRulesEmulatorTest {
                     queued.put(batch.write)
                     answers?.task.takeIf { batch.write == ItemWrite.Update }
                 },
+                LONG_CHECK_S,
             )
         val former = FirestoreFormerMembers(on.session, on.auth)
         val phone =
@@ -681,6 +684,7 @@ class QueuedWritesRulesEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val QUIET_MS = 3_000L
+        const val LONG_CHECK_S = 60L // a slow test device does not end the check early
         const val YEAR = 2001
         const val NEWER = ListSchema.KNOWN_VERSION + 1 // a schemaVersion only a newer app writes
         const val RENAMED = "Brown eggs"
