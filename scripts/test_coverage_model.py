@@ -50,6 +50,8 @@ SYSTEM = "app/src/androidTest/kotlin/C.kt"
 RULES = "firebase/test/rules.test.ts"
 TOOL = "scripts/test_tool.py"
 MAIN = "app/src/main/kotlin/Main.kt"
+# The marks of an app test that runs against the emulators (trace_check.py, M2-216).
+EMULATOR = '@HiltAndroidTest\nval harness = FlowHarnessRule(x)\n@Test\nfun t() {}\nval doc = AdminReads.ids("lists")\n'
 
 
 def tag(text, ext="kt"):
@@ -195,6 +197,23 @@ class ClassTest(Base):
             self.assertEqual(m["classes"][c], {"covered": 0, "not_covered": 0, "not_covered_ids": []})
         self.assertEqual(m["unclassed"], [])
         self.assertEqual(m["docs_only"], [])
+
+    # M2-216 (#1367): app/ classes reach the integration level only through an app test that runs against the emulators.
+    def test_class_a_app_code_with_an_emulator_app_test_is_covered(self):
+        self.assertEqual(self.covered([row("M2-1", risk_class="A")], {COMPONENT: tag("M2-1"), SYSTEM: tag("M2-1") + EMULATOR}), 1)
+
+    def test_class_a_app_code_with_an_app_test_on_fakes_is_not_covered(self):
+        got = self.cls([row("M2-1", risk_class="A")], {COMPONENT: tag("M2-1"), SYSTEM: tag("M2-1") + "@Test\nfun t() {}\n"})
+        self.assertEqual((got["covered"], got["not_covered_ids"]), (0, ["M2-1"]))
+
+    def test_class_a_app_code_with_an_emulator_app_test_only_is_not_covered(self):
+        self.assertEqual(self.covered([row("M2-1", risk_class="A")], {SYSTEM: tag("M2-1") + EMULATOR}), 0)
+
+    def test_class_a_rules_row_with_an_emulator_app_tag_needs_both_levels(self):
+        self.assertEqual(self.covered([row("M2-1", risk_class="A")], {RULES: tag("M2-1", "ts"), SYSTEM: tag("M2-1") + EMULATOR}), 0)
+
+    def test_real_repository_list_dialog_row_is_covered(self):
+        self.assertNotIn("M2-180.4", cm.model(ROOT)["classes"]["A"]["not_covered_ids"])
 
 
 class SystemTest(Base):
