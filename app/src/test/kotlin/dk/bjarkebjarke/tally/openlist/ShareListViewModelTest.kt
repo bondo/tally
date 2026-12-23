@@ -19,7 +19,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-04.1 SYNC-03.1
-// trace: M2-180.4 VIS-02.1
+// trace: M2-180.4
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)

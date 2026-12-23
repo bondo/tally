@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M2-180.4 LIST-03.1 LIST-04.2 VIS-02.1
+// trace: M2-180.4
 
 /** M2-180.4 (ADR 0005): the dialogs end when their list's route leaves, but not on a configuration change. */
 @OptIn(ExperimentalCoroutinesApi::class)
