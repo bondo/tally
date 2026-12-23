@@ -11,6 +11,8 @@
     plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;
+  * M2-209: screenshots.sh verify compares, and runs only the test classes its --tests filters name; every class that compares
+    a golden is one of them, and the unit job and the build leave no app test out, so no test falls between the two jobs;
   * captureRoboImage in app/src/test is called only on a Bitmap (the fresh frame of GoldenCapture.kt), never on a node or onRoot() (#506);
   * every Compose UI test in androidTest (any rule or runner) turns the ATF accessibility checks on, runs them on the
     screen, and none turns them off (P15).
@@ -20,6 +22,9 @@ Run: python3 -I scripts/check_screenshots.py  (exit 1 and one line per problem).
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's directory off sys.path
+from check_test_results import CLASS, NOT_RUNNABLE, PACKAGE, test_classes_in  # noqa: E402  # justified: needs the path line above
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS_CMD = "python3 -I scripts/test_screenshots.py"
@@ -251,6 +256,55 @@ def capture_problems(root: str | Path) -> list[str]:
     return problems
 
 
+SELECTED_RUN = re.compile(r"(?m)^\s*(?:if ! )?\./gradlew [^\n#]*:app:testDebugUnitTest [^\n#]*-Proborazzi\.test\.verify=true(?=[ ;])[^\n#]*")
+TEST_FILTER = re.compile(r"--tests '(\*[\w.*]*)'")
+GOLDEN_CAPTURE = re.compile(r"\bcapture(?:Golden|\w*Robo\w*)\(|\bRoborazziRule\(")
+CAPTURE_HELPER = "app/src/test/kotlin/dk/bjarkebjarke/tally/GoldenCapture.kt"
+# A top-level declaration (column 0) that a test class in another file could call or extend.
+SHAREABLE = re.compile(r"(?m)^(?:(?:internal|public|inline|suspend)\s+)*(?:fun|object)\b|^(?:(?:internal|public)\s+)*(?:abstract|open)\s+class\b")
+BUILD_FILTER = re.compile(
+    r"(?<![.\w])filter\s*(?:\{|\.(?:include|exclude|set|is))|TestsMatching|(?:include|exclude)(?:Categories|Tags|Engines)|\bexclude\([^)\n]*Test"
+)
+
+
+def selection_problems(root: str | Path) -> list[str]:
+    """M2-209: the screenshots job runs the tests its --tests filters name, the unit job every app test. It reads text, not types."""
+    root = Path(root)
+    problems: list[str] = []
+    run = SELECTED_RUN.search((root / "scripts/screenshots.sh").read_text())
+    if run is None:
+        return ["screenshots.sh verify must compare: ./gradlew .. :app:testDebugUnitTest -Proborazzi.test.verify=true .."]
+    filters = TEST_FILTER.findall(run.group())
+    if not filters:
+        problems.append("screenshots.sh verify must name the screenshot tests with --tests '*<class name pattern>'")
+    selected = [re.compile(re.escape(f).replace(r"\*", ".*")) for f in filters]
+    for source in sorted(p for p in root.glob("app/src/test*/**/*") if p.suffix in (".kt", ".java")):
+        name = source.relative_to(root).as_posix()
+        text = re.sub(r"(?m)//.*$|/\*(?s:.*?)\*/", "", source.read_text())
+        if name == CAPTURE_HELPER or not GOLDEN_CAPTURE.search(text):
+            continue
+        package = PACKAGE.search(text)
+        prefix = f"{package.group(1)}." if package else ""
+        classes = test_classes_in(text)
+        unselected = [c for c in classes if not any(f.fullmatch(c) for f in selected)]
+        unselected += [prefix + d.group(2) for d in CLASS.finditer(text) if set(d.group(1).split()) & (NOT_RUNNABLE - {"private", "data", "enum"})]
+        if unselected or not classes:
+            what = ", ".join(unselected) or "no test class"
+            problems.append(f"{name} compares a golden but the screenshots job does not run it ({what}): name the class *ScreenshotTest")
+        if SHAREABLE.search(text):
+            problems.append(f"{name} compares a golden in a file that other tests could share: keep top-level helpers private, classes final")
+
+    ci = (root / ".github/workflows/ci.yml").read_text()
+    runs = [ln for step in _job_steps(ci, "unit") for ln in _active_lines(step) if ln.startswith("./gradlew ")]
+    runs_all = any(re.search(r" testDebugUnitTest(?= |$)", ln) for ln in runs)
+    if not runs_all or any(re.search(r"--tests|-x\s+(?::app:)?testDebugUnitTest", ln) for ln in runs):
+        problems.append("ci.yml unit job must run testDebugUnitTest with no --tests filter and no -x: it runs every app test")
+    for build in ("app/build.gradle.kts", "build.gradle.kts"):
+        if BUILD_FILTER.search(re.sub(r"(?m)//.*$", "", (root / build).read_text())):
+            problems.append(f"{build} filters the tests of a test task, so a test could be left out of both jobs")
+    return problems
+
+
 def accessibility_problems(root: str | Path) -> list[str]:
     root = Path(root)
     problems: list[str] = []
@@ -269,7 +323,7 @@ def accessibility_problems(root: str | Path) -> list[str]:
 
 
 def main(root: str | Path = ROOT) -> int:
-    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + accessibility_problems(root)
+    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + selection_problems(root) + accessibility_problems(root)
     for p in problems:
         print(f"check_screenshots: {p}")
     return 1 if problems else 0

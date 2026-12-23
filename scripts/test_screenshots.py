@@ -723,8 +723,10 @@ class Main(unittest.TestCase):
         self.root = Path(tmp.name)
         names = [
             "scripts/verify.sh",
+            "scripts/screenshots.sh",
             ".github/workflows/ci.yml",
             "app/build.gradle.kts",
+            "build.gradle.kts",
             "gradle/libs.versions.toml",
             *(str(p.relative_to(ROOT)) for p in ROOT.glob("app/src/*/kotlin/**/*.kt")),
             *(str(p.relative_to(ROOT)) for p in (ROOT / c.GOLDEN_DIR).glob("*.png")),
