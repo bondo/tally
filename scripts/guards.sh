@@ -1415,15 +1415,26 @@ if [ "$STAGED" = 0 ]; then
       # M2-171 (#1310): in a Kotlin source file of the app or a core module, `error =` and `error +=` are named arguments
       # (`copy(error = ...)`), not lint or detekt settings. Only that word is set aside; every other one on the line still counts.
       function appkt(p) { return p ~ /^[ab]\/(app|core\/[^\/]+)\/src\/.*\.kt$/ }
+      # M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes when this diff adds the same line, byte for byte and
+      # copy for copy, to ci-slow.yml. The copies are the added lines of ci-slow.yml less its removed ones, so a line it already had
+      # does not count. A pair of exact paths: a rename, any other file and the other direction keep the line rules. Text only: it does
+      # not see which job or step holds the line, or whether that runs (docs/guards-known-gaps.md).
+      function toslow(k,   r, n) {  # every ci.yml line removed under key k is covered
+        for (r in cirm) if (cikey[r] == k) { if (slow[r] < cirm[r]) return 0; n++ }
+        return n > 0
+      }
       /^diff --git/ {
         file = $3
         isapp = (NF == 4 && appkt($3) && appkt($4))   # old AND new path, so a rename out of or into another file does not count
         istest = (NF == 4 && testpath($3) && testpath($4))   # old AND new path must be test files
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
+        isci = (NF == 4 && $3 == "a/.github/workflows/ci.yml" && $4 == "b/.github/workflows/ci.yml")
+        isslow = (NF == 4 && $3 == "a/.github/workflows/ci-slow.yml" && $4 == "b/.github/workflows/ci-slow.yml")
         next
       }
       /^@@/ { hk++ }
       /^(---|\+\+\+)/ { next }
+      isslow && /^[-+]/ { slow[substr($0, 2)] += substr($0, 1, 1) == "+" ? 1 : -1 }
       {
         # A test function NAME is not a check setting (owner decision, #15). Only in test files, the declared name
         # of `def test...(` / `fun test...(` / fun `name`( is dropped from the line. The keyword scan ignores the
@@ -1474,12 +1485,14 @@ if [ "$STAGED" = 0 ]; then
       (file ~ /(jest|vitest|vite)\.config\.[^\/]*$|nycrc[^\/]*$|c8rc[^\/]*$/ && kw ~ /^[-+][ \t]*["\047]?(branches|functions|lines|statements)["\047]?[ \t]*:[ \t]*[0-9]/) {
         l = norm($0); key = file "|" l; gsub(/[0-9]+/, "N", key); n = num(norm(body))
         if (mkey != "") { key = file "|" mkey; n = -1; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
-        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk "," } else { add[key] = l; addn[key] = n }
+        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk ","
+          if (isci) { r = substr($0, 2); cirm[r]++; cikey[r] = key } } else { add[key] = l; addn[key] = n }
       }
       END {
         for (k in rem) {
           if (!(k in add) && moved(remf[k], rem[k])) print "guard: note: check setting moved into build-logic: " rem[k]
           else if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0" && D2WHY == "") print "guard: note: maxIssues: 0 removed with the detekt 2 config"
+          else if (!(k in add) && toslow(k)) { for (r in cirm) if (cikey[r] == k) print "guard: note: check setting moved to ci-slow.yml: " norm("-" r) }
           else if ((!(k in add) || mc[k] > 0) && reformat(k)) print "guard: note: check setting kept through a reformat: " rem[k]
           else if (!(k in add) || mc[k] > 0) {
             print "guard: removed check setting: " rem[k]; bad = 1
