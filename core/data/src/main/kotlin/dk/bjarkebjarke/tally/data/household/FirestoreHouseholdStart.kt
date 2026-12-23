@@ -162,7 +162,7 @@ class FirestoreHouseholdStart(
     }
 }
 
-/** The self-heal's transactions: Firestore does not send one again. */
+/** The self-heal's transactions: Firestore does not run one again; a call gRPC still holds can arrive later. */
 internal val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
 
 /** The three reads of [FirestoreHouseholdStart.read], on [session]'s instance. */

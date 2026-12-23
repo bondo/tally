@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.ONE_ATTEMPT
@@ -12,6 +13,8 @@ import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.UNSHARE_PAGE
 import dk.bjarkebjarke.tally.domain.household.writeTries
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -35,20 +38,27 @@ internal suspend fun unshareListsOf(
 }
 
 /**
- * [unshareListsOf] for the self-heal (M2-156.1), each page a write-only transaction with [ONE_ATTEMPT], which goes
- * outside the write queue: a page the connection drops on fails, and does not wait on the phone for the next
- * connection, when the user can have rejoined and shared the lists again on another device. Only a commit already on
- * its way at the self-heal's time limit can land shortly after it. The writes after it (P6, the clear) are such
- * transactions too, each sent once the one before it was answered, so their order holds.
+ * [unshareListsOf] for the self-heal (M2-156.1), each page a transaction with [ONE_ATTEMPT], which goes outside the
+ * write queue: a page the connection drops on fails, and does not wait on the phone for the next connection, when the
+ * user can have rejoined and shared the lists again on another device. A page can still be on its way when the
+ * self-heal gives up, for up to about a minute on a connection that hangs. So it reads `users/{uid}` first: a rejoin
+ * changes that doc, and the server then refuses the page. An answer to that read that comes after the self-heal gave up
+ * can be of after the rejoin, so nothing is sent then. The writes after it (P6, the clear) are such transactions too,
+ * each sent once the one before it was answered, so their order holds.
  */
 internal suspend fun unshareListsUnqueued(
     db: FirebaseFirestore,
     uid: String,
     householdId: String,
-) = unsharePages(db, uid, householdId) { page ->
-    db.runTransaction(ONE_ATTEMPT) { transaction ->
-        transaction.get(db.document("users/$uid"))
-        page.forEach { transaction.update(it, ListPayloads.sharedWith(null).toFirestore()) }
+) {
+    val caller = currentCoroutineContext().job
+    unsharePages(db, uid, householdId) { page ->
+        val user = db.document("users/$uid")
+        db.runTransaction(ONE_ATTEMPT) { transaction ->
+            transaction.get(user)
+            if (!caller.isActive) throw FirebaseFirestoreException("given up", ABORTED)
+            page.forEach { transaction.update(it, ListPayloads.sharedWith(null).toFirestore()) }
+        }
     }
 }
 
