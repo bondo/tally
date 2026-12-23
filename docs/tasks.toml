@@ -6264,6 +6264,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-200"
+title = "Tooling: guards.sh accepts a production .only( call"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Check 1 read Compose's WindowInsets.only(WindowInsetsSides.X) as a focused test, which blocks M2-163.1. Exempt: that whole call, on one line, in app/src/main Kotlin only. Tooling env. Test first"
+
+[[task]]
 id = "M2-160"
 title = "A test that the real rememberConfigurationChange is true in a configuration change (#896)"
 milestone = "M2"
