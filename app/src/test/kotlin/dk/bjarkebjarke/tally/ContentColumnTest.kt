@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
@@ -32,6 +33,7 @@ import dk.bjarkebjarke.tally.openlist.AddItemSheetActions
 import dk.bjarkebjarke.tally.openlist.AddItemSheetState
 import dk.bjarkebjarke.tally.openlist.ItemFieldsState
 import dk.bjarkebjarke.tally.openlist.ItemSheetText
+import dk.bjarkebjarke.tally.openlist.dispatchSideNavigationBar
 import dk.bjarkebjarke.tally.start.StartUiState
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -137,7 +139,8 @@ class ContentColumnTest {
 
     @Test
     @Config(qualifiers = EXPANDED)
-    fun aScreenKeepsItsStateWhenTheWindowChangesSize() {
+    fun aResizeWithoutARecreationKeepsWhatTheScreenRemembers() {
+        // Guards against a layout that branches on size; a rotation recreates the activity (ConfigurationChangeTest).
         var width by mutableStateOf(360.dp)
         var remembered: Any? = null
         compose.setContent {
@@ -163,6 +166,23 @@ class ContentColumnTest {
         showAddItemSheet()
 
         sheetWidth() shouldBe 600.dp
+    }
+
+    @Test
+    @Config(qualifiers = SIDEWAYS_PHONE)
+    fun theAddItemSheetKeepsOutOfASideNavigationBarOnceAsTheScreensDo() {
+        showAddItemSheet()
+
+        compose.dispatchSideNavigationBar(BAR_DP)
+        compose.waitForIdle()
+
+        val sheet = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+        val bounds = sheet.getUnclippedBoundsInRoot()
+        bounds.left shouldBe 76.dp
+        bounds.right shouldBe 676.dp
+        val field = compose.onAllNodes(hasSetTextAction())[0].getUnclippedBoundsInRoot()
+        // The sheet's content does not pad for the bar again: the same space on both sides of the name field.
+        bounds.right - field.right shouldBe field.left - bounds.left
     }
 
     @Test
