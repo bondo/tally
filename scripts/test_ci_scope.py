@@ -1741,6 +1741,7 @@ class HiltGraph(unittest.TestCase):
     def pr(self, path, before, after):
         """A pull_request merge commit that turns `before` into `after` at `path` (None: no such file)."""
         d = tempfile.mkdtemp(prefix="ci-scope-hilt-")
+        self.addCleanup(shutil.rmtree, d, True)
         git(d, "init", "-q", "-b", "main")
         write(d, "app/src/main/kotlin/Untouched.kt", self.MODULE)  # only changed files are read
         if before is not None:
@@ -1758,6 +1759,7 @@ class HiltGraph(unittest.TestCase):
     def ran(self, repo, event="pull_request"):
         """Which of a fake release gate (`gate`) and a fake other gate (`other`) `selftests` runs there."""
         tmp = tempfile.mkdtemp(prefix="ci-scope-fakes-")
+        self.addCleanup(shutil.rmtree, tmp, True)
         fakes = {"gate": "test_google_services_release_gate.py", "other": "test_warnings_gate.py"}
         for mark, name in fakes.items():
             write(tmp, name, MARK % mark)
@@ -1816,9 +1818,9 @@ class HiltGraph(unittest.TestCase):
         repo = self.pr(self.KT + "M.kt", None, self.MODULE)
         with self.assertRaises(ValueError):
             ci_scope.hilt_in([self.KT + "M.kt"], (("no-such-revision",),), repo)
-        with mock.patch.object(ci_scope, "changed_paths", return_value=[self.KT + "M.kt"]):
-            with mock.patch.object(ci_scope, "hilt_in", side_effect=ValueError("git grep exited 128")):
-                self.assertEqual(ci_scope.scope(), "run")
+        failing = mock.patch.object(ci_scope, "hilt_in", side_effect=ValueError("git grep exited 128"))
+        with mock.patch.object(ci_scope, "changed_paths", return_value=[self.KT + "M.kt"]), failing:
+            self.assertEqual(ci_scope.scope(), "run")
 
     def test_every_file_of_the_real_graph_is_seen(self):
         self.assertIn(ci_scope.RELEASE_GATE, ci_scope.SELFTESTS)
@@ -1834,6 +1836,9 @@ class HiltGraph(unittest.TestCase):
             with self.subTest(p):
                 self.assertTrue(p.startswith("app/src/benchmark/") or ci_scope.graph_source(p))  # benchmark runs every gate anyway
                 self.assertTrue(ci_scope.hilt_in([p], (("--untracked",),), str(ROOT)))
+        # A file that used an alias of a Hilt annotation would hold no Hilt name of its own.
+        alias = subprocess.run(["git", "grep", "-E", "typealias .*" + ci_scope.HILT_NAME, "--", "*.kt"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual((alias.returncode, alias.stdout), (1, ""))
 
 
 if __name__ == "__main__":

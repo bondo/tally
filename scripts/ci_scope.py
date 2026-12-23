@@ -38,7 +38,8 @@ SELFTESTS = (
 )
 # M2-217 (#1004): the release gate reads the Hilt graph that the release and benchmark builds generate, so a changed source file that
 # names Dagger, Hilt or inject, before or after the change, runs that gate. By content, not by file name: a module or an entry point
-# cannot be declared without such a name (an import or a qualified one). CI only: local-scope stays by path.
+# cannot be declared without such a name (an import or a qualified one; test_ci_scope.py refuses a typealias of one, which would hide it).
+# CI only: local-scope stays by path.
 RELEASE_GATE = "scripts/test_google_services_release_gate.py"
 HILT_NAME = r"(dagger|javax\.inject|jakarta\.inject|androidx\.hilt)\."
 NOT_IN_GRAPH = ("test", "androidTest", "debug")  # source sets of no release or benchmark build
@@ -68,7 +69,7 @@ RUN_FILES = {
     "scripts/ci_scope.py",
     "firebase/firebase.json",  # M2-42: the benchmark build's emulator ports
 }
-# Locations that cannot (docs, tooling, firebase) or only via sources the gates never read (module `src` trees).
+# Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (HILT_NAME below).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
@@ -316,7 +317,7 @@ def selftests(scripts: Sequence[str]) -> int:
         print("gradle gate self-tests skipped: this PR changes nothing they inspect (see scripts/ci_scope.py)")
         return 0
     if answer == "release-gate":
-        print("this PR changes the Hilt graph: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
+        print("this PR may change the Hilt graph: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
         scripts = [s for s in scripts if os.path.basename(s) == os.path.basename(RELEASE_GATE)]
     failed = []
     for script in scripts:
