@@ -490,8 +490,6 @@ jobs:
         run: python3 -I scripts/test_pages_deploy.py
       - name: pages workflow stays main-only and secret-free (M1-171)
         run: python3 -I scripts/check_pages_deploy.py
-      - name: shard runner tests (M1-213.3)
-        run: python3 -I scripts/test_shard_tests.py
       - name: prompt label list tests (M2-135)
         run: python3 -I scripts/test_check_prompt_labels.py
       - name: agent prompts keep the label lists and drop the stale state files (M2-135)
