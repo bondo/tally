@@ -21,6 +21,7 @@ import org.junit.Test
 
 // trace: M2-49.4.1 AUTH-09.1 AUTH-09.2 AUTH-09.5
 // trace: M2-49.5.5 AUTH-09.5
+// trace: M2-168 AUTH-09.7 AUTH-09.9
 
 /** M2-49.4.1 (AUTH-09.1, AUTH-09.2, AUTH-09.5): wireframes 29 and 30 over a fake [FakeTotpMultiFactor]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,7 +53,7 @@ class TotpEnrolViewModelTest {
     private fun viewModel(
         hasPassword: Boolean = true,
         gated: Boolean = false,
-    ) = TotpEnrolViewModel(if (gated) Gated(factor, startGate, finishGate) else factor) {
+    ) = TotpEnrolViewModel(if (gated) Gated(factor, startGate, finishGate) else factor, TotpKeyNote()) {
         AccountProfile("Ann", "ann@example.com", hasPassword)
     }
 
@@ -77,7 +78,7 @@ class TotpEnrolViewModelTest {
     @Test
     fun anAccountThatSignedInAfterTheViewModelWasBuiltIsOfferedOnOpening() {
         var profile = AccountProfile(null, null)
-        val viewModel = TotpEnrolViewModel(factor) { profile }
+        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote()) { profile }
         viewModel.state().offered shouldBe false
         profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
         viewModel.opened()
@@ -89,7 +90,7 @@ class TotpEnrolViewModelTest {
     @Test
     fun aGoogleAccountThatSignedInAfterAPasswordOneIsNotOfferedOnOpening() {
         var profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
-        val viewModel = TotpEnrolViewModel(factor) { profile }
+        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote()) { profile }
         profile = AccountProfile("Ann", "ann@gmail.com", hasPassword = false)
         viewModel.opened()
         viewModel.state().offered shouldBe false
@@ -269,6 +270,105 @@ class TotpEnrolViewModelTest {
         viewModel.codeChanged("654321")
         finishGate.complete(Unit)
         viewModel.state() shouldBe setupState(code = "654321")
+    }
+
+    private var account = AccountProfile("Ann", "ann@example.com", hasPassword = true)
+
+    private fun restorable(note: TotpKeyNote = TotpKeyNote()) = TotpEnrolViewModel(factor, note) { account }
+
+    /** What Android gives back after it closed the app: the saved account, and nothing else. */
+    private fun TotpKeyNote.afterProcessDeath() = TotpKeyNote().also { it.restore(account) }
+
+    @Test
+    fun theFirstKeyIsNotCalledAStartOver() {
+        val viewModel = restorable()
+        viewModel.continueFromWarning()
+        viewModel.state().startedOver shouldBe false
+    }
+
+    @Test
+    fun aNewKeyAfterAndroidClosedTheAppSaysSetupStartedOver() {
+        val note = TotpKeyNote()
+        restorable(note).continueFromWarning()
+        val restored = restorable(note.afterProcessDeath())
+        restored.state() shouldBe TotpEnrolUiState()
+        restored.continueFromWarning()
+        restored.state().startedOver shouldBe true
+    }
+
+    @Test
+    fun aNewKeyAfterLeavingTheScreenSaysSetupStartedOver() {
+        val viewModel = restorable()
+        viewModel.continueFromWarning()
+        viewModel.closed()
+        viewModel.continueFromWarning()
+        viewModel.state().startedOver shouldBe true
+    }
+
+    @Test
+    fun aStartThatGaveNoKeyIsNotCountedAsOne() {
+        factor.startAnswer = TotpAnswer.NoConnection
+        val viewModel = restorable()
+        viewModel.continueFromWarning()
+        factor.startAnswer = TotpAnswer.Done
+        viewModel.continueFromWarning()
+        viewModel.state().startedOver shouldBe false
+    }
+
+    @Test
+    fun anotherAccountIsNotToldThatSetupStartedOver() {
+        val viewModel = restorable()
+        viewModel.continueFromWarning()
+        account = AccountProfile("Bo", "bo@example.com", hasPassword = true)
+        viewModel.closed()
+        viewModel.continueFromWarning()
+        viewModel.state().startedOver shouldBe false
+    }
+
+    @Test
+    fun aFinishedSetupForgetsThatAKeyWasGiven() {
+        val viewModel = restorable()
+        viewModel.continueFromWarning()
+        viewModel.codeChanged(CODE)
+        viewModel.turnOn()
+        viewModel.closed()
+        viewModel.continueFromWarning()
+        viewModel.state().startedOver shouldBe false
+    }
+
+    @Test
+    fun whatIsNotedForTheSavedStateIsOnlyTheAccount() {
+        val note = TotpKeyNote()
+        restorable(note).continueFromWarning()
+        note.account shouldBe "ann@example.com"
+    }
+
+    /** A bundle from before this process gave a key or finished is stale. */
+    @Test
+    fun anOlderSavedAccountDoesNotReplaceWhatThisProcessDid() {
+        val note = TotpKeyNote()
+        note.finished()
+        note.restore("ann@example.com")
+        note.account shouldBe null
+    }
+
+    /** A bundle that arrives after this process gave a key is older than that key. */
+    @Test
+    fun anOlderSavedAccountDoesNotReplaceAKeyThisProcessGave() {
+        val note = TotpKeyNote()
+        note.keyGivenTo("bo@example.com")
+        note.restore("ann@example.com")
+        note.account shouldBe "bo@example.com"
+    }
+
+    @Test
+    fun noAppFoundIsSaidUntilAnAppOpens() {
+        val viewModel = restorable()
+        viewModel.continueFromWarning()
+        viewModel.appOpened(found = false)
+        viewModel.state() shouldBe setupState().copy(noApp = true)
+        viewModel.appOpened(found = true)
+        viewModel.state() shouldBe setupState()
     }
 
     private fun setupState(
