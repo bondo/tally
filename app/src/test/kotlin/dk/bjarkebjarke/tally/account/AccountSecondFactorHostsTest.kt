@@ -28,6 +28,7 @@ import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
@@ -97,7 +98,10 @@ class AccountSecondFactorHostsTest {
                 ),
                 idleDeleteAccount(connectivity),
             ),
-            YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
+            ProfileModels(
+                YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
+                HouseholdRowViewModel(householdMember(), FakeHouseholdDetails()),
+            ),
             deleteAccount,
             idleExportViewModel(connectivity),
             changePassword,

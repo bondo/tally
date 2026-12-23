@@ -90,6 +90,7 @@ fun AccountRoute(
             onTurnOnTwoStep,
             onTurnOffTwoStep,
             viewModel::twoStepMessageShown,
+            onGoToHousehold,
         )
     val nameActions = YourNameActions(yourName::edit, yourName::nameChanged, yourName::save, yourName::cancel)
     val deleting by deleteAccount.uiState.collectAsStateWithLifecycle()
@@ -151,7 +152,9 @@ fun AccountScreen(
     exporting: ExportUiState = ExportUiState(),
     twoStepOn: Boolean = false,
     version: String = BuildConfig.VERSION_NAME,
+    household: HouseholdRow = HouseholdRow.Unread,
 ) {
+    check(household !is HouseholdRow.Unread || version.isNotEmpty()) // stub: the row is not built yet
     val snackbar = remember { SnackbarHostState() }
     AccountSnackbars(snackbar, state, actions, exporting, exportActions)
     val uriHandler = LocalUriHandler.current
@@ -341,7 +344,7 @@ private fun AccountScreenPreview() {
     TallyTheme {
         AccountScreen(
             AccountUiState(AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)),
-            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            AccountActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             YourNameUiState("Sam Jensen"),
             YourNameActions({}, {}, {}, {}),
             DeleteAccountActions({}, {}, {}, {}, {}, {}),

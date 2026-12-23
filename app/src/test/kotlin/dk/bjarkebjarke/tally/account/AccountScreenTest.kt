@@ -49,7 +49,7 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M1-48.3 AUTH-10.4
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.5
 // trace: M2-133
-// trace: M2-181
+// trace: M2-181 M2-181.1
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)
@@ -72,6 +72,7 @@ class AccountScreenTest {
     private fun show(
         state: AccountUiState = AccountUiState(profile),
         name: YourNameUiState = YourNameUiState(),
+        household: HouseholdRow = HouseholdRow.Unread,
     ) = compose.setContent {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             TallyTheme(false) {
@@ -90,12 +91,14 @@ class AccountScreenTest {
                         onTurnOnTwoStep = { calls += "turnOnTwoStep" },
                         onTurnOffTwoStep = {},
                         onTwoStepMessageShown = {},
+                        onHousehold = { calls += "household" },
                     ),
                     name,
                     YourNameActions({}, {}, {}, {}),
                     deleteActions = NoOpDeleteActions,
                     exportActions = NoOpExportActions,
                     version = "1.0",
+                    household = household,
                 )
             }
         }
@@ -154,6 +157,7 @@ class AccountScreenTest {
                 "Your name",
                 "Change password",
                 "Turn on two-step verification",
+                "Household",
                 "Export lists",
                 "Send crash reports",
                 "Privacy policy",
@@ -170,6 +174,7 @@ class AccountScreenTest {
         rowTitles() shouldBe
             listOf(
                 "Your name",
+                "Household",
                 "Export lists",
                 "Send crash reports",
                 "Privacy policy",
@@ -469,6 +474,48 @@ class AccountScreenTest {
         compose.onNodeWithText("Turn on two-step verification").assertDoesNotExist()
     }
 
+    /** Wireframe 18: the Household row names the household and is a button that opens it. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theHouseholdRowNamesTheHouseholdAndOpensIt() {
+        show(household = HouseholdRow.Named("Vestergade 12"))
+        compose.onNodeWithText("Vestergade 12").assertExists()
+        compose
+            .onNodeWithText("Household")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo()
+            .performClick()
+        calls shouldBe listOf("household")
+    }
+
+    /** Owner decision 7972141982 item 4: with no household the row stays, reads "None" and still opens the screen. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theHouseholdRowWithoutAHouseholdSaysNoneAndOpensTheScreen() {
+        show(household = HouseholdRow.None)
+        compose.onNodeWithText("None").assertExists()
+        compose.onNodeWithText("Household").performScrollTo().performClick()
+        calls shouldBe listOf("household")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theHouseholdRowWithoutAHouseholdInDanish() {
+        show(household = HouseholdRow.None)
+        compose.onNodeWithText("Husstand").assertExists()
+        compose.onNodeWithText("Ingen").assertExists()
+    }
+
+    /** Until the household is read it is not known to be missing, so the row does not say so. */
+    @Test
+    @Config(qualifiers = "en")
+    fun anUnreadHouseholdIsNotCalledNone() {
+        show()
+        compose.onNodeWithText("None").assertDoesNotExist()
+        compose.onNodeWithText("Household").performScrollTo().performClick()
+        calls shouldBe listOf("household")
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun theVersionLineNamesTheAppAndItsVersion() {
@@ -516,7 +563,8 @@ class AccountScreenTest {
     @Config(qualifiers = "en-w360dp-h900dp-xhdpi")
     fun exportAndPrivacyHaveALeadingIconLikeTheOtherRows() {
         show()
-        listOf("Sign out", "Export lists", "Privacy policy").map(::hasLeadingIcon) shouldBe listOf(true, true, true)
+        listOf("Household", "Sign out", "Export lists", "Privacy policy").map(::hasLeadingIcon) shouldBe
+            List(4) { true }
     }
 
     /** The text each line of [title] starts with, to the end of the title. */

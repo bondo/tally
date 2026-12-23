@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +28,7 @@ import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
@@ -50,6 +52,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// trace: M2-181.1
 // trace: M2-49.5.5 AUTH-09.1
 // trace: M2-49.5.3 AUTH-09.4
 
@@ -86,7 +89,10 @@ class AccountScreensTest {
     private val screens =
         AccountScreens(
             account,
-            YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
+            ProfileModels(
+                YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
+                HouseholdRowViewModel(householdMember(), FakeHouseholdDetails()),
+            ),
             idleDeleteAccountViewModel(connectivity),
             idleExportViewModel(connectivity),
             changePassword,
@@ -106,6 +112,7 @@ class AccountScreensTest {
         compose.setContent {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
+                household = { Text("household stub") },
                 account = { onBack, onChangePassword, onTurnOnTwoStep, onHousehold ->
                     screens.Account(onBack, onChangePassword, onTurnOnTwoStep, onHousehold)
                 },
@@ -161,6 +168,15 @@ class AccountScreensTest {
         compose.runOnUiThread(dispatcher::dispatchOnBackCancelled)
         compose.waitForIdle()
         changePassword.uiState.value shouldBe ChangePasswordUiState("old password 1", "short")
+    }
+
+    /** M2-181.1 (wireframe 18): the row is named by the signed-in user's household and opens the household screen. */
+    @Test
+    fun theHouseholdRowOpensTheHouseholdScreen() {
+        openAccount()
+        compose.onNodeWithText("Vestergade 12").assertExists()
+        compose.onNodeWithText("Household").performScrollTo().performClick()
+        compose.onNodeWithText("household stub").assertExists()
     }
 
     /** M2-49.5.5 (AUTH-09.1, wireframe 29): the two-step entry opens the real warning over Account; Cancel returns. */
