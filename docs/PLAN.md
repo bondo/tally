@@ -789,9 +789,7 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 Each metric must have a data source proven in M0; a metric whose source can't be
 proven is dropped, not guessed. The sources are the orchestrator's CSV comments on the state issue
 (`docs/ORCHESTRATION.md` §6), filled from `get_session` → `external_metadata.usage` (cost and tokens per
-session; confirmed to work on 2026-11-10) and from the reviewer's findings. The SessionEnd hook writes to the
-gitignored `metrics/sessions/` inside ephemeral containers, so it is not a source for cloud sessions (it stays
-for local runs).
+session; confirmed to work on 2026-11-10) and from the reviewer's findings.
 
 `scripts/agent_metrics.py` parses those comments, saved under `docs/metrics/`, with no network access, and
 writes `docs/agent-metrics.csv` (a row per session, review round and incident):
