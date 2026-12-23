@@ -9342,6 +9342,28 @@ depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
 
 [[task]]
+id = "M2-149"
+title = "Kover figures per module are recorded, and :core:data is measured (issue 865)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #865 (R8 finding R8-04). docs/metrics/coverage.csv holds the baseline; scripts/coverage_impact.py --figures writes the rows, tests in scripts/test_coverage_impact.py; :core:data applies Kover for a report of its JVM tests only (the baseline core/data row is b464d36 plus this build change; no rule, not in the aggregate, no threshold or exclusion changed). Not done here: CI writing the figures on each main build (ci.yml is owner-only and open PRs edit it), so R8 takes them at each milestone (docs/TESTING.md section 6); :core:data in a floor is M2-149.1."
+
+[[task]]
+id = "M2-149.1"
+title = ":core:data coverage counts its emulator tests and has a floor"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-149"]
+notes = "Tooling env (it edits the CI workflow). Split from M2-149 (issue #865). :core:data's JVM tests cover 376/1717 lines and 74/1001 branches (main b464d36); its Firestore and Auth layer is tested by androidTest files on the emulator, which Kover does not measure. Collect coverage from the emulator job (Android coverage, merged with the JVM figure) and add it to docs/metrics/coverage.csv, then set a floor at or below the measured figure. Needs more than a small build change. Never lower an existing threshold or widen an exclusion."
+
+[[task]]
 id = "M2-169"
 title = "An open list shows its type: icon and word first in the summary line"
 milestone = "M2"
