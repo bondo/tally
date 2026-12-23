@@ -169,6 +169,40 @@ class ListsEmulatorTest {
             assertEquals(listOf(id), shown?.map { it.id })
         }
 
+    // trace: M2-214
+    @Test
+    fun onTheInstanceASignOutTerminatedTheOverviewIsNotReadWithoutThrowing() =
+        fixture {
+            val uid = on.signIn("Ann")
+            for (household in listOf(null, "annsHousehold0000000")) {
+                // The membership answered just before the sign-out closed the connection.
+                val member =
+                    object : CurrentMembership {
+                        override fun current() = flowOf(CurrentUser(uid, household))
+                    }
+                val late = FirestoreLists(on.session, on.auth, member)
+                on.session
+                    .firestore()
+                    .terminate()
+                    .await() // the first step of a sign-out's clear()
+                assertNull(withTimeout(WAIT_MS) { late.overview().first() })
+            }
+            assertFalse(on.session.unsentChangesSeen())
+        }
+
+    // trace: M2-214
+    @Test
+    fun onTheInstanceASignOutTerminatedACreateFailsWithoutThrowing() =
+        fixture {
+            on.signIn("Ann")
+            on.session
+                .firestore()
+                .terminate()
+                .await()
+            assertEquals(ListCreation.InvalidName(NameError.Empty), lists.create(ListKind.PLAIN, " "))
+            assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Films"))
+        }
+
     // trace: M2-152 VIS-04.1
     @Test
     fun aMemberLosingOneSharedListKeepsTheOtherOne() =

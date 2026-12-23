@@ -7880,6 +7880,28 @@ notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed r
 
 # slot 4
 [[task]]
+id = "M2-214"
+title = "One Firestore listener helper: the Lists overview, create and rename no longer throw when a sign-out closes the connection (review C-08, first half)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128", "M2-176.1"]
+notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the listener half. area:sync-merge. The copies of 'follow this document or query' in core/data become one helper, which keeps the unsent-changes reports, the open list's second question after an old denial (M2-176.1) and the registering again of the user's doc (M2-107.1). A create or rename on the instance a sign-out terminated answers Failed: since M2-128.2 it no longer threw, but said that it was done. The unshare half is M2-214.1"
+
+[[task]]
+id = "M2-214.1"
+title = "One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (review C-08, second half)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156.1", "M2-214"]
+notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the half M2-214 left. area:sync-merge. unshareListsOf (ListUnshare.kt) and unshareRemovedMembersLists (RemovedMemberLists.kt) run the same query and the same write and differ in the page size, which the rules set (UNSHARE_PAGE, REMOVE_UNSHARE_PAGE: keep both). After M2-156.1, which changes how unshareListsOf writes its pages: if the two still differ then only in the page size, one helper takes it; if not, share the query only or drop this row with the reason. No behaviour change: the emulator tests of the Leave, the self-heal and Remove member stay as they are"
+
+[[task]]
 id = "M2-164"
 title = "Tooling: write into the process docs that ordinary full review rounds stay on Sonnet (the trial has ended)"
 milestone = "M2"
