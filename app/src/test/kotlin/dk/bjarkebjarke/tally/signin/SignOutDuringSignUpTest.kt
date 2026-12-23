@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -66,6 +67,7 @@ class SignOutDuringSignUpTest {
         CreateAccountViewModel(
             PasswordAccount(FakeConnectivity(), held, NothingToClear) { 0L },
             FakeProfileRepository(mutableListOf()),
+            FakeSessionState(),
             savedState,
         )
 
@@ -132,6 +134,7 @@ class SignOutDuringSignUpTest {
         CreateAccountViewModel(
             PasswordAccount(FakeConnectivity(), held, NothingToClear) { 0L },
             FakeProfileRepository(mutableListOf()),
+            FakeSessionState(),
             savedState,
         ).uiState.value shouldBe CreateAccountUiState()
     }

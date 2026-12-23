@@ -72,7 +72,7 @@ Protected files (every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py
 ### 3.2 R8 milestone quality review (Opus worker, end of each milestone)
 Checklist, one comment on the milestone issue, follow-up issues for gaps (label `follow-up`):
 1. Every story of the milestone traces to at least one test (story id in the test name or the task notes); list the gaps.
-2. Kover and PIT trend against the previous milestone; a drop is a finding.
+2. Kover and PIT trend against the previous milestone (`docs/metrics/coverage.csv`, `docs/TESTING.md` section 6); a drop is a finding.
 3. Every `escaped` issue of the milestone has a link to the causing PR and a test that now fails without the fix.
 4. ADRs vs `docs/ANDROID-BEST-PRACTICES.md`: decisions that deviate from the checklist are recorded, not silent.
 5. From M2: the debug Firestore read counter (D-2.4) against the budget in the plan.
