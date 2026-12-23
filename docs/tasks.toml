@@ -8172,8 +8172,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-79", "M2-33", "M2-128.3"]
-notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03; the rest is in work in PR #1256, which adds its rows below this one and names them in depends_on"
+depends_on = ["M2-79", "M2-33", "M2-128.1", "M2-128.2", "M2-128.3"]
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03, M2-128.1 the message path of #964, M2-128.2 has D-04 and sets this row done. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after M2-128.2"
+
+[[task]]
+id = "M2-128.1"
+title = "App: a change lost on a list that is not open is told of on the Lists screen (part of M2-128: #964, #920)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-79", "M2-33"]
+notes = "area:sync-merge. LostElsewhere keeps the SYNC-02 messages for the Lists screen (a list that is not open, the loss of the open one, one not over when the list is left), one per kind with the dropped changes counted, until they were shown; a sign-out clears them. The loss of a list is told once until it is open again, the delete of a list by the user here not at all (#920). View model, screen, route and activity tests"
+
+[[task]]
+id = "M2-128.2"
+title = "Data: a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-128: D-04)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.1"]
+notes = "area:sync-merge. Written and green (unit tests; the emulator tests compile and have not run) at commit 9ee6932d5231aeb10178dda7e9d8eba4a6dcd925 of the branch of M2-128.1 (git fetch origin pull/1256/head): take ListChanges, ListCommits, their tests and the changes of FirestoreLists, FirebaseEmulator, ListModule, ListTestModule and ItemDenial (itemId null for the write of a list) from there; the red commit is f07af86. ListChanges classifies a denied create or rename, CountedWrites.after says what follows, ItemDenial goes on the flow of the session, so the message needs no app change. Lists becomes a singleton. Open point: items added offline to a new list whose first send is refused are dropped, also when the second one lands. 506 to 508 changed lines at that commit; trim it below 500"
 
 [[task]]
 id = "M2-128.3"

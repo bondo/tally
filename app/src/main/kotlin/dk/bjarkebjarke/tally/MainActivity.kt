@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,7 +39,6 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.DeleteListRoute
 import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
-import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -183,7 +183,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val banner by offlineBannerModel.banner.collectAsStateWithLifecycle()
-            val listNotice by openListModel.notice.collectAsStateWithLifecycle()
+            val homeNotice by openListModel.homeNotice.collectAsStateWithLifecycle()
+            val draft = createListModel.uiState.collectAsStateWithLifecycle()
+            val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
@@ -191,7 +193,7 @@ class MainActivity : ComponentActivity() {
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
                 listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
+                homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack -> OpenListContent(id, onBack, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
@@ -236,7 +238,10 @@ class MainActivity : ComponentActivity() {
             snackbar = snackbar,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id, onBack)
+        DeleteListRoute(deleteListModel, id) {
+            openListModel.elsewhere.deletedHere(id)
+            onBack()
+        }
         ShareListRoute(shareListModel, id, snackbar)
     }
 
