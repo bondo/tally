@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 263/296 (88%) | 33 |
+| M2 | Inventory lists | 264/297 (88%) | 33 |
 | M3 | Packing rules (domain) | 2/2 (100%) | 0 |
 | M4 | Packing templates and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 263/296 done (88%), 33 open.
+**Progress:** 264/297 done (88%), 33 open.
 
 ### Tasks
 
@@ -765,6 +765,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-167 | An app test leaves a real Firestore open, whose failure hits a random later test (#1295) | done | none | implementer |  |
+| M2-147 | Data&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once more a… | done | M2-22, M2-23 | implementer |  |
 | M2-137 | Testers get a build only after main is green (review T-06) | done | none | implementer |  |
 | M2-177 | A resent or given-back item write respects a list that is read-only for this app version (#1137) | done | M2-80 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
@@ -1082,7 +1083,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 32 | 19 |
+| Class A | 33 | 19 |
 | Class B | 18 | 5 |
 | Class C | 40 | 62 |
 
@@ -1127,7 +1128,8 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
 - **PR to merge** [#1289](https://github.com/bondo/tally/issues/1289): M2-156&#58; an old removal notice no longer takes the lists out of sharing after a rejoin (#1240)
 - **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
-- **PR to merge** [#1299](https://github.com/bondo/tally/issues/1299): M3-01&#58; plan undo and redo in each list (docs)
+- **PR to merge** [#1309](https://github.com/bondo/tally/issues/1309): M2-168&#58; two-step setup with the authenticator app on the same phone
 - **PR to merge** [#1318](https://github.com/bondo/tally/issues/1318): M2-173&#58; the start-time list delete runs again after an offline start (#874)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1340](https://github.com/bondo/tally/issues/1340): M2-183&#58; rules tests try each mutant's known case first
