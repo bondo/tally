@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -18,7 +19,6 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -197,12 +197,14 @@ class ListsEmulatorTest {
         fixture {
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
-            val db = on.session.firestore()
+            var answer: ListRename? = null
             coroutineScope {
-                val rename = async(start = CoroutineStart.UNDISPATCHED) { lists.rename(id, "Movies") } // up to its read
-                db.terminate().await() // after that read, before the write
-                assertEquals(ListRename.Failed, rename.await())
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    launch(start = CoroutineStart.UNDISPATCHED) { answer = lists.rename(id, "Movies") }
+                    on.session.firestore().terminate() // the read answers on this thread, so after this
+                }
             }
+            assertEquals(ListRename.Failed, answer)
             assertEquals(ListCreation.InvalidName(NameError.Empty), lists.create(ListKind.PLAIN, " "))
             assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Films"))
         }
