@@ -1988,6 +1988,171 @@ class MovedCheckSettings(DiffCase):
         self.assertFails("guard: removed check setting: kover { minBound(80) }")
 
 
+class CheckSettingsMovedToCiSlow(DiffCase):
+    """M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes only when the same diff adds the same line,
+    byte for byte and copy for copy, to ci-slow.yml. Every other removal stays refused."""
+    # trace: M2-211
+
+    CI = ".github/workflows/ci.yml"
+    SLOW = ".github/workflows/ci-slow.yml"
+    COMMENT = "  # leaves it out of koverVerify; this job runs only that task, with the same threshold, mutators and targets."
+    STEP = "      - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)"
+    RUN = "        run: python3 -m coverage report --fail-under=80"
+    LINES = (COMMENT, STEP, RUN)
+    REFUSED = "guard: removed check setting: "
+
+    def wf(self, *lines):
+        """A workflow text: a head that holds no check setting, then `lines`."""
+        return "name: w\non: [push]\njobs:\n" + "".join(x + "\n" for x in lines)
+
+    def pr(self, before, after):
+        """main holds the files of `before`, the PR turns them into those of `after` (None: the file is absent)."""
+        self.repo.git("rm", "-q", "-r", "--ignore-unmatch", ".github")
+        for rel, text in before.items():
+            self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        for rel, text in after.items():
+            if text is None:
+                self.repo.git("rm", "-q", rel)
+            else:
+                self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+
+    def assertRefused(self, *lines):
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        for line in lines:
+            self.assertIn(self.REFUSED + line.strip(), out)
+        return out
+
+    def test_lines_moved_byte_for_byte_into_a_new_ci_slow_pass(self):
+        self.pr({self.CI: self.wf("  unit:", *self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  pit:", *self.LINES)})
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        for line in self.LINES:
+            self.assertIn("guard: note: check setting moved to ci-slow.yml: " + line.strip(), out)
+
+    def test_lines_moved_into_an_existing_ci_slow_pass(self):
+        self.pr({self.CI: self.wf("  unit:", self.STEP), self.SLOW: self.wf("  ui:")},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  ui:", "  pit:", self.STEP)})
+        self.assertPasses()
+
+    def test_two_copies_removed_and_two_added_pass(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN)},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
+        self.assertPasses()
+
+    def test_a_removal_with_nothing_added_is_refused(self):
+        self.pr({self.CI: self.wf(*self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  pit:")})
+        self.assertRefused(*self.LINES)
+
+    def test_each_moved_line_needs_its_own_added_line(self):
+        self.pr({self.CI: self.wf(*self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.STEP)})
+        out = self.assertRefused(self.COMMENT, self.RUN)
+        self.assertNotIn(self.REFUSED + self.STEP.strip(), out)
+
+    def test_a_changed_value_is_refused(self):
+        for value in ("70", "90", "8", "800"):
+            with self.subTest(value=value):
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.RUN.replace("80", value))})
+                self.assertRefused(self.RUN)
+
+    def test_a_line_that_is_not_byte_for_byte_the_same_is_refused(self):
+        for name, line in (("less indented", self.RUN[2:]), ("more indented", "  " + self.RUN), ("trailing space", self.RUN + " "),
+                           ("carriage return", self.RUN + "\r"), ("tab", "\t" + self.RUN.lstrip()), ("commented out", "# " + self.RUN),
+                           ("appended", self.RUN + " || true")):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(line)})
+                self.assertRefused(self.RUN)
+
+    def test_two_copies_removed_and_one_added_are_refused(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN)}, {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_lines_that_differ_only_in_a_number_each_need_their_own_copy(self):
+        """The rule pairs removed and added lines with numbers blanked, so one moved line must not carry the other."""
+        first, second = self.RUN, self.RUN.replace("80", "90")
+        for moved in (first, second):
+            with self.subTest(moved=moved):
+                self.pr({self.CI: self.wf(first, second)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(moved)})
+                self.assertRefused()
+        self.pr({self.CI: self.wf(first, second)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(first, second)})
+        self.assertPasses()
+
+    def test_a_move_into_any_other_file_is_refused(self):
+        for other in (".github/workflows/nightly.yml", ".github/workflows/ci-slow.yaml", ".github/workflows/ci-slow.yml.off",
+                      ".github/workflows/old/ci-slow.yml", ".github/ci-slow.yml", "ci-slow.yml", "x/.github/workflows/ci-slow.yml"):
+            with self.subTest(other=other):
+                self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "ci-slow.yml", "x")
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), other: self.wf(self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_a_move_in_the_opposite_direction_is_refused(self):
+        self.pr({self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.RUN)}, {self.CI: self.wf("  unit:", self.RUN), self.SLOW: self.wf("  pit:")})
+        self.assertRefused(self.RUN)
+
+    def test_a_move_from_another_file_into_ci_slow_is_refused(self):
+        for source in (".github/workflows/guards.yml", ".github/workflows/nightly.yml", "x/.github/workflows/ci.yml"):
+            with self.subTest(source=source):
+                self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "x")
+                self.pr({source: self.wf(self.RUN)}, {source: self.wf("  unit:"), self.SLOW: self.wf(self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_a_ci_yml_renamed_to_another_file_is_refused(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        self.pr({self.CI: self.wf(*keep, self.RUN)},
+                {self.CI: None, ".github/workflows/nightly.yml": self.wf(*keep), self.SLOW: self.wf(self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_file_renamed_to_ci_slow_does_not_count(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        other = ".github/workflows/nightly.yml"
+        self.pr({self.CI: self.wf(self.RUN), other: self.wf(*keep)},
+                {self.CI: self.wf("  unit:"), other: None, self.SLOW: self.wf(*keep, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_threshold_lowered_in_ci_yml_is_not_excused_by_a_copy_in_ci_slow(self):
+        line = "        run: ./cov --fail-under=80"  # its only number is the threshold, which is what the number compare reads
+        self.pr({self.CI: self.wf(line)}, {self.CI: self.wf(line.replace("80", "70")), self.SLOW: self.wf(line)})
+        self.assertFails("guard: lowered threshold: " + line.replace("80", "70").strip())
+
+    def test_a_line_that_was_already_in_ci_slow_does_not_count(self):
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  pit:", self.RUN)}, {self.CI: self.wf("  unit:")})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_only_reordered_inside_ci_slow_does_not_count(self):
+        jobs = [f"  # filler line {i}" for i in range(6)]
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf(self.RUN, *jobs)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf(*jobs, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_does_not_count(self):
+        """A line ci-slow.yml already had, reindented or with another number, was not added: one line would stand for two."""
+        for name, old in (("more indented", "  " + self.RUN), ("less indented", self.RUN[2:]), ("trailing space", self.RUN + " "),
+                          ("lower value", self.RUN.replace("80", "70")), ("higher value", self.RUN.replace("80", "90"))):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", old)},
+                        {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_cannot_stand_for_one_of_two_copies(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN), self.SLOW: self.wf(self.RUN.replace("80", "70"))},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_added_beside_one_with_another_number_in_ci_slow_counts(self):
+        other = self.RUN.replace("80", "70")
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", other)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", other, "  b:", self.RUN)})
+        self.assertPasses()
+
+    def test_a_second_copy_added_beside_the_one_in_ci_slow_counts(self):
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", self.RUN)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
+        self.assertPasses()
+
+
 class EmbeddedPackageJsonConfig(GuardsCase):
     """#46: eslintConfig, prettier, jest, nyc and c8 inside package.json are not scanned by the config checks, and JSON has no comment
     to hold a justification, so the config has to live in the dedicated file."""
