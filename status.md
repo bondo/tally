@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
-| M2 | Inventory lists | 286/325 (88%) | 39 |
+| M2 | Inventory lists | 287/325 (88%) | 38 |
 | M3 | Undo and redo | 5/36 (13%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -492,7 +492,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 286/325 done (88%), 39 open.
+**Progress:** 287/325 done (88%), 38 open.
 
 ### Tasks
 
@@ -689,7 +689,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-121 | Tooling&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04) | done | none | implementer |  |
 | M2-161 | End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End) | done | none | implementer |  |
 | M2-181 | Account screen follows wireframe 18&#58; icons, chevrons, grouping, version line (#785) | done | none | implementer |  |
-| M2-181.1 | Account's Household row (wireframe 18, #785) | in progress | M2-181 | implementer | [#1345](https://github.com/bondo/tally/issues/1345) |
+| M2-181.1 | Account's Household row (wireframe 18, #785) | done | M2-181 | implementer |  |
 | M2-151 | CI follow-ups&#58; benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin… | done | none | implementer |  |
 | M2-131 | The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #78… | done | none | implementer |  |
 | M2-131.1 | The invite web page says bliv medlem in Danish, not deltage (site/) | done | none | implementer |  |
@@ -844,36 +844,35 @@ flowchart LR
     n11["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
     n12["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
     n13["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n14["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
-    n15["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
-    n16["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
-    n17["M2-163.3 Previews for the open-list components… (in progress)"]:::progress
-    n18["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
-    n19["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n20["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
-    n21["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n22["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
-    n23["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
-    n24["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n25["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n26["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n27["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n28["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n30["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n31["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
-    n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n33["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n34["M2-128.2.1 Tests for when a denied list change is… (ready)"]:::ready
-    n35["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
-    n36["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n38["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n14["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
+    n15["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
+    n16["M2-163.3 Previews for the open-list components… (in progress)"]:::progress
+    n17["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
+    n18["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
+    n19["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
+    n20["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n21["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
+    n22["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
+    n23["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n24["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
+    n25["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
+    n26["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n27["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n29["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n30["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
+    n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n32["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n33["M2-128.2.1 Tests for when a denied list change is… (ready)"]:::ready
+    n34["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
+    n35["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n38 --> n3
     n39 --> n3
-    n40 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -915,8 +914,7 @@ flowchart LR
     n35 --> n8
     n36 --> n8
     n37 --> n8
-    n38 --> n8
-    n29 --> n32
+    n28 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1396,7 +1394,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 42 | 21 |
-| Class B | 22 | 5 |
+| Class B | 23 | 5 |
 | Class C | 46 | 65 |
 
 Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
@@ -1435,7 +1433,6 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **PR to merge** [#1301](https://github.com/bondo/tally/issues/1301): M2-164&#58; ordinary full review rounds stay on Sonnet (standing rule)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1345](https://github.com/bondo/tally/issues/1345): M2-181.1&#58; Account's Household row (wireframe 18, #785)
 - **PR to merge** [#1350](https://github.com/bondo/tally/issues/1350): M2-180.2&#58; the sign-in forms drop old errors and passwords when opened again (#863, part 2)
 - **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
 - **PR to merge** [#1360](https://github.com/bondo/tally/issues/1360): M2-193&#58; main is tested one CI run at a time, newest commit next
