@@ -107,7 +107,10 @@ class MainActivity : ComponentActivity() {
     private val finishSecondFactor: SecondFactorSlot = { needed, content ->
         SecondFactorHost(
             needed,
-            start::secondFactorShown,
+            {
+                secondFactorModel.reset()
+                start.secondFactorShown()
+            },
             start::secondFactorDone,
             start::secondFactorExpired,
             { onBack, onDone, onStartAgain -> SecondFactorRoute(secondFactorModel, onBack, onDone, onStartAgain) },
@@ -160,10 +163,10 @@ class MainActivity : ComponentActivity() {
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
         }
-        // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
-        // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
-        // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
-        // sign-out, and then reads again on the new instance once that clear has ended (#407).
+        // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in: at once,
+        // since sign-in may be on screen and a copy left behind goes before anyone signs in (#357). The update gate's
+        // read of config/app (M1-82) may still run through the Firestore instance the clear terminates (M2-45): it then
+        // reads again on the new instance once the clear has ended (#407).
         cleanUpWhenSignedOut()
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
@@ -186,7 +189,7 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = ListsActions(createListModel::open, listsModel::sortBy),
+                listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
                 onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
                 openList = { id, onBack -> OpenListContent(id, onBack, banner) },
@@ -241,6 +244,10 @@ class MainActivity : ComponentActivity() {
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
         val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
+        // Built with the flow, not with their screens: text a process death kept is emptied by the next sign-in or
+        // sign-out only if its view model exists then (#866).
+        remember { listOf(resetPasswordModel, renameListModel) }
+        val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
@@ -251,8 +258,13 @@ class MainActivity : ComponentActivity() {
             },
             createAccount = { onBack -> CreateAccountRoute(createAccountModel, onBack) },
             resetPassword = { onBack -> ResetPasswordRoute(resetPasswordModel, onBack) },
-            secondFactorNeeded = emailSignIn.secondFactorNeeded,
-            spendSecondFactor = emailSignInModel::secondFactorShown,
+            secondFactorNeeded = emailSignIn.secondFactorNeeded || googleSignIn.secondFactorNeeded,
+            spendSecondFactor = {
+                // A new code step drops what an earlier one left, as on the account screens.
+                secondFactorModel.reset()
+                emailSignInModel.secondFactorShown()
+                signInModel.secondFactorShown()
+            },
             secondFactor = { onBack ->
                 // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
                 SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)

@@ -57,8 +57,8 @@ const IDS: Record<string, string> = {
     uid: UID,
     hid: HID,
     code: CODE,
-    lid: "l1",
-    iid: "i1",
+    lid: "list0000000000000001",
+    iid: "item0000000000000001",
     doc: "x",
 };
 const OTHER = { ...IDS, uid: "bob" };
@@ -71,6 +71,10 @@ export function instantiate(template: string, ids = IDS): string {
         return id;
     });
 }
+
+// The document id of the item a test calls `label`: a Create item takes only an id of the auto-id
+// shape (P3, #996). Zeros in front, so two labels never give one id.
+export const itemId = (label: string): string => label.padStart(20, "0");
 
 export const TEMPLATES = planTemplates(PLAN);
 // Paths no rule plans, so only the default deny covers them: a top-level collection, and a subcollection

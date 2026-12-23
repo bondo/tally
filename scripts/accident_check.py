@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Callable, Container
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
@@ -32,36 +34,39 @@ OWNER_TITLE = "[owner]"
 MIN_SHA = 7
 
 
-def _login(obj):
+def _login(obj: object) -> str | None:
     user = obj if isinstance(obj, dict) else {}
     return user.get("login") if isinstance(user.get("login"), str) else None
 
 
-def listed_branches(state):
+def listed_branches(state: object) -> list[str]:
     """7.6 item 2(e), owner decision 7403202708 item 1 on #545: the agent branches are the state body's `branches` rows (names), not a
     name prefix. `state` is the state block (state_body.load); anything that is no row with a name is left out."""
     rows = state.get("branches") if isinstance(state, dict) else None
     return [r["name"] for r in rows if isinstance(r, dict) and isinstance(r.get("name"), str) and r["name"]] if isinstance(rows, list) else []
 
 
-def agent_pr(pr, names):
+def agent_pr(pr: dict[str, Any], names: Container[str]) -> bool:
     """7.6 item 2(e): the PR's head branch is one the state body lists, and lives in the base repository (a fork's branch of the same name is a
     collaborator's). An unreadable head or base repository does not exclude the PR: it is judged."""
-    head = pr.get("head") if isinstance(pr.get("head"), dict) else {}
-    full = lambda side: (side.get("repo") or {}).get("full_name") if isinstance(side, dict) else None  # noqa: E731  # justified: a tiny local reader
+    head: dict[str, Any] = pr["head"] if isinstance(pr.get("head"), dict) else {}
+
+    def full(side: Any) -> object:
+        return (side.get("repo") or {}).get("full_name") if isinstance(side, dict) else None
+
     head_repo, base_repo = full(head), full(pr.get("base"))
     return head.get("ref") in names and (head_repo is None or base_repo is None or head_repo == base_repo)
 
 
-def _since(value, since):
+def _since(value: object, since: object) -> bool | None:
     """True when the API time `value` is at or after the cursor; None when it is no time."""
     try:
-        return collab_inbox.parse_ts(value) >= collab_inbox.parse_ts(since)
+        return bool(collab_inbox.parse_ts(value) >= collab_inbox.parse_ts(since))
     except ValueError:
         return None
 
 
-def foreign(commit, owner):
+def foreign(commit: dict[str, Any], owner: str) -> bool:
     """7.6 item 2(e): neither the owner (author or committer login) nor the agent (author name and email); never by trailer or message."""
     if owner in (_login(commit.get("author")), _login(commit.get("committer"))):
         return False
@@ -69,7 +74,7 @@ def foreign(commit, owner):
     return not (who.get("name") == AGENT_NAME and str(who.get("email", "")).lower() == AGENT_EMAIL)
 
 
-def _merged(prs, since, owner, hits, problems):
+def _merged(prs: list[dict[str, Any]], since: object, owner: str, hits: list[str], problems: list[str]) -> None:
     for p in prs:
         when = _since(p.get("merged_at"), since)
         if when is None:
@@ -82,7 +87,7 @@ def _merged(prs, since, owner, hits, problems):
                 hits.append(f"(a) PR #{p['number']} was merged by {by}, not the owner")
 
 
-def _closed(issues, since, owner, hits, problems):
+def _closed(issues: list[dict[str, Any]], since: object, owner: str, hits: list[str], problems: list[str]) -> None:
     for i in issues:
         if not str(i.get("title", "")).lower().startswith(OWNER_TITLE):
             continue
@@ -101,11 +106,11 @@ def _closed(issues, since, owner, hits, problems):
 GOLDEN_RE = re.compile(r"^app/src/test/screenshots/.*\.png$")  # where the goldens live; a wireframe .png is not one
 
 
-def _noted(sha, body):
+def _noted(sha: str, body: str) -> list[str]:
     return [t.lower() for t in re.findall(rf"\b[0-9a-fA-F]{{{MIN_SHA},40}}\b", body) if not sha.startswith(t.lower())]
 
 
-def _follows(noted, head, commits, follow, problems, number):
+def _follows(noted: str, head: str, commits: list[dict[str, Any]] | None, follow: dict[str, Any], problems: list[str], number: object) -> bool:
     """M1-228: True when every commit after `noted` up to `head` is an update-branch merge of main whose tree is git's automatic merge and which
     changes no golden .png (the D2 rule of merge_ready.py, reused). Anything unreadable is a problem and False, never a pass."""
     if not isinstance(commits, list) or not commits:
@@ -119,7 +124,7 @@ def _follows(noted, head, commits, follow, problems, number):
         return False
     try:
         merge_tree = follow["merge_tree_for"](number) if follow.get("merge_tree_for") else follow["merge_tree"]
-        bad = merge_ready.update_branch_problems(follow["api"], follow["repo"], follow["base"], head, approved, commits, merge_tree)
+        bad = merge_ready.update_branch_problems(follow["api"], follow["repo"], follow["base"], head, approved, commits, merge_tree)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
         if bad:
             if bad[0].startswith("cannot check"):
                 problems.append(f"(c) PR #{number}: cannot follow the golden-update note {noted[:7]} to the head: {bad[0][:120]}")
@@ -140,8 +145,9 @@ def _follows(noted, head, commits, follow, problems, number):
     return True
 
 
-def _ancestors(start, by):
-    seen, todo = set(), [start]
+def _ancestors(start: str, by: dict[str, dict[str, Any]]) -> set[str]:
+    seen: set[str] = set()
+    todo = [start]
     while todo:
         sha = todo.pop()
         if sha in by and sha not in seen:
@@ -150,7 +156,17 @@ def _ancestors(start, by):
     return seen
 
 
-def _recorded(label, number, sha, comments, owner, commits=None, follow=None, problems=None, head_only=False):
+def _recorded(
+    label: str,
+    number: object,
+    sha: str,
+    comments: list[dict[str, Any]],
+    owner: str,
+    commits: list[dict[str, Any]] | None = None,
+    follow: dict[str, Any] | None = None,
+    problems: list[str] | None = None,
+    head_only: bool = False,
+) -> bool:
     """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA. With `follow` (M1-228) the
     SHA may also be an earlier commit of the PR whose later commits are only update-branch merges of main (see _follows)."""
     for c in comments:
@@ -166,7 +182,7 @@ def _recorded(label, number, sha, comments, owner, commits=None, follow=None, pr
     return False
 
 
-SHAPES = {
+SHAPES: dict[str, Any] = {
     "open-prs": list,
     "merged-prs": list,
     "closed-issues": list,
@@ -176,10 +192,10 @@ SHAPES = {
     "pr-branches": dict,
     "agent-branches": list,
 }
-VALUE_TYPES = {"pr-checks": list, "pr-commits": list, "pr-branches": int, "agent-branches": str}
+VALUE_TYPES: dict[str, type] = {"pr-checks": list, "pr-commits": list, "pr-branches": int, "agent-branches": str}
 
 
-def _entry_problem(name, x):
+def _entry_problem(name: str, x: object) -> str | None:
     """The first nested field of one saved entry that cannot be judged (as text), else None. Only fields the judgement reads."""
     if name == "agent-branches":
         return None if x else "is not a branch name"
@@ -204,11 +220,11 @@ def _entry_problem(name, x):
     return None
 
 
-def _file(name):
+def _file(name: str) -> str:
     return "agent-branches (the state body's branches rows)" if name == "agent-branches" else f"{name}.json"
 
 
-def _well_formed(name, items, problems, where=""):
+def _well_formed(name: str, items: list[Any], problems: list[str], where: str = "") -> list[Any]:
     kept = []
     for i, x in enumerate(items):
         why = _entry_problem(name, x)
@@ -219,10 +235,11 @@ def _well_formed(name, items, problems, where=""):
     return kept
 
 
-def usable(raw):
+def usable(raw: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """(inputs, problems): the well-shaped entries of `raw`. A wrong top-level shape drops the file, a bad entry only itself, each with a problem
     naming the field; an absent file is the reader's to report."""
-    inputs, problems = {}, []
+    inputs: dict[str, Any] = {}
+    problems: list[str] = []
     for name, shape in SHAPES.items():
         if name not in raw:
             continue
@@ -244,7 +261,15 @@ def usable(raw):
     return inputs, problems
 
 
-def _labelled(prs, comments, owner, hits, commits=None, follow=None, problems=None):
+def _labelled(
+    prs: list[dict[str, Any]],
+    comments: list[dict[str, Any]],
+    owner: str,
+    hits: list[str],
+    commits: dict[str, list[dict[str, Any]]] | None = None,
+    follow: dict[str, Any] | None = None,
+    problems: list[str] | None = None,
+) -> None:
     """7.6 item 2(c): each CI-steering label on these PRs needs an owner note on the state issue."""
     for p in prs:
         n, sha = p.get("number"), str((p.get("head") or {}).get("sha", "")).lower()
@@ -253,14 +278,24 @@ def _labelled(prs, comments, owner, hits, commits=None, follow=None, problems=No
                 hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
 
 
-def check(inputs, since, owner=merge_ready.OWNER, api=None, repo=None, base=None, merge_tree=None, merge_tree_for=None):
+def check(
+    inputs: dict[str, Any],
+    since: str,
+    owner: str = merge_ready.OWNER,
+    api: Any = None,
+    repo: str | None = None,
+    base: str | None = None,
+    merge_tree: Any = None,
+    merge_tree_for: Callable[[Any], Any] | None = None,
+) -> tuple[list[str], list[str]]:
     """(hits, problems) of 7.6 item 2 (a) to (e). A part whose input is absent is skipped (the reader reports the file); the others run.
     api, repo, base and merge_tree (merge_ready.GitMergeTree) let (c) accept a golden-update note whose SHA the head follows only by update-branch
     merges of main (M1-228); without them the note must name the head. merge_tree_for(pr number) builds the merge_tree per PR."""
     follow = None
     if api and (merge_tree or merge_tree_for):
         follow = {"api": api, "repo": repo, "base": base, "merge_tree": merge_tree, "merge_tree_for": merge_tree_for}
-    hits, problems = [], []
+    hits: list[str] = []
+    problems: list[str] = []
     if "merged-prs" in inputs:
         _merged(inputs["merged-prs"], since, owner, hits, problems)
     if "closed-issues" in inputs:
@@ -294,9 +329,10 @@ def check(inputs, since, owner=merge_ready.OWNER, api=None, repo=None, base=None
     return hits, problems
 
 
-def states(inputs):
+def states(inputs: dict[str, Any]) -> tuple[list[str], list[str]]:
     """(lines, problems): per open PR, draft or ready, head SHA, check-run conclusions and mergeable state."""
-    lines, problems = [], []
+    lines: list[str] = []
+    problems: list[str] = []
     for p in sorted(inputs.get("open-prs", []), key=lambda x: x.get("number", 0)):
         n = p.get("number")
         runs = inputs.get("pr-checks", {}).get(str(n))

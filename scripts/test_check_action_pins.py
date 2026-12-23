@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
-def git(cwd, *args):
+def git(cwd: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
         cwd=cwd,
@@ -31,7 +32,7 @@ def git(cwd, *args):
 
 
 class Pins(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
@@ -40,7 +41,7 @@ class Pins(unittest.TestCase):
         (self.root / ".github/workflows").mkdir(parents=True)
         self.base = f"{self.remotes}/"
 
-    def remote(self, repo, tags=(), annotated=()):
+    def remote(self, repo: str, tags: Sequence[str] = (), annotated: Sequence[str] = ()) -> dict[str, str]:
         """A local repository owner/name with one commit per tag; returns {tag: commit sha}."""
         path = self.remotes / repo
         path.mkdir(parents=True)
@@ -54,20 +55,20 @@ class Pins(unittest.TestCase):
             git(path, "tag", *(["-a", "-m", tag] if tag in annotated else []), tag)
         return shas
 
-    def workflow(self, name, *uses):
+    def workflow(self, name: str, *uses: str) -> None:
         (self.root / ".github/workflows" / name).write_text("name: x\njobs:\n  a:\n    steps:\n" + "".join(f"      - {u}\n" for u in uses))
 
-    def found(self):
+    def found(self) -> list[str]:
         return c.problems(self.root, self.base, retries=1)
 
-    def test_pins_equal_to_the_commit_of_their_tag_pass_lightweight_and_annotated(self):
+    def test_pins_equal_to_the_commit_of_their_tag_pass_lightweight_and_annotated(self) -> None:
         sha = self.remote("actions/checkout", tags=["v7.0.1"])
         deploy = self.remote("actions/deploy-pages", annotated=["v5.0.1"])  # the tag object has its own sha; the pin is the commit
         self.workflow("ci.yml", f"uses: actions/checkout@{sha['v7.0.1']} # v7.0.1")
         self.workflow("pages.yml", f"uses: actions/deploy-pages@{deploy['v5.0.1']} # v5.0.1")
         self.assertEqual(self.found(), [])
 
-    def test_a_sha_that_is_not_the_commit_of_the_tag_is_flagged(self):
+    def test_a_sha_that_is_not_the_commit_of_the_tag_is_flagged(self) -> None:
         self.remote("actions/deploy-pages", annotated=["v5.0.1"])
         for label, sha in (("impostor", "1" * 40), ("another commit of the repository", "2" * 40)):
             with self.subTest(label):
@@ -77,14 +78,14 @@ class Pins(unittest.TestCase):
                 for word in ("pages.yml", "actions/deploy-pages", "v5.0.1", sha[:12]):
                     self.assertIn(word, found[0])
 
-    def test_the_tag_object_sha_of_an_annotated_tag_is_not_the_commit(self):
+    def test_the_tag_object_sha_of_an_annotated_tag_is_not_the_commit(self) -> None:
         deploy = self.remote("actions/deploy-pages", annotated=["v5.0.1"])
         tag_object = git(self.remotes / "actions/deploy-pages", "rev-parse", "v5.0.1")
         self.assertNotEqual(tag_object, deploy["v5.0.1"])
         self.workflow("pages.yml", f"uses: actions/deploy-pages@{tag_object} # v5.0.1")
         self.assertEqual(len(self.found()), 1)
 
-    def test_a_tag_that_does_not_exist_and_a_repository_that_cannot_be_read_are_flagged(self):
+    def test_a_tag_that_does_not_exist_and_a_repository_that_cannot_be_read_are_flagged(self) -> None:
         sha = self.remote("actions/checkout", tags=["v7.0.1"])["v7.0.1"]
         self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v9.9.9")
         found = self.found()
@@ -95,19 +96,19 @@ class Pins(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertIn("actions/missing", found[0])
 
-    def test_a_tag_comment_that_is_only_a_prefix_of_another_tag_does_not_match_it(self):
+    def test_a_tag_comment_that_is_only_a_prefix_of_another_tag_does_not_match_it(self) -> None:
         sha = self.remote("actions/checkout", tags=["v7.0.10"])["v7.0.10"]
         self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1")
         self.assertEqual(len(self.found()), 1)
 
-    def test_a_subpath_action_is_checked_against_its_repository(self):
+    def test_a_subpath_action_is_checked_against_its_repository(self) -> None:
         sha = self.remote("github/codeql-action", tags=["v4.39.5"])["v4.39.5"]
         self.workflow("codeql.yml", f"uses: github/codeql-action/init@{sha} # v4.39.5", f"uses: github/codeql-action/analyze@{'3' * 40} # v4.39.5")
         found = self.found()
         self.assertEqual(len(found), 1, found)
         self.assertIn("333333333333", found[0])  # the second pin is the wrong one; the first matched the repository
 
-    def test_every_workflow_file_is_checked_and_local_actions_are_skipped(self):
+    def test_every_workflow_file_is_checked_and_local_actions_are_skipped(self) -> None:
         sha = self.remote("actions/checkout", tags=["v7.0.1"])["v7.0.1"]
         self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1", "uses: ./.github/actions/local")
         self.workflow("other.yaml", f"uses: actions/checkout@{'4' * 40} # v7.0.1")
@@ -115,7 +116,7 @@ class Pins(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertIn("other.yaml", found[0])
 
-    def test_a_remote_uses_line_the_pin_pattern_cannot_read_is_flagged_not_skipped(self):
+    def test_a_remote_uses_line_the_pin_pattern_cannot_read_is_flagged_not_skipped(self) -> None:
         sha = self.remote("actions/checkout", tags=["v7.0.1"])["v7.0.1"]
         for comment in ("# v7.0.1-rc1", "# 7.0.1", "# main", ""):
             with self.subTest(comment):
@@ -126,17 +127,17 @@ class Pins(unittest.TestCase):
         self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1", "uses: actions/checkout@v7")
         self.assertEqual(len(self.found()), 1)
 
-    def test_no_pinned_action_at_all_is_a_finding_so_a_changed_layout_cannot_pass_silently(self):
+    def test_no_pinned_action_at_all_is_a_finding_so_a_changed_layout_cannot_pass_silently(self) -> None:
         self.workflow("ci.yml", "run: echo hi")
         self.assertEqual(len(self.found()), 1)
 
-    def test_the_real_workflows_are_read_with_a_tag_for_every_pin(self):
+    def test_the_real_workflows_are_read_with_a_tag_for_every_pin(self) -> None:
         pins = c.pins(ROOT)
         self.assertGreaterEqual(len(pins), 10)
         self.assertTrue(any(repo == "actions/deploy-pages" for _file, repo, _sha, _tag in pins))
         self.assertTrue(all(len(sha) == 40 and tag.startswith("v") for _file, _repo, sha, tag in pins))
 
-    def test_the_real_workflows_use_the_same_pins_the_hardening_check_accepts(self):
+    def test_the_real_workflows_use_the_same_pins_the_hardening_check_accepts(self) -> None:
         # every remote `uses:` line is a pin this check reads (check_ci_hardening.py makes every line one)
         lines = 0
         for path in (ROOT / ".github/workflows").glob("*.y*ml"):

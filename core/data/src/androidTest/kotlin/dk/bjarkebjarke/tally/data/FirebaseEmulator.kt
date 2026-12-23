@@ -6,6 +6,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 
 /**
@@ -23,6 +24,8 @@ object FirebaseEmulator {
     private const val SECOND_APP_NAME = "second"
     private const val UNREACHABLE_APP_NAME = "unreachable"
     private const val UNREACHABLE_PORT = 1
+    private const val SLOW_APP_NAME = "slow"
+    private const val LOOPBACK = "127.0.0.1"
     private const val RULES_FILE = "firestore.rules"
     private const val ALLOW_ALL_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
@@ -30,6 +33,9 @@ object FirebaseEmulator {
     private const val ITEMS_UNREADABLE_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents { match /lists/{l} " +
             "{ allow read, write: if true; match /items/{i} { allow write: if true; } } } }"
+    private const val SUBCOLLECTIONS_UNREADABLE_RULES =
+        "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
+            "{ match /{top}/{id} { allow read, write: if true; } } }"
     private const val WRITES_DENIED_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
             "{ match /{doc=**} { allow read: if true; allow write: if false; } } }"
@@ -53,7 +59,7 @@ object FirebaseEmulator {
                     .build(),
                 APP_NAME,
             )
-        FirebaseAuth.getInstance(app).useEmulator(HOST, AUTH_PORT)
+        auth(app)
         firestore(app)
         return app
     }
@@ -64,9 +70,17 @@ object FirebaseEmulator {
         val existing = FirebaseApp.getApps(context).firstOrNull { it.name == SECOND_APP_NAME }
         if (existing != null) return existing
         val app = FirebaseApp.initializeApp(context, app(context).options, SECOND_APP_NAME)
-        FirebaseAuth.getInstance(app).useEmulator(HOST, AUTH_PORT)
+        auth(app)
         firestore(app)
         return app
+    }
+
+    /** [app]'s Auth on the emulator; its token changes tell [AuthDropReport] when Auth last answered (#1209). */
+    private fun auth(app: FirebaseApp) {
+        val auth = FirebaseAuth.getInstance(app)
+        auth.useEmulator(HOST, AUTH_PORT)
+        val onToken = AuthDropReport.SHARED.tokenListener()
+        auth.addIdTokenListener(FirebaseAuth.IdTokenListener { onToken(it.currentUser != null) })
     }
 
     private val configuredFirestore = mutableMapOf<String, FirebaseFirestore>()
@@ -83,6 +97,21 @@ object FirebaseEmulator {
             configuredFirestore[app.name] = instance
         }
         return instance
+    }
+
+    /**
+     * A phone on a slow link (M2-166): its own app, with Auth on the emulator and Firestore pointed at [port] on this
+     * device, where a [SlowLink] forwards to the emulator. One app per port, never deleted, as [app].
+     */
+    @Synchronized
+    fun slowApp(
+        context: Context,
+        port: Int,
+    ): FirebaseApp {
+        val app = FirebaseApp.initializeApp(context, app(context).options, "$SLOW_APP_NAME-$port")
+        auth(app)
+        FirebaseFirestore.getInstance(app).useEmulator(LOOPBACK, port)
+        return app
     }
 
     private var configuredUnreachable: FirebaseFirestore? = null
@@ -111,6 +140,9 @@ object FirebaseEmulator {
 
     /** Replaces the rules with ones under which lists are read and written and items written, but no item is read. */
     fun loadItemsUnreadableRules() = EmulatorRest.putRules(ITEMS_UNREADABLE_RULES)
+
+    /** Replaces the rules with ones under which top-level docs (users, lists) are open and nothing below them is. */
+    fun loadSubcollectionsUnreadableRules() = EmulatorRest.putRules(SUBCOLLECTIONS_UNREADABLE_RULES)
 
     /** Replaces the rules with ones under which everything is read and nothing written. */
     fun loadWritesDeniedRules() = EmulatorRest.putRules(WRITES_DENIED_RULES)

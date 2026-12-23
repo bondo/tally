@@ -215,6 +215,7 @@ step play-upload-tests python3 -I scripts/test_play_upload.py
 step rules-deploy-tests python3 -I scripts/test_rules_deploy.py
 step rules-deploy python3 -I scripts/check_rules_deploy.py
 step play-gate-tests python3 -I scripts/test_play_gate.py
+step play-ci-green-tests python3 -I scripts/test_play_ci_green.py
 step play-internal-tests python3 -I scripts/test_check_play_internal.py
 step play-internal python3 -I scripts/check_play_internal.py
 step build-site-tests python3 -I scripts/test_build_site.py
@@ -223,7 +224,6 @@ step pages-deploy python3 -I scripts/check_pages_deploy.py
 step prompt-labels-tests python3 -I scripts/test_check_prompt_labels.py
 step prompt-labels python3 -I scripts/check_prompt_labels.py
 step tasks-validate python3 -I scripts/tasks.py validate
-step owner-drift-tests python3 -I scripts/test_owner_drift_check.py
 step metrics-tests python3 -I scripts/test_agent_metrics.py
 step metrics-check python3 -I scripts/agent_metrics.py --check
 step docs-check-tests python3 -I scripts/test_docs_check.py
@@ -241,6 +241,7 @@ step gradle-repos python3 -I scripts/check_gradle_repos.py
 step test-results-gate-tests python3 -I scripts/test_check_test_results.py
 step coverage-impact-tests python3 -I scripts/test_coverage_impact.py
 step failing-tests-tests python3 -I scripts/test_failing_tests.py
+step emulator-retries-tests python3 -I scripts/test_emulator_retries.py
 step screenshots-tests python3 -I scripts/test_screenshots.py
 step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py

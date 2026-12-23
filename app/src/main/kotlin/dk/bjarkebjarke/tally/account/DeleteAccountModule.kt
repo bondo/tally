@@ -9,6 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
@@ -36,7 +37,10 @@ class DeleteAccountHousehold
 @InstallIn(SingletonComponent::class)
 object DeleteAccountModule {
     @Provides
-    fun accountDeletion(session: FirestoreSession): AccountDeletion = FirebaseAccountDeletion(session)
+    fun accountDeletion(
+        session: FirestoreSession,
+        pending: PendingSecondFactor,
+    ): AccountDeletion = FirebaseAccountDeletion(session, pending)
 
     /** One file for the app: the deletion saves it and the sign-out's clear (SessionModule) deletes it. */
     @Provides

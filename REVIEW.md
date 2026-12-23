@@ -7,7 +7,9 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
 - Every round, delta reviews included: the whole PR diff (`<base>..<head>`), the PR description, this file, `docs/PLAN.md` for
   the relevant section, and from round 2 the findings JSON of all earlier rounds. Focus on the commits since the last round:
   re-check each open finding, then review the new code and how the fixes interact with the old code.
-- Run whatever proves a finding: any test, the app's JVM screenshots, or a script. CI runs the full suite. Findings come with proof.
+- Run whatever proves a finding: any test, the app's JVM screenshots, or a script. Findings come with proof.
+  On a draft CI skips `firebase`, `pit`, `release-smoke`, `screenshots` and `ui`: run those that bear on the change,
+  and name in the review any you could not run (7956734919).
 - In the security-rules, sync-merge and release areas a second reviewer (`agents/prompts/second-reviewer.md`) reviews the same round
   independently; the orchestrator merges both reports.
 - **Reviewers never edit or push the PR branch.** Report only: severity, file:line, recommendation, and per finding an

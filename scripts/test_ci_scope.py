@@ -3,8 +3,8 @@
 ci_scope.py decides whether the slow Gradle gate self-tests (warnings gate, JDK release gate, licensee gate) can be
 affected by a pull request. It only ever answers `skip` when every changed path is known to be unrelated, and answers `run`
 for anything else: unknown paths, an empty list, a push, a diff that cannot be computed. The decision is made inside
-ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no condition at all (no `if:`, `needs:` or `paths:`), so every
-required check always runs and reports."""
+ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no job-level condition at all (no `if:`, `needs:` or `paths:`), so every
+required check always runs and reports. The `ui` job's step conditions on `emulator` (M2-121) are pinned by check_ui_emulators.py."""
 
 import importlib.util
 import io
@@ -24,6 +24,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
@@ -32,6 +33,10 @@ TEST_REPORTS_IF = "failure()"
 CLEANUP_IF = f"always() && {DEBUG_APK_IF}"
 REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "ui", "screenshots", "release-smoke", "guards", "secrets", "tasks",
                  "python-lint", "workflow-lint", "firebase-tooling")
+# 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
+DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
+# The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
+CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
 
 class Classify(unittest.TestCase):
@@ -248,13 +253,18 @@ def uncommented(body):
     return "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
 
 
+def without_draft_if(body):
+    """The job without the one job-level `if` a slow job carries."""
+    return body.replace(f"    if: {DRAFT_IF}\n", "", 1)
+
+
 def pit_job_problems(text):
     """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does."""
     problems = []
     pit = uncommented(job_in(text, "pit") or "")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit: does not run {PIT_RUN}")
-    if re.search(r"(?m)^\s*(?:-\s+)?if:", pit) or "continue-on-error" in pit:
+    if re.search(r"(?m)^\s*(?:-\s+)?if:", without_draft_if(pit)) or "continue-on-error" in pit:
         problems.append("pit: if or continue-on-error")
     if re.search(r"(?m)^    (?:permissions|env|container|services|defaults|strategy|outputs):", pit):
         problems.append("pit: job-level key other than name, runs-on, timeout-minutes and steps")
@@ -291,15 +301,16 @@ def check_names(text, file=""):
 def check_name_problems(texts):
     """Issue #297: what lets another job stand in for a required check. `texts` maps a workflow file name to its text.
 
-    A required check is provided by the job with that id and name in ci.yml and by no other job in any workflow file
+    A required check is provided by the job with that id and name in its CANONICAL file and by no other job in any workflow file
     (a copy whose `name:` was not renamed, a job in another file, a `name:` override); a job counts by its `name`, else its id.
     The YAML is parsed, so indentation, comments, quotes and flow style do not hide a job; a name made from an expression counts as every required name."""
     problems = []
     for required in REQUIRED_JOBS:
         providers = [(file, job) for file, text in texts.items() for job, name in check_names(text, file).items() if name in (required, None)]
-        if ("ci.yml", required) not in providers:
-            problems.append(f"check name {required}: not provided by the ci.yml job {required}")
-        problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != ("ci.yml", required)]
+        home = CANONICAL[required]
+        if (home, required) not in providers:
+            problems.append(f"check name {required}: not provided by the {home} job {required}")
+        problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != (home, required)]
     return problems
 
 
@@ -313,7 +324,7 @@ def wiring_problems(text):
             problems.append(f"{job}: does not run {cmd}")
     problems += pit_job_problems(text)
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
-        body = job_in(text, job) or ""
+        body = without_draft_if(job_in(text, job) or "")
         # M1-164, M1-217: in the unit job an allowlist: the only step with an `if:` or continue-on-error is the one scripts/check_ci_hardening.py
         # freezes (the failure-only report upload), once. Secrets are not this check's: check_ci_hardening.py bans them anywhere in ci.yml.
         if job == "unit" and not check_ci_hardening.unit_conditions_ok(text):
@@ -322,13 +333,17 @@ def wiring_problems(text):
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
         problems.append("workflow-level paths filter")
-    for name in REQUIRED_JOBS:
+    for name in (n for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"):
         body = job_in(text, name)
         if body is None:
             problems.append(f"{name}: job missing")
             continue
         if not re.search(rf"^    name: {re.escape(name)}$", body, re.M):
             problems.append(f"{name}: check name changed")
+        if name in merge_ready.SLOW_JOBS:
+            if body.count(f"    if: {DRAFT_IF}\n") != 1:
+                problems.append(f"{name}: not skipped on a draft only")
+            body = without_draft_if(body)
         if re.search(r"^    if:", body, re.M):
             problems.append(f"{name}: job-level if")
         if re.search(r"^    needs:", body, re.M):
@@ -362,8 +377,6 @@ def wiring_problems(text):
         r"\./gradlew [^\n]*:app:lintDebug \"\$\{exclude\[@\]\}\"\n", static
     ):
         problems.append("static: gradle step does not use gradle-exclude")
-    if "scripts/hooks/run_hook_tests.py --jobs 8" not in (job_in(text, "guards") or ""):
-        problems.append("guards: hook tests not run with --jobs 8")
     if "python3 -I scripts/test_ci_scope.py" not in text:
         problems.append("ci.yml does not run test_ci_scope.py")
     return problems
@@ -391,7 +404,7 @@ class CheckNameStandIns(unittest.TestCase):
     def test_the_required_jobs_are_canonical_in_ci_yml(self):
         texts = self.texts()
         for name in REQUIRED_JOBS:
-            self.assertIn(name, job_names(texts["ci.yml"]), name)
+            self.assertIn(name, job_names(texts[CANONICAL[name]]), name)
 
     def with_job(self, file, job):
         texts = self.texts()
@@ -405,9 +418,9 @@ class CheckNameStandIns(unittest.TestCase):
         step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
         for name in REQUIRED_JOBS:
             for label, file, job in (
-                ("same file, name override", "ci.yml", f"  {name}-api35:\n    name: {name}\n    needs: [{name}]\n    if: always()\n{step}"),
-                ("same file, quoted name", "ci.yml", f"  copy:\n    name: \"{name}\"\n{step}"),
-                ("same file, single-quoted name with comment", "ci.yml", f"  copy:\n    name: '{name}'  # stand-in\n{step}"),
+                ("same file, name override", CANONICAL[name], f"  {name}-api35:\n    name: {name}\n    needs: [{name}]\n    if: always()\n{step}"),
+                ("same file, quoted name", CANONICAL[name], f"  copy:\n    name: \"{name}\"\n{step}"),
+                ("same file, single-quoted name with comment", CANONICAL[name], f"  copy:\n    name: '{name}'  # stand-in\n{step}"),
                 ("other file, same id and name", "extra.yml", f"  {name}:\n    name: {name}\n{step}"),
                 ("other file, unnamed job with the id", "extra.yml", f"  {name}:\n{step}"),
                 ("existing other file", "pages.yml", f"  {name}:\n    name: {name}\n{step}"),
@@ -444,6 +457,40 @@ class CheckNameStandIns(unittest.TestCase):
         self.assertTrue(any("ui" in p for p in check_name_problems(texts)))
 
 
+def workflow(name):
+    data = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
+    return data, data[True]  # YAML 1.1 reads the key `on` as True
+
+
+class TriggerShape(unittest.TestCase):
+    """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
+
+    def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
+        _data, on = workflow("ci.yml")
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "push": {"branches": ["main"]}})
+
+    def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
+        data, _on = workflow("ci.yml")
+        self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
+        self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
+
+    def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
+        data, on = workflow("guards.yml")
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
+        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
+        job = data["jobs"]["guards"]
+        self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
+        self.assertEqual(data["concurrency"], {"group": "guards-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}",
+                                               "cancel-in-progress": True})  # M2-137: the next merge cancels no run on main
+        self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
+
+    def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
+        body = job_in((ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8"), "guards")
+        for text in ("golden-update", "big-pr", "run: ./scripts/guards.sh\n", "run_hook_tests.py --jobs 8\n", "fetch-depth: 0"):
+            self.assertIn(text, body)
+        self.assertNotRegex(body, r"(?m)^\s*(?:-\s+)?if:|continue-on-error|secrets\b")  # no secret, as in ci.yml
+
+
 class CiWiring(unittest.TestCase):
     def test_real_ci_yml_has_no_problems(self):
         self.assertEqual(wiring_problems(ci_text()), [])
@@ -456,8 +503,10 @@ class CiWiring(unittest.TestCase):
     def test_every_mutation_is_flagged(self):
         step = "      - name: gradle repos check tests"
         cases = [
-            *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n") for n in REQUIRED_JOBS],
-            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS],
+            *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
+              for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
+            *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
+            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
             ("secrets: job missing", "  secrets:\n    name: secrets\n", "  secrets-moved:\n    name: secrets-moved\n"),
@@ -466,7 +515,6 @@ class CiWiring(unittest.TestCase):
             ("static: gradle step does not use gradle-exclude", ':app:lintDebug "${exclude[@]}"', ":app:lintDebug"),
             ("static: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
             ("static: calls scripts/test_warnings_gate.py directly", step, "      - run: python3 -I scripts/test_warnings_gate.py\n" + step),
-            ("guards: hook tests not run with --jobs 8", "run_hook_tests.py --jobs 8", "run_hook_tests.py --jobs 4"),
             ("ci.yml does not run test_ci_scope.py", "python3 -I scripts/test_ci_scope.py", "python3 -I scripts/test_nothing.py"),
             ("selftests: does not run ci_scope.py selftests", "ci_scope.py selftests\n", "ci_scope.py selftests\n          || true\n"),
             *[("workflow-lint: does not run check_action_pins.py", PINS_RUN, new) for new in
@@ -669,7 +717,7 @@ class CiWiring(unittest.TestCase):
         text = ci_text()
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"
-            moved = text.replace(run, "", 1).replace("      - name: hook tests", f"      - name: moved\n{run}      - name: hook tests", 1)
+            moved = text.replace(run, "", 1).replace("      - name: R8 ran", f"      - name: moved\n{run}      - name: R8 ran", 1)
             self.assertIn(run, moved)
             self.assertIn(f"{job}: does not run {cmd}", wiring_problems(moved), (job, cmd))
 
@@ -1377,7 +1425,7 @@ class VerifySlowWiring(unittest.TestCase):
         self.assertNotEqual(verify_slow_problems(verify.replace("ci_scope.py local-steps >", "ci_scope.py local-scope >", 1)), [])
 
     def test_ci_runs_the_steps_itself_and_never_the_scoped_script(self):
-        ci = ci_text()
+        ci = ci_text() + (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")
         for cmd in ("python3 -I scripts/hooks/run_hook_tests.py --jobs 8", "npm test --silent"):
             self.assertIn(cmd, ci)
         self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))
@@ -1486,6 +1534,198 @@ class WarmDaemonWiring(unittest.TestCase):
         for new in cases:
             self.assertNotEqual(self.licensee_problems(build.replace(flags, new, 1)), [], new)
         self.assertIn("no testLicenseeGate", self.licensee_problems("val x = 1\n"))
+
+
+# M2-121 (review T-04 on #1207): the `ui` job skips its emulator only when every changed path is on a short list of safe places.
+EMULATOR_SAFE = ("docs/PLAN.md", "docs/tasks.toml", "handoff/x.md", "agents/prompts/reviewer.md", "scripts/tasks.py", "scripts/verify.sh",
+                 "scripts/hooks/pretooluse_guard.py", ".claude/settings.json", ".githooks/pre-push", "README.md", "CLAUDE.md", "REVIEW.md")
+
+
+# trace: M2-121
+class EmulatorScope(unittest.TestCase):
+    def test_docs_scripts_and_prompts_skip_the_emulator(self):
+        for p in EMULATOR_SAFE:
+            self.assertEqual(ci_scope.emulator_scope([p]), "skip", p)
+        self.assertEqual(ci_scope.emulator_scope(list(EMULATOR_SAFE)), "skip")
+
+    def test_app_core_gradle_firebase_and_workflow_paths_run_it(self):
+        for p in ("app/src/main/kotlin/A.kt", "app/src/androidTest/kotlin/A.kt", "app/src/test/kotlin/A.kt", "app/build.gradle.kts",
+                  "app/src/main/res/values-da/strings.xml", "core/domain/src/main/kotlin/A.kt", "core/data/src/androidTest/kotlin/A.kt",
+                  "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt", "build-logic/src/main/kotlin/A.kt",
+                  "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradlew", "gradlew.bat", "settings.gradle.kts",
+                  "build.gradle.kts", "gradle.properties", "config/detekt/detekt.yml", "config/licensee/policy.gradle", "design/tokens.json",
+                  "firebase/firestore.rules", "firebase/firebase.json", "firebase/package-lock.json", "firebase/test/rules.test.ts",
+                  ".github/workflows/ci.yml", ".github/workflows/startup.yml", ".github/dependabot.yml"):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+
+    def test_the_mistake_of_1004_a_module_source_is_not_unrelated(self):
+        # #1004: the selftests scope skips every module `src` change, although one gate test reads app/src/main. The emulator list has no
+        # such rule: module sources are what the emulator tests run.
+        for p in ("app/src/main/kotlin/A.kt", "core/domain/src/main/kotlin/A.kt", "core/data/src/main/kotlin/A.kt"):
+            self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)  # the rule that must not be reused
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+
+    def test_a_script_the_job_or_the_build_reads_runs_it(self):
+        for p in ("scripts/ci_scope.py", "scripts/requirements-ci.txt", "scripts/failing_tests.py", "scripts/check_java_api_level.py",
+                  "scripts/check_test_results.py", "scripts/emulator_retries.py", "scripts/new.gradle.kts", "scripts/x.gradle",
+                  "docs/x.properties"):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+
+    def test_unknown_and_odd_paths_run_it(self):
+        for p in ("new-folder/x", "new-folder/docs/x.md", "newmodule/src/main/A.kt", "site/index.html", "metrics/x.csv", "Makefile",
+                  ".gitignore", "docs", "docsx/a.md", "Docs/a.md", "docs/../app/A.kt", "docs/./a.md", "/docs/a.md", ""):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", repr(p))
+
+    def test_an_empty_or_unknown_list_and_one_other_path_among_safe_ones_run_it(self):
+        self.assertEqual(ci_scope.emulator_scope([]), "run")
+        self.assertEqual(ci_scope.emulator_scope(None), "run")
+        for p in ("app/src/main/kotlin/A.kt", "new-folder/x", "scripts/ci_scope.py"):
+            self.assertEqual(ci_scope.emulator_scope(["docs/a.md", p, "handoff/b.md"]), "run", p)
+
+
+def empty_merge_repo():
+    """A pull_request checkout whose merge changes no file."""
+    d = merge_repo("docs/x.md")
+    for args in (("checkout", "-q", "-b", "pr2"), ("commit", "-q", "--allow-empty", "-m", "nothing"), ("checkout", "-q", "main"),
+                 ("merge", "-q", "--no-ff", "-m", "merge", "pr2")):
+        git(d, *args)
+    return d
+
+
+def run_emulator(cwd, event="pull_request"):
+    """(exit code, stdout, job summary) of `ci_scope.py emulator`; the summary goes to a file of its own, never to CI's."""
+    with tempfile.TemporaryDirectory() as tmp:
+        summary = Path(tmp, "summary.md")
+        env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GITHUB_EVENT_NAME")}
+        env["GITHUB_STEP_SUMMARY"] = str(summary)
+        if event is not None:
+            env["GITHUB_EVENT_NAME"] = event
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "emulator"], cwd=cwd, env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout, summary.read_text(encoding="utf-8") if summary.exists() else ""
+
+
+# trace: M2-121
+class EmulatorCommand(unittest.TestCase):
+    """`emulator` prints the step output `emulator=skip|run` and, for a skip only, says so in the job summary."""
+
+    def test_a_safe_pr_skips_and_the_summary_says_why(self):
+        rc, out, summary = run_emulator(merge_repo("docs/x.md"))
+        self.assertEqual((rc, out), (0, "emulator=skip\n"))
+        for text in ("Emulator tests skipped", "docs/", "scripts/ci_scope.py", "1 changed path"):
+            self.assertIn(text, summary)
+
+    def test_everything_else_runs_the_emulator_and_writes_no_summary(self):
+        single = tempfile.mkdtemp(prefix="ci-scope-")  # HEAD is not a merge commit
+        git(single, "init", "-q", "-b", "main")
+        git(single, "commit", "-q", "--allow-empty", "-m", "only")
+        unreadable = merge_repo("docs/x.md")  # git diff cannot read the trees
+        shutil.rmtree(Path(unreadable, ".git", "objects"))
+        Path(unreadable, ".git", "objects").mkdir()
+        not_utf8 = merge_repo(os.fsdecode(b"docs/\xff.md"))
+        cases = [  # (what, repo, event)
+            ("app PR", merge_repo("app/src/main/kotlin/A.kt"), "pull_request"),
+            ("new unknown folder", merge_repo("new-folder/x.md"), "pull_request"),
+            ("rename out of a safe folder", rename_merge_repo("docs/x.md", "moved.md"), "pull_request"),
+            ("rename into a safe place", rename_merge_repo("Main.kt", "README.md"), "pull_request"),
+            ("no changed file", empty_merge_repo(), "pull_request"),
+            ("a file name that is not UTF-8", not_utf8, "pull_request"),
+            ("unreadable objects", unreadable, "pull_request"),
+            ("push to main", merge_repo("docs/x.md"), "push"),
+            ("no event", merge_repo("docs/x.md"), None),
+            ("not a merge commit", single, "pull_request"),
+            ("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-"), "pull_request"),
+        ]
+        for what, repo, event in cases:
+            with self.subTest(what):
+                self.assertEqual(run_emulator(repo, event), (0, "emulator=run\n", ""))
+
+
+# A place of the safe list as it can be written in a path; the look-arounds keep "descriptions" and Kotlin's `$docs` out.
+PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+# Mentions in a message, not a read: (file, place).
+IN_A_MESSAGE = {("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md")}
+
+
+# Kotlin and Groovy string literals.
+LITERAL = re.compile(r""" "(?:[^"\\\n]|\\.)*" | '(?:[^'\\\n]|\\.)*' """, re.VERBOSE)
+# A place anywhere in a string, also after a path prefix such as `../` or `$GITHUB_WORKSPACE/`.
+NAMED = re.compile(rf"(?<![\w.$-])({PLACE})(?![\w-])")
+
+
+def places_in(source):
+    """The safe-list places named anywhere inside a string literal of a build or emulator test source; comment lines do not count."""
+    code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith(("//", "*", "/*")))
+    return {m for literal in LITERAL.findall(code) for m in NAMED.findall(literal[1:-1])}
+
+
+def places_in_values(node):
+    """The safe-list places named in any value of a parsed YAML node (not a dump of it, which escapes line breaks)."""
+    if isinstance(node, str):
+        return {m.rstrip(".") for m in NAMED.findall(node)}
+    values = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+    return {m for value in values for m in places_in_values(value)}
+
+
+def places_in_job(job):
+    """The places the parsed `ui` job names; the names of the job and its steps are prose."""
+    unnamed = [{k: v for k, v in node.items() if k not in ("name", "steps")} for node in (job, *job.get("steps", []))]
+    return places_in_values(unnamed)
+
+
+# trace: M2-121
+class EmulatorInputs(unittest.TestCase):
+    """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
+
+    def build_files(self):
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        sources = re.compile(r"\.gradle(\.kts)?$|^build-logic/src/|/src/androidTest/|^processdeath/src/|^core/testing-android/src/")
+        return [p for p in tracked if p and sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java"))]
+
+    def named(self):
+        found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
+        return found | places_in_job(yaml.safe_load(ci_text())["jobs"]["ui"])
+
+    def test_the_scan_reads_the_build_and_the_emulator_tests(self):
+        files = self.build_files()
+        for p in ("settings.gradle.kts", "app/build.gradle.kts", "build-logic/src/main/kotlin/ModuleChecks.kt"):
+            self.assertIn(p, files)
+        self.assertTrue([p for p in files if "/src/androidTest/" in p])
+
+    def test_every_spelling_of_a_path_is_seen(self):
+        for source, place in (('file("scripts/a.py")', "scripts/a.py"), ("apply from: file('scripts/a.gradle')", "scripts/a.gradle"),
+                              ('file("$rootDir/scripts/a.py")', "scripts/a.py"), ('file("./docs/x.json")', "docs/x.json"),
+                              ('file("../../docs/x.json")', "docs/x.json"), ('commandLine("python3 scripts/a.py")', "scripts/a.py"),
+                              ('dir("docs")', "docs"), ('"--file=README.md"', "README.md")):
+            with self.subTest(source):
+                self.assertEqual(places_in(source), {place})
+
+    def test_comments_and_look_alikes_are_not_paths(self):
+        for source in ("// see scripts/a.py", " * reads \"docs/x.json\"", 'val url = "$docs/projects/x"', 'named("descriptions")',
+                       'file("myscripts/a.py")', "val scripts = 1"):
+            with self.subTest(source):
+                self.assertEqual(places_in(source), set())
+
+    def test_every_spelling_of_a_path_in_the_ui_job_is_seen(self):
+        for step, place in (({"run": "../scripts/a.py"}, "scripts/a.py"), ({"run": "./scripts/a.py"}, "scripts/a.py"),
+                            ({"run": "python3 $GITHUB_WORKSPACE/scripts/a.py"}, "scripts/a.py"),
+                            ({"run": "python3 ${{ github.workspace }}/scripts/a.py"}, "scripts/a.py"),
+                            ({"with": {"script": "cd firebase && ../scripts/a.sh"}}, "scripts/a.sh"),
+                            ({"run": "echo \u00e9\nscripts/a.py"}, "scripts/a.py"),  # a dump escapes the line break to `\n`
+                            ({"working-directory": "scripts", "run": "./a.sh"}, "scripts"), ({"env": {"F": "docs/x.json"}}, "docs/x.json"),
+                            ({"run": "cat README.md."}, "README.md"),
+                            ({"with": {"name": "docs/x.json"}}, "docs/x.json"), ({"env": {"name": "scripts/a.py"}}, "scripts/a.py")):
+            with self.subTest(step):
+                self.assertEqual(places_in_job({"steps": [step]}), {place})
+        self.assertEqual(places_in_job({"env": {"F": "scripts/a.py"}, "steps": []}), {"scripts/a.py"})  # outside the steps too
+
+    def test_step_names_and_look_alikes_in_the_ui_job_are_not_paths(self):
+        job = {"name": "ui scripts", "steps": [{"name": "the gate scripts", "run": "npm ci --ignore-scripts && echo $docs myscripts/a descriptions"}]}
+        self.assertEqual(places_in_job(job), set())
+
+    def test_every_named_file_runs_the_emulator_and_no_exception_is_stale(self):
+        self.assertEqual(self.named(), set(ci_scope.EMULATOR_READS))
+        for p in ci_scope.EMULATOR_READS:  # exact paths only: a build that names a folder needs a prefix rule in emulator_scope first
+            self.assertTrue((ROOT / p).is_file(), p)
 
 
 if __name__ == "__main__":

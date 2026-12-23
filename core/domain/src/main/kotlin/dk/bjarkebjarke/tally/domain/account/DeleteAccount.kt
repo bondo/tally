@@ -61,6 +61,9 @@ class DeleteAccount(
     private val signOut = phone.signOut
     private val marker = phone.marker
 
+    /** Whether a deletion of the signed-in user is unfinished (M1-32.4's marker): signing out cancels it. */
+    suspend fun isUnfinished(): Boolean = start.signedInUid()?.let { marker.uid() == it } == true
+
     /** Before the confirm (wireframe 19): an owner with other members transfers first (wireframe 38). */
     suspend fun check(): DeleteAccountCheck {
         if (!connectivity.isOnline()) return DeleteAccountCheck.NeedsConnection
