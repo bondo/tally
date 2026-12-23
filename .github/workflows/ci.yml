@@ -269,12 +269,16 @@ jobs:
         run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         if: steps.scope.outputs.emulator != 'skip'
+        # M2-190.1 (#1209): the Auth emulator closes an idle connection after about 6 s, Android keeps it for 5 minutes. The preload
+        # makes the emulator keep it longer; the script prints what it announces and fails unless that is the preload's 600 s.
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
         if: always() && steps.scope.outputs.emulator != 'skip'
         run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
@@ -555,6 +559,10 @@ jobs:
         run: python3 -I scripts/test_check_ci_hardening.py
       - name: CI hardening (job timeouts, pinned python and node, npm ci --ignore-scripts, gitleaks download, hashed pip lock; M1-44)
         run: python3 -I scripts/check_ci_hardening.py
+      - name: dependency submission check tests (M2-203)
+        run: python3 -I scripts/test_check_dependency_submission.py
+      - name: dependency submission runs on main only, when a Gradle input changes, with contents write on that job only (M2-203)
+        run: python3 -I scripts/check_dependency_submission.py
       - name: Nix dev shell check tests (M1-96)
         run: python3 -I scripts/test_check_nix_shell.py
       - name: Nix dev shell files (flake.nix, shell.nix, flake.lock) match package-lock.json and verify.sh and CI are wired (M1-96; static, no network)

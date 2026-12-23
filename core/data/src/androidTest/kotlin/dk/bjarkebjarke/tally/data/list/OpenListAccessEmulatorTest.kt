@@ -52,9 +52,10 @@ class OpenListAccessEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
-    /** Opens [listId] as the screen does, for [block], which reads what it shows. */
-    private suspend fun CoroutineScope.opened(
+    /** Opens [listId] of [items] as the screen does, for [block], which reads what it shows. */
+    internal suspend fun CoroutineScope.opened(
         listId: String,
+        items: FirestoreItems = this@OpenListAccessEmulatorTest.items,
         block: suspend (MutableStateFlow<OpenList>) -> Unit,
     ) {
         val shown = MutableStateFlow<OpenList>(OpenList.Loading)
@@ -67,7 +68,7 @@ class OpenListAccessEmulatorTest {
     }
 
     /** Waits till this list passes [test]; a timeout fails naming [what] and the state it stuck in. */
-    private suspend fun MutableStateFlow<OpenList>.until(
+    internal suspend fun MutableStateFlow<OpenList>.until(
         what: String,
         test: (OpenList) -> Boolean,
     ) {
@@ -84,14 +85,14 @@ class OpenListAccessEmulatorTest {
         }
 
     /** Another phone renames [listId] and adds an item: only two listeners the server answers show both. */
-    private suspend fun MutableStateFlow<OpenList>.assertFollowsTheServer(listId: String) {
+    internal suspend fun MutableStateFlow<OpenList>.assertFollowsTheServer(listId: String) {
         EmulatorRest.commitAsAdmin(
             update("lists/$listId", "name" to str("Renamed")),
             update("lists/$listId/items/another", "name" to str("Another")),
             idempotent = true,
         )
         until("another phone's rename and item") { state ->
-            (state as? OpenList.Open)?.let { it.list.name == "Renamed" && it.items.any { i -> i.id == "another" } } ==
+            (state as? OpenList.Open)?.let { it.list.name == "Renamed" && it.items.any { i -> i.name == "Another" } } ==
                 true
         }
     }

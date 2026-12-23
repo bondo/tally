@@ -14,6 +14,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -287,9 +288,26 @@ class ReadyTests(unittest.TestCase):
     def test_intended_goldens_without_the_label_get_the_label_and_note(self):
         out = pr_next.next_step(facts(draft=True, goldens="intended"))
         self.assertIn("golden-update", out)
-        self.assertIn(f"#7@{HEAD[:7]}", out)
+        self.assertIn(f"#7 at {HEAD[:7]}", out)
         self.assertIn("round 1", out)
         self.assertTrue(pr_next.next_step(facts(draft=True, goldens="intended", labels=["golden-update"])).startswith("mark ready"))
+
+    # trace: M2-154.1
+    def test_the_suggested_golden_note_is_one_approve_facts_accepts(self):
+        out = pr_next.next_step(facts(draft=True, goldens="intended", round=3))
+        note = re.search(r'with the note "([^"]*)"', out).group(1)
+        self.assertTrue(note.startswith(f"golden-update: #7 at {HEAD[:7]}, round 3:"), note)
+        posted = {"body": note, "author_association": "OWNER", "created_at": "t", "updated_at": "t"}
+        self.assertTrue(approve_facts.golden_note(posted, 7, HEAD), note)
+        for what, comment, n, sha in (
+            ("another PR", posted, 8, HEAD),
+            ("another head", posted, 7, OLD),
+            ("edited since", {**posted, "updated_at": "u"}, 7, HEAD),
+            ("not the owner account", {**posted, "author_association": "NONE"}, 7, HEAD),
+            ("without the leading keyword", {**posted, "body": note.removeprefix("golden-update: ")}, 7, HEAD),
+        ):
+            with self.subTest(what):
+                self.assertFalse(approve_facts.golden_note(comment, n, sha))
 
     def test_a_general_pr_is_merged_with_the_head(self):
         self.assertEqual(pr_next.next_step(facts()), f"merge: python3 -I scripts/merge_ready.py --wait 7 {HEAD} general")
@@ -424,11 +442,32 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("approval 2 stands", out)
         self.assertNotIn("approval 1", out)
 
+    def merged_tree_failures(self):
+        """The reason merge_ready.py itself gives when each of its document checks fails on the merged tree, so the two texts cannot drift apart."""
+        mr = pr_next.merge_ready
+        failed = mock.Mock(returncode=1, stdout="", stderr="dup id")
+        with mock.patch.object(mr.subprocess, "run", return_value=failed):
+            reasons = [r for script, args in mr.DOCUMENT_CHECKS for r in mr.GitMergeTree(7)._check(script, args, mr.DOCUMENTS, None)]
+        self.assertEqual(len(reasons), len(mr.DOCUMENT_CHECKS))
+        return [f"{r}; merge main into the PR and let CI run" for r in reasons]
+
+    # trace: M2-205
+    def test_a_document_check_that_did_not_fail_on_the_merged_tree_is_still_an_update(self):
+        for reason in (
+            "the scripts/tasks.py of the merged tree is not the one this checkout checks with (the PR or main changed it)",
+            "cannot check the merge of docs/PLAN.md with main: scripts/docs_check.py failed to run: TimeoutExpired",
+        ):
+            with self.subTest(reason):
+                out = self.steps(f"{reason}; merge main into the PR and let CI run", holder=None)
+                self.assertEqual(len(out), 1)
+                self.assertIn(f"update-branch.sh 7 {HEAD}", out[0])
+
+    # trace: M2-205
     def test_conflicts_never_use_update_branch(self):
         for reason in (
             "mergeable_state is dirty, not clean (x)",
             "the merge with the change of main conflicts in git; merge main into the PR and let CI run",
-            "docs/tasks.toml merged with main fails scripts/tasks.py validate: dup id; merge main into the PR and let CI run",
+            *self.merged_tree_failures(),
         ):
             out = self.steps(reason, holder=None)
             self.assertEqual(len(out), 1, reason)
