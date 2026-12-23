@@ -20,15 +20,21 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -235,6 +241,36 @@ class ExportEmulatorTest {
                 }
 
             assertEquals(ExportRead.Failed, FirestoreExportSource(on.session, ending).read())
+        }
+
+    // trace: M2-180.3
+
+    /** The export view model cancels its read at a sign-out: the read answers nothing and throws only that. */
+    @Test
+    fun aReadCancelledAtASignOutAnswersNothing() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val asked = CompletableDeferred<Unit>()
+            val never =
+                object : CurrentMembership {
+                    override fun current() =
+                        flow {
+                            emit(checkNotNull(membership.current().first()))
+                        }.onEach {
+                            asked.complete(Unit)
+                            awaitCancellation()
+                        }
+                }
+            var answered: ExportRead? = null
+            coroutineScope {
+                val read = launch { answered = FirestoreExportSource(on.session, never).read() }
+                asked.await()
+                on.auth.signOut()
+                read.cancelAndJoin()
+                assertTrue(read.isCancelled)
+            }
+
+            assertNull(answered)
         }
 
     private companion object {
