@@ -4815,7 +4815,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-O1", "M4-02"]
-notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and with the answers of M4-O1, and correct M4.md and the rows of this file by the table in M4.md section 5 (2B or 2C: a planner and a fresh plan review first). Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change in PLAN 3.3 if M3-07 did not add them"
+notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and with the answers of M4-O1, and correct M4.md and the rows of this file by the table in M4.md section 5 (2B, 2C or 4B: a planner and a fresh plan review first). Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change in PLAN 3.3 if M3-07 did not add them"
 
 [[task]]
 id = "M4-05"
