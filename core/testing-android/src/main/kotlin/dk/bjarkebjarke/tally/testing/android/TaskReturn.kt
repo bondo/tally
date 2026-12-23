@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.testing.android
 
 private const val ELLIPSIS = "…"
+private const val SEPARATOR = " | "
+private const val MILLIS = 1000
 
 /**
  * M2-210 (#1061): the activity records of [pkg] in `dumpsys activity activities`, each as "hash tN". A record outlives
@@ -17,25 +19,54 @@ fun activityRecords(
 
 /**
  * The lines of a `logcat -v brief` dump that name [pkg] (not its `.processdeath` test module), then the crash messages
- * (not their stack frames), joined by " | "; past [max] characters the start is cut, so a crash stays.
+ * (not their stack frames), joined by " | " in at most [max] characters. When both do not fit, each gets half and what
+ * one leaves unused goes to the other (R1-01: another process's crash must not push the package's lines out); each is
+ * cut from its start, so its newest line stays.
  */
 fun summarizeSystemLog(
     log: String,
     pkg: String,
     max: Int,
 ): String {
-    val named = Regex("""${Regex.escape(pkg)}(?!\.processdeath)""")
-    val (crash, other) =
+    val name = Regex("""${Regex.escape(pkg)}(?!\.processdeath)""")
+    val (crashLines, otherLines) =
         log
             .lines()
             .filter { "\tat " !in it }
             .partition { it.startsWith("E/AndroidRuntime") }
-    val joined = (other.filter { named.containsMatchIn(it) } + crash).joinToString(" | ") { it.trim() }
-    if (joined.isEmpty()) return "nothing about $pkg"
-    return if (joined.length <= max) joined else ELLIPSIS + joined.takeLast(max - ELLIPSIS.length)
+    val named = otherLines.filter { name.containsMatchIn(it) }.joinToString(SEPARATOR) { it.trim() }
+    val crash = crashLines.joinToString(SEPARATOR) { it.trim() }
+    return when {
+        named.isEmpty() && crash.isEmpty() -> {
+            "nothing about $pkg"
+        }
+
+        named.isEmpty() -> {
+            newest(crash, max)
+        }
+
+        crash.isEmpty() -> {
+            newest(named, max)
+        }
+
+        else -> {
+            val room = max - SEPARATOR.length
+            val crashRoom = minOf(crash.length, maxOf(room / 2, room - named.length))
+            newest(named, room - crashRoom) + SEPARATOR + newest(crash, crashRoom)
+        }
+    }
 }
 
-fun logcatSince(millis: Long): String = "logcat -d $millis"
+private fun newest(
+    text: String,
+    max: Int,
+): String = if (text.length <= max) text else ELLIPSIS + text.takeLast(max - ELLIPSIS.length)
+
+/** The command that reads the system's log from [millis] (the device's clock) on: nothing from before the return. */
+fun logcatSince(millis: Long): String {
+    val since = "${millis / MILLIS}.${(millis % MILLIS).toString().padStart(3, '0')}"
+    return "logcat -d -v brief -T $since ActivityTaskManager:I ActivityManager:I AndroidRuntime:E *:S"
+}
 
 /** What the device held when the return failed. */
 data class ReturnState(

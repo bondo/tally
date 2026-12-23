@@ -5,6 +5,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.ReturnState
 import dk.bjarkebjarke.tally.testing.android.activityRecords
+import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.returnFailureMessage
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
@@ -44,22 +45,28 @@ fun AppDriver.killProcess() {
  * that only asserts that nothing was written would then pass without proving anything.
  */
 fun AppDriver.returnToTask() {
+    val started = System.currentTimeMillis()
     val before = records()
     check(before.isNotEmpty()) { "${AppDriver.PACKAGE} has no activity to come back to; tasks: ${recentsTasks()}" }
     startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
     check(device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)) {
-        failure("not in front within ${AppDriver.LAUNCH_MS} ms")
+        failure("not in front within ${AppDriver.LAUNCH_MS} ms", started)
     }
     // The window can show before the process does (the system's starting window), with nothing restored yet.
-    checkNotNull(pollUntil(AppDriver.LAUNCH_MS, RealClock, { pid() }) { it != null }) { failure("no new process") }
+    checkNotNull(
+        pollUntil(AppDriver.LAUNCH_MS, RealClock, { pid() }) { it != null },
+    ) { failure("no new process", started) }
     val after = records()
-    check(after == before) { failure("activity records $before became $after") }
+    check(after == before) { failure("activity records $before became $after", started) }
 }
 
 private fun AppDriver.records(): Set<String> = activityRecords(shell("dumpsys activity activities"), AppDriver.PACKAGE)
 
-private fun AppDriver.failure(why: String): String {
-    val log = shell("logcat -d -v brief ActivityTaskManager:I ActivityManager:I AndroidRuntime:E *:S")
+private fun AppDriver.failure(
+    why: String,
+    started: Long,
+): String {
+    val log = shell(logcatSince(started))
     val state =
         ReturnState(
             pid = pid(),
