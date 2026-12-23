@@ -700,8 +700,8 @@ blocker or major is open; majors, and anything in `security-rules`, `sync-merge`
 or `release` or on a `risk:high` task, by the other §2 conditions with no owner OK (owner decision 7325527346); blockers never. For each deferral it files the follow-up issue, posts a
 `decision` comment on the state issue, and lists the finding in the PR's review table (`Deferred` column). The 4-round cap
 and the "only nits remain" test count only unresolved, non-deferred findings. If everything above nit was deferred and no
-commit followed the reviewed range, the PR needs no further round: the orchestrator posts a `decision` comment
-`accepted: all findings above nit deferred (#a, #b)` and sets the round's verdict to `ready_deferred` (taking precedence
+commit followed the reviewed range, the PR needs no further round: the orchestrator posts the comment
+`accepted: all findings above nit deferred (#a, #b)` on the PR (copied to the state issue when wanted, §6.2) and sets the round's verdict to `ready_deferred` (taking precedence
 over `cap_reached`); that is the signal to mark the PR READY (§7.5). An implementer deciding without an orchestrator posts the
 `accepted:` comment on the PR with the round row inside it, and writes nothing to the state issue; the next orchestrator copies the row into the log. There is no limit on open deferral follow-ups per milestone (owner decision 7325454068; `Mx-FU` depends on every task of its milestone, so it cannot start early); count targets
 with `tasks.py --followups … --json followups`, minus the repo-wide review issues, which it does not tell apart yet, for the state issue. The deferral is in the decision comment at once; the PR review table
