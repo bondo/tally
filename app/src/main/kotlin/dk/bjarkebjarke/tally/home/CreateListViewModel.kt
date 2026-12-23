@@ -74,7 +74,7 @@ class CreateListViewModel
         fun create() {
             val draft = state.value ?: return
             viewModelScope.launch {
-                // Failed: nobody is signed in, and the start gates leave this screen.
+                // Failed: nobody is signed in or a sign-out is ending, and the start gates leave this screen.
                 when (val result = lists.create(draft.kind, draft.name)) {
                     is ListCreation.Created -> {
                         state.value = null

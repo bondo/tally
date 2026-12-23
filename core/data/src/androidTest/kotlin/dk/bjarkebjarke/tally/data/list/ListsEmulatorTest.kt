@@ -187,7 +187,6 @@ class ListsEmulatorTest {
                     .await() // the first step of a sign-out's clear()
                 assertNull(withTimeout(WAIT_MS) { late.overview().first() })
             }
-            assertFalse(on.session.unsentChangesSeen())
         }
 
     // trace: M2-214

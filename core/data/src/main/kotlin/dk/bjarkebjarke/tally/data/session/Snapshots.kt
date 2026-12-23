@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.conflate
  * [register] gave none (nobody is signed in) or threw on the instance a sign-out terminated. Only the registration is
  * guarded, which does not suspend, so the IllegalStateException is never a CancellationException.
  *
- * [seen] gets each snapshot on the listener's thread, and never after [gone], which runs once, when the flow ends.
+ * [seen] gets each snapshot on the listener's thread, and never after [gone], which runs once, when the
+ * flow ends as above or its collector stops.
  */
 internal fun <S : Any> snapshots(
     seen: (S) -> Unit = {},
@@ -71,5 +72,5 @@ internal fun <S : Any> FirestoreSession.reportedSnapshots(
 
 internal const val NOT_LISTENING = "not listening"
 
-/** Whether [failure] is [snapshots]' end for a listener that was never registered (R1-01). */
+/** Whether [failure] is [snapshots]' end for a listener never registered: the user's doc then asks again (M2-107.1). */
 internal fun notListening(failure: Throwable) = failure.message == NOT_LISTENING
