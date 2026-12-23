@@ -622,7 +622,7 @@ enforce the rules rather than goodwill.
 1. The author session opens a small PR (one concern, target under about 400 changed lines),
    using a PR template that covers scope, test evidence, and screenshots for UI changes.
 2. A **fresh Claude session** (no shared context) reviews the diff against `REVIEW.md` as soon as the author has pushed,
-   without waiting for CI (`docs/ORCHESTRATION.md` §7.1; CI must be green before the PR is marked READY and before the merge request):
+   without waiting for CI (`docs/ORCHESTRATION.md` §7.1; the quick checks must be green before the PR is marked READY, the full set before the merge request, 7956734919):
    correctness, security rules, test adequacy (do the tests fail when the
    code is wrong?), offline/sync behavior, i18n, accessibility, free-tier cost, and
    every `// justified:` suppression.
@@ -755,7 +755,8 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 * Never paste full CI logs. Use CI triage, or the `verify.sh` summary, which prints only failures.
 * `verify.sh` has quiet output by default (one line per step, plus failure details).
 * One PR = one concern, about 400 lines or fewer. Smaller diffs mean cheaper reviews.
-* Reviewers run whatever proves a finding: any test, the app's JVM screenshots or a script. CI runs the full suite.
+* Reviewers run whatever proves a finding: any test, the app's JVM screenshots or a script.
+  On a draft CI skips `firebase`, `pit`, `release-smoke`, `screenshots` and `ui`: run those that bear on the change (7956734919).
 * The orchestrator reads results cheapest first and never whole transcripts; targeted `list_events` on a stall, a block, red CI or before an escalation decision
   (the `WORKER-RESULT` block first, `docs/ORCHESTRATION.md` §7.3); tokens and cost come from
   `get_session`, not from the worker.
