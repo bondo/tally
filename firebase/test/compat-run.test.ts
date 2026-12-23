@@ -558,9 +558,16 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     [
         "of the last editor alone",
-        "to writes that null the adder",
+        "to writes that leave no adder",
         "(changed.hasOnly(['createdBy', 'updatedBy'])\n",
-        "(changed.hasOnly(['createdBy', 'updatedBy']) && changed.hasAny(['createdBy'])\n",
+        "(changed.hasOnly(['createdBy', 'updatedBy']) && item.createdBy == null\n",
+        ["item.anonymise.account", "item.anonymise.former"],
+    ],
+    [
+        "of the last editor, the adder gone",
+        "to items whose other uid is not null yet",
+        "return after == before || (before == request.auth.uid",
+        "return (after == before && before is string) || (before == request.auth.uid",
         ["item.anonymise.account", "item.anonymise.former"],
     ],
     [
@@ -773,15 +780,6 @@ test.each([
         "(resource == null || resource.data.householdId == null)",
         "(resource == null || resource.data.keys().hasOnly(['householdId']))",
         { "user.delete": "as its actor" },
-    ],
-    [
-        "an anonymise to an item whose other uid is not null yet",
-        "return after == before || (before == request.auth.uid",
-        "return (after == before && before is string) || (before == request.auth.uid",
-        {
-            "item.anonymise.account": "of the last editor alone",
-            "item.anonymise.former": "of the last editor alone",
-        },
     ],
     [
         "an invite to a code of letters and digits",
