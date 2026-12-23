@@ -6620,6 +6620,17 @@ depends_on = []
 notes = "From M2-163 (#869, review R8-08). Normal env (app/). signin/SignInFlow.kt switches sign-in, email sign-in, create account and reset password on a saved Int `stage`, and the second-factor code step on `codeStep`, with its own BackHandler; TallyApp's NavDisplay holds one SignIn entry. An inline comment says why there is one handler, but no decision, ADR or plan section records the deviation. secondfactor/SecondFactorHost.kt swaps the code screen in over its content the same way (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make these screens typed entries of a NavDisplay (checklist section 3), Back returning one screen as today; the check-your-email screen (VerifyEmailScreen, today swapped in on `checkYourEmail` with an early return) becomes a NavDisplay entry too: it still covers all of them, its flag stays in memory only, Back does not leave it through the flow and Sign out from it lands on sign-in (AUTH-10, R3-01). Tests first: SignInFlowTest cases for Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note. Over 400 changed lines: split, the sign-in step first"
 
 [[task]]
+id = "M2-153"
+title = "Inject the startup trace sections' tracer and test each section (#759, follow-up of M2-41)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-41"]
+notes = "Follow-up R1-02 of PR 755 (issue 759). SectionTracer is bound in Hilt and passed to StartViewModel's gates (LaterGates), TallyApplication and FirestoreHouseholdStart; tests assert gate:update, gate:emailVerified, gate:name, gate:selfHeal, app:onCreate, selfHeal:markers and selfHeal:invites begin and end once. Section names unchanged, no behaviour change. Risk class C: diagnostics only"
+
+[[task]]
 id = "M2-123"
 title = "Dependency updates: npm tar and org.jsoup:jsoup to patched versions, by the policy in docs/SECURITY.md section 1"
 milestone = "M2"

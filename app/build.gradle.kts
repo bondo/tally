@@ -530,6 +530,9 @@ dependencies {
     testImplementation(libs.hilt.android.testing)
     // M1-66: CredentialManagerGoogleCredentialsTest builds Google ID token credentials and reads the requests.
     testImplementation(libs.googleid)
+    // M2-153: SectionWiringTest builds core/data's FirestoreHouseholdStart with nobody signed in.
+    testImplementation(libs.firebase.auth)
+    testImplementation(libs.firebase.firestore)
     kspTest(libs.hilt.compiler)
     testRuntimeOnly(libs.junit.vintage.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
