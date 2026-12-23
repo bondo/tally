@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.account
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
@@ -128,6 +133,7 @@ class AccountScreensTest {
                 return factor.finishEnrollment(code)
             }
         }
+    private val totpEnrol = TotpEnrolViewModel(slowFactor, TotpKeyNote(), session) { totpProfile }
     private val screens =
         AccountScreens(
             account,
@@ -139,7 +145,7 @@ class AccountScreensTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(slowFactor, TotpKeyNote(), session) { totpProfile },
+                totpEnrol,
                 TotpTurnOffViewModel(factor) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
                 SecondFactorViewModel(SecondFactor(connectivity, FakeSecondFactorResolver())),
             ),
@@ -481,20 +487,27 @@ class AccountScreensTest {
         assertToldOn()
     }
 
-    /** Under a back swipe the enrol screen is still there: it follows the answer itself and closes. */
+    /** Under a back swipe Account is drawn but only STARTED: the answer is the enrol screen's to follow. */
     @Test
-    fun aTurnOnAnsweredUnderABackSwipeClosesTheEnrolScreen() {
-        val held = sendCode()
-        val dispatcher = compose.activity.onBackPressedDispatcher
-        compose.runOnUiThread {
-            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
-            dispatcher.dispatchOnBackProgressed(BackEventCompat(90f, 0f, 0.3f, BackEventCompat.EDGE_LEFT))
+    fun accountTellsNoTurnOnBeforeItIsOnTop() {
+        val owner =
+            object : LifecycleOwner {
+                override val lifecycle = LifecycleRegistry.createUnsafe(this)
+            }
+        owner.lifecycle.currentState = Lifecycle.State.STARTED
+        totpProfile = AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true)
+        totpEnrol.opened()
+        totpEnrol.continueFromWarning()
+        totpEnrol.codeChanged("123456")
+        totpEnrol.turnOn()
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) { screens.Account({}, {}, {}, {}) }
         }
-        compose.waitForIdle() // Account is drawn under the swipe
-        answer(held)
-        compose.runOnUiThread(dispatcher::dispatchOnBackCancelled)
         compose.waitForIdle()
-        compose.onNodeWithTag(TOTP_WARNING_TAG).assertDoesNotExist()
+        totpEnrol.uiState.value.done shouldBe true
+        compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        compose.waitForIdle()
+        totpEnrol.uiState.value.done shouldBe false
         assertToldOn()
     }
 
