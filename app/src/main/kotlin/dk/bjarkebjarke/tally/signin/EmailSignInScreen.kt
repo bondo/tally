@@ -76,6 +76,7 @@ fun EmailSignInRoute(
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnOpened(viewModel::opened)
     EmailSignInScreen(
         state,
         actions,

@@ -201,6 +201,8 @@ private fun SetupStep(
     edits: TotpEnrolEdits,
     modifier: Modifier = Modifier,
 ) {
+    // This step draws the key and its QR code, and sends the user to another app to use them (M2-201).
+    KeepOutOfRecents()
     val wrong = if (state.codeWrong) stringResource(R.string.totp_code_wrong) else null
     Column(
         modifier.padding(horizontal = Sizes.screenGutter).verticalScroll(rememberScrollState()),

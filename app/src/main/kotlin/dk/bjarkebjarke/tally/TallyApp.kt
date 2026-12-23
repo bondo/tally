@@ -114,9 +114,10 @@ fun TallyApp(
  * changed step replaces the stack, so Back never returns to a passed gate; with one entry, system Back leaves the app.
  * The home pushes the household screen ([household], M1-19.3) or Account ([account], M1-123, opened by the avatar
  * that shows [avatarInitial]; without [account] there is no avatar), and their Back pops to the home. Account pushes
- * [changePassword] (M1-22.3) or [totpEnrol] (M2-49.5.5), whose Back returns to Account, or the household screen
- * (wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a household notice the home
- * shows the avatar too, inert like its household icon, so the top bar does not change on OK.
+ * [changePassword] (M1-22.3) or [totpEnrol] (M2-49.5.5), whose Back returns to Account, or the household screen (its
+ * Household row, M2-181.1, and wireframe 38's "Go to household", M1-32.6), whose Back returns to the home. Behind a
+ * household notice the home shows the avatar too, inert like its household icon, so the top bar does not change on
+ * OK.
  * A [pendingInvite] (the code of an opened invite link, M1-20) puts the join screen ([join]) over the home, and only
  * over the home: the sign-in, verification and name gates come first and the code waits; closing it is [onInviteClose].
  * The name step ([enterName], M1-39.2) has no back arrow: system Back on it leaves the app.

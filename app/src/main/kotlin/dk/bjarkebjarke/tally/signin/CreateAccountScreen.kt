@@ -69,6 +69,7 @@ fun CreateAccountRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnOpened(viewModel::opened)
     CreateAccountScreen(
         state,
         onBack,

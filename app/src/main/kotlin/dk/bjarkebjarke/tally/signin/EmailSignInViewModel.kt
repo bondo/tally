@@ -48,6 +48,13 @@ class EmailSignInViewModel
             }
         }
 
+        /**
+         * The screen was opened (ADR 0005): the password and the error it was left with go; the typed email stays. A
+         * sign-in that still runs keeps its state.
+         */
+        fun opened() =
+            state.update { if (it.busy) it else it.copy(password = "", passwordVisible = false, error = null) }
+
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
