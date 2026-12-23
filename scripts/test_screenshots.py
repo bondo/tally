@@ -364,32 +364,21 @@ class Selection(unittest.TestCase):
                 self.source("SharingScreenshotTest", self.kotlin_class("SharingScreenshotTest") + extra)
                 self.assertIn("SharingScreenshotTest.kt", self.problems())
 
-    def test_a_shared_member_of_a_screenshot_test_is_reported(self):
+    def test_members_of_a_screenshot_test_file_are_not_judged(self):
+        """R2-01: an override, a @Before, a local fun and a private companion's fun are valid, and some can never be private.
+        So the check judges top-level declarations only; a member helper another class calls is not covered (selection_problems)."""
         capture = 'node.captureGolden("B.png")'
         for member in (
-            f"    fun shot() {{\n        {capture}\n    }}\n",
-            "    internal fun shot() = capture()\n",
-            f"    val shoot = {{\n        {capture}\n    }}\n",
-            f"    companion object {{\n        fun shot() = {capture}\n    }}\n",
-            f"    companion object {{\n        val shoot = {{ {capture} }}\n    }}\n",
-            f"    object Shots {{\n        private fun shot() = {capture}\n    }}\n",
+            "    private val repo = object : Repo {\n        override fun lists() = emptyList<String>()\n    }\n",
+            "    @Before\n    fun setUp() = Unit\n",
+            f"    @Test\n    fun b() {{\n        fun shot() = {capture}\n        val again = {{ {capture} }}\n    }}\n",
+            "    private companion object {\n        fun names() = listOf(1)\n    }\n",
+            "    @ParameterizedRobolectricTestRunner.Parameters\n    fun cases() = listOf(1)\n",
         ):
             with self.subTest(member=member):
-                body = self.kotlin_class("SharingScreenshotTest").removesuffix("}\n") + member + "}\n"
-                self.source("SharingScreenshotTest", body)
-                self.assertIn("SharingScreenshotTest.kt", self.problems())
-
-    def test_members_no_other_class_can_capture_through_are_fine(self):
-        body = self.kotlin_class("OwnScreenshotTest").removesuffix("}\n") + (
-            "    @get:Rule\n    val compose = createComposeRule()\n"
-            '    private val shoot = { node.captureGolden("B.png") }\n'
-            '    private fun shot() = node.captureGolden("C.png")\n'
-            "    @Test fun b() = shot()\n"
-            '    companion object {\n        const val WIDTH = 1\n        @JvmStatic\n        @Parameters(name = "{0}")\n'
-            "        fun cases() = listOf(WIDTH)\n    }\n}\n"
-        )
-        self.source("OwnScreenshotTest", body)
-        self.assertEqual(self.problems(), "")
+                body = self.kotlin_class("OwnScreenshotTest").removesuffix("}\n") + member + "}\n"
+                self.source("OwnScreenshotTest", "private class FakeRepo : Repo {\n    override fun lists() = 1\n}\n\n" + body)
+                self.assertEqual(self.problems(), "")
 
     def test_a_screenshot_test_in_another_test_source_set_is_seen(self):
         self.source("BannerTest", self.kotlin_class("BannerTest"), folder="app/src/testDebug/kotlin/x")
