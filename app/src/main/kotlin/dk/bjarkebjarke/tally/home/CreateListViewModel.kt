@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,12 +44,14 @@ class CreateListViewModel
     constructor(
         private val lists: Lists,
         private val savedState: SavedStateHandle,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
 
         init {
             state.onEach(::saveDraft).launchIn(viewModelScope)
+            viewModelScope.launch { session.signedIn().collect {} }
         }
 
         private val createdId = MutableStateFlow<String?>(null)

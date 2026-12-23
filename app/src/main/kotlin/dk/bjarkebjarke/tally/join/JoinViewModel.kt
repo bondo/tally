@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.household.JoinProgress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -62,11 +63,16 @@ class JoinViewModel
         private val households: Households,
         private val connectivity: Connectivity,
         private val progress: JoinProgress,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow<JoinUiState>(JoinUiState.Loading)
         val uiState: StateFlow<JoinUiState> = state.asStateFlow()
         private var code: String? = null
         private var job: Job? = null
+
+        init {
+            viewModelScope.launch { session.signedIn().collect {} }
+        }
 
         /** Starts on [code]; the same code again changes nothing. */
         fun open(code: String) {

@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,10 +30,15 @@ class AccountViewModel
         private val crashReports: CrashReports,
         private val signOutSteps: SignOut,
         private val deletion: DeleteAccount,
+        session: SessionState,
     ) : ViewModel() {
         private val state =
             MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
         val uiState: StateFlow<AccountUiState> = state.asStateFlow()
+
+        init {
+            viewModelScope.launch { session.signedIn().collect {} }
+        }
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
         fun opened() =

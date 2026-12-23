@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.whenOnline
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -40,6 +41,7 @@ class ShareListViewModel
     constructor(
         private val lists: Lists,
         private val connectivity: Connectivity,
+        session: SessionState,
     ) : ViewModel() {
         private var listId: String? = null
         private var messageList: String? = null
@@ -48,6 +50,10 @@ class ShareListViewModel
         private val closes = mutableMapOf<String, Int>()
         private val state = MutableStateFlow(ShareUiState())
         val uiState: StateFlow<ShareUiState> = state
+
+        init {
+            viewModelScope.launch { session.signedIn().collect {} }
+        }
 
         /** Asks to [kind] the list [listId] with the household named [household]. */
         fun open(

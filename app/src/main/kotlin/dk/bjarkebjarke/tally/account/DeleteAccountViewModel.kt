@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountCheck
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +32,7 @@ class DeleteAccountViewModel
     constructor(
         private val deleteAccount: DeleteAccount,
         profiles: AccountProfiles,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(DeleteAccountUiState())
         val uiState: StateFlow<DeleteAccountUiState> = state.asStateFlow()
@@ -54,6 +56,10 @@ class DeleteAccountViewModel
                     }
                 },
             ) { viewModelScope }
+
+        init {
+            viewModelScope.launch { session.signedIn().collect {} }
+        }
 
         /** "Delete account" on Account: the check, then the dialog it names, or its error. */
         fun start() {
