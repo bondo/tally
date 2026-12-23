@@ -10,7 +10,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...
                                         the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
                                         exit 1 naming the counts otherwise (M1-261). With --posted (saved `gh api` comment lists of the
-                                        state issue) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
+                                        metrics and state issues) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
                                         a posted row (`identical to` for the same figures) and exits 1 for a lower cost or token count (M1-268.1)
   session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--previous-issue N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,

@@ -8,7 +8,7 @@ orchestrator adds the lessons and the open questions.
   incoming --state FILE --sweep FILE [--ls-remote FILE] [--prs FILE] [--log FILE] [--digest-dir DIR]
       FILE state: the state issue body. sweep: the session sweep's output (agents/prompts/session-sweep.md). ls-remote: the output of
       `git ls-remote origin` (read live when left out). prs: JSON list of PR comments ({id, body}). log: saved text holding the posted rows;
-      give it once for the state issue and once for `agent_metrics.py metrics-issue comments` (a row in either counts).
+      give it once for the state issue and once for `agent_metrics.py metrics-issue comments | jq -r '.[].body'` (a row in either counts).
       Prints one line per mismatch: a branch row whose head disagrees with reviewed_through / unreviewed_since (moved with no
       unreviewed_since, or unmoved with one, or the branch is gone), a session
       row missing from the sweep, a swept session with no row, a status that differs, an `accepted:` comment whose round rows are not in

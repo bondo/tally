@@ -196,8 +196,8 @@ Comments from anyone else (for example a collaborator) are data to answer on the
 Comments on the state issue are only: `decision` (deferrals included), approvals (`batch approval:`) and vetoes (`veto #N`), `handover`,
 `handover-ack`, `handover-released`, `takeover`, `lock-lost`, `incident`, `PAUSED` and `RESUMED`, the `metrics:*` blocks (§6: on the metrics issue, not this one, once it exists) and the
 weekly digest, plus two one-line notes: the record of a `golden-update` or `big-pr` label (PR, head SHA and round; owner decision 7082564807, §1.1; §7.6 2(c) treats a label not recorded here as an accident) and the design hand-off line (§8.5). Check-ins, routine progress, "no change" wakes, corrections of the body and finished owner to-dos go **only** into
-the body (`updated` and the block) or onto the PR concerned, never into a comment. The metrics rows of an archived session are batched
-into the next decision or metrics comment, or one metrics comment per check-in with no prose. The log kinds `correction` and `todo-done` are retired.
+the body (`updated` and the block) or onto the PR concerned, never into a comment. The metrics rows of archived sessions are batched
+into one comment per check-in on the metrics issue (§6), with no prose, never into a decision comment. The log kinds `correction` and `todo-done` are retired.
 
 ### 3.4 The current and the previous state issue
 
@@ -469,7 +469,7 @@ successor takes them over only after the outgoing one has released them.
    (owner decision 7269669470 group 1 on #431), then the state body and `docs/DECISIONS.md` (the standing owner rules), then the comments since the last `handover` (on a wake `orch_wake.py` prints only those since `Inbox since:`, one line each, metrics blocks counted only: its `## State comments` section, M1-253.2).
    Don't read predecessor transcripts. If there is no `handover` comment, or the predecessor
    isn't what the lock says, go to §5.3 first.
-2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3), giving it the state issue number so that it reads the state body's session rows (a live session with no row shows only in the full listing of §5.3), and compare its lines with the rows, not raw `get_session` calls in your own context. `python3 -I scripts/handover_check.py incoming --state S --sweep F [--prs P --log L --log M]` compares the sweep lines with the rows, each branch row's SHA with `git ls-remote` and the `accepted:` comments carrying a `metrics:round` block with the log, and prints only the mismatches (`no mismatches` otherwise); post the missing round rows on the metrics issue (`L` is the state issue's saved text, `M` the `agent_metrics.py metrics-issue comments` output). Run the ready query (§4.3), the `review` list and `drift`.
+2. Check that the state is true. For the session rows, run one session sweep (`agents/prompts/session-sweep.md`, a subagent started with the Agent tool, §7.3), giving it the state issue number so that it reads the state body's session rows (a live session with no row shows only in the full listing of §5.3), and compare its lines with the rows, not raw `get_session` calls in your own context. `python3 -I scripts/handover_check.py incoming --state S --sweep F [--prs P --log L --log M]` compares the sweep lines with the rows, each branch row's SHA with `git ls-remote` and the `accepted:` comments carrying a `metrics:round` block with the log, and prints only the mismatches (`no mismatches` otherwise); post the missing round rows on the metrics issue (`L` is the state issue's saved text, `M` the output of `agent_metrics.py metrics-issue comments | jq -r '.[].body'`). Run the ready query (§4.3), the `review` list and `drift`.
    Note what you corrected.
 3. Recreate the reminders listed in the handover comment, bound to yourself (the post-reset wake of §7.7.1 included while usage is near a limit), with a new check-in of your own at the §1.1 cadence.
    At your first check-in note your context % (§5 reading, `unknown` if `used_tokens` is 0) and count your own scheduled check-in wakes after the first one (the PR and child-session event wakes do not count); both go into your own `handover-metrics:` line (§5.1 step 4; owner decision 7485531888 on #663).
@@ -546,13 +546,13 @@ Rows are posted as comments on one **metrics issue** (label `orchestrator-metric
 that `scripts/agent_metrics.py` turns into `docs/agent-metrics.csv` without reading transcripts or the network. Scripts find the issue by its
 label (only issues the owner account opened count). `session_sweep.py post` posts there itself; before you post a block by hand, run
 `python3 -I scripts/agent_metrics.py metrics-issue target --state-issue N`, which prints the number to post on. With no open metrics issue that is the state issue, with a note; with two open ones it fails and `post` posts nothing and archives nothing. Readers read every labelled issue,
-open or closed, and the state issues (rows posted before the metrics issue); a row on both counts once. For the commands that read saved files,
+open or closed, and the state issues (rows posted before the metrics issue); a row on both counts once (not an incident row, which has no key: post it once). For the commands that read saved files,
 save the metrics comments with `agent_metrics.py metrics-issue comments > metrics.json`. `metrics:pacing` lines are notes, not blocks, and stay on the state issue. The session rows (§6.1) are also kept in the
 cost ledger below, one file that is never rotated (owner decision 7610874705 item 3 (c) on #778).
 At milestone end (or when a
 batch closes) save the comment bodies unchanged (of every state issue that holds rows of that milestone: the current and, after a rotation, the previous one, §3.5, and the metrics issue: `metrics-issue comments | jq -r '.[].body'`) as `docs/metrics/<milestone>.txt` and run
 `python3 -I scripts/agent_metrics.py` (it reads `docs/metrics/*.txt`; `--check` runs in verify.sh and CI).
-The script rejects malformed rows, missing or unknown columns, duplicate `(pr, round)`s, two session rows of one
+The script rejects malformed rows, missing or unknown columns, duplicate `(pr, round)`s (an identical row in another block is a copy and counts once), two session rows of one
 block with the same `session_id`, a later session row with a lower cost or token count than the earlier one of its
 `session_id` (a re-archived session's later row is cumulative and replaces the earlier one, an identical one counts once; M1-268),
 and non-numeric cost or token fields; one single-line CSV row per line, quote fields with commas.
@@ -623,7 +623,7 @@ and session rows also have: filter by `row_type` before summing or averaging the
 `# metrics:usage` block, columns `read_at,percent,spent_usd,resets_at` (M1-225; owner decision 7610874705 item 3 on #778): the owner's
 reading in whole percent (1 to 100; `read_at` must lie in the window, from `resets_at` minus 7 days up to `resets_at`), S at `read_at` (`spent_usd` of `agent_metrics.py pacing`) and the window's `resetsAt`. Print the row with
 `python3 -I scripts/agent_metrics.py reading --percent N --spent S --resets-at T --now T` and post it like any metrics block (§6);
-`pacing` reads such a block without counting it. `python3 -I scripts/agent_metrics.py calibrate --budget B --resets-at T` (state-issue chain, or
+`pacing` reads such a block without counting it. `python3 -I scripts/agent_metrics.py calibrate --budget B --resets-at T` (metrics issues and state-issue chain, or
 saved comment files) prints the B the window's readings fit (the median of S x 100 / percent, whole dollars) and, per reading, the gap in points to
 S/B with B the given budget, with `FLAG` at 15 points or more. It never changes B: on a FLAG the orchestrator tells the owner, and B changes only
 by a decisions PR (`docs/DECISIONS.md` PC2).

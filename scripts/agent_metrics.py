@@ -329,8 +329,9 @@ def build(texts, names=None, only=None):
                 if only is not None and kind not in only:
                     continue
                 replaces = None
-                # M1-289: the same row in another block was saved from both issues (a session row has its own rule below)
-                if kind != "session" and copies.setdefault((kind, *sorted(row.items())), block_at) != block_at:
+                # M1-289: the same row in another block was saved from both issues (a session row has its own rule below; an incident has no
+                # key, so two alike are two incidents)
+                if kind not in ("session", "incident") and copies.setdefault((kind, *sorted(row.items())), block_at) != block_at:
                     continue
                 if kind == "session" and row["session_id"]:
                     prev = sessions.get(row["session_id"])
@@ -406,7 +407,7 @@ a later row with a lower figure is an error naming both comments.
 The cost ledger (docs/ledger/cost-ledger.txt, `ledger-add`) is read first, so the chain only matters for rows not yet in it; in
 that mode (no saved file) it is always read, with saved files only when --ledger FILE is given. A missing or invalid ledger is an error.
 
-Reads saved `gh api` JSON of state-issue comments (several files: the current and the previous state issue; a
+Reads saved `gh api` JSON of comments (several files: the metrics issues, the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
 week start (resetsAt minus 7 days) up to now. Live sessions' cost is not in the comments: read it from get_session and pass
 it as --live-usd (added to S, 7140524328).
@@ -962,7 +963,7 @@ def ledger_add_main(argv):
             errors.append(str(e))
     if not args.comments:
         try:
-            numbers = _state_issues()
+            numbers = _state_issues("pass saved comment files")
             sources = [(f"#{n}", fetch_issue(n)[1]) for n in numbers] + metrics_sources()
             found = [(name, c) for name, comments in sources for c in comments]
         except ValueError as e:
@@ -1018,12 +1019,12 @@ def ledger_add_main(argv):
     return 0
 
 
-def _state_issues():
+def _state_issues(way_out="pass --state-issue"):
     """(current,) or (current, previous), found by their label (ORCHESTRATION 3.4); a ValueError when it cannot be told."""
     try:
         return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))
     except (merge_ready.StateIssueError, repo_slug.RepoSlugError) as e:
-        raise ValueError(f"the state issue cannot be told ({e}); pass --state-issue") from None
+        raise ValueError(f"the state issue cannot be told ({e}); {way_out}") from None
 
 
 def pacing_main(argv):
@@ -1274,7 +1275,7 @@ CALIBRATE_HELP = """Fit the weekly budget B from the owner's usage readings of o
 (docs/DECISIONS.md PC2; owner decision 7610874705 item 3 on #778).
 
 Reads the `usage` rows (M1-225, `agent_metrics.py reading`) of the window that resets at --resets-at, from saved `gh api` comment
-lists or, with none, from the state-issue chain like `pacing`. A reading from another window (another resets_at) is ignored; one
+lists or, with none, from the metrics issues and the state-issue chain like `pacing`. A reading from another window (another resets_at) is ignored; one
 instant posted twice with the same figures counts once, with different figures it is an error.
 
   fitted B   = the median of S x 100 / percent over the readings, in whole dollars (exact fractions, rounded half up once; the mean
