@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.export.DataExport
 import dk.bjarkebjarke.tally.domain.export.ExportFile
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import dk.bjarkebjarke.tally.domain.export.ExportOutcome
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,12 +40,18 @@ class ExportViewModel
     constructor(
         private val export: DataExport,
         private val dispatchers: AppDispatchers,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(ExportUiState())
 
         /** The file the open picker will receive; not in the state, so a new composition cannot reopen it. */
         private var opened: ExportFile? = null
         val uiState: StateFlow<ExportUiState> = state.asStateFlow()
+
+        init {
+            // Stub for the failing tests: watched, nothing done yet.
+            viewModelScope.launch { session.signedIn().collect {} }
+        }
 
         /** The "Export lists" row: the JSON or CSV choice opens. Nothing happens while a read runs. */
         fun start() = state.update { if (it.working) it else it.copy(choosing = true, message = null) }
