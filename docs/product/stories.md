@@ -294,6 +294,16 @@ ownership or delete the household, so that the household stays under control.
   hidden or disabled, the screen says "Update the app to edit this list" with the Play link, the Lists screen marks it
   read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
   known, an older or no version keeps every control (owner decision 7578582042). <!-- ac: LIST-01.8 M2 -->
+* Given I pinned lists, then they come before all the other lists in both sort orders, and inside the pinned group and
+  inside the other group the chosen order holds (LIST-01.4, LIST-01.6; OQ-41). <!-- ac: LIST-01.9 M2 -->
+* Given I unpin a list, then it is back at its place in the chosen order. <!-- ac: LIST-01.10 M2 -->
+* Given a list I can see is open, then its menu offers "Pin list" or, when it is pinned, "Unpin list", also when the
+  list is read-only for this app version (LIST-01.8). A pin is mine alone: it is kept on this device only, per account,
+  and nothing is written to the list, so other members see no change. <!-- ac: LIST-01.11 M2 -->
+* Given a pinned list is deleted or is no longer mine to see, then its pin is dropped, at the latest at the next app
+  start that reaches the server; at sign-out the pins are deleted, as the last-opened times are. <!-- ac: LIST-01.12 M2 -->
+* Given a pinned list in the Lists screen, then its row has a pin mark, which TalkBack reads as "Pinned" /
+  "Fastgjort". <!-- ac: LIST-01.13 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
@@ -599,6 +609,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-35 | **Decided (2026-11-18, issue #15 comment 6991995012):** "most recently used" (LIST-01) = last opened by me, kept on the device only (no Firestore writes or reads); lists never opened on this device follow `updatedAt`. | LIST-01 |
 | OQ-38 | **Decided (2026-11-18, issue #15 comment 6992014550):** no Blaze backups; an in-app export of every list I can see (my own lists and lists shared with me; scope decided 2026-11-19, #15 comment 7000534815) to a JSON or CSV file through the system file picker, in M2, before the first external tester (also covers data portability). | none yet (M2) |
 | OQ-39 | **Decided (2026-11-18, issue #15 comment 6992067725):** follow Material 3: the Undo snackbar stays until the user acts, dismisses it or leaves the list (the delete is already written); the 10 s in the wireframes is dropped. Replaces the 10 seconds in OQ-10. | ITEM-03 |
+| OQ-41 | **Decided (2026-12-23, state issue #1088 comment 7986242120):** a list can be pinned, and pinned lists always come first on the Lists screen. A pin is the user's own and kept on the device only, like the last-opened times (OQ-35). | LIST-01 |
 | T1 | **Decided (2026-11-17, issue #15 comment 6956773225):** the app palette is Petrol (a teal leaning blue, with an amber offline bar), light and dark, in `design/tokens.json`. After v1 users may pick a theme themselves (THEME-01); tokens stay theme-swappable. | THEME-01 |
 | Types | **Decided (2026-11-16, issue #15 comment 6927705004):** two list types, chosen at creation: plain (default; name and "I have it", sorted by name) and collection (also the two optional years under OQ-6 and OQ-19; sorted by release year, then name). | LIST-02, ITEM-01, ITEM-02, ITEM-05 |
 

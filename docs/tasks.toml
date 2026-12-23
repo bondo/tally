@@ -8483,6 +8483,17 @@ risk_class = "B"
 depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
+[[task]]
+id = "M2-197"
+title = "Pin a list: pinned lists always come first on the Lists screen"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner request and decision, #1088 comment 7986242120. LIST-01.9 to LIST-01.13, OQ-41: a pin is the user's own, kept on the device with the last-opened times (no Firestore change), pinned first in both sort orders, Pin and Unpin in the open list's menu, a pin mark on the row. Records goldens"
+
 # slot 8
 
 [[task]]
