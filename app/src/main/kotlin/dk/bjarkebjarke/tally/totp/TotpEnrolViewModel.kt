@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.totp
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,12 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-/**
- * The account a key was last given to, until its setup finishes. Never the key or the link: the saved state outlives
- * the process, and only says that a new key replaces one the user may have added to an authenticator app.
- */
-private const val KEY_GIVEN_TO = "totpKeyGivenTo"
 
 /**
  * Turning two-step verification on (AUTH-09.1, AUTH-09.2, wireframes 29 and 30). It starts on the warning, which asks
@@ -38,7 +31,7 @@ class TotpEnrolViewModel
     @Inject
     constructor(
         private val factor: TotpMultiFactor,
-        private val savedState: SavedStateHandle,
+        private val keyNote: TotpKeyNote,
         private val profiles: AccountProfiles,
     ) : ViewModel() {
         private val state = MutableStateFlow(fresh())
@@ -57,7 +50,7 @@ class TotpEnrolViewModel
                 val start = factor.startEnrollment()
                 val setup = start.setup
                 val startedOver =
-                    start.answer == TotpAnswer.Done && setup != null && savedState.keyGivenTo(profiles.current().email)
+                    start.answer == TotpAnswer.Done && setup != null && keyNote.keyGivenTo(profiles.current().email)
                 state.update {
                     when {
                         start.answer == TotpAnswer.NotSignedIn -> {
@@ -102,7 +95,7 @@ class TotpEnrolViewModel
             state.update { it.copy(busy = true, codeWrong = false, error = null) }
             viewModelScope.launch {
                 val answer = factor.finishEnrollment(code)
-                if (answer == TotpAnswer.Done) savedState.remove<String>(KEY_GIVEN_TO)
+                if (answer == TotpAnswer.Done) keyNote.finished()
                 state.update { it.finished(answer, submitted, fresh()) }
             }
         }
@@ -119,13 +112,6 @@ class TotpEnrolViewModel
         /** The user was sent back to start again, for [TotpEnrolUiState.expired]: the flag is spent. */
         fun expiredShown() = state.update { it.copy(expired = false) }
     }
-
-/** Notes that [account] has a key now; true when it already had one from an unfinished setup. */
-private fun SavedStateHandle.keyGivenTo(account: String?): Boolean {
-    val before = get<String>(KEY_GIVEN_TO)
-    set(KEY_GIVEN_TO, account)
-    return before != null && before == account
-}
 
 private fun TotpEnrolUiState.finished(
     answer: TotpAnswer,

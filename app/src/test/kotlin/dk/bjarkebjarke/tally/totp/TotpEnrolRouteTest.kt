@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -58,7 +57,7 @@ class TotpEnrolRouteTest {
 
     private fun show(hasPassword: Boolean = true) {
         val viewModel =
-            TotpEnrolViewModel(factor, SavedStateHandle()) { AccountProfile("Ann", "ann@example.com", hasPassword) }
+            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", hasPassword) }
         compose.setContent {
             TallyTheme(false) {
                 TotpEnrolRoute(
@@ -219,7 +218,7 @@ class TotpEnrolRouteTest {
     @Test
     fun aSecondKeyShowsThatSetupStartedOver() {
         val viewModel =
-            TotpEnrolViewModel(factor, SavedStateHandle()) { AccountProfile("Ann", "ann@example.com", true) }
+            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", true) }
         viewModel.continueFromWarning()
         viewModel.closed()
         compose.setContent { TallyTheme(false) { TotpEnrolRoute(viewModel, {}, {}, {}, {}) } }

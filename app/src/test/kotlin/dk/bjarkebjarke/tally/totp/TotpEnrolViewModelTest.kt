@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.totp
 
-import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpCode
@@ -54,7 +53,7 @@ class TotpEnrolViewModelTest {
     private fun viewModel(
         hasPassword: Boolean = true,
         gated: Boolean = false,
-    ) = TotpEnrolViewModel(if (gated) Gated(factor, startGate, finishGate) else factor, SavedStateHandle()) {
+    ) = TotpEnrolViewModel(if (gated) Gated(factor, startGate, finishGate) else factor, TotpKeyNote()) {
         AccountProfile("Ann", "ann@example.com", hasPassword)
     }
 
@@ -79,7 +78,7 @@ class TotpEnrolViewModelTest {
     @Test
     fun anAccountThatSignedInAfterTheViewModelWasBuiltIsOfferedOnOpening() {
         var profile = AccountProfile(null, null)
-        val viewModel = TotpEnrolViewModel(factor, SavedStateHandle()) { profile }
+        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote()) { profile }
         viewModel.state().offered shouldBe false
         profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
         viewModel.opened()
@@ -91,7 +90,7 @@ class TotpEnrolViewModelTest {
     @Test
     fun aGoogleAccountThatSignedInAfterAPasswordOneIsNotOfferedOnOpening() {
         var profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
-        val viewModel = TotpEnrolViewModel(factor, SavedStateHandle()) { profile }
+        val viewModel = TotpEnrolViewModel(factor, TotpKeyNote()) { profile }
         profile = AccountProfile("Ann", "ann@gmail.com", hasPassword = false)
         viewModel.opened()
         viewModel.state().offered shouldBe false
@@ -275,11 +274,10 @@ class TotpEnrolViewModelTest {
 
     private var account = AccountProfile("Ann", "ann@example.com", hasPassword = true)
 
-    private fun restorable(savedState: SavedStateHandle = SavedStateHandle()) =
-        TotpEnrolViewModel(factor, savedState) { account }
+    private fun restorable(note: TotpKeyNote = TotpKeyNote()) = TotpEnrolViewModel(factor, note) { account }
 
-    /** What Android gives back after it closed the app: the saved values, and nothing else. */
-    private fun SavedStateHandle.afterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })
+    /** What Android gives back after it closed the app: the saved account, and nothing else. */
+    private fun TotpKeyNote.afterProcessDeath() = TotpKeyNote().also { it.restore(account) }
 
     @Test
     fun theFirstKeyIsNotCalledAStartOver() {
@@ -290,9 +288,9 @@ class TotpEnrolViewModelTest {
 
     @Test
     fun aNewKeyAfterAndroidClosedTheAppSaysSetupStartedOver() {
-        val savedState = SavedStateHandle()
-        restorable(savedState).continueFromWarning()
-        val restored = restorable(savedState.afterProcessDeath())
+        val note = TotpKeyNote()
+        restorable(note).continueFromWarning()
+        val restored = restorable(note.afterProcessDeath())
         restored.state() shouldBe TotpEnrolUiState()
         restored.continueFromWarning()
         restored.state().startedOver shouldBe true
@@ -339,11 +337,19 @@ class TotpEnrolViewModelTest {
     }
 
     @Test
-    fun theSavedStateHoldsNeitherTheKeyNorTheLink() {
-        val savedState = SavedStateHandle()
-        restorable(savedState).continueFromWarning()
-        val saved = savedState.keys().map { savedState.get<Any>(it).toString() }
-        saved.none { "JBSW" in it || "otpauth" in it } shouldBe true
+    fun whatIsNotedForTheSavedStateIsOnlyTheAccount() {
+        val note = TotpKeyNote()
+        restorable(note).continueFromWarning()
+        note.account shouldBe "ann@example.com"
+    }
+
+    /** A bundle from before this process gave a key or finished is stale. */
+    @Test
+    fun anOlderSavedAccountDoesNotReplaceWhatThisProcessDid() {
+        val note = TotpKeyNote()
+        note.finished()
+        note.restore("ann@example.com")
+        note.account shouldBe null
     }
 
     @Test

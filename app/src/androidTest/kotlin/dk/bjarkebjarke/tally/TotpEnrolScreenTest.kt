@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
-import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.account.AccountActions
 import dk.bjarkebjarke.tally.account.AccountScreen
@@ -30,6 +29,7 @@ import dk.bjarkebjarke.tally.totp.TOTP_SETUP_TITLE_TAG
 import dk.bjarkebjarke.tally.totp.TOTP_WARNING_TAG
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -56,7 +56,7 @@ class TotpEnrolScreenTest {
         val viewModel =
             TotpEnrolViewModel(
                 FakeTotpMultiFactor(setup),
-                SavedStateHandle(),
+                TotpKeyNote(),
             ) { AccountProfile("Ann", "ann@example.com", true) }
         compose.setContent {
             TallyAppNoOps(
