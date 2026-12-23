@@ -1,5 +1,6 @@
 """Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job waits until the
-CI run on its own commit is green. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
+CI run on its own commit is green. Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
+replaced is not built. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
 Run: python3 -I scripts/test_play_ci_green.py"""
 
 import contextlib
@@ -7,6 +8,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -30,6 +32,8 @@ def ci_run(status="completed", conclusion="success", **over):
         "head_sha": SHA,
         "path": ".github/workflows/ci.yml",
         "run_number": 7,
+        "id": 100,
+        "run_attempt": 1,
         "html_url": "https://github.com/o/r/actions/runs/1",
         "status": status,
         "conclusion": conclusion,
@@ -48,13 +52,29 @@ def page(*runs):
 GREEN = page(ci_run(), guards_run())  # each workflow's read takes its own run from it
 
 
+def main_at(sha=OTHER, kind="commit"):
+    return json.dumps({"ref": "refs/heads/main", "object": {"type": kind, "sha": sha}})
+
+
+CANCELLED = page(ci_run(conclusion="cancelled"))
+
+
+def jobs(total):
+    """The jobs API's answer: a run that was still waiting in its concurrency group has none; a started one lists them."""
+    return json.dumps({"total_count": total, "jobs": [{}] * min(total, 1)})
+
+
+NO_JOBS = jobs(0)
+
+
 class Verdict(unittest.TestCase):
     def verdict(self, *runs):
         return g.verdict(json.loads(page(*runs)), SHA)[0]
 
     def test_only_a_completed_success_is_green(self):
         self.assertEqual(self.verdict(ci_run()), g.GREEN)
-        for conclusion in ("failure", "cancelled", "timed_out", "skipped", "neutral", "action_required", "stale", "startup_failure", None, "Success"):
+        self.assertEqual(self.verdict(ci_run(conclusion="cancelled")), g.CANCELLED)
+        for conclusion in ("failure", "timed_out", "skipped", "neutral", "action_required", "stale", "startup_failure", None, "Success"):
             with self.subTest(conclusion):
                 self.assertEqual(self.verdict(ci_run(conclusion=conclusion)), g.RED)
 
@@ -85,8 +105,14 @@ class Verdict(unittest.TestCase):
 
 class Waiting(unittest.TestCase):
     def go(self, answers, env=ENV):
-        """main() with one answer per poll (a string, or an exception to raise); the last one repeats. (exit code, output, polls, seconds slept)"""
+        """main() with one answer per poll (a string, or an exception to raise); the last one repeats. (exit code, output, polls, seconds slept)
+        self.output is what the step wrote to GITHUB_OUTPUT."""
         self.paths, clock = [], [0.0]
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        output = Path(tmp.name) / "output"
+        output.touch()
+        env = {"GITHUB_OUTPUT": str(output), **env}
 
         def fetch(path):
             self.paths.append(path)
@@ -98,6 +124,7 @@ class Waiting(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = g.main([], env, fetch, lambda s: clock.__setitem__(0, clock[0] + s), lambda: clock[0])
+        self.output = output.read_text()
         return code, out.getvalue(), len(self.paths), clock[0]
 
     def test_it_waits_through_no_run_queued_and_running_until_green(self):
@@ -160,6 +187,96 @@ class Waiting(unittest.TestCase):
     def test_arguments_are_refused(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(g.main(["--skip"], ENV, lambda _: self.fail("asked the API")), 2)
+
+
+# trace: M2-193
+class Replaced(unittest.TestCase):
+    """A cancelled run on main: replaced by a newer commit's (green end, nothing built) or really cancelled (red)."""
+
+    go = Waiting.go
+
+    def test_green_runs_say_that_the_commit_is_tested(self):
+        code, out, _, _ = self.go([GREEN])
+        self.assertEqual((code, self.output), (0, "tested=true\n"), out)
+
+    def test_a_waiting_run_that_a_newer_commit_replaced_ends_green_without_a_build(self):
+        for label, answers, polls in (
+            ("ci.yml", [CANCELLED, NO_JOBS, main_at()], 3),
+            ("guards.yml, after a green CI", [page(ci_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at()], 4),
+            ("seen waiting first", [page(ci_run("pending", None)), CANCELLED, NO_JOBS, main_at()], 4),
+        ):
+            with self.subTest(label):
+                code, out, asked, _ = self.go(answers)
+                self.assertEqual((code, asked, self.output), (0, polls, "tested=false\n"), out)
+                self.assertIn("::notice title=No Play upload::", out)
+                self.assertIn("replaced", out)
+                self.assertEqual(self.paths[-2:], ["repos/o/r/actions/runs/100/attempts/1/jobs?per_page=1", "repos/o/r/git/ref/heads/main"])
+
+    def test_the_jobs_asked_for_are_those_of_the_cancelled_attempt(self):
+        self.go([page(ci_run(conclusion="cancelled", id=12, run_attempt=3)), NO_JOBS, main_at()])
+        self.assertEqual(self.paths[1], "repos/o/r/actions/runs/12/attempts/3/jobs?per_page=1")
+
+    # R1-01 on #1360: a merge never cancels a running run, so one with jobs was ended by something else (a person, a job timeout)
+    def test_a_run_cancelled_after_it_started_is_red_even_with_a_newer_commit_on_main(self):
+        for label, answers in (
+            ("one job", [CANCELLED, jobs(1), main_at()]),
+            ("ci.yml", [CANCELLED, jobs(14), main_at()]),
+            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), jobs(1), main_at()]),
+        ):
+            with self.subTest(label):
+                code, out, asked, _ = self.go(answers)
+                self.assertEqual((code, asked, self.output), (1, len(answers) - 1, ""), out)
+                self.assertIn("::error title=No Play upload::", out)
+                self.assertIn("cancelled", out)
+                self.assertNotIn("replaced by", out)
+
+    def test_a_cancelled_run_with_nothing_newer_is_red(self):
+        for label, answers in (
+            ("ci.yml", [CANCELLED, NO_JOBS, main_at(SHA)]),
+            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at(SHA)]),
+        ):
+            with self.subTest(label):
+                code, out, asked, _ = self.go(answers)
+                self.assertEqual((code, asked, self.output), (1, len(answers), ""), out)
+                self.assertIn("::error title=No Play upload::", out)
+                self.assertIn("cancelled", out)
+
+    def test_only_cancelled_can_mean_replaced(self):
+        for conclusion in ("failure", "timed_out", "startup_failure", "skipped", None):
+            with self.subTest(conclusion):
+                code, out, asked, _ = self.go([page(ci_run(conclusion=conclusion)), NO_JOBS, main_at()])
+                self.assertEqual((code, asked, self.output), (1, 1, ""), out)
+
+    def never_replaced(self, label, reads):
+        """`reads`: the answers of one poll, the last of them unusable. Retried, and red when it stays so."""
+        with self.subTest(label, reads=reads[-1]):
+            code, out, asked, _ = self.go([*reads, CANCELLED, NO_JOBS, main_at()])
+            self.assertEqual((code, asked, self.output), (0, len(reads) + 3, "tested=false\n"), out)
+            code, out, asked, _ = self.go(reads * g.MAX_FAILED_READS)
+            self.assertEqual((code, asked, self.output), (1, len(reads) * g.MAX_FAILED_READS, ""), out)
+            self.assertIn("failed", out)
+
+    def test_a_read_of_the_jobs_that_fails_or_says_nothing_never_means_replaced(self):
+        answers = [g.AnswerError("HTTP 502"), "not json", "{}", "[]", '{"message": "Not Found"}', '{"total_count": 0}']
+        answers += [json.dumps({"total_count": n, "jobs": []}) for n in ("0", -1, None, False)] + ['{"total_count": 0, "jobs": [{}]}']
+        for answer in answers:
+            self.never_replaced("jobs", [CANCELLED, answer])
+
+    def test_a_cancelled_run_without_an_id_or_attempt_never_means_replaced(self):
+        for over in ({"id": None}, {"id": "100"}, {"id": 0}, {"run_attempt": None}, {"run_attempt": "1"}, {"run_attempt": 0}):
+            self.never_replaced("run", [page(ci_run(conclusion="cancelled", **over))])
+
+    def test_a_read_of_main_that_fails_or_says_nothing_is_retried_and_never_means_replaced(self):
+        bad = (g.AnswerError("HTTP 502"), "not json", "{}", "[]", '{"message": "Not Found"}', '{"object": null}', main_at("main"), main_at(OTHER, "tag"))
+        for answer in bad:
+            self.never_replaced("main", [CANCELLED, NO_JOBS, answer])
+
+    def test_without_an_output_file_nothing_is_asked_or_one_that_cannot_be_written_fails(self):
+        code, out, asked, _ = self.go([GREEN], {**ENV, "GITHUB_OUTPUT": ""})
+        self.assertEqual((code, asked), (1, 0), out)
+        code, out, _, _ = self.go([GREEN], {**ENV, "GITHUB_OUTPUT": str(ROOT)})  # a directory
+        self.assertEqual(code, 1, out)
+        self.assertIn("::error title=No Play upload::", out)
 
 
 class Fetch(unittest.TestCase):

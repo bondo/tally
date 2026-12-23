@@ -62,7 +62,7 @@ def is_primary(data: dict[str, Any], text: str) -> bool:
     ids = [f["id"] for f in (listed if isinstance(listed, list) else []) if isinstance(f, dict) and isinstance(f.get("id"), str)]
     if any(i[:1] in ("S", "D") for i in ids):
         return False
-    role = findings.result_fields(text).get("role")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
+    role = findings.result_fields(text).get("role")
     return not role or role in findings.PRIMARY_ROLES
 
 
@@ -105,7 +105,7 @@ def check_text(text: str) -> list[str]:
     comment = {"id": "FILE", "author_association": "OWNER", "body": text, "created_at": date.today().isoformat()}
     out = []
     try:
-        history = findings.rounds([comment], strict=True)  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
+        history = findings.rounds([comment], strict=True)
     except findings.FindingsError as e:
         out.append(f"approve_facts.py would FAIL: {str(e).replace('comment FILE: ', '')}")
         history = None
@@ -131,12 +131,12 @@ def check_text(text: str) -> list[str]:
     if text.lstrip().startswith("ROUND IN PROGRESS"):
         out.append("the comment starts ROUND IN PROGRESS, so the approver skips it: drop that line when the round is finished")
     elif history == []:
-        role = findings.result_fields(text).get("role")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
+        role = findings.result_fields(text).get("role")
         out.append(
             f"WORKER-RESULT role {role or '(none)'!r} is not one of {', '.join(findings.ROUND_ROLES)}, "
             "so the approver does not count this round (a `role:` line at the line start, ORCHESTRATION 7.3)"
         )
-    session = findings.result_lines(text).get("session")  # type: ignore[no-untyped-call]  # justified: findings.py is not strict yet, drop when it is
+    session = findings.result_lines(text).get("session")
     if session is None:
         out.append("no WORKER-RESULT block with a `session:` line (append it to the findings comment, ORCHESTRATION 7.3)")
     elif not RESULT_SESSION.fullmatch(session):

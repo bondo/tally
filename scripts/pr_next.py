@@ -197,7 +197,7 @@ def next_step(f):
             f"--pr {f['number']} --orchestrator <your session id> (first 10 trial PRs only, 7.2.4)"
         )
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
-        return f'label golden-update on #{f["number"]} with the note "#{f["number"]}@{f["head"][:7]}, round {f["round"]}, goldens intended"'
+        return f'label golden-update on #{f["number"]} with the note "golden-update: #{f["number"]} at {f["head"][:7]}, round {f["round"]}: goldens intended"'
     record = _approved(f)
     if record is not None and not f["draft"] and f["ci"] != "red" and (f["ci"] != "green" or f["files"] is None):
         # M1-271: a ready PR with a `batch approval:` for this head is merged now; merge_ready.py checks CI, the file list and the paths itself and refuses

@@ -45,7 +45,7 @@ you do not remember.
    line, advance `Inbox since:`; the five accident checks (a) to (e), including (b), an `[owner]` issue
    closed by a non-owner, come from API fields; a hit stops work on that PR, asks the owner and gets a
    one-line `decision` comment (§1.1).
-8. Review rounds (§7.2; the digest's `## PR next` line names the reviewer a head gets: full, recheck, opus check, second or escalation; an ordinary full round is `reviewer-sonnet`, §7.2.4): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
+8. Review rounds (§7.2; the digest's `## PR next` line names the reviewer a head gets: full, recheck, second or escalation; an ordinary full round is `reviewer-sonnet`, §7.2.4, 7956655498): start the reviewer as soon as the implementer has pushed (§7.1), a fresh one per round
    with the whole PR diff; a commit after `reviewed_through` gets one delta review. Round cap, second and
    escalation reviewer: §7.2.2. Token rules: §7.2.3.
 9. Findings and deferrals (§7.2.1): you decide deferral, not the reviewer. Never defer a blocker; a major, a
