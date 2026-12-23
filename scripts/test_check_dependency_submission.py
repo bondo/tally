@@ -43,6 +43,17 @@ def tracked() -> list[str]:
     return [f for f in done.stdout.split("\0") if f]
 
 
+Change = Callable[[dict[Any, Any]], object]
+
+
+def job_update(update: dict[str, Any]) -> Change:
+    return lambda w: w["jobs"]["submit"].update(update)
+
+
+def trigger_update(update: dict[str, Any]) -> Change:
+    return lambda w: w[True].update(update)
+
+
 class PathList(unittest.TestCase):
     def test_every_gradle_input_of_the_repository_starts_a_run(self) -> None:
         inputs = [f for f in tracked() if is_gradle_input(f)]
@@ -116,13 +127,13 @@ class Workflow(unittest.TestCase):
         (self.root / c.WORKFLOW).write_text(text)
         return c.problems(self.root)
 
-    def changed(self, change: Callable[[dict[Any, Any]], object]) -> list[str]:
+    def changed(self, change: Change) -> list[str]:
         workflow = copy.deepcopy(self.real)
         change(workflow)
         self.assertNotEqual(workflow, self.real, "the change changed nothing")
         return self.run_on(yaml.safe_dump(workflow, sort_keys=False))
 
-    def assert_refused(self, word: str, change: Callable[[dict[Any, Any]], object]) -> None:
+    def assert_refused(self, word: str, change: Change) -> None:
         found = self.changed(change)
         self.assertTrue(any(word in p for p in found), (word, found))
 
@@ -138,7 +149,7 @@ class Workflow(unittest.TestCase):
     def test_no_trigger_but_push_to_main_and_by_hand(self) -> None:
         # YAML reads the key `on` as True
         for extra in ("pull_request", "pull_request_target", "schedule", "workflow_run"):
-            self.assert_refused("trigger", lambda w: w[True].update({extra: None}))
+            self.assert_refused("trigger", trigger_update({extra: None}))
         self.assert_refused("trigger", lambda w: w[True].pop("workflow_dispatch"))
         self.assert_refused("trigger", lambda w: w[True].pop("push"))
         self.assert_refused("trigger", lambda w: w[True]["push"].pop("branches"))
@@ -153,7 +164,7 @@ class Workflow(unittest.TestCase):
         self.assert_refused("workflow permissions", lambda w: w.update(permissions={"contents": "write"}))
         self.assert_refused("workflow permissions", lambda w: w.pop("permissions"))
         for granted in ("write-all", {"contents": "write", "id-token": "write"}, {"contents": "read"}, {}):
-            self.assert_refused("job permissions", lambda w: w["jobs"]["submit"].update(permissions=granted))
+            self.assert_refused("job permissions", job_update({"permissions": granted}))
         self.assert_refused("job permissions", lambda w: w["jobs"]["submit"].pop("permissions"))
         self.assert_refused("one job", lambda w: w["jobs"].update(other=copy.deepcopy(w["jobs"]["submit"])))
         self.assert_refused("one job", lambda w: w["jobs"].update(submit_too=w["jobs"].pop("submit")))
@@ -169,16 +180,16 @@ class Workflow(unittest.TestCase):
 
     def test_timeout_bounds(self) -> None:
         for minutes in (1, 60):
-            self.assertEqual(self.changed(lambda w: w["jobs"]["submit"].update({"timeout-minutes": minutes})), [], minutes)
+            self.assertEqual(self.changed(job_update({"timeout-minutes": minutes})), [], minutes)
         for bad in (0, 61, "20", True):
-            self.assert_refused("timeout", lambda w: w["jobs"]["submit"].update({"timeout-minutes": bad}))
+            self.assert_refused("timeout", job_update({"timeout-minutes": bad}))
         self.assert_refused("timeout", lambda w: w["jobs"]["submit"].pop("timeout-minutes"))
 
     def test_nothing_else_around_the_job(self) -> None:
         self.assert_refused("top-level", lambda w: w.update(defaults={"run": {"shell": "bash"}}))
         self.assert_refused("top-level", lambda w: w.update(env={"A": "b"}))
         for key, value in (("env", {"A": "b"}), ("container", "x"), ("environment", "x"), ("continue-on-error", True)):
-            self.assert_refused("job keys", lambda w: w["jobs"]["submit"].update({key: value}))
+            self.assert_refused("job keys", job_update({key: value}))
         self.assert_refused("ubuntu-latest", lambda w: w["jobs"]["submit"].update({"runs-on": "self-hosted"}))
         self.assert_refused("concurrency", lambda w: w.pop("concurrency"))
         self.assert_refused("concurrency", lambda w: w["concurrency"].update(group="dependency-submission"))
@@ -229,8 +240,8 @@ class Wiring(unittest.TestCase):
 
     def test_verify_sh_runs_the_tests_and_the_check(self) -> None:
         lines = [ln.strip() for ln in (ROOT / "scripts/verify.sh").read_text().splitlines()]
-        for want in zip(("dependency-submission-tests", "dependency-submission"), self.COMMANDS):
-            self.assertIn(f"step {want[0]} {want[1]}", lines)
+        for name, command in zip(("dependency-submission-tests", "dependency-submission"), self.COMMANDS, strict=True):
+            self.assertIn(f"step {name} {command}", lines)
 
     def test_the_ci_tasks_job_runs_both(self) -> None:
         jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
