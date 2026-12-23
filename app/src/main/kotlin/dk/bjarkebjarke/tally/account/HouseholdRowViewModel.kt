@@ -1,18 +1,30 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
-import kotlinx.coroutines.flow.MutableStateFlow
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** What stands under Account's Household row. */
+/** What stands under Account's Household row (wireframe 18). */
 sealed interface HouseholdRow {
+    /** Not known: nobody is signed in, or the household is not read yet or could not be read. */
     data object Unread : HouseholdRow
 
+    /** The user is in no household (owner decision 7972141982 item 4): the row says "None". */
     data object None : HouseholdRow
 
     data class Named(
@@ -20,13 +32,46 @@ sealed interface HouseholdRow {
     ) : HouseholdRow
 }
 
-/** Stub (M2-181.1): nothing is read yet. */
+/**
+ * The row under Account's Household title: that of the signed-in user's household. It reads that one document, and only
+ * while the row is shown; nothing is kept once it is not, so the next account to open the screen never sees an earlier
+ * name.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HouseholdRowViewModel
     @Inject
     constructor(
-        val me: CurrentMembership,
-        val details: HouseholdDetails,
+        me: CurrentMembership,
+        private val details: HouseholdDetails,
     ) : ViewModel() {
-        val row: StateFlow<HouseholdRow> = MutableStateFlow<HouseholdRow>(HouseholdRow.Unread).asStateFlow()
+        val row: StateFlow<HouseholdRow> =
+            me
+                .current()
+                .distinctUntilChanged()
+                .flatMapLatest(::rowOf)
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+                    HouseholdRow.Unread,
+                )
+
+        private fun rowOf(user: CurrentUser?): Flow<HouseholdRow> {
+            val id = user?.householdId
+            return when {
+                user == null -> flowOf(HouseholdRow.Unread)
+
+                id == null -> flowOf(HouseholdRow.None)
+
+                // Unread while the other household's is read.
+                else -> details.household(id).map(::rowOf).onStart { emit(HouseholdRow.Unread) }
+            }
+        }
+
+        private fun rowOf(household: HouseholdState): HouseholdRow =
+            when (household) {
+                is HouseholdState.Live -> HouseholdRow.Named(household.name)
+                HouseholdState.Gone -> HouseholdRow.None
+                HouseholdState.Failed -> HouseholdRow.Unread
+            }
     }

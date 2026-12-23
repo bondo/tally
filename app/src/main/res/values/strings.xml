@@ -92,6 +92,8 @@
     <string name="account_two_step_is_off">Two-step verification is off</string>
     <string name="account_password_changed">Password changed</string>
     <string name="account_version">Tally %1$s</string>
+    <string name="account_household">Household</string>
+    <string name="account_household_none">None</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>

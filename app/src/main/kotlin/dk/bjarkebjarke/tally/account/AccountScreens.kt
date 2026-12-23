@@ -38,7 +38,7 @@ class AccountScreens(
     twoStep: TwoStepModels,
 ) {
     private val yourName = profile.yourName
-    internal val householdRow = profile.householdRow
+    private val householdRow = profile.householdRow
 
     private val totpEnrol = twoStep.enrol
     private val totpTurnOff = twoStep.turnOff
@@ -97,6 +97,7 @@ class AccountScreens(
                     confirming = true
                 },
                 twoStepOn = turnOff.on,
+                household = householdRow.row.collectAsStateWithLifecycle().value,
             )
             if (confirming) {
                 TotpTurnOffDialog(
