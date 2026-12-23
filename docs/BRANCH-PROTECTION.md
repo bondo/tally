@@ -81,7 +81,7 @@ The repo hooks also block agent pushes to `main`, but the server-side rule is th
 
 ## 4. What NOT to require (and the stuck-run lesson)
 Required checks block a merge until they report. If a check never reports, the PR hangs forever.
-- Only the jobs listed above (every job in `ci.yml`), plus `guards` (in `guards.yml`). Do **not** require the `CI` workflow name, `Dependabot`, or any check
+- Only the jobs listed above (every job in `ci.yml` but `play-wake`, which runs on `main` only), plus `guards` (in `guards.yml`). Do **not** require the `CI` workflow name, `Dependabot`, or any check
   that only runs on some PRs.
 - `ui` is the riskiest: it boots an Android emulator on a GitHub runner (45 min timeout) and can stall
   or queue when runners are busy. If it is stuck, see the escape hatch below rather than removing it.
@@ -95,7 +95,7 @@ Required checks block a merge until they report. If a check never reports, the P
   GitHub keeps only the newest, so a commit that a newer one replaced shows `cancelled` and has no run of its own.
   A red `main` then points to the merges since the last tested commit, not to one. Re-running an old run on `main`
   joins the same queue and cancels the run waiting there: do it only when none is waiting. If it did cancel the
-  run of `main`'s head, re-run that run, then the failed jobs of its `play-internal` run.
+  run of `main`'s head, re-run that run; its last job, `play-wake`, starts the Play upload (M2-208).
 - Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`, and a PR when `main` changed, since the merge base of the PR head and `main`, a file the PR also changes (M1-220, owner decision 7562826131 item 1 on #733): merge main into the PR and let CI run.
 
 ### Escape hatch when checks hang

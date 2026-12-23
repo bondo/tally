@@ -1,5 +1,6 @@
 """Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job lets only a commit
-through whose awaited runs are all green. Since M2-208 (7996694984) the last of those runs wakes it and it waits for no test. Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
+through whose awaited runs are all green. Since M2-208 (7996694984) the last of those runs wakes it and it waits for no test.
+Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
 replaced is not built. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
 Run: python3 -I scripts/test_play_ci_green.py"""
 
@@ -199,7 +200,8 @@ class Waiting(unittest.TestCase):
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self):
-        bad = {"PLAY_COMMIT": ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x"), "GITHUB_SHA": ("", "main", SHA + "\n"), "GITHUB_REPOSITORY": ("", "o/r/../x"), "GITHUB_REF": ("refs/heads/dev", "refs/tags/main")}
+        bad = {"GITHUB_SHA": ("", "main", SHA + "\n"), "GITHUB_REPOSITORY": ("", "o/r/../x"), "GITHUB_REF": ("refs/heads/dev", "refs/tags/main")}
+        bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x")
         for name, value in ((n, v) for n, values in bad.items() for v in values):
             with self.subTest(name, value=value):
                 code, out, polls, _ = self.go([page(ci_run())], {**ENV, name: value})

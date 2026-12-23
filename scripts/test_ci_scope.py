@@ -668,7 +668,7 @@ class CiWiring(unittest.TestCase):
     def test_the_unit_job_carries_no_push_to_main_condition_any_more(self):
         # M1-217: the debug APK steps (keys, signed build, upload, cleanup) are gone, so no unit step may run on a push to main only.
         text = ci_text()
-        self.assertNotIn(DEBUG_APK_IF, text)
+        self.assertNotIn(DEBUG_APK_IF, text.replace(job_in(text, "play-wake"), ""))  # M2-208: that job alone, frozen by check_play_internal.py
         self.assertEqual(wiring_problems(text), [])
         before = "      - name: coverage impact tests (M1-07)"
         for condition in (DEBUG_APK_IF, CLEANUP_IF):

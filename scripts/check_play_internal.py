@@ -1,14 +1,16 @@
 """M6-03 (owner decision 7436548042 on #582): freezes .github/workflows/play-internal.yml, which builds the AAB signed with the Play
-upload key on merges to main, once CI on that commit is green, and uploads it to the internal track. Fails closed: anything not listed here is a problem.
+upload key of each commit of main that passed its checks, and uploads it to the internal track. Fails closed: anything not listed here is a problem.
 
-  * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
+  * triggers: workflow_dispatch with the input `commit` only (no push, pull_request, schedule or tags); workflow permissions `{}`; concurrency
     group play-internal without cancelling a running upload; every job that builds or uploads runs in the environment play-internal
     (main only, MO-O10);
-  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI and the Guards run on
-    github.sha are green; build needs it and upload needs build, with no status function in an `if:`, and no checkout names a ref, so what is built is
-    the tested commit. M2-193: the green job also ends green for a commit a newer one replaced, so build's `if:` wants its output
-    `tested` to be 'true'. The green job has actions: read, no environment and no secret. The trigger stays push, never workflow_run: that
-    one runs in main's context for pull requests' runs too, so the environment's branch rule would not keep them out;
+  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which wants every run of play_ci_green.AWAITED on
+    the commit to be green; build needs it and upload needs build, with no status function in an `if:`, and both check out its output `sha`, so
+    what is built is the tested commit. M2-193: it also ends green for a commit that is not to be built, so build's `if:` wants its output
+    `tested` to be 'true'. It has actions: read, no environment and no secret, and claims the commit (one artifact) before the build;
+  * M2-208 (7996694984): each workflow of AWAITED ends with the job WAKE_JOB, which needs every other job and, on main only, starts this
+    workflow for its commit; a workflow that tests pull requests and main is in AWAITED or NOT_AWAITED. Never workflow_run instead: it
+    runs in main's context for pull requests' runs too, so the environment's branch rule would not keep them out;
   * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
@@ -25,17 +27,20 @@ Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem
 
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import play_ci_green  # noqa: E402  # justified: must follow the sys.path insert above
 import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/play-internal.yml"
-ON = {"push": {"branches": ["main"]}, "workflow_dispatch": None}
+ABOUT = "a commit of main that passed its checks: builds and uploads it. Empty: builds main's head and uploads nothing"
+ON = {"workflow_dispatch": {"inputs": {"commit": {"description": ABOUT, "type": "string"}}}}
 CONCURRENCY = {"group": "play-internal", "cancel-in-progress": False}
 ENVIRONMENT = "play-internal"
 # The secrets-context names. No identifier here says secret, key or token: CodeQL's clear-text-logging query takes such names
@@ -43,7 +48,9 @@ ENVIRONMENT = "play-internal"
 CONTEXT_NAMES = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "GOOGLE_SERVICES_JSON")
 BUILD_ON = "steps.gate.outputs.build == 'true'"
 GATE_RUN = "python3 -I scripts/play_gate.py"
+PLAY_EVENT = "${{ inputs.commit != '' && 'push' || 'workflow_dispatch' }}"  # for the gate: only a commit that was given is uploaded
 GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
+GATE_ENV["PLAY_EVENT"] = PLAY_EVENT
 RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
 BUNDLE = ":app:bundleRelease"
 BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'
@@ -54,9 +61,10 @@ STORE_RUN = (
 )
 ARTIFACT = "tally-play-${{ github.run_number }}-${{ github.run_attempt }}"
 CHECKOUT = {"uses": "actions/checkout@", "with": {"persist-credentials": False}}
+CHECKOUT_TESTED = {"uses": "actions/checkout@", "with": {"ref": "${{ needs.green.outputs.sha }}", "persist-credentials": False}}
 PYTHON = {"uses": "actions/setup-python@", "with": {"python-version": "3.13"}}
 BUILD_STEPS = [
-    CHECKOUT,
+    CHECKOUT_TESTED,
     PYTHON,
     {"id": "gate", "env": GATE_ENV, "run": GATE_RUN},
     {"if": BUILD_ON, "uses": "actions/setup-java@", "with": {"distribution": "temurin", "java-version": 21}},
@@ -79,7 +87,7 @@ BUILD_STEPS = [
 ]
 UPLOAD_STEPS = [
     # R1-02 on #626: the build job's name, so "Re-run failed jobs" (the upload job alone, a new run_attempt) finds the AAB
-    CHECKOUT,
+    CHECKOUT_TESTED,
     PYTHON,
     {"uses": "actions/download-artifact@", "with": {"name": "${{ needs.build.outputs.artifact }}", "path": "${{ runner.temp }}/aab"}},
     {
@@ -100,16 +108,23 @@ UPLOAD_STEPS = [
 ]
 GREEN_JOB = "green"
 GREEN_RUN = "python3 -I scripts/play_ci_green.py"
+GREEN_ENV = {"GH_TOKEN": "${{ github.token }}", "PLAY_COMMIT": "${{ inputs.commit }}"}
+CLAIM = play_ci_green.CLAIM + "${{ steps.wait.outputs.sha }}"
+CLAIM_STEP = {
+    "if": "steps.wait.outputs.tested == 'true' && inputs.commit != ''",
+    "uses": "actions/upload-artifact@",
+    "with": {"name": CLAIM, "path": GREEN_RUN.split()[-1], "retention-days": 90, "if-no-files-found": "error"},
+}
 MAIN_ONLY = "github.ref == 'refs/heads/main' && !github.event.repository.fork"
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
 JOBS = {
     GREEN_JOB: {
         "runs-on": "ubuntu-latest",
         "if": MAIN_ONLY,
-        "timeout-minutes": 180,
+        "timeout-minutes": 10,
         "permissions": {"actions": "read", "contents": "read"},
-        "outputs": {"tested": "${{ steps.wait.outputs.tested }}"},
-        "steps": [CHECKOUT, PYTHON, {"id": "wait", "env": {"GH_TOKEN": "${{ github.token }}"}, "run": GREEN_RUN}],
+        "outputs": {"tested": "${{ steps.wait.outputs.tested }}", "sha": "${{ steps.wait.outputs.sha }}"},
+        "steps": [CHECKOUT, PYTHON, {"id": "wait", "env": GREEN_ENV, "run": GREEN_RUN}, CLAIM_STEP],
     },
     "build": {
         **JOB,
@@ -122,13 +137,24 @@ JOBS = {
     },
     "upload": {
         **JOB,
-        "needs": "build",
-        "if": "github.event_name == 'push' && needs.build.outputs.upload == 'true'",
+        "needs": [GREEN_JOB, "build"],
+        "if": "inputs.commit != '' && needs.build.outputs.upload == 'true'",
         "timeout-minutes": 30,
         "permissions": {"contents": "read", "id-token": "write"},
         "steps": UPLOAD_STEPS,
     },
 }
+WAKE_JOB = "play-wake"
+WAKE_RUN = 'gh workflow run play-internal.yml -R "$GITHUB_REPOSITORY" --ref main -f commit="$GITHUB_SHA"'
+WAKE = {  # and `needs`: every other job of its workflow
+    "if": "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork && !failure() && !cancelled()",
+    "runs-on": "ubuntu-latest",
+    "timeout-minutes": 5,
+    "continue-on-error": True,  # a wake that fails does not make main red: the next merge brings the change
+    "permissions": {"actions": "write"},
+    "steps": [{"env": {"GH_TOKEN": "${{ github.token }}"}, "run": WAKE_RUN}],
+}
+NOT_AWAITED = ("codeql.yml",)  # runs on pull requests and on main, but its alerts are no test result (M2-137 waits for the tests)
 COMMANDS = tuple(f"python3 -I scripts/{n}.py" for n in ("test_play_ci_green", "test_check_play_internal", "check_play_internal"))
 DOC_HEADING = "## Play internal track"
 DOC_TODOS = ("M6-O5",) + tuple(f"MO-O{i}" for i in range(10, 15))  # M6-O5 stayed in M6; the rest moved to MO (7453732821)
@@ -225,6 +251,22 @@ def workflow_problems(w: Any) -> list[str]:
     return out
 
 
+def wake_problems(workflows: Mapping[str, Any]) -> list[str]:
+    """`workflows`: file name -> parsed workflow, every one there is."""
+    out: list[str] = []
+    awaited = [Path(p).name for p in play_ci_green.AWAITED]
+    for file in sorted({*workflows, *awaited}):
+        w = workflows.get(file) or {}
+        on, jobs = w.get(True) or {}, w.get("jobs") or {}
+        if file in awaited:
+            wake = normalize(jobs.get(WAKE_JOB)) or {}
+            if {k: v for k, v in wake.items() if k != "needs"} != WAKE or sorted(wake.get("needs") or []) != sorted(set(jobs) - {WAKE_JOB}):
+                out.append(f"{file}: the job {WAKE_JOB} must equal WAKE in check_play_internal.py and need every other job of the file")
+        elif "pull_request" in on and "push" in on and "paths" not in (on["push"] or {}) and file not in NOT_AWAITED:
+            out.append(f"{file} tests pull requests and every push to main: add it to AWAITED in scripts/play_ci_green.py, with the job {WAKE_JOB}")
+    return out
+
+
 def _runs(text: str, command: str) -> bool:
     return any(re.fullmatch(rf"step\s+[\w-]+\s+{re.escape(command)}", ln.strip()) for ln in text.splitlines())
 
@@ -241,6 +283,7 @@ def wiring_problems(verify: str, ci: str, readme: str) -> list[str]:
 def problems(root: Path = ROOT) -> list[str]:
     try:
         out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))
+        out += wake_problems({p.name: yaml.safe_load(p.read_text()) for p in sorted((root / WORKFLOW).parent.glob("*.yml"))})
         return out + wiring_problems(*((root / p).read_text() for p in ("scripts/verify.sh", ".github/workflows/ci.yml", "README.md")))
     except (OSError, yaml.YAMLError) as e:
         return [f"play-internal: unreadable: {e}"]

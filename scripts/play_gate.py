@@ -1,8 +1,8 @@
 """The off switch of the Play internal workflow (M6-05, owner decision 7436548042): whether to build the AAB and whether to upload it.
 
 Run by the workflow's first step (M6-03) with no arguments. Input is presence only, never a value: for each name N below, the step's
-env: sets HAS_N to `${{ secrets.N != '' }}` or `${{ vars.N != '' }}`, which GitHub renders as the text true or false; the event comes
-from GITHUB_EVENT_NAME, which the runner sets. Output: `build=true|false` and `upload=true|false` appended to $GITHUB_OUTPUT, one line
+env: sets HAS_N to `${{ secrets.N != '' }}` or `${{ vars.N != '' }}`, which GitHub renders as the text true or false; PLAY_EVENT is
+`push` for a tested commit of main and `workflow_dispatch` for a manual run (M2-208). Output: `build=` and `upload=true|false` in $GITHUB_OUTPUT, one line
 appended to $GITHUB_STEP_SUMMARY and, when a name is missing, a ::notice:: naming each missing name with its owner to-do. A gate that
 is off exits 0, so the run ends green until the owner's setup exists. Bad input (a HAS_ variable missing or not exactly true or
 false, another event, no runner files, a runner file that cannot be opened) exits 1 with an ::error:: that names the variable but never
@@ -61,7 +61,7 @@ def _missing_text(group: Group, present: Mapping[str, bool]) -> str:
 
 def decide(present: Mapping[str, bool], event: str) -> Decision:
     if event not in EVENTS:
-        raise GateError("GITHUB_EVENT_NAME is not push or workflow_dispatch")
+        raise GateError("PLAY_EVENT is not push or workflow_dispatch")
     if set(present) != set(NAMES):
         raise GateError("the presence mapping does not hold exactly the gate's names")
     build = all(present[name] for group in GROUPS if not group.upload for name in group.names)
@@ -102,7 +102,7 @@ def run(env: Mapping[str, str], out: TextIO) -> int:
             raise GateError("GITHUB_OUTPUT is not set: run this as a workflow step")
         if not summary:
             raise GateError("GITHUB_STEP_SUMMARY is not set: run this as a workflow step")
-        d = decide(read_presence(env), env.get("GITHUB_EVENT_NAME", ""))
+        d = decide(read_presence(env), env.get("PLAY_EVENT", ""))
     except GateError as e:
         print(f"::error title=Play gate::{e}", file=out)
         return 1

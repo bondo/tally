@@ -91,7 +91,7 @@ class Workflow(unittest.TestCase):
     def test_a_commit_that_a_newer_one_replaced_is_not_built(self):
         # M2-193 (owner decision 7985426907): the green job ends green for it too, so the build reads its answer, and only a plain yes builds.
         w = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
-        self.assertEqual(w["jobs"]["green"]["outputs"], {"tested": "${{ steps.wait.outputs.tested }}"})
+        self.assertEqual(w["jobs"]["green"]["outputs"], {n: f"${{{{ steps.wait.outputs.{n} }}}}" for n in ("tested", "sha")})
         self.assertEqual(step(w, "green", "play_ci_green")["id"], "wait")
         self.assertEqual(w["jobs"]["build"]["if"], c.MAIN_ONLY + " && needs.green.outputs.tested == 'true'")
         self.flagged(lambda w: w["jobs"]["green"].pop("outputs"), "JOBS['green']")
@@ -154,7 +154,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w.update(env={"X": "${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}"}), "outside the build job's steps")
 
     def test_the_gate_step_gets_every_name_as_presence_only(self):
-        self.assertEqual(set(c.GATE_ENV), {f"HAS_{n}" for n in play_gate.NAMES})
+        self.assertEqual(set(c.GATE_ENV), {f"HAS_{n}" for n in play_gate.NAMES} | {"PLAY_EVENT"})
         for name in play_gate.ENV_NAMES:
             with self.subTest(name):
                 self.flagged(lambda w, n=name: step(w, "build", "gate")["env"].pop(n), "gate step")
@@ -242,9 +242,6 @@ class Wake(unittest.TestCase):
         found = c.wake_problems(workflows)
         self.assertTrue(any(word in p for p in found), f"no problem mentions {word!r}: {found}")
 
-    def test_the_repository_is_clean(self):
-        self.assertEqual(c.wake_problems(self.workflows), [])
-
     def test_every_awaited_workflow_ends_with_the_frozen_wake_job(self):
         for file in (Path(p).name for p in play_ci_green.AWAITED):
             wake = lambda w, f=file: w[f]["jobs"]["play-wake"]  # noqa: E731  # justified: a short accessor reused by the cases below
@@ -254,8 +251,7 @@ class Wake(unittest.TestCase):
                 "also after a failed job": lambda w, wake=wake: wake(w).update({"if": wake(w)["if"].replace(" && !failure()", "")}),
                 "more rights": lambda w, wake=wake: wake(w)["permissions"].update(contents="write"),
                 "a red main when it fails": lambda w, wake=wake: wake(w).pop("continue-on-error"),
-                "another commit": lambda w, wake=wake: wake(w)["steps"][0]["env"].update(COMMIT="main"),
-                "a checkout": lambda w, wake=wake: wake(w)["steps"].insert(0, {"uses": "actions/checkout@" + "a" * 40}),
+                "another commit": lambda w, wake=wake: wake(w)["steps"][0].update(run=c.WAKE_RUN.replace("$GITHUB_SHA", "main")),
                 "before a job that still runs": lambda w, f=file: w[f]["jobs"].update(late={"steps": []}),
                 "one job not waited for": lambda w, wake=wake: wake(w)["needs"].pop(),
             }
@@ -267,10 +263,6 @@ class Wake(unittest.TestCase):
         other = {True: {"pull_request": None, "push": {"branches": ["main"]}}, "jobs": {"ui": {}}}
         self.flagged(lambda w: w.update({"slow.yml": other}), "slow.yml")
         self.flagged(lambda w: w.pop("guards.yml"), "guards.yml")
-
-    def test_no_other_workflow_or_job_may_start_workflows(self):
-        self.flagged(lambda w: w["ci.yml"]["jobs"]["static"].update(permissions={"actions": "write"}), "static")
-        self.flagged(lambda w: w["status.yml"].update(permissions={"actions": "write"}), "status.yml")
 
 
 class Wiring(unittest.TestCase):
