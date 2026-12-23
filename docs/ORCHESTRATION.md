@@ -720,7 +720,7 @@ Deferrals need no owner OK (owner decisions 7325454068 and 7325527346): the orch
 
 ### 7.2.3 Token rules (owner decision, #15 comment 7070278995, 2026-11-21)
 
-The one home of these rules; `REVIEW.md`, `agents/roles.yaml` and the orchestrator prompt link here.
+The one home of these rules; `REVIEW.md` and `agents/roles.yaml` link here.
 
 1. **Nits are accepted without a round.** A review with verdict `ready_nits_only` goes to the merge request (§7.5). Its nits are recorded as accepted in the PR review table and the round row: no fix round, no re-review, no follow-up issue.
 2. **A small fix is re-checked cheaply.** A re-check of a small fix-only or docs-only commit (the fixes of the previous round's findings, about 30 changed lines or fewer in total, or up to about 150 when they touch only tests or docs; owner decision 7153510972, item 4) is the delta review of §7.2, with its inputs, done by a fresh Sonnet medium reviewer (`recheck-reviewer` in `agents/roles.yaml`), focused on those findings. Full rounds stay Opus at the effort `agents/roles.yaml` gives the reviewer, except the ordinary full rounds, which are Sonnet (§7.2.4, 7956655498). A re-check's findings block restates every `REVIEW.md` field of each re-checked finding with a valid status and names its own session id, and every reviewer checks the comment with `python3 -I scripts/review_block.py check FILE` before posting (M1-245): the check runs on the final edit, which drops `ROUND IN PROGRESS` and appends the WORKER-RESULT (an in-progress edit fails only on those two lines).
@@ -992,7 +992,7 @@ Never throttled: review rounds, verification of blockers and majors, the second 
 
 ### 7.8 Repo access and worker-prompt recipes
 
-Working recipes of the orchestrator (owner decisions, #15 comment 7001335975); `agents/prompts/orchestrator.md` carries the one-line versions.
+Working recipes of the orchestrator (owner decisions, #15 comment 7001335975);
 
 * **Repo access:** REST only (GraphQL is blocked; paginate with &page=N or `since=`). Mark a PR ready with POST `pulls/N/ccr/ready_for_review`,
   which `scripts/mark-ready.sh N` does (§7.5). Update a branch with PUT `pulls/N/update-branch` with `expected_head_sha` (the head you last saw; a moved head is refused).
