@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.AccessLost
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Benign
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Rejected
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite.Superseded
 
 /** A queued write of a list doc: its [name], as stored; Create list as [kind] (LIST-02), a rename without (LIST-03). */
 data class ListChange(
@@ -47,12 +49,12 @@ class ListChanges {
     fun again(
         listId: String,
         change: ListChange,
-    ): ListChange = change.takeIf { listId in last } ?: change // the tests come first
+    ): ListChange = if (change.kind != null) change.copy(name = last[listId]?.second ?: change.name) else change
 
     /**
      * Why [change], noted as [number], was denied, from [server]: the list's name read after the denial, null when it
      * cannot be read or is being deleted. A change this client followed with a delete, or a rename with another one, is
-     * superseded, and so is a rename denied as the list's own create was: that create, sent again, has its name.
+     * [Superseded], and so is a rename denied as the list's own create was: that create, sent again, has its name.
      */
     @Synchronized
     fun classify(
@@ -61,7 +63,14 @@ class ListChanges {
         change: ListChange,
         server: String?,
     ): DeniedWrite {
-        val stub = server == change.name || number > (creates[listId] ?: number) // the tests come first
-        return if (stub) Benign else Rejected
+        val later = last[listId]?.takeIf { it.first > number }
+        return when {
+            later != null && later.second == null -> Superseded
+            change.kind != null -> if (server == null) Rejected else Benign
+            server == null -> if (number <= (creates[listId] ?: 0L)) Superseded else AccessLost
+            server == change.name -> Benign
+            later != null -> Superseded
+            else -> Rejected
+        }
     }
 }

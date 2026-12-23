@@ -8566,12 +8566,12 @@ notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed
 id = "M2-128"
 title = "Say so when a change is lost: an edit to a removed item, a refused new list or rename (review U-03, D-04)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-79", "M2-33", "M2-128.1", "M2-128.2", "M2-128.3"]
-notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03, M2-128.1 the message path of #964, M2-128.2 has D-04 and sets this row done. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after M2-128.2"
+notes = "Findings U-03 and D-04 of the whole-codebase review (issue #1207) and issue #964. area:sync-merge. In parts, for size: M2-128.3 has U-03, M2-128.1 the message path of #964, M2-128.2 has D-04. D-03 (one general message at the next start) and C-08 (one Firestore listener helper) come after M2-128.2"
 
 [[task]]
 id = "M2-128.1"
@@ -8588,12 +8588,12 @@ notes = "area:sync-merge. LostElsewhere keeps the SYNC-02 messages for the Lists
 id = "M2-128.2"
 title = "Data: a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-128: D-04)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.1"]
-notes = "area:sync-merge. Written and green (unit tests; the emulator tests compile and have not run) at commit 9ee6932d5231aeb10178dda7e9d8eba4a6dcd925 of the branch of M2-128.1 (git fetch origin pull/1256/head): take ListChanges, ListCommits, their tests and the changes of FirestoreLists, FirebaseEmulator, ListModule, ListTestModule and ItemDenial (itemId null for the write of a list) from there; the red commit is f07af86. ListChanges classifies a denied create or rename, CountedWrites.after says what follows, ItemDenial goes on the flow of the session, so the message needs no app change. Lists becomes a singleton. Open point: items added offline to a new list whose first send is refused are dropped, also when the second one lands. 506 to 508 changed lines at that commit; trim it below 500"
+notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session, so the message needs no app change. Lists is a singleton. The items added to a new list before it was sent again are M2-128.4"
 
 [[task]]
 id = "M2-128.3"
@@ -8605,6 +8605,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-79", "M2-33"]
 notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merge. Split from PR #1256 for its size (its comment 7951455412); that PR has the other parts. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. A route test, a test of the fake, an emulator test of the Save"
+
+[[task]]
+id = "M2-128.4"
+title = "Items added offline to a new list that is refused once are sent again with it (follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.2"]
+notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name"
 
 [[task]]
 id = "M2-118"

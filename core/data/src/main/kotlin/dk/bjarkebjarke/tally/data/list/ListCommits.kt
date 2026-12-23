@@ -9,7 +9,10 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.AfterDenial
+import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListChanges
 import dk.bjarkebjarke.tally.domain.list.ListSchema
@@ -73,6 +76,12 @@ internal class ListCommits(
                 val server = if (read.isSuccessful) read.result else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name)
+                val again = changes.again(sent.listId, sent.change)
+                when (CountedWrites.after(kind, sent.sends, server?.editable != false)) {
+                    AfterDenial.Drop -> Unit
+                    AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
+                    AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
+                }
                 classified(kind)
             }
         }
