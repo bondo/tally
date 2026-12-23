@@ -6651,7 +6651,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-180.5"]
-notes = "Found in the self-review of M2-180.5, read from the code, not reproduced. ResumeState.Blocked (app/.../start/ResumeDeletion.kt) does not watch the session: after a forced sign-out the start's finish of a deletion keeps its prompt and typed password. Test first: sign out by the session with the prompt open. Fix the ADR 0005 row of StartViewModel too"
+notes = "Found in the self-review of M2-180.5, read from the code, not reproduced. ResumeState.Blocked (app/.../start/ResumeDeletion.kt) does not watch the session: after a forced sign-out the start's finish of a deletion keeps its prompt and typed password. Test first: sign out by the session with the prompt open. Set the ADR 0005 row of StartViewModel to Yes"
 
 [[task]]
 id = "M2-150"

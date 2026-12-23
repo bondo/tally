@@ -25,7 +25,7 @@ The result of something the user asked for may still be told then (a changed pas
     deletion (`app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:107-119`, `:260-269`, `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:38-41`).
   * The root reads `OpenListViewModel.notice`, so "list gone" shows after the list has closed (`app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:186`,
     `:194`), and reads the name, banner and lists (`:185`, `:187`, `:191`).
-* 13 of the 25 can show old state (below), and each needs a small reset. Moving all of them is a much larger change.
+* 14 of the 25 can show old state (below), and each needs a small reset. Moving all of them is a much larger change.
 
 ## What screen scope would cost
 * Two new dependencies (the lifecycle view model decorator for Navigation 3 and Hilt's Compose view model function;
@@ -49,7 +49,7 @@ The result of something the user asked for may still be told then (a changed pas
 
 | View model | Reset needed on opening again | Evidence | Row |
 |---|---|---|---|
-| `StartViewModel` | No: the activity's root, never left | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/StartViewModel.kt:36-73` | |
+| `StartViewModel` | Missing: the root is never left, but after a forced sign-out the start's deletion prompt and its typed password stay | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/ResumeDeletion.kt` | M2-180.7 |
 | `SignInViewModel` | No: message and code flag are spent when shown, `busy` ends with the answer | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInViewModel.kt:48-60`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInScreen.kt:72`, `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:263` | |
 | `EmailSignInViewModel` | Missing: password and error stay after Back; after a failed try and a Google sign-in the form stays filled | only a successful password sign-in empties it, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/EmailSignInViewModel.kt:55-57` | M2-180.2 |
 | `SecondFactorViewModel` | Yes: `reset()` at the start of every code step | `app/src/main/kotlin/dk/bjarkebjarke/tally/secondfactor/SecondFactorViewModel.kt:52`; `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:111`, `:261`; `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:163` | |
