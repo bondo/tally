@@ -6624,7 +6624,7 @@ notes = "Issue #863, batch D of comment 7964442408 on #1207. Docs only: docs/adr
 id = "M2-180.1"
 title = "The household screen drops its old messages when it is opened again (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -7164,6 +7164,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 # slot 2
 [[task]]
+id = "M2-202"
+title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 7990252998 on #1088 (proposal 12 of the CI speed review, 7973387338 on #1207). A paths-ignore list on codeql.yml's pull_request trigger, so no runner decides; a kind of file not listed is still scanned (shell scripts are listed: none of the three reads them). Pushes to main and the weekly run are unfiltered. Class C: config, and a missed scan shows on main. Environment: tooling."
+
+[[task]]
 id = "M2-172"
 title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
 milestone = "M2"
@@ -7420,6 +7431,17 @@ notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, ar
 
 # slot 3
 [[task]]
+id = "M2-203"
+title = "CI: the Gradle dependency list is submitted on main only, when build files change"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Proposal 8 of comment 7973387338 on #1207, started by owner decision 7990252998 on #1088. Our own workflow (.github/workflows/dependency-submission.yml, frozen by scripts/check_dependency_submission.py) submits on pushes to main that change a Gradle input, and by hand, under the job correlator and detector name of GitHub's automatic submission, so its snapshot replaces the automatic one. The owner turns the automatic submission off in the repository settings once the workflow is on main."
+
+[[task]]
 id = "M2-183"
 title = "Rules tests: try each mutant's known case first"
 milestone = "M2"
@@ -7478,7 +7500,7 @@ notes = "From M2-163 (#869, review R8-08). Normal env (app/, core/domain tests).
 id = "M2-163.3"
 title = "Previews for the open-list components and the missing font-scale previews (#869)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8475,6 +8497,17 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 
 # slot 6
 [[task]]
+id = "M2-196"
+title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Docs only. Owner decision on #204 (#1088 comment 7972565311 item 1): the shared-quota risk is accepted for people the owner invites, App Check enforced before anyone else joins (PLAN 3.3, 7). Follow-up #706: PLAN 3.1's P3 residual names the household's last counted invite code as the exception. #716 keeps tracking App Check"
+
+[[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
 milestone = "M2"
@@ -8751,6 +8784,17 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+
+[[task]]
+id = "M1-287"
+title = "M1-FU batch: the usage read and the session sweep start cheaper (#1016, #1019)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-ups #1016 and #1019. The wake's usage read is a session-sweep subagent in mode usage (scripts/usage_gate.py --reply ID reads the saved get_session reply and prints the decision and the context figure), so the reply stays out of the orchestrator's context; the default sweep starts in the background beside the wake digest. Tooling env; tests first in scripts/test_usage_gate.py and test_session_sweep.py"
 
 [[task]]
 id = "M2-167"
@@ -9221,7 +9265,7 @@ notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames;
 id = "M2-128.2.1"
 title = "Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
