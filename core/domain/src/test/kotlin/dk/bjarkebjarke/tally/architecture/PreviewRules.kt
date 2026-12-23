@@ -76,4 +76,7 @@ object PreviewRules {
                 annotation.first + it.range.first,
             )
         }
+
+    /** One line per fault in the Kotlin files under [dir]. */
+    fun appViolations(dir: File): List<String> = violations(dir, emptyList())
 }
