@@ -38,7 +38,22 @@ CFGSRC=('*.gradle.kts' '*.gradle' '*package.json' '*jest.config.*' '*.properties
 
 # 1. Disabled or focused tests (anywhere), and test-only forms (test sources only, so production code may use enabled = false).
 # Also aliased imports, typealiases and backticked names of those annotations.
-out=$(gg '@([A-Za-z]+\.)*`?(Ignored?\b|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*)|\.(only|skip)\(|import +[A-Za-z0-9_.]*\.(Ignored?|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*) +as +|typealias +[A-Za-z0-9_]+ *= *([A-Za-z0-9_]+\.)*(Ignored?|Disabled(If(EnvironmentVariables?|SystemPropert(y|ies))?|On(Os|Jre(Range)?)|ForJreRange|InNativeImage)?|Enabled(If|On)[A-Za-z]*)\b' -- "${EXCL[@]}")
+DIS='@([A-Za-z]+\.)*`?(Ignored?\b|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*)|\.(only|skip)\(|import +[A-Za-z0-9_.]*\.(Ignored?|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*) +as +|typealias +[A-Za-z0-9_]+ *= *([A-Za-z0-9_]+\.)*(Ignored?|Disabled(If(EnvironmentVariables?|SystemPropert(y|ies))?|On(Os|Jre(Range)?)|ForJreRange|InNativeImage)?|Enabled(If|On)[A-Za-z]*)\b'
+# M2-200: one production call looks like a focused test, Compose's WindowInsets.only(WindowInsetsSides.X [+ ...]). In app/src/main
+# Kotlin outside test-named folders and files, that whole call (closed on the same line) is cut out and the line is checked again.
+APPKT=('app/src/main/*.kt' ':!app/src/main/*[Tt]est*/*' ':!app/src/main/*Test.kt' ':!app/src/main/*Tests.kt')
+insets() { # stdin: check 1's hits; $1: the hits that lie in APPKT (git picks the files, so no path is parsed here)
+  local l rest n side='WindowInsetsSides\.[A-Za-z]+'
+  while IFS= read -r l || [ -n "$l" ]; do
+    if [[ $'\n'$1$'\n' == *$'\n'"$l"$'\n'* ]]; then
+      rest=$(printf '%s\n' "$l" | LC_ALL=C sed -E "s/\.only\($side( *\+ *$side)*\)/ /g") || rest=$l
+      n=$(LC_ALL=C grep -cE -e "$DIS" <<<"$rest")
+      [ "$n" = 0 ] && continue # only a count of 0 exempts, so a grep that fails or never runs keeps the hit
+    fi
+    printf '%s\n' "$l"
+  done
+}
+out=$(gg "$DIS" -- "${EXCL[@]}" | insets "$(gg "$DIS" -- "${APPKT[@]}" "${EXCL[@]}")")
 [ -n "$out" ] && { echo "$out" | sed 's/^/guard: disabled test: /'; fail=1; }
 # Skipped Python tests in the hook suites (a CI gate). This includes test_guards_sh.py, which builds its fixtures by concatenation.
 out=$(gg '@unittest\.skip|\bskip(If|Unless|Test)\b|SkipTest\b|expectedFailure|from +unittest +import .*\bskip|@skip\b' -- 'scripts/hooks/test_*.py')
@@ -1415,15 +1430,30 @@ if [ "$STAGED" = 0 ]; then
       # M2-171 (#1310): in a Kotlin source file of the app or a core module, `error =` and `error +=` are named arguments
       # (`copy(error = ...)`), not lint or detekt settings. Only that word is set aside; every other one on the line still counts.
       function appkt(p) { return p ~ /^[ab]\/(app|core\/[^\/]+)\/src\/.*\.kt$/ }
+      # M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes when this diff adds the same line, byte for byte and
+      # copy for copy, to ci-slow.yml. The copies are the added lines of ci-slow.yml less its removed ones, counted twice: by the exact
+      # text, and under the key of the line rules (trimmed, numbers blanked), so reindenting or renumbering a line it already had is no
+      # new copy. A pair of exact paths: a rename git detects, any other file and the other direction keep the line rules. Text only: it
+      # does not see which job or step holds the line, or whether that runs (docs/guards-known-gaps.md).
+      function toslow(k,   r, n) {  # every ci.yml line removed under key k is covered
+        for (r in cirm) if (cikey[r] == k) { if (slow[r] < cirm[r]) return 0; n += cirm[r] }
+        return n > 0 && slowkey[k] >= n
+      }
       /^diff --git/ {
         file = $3
         isapp = (NF == 4 && appkt($3) && appkt($4))   # old AND new path, so a rename out of or into another file does not count
         istest = (NF == 4 && testpath($3) && testpath($4))   # old AND new path must be test files
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
+        isci = (NF == 4 && $3 == "a/.github/workflows/ci.yml" && $4 == "b/.github/workflows/ci.yml")
+        isslow = (NF == 4 && $3 == "a/.github/workflows/ci-slow.yml" && $4 == "b/.github/workflows/ci-slow.yml")
         next
       }
       /^@@/ { hk++ }
       /^(---|\+\+\+)/ { next }
+      isslow && /^[-+]/ {
+        sg = substr($0, 1, 1) == "+" ? 1 : -1; slow[substr($0, 2)] += sg
+        l = norm($0); gsub(/[0-9]+/, "N", l); slowkey["a/.github/workflows/ci.yml|" l] += sg
+      }
       {
         # A test function NAME is not a check setting (owner decision, #15). Only in test files, the declared name
         # of `def test...(` / `fun test...(` / fun `name`( is dropped from the line. The keyword scan ignores the
@@ -1474,12 +1504,14 @@ if [ "$STAGED" = 0 ]; then
       (file ~ /(jest|vitest|vite)\.config\.[^\/]*$|nycrc[^\/]*$|c8rc[^\/]*$/ && kw ~ /^[-+][ \t]*["\047]?(branches|functions|lines|statements)["\047]?[ \t]*:[ \t]*[0-9]/) {
         l = norm($0); key = file "|" l; gsub(/[0-9]+/, "N", key); n = num(norm(body))
         if (mkey != "") { key = file "|" mkey; n = -1; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
-        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk "," } else { add[key] = l; addn[key] = n }
+        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk ","
+          if (isci) { r = substr($0, 2); cirm[r]++; cikey[r] = key } } else { add[key] = l; addn[key] = n }
       }
       END {
         for (k in rem) {
           if (!(k in add) && moved(remf[k], rem[k])) print "guard: note: check setting moved into build-logic: " rem[k]
           else if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0" && D2WHY == "") print "guard: note: maxIssues: 0 removed with the detekt 2 config"
+          else if (!(k in add) && toslow(k)) { for (r in cirm) if (cikey[r] == k) print "guard: note: check setting moved to ci-slow.yml: " norm("-" r) }
           else if ((!(k in add) || mc[k] > 0) && reformat(k)) print "guard: note: check setting kept through a reformat: " rem[k]
           else if (!(k in add) || mc[k] > 0) {
             print "guard: removed check setting: " rem[k]; bad = 1

@@ -23,6 +23,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening as c  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
@@ -102,7 +103,7 @@ class CodeqlPullRequestPaths(unittest.TestCase):
     """The pull request trigger of the real codeql.yml against the files of this repository. trace: M2-202"""
 
     def setUp(self):
-        self.ignore = yaml.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+        self.ignore = yaml_load.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
 
     def test_every_pattern_is_one_kind_of_file_no_pull_request_language_reads(self):
         self.assertTrue(self.ignore)
@@ -173,7 +174,7 @@ class Rules(unittest.TestCase):
     def edit_yaml(self, name, change):
         """Load the copied workflow, apply `change(workflow)`, write it back, and report the problems."""
         path = self.root / name
-        workflow = yaml.safe_load(path.read_text())
+        workflow = yaml_load.safe_load(path.read_text())
         change(workflow)
         path.write_text(yaml.safe_dump(workflow, sort_keys=False, width=10000))
         return c.problems(self.root)
@@ -207,7 +208,7 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit(STATUS, "    timeout-minutes: 10\n", ""), "publish", "timeout")
 
     def test_python_comes_from_setup_python_in_every_job_that_runs_it(self):
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
@@ -248,7 +249,7 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(CI, change), "tasks", "before")
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("firebase", "firebase-tooling", "ui", "tasks"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
@@ -268,7 +269,7 @@ class Rules(unittest.TestCase):
 
     def test_python_jobs_install_pyyaml_right_after_setup_python(self):
         """R1-01: setup-python's interpreter has no PyYAML (the runner image's had), and most gate scripts import yaml."""
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(s.get("run") == INSTALL_CI for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
@@ -414,7 +415,7 @@ class Rules(unittest.TestCase):
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
@@ -623,7 +624,7 @@ class Rules(unittest.TestCase):
 
     def test_the_only_codeql_pull_request_filter_is_the_ignore_list(self):
         """R1-03, M2-202: any other filter would silently skip the pull request analysis."""
-        ignore = yaml.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+        ignore = yaml_load.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
         for label, change in (
             ("branches", lambda p: p.__setitem__("branches", ["no-such-branch"])),
             ("branches-ignore", lambda p: p.__setitem__("branches-ignore", ["**"])),

@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountCheck
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,9 +32,13 @@ class DeleteAccountViewModel
     constructor(
         private val deleteAccount: DeleteAccount,
         profiles: AccountProfiles,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(DeleteAccountUiState())
         val uiState: StateFlow<DeleteAccountUiState> = state.asStateFlow()
+
+        /** How often nobody was signed in: an answer asked for before the last time is dropped. */
+        private var signOuts = 0
 
         private val steps =
             DeleteAccountSteps(
@@ -41,6 +46,8 @@ class DeleteAccountViewModel
                 profiles,
                 object : DeleteAccountDialogHost {
                     override val dialog get() = state.value
+
+                    override val signOuts get() = this@DeleteAccountViewModel.signOuts
 
                     override fun edit(change: (DeleteAccountUiState) -> DeleteAccountUiState) = state.update(change)
 
@@ -55,12 +62,24 @@ class DeleteAccountViewModel
                 },
             ) { viewModelScope }
 
+        init {
+            // Nobody signed in, by the session: the dialog and the typed password go. A run goes on.
+            viewModelScope.launch { session.signedIn().collect { if (!it) drop() } }
+        }
+
+        private fun drop() {
+            signOuts++
+            steps.forgetCode()
+            state.value = DeleteAccountUiState()
+        }
+
         /** "Delete account" on Account: the check, then the dialog it names, or its error. */
         fun start() {
             if (!state.begin()) return
+            val asked = signOuts
             viewModelScope.launch {
                 val check = deleteAccount.check()
-                state.update { it.checked(check) }
+                if (asked == signOuts) state.update { it.checked(check) }
             }
         }
 

@@ -72,6 +72,15 @@ reason is true and specific (`REVIEW.md`, item 8).
   and `/* " */ useJUnitPlatform() /* " */`. The live setting was confirmed with `gradle --offline`. No `apply(from` target here is a `.py`
   file, and one would have to be set up on purpose. No Groovy lexer is added for it.
 
+## Check 1: Compose's `.only(` call (task M2-200)
+
+`.only(` reads as a focused test everywhere except in one call: `.only(WindowInsetsSides.X)`, or several such sides joined by `+`, closed
+on the same line, in a `.kt` file under `app/src/main/` whose path below it has no folder containing `test` or `Test` and whose name
+does not end in `Test.kt` or `Tests.kt`. The guard cuts that call out and checks the rest of the line, so a second hit on
+the line still fails. **No longer seen:** a focused test in `app/src/main` Kotlin written as exactly that call (no test runs from that
+source set). Still refused, so write the call on one line: the sides on the following lines, a trailing comma, sides held in a variable
+or imported on their own (`Horizontal`), and the call in any other module or source set.
+
 ## Check 2c: command-line flags are an allowlist (issues 177, 174, 164)
 
 Owner decision (issue 15, comments 7000552252 and 7002040979): the blocklist of PR 157 never converged (5, 2, 5 and 2 new gaps per review
@@ -300,3 +309,17 @@ or as a folded block with the reason on each line.
   passes: a reason is cleared only from a value joined over several lines. It takes two deliberate escapes; accepted residual of
   PR 325 review round 1 (R1-04, the guard is a tripwire, F18), not a regression from main, which does not decode at all.
 
+
+## Check 4: a check setting moved from ci.yml to ci-slow.yml (task M2-211)
+
+A removed check-setting line of `.github/workflows/ci.yml` passes when the same diff adds it, byte for byte and copy for copy, to
+`ci-slow.yml` beside it. The copies are the added lines of `ci-slow.yml` less its removed ones, so editing or reindenting a line it
+already had adds none. Every other removal keeps the rules it had. A rename into `ci-slow.yml` adds no copy.
+
+**Not seen.** The match is by line text, not by YAML meaning: whether `ci-slow.yml` or the job holding the line ever runs (its
+triggers, `if:`, `needs:`); which job, step or key the line lands in, also the text of a block scalar; whether the job it left is
+still there, so a flag can leave a command that stays in `ci.yml`; and lines without a check setting, which are never compared. The
+checkers of the workflow jobs (`scripts/check_ci_hardening.py` and its siblings, `scripts/test_ci_scope.py`) hold only what each
+names, in the files each reads. Those that read every workflow (action pins, secret names, actionlint, zizmor) read a new
+`ci-slow.yml` too; the job rules (timeouts, triggers, steps) do not before task M2-206, which creates it and has to extend them.
+`.github/` is owner-only, so an approver reads every such diff.

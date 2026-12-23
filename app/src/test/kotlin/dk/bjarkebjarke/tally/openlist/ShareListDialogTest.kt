@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -151,7 +152,7 @@ class ShareListDialogTest {
             FakeLists("sam", "h1").apply {
                 seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 2, 0))
             }
-        val model = ShareListViewModel(lists, FakeConnectivity(online = false))
+        val model = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState())
         model.open("l1", ShareKind.Share, "Home")
         val snackbar = SnackbarHostState()
         compose.setContent {
@@ -168,7 +169,7 @@ class ShareListDialogTest {
     @Test
     @Config(qualifiers = "en")
     fun aMessageCutShortByLeavingTheListDoesNotComeBackOnTheNext() {
-        val model = ShareListViewModel(FakeLists("sam", "h1"), FakeConnectivity(online = false))
+        val model = ShareListViewModel(FakeLists("sam", "h1"), FakeConnectivity(online = false), FakeSessionState())
         model.open("l1", ShareKind.Share, "Home")
         val snackbar = SnackbarHostState()
         var shown by mutableStateOf(true)
