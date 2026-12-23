@@ -17,7 +17,6 @@ import check_ui_emulators as c  # noqa: E402  # justified: must follow the sys.p
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
-SLOW = ".github/workflows/ci-slow.yml"  # M2-206: the ui job
 VERIFY = "scripts/verify.sh"
 FIREBASE = "firebase/firebase.json"
 HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/android/EmulatorRest.kt"
@@ -37,7 +36,7 @@ class Wiring(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for name in (CI, SLOW, VERIFY, FIREBASE, HELPER, SMOKE, BUILD, PLUGIN, SETTINGS, PD_BUILD, PD_TEST):
+        for name in (CI, VERIFY, FIREBASE, HELPER, SMOKE, BUILD, PLUGIN, SETTINGS, PD_BUILD, PD_TEST):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
 
@@ -148,8 +147,8 @@ class Wiring(unittest.TestCase):
         }
         for name, (old, new) in mutations.items():
             with self.subTest(name):
-                shutil.copy(ROOT / SLOW, self.root / SLOW)
-                self.assertEqual(self.mutated(SLOW, old, new), [c.UI_PROBLEM])
+                shutil.copy(ROOT / CI, self.root / CI)
+                self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
@@ -168,11 +167,11 @@ class Wiring(unittest.TestCase):
             "one-commit checkout": ("fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
                                     "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java"),
         }
-        ui = c._job((ROOT / SLOW).read_text(), "ui")
+        ui = c._job((ROOT / CI).read_text(), "ui")
         for name, (old, new) in mutations.items():
             with self.subTest(name):
                 self.assertIn(old, ui, f"the ui job no longer contains {old!r}: update the test")
-                (self.root / SLOW).write_text((ROOT / SLOW).read_text().replace(ui, ui.replace(old, new, 1), 1))
+                (self.root / CI).write_text((ROOT / CI).read_text().replace(ui, ui.replace(old, new, 1), 1))
                 self.assertEqual(c.problems(self.root), [c.UI_PROBLEM])
 
     def test_verify_sh_must_run_the_check(self) -> None:

@@ -19,9 +19,8 @@ import check_startup_workflow as c  # noqa: E402  # justified: must follow the s
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
 CI = ".github/workflows/ci.yml"
-SLOW = ".github/workflows/ci-slow.yml"  # M2-206: the ui job
 VERIFY = "scripts/verify.sh"
-FILES = (WORKFLOW, CI, SLOW, VERIFY)
+FILES = (WORKFLOW, CI, VERIFY)
 JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job in check_startup_workflow.py"
 
 
@@ -123,9 +122,6 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, "18080 --out $RUNNER_TEMP/startup/frames.json", "18081 --out $RUNNER_TEMP/startup/frames.json", "proxy ports", 1),
             (WORKFLOW, " --out $RUNNER_TEMP/startup/frames.json", " --ceiling-ms 100000 --out $RUNNER_TEMP/startup/frames.json", JOB_PROBLEM, 1),
             (WORKFLOW, "            ${{ runner.temp }}/startup/frames.json\n", "", JOB_PROBLEM, 1),
-            # M2-206: the ui job whose image and pin this workflow shares is ci-slow.yml's
-            (SLOW, "api-level: 34", "api-level: 35", "must equal the ui job's in ci-slow.yml", 1),
-            (SLOW, pinned, "reactivecircus/android-emulator-runner@v2", "pinned at the ui job's sha in ci-slow.yml", 1),
             # the figures (S5): startup-figures, 30 days, also after a failed run
             (WORKFLOW, "retention-days: 30", "retention-days: 90", "startup-figures", 1),
             (WORKFLOW, figures, "      - name: startup figures\n", "startup-figures", 1),

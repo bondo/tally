@@ -7,7 +7,6 @@ build without -Ptally.allowStandInRelease=true still fails) is tested by scripts
 """
 
 import json
-import re
 import shutil
 import sys
 import tempfile
@@ -20,7 +19,6 @@ import check_ui_emulators as ui  # noqa: E402  # justified: must follow the sys.
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
-SLOW = ".github/workflows/ci-slow.yml"  # M2-206: the release-smoke job
 STATUS = ".github/workflows/status.yml"
 VERIFY = "scripts/verify.sh"
 SCREENSHOTS = "scripts/screenshots.sh"  # a second shell script that a CI job runs
@@ -28,12 +26,6 @@ APP_BUILD = "app/build.gradle.kts"
 PROPERTIES = "gradle.properties"
 FLAG = "-Ptally.allowStandInRelease=true"
 JOB_PROBLEM = c.JOB_PROBLEM
-
-
-def job_end(text, start):
-    """Where the job that starts at `start` ends: at the next job key, or at the end of the file."""
-    found = re.compile(r"(?m)^  [A-Za-z][\w-]*:$").search(text, text.index("\n", start) + 1)
-    return found.start() if found else len(text)
 
 
 def job_steps():
@@ -122,7 +114,7 @@ class Wiring(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for name in (CI, SLOW, STATUS, VERIFY, SCREENSHOTS, APP_BUILD, PROPERTIES):
+        for name in (CI, STATUS, VERIFY, SCREENSHOTS, APP_BUILD, PROPERTIES):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
 
@@ -150,9 +142,10 @@ class Wiring(unittest.TestCase):
         self.assertTrue(any("-release-unsigned.apk" in r for r in runs), "no step checks the unsigned APK")
 
     def test_no_job_means_no_smoke_build(self):
-        text = (self.root / SLOW).read_text()
+        text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        (self.root / SLOW).write_text(text[:start] + text[job_end(text, start) :])
+        end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
+        (self.root / CI).write_text(text[:start] + text[end + 1 :])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):
@@ -163,55 +156,55 @@ class Wiring(unittest.TestCase):
             "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n"
         )
         nxt = "      - name: release build with R8"
-        self.assertIn(pin + install + nxt, (self.root / SLOW).read_text())
-        self.assertEqual(self.mutated(SLOW, pin + install + nxt, install + nxt), [JOB_PROBLEM])
+        self.assertIn(pin + install + nxt, (self.root / CI).read_text())
+        self.assertEqual(self.mutated(CI, pin + install + nxt, install + nxt), [JOB_PROBLEM])
         self.setUp()
-        self.assertEqual(self.mutated(SLOW, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
 
     def test_dropping_the_flag_is_reported(self):
-        self.assertEqual(self.mutated(SLOW, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])
 
     def test_building_debug_instead_of_release_is_reported(self):
-        self.assertEqual(self.mutated(SLOW, f"{FLAG} :app:assembleRelease", f"{FLAG} :app:assembleDebug"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, f"{FLAG} :app:assembleRelease", f"{FLAG} :app:assembleDebug"), [JOB_PROBLEM])
 
     def test_skipping_r8_is_reported(self):
-        self.assertEqual(self.mutated(SLOW, ":app:assembleRelease\n", ":app:assembleRelease -x minifyReleaseWithR8\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, ":app:assembleRelease\n", ":app:assembleRelease -x minifyReleaseWithR8\n"), [JOB_PROBLEM])
 
     def test_a_dry_run_is_reported(self):
-        self.assertEqual(self.mutated(SLOW, ":app:assembleRelease\n", ":app:assembleRelease --dry-run\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, ":app:assembleRelease\n", ":app:assembleRelease --dry-run\n"), [JOB_PROBLEM])
 
     def test_an_if_on_the_job_is_reported(self):
-        self.assertEqual(self.mutated(SLOW, "    name: release-smoke\n" + DRAFT_IF_LINE, "    name: release-smoke\n    if: false\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, "    name: release-smoke\n" + DRAFT_IF_LINE, "    name: release-smoke\n    if: false\n"), [JOB_PROBLEM])
 
     def test_continue_on_error_is_reported(self):
-        self.assertEqual(self.mutated(SLOW, "  release-smoke:\n", "  release-smoke:\n    continue-on-error: true\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, "  release-smoke:\n", "  release-smoke:\n    continue-on-error: true\n"), [JOB_PROBLEM])
 
     def test_an_upload_step_is_reported(self):
         upload = (
             "      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n        with: { name: apk, path: app/build/outputs/apk/release }\n"
         )
         marker = "      - name: release build with R8"
-        self.assertEqual(self.mutated(SLOW, marker, upload + marker), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, marker, upload + marker), [JOB_PROBLEM])
 
     def test_a_secret_in_the_job_is_reported(self):
         self.assertEqual(
-            self.mutated(SLOW, "  release-smoke:\n", "  release-smoke:\n    env:\n      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}\n"),
+            self.mutated(CI, "  release-smoke:\n", "  release-smoke:\n    env:\n      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}\n"),
             [JOB_PROBLEM],
         )
 
     def test_a_different_runner_is_reported(self):
         old = "  release-smoke:\n    name: release-smoke\n" + DRAFT_IF_LINE + "    runs-on: ubuntu-latest\n"
-        self.assertEqual(self.mutated(SLOW, old, old.replace("ubuntu-latest", "macos-latest")), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, old, old.replace("ubuntu-latest", "macos-latest")), [JOB_PROBLEM])
 
     def test_a_missing_timeout_is_reported(self):
         old = "  release-smoke:\n    name: release-smoke\n" + DRAFT_IF_LINE + "    runs-on: ubuntu-latest\n    timeout-minutes: 45\n"
-        self.assertEqual(self.mutated(SLOW, old, old.replace("    timeout-minutes: 45\n", "")), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, old, old.replace("    timeout-minutes: 45\n", "")), [JOB_PROBLEM])
 
     def test_the_old_thirty_minute_timeout_is_reported_because_the_emulator_needs_forty_five(self):
         self.assertEqual(c.EXPECTED_JOB["timeout-minutes"], 45)
-        text = (self.root / SLOW).read_text()
+        text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        (self.root / SLOW).write_text(text[:start] + text[start:].replace("timeout-minutes: 45", "timeout-minutes: 30", 1))
+        (self.root / CI).write_text(text[:start] + text[start:].replace("timeout-minutes: 45", "timeout-minutes: 30", 1))
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     # The flag is for this one job only (M1-30: any other release build must still fail).
@@ -222,17 +215,6 @@ class Wiring(unittest.TestCase):
             f":app:assembleDebugAndroidTest -x :core:domain:pitest {FLAG}\n",  # M1-213.5
         )
         self.assertEqual(got, [c.flag_problem("ci.yml job unit")])
-
-    # trace: M2-206
-    def test_the_flag_in_another_slow_job_is_reported(self):
-        got = self.mutated(SLOW, ":app:connectedDebugAndroidTest", f":app:connectedDebugAndroidTest {FLAG}")
-        self.assertIn(c.flag_problem("ci-slow.yml job ui"), got)
-
-    # trace: M2-206
-    def test_the_flag_in_the_slow_workflows_own_env_is_reported(self):
-        opts = "  GRADLE_OPTS: -Dorg.gradle.daemon=false"
-        got = self.mutated(SLOW, opts + "\n", opts + " -Dorg.gradle.project.tally.allowStandInRelease=true\n")
-        self.assertEqual(got, [c.flag_problem("ci-slow.yml workflow-level keys")])
 
     def test_the_flag_in_another_workflow_is_reported(self):
         got = self.append(STATUS, f"# trailing\n      - run: ./gradlew {FLAG} :app:assembleRelease\n")
@@ -296,24 +278,24 @@ class Wiring(unittest.TestCase):
 
     # M2-54: the launch is part of the frozen job.
     def test_dropping_the_launch_step_is_reported(self):
-        got = self.mutated(SLOW, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk", "true")
+        got = self.mutated(CI, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk", "true")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_launching_the_unsigned_output_instead_of_the_signed_copy_is_reported(self):
-        got = self.mutated(SLOW, "--apk app/build/release-smoke/signed.apk", "--apk app/build/outputs/apk/release/app-release-unsigned.apk")
+        got = self.mutated(CI, "--apk app/build/release-smoke/signed.apk", "--apk app/build/outputs/apk/release/app-release-unsigned.apk")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_a_different_emulator_api_level_is_reported(self):
-        text = (self.root / SLOW).read_text()
+        text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        end = job_end(text, start)
+        end = text.index("\n  tasks:\n")
         job = text[start:end].replace("api-level: 34", "api-level: 35")
         self.assertNotEqual(job, text[start:end], "the job has no api-level 34: update the test")
-        (self.root / SLOW).write_text(text[:start] + job + text[end:])
+        (self.root / CI).write_text(text[:start] + job + text[end:])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_a_secret_in_the_signing_step_is_reported(self):
-        got = self.mutated(SLOW, "SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
+        got = self.mutated(CI, "SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_an_upload_of_the_signed_copy_is_reported(self):
@@ -322,20 +304,20 @@ class Wiring(unittest.TestCase):
             "        with: { name: apk, path: app/build/release-smoke/signed.apk }\n"
         )
         marker = "      - name: enable KVM\n"
-        text = (self.root / SLOW).read_text()
+        text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
         at = text.index(marker, start)
-        (self.root / SLOW).write_text(text[:at] + upload + text[at:])
+        (self.root / CI).write_text(text[:at] + upload + text[at:])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_enabling_the_kvm_only_in_the_ui_job_is_reported(self):
-        text = (self.root / SLOW).read_text()
+        text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        end = job_end(text, start)
+        end = text.index("\n  tasks:\n")
         job = text[start:end]
         at = job.index("      - name: enable KVM\n")
         stop = job.index("      - ", at + 10)
-        (self.root / SLOW).write_text(text[:start] + job[:at] + job[stop:] + text[end:])
+        (self.root / CI).write_text(text[:start] + job[:at] + job[stop:] + text[end:])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     # Wiring: verify.sh and the tasks job run the check and its tests.

@@ -214,7 +214,7 @@ Each would be its own PR, test-first, per CLAUDE.md.
 4. ~~Guard that `targetSdk` is at least the Play minimum~~ Done (M1-51, `scripts/check_build_guards.py`, see section 10); raise `TARGET_SDK_FLOOR` when the date changes.
 5. ~~Manifest guard: fail on `usesCleartextTraffic="true"`, `cleartextTrafficPermitted="true"`, or `allowBackup="true"` without backup rules~~ Done (M1-58, `scripts/check_build_guards.py`, see section 9); the `src/androidTest/` source set is exempt from the cleartext rule, and `:app`'s `src/benchmark/` and `src/debug/` network security configs may permit 10.0.2.2 alone (M2-42, M2-50.2).
 6. **Compose compiler stability report** as a CI artifact (no gate): for the M6 plan (`docs/milestones/M2.md`).
-7. ~~Release smoke build with R8 on, run in CI~~ Done (M1-33): the `release-smoke` job in `ci-slow.yml` runs `:app:assembleRelease -Ptally.allowStandInRelease=true`, unsigned, nothing uploaded; that flag is allowed in that job only (`scripts/check_release_smoke.py`), any other release build without the real Firebase config still fails (M1-30). Since M2-54 the job also launches a throwaway-signed copy on the emulator. Baseline and Startup Profiles are M6.
+7. ~~Release smoke build with R8 on, run in CI~~ Done (M1-33): the `release-smoke` job in `ci.yml` runs `:app:assembleRelease -Ptally.allowStandInRelease=true`, unsigned, nothing uploaded; that flag is allowed in that job only (`scripts/check_release_smoke.py`), any other release build without the real Firebase config still fails (M1-30). Since M2-54 the job also launches a throwaway-signed copy on the emulator. Baseline and Startup Profiles are M6.
 8. ~~**Roborazzi and accessibility checks**~~ Done (M1-03, section 6).
 
 ## Owner decisions (2026-11-13, updated 2026-11-15)

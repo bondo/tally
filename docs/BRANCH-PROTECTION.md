@@ -4,7 +4,7 @@ For the repo owner (`bondo`). Do this once after the foundation PR merges (PLAN 
 Agents cannot do it: it needs repo admin in GitHub Settings.
 
 > **Verification status.** The check names, CODEOWNERS paths and workflow triggers below were read from
-> `.github/workflows/ci.yml`, `ci-slow.yml`, `guards.yml` and `.github/CODEOWNERS` on `main`. The GitHub UI labels are written from
+> `.github/workflows/ci.yml` and `.github/CODEOWNERS` on `main`. The GitHub UI labels are written from
 > memory of the current Rulesets UI and were **not verified against a live Settings page**; GitHub renames
 > things. If a label differs, match by meaning. Items marked **[unverified]** need your eyes.
 
@@ -25,7 +25,7 @@ Agents cannot do it: it needs repo admin in GitHub Settings.
 
 ## 1. Before you start
 1. Run CI once on a PR so GitHub knows the check names (the status-check picker only lists names seen
-   in the last week). Names must match the `ci.yml` / `ci-slow.yml` / `guards.yml` job `name:` exactly, lowercase, no workflow prefix.
+   in the last week). Names must match the `ci.yml` / `guards.yml` job `name:` exactly, lowercase, no workflow prefix.
 2. Settings > General > Pull Requests: tick **Allow squash merging**, untick **Allow merge commits** and
    **Allow rebase merging**. Tick **Automatically delete head branches**. Optional: default commit message
    "Pull request title and description".
@@ -59,7 +59,7 @@ Tick these rules:
 | - Status checks that are required | the 15 checks below, each with its source set to **GitHub Actions** |
 
 Required checks (15): `wrapper`, `static`, `selftests`, `unit`, `pit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`,
-`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml`, `ci-slow.yml` and `guards.yml`; `scripts/test_firebase_ts.py` fails when the
+`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml` and `guards.yml`; `scripts/test_firebase_ts.py` fails when the
 jobs, this list and the list in `docs/PLAN.md` differ.
 
 For each check, set the source (the "Integration" / app dropdown, **[unverified]** label) to **GitHub
@@ -81,24 +81,18 @@ The repo hooks also block agent pushes to `main`, but the server-side rule is th
 
 ## 4. What NOT to require (and the stuck-run lesson)
 Required checks block a merge until they report. If a check never reports, the PR hangs forever.
-- Only the jobs listed above (every job in `ci.yml` and `ci-slow.yml`), plus `guards` (in `guards.yml`). Do **not** require the `CI` or `CI slow` workflow name, `Dependabot`, or any check
+- Only the jobs listed above (every job in `ci.yml`), plus `guards` (in `guards.yml`). Do **not** require the `CI` workflow name, `Dependabot`, or any check
   that only runs on some PRs.
 - `ui` is the riskiest: it boots an Android emulator on a GitHub runner (45 min timeout) and can stall
   or queue when runners are busy. If it is stuck, see the escape hatch below rather than removing it.
 - Do not require checks from path-filtered workflows: a skipped workflow never reports and the PR waits.
-  `ci.yml` and `ci-slow.yml` have no path filters today; keep it that way.
+  `ci.yml` has no path filters today; keep it that way.
 - Only `guards.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`); it cancels no run of
-  `ci.yml` or `ci-slow.yml`. The jobs `firebase`, `pit`, `release-smoke`, `screenshots` and `ui` are in `ci-slow.yml`
-  and skipped on a draft, which GitHub counts as passed; `merge_ready.py` does not (7956734919). Marking a PR ready
-  starts `ci-slow.yml` only (M2-206): the other checks keep the result of the last push and are not run again
-  against a newer `main`. A new push to a PR cancels its older runs
+  `ci.yml`. The jobs `firebase`, `pit`, `release-smoke`, `screenshots` and `ui` are skipped on a draft, which GitHub
+  counts as passed; `merge_ready.py` does not (7956734919). A new push to a PR cancels its older run
   (`cancel-in-progress`), and the check is not green until the new run ends. `main` is tested one run at a time
   (M2-193, owner decision 7985426907): the next merge cancels no running run, but of the runs waiting behind it
   GitHub keeps only the newest, so a commit that a newer one replaced shows `cancelled` and has no run of its own.
-  `ci.yml`, `ci-slow.yml` and `guards.yml` each have their own queue, so a commit can be tested by one and replaced
-  in another; `play-internal` builds a commit only when all three passed on it. While merges come faster than the
-  runs end, `ci.yml` and `ci-slow.yml` can keep picking different commits, so testers may get no build until merging
-  pauses; the last commit of a burst is tested by all three (M2-206).
   A red `main` then points to the merges since the last tested commit, not to one. Re-running an old run on `main`
   joins the same queue and cancels the run waiting there: do it only when none is waiting. If it did cancel the
   run of `main`'s head, re-run that run, then the failed jobs of its `play-internal` run.
@@ -112,7 +106,7 @@ Try these in order; stop at the first that works.
    seen in `docs/reviews/m0-process-tooling-review.md`): start a new run instead. Remove and re-add a label
    on the PR (`guards` only), or click **Update branch** (the triggers include `synchronize`, and
    `cancel-in-progress` replaces the old run; no commit needed). Slow jobs still skipped on a ready PR
-   with no `ci-slow.yml` run in progress: a re-run keeps the draft's event, so convert the PR to draft (the PR page, or POST
+   with no `ci.yml` run in progress: a re-run keeps the draft's event, so convert the PR to draft (the PR page, or POST
    `pulls/<N>/ccr/convert_to_draft`), then `scripts/mark-ready.sh <N>` again. The head and its approval stay (7956734919).
 3. Still stuck: force-cancel the run, then re-run it:
    `gh api -X POST repos/bondo/tally/actions/runs/<run-id>/force-cancel`
@@ -153,5 +147,5 @@ Try these in order; stop at the first that works.
 5. Delete the throwaway branches/PRs.
 
 ## 6. Keep in sync
-When a CI job is added, renamed or removed in `ci.yml`, `ci-slow.yml` or `guards.yml`, update the required list here and in the ruleset
+When a CI job is added, renamed or removed in `ci.yml` or `guards.yml`, update the required list here and in the ruleset
 in the same sitting. A renamed job silently becomes "expected, never reported" and blocks every PR.

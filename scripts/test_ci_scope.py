@@ -35,9 +35,8 @@ REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "u
                  "python-lint", "workflow-lint", "firebase-tooling")
 # 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
 DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
-# Where each required check comes from: the slow jobs from ci-slow.yml, which marking a PR ready starts (M2-206), and guards from guards.yml,
-# which reads the PR's labels, so a label change runs only it.
-CANONICAL = {name: "ci-slow.yml" if name in merge_ready.SLOW_JOBS else "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
+# The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
+CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
 
 class Classify(unittest.TestCase):
@@ -179,10 +178,6 @@ def ci_text():
     return (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
 
-def slow_text():
-    return (ROOT / ".github" / "workflows" / "ci-slow.yml").read_text(encoding="utf-8")
-
-
 def job_in(text, name):
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
@@ -263,12 +258,10 @@ def without_draft_if(body):
     return body.replace(f"    if: {DRAFT_IF}\n", "", 1)
 
 
-def pit_job_problems(text, slow=None):
-    """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does.
-    `text` is ci.yml (the unit job), `slow` is ci-slow.yml (the pit job)."""
-    slow = slow_text() if slow is None else slow
+def pit_job_problems(text):
+    """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does."""
     problems = []
-    pit = uncommented(job_in(slow, "pit") or "")
+    pit = uncommented(job_in(text, "pit") or "")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit: does not run {PIT_RUN}")
     if re.search(r"(?m)^\s*(?:-\s+)?if:", without_draft_if(pit)) or "continue-on-error" in pit:
@@ -282,8 +275,8 @@ def pit_job_problems(text, slow=None):
         problems.append(f"unit: the Gradle step does not end with `{UNIT_RUN_END}`")
     if "actions/cache" in unit:
         problems.append("unit: has a cache step (PIT's history belongs to the pit job)")
-    for file_text, name in [(f, n) for f in (text, slow) for n in job_names(f)]:
-        body = uncommented(job_in(file_text, name) or "")
+    for name in job_names(text):
+        body = uncommented(job_in(text, name) or "")
         if name != "pit" and PIT_TASK in body and not (name == "unit" and body.count(PIT_TASK) == 1):
             problems.append(f"{name}: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)")
         if name != "unit" and f"-x {PIT_TASK}" in body:
@@ -321,16 +314,15 @@ def check_name_problems(texts):
     return problems
 
 
-def wiring_problems(text, slow=None):
-    """What is wrong with a ci.yml text and a ci-slow.yml text, as a list of messages (empty when the wiring is right)."""
-    slow = slow_text() if slow is None else slow
-    problems = pit_history_problems(slow)
+def wiring_problems(text):
+    """What is wrong with a ci.yml text, as a list of messages (empty when the wiring is right)."""
+    problems = pit_history_problems(text)
     for job, cmd, _source in CI_STEPS:
         body = job_in(text, job) or ""
         # No `$` match followed by a more-indented line: YAML folds that line into the run scalar (`|| true`, `--help`).
         if not re.search(rf"(?m)^        run: {re.escape(cmd)}$(?!\n {{9}})", body):
             problems.append(f"{job}: does not run {cmd}")
-    problems += pit_job_problems(text, slow)
+    problems += pit_job_problems(text)
     for job in dict.fromkeys(job for job, _cmd, _source in CI_STEPS):
         body = without_draft_if(job_in(text, job) or "")
         # M1-164, M1-217: in the unit job an allowlist: the only step with an `if:` or continue-on-error is the one scripts/check_ci_hardening.py
@@ -339,11 +331,10 @@ def wiring_problems(text, slow=None):
             problems.append("unit: if or continue-on-error")
         elif job != "unit" and (re.search(r"(?m)^\s*(?:-\s+)?if:", body) or "continue-on-error" in body):
             problems.append(f"{job}: if or continue-on-error")
-    if any(re.search(r"^\s+paths(-ignore)?:", f, re.M) for f in (text, slow)):
+    if re.search(r"^\s+paths(-ignore)?:", text, re.M):
         problems.append("workflow-level paths filter")
-    files = {"ci.yml": text, "ci-slow.yml": slow}
-    for name in (n for n in REQUIRED_JOBS if CANONICAL[n] in files):
-        body = job_in(files[CANONICAL[name]], name)
+    for name in (n for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"):
+        body = job_in(text, name)
         if body is None:
             problems.append(f"{name}: job missing")
             continue
@@ -372,8 +363,8 @@ def wiring_problems(text, slow=None):
         problems.append("selftests: does not run ci_scope.py selftests")
     if not re.search(r"(?m)^        run: python3 -I scripts/check_action_pins\.py$(?!\n {9})", job_in(text, "workflow-lint") or ""):
         problems.append("workflow-lint: does not run check_action_pins.py")  # #494: online (needs the network), so not a verify.sh step
-    for file_text, name in [(f, n) for f in (text, slow) for n in job_names(f)]:
-        if name != "selftests" and "ci_scope.py selftests" in (job_in(file_text, name) or ""):
+    for name in job_names(text):
+        if name != "selftests" and "ci_scope.py selftests" in (job_in(text, name) or ""):
             problems.append(f"{name}: runs ci_scope.py selftests (only the selftests job may)")
     if [k for k in re.findall(r"(?m)^    ([\w-]+):", selftests) if k not in ("name", "runs-on", "timeout-minutes", "steps")] or not (
         re.search(r"(?m)^    runs-on: ubuntu-latest$", selftests)
@@ -410,7 +401,7 @@ class CheckNameStandIns(unittest.TestCase):
     def test_real_workflows_have_no_stand_in(self):
         self.assertEqual(check_name_problems(self.texts()), [])
 
-    def test_the_required_jobs_are_canonical_in_their_own_file(self):
+    def test_the_required_jobs_are_canonical_in_ci_yml(self):
         texts = self.texts()
         for name in REQUIRED_JOBS:
             self.assertIn(name, job_names(texts[CANONICAL[name]]), name)
@@ -461,8 +452,8 @@ class CheckNameStandIns(unittest.TestCase):
 
     def test_a_canonical_job_that_lost_its_name_is_flagged(self):
         texts = self.texts()
-        self.assertIn("    name: ui\n", texts["ci-slow.yml"])
-        texts["ci-slow.yml"] = texts["ci-slow.yml"].replace("    name: ui\n", "    name: ui-renamed\n", 1)
+        self.assertIn("    name: ui\n", texts["ci.yml"])
+        texts["ci.yml"] = texts["ci.yml"].replace("    name: ui\n", "    name: ui-renamed\n", 1)
         self.assertTrue(any("ui" in p for p in check_name_problems(texts)))
 
 
@@ -474,34 +465,14 @@ def workflow(name):
 class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
-    # trace: M2-206
-    def test_marking_a_draft_ready_starts_the_slow_workflow_only(self):
-        push = {"branches": ["main"]}
-        types = ["opened", "synchronize", "reopened"]
-        self.assertEqual(workflow("ci.yml")[1], {"pull_request": {"types": types}, "push": push})
-        self.assertEqual(workflow("ci-slow.yml")[1], {"pull_request": {"types": [*types, "ready_for_review"]}, "push": push})
-        for name in ("guards.yml", "codeql.yml", "startup.yml"):  # none of them may start the quick jobs' stand-ins on ready
-            self.assertNotIn("ready_for_review", (workflow(name)[1].get("pull_request") or {}).get("types", []), name)
+    def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
+        _data, on = workflow("ci.yml")
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "push": {"branches": ["main"]}})
 
-    # trace: M2-206
-    def test_the_slow_workflow_holds_the_slow_jobs_and_runs_main_one_run_at_a_time(self):
-        data, _on = workflow("ci-slow.yml")
-        ci, _on = workflow("ci.yml")
-        self.assertEqual(sorted(data["jobs"]), sorted(merge_ready.SLOW_JOBS))
-        self.assertEqual({k: v["name"] for k, v in data["jobs"].items()}, {k: k for k in merge_ready.SLOW_JOBS})
-        self.assertEqual((data["permissions"], data["env"]), (ci["permissions"], ci["env"]))
-        self.assertEqual(data["concurrency"], {"group": "ci-slow-${{ github.ref }}",
-                                               "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"})
-        groups = [workflow(n)[0]["concurrency"]["group"] for n in ("ci.yml", "ci-slow.yml", "guards.yml")]
-        self.assertEqual(len(set(groups)), 3, groups)  # a shared group would cancel the other workflow's run, or keep it waiting
-
-    # trace: M2-206
-    def test_exactly_the_slow_jobs_are_skipped_on_a_draft_and_no_quick_job_has_an_if(self):
+    def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
+        data, _on = workflow("ci.yml")
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        data, _on = workflow("ci-slow.yml")
-        self.assertEqual({k: v.get("if") for k, v in data["jobs"].items()}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
-        ci, _on = workflow("ci.yml")
-        self.assertEqual([k for k, v in ci["jobs"].items() if "if" in v], [])  # a skipped job counts as passed and would hide a red one
+        self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
@@ -512,8 +483,7 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
         self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
                                                "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"})  # M2-193, as ci.yml
-        for name in ("ci.yml", "ci-slow.yml"):  # it never cancels a full run
-            self.assertNotEqual(data["concurrency"]["group"], workflow(name)[0]["concurrency"]["group"])
+        self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
 
     def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
         body = job_in((ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8"), "guards")
@@ -527,11 +497,9 @@ class CiWiring(unittest.TestCase):
         self.assertEqual(wiring_problems(ci_text()), [])
 
     def mutated(self, old, new):
-        text, slow = ci_text(), slow_text()
-        if old in text:
-            return wiring_problems(text.replace(old, new, 1), slow)
-        self.assertIn(old, slow)
-        return wiring_problems(text, slow.replace(old, new, 1))
+        text = ci_text()
+        self.assertIn(old, text)
+        return wiring_problems(text.replace(old, new, 1))
 
     def test_every_mutation_is_flagged(self):
         step = "      - name: gradle repos check tests"
@@ -539,11 +507,8 @@ class CiWiring(unittest.TestCase):
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
             *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n")
-              for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml"],
+            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
-            ("workflow-level paths filter", "types: [opened, synchronize, reopened, ready_for_review]\n",
-             "types: [opened, synchronize, reopened, ready_for_review]\n    paths: ['app/**']\n"),
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
             ("secrets: job missing", "  secrets:\n    name: secrets\n", "  secrets-moved:\n    name: secrets-moved\n"),
             ("static: if or continue-on-error", step, "      - if: false\n        name: gradle repos check tests"),
@@ -575,12 +540,10 @@ class CiWiring(unittest.TestCase):
             self.assertIn(problem, self.mutated(old, new), problem)
 
     def mutated_in(self, name, old, new):
-        files = {"ci.yml": ci_text(), "ci-slow.yml": slow_text()}
-        home = CANONICAL.get(name, "ci.yml")
-        body = job_in(files[home], name)
+        text = ci_text()
+        body = job_in(text, name)
         self.assertIn(old, body or "", name)
-        files[home] = files[home].replace(body, body.replace(old, new, 1), 1)
-        return wiring_problems(files["ci.yml"], files["ci-slow.yml"])
+        return wiring_problems(text.replace(body, body.replace(old, new, 1), 1))
 
     def test_the_gate_selftests_have_their_own_job_with_the_static_jobs_setup(self):
         # M1-198: the self-tests left the static job (cancelled at its 30 minutes); every mutation of the new job is flagged.
@@ -622,7 +585,7 @@ class CiWiring(unittest.TestCase):
 
     def test_the_pit_job_restores_and_saves_pits_history_with_no_condition(self):
         # M1-213.4: every mutation of the cache step is flagged; the real step is the shape pit_history_problems documents.
-        self.assertEqual(pit_history_problems(slow_text()), [])
+        self.assertEqual(pit_history_problems(ci_text()), [])
         step = "      - uses: " + PIT_CACHE_USES + "\n"
         self.assertTrue(check_ci_hardening.unit_conditions_ok(ci_text()))
         path = "          path: core/domain/build/pit-history\n"
@@ -646,19 +609,19 @@ class CiWiring(unittest.TestCase):
             with self.subTest(problem=problem, old=old[:40], new=new[:40]):
                 self.assertIn(problem, self.mutated_in("pit", old, new))
         # Placed after the Gradle step it would restore the history only after PIT ran.
-        text = slow_text()
+        text = ci_text()
         body = job_in(text, "pit")
         start = body.index(step)
         block = body[start:body.index("      - name: ", start + 1) if "      - name: " in body[start + 1:] else len(body)]
         moved = body.replace(block, "", 1).rstrip("\n") + "\n" + block
-        self.assertIn("pit: cache step is not before the Gradle step that runs PIT", wiring_problems(ci_text(), text.replace(body, moved, 1)))
+        self.assertIn("pit: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
 
     def test_pit_runs_in_its_own_job_and_the_unit_job_leaves_it_out(self):
         # M1-213.5: PIT moved from the unit job (koverVerify depends on it) to the pit job; every way of putting it back or losing it is flagged.
         text = ci_text()
         self.assertEqual(pit_job_problems(text), [])
         self.assertIn(UNIT_RUN_END, job_in(text, "unit") or "")
-        self.assertIn(PIT_RUN, job_in(slow_text(), "pit") or "")
+        self.assertIn(PIT_RUN, job_in(text, "pit") or "")
         run = f"        run: {PIT_RUN}\n"
         gone = f"pit: does not run {PIT_RUN}"
         unit_gone = f"unit: the Gradle step does not end with `{UNIT_RUN_END}`"
@@ -692,14 +655,13 @@ class CiWiring(unittest.TestCase):
                 self.assertIn(problem, self.mutated_in(name, old, new))
         # A comment may name the task (ci.yml explains the split); it is no run and no exclusion.
         self.assertEqual(pit_job_problems(text.replace("  unit:\n", f"  # {PIT_TASK} and -x {PIT_TASK} in a comment\n  unit:\n", 1)), [])
-        self.assertIn("pit: job missing", wiring_problems(text, slow_text().replace("  pit:\n    name: pit\n", "  pit-moved:\n    name: pit-moved\n")))
+        self.assertIn("pit: job missing", wiring_problems(text.replace("  pit:\n    name: pit\n", "  pit-moved:\n    name: pit-moved\n")))
 
     def test_the_gate_selftests_run_in_no_other_job(self):
         # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
         step = "      - name: Gradle gate self-tests\n        run: python3 -I scripts/ci_scope.py selftests\n"
         for name, before in (("static", "      - name: gradle wrapper checksum check tests"), ("tasks", "      - name: tasks.py tests"),
-                             ("unit", "      - name: PIT task fixture tests"), ("pit", "      - name: mutation tests"),
-                             ("screenshots", "      - name: screenshots match the goldens")):  # M2-206: the slow jobs too
+                             ("unit", "      - name: PIT task fixture tests")):
             with self.subTest(name):
                 self.assertIn(f"{name}: runs ci_scope.py selftests (only the selftests job may)", self.mutated_in(name, before, step + before))
 
@@ -756,7 +718,7 @@ class CiWiring(unittest.TestCase):
         text = ci_text()
         for job, cmd, _source in CI_STEPS:
             run = f"        run: {cmd}\n"
-            moved = text.replace(run, "", 1).replace("      - name: typecheck", f"      - name: moved\n{run}      - name: typecheck", 1)
+            moved = text.replace(run, "", 1).replace("      - name: R8 ran", f"      - name: moved\n{run}      - name: R8 ran", 1)
             self.assertIn(run, moved)
             self.assertIn(f"{job}: does not run {cmd}", wiring_problems(moved), (job, cmd))
 
@@ -1129,7 +1091,7 @@ SLOW_CASES = (
     ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
     ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
     ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", SLOW),
-    (".github/workflows/ci.yml", ONLY_FIREBASE), (".github/workflows/ci-slow.yml", ONLY_FIREBASE), ("docs/PLAN.md", ()),
+    (".github/workflows/ci.yml", ONLY_FIREBASE), ("docs/PLAN.md", ()),
     ("firebase/firestore.rules", ONLY_HOOKS), ("firebase/test/rules.test.ts", ONLY_HOOKS), ("firebase/package-lock.json", ONLY_HOOKS),
     ("firebase/firebase.json", ONLY_HOOKS), ("firebase/test/spike.rules", ONLY_HOOKS), ("firebase/jest.config.cjs", ONLY_HOOKS),
     (".githooks/pre-push", ONLY_FIREBASE), (".claude/settings.json", ONLY_FIREBASE), (".gitattributes", ONLY_FIREBASE),
@@ -1464,7 +1426,7 @@ class VerifySlowWiring(unittest.TestCase):
         self.assertNotEqual(verify_slow_problems(verify.replace("ci_scope.py local-steps >", "ci_scope.py local-scope >", 1)), [])
 
     def test_ci_runs_the_steps_itself_and_never_the_scoped_script(self):
-        ci = ci_text() + slow_text() + (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")
+        ci = ci_text() + (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")
         for cmd in ("python3 -I scripts/hooks/run_hook_tests.py --jobs 8", "npm test --silent"):
             self.assertIn(cmd, ci)
         self.assertNotIn("verify.sh", "".join(ln for ln in ci.splitlines() if "run:" in ln))
@@ -1594,7 +1556,7 @@ class EmulatorScope(unittest.TestCase):
                   "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradlew", "gradlew.bat", "settings.gradle.kts",
                   "build.gradle.kts", "gradle.properties", "config/detekt/detekt.yml", "config/licensee/policy.gradle", "design/tokens.json",
                   "firebase/firestore.rules", "firebase/firebase.json", "firebase/package-lock.json", "firebase/test/rules.test.ts",
-                  ".github/workflows/ci.yml", ".github/workflows/ci-slow.yml", ".github/workflows/startup.yml", ".github/dependabot.yml"):
+                  ".github/workflows/ci.yml", ".github/workflows/startup.yml", ".github/dependabot.yml"):
             self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
 
     def test_the_mistake_of_1004_a_module_source_is_not_unrelated(self):
@@ -1722,7 +1684,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        return found | places_in_job(yaml.safe_load(slow_text())["jobs"]["ui"])
+        return found | places_in_job(yaml.safe_load(ci_text())["jobs"]["ui"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()

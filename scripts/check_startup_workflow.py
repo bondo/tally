@@ -3,7 +3,7 @@
 Fails closed: `contents: read` and no override, no secret or token, one job, not a required check, only the keys name, on, permissions, env
 (GRADLE_OPTS) and jobs at the top, and the cancelling concurrency in the job (a run its `if` skips must not cancel a measurement). Triggers:
 workflow_dispatch, a push to main touching app/, core/ or gradle/, and a pull request only while it carries the label measure:startup. The emulator,
-the pinned actions, the KVM step and the emulators:exec wrapper are the ui job's in ci-slow.yml (M2.md S2; the frozen job takes them from there, so a bump
+the pinned actions, the KVM step and the emulators:exec wrapper are the ui job's in ci.yml (M2.md S2; the frozen job takes them from ci.yml, so a bump
 moves both). The APKs are built on the proxy ports the script listens on (M2-43.5), never the suite's own; the script measures sets P, O and P-RTT
 with `--tc 'sudo -n tc'`; M2-63 adds scripts/frame_budget.py as the emulator step's second line, on the same proxy ports; its ceiling is the
 script's own constant, never a workflow value. The figures go to the job summary and the artifact startup-figures (30 days, also when the run
@@ -24,7 +24,6 @@ from check_ui_emulators import _active_lines, _job, _steps  # noqa: E402  # just
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
 CI = ".github/workflows/ci.yml"
-SLOW = ".github/workflows/ci-slow.yml"  # M2-206: the ui job
 LABEL = "measure:startup"
 UPGRADE_LABEL = "test:upgrade"  # PLAN 3.1: a stored-shape PR carries it
 CONCURRENCY = {"group": "startup-${{ github.ref }}", "cancel-in-progress": True}  # the job's: a skipped run must not cancel a measurement
@@ -112,7 +111,7 @@ JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job 
 
 
 def _ui_steps(ci: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """The ui job's steps this workflow shares, by role; {} when ci-slow.yml's ui job no longer has them (check_ui_emulators reports that)."""
+    """The ui job's steps this workflow shares, by role; {} when ci.yml's ui job no longer has them (check_ui_emulators reports that)."""
     raw = ((ci.get("jobs") or {}).get("ui") or {}).get("steps")
     steps = [s for s in raw if isinstance(s, dict)] if isinstance(raw, list) else []
 
@@ -193,8 +192,8 @@ def workflow_problems(root: Path) -> list[str]:
     wf = yaml.safe_load(text)
     if not isinstance(wf, dict):
         return ["startup.yml is not a mapping"]
-    slow = yaml.safe_load((root / SLOW).read_text()) or {}
-    ui = _ui_steps(slow)
+    ci = yaml.safe_load((root / CI).read_text()) or {}
+    ui = _ui_steps(ci)
     jobs = wf.get("jobs")
     job = jobs.get("startup") if isinstance(jobs, dict) else None
     job = job if isinstance(job, dict) else {}
@@ -216,9 +215,9 @@ def workflow_problems(root: Path) -> list[str]:
     emulator = _step_of(job, "reactivecircus/android-emulator-runner@")
     image = {k: (emulator.get("with") or {}).get(k) for k in ("api-level", "arch", "target")}
     if image != {k: (ui["emulator"].get("with") or {}).get(k) for k in image}:
-        out.append("startup.yml: the emulator's api-level, arch and target must equal the ui job's in ci-slow.yml (M2.md S2)")
+        out.append("startup.yml: the emulator's api-level, arch and target must equal the ui job's in ci.yml (M2.md S2)")
     if emulator.get("uses") != ui["emulator"].get("uses"):
-        out.append("startup.yml: reactivecircus/android-emulator-runner must be pinned at the ui job's sha in ci-slow.yml")
+        out.append("startup.yml: reactivecircus/android-emulator-runner must be pinned at the ui job's sha in ci.yml")
     script = str((emulator.get("with") or {}).get("script", ""))
     if script.count(f"npx --no-install {EXEC} ") != 3:  # the measurement, the frame budget and the upgrade check, each in its own emulator suite
         out.append(f"startup.yml: each script line (the measurement, the frame budget and the upgrade check) must run inside `{EXEC}`, as the ui job does")

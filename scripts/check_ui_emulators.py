@@ -1,7 +1,7 @@
 """Checks that the Auth and Firestore emulators sit behind the `ui` job (M1-02, #254).
 
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
-  * ci-slow.yml `ui` job (M2-206): the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app`, `:core:data` and `:processdeath` (M2-64)
+  * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app`, `:core:data` and `:processdeath` (M2-64)
     connected tests inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every emulator run (M2-120.2).
     Any other key, step, flag, `if`, `needs` or fallback fails,
@@ -94,7 +94,7 @@ EXPECTED_UI = {
         },
     ],
 }
-UI_PROBLEM = "ci-slow.yml jobs.ui (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"
+UI_PROBLEM = "ci.yml jobs.ui (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"
 DATA_COMPILE = ":core:data:assembleDebugAndroidTest"
 # M2-64: the process-death test module (F13) runs in the same emulators:exec and is compiled by verify.sh's build step.
 PD_COMPILE = ":processdeath:assembleBenchmark"
@@ -119,7 +119,7 @@ def _active_lines(text: str) -> list[str]:
 
 
 def _job(ci: str, job: str) -> str:
-    """One job of a workflow: its text, or an empty string."""
+    """One job of ci.yml: its text, or an empty string."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     return m.group(1) if m else ""
 
@@ -149,7 +149,7 @@ def firebase_problems(root: Path) -> list[str]:
 
 
 def ui_problems(root: Path) -> list[str]:
-    jobs = (yaml.safe_load((root / ".github/workflows/ci-slow.yml").read_text()) or {}).get("jobs") or {}
+    jobs = (yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}).get("jobs") or {}
     return [] if jobs.get("ui") == EXPECTED_UI else [UI_PROBLEM]
 
 

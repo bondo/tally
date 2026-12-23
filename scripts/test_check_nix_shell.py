@@ -187,15 +187,6 @@ class Static(unittest.TestCase):
             with self.subTest(name):
                 self.assertTrue(self.check(ci=ci))
 
-    # trace: M2-206
-    def test_the_live_check_runs_in_no_job_of_the_slow_workflow_either(self):
-        step = "      - run: python3 -I scripts/check_nix_shell.py --live\n"
-        for job in ("firebase", "pit", "screenshots"):
-            with self.subTest(job):
-                slow = f"name: CI slow\njobs:\n  {job}:\n    steps:\n" + step
-                self.assertEqual(c.live_job_problems(GOOD_CI, slow.replace(step, "      - run: echo ok\n")), [])
-                self.assertTrue(c.live_job_problems(GOOD_CI, slow))
-
     def test_the_real_ci_runs_the_live_check_in_firebase_tooling_only(self):
         ci = read(".github", "workflows", "ci.yml")
         self.assertEqual(c.live_job_problems(ci), [])
