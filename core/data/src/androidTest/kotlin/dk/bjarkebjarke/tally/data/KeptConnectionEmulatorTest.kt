@@ -11,7 +11,7 @@ import java.net.URL
 
 /**
  * #1209: the Auth SDK sends its POSTs with a fixed length, which the platform cannot send again, so one sent on a
- * connection the emulator is closing ends with "unexpected end of stream". This process keeps no connection.
+ * connection the emulator is closing ends with "unexpected end of stream". This process keeps none.
  */
 @RunWith(AndroidJUnit4::class)
 class KeptConnectionEmulatorTest {

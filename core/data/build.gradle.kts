@@ -36,6 +36,9 @@ tasks.withType<Test>().configureEach {
 android {
     namespace = "dk.bjarkebjarke.tally.data"
 
+    // M2-190 (#1209): the instrumented tests keep no HTTP connection to the Auth emulator.
+    defaultConfig.testInstrumentationRunner = "dk.bjarkebjarke.tally.data.DataTestRunner"
+
     // The tests restore the project's Firestore rules (FirebaseEmulator): they travel in the test APK's assets, synced from firebase/.
     sourceSets.getByName("androidTest").assets.srcDir(firestoreRulesAssetDir.get().asFile)
 }
