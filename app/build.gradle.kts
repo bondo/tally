@@ -520,6 +520,13 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt's processor reads Kotlin metadata only up to the kotlin-metadata-jvm it brings (google/dagger#5415).
+    // A constraint raises that version to the compiler's and adds nothing where no processor uses it.
+    constraints {
+        ksp(libs.kotlin.metadata.jvm)
+        kspTest(libs.kotlin.metadata.jvm)
+        kspAndroidTest(libs.kotlin.metadata.jvm)
+    }
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
