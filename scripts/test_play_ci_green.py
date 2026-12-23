@@ -37,8 +37,15 @@ def ci_run(status="completed", conclusion="success", **over):
     }
 
 
+def guards_run(*args, **over):
+    return ci_run(*args, path=".github/workflows/guards.yml", **over)
+
+
 def page(*runs):
     return json.dumps({"total_count": len(runs), "workflow_runs": list(runs)})
+
+
+GREEN = page(ci_run(), guards_run())  # each workflow's read takes its own run from it
 
 
 class Verdict(unittest.TestCase):
@@ -94,13 +101,25 @@ class Waiting(unittest.TestCase):
         return code, out.getvalue(), len(self.paths), clock[0]
 
     def test_it_waits_through_no_run_queued_and_running_until_green(self):
-        code, out, polls, slept = self.go([page(), page(ci_run("queued", None)), page(ci_run("in_progress", None)), page(ci_run())])
-        self.assertEqual((code, polls, slept), (0, 4, 3 * g.INTERVAL), out)
+        code, out, polls, slept = self.go([page(), page(ci_run("queued", None)), page(ci_run("in_progress", None)), GREEN])
+        self.assertEqual((code, polls, slept), (0, 5, 3 * g.INTERVAL), out)
         self.assertIn(f"CI on {SHA} is green", out)
 
     def test_it_asks_for_the_ci_runs_of_pushes_to_main_on_this_commit(self):
-        self.go([page(ci_run())])
-        self.assertEqual(self.paths, [f"repos/o/r/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha={SHA}&per_page=100"])
+        self.go([GREEN])
+        want = [f"repos/o/r/actions/workflows/{w}/runs?branch=main&event=push&head_sha={SHA}&per_page=100" for w in ("ci.yml", "guards.yml")]
+        self.assertEqual(self.paths, want)
+
+    def test_guards_must_be_green_too(self):  # 7956734919 (M2-165): guards left ci.yml, and main is green only with it
+        for label, answer, want in (
+            ("red", page(guards_run(conclusion="failure")), (1, 2)),
+            ("no run of its own, only ci.yml's", page(ci_run()), (1, 2 + g.DEADLINE // g.INTERVAL)),
+            ("queued, then green", None, (0, 3)),
+        ):
+            with self.subTest(label):
+                answers = [answer] if answer else [page(guards_run("queued", None)), page(guards_run())]
+                code, out, polls, _ = self.go([page(ci_run()), *answers])
+                self.assertEqual((code, polls), want, out)
 
     def test_a_red_run_fails_at_once_and_says_what_to_do(self):
         code, out, polls, _ = self.go([page(ci_run(conclusion="failure"))])
@@ -117,13 +136,13 @@ class Waiting(unittest.TestCase):
 
     def test_a_few_failed_reads_are_retried_and_many_in_a_row_fail(self):
         bad = g.AnswerError("HTTP 502")
-        self.assertEqual(self.go([bad] * (g.MAX_FAILED_READS - 1) + [page(ci_run())])[0], 0)
-        self.assertEqual(self.go(["not json", page(ci_run())])[0], 0)
+        self.assertEqual(self.go([bad] * (g.MAX_FAILED_READS - 1) + [GREEN])[0], 0)
+        self.assertEqual(self.go(["not json", GREEN])[0], 0)
         code, out, polls, _ = self.go([bad])
         self.assertEqual((code, polls), (1, g.MAX_FAILED_READS), out)
         self.assertIn("HTTP 502", out)
         # the count is of reads in a row: a good read in between starts it again
-        mixed = ([bad] * (g.MAX_FAILED_READS - 1) + [page()]) * 2 + [page(ci_run())]
+        mixed = ([bad] * (g.MAX_FAILED_READS - 1) + [page()]) * 2 + [GREEN]
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self):
@@ -167,6 +186,7 @@ class Fits(unittest.TestCase):
     def test_the_ci_workflow_it_waits_for_runs_on_every_push_to_main(self):
         ci = yaml.safe_load((ROOT / g.CI_PATH).read_text())
         self.assertEqual(ci[True]["push"], {"branches": ["main"]})  # no path filter: every main commit gets a run
+        self.assertEqual(yaml.safe_load((ROOT / g.GUARDS_PATH).read_text())[True]["push"], {"branches": ["main"]})
 
 
 if __name__ == "__main__":

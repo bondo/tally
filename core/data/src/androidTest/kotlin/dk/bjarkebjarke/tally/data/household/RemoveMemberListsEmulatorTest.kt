@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.REMOVE_UNSHARE_PAGE
@@ -11,9 +12,12 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,23 +28,31 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-23 HH-06.1
+// trace: M2-147 HH-06.1
 
 /**
  * M2-23 against the Auth and Firestore emulators (`ui` job) with the project's rules: the list part of Remove member
  * (PLAN 3.1 Remove member): the owner sets `sharedWith = null` on the removed member's lists shared with the household,
  * in pages of [REMOVE_UNSHARE_PAGE], before the marker's delete, after the Remove batch and in the owner-start marker
- * resume; a denied unshare (the person is a member again) deletes the marker instead.
+ * resume; an unshare denied because the person is a member again or the household was deleted deletes the marker
+ * instead, and one denied for another reason (M2-147: a list changed after the query) is listed and sent again.
  */
 @RunWith(AndroidJUnit4::class)
 class RemoveMemberListsEmulatorTest {
     private val on = HouseholdsEmulatorFixture()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
 
+    private var phone: SecondPhone? = null
+    private val phone2 get() = phone ?: SecondPhone(on).also { phone = it }
+
     @Before
     fun setUp() = on.setUp()
 
     @After
-    fun tearDown() = on.tearDown()
+    fun tearDown() {
+        phone?.tearDown()
+        on.tearDown()
+    }
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
@@ -99,6 +111,81 @@ class RemoveMemberListsEmulatorTest {
             assertFalse(read("households/${home.id}/removed/${home.bob}").exists()) // deleted, not retried
             assertTrue(home.bobs.all { readable(it) }) // still shared: Bob is a member
         }
+
+    @Test
+    fun aListItsCreatorUnsharesBetweenTheQueryAndItsPageLeavesNoOtherListShared() =
+        fixture {
+            val home = withBob(bobShares = REMOVE_UNSHARE_PAGE + 1) // the denied page and a later one
+            phone2.signIn("Bob")
+            val member2 = FirestoreCurrentMembership(phone2.session, phone2.auth)
+            val lists2 = FirestoreLists(phone2.session, phone2.auth, member2)
+            assertUnshared(home) { assertEquals(ListSharing.Done, lists2.stopSharing(it)) }
+        }
+
+    @Test
+    fun aListDeletedBetweenTheQueryAndItsPageLeavesNoOtherListShared() =
+        fixture {
+            val home = withBob(bobShares = REMOVE_UNSHARE_PAGE + 1)
+            assertUnshared(home) {
+                val delete = JSONObject().put("delete", EmulatorRest.document("lists/$it"))
+                EmulatorRest.commitAsAdmin(delete, idempotent = true)
+            }
+        }
+
+    /** The owner's work on [home]'s left marker, with [change] to a list of its first page (query order: by id). */
+    private suspend fun HouseholdsEmulatorFixture.assertUnshared(
+        home: Home,
+        change: suspend (String) -> Unit,
+    ) {
+        signIn("Ann")
+        removeMember(home.id, home.bob)
+        val first = home.bobs.min()
+        val changed = duringTheUnshareOf(first) { change(first) }
+        assertTrue(finishRemoval(session.firestore(), home.id, home.bob))
+        changed.await()
+        assertFalse(read("households/${home.id}/removed/${home.bob}").exists())
+        assertFalse(home.bobs.any { readable(it) })
+        assertEquals(listOf(home.id), sharedWith(home.anns))
+    }
+
+    @Test
+    fun aHouseholdDeletedBetweenTheQueryAndItsPageDeletesTheMarkerAndLeavesTheListsToTheirCreator() =
+        fixture {
+            val home = withBob(bobShares = 1)
+            signIn("Ann")
+            removeMember(home.id, home.bob)
+            val deleted = duringTheUnshareOf(home.bobs.single()) { tombstone(home.id) }
+            assertTrue(finishRemoval(session.firestore(), home.id, home.bob))
+            deleted.await()
+            assertFalse(read("households/${home.id}/removed/${home.bob}").exists())
+            signIn("Bob")
+            assertEquals(listOf(home.id), sharedWith(home.bobs)) // only the creator unshares under a tombstone
+        }
+
+    @Test
+    fun aPageDeniedOnEveryTryKeepsTheMarkerForTheOwnersNextStart() =
+        fixture {
+            val home = withBob(bobShares = 2)
+            signIn("Ann")
+            removeMember(home.id, home.bob)
+            schemaVersion(home.bobs.first(), JSONObject().put("stringValue", "1")) // the rules deny its update
+            assertFalse(finishRemoval(session.firestore(), home.id, home.bob))
+            assertTrue(read("households/${home.id}/removed/${home.bob}").exists())
+
+            schemaVersion(home.bobs.first(), JSONObject().put("integerValue", "1"))
+            assertNull(SelfHealNotices(start, names, appScope).pending().first()) // the next start
+            settled()
+            assertFalse(read("households/${home.id}/removed/${home.bob}").exists())
+            assertFalse(home.bobs.any { readable(it) })
+        }
+
+    /** The household [id] soft-deleted by another phone of its owner, past the rules (the fields the clients read). */
+    private fun tombstone(id: String) {
+        val fields = JSONObject().put("deleted", JSONObject().put("booleanValue", true))
+        val household = JSONObject().put("name", EmulatorRest.document("households/$id")).put("fields", fields)
+        val mask = JSONObject().put("fieldPaths", JSONArray(listOf("deleted")))
+        EmulatorRest.commitAsAdmin(JSONObject().put("update", household).put("updateMask", mask), idempotent = true)
+    }
 
     /** Ann's household [id] with one list of hers ([anns]) and [bobs] of Bob's shared with it; Bob signed in. */
     private class Home(

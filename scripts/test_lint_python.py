@@ -153,6 +153,7 @@ STRICT_MODULES = [
     "build_site",
     "check_screenshots",
     "release_launch",
+    "play_upload",
     "test_gh_pages",
     "check_rules_deploy",
     "test_ruff_format_chunk6",

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
@@ -12,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -103,7 +105,12 @@ class RenameListDialogTest {
     @Test
     @Config(qualifiers = "en")
     fun aDraftForAnotherListShowsNoDialog() {
-        val model = RenameListViewModel(FakeLists("sam")).apply { open("l1", "Games") }
+        val model =
+            RenameListViewModel(
+                FakeLists("sam"),
+                FakeSessionState(),
+                SavedStateHandle(),
+            ).apply { open("l1", "Games") }
         compose.setContent { TallyTheme(false) { RenameListRoute(model, "l2") } }
         compose.onNodeWithText("Rename list").assertDoesNotExist()
     }
@@ -111,7 +118,12 @@ class RenameListDialogTest {
     @Test
     @Config(qualifiers = "en")
     fun aDraftForThisListShowsTheDialog() {
-        val model = RenameListViewModel(FakeLists("sam")).apply { open("l1", "Games") }
+        val model =
+            RenameListViewModel(
+                FakeLists("sam"),
+                FakeSessionState(),
+                SavedStateHandle(),
+            ).apply { open("l1", "Games") }
         compose.setContent { TallyTheme(false) { RenameListRoute(model, "l1") } }
         compose.onNodeWithText("Rename list").assertIsDisplayed()
     }
