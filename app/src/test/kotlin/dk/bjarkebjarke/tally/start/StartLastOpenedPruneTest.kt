@@ -89,7 +89,7 @@ class StartLastOpenedPruneTest {
         server.collecting shouldBe 1
     }
 
-    // trace: M2-173 M2-175
+    // trace: M2-173
     @Test
     fun aResumeThatRunsAgainStartsNoSecondPruneAndASignOutStillEndsTheFirst() {
         val start = StartListDeletes(unanswered, prune, scope)
@@ -108,7 +108,7 @@ class StartLastOpenedPruneTest {
         store.times shouldBe all
     }
 
-    // trace: M2-173 M2-175
+    // trace: M2-173
     @Test
     fun aResumeThatRunsAgainAfterThePruneEndedDoesNotPruneAgain() {
         val start = StartListDeletes(unanswered, prune, scope)
