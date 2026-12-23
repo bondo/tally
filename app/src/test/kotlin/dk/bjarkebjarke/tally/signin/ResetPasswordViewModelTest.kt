@@ -1,9 +1,11 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -35,12 +37,16 @@ class ResetPasswordViewModelTest {
             PasswordAccount(connectivity, authentication, NothingToClear) {
                 0L
             },
+            FakeSessionState(),
+            SavedStateHandle(),
         ).also { it.emailChanged(email) }
 
     @Test
     fun startsEmpty() {
         ResetPasswordViewModel(
             PasswordAccount(connectivity, authentication, NothingToClear) { 0L },
+            FakeSessionState(),
+            SavedStateHandle(),
         ).uiState.value shouldBe
             ResetPasswordUiState()
     }

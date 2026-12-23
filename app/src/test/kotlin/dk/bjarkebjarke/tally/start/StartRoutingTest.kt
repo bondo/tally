@@ -32,6 +32,7 @@ import dk.bjarkebjarke.tally.testing.FakeMinVersionStore
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -87,7 +88,7 @@ class StartRoutingTest {
             StartViewModel(
                 update,
                 source,
-                LaterGates(email, name, notices),
+                LaterGates(email, name, notices, AndroidSectionTracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), applicationScope),

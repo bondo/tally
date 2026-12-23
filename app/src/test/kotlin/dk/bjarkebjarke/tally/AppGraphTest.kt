@@ -6,6 +6,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.internal.GeneratedComponentManager
 import dagger.hilt.internal.GeneratedComponentManagerHolder
+import dk.bjarkebjarke.tally.account.PreferencesCrashReports
 import dk.bjarkebjarke.tally.account.PreferencesDeletionMarker
 import dk.bjarkebjarke.tally.connectivity.AndroidConnectivity
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
@@ -24,6 +25,8 @@ import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
+import dk.bjarkebjarke.tally.domain.account.CrashReports
+import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
@@ -60,6 +63,9 @@ import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.start.LaterGates
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.SectionTracer
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -85,6 +91,8 @@ import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlin.coroutines.ContinuationInterceptor
+
+// trace: M2-153
 
 /** M1-30: the app is a Hilt app, its activity is an entry point, and the graph binds the app's own implementations. */
 @HiltAndroidTest
@@ -194,6 +202,15 @@ class AppGraphTest {
     @Inject
     lateinit var firestoreEmulator: Optional<FirestoreEmulator>
 
+    @Inject
+    lateinit var sectionTracer: SectionTracer
+
+    @Inject
+    lateinit var laterGates: LaterGates
+
+    @Inject
+    lateinit var householdStart: HouseholdStart
+
     /** M2-42: only the benchmark build (src/benchmark) moves Firebase to the emulator suite; this graph does not. */
     @Test
     fun firebaseKeepsItsOwnEndpoints() {
@@ -221,6 +238,15 @@ class AppGraphTest {
 
         fun Any.call(name: String): Any = checkNotNull(javaClass.getMethod(name).invoke(this))
         return (instance.call("getFirestoreSettings").call("getHost") as String).also { closeFirestore(session) }
+    }
+
+    /** M2-153: the graph's tracer is the system trace, for the gates and Delete account's household step. */
+    @Test
+    fun theSectionsGoToTheSystemTrace() {
+        hilt.inject()
+        sectionTracer shouldBeSameInstanceAs AndroidSectionTracer
+        laterGates.sections shouldBeSameInstanceAs AndroidSectionTracer
+        field<SectionTracer>(householdStart, "tracer") shouldBeSameInstanceAs AndroidSectionTracer
     }
 
     /** M1-62: with no minimum read, the update gate passes (the name gate is Firestore's since M1-39.2, below). */
@@ -280,6 +306,7 @@ class AppGraphTest {
         field<FirestoreSession>(start, "session") shouldBeSameInstanceAs firestoreSession
         field<Any>(start, "auth") shouldBeSameInstanceAs field<Any>(session, "auth")
         field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
+        field<SectionTracer>(start, "tracer") shouldBeSameInstanceAs AndroidSectionTracer
         field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
         runBlocking { notices.pending().first() shouldBe null }
     }
@@ -354,8 +381,10 @@ class AppGraphTest {
         hilt.inject()
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
-        userData.shouldBeInstanceOf<DeletionMarkerLocalUserData>()
-        val lastOpened = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
+        userData.shouldBeInstanceOf<CrashReportsLocalUserData>()
+        field<CrashReports>(userData, "crashReports").shouldBeInstanceOf<PreferencesCrashReports>()
+        val marked = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<DeletionMarkerLocalUserData>()
+        val lastOpened = field<LocalUserData>(marked, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
         field<LastOpenedStore>(lastOpened, "store").shouldBeInstanceOf<DataStoreLastOpenedStore>()
         field<LastOpenedStore>(lastOpened, "store") shouldBeSameInstanceAs lastOpenedStore
         val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
@@ -420,7 +449,8 @@ class AppGraphTest {
     fun theDeletionAndTheSignOutShareOneMarker() {
         hilt.inject()
         val marker = field<DeletionMarker>(deleteAccount, "marker").shouldBeInstanceOf<PreferencesDeletionMarker>()
-        field<DeletionMarker>(userData, "marker") shouldBeSameInstanceAs marker
+        val marked = field<LocalUserData>(userData, "userData")
+        field<DeletionMarker>(marked, "marker") shouldBeSameInstanceAs marker
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */
