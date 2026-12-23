@@ -49,9 +49,10 @@ export async function find(rules: string, known: unknown, cap: number): Promise<
     return { at: all.sent, sent: sent + all.sent };
 }
 
-export function readCases(): Record<string, unknown> {
-    const parsed: unknown = JSON.parse(fs.readFileSync(FILE, "utf8"));
-    if (typeof parsed !== "object" || parsed === null) throw new Error(`${FILE}: want an object`);
+// A file that does not parse fails the tests; `{}` and RENEW repair it.
+export function readCases(file = FILE): Record<string, unknown> {
+    const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (typeof parsed !== "object" || parsed === null) throw new Error(`${file}: want an object`);
     return Object.fromEntries<unknown>(Object.entries(parsed));
 }
 
@@ -73,17 +74,22 @@ export function renewed(
 ): string {
     const now = new Map([...Object.entries(stored), ...stale.map((s) => [s.what, s.at] as const)]);
     const kept = names.filter((name) => now.has(name)).map((name) => [name, now.get(name)]);
-    return `${JSON.stringify(Object.fromEntries(kept), null, 4)}\n`;
+    return `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`;
 }
 
-// After a mutant file's tests: prints the numbers out of date, or renews them with FUZZ_RENEW set.
+// After a mutant file's tests: prints the numbers out of date and, to renew them, writes them.
 // The three files run in three processes, so each reads the file again and replaces it in one step;
 // should two do so in the same moment, one's numbers stay old and the next run prints them again.
-export function settle(stale: readonly Stale[], names: readonly string[]): void {
+export function settle(
+    stale: readonly Stale[],
+    names: readonly string[],
+    renew: boolean,
+    file = FILE,
+): void {
     if (stale.length === 0) return;
     console.warn(staleReport(stale));
-    if (!process.env.FUZZ_RENEW) return;
-    const temporary = `${FILE}.${String(process.pid)}`;
-    fs.writeFileSync(temporary, renewed(readCases(), stale, names));
-    fs.renameSync(temporary, FILE);
+    if (!renew) return;
+    const temporary = `${file}.${String(process.pid)}`;
+    fs.writeFileSync(temporary, renewed(readCases(file), stale, names));
+    fs.renameSync(temporary, file);
 }

@@ -4,8 +4,9 @@ import * as h from "./harness";
 // The mutants of the fuzz (M1-06, P17), one list for the three files fuzz-mutants-0..2.test.ts (M1-213.2):
 // jest runs each file in a worker of its own, each worker on its own emulator project (harness.ts), and
 // mutantTests(i) registers the mutants i, i + 3, i + 6, ... so that the files together run each once.
-// RUNS is the cases a mutant gets to be found, and the random cases of fuzz.test.ts: as many, so a
-// mutant's known case (fuzz-known.ts) loses no comparison of the rules with the model (M2-183).
+// RUNS is the cases a mutant gets to be found, and those of fuzz.test.ts. That run had 3000 until the
+// known cases (fuzz-known.ts, M2-183) ended the long mutant searches, which compared the rules with
+// the model past case 3000 too, always in the same cases of seed 1; it has a new seed each time.
 export const RUNS = 9000;
 export const SHARDS = 3;
 export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); // 50 ms a case
@@ -391,6 +392,6 @@ export function mutantTests(index: number): void {
     );
     afterAll(() => {
         const names = MUTANTS.map(([what]) => what);
-        settle(stale, names);
+        settle(stale, names, Boolean(process.env.FUZZ_RENEW));
     });
 }
