@@ -6810,7 +6810,7 @@ notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a
 id = "M2-202"
 title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"

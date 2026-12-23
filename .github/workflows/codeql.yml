@@ -3,11 +3,25 @@ name: CodeQL
 # Advanced CodeQL setup (M1-73, issue 189 item 7, owner decision Q6 A). Default setup must be off before the first upload (M1-O9):
 # GitHub rejects advanced uploads while default setup is on. Rules: scripts/check_ci_hardening.py.
 #  * java-kotlin builds with Gradle and runs weekly and on pushes to main only (the build is slow, so never on a pull request),
-#  * actions, javascript-typescript and python keep the pull_request trigger of the old default setup and need no build.
+#  * actions, javascript-typescript and python keep the pull_request trigger of the old default setup and need no build. A pull request
+#    that changes only the kinds of file in paths-ignore, which none of the three reads, starts no job (M2-202). Pushes to main and the
+#    weekly run scan everything. The list is CODEQL_PR_IGNORE in scripts/check_ci_hardening.py.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore:
+      - '**/*.kt'
+      - '**/*.kts'
+      - '**/*.md'
+      - '**/*.png'
+      - '**/*.xml'
+      - '**/*.toml'
+      - '**/*.txt'
+      - '**/*.sh'
+      - '**/*.properties'
+      - '**/*.pro'
+      - '**/*.rules'
   push:
     branches: [main]
   schedule:

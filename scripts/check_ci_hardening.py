@@ -17,7 +17,8 @@
     java-kotlin is analysed once, with `build-mode: manual` and a ./gradlew step between init and analyze, and never on a pull request;
     actions, javascript-typescript and python are analysed once each on pull requests with `build-mode: none`; every job has exactly
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
-    first upload (owner task M1-O9), which no file can show,
+    first upload (owner task M1-O9), which no file can show. M2-202 (owner decision 7990252998 on #1088): the only filter is
+    pull_request's paths-ignore, equal to CODEQL_PR_IGNORE; pushes to main and the weekly run scan everything,
   * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
     runs receive repository secrets, so ci.yml and guards.yml name no secret anywhere (workflow, job, step, `if`, env, `with`, `secrets:` on a job,
     the whole context).
@@ -83,6 +84,9 @@ CODEQL_ACTION = "github/codeql-action/"
 CODEQL_LANGUAGES = ("actions", "javascript-typescript", "python", "java-kotlin")
 CODEQL_PERMISSIONS = {"contents": "read", "security-events": "write"}
 CODEQL_TRIGGERS = {"pull_request", "push", "schedule"}
+# M2-202: kinds of file that actions, javascript-typescript and python do not read; a PR that changes only these starts no CodeQL job.
+# An ignore list, not `paths`: a kind nobody listed is still scanned. .json, .yml and .yaml stay out, the JavaScript extractor reads them.
+CODEQL_PR_IGNORE = tuple(f"**/*.{kind}" for kind in "kt kts md png xml toml txt sh properties pro rules".split())
 WEEKLY_CRON = re.compile(r"\d+ \d+ \* \* [0-7]")
 NOT_A_PULL_REQUEST = "github.event_name != 'pull_request'"
 MATRIX_LANGUAGE = "${{ matrix.language }}"
@@ -467,11 +471,15 @@ def codeql_problems(root):
     if not isinstance(on, dict) or set(on) != CODEQL_TRIGGERS:
         problems.append(f"codeql.yml triggers must be exactly {sorted(CODEQL_TRIGGERS)}, not {sorted(on) if isinstance(on, dict) else on!r}")
     else:
-        if ((on["push"] or {}).get("branches")) != ["main"]:
-            problems.append("codeql.yml trigger push must be branches: [main]")
+        if on["push"] != {"branches": ["main"]}:
+            problems.append("codeql.yml trigger push must be branches: [main] and nothing else (main is scanned whole)")
         pr = on["pull_request"] or {}
-        if set(pr) - {"types"} or ("types" in pr and not {"opened", "synchronize", "reopened"} <= set(pr["types"] or [])):
-            problems.append("codeql.yml trigger pull_request: no branches, paths or -ignore filter; types, if any, include opened, synchronize, reopened")
+        types_cut = "types" in pr and not {"opened", "synchronize", "reopened"} <= set(pr["types"] or [])
+        if set(pr) - {"types", "paths-ignore"} or pr.get("paths-ignore") != list(CODEQL_PR_IGNORE) or types_cut:
+            problems.append(
+                "codeql.yml trigger pull_request: the only filter is paths-ignore, equal to CODEQL_PR_IGNORE; "
+                "types, if any, include opened, synchronize, reopened"
+            )
         cron = on["schedule"]
         if not (isinstance(cron, list) and len(cron) == 1 and isinstance(cron[0], dict) and WEEKLY_CRON.fullmatch(str(cron[0].get("cron")))):
             problems.append("codeql.yml trigger schedule must be one weekly cron (fixed minute, hour and weekday)")
