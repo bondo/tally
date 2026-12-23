@@ -74,7 +74,7 @@ class CreateListViewModel
         }
 
         /**
-         * Creates the list; on success the dialog closes and [created] holds the new id. An invalid name keeps the
+         * Creates the list; on success the dialog closes and [created] holds the new list. An invalid name keeps the
          * dialog open with the field error and creates nothing.
          */
         fun create() {

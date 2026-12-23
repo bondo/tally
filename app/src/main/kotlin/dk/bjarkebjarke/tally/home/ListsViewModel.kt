@@ -148,7 +148,14 @@ private fun listsState(
             combine(lists.overview(), names, view, shown) { visible, byUid, (opened, sort, type), bar ->
                 val all = visible.orEmpty()
                 val rows = ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort)
-                ListsUiState.Loaded(rows, bar, sort, visible == null, type, hidesEveryList(all, type))
+                ListsUiState.Loaded(
+                    rows,
+                    bar,
+                    sort,
+                    failed = visible == null,
+                    type = type,
+                    allHidden = hidesEveryList(all, type),
+                )
             }
         }
     }
