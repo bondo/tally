@@ -71,6 +71,32 @@ class TaskReturnTest {
     }
 
     @Test
+    fun otherProcessesCrashesDoNotPushThePackagesLinesOut() {
+        val crashes = (1..4).map { "E/AndroidRuntime(7): java.lang.RuntimeException: launcher crash number $it" }
+        val own = listOf("I/ActivityTaskManager(1): START $pkg", "I/ActivityManager(1): Start proc $pkg")
+        val summary = summarizeSystemLog((crashes + own).joinToString("\n"), pkg, 200)
+        assertEquals(200, summary.length)
+        assertTrue(summary.contains(own.joinToString(" | ")))
+        assertTrue(summary.endsWith("launcher crash number 4"))
+    }
+
+    @Test
+    fun aShortCrashLeavesItsUnusedShareToThePackagesLines() {
+        val own = (1..9).joinToString("\n") { "I/ActivityManager(1): $pkg event $it" }
+        val summary = summarizeSystemLog("$own\nE/AndroidRuntime(7): boom", pkg, 150)
+        assertEquals(150, summary.length)
+        assertTrue(summary.endsWith("event 9 | E/AndroidRuntime(7): boom"))
+    }
+
+    @Test
+    fun readsTheLogOnlyFromTheGivenTime() {
+        assertEquals(
+            "logcat -d -v brief -T 1798000000.007 ActivityTaskManager:I ActivityManager:I AndroidRuntime:E *:S",
+            logcatSince(1_798_000_000_007),
+        )
+    }
+
+    @Test
     fun saysSoWhenTheLogNamesNothing() {
         assertEquals("nothing about $pkg", summarizeSystemLog("I/ActivityManager(1): quiet", pkg, 100))
     }

@@ -35,6 +35,8 @@ fun summarizeSystemLog(
     return if (joined.length <= max) joined else ELLIPSIS + joined.takeLast(max - ELLIPSIS.length)
 }
 
+fun logcatSince(millis: Long): String = "logcat -d $millis"
+
 /** What the device held when the return failed. */
 data class ReturnState(
     val pid: String?,
