@@ -8498,14 +8498,25 @@ notes = "Docs only. Owner decision on #204 (#1088 comment 7972565311 item 1): th
 
 [[task]]
 id = "M2-206"
-title = "Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4)"
+title = "Tooling: the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-165", "M2-193"]
+notes = "Proposal 4 of the CI speed review, comment 7973387338 on #1207. No job moved. scripts/ci_jobs.py: a job is in ci.yml or ci-slow.yml, in exactly one; the checkers of the slow jobs read the file that has it. Where ci-slow.yml exists, check_ci_hardening.py holds its jobs to the rules of ci.yml and pins its layout: a ready PR starts it, ci.yml calls it on a push to main. The move is M2-206.1."
+
+[[task]]
+id = "M2-206.1"
+title = "Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-165", "M2-193"]
-notes = "Proposal 4 of the CI speed review, comment 7973387338 on #1207. Tooling environment. Release area (second reviewer): play_ci_green.py is part of the Play gate. firebase, pit, release-smoke, screenshots and ui move unchanged to .github/workflows/ci-slow.yml, which alone has ready_for_review; job names, the draft skip and one run at a time on main stay (each workflow has its own queue). play_ci_green.py waits for ci-slow.yml too; the hardening rules and the checkers of those jobs read it. No repository setting changes: the required checks are job names. MT1: runner minutes of the quick jobs that a READY repeated."
+depends_on = ["M2-206"]
+notes = "Proposal 4, comment 7973387338 on #1207. Tooling environment. Release area (second reviewer): the ci.yml run that gates the Play upload gets its slow jobs through a call. Also waits for M2-211 (guards.sh accepts lines moved from ci.yml to ci-slow.yml; add it to depends_on once that row is on main). Settle first: actionlint 1.7.12 accepts the call only as ./.github/workflows/ci-slow.yml, which zizmor 1.32.0 flags (self-repository); the $/ form the reverse. ci_jobs.CALLER pins ./. Do: add ci-slow.yml from commit 399983bb with pull_request (incl. ready_for_review) and workflow_call, no push; move firebase, pit, release-smoke, screenshots and ui with their comments, byte for byte; in ci.yml drop ready_for_review and add job `slow`, exactly ci_jobs.CALLER; take pr_next.py's message and the docs from 399983bb, corrected to one run on main. play_ci_green.py and play-internal.yml stay. The checkers and tests passed with the move applied to the head of M2-206; only test_lint_workflows.py failed (the zizmor finding). Not verified: check names are `slow / <job>` on main and a PR shows a skipped check `slow` (community reports); check the Gradle cache hits of the first ci-slow.yml run. MT1 before: the quick jobs a READY repeated, median 26.8 runner minutes (mean 25.5, min 13.9, max 43.3; 30 READY runs, 2026-12-22 to 23; tasks 9.0, unit 7.8, static 5.8); after: 0 expected."
 
 [[task]]
 id = "M2-176"
