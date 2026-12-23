@@ -4,5 +4,6 @@ package dk.bjarkebjarke.tally.domain.account
 interface CrashReports {
     fun isSending(): Boolean
 
-    fun setSending(on: Boolean)
+    /** False when the choice could not be saved, so the stored one may still be the old one. */
+    fun setSending(on: Boolean): Boolean
 }
