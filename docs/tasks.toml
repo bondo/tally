@@ -8453,6 +8453,17 @@ notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of 
 
 # slot 6
 [[task]]
+id = "M2-206"
+title = "Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-165", "M2-193"]
+notes = "Proposal 4 of the CI speed review, comment 7973387338 on #1207. Tooling environment. Release area (second reviewer): play_ci_green.py is part of the Play gate. firebase, pit, release-smoke, screenshots and ui move unchanged to .github/workflows/ci-slow.yml, which alone has ready_for_review; job names, the draft skip and one run at a time on main stay (each workflow has its own queue). play_ci_green.py waits for ci-slow.yml too; the hardening rules and the checkers of those jobs read it. No repository setting changes: the required checks are job names. MT1: runner minutes of the quick jobs that a READY repeated."
+
+[[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
 milestone = "M2"
