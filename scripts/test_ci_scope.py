@@ -24,7 +24,6 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
-import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
@@ -38,15 +37,8 @@ REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "u
                  "python-lint", "workflow-lint", "firebase-tooling")
 # 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
 DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
-
-
-def canonical(texts, name):
-    """The one file whose job provides the check `name`: guards.yml for guards, which reads the PR's labels, so a label change runs only it;
-    else ci.yml or ci-slow.yml, whichever holds the job (M2-206)."""
-    return "guards.yml" if name == "guards" else ci_jobs.find(texts, name)[0]
-
-
-CANONICAL = {name: canonical(ci_jobs.read(ROOT), name) for name in REQUIRED_JOBS}
+# The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
+CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
 
 class Classify(unittest.TestCase):
@@ -318,7 +310,7 @@ def check_name_problems(texts):
     problems = []
     for required in REQUIRED_JOBS:
         providers = [(file, job) for file, text in texts.items() for job, name in check_names(text, file).items() if name in (required, None)]
-        home = canonical(texts, required)
+        home = CANONICAL[required]
         if (home, required) not in providers:
             problems.append(f"check name {required}: not provided by the {home} job {required}")
         problems += [f"check name {required}: also provided by {file} job {job}" for file, job in providers if (file, job) != (home, required)]
@@ -326,7 +318,7 @@ def check_name_problems(texts):
 
 
 def wiring_problems(text):
-    """What is wrong with a ci.yml text (ci_text(): the jobs of both workflows), as a list of messages (empty when the wiring is right)."""
+    """What is wrong with a ci.yml text, as a list of messages (empty when the wiring is right)."""
     problems = pit_history_problems(text)
     problems += [f"{n}: in both ci.yml and ci-slow.yml" for n, count in collections.Counter(job_names(text)).items() if count > 1]
     for job, cmd, _source in CI_STEPS:
@@ -345,7 +337,7 @@ def wiring_problems(text):
             problems.append(f"{job}: if or continue-on-error")
     if re.search(r"^\s+paths(-ignore)?:", text, re.M):
         problems.append("workflow-level paths filter")
-    for name in (n for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml"):
+    for name in (n for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"):
         body = job_in(text, name)
         if body is None:
             problems.append(f"{name}: job missing")
@@ -408,7 +400,9 @@ class CheckNameStandIns(unittest.TestCase):
     """Issue #297: no job other than the canonical one may carry the check name of a required job, in any workflow file."""
 
     def texts(self):
-        return {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+        texts = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+        texts.pop("ci-slow.yml", None)  # M2-206: its jobs are back in ci_text()
+        return texts | {"ci.yml": ci_text()}
 
     def test_real_workflows_have_no_stand_in(self):
         self.assertEqual(check_name_problems(self.texts()), [])
@@ -464,9 +458,8 @@ class CheckNameStandIns(unittest.TestCase):
 
     def test_a_canonical_job_that_lost_its_name_is_flagged(self):
         texts = self.texts()
-        home = CANONICAL["ui"]
-        self.assertIn("    name: ui\n", texts[home])
-        texts[home] = texts[home].replace("    name: ui\n", "    name: ui-renamed\n", 1)
+        self.assertIn("    name: ui\n", texts["ci.yml"])
+        texts["ci.yml"] = texts["ci.yml"].replace("    name: ui\n", "    name: ui-renamed\n", 1)
         self.assertTrue(any("ui" in p for p in check_name_problems(texts)))
 
 
@@ -518,12 +511,9 @@ class CiWiring(unittest.TestCase):
             (root / ".github/workflows").mkdir(parents=True)
             ci_jobs_fixture.single(ROOT, root)
             ci_jobs_fixture.move(root)
-            texts = ci_jobs.read(root) | {"guards.yml": (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")}
             self.assertEqual(wiring_problems(ci_jobs_fixture.read_single(root)), [])
-            self.assertEqual(check_name_problems(texts), [])
             ci_jobs_fixture.copy_job(root, "pit")
             self.assertIn("pit: in both ci.yml and ci-slow.yml", wiring_problems(ci_jobs_fixture.read_single(root)))
-            self.assertIn("check name pit: also provided by ci-slow.yml job pit", check_name_problems(texts | ci_jobs.read(root)))
 
     def mutated(self, old, new):
         text = ci_text()
@@ -534,10 +524,9 @@ class CiWiring(unittest.TestCase):
         step = "      - name: gradle repos check tests"
         cases = [
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
-              for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml" and n not in merge_ready.SLOW_JOBS],
+              for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
             *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n")
-              for n in REQUIRED_JOBS if CANONICAL[n] != "guards.yml"],
+            *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
             ("secrets: job missing", "  secrets:\n    name: secrets\n", "  secrets-moved:\n    name: secrets-moved\n"),
