@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 268/306 (87%) | 38 |
+| M2 | Inventory lists | 269/307 (87%) | 38 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 268/306 done (87%), 38 open.
+**Progress:** 269/307 done (87%), 38 open.
 
 ### Tasks
 
@@ -671,7 +671,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-180.1 | The household screen drops its old messages when it is opened again (#863, part 2) | ready | M2-157 | implementer |  |
 | M2-180.2 | The sign-in forms drop old errors and passwords when they are opened again (#863, part 2) | ready | none | implementer |  |
 | M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | ready | none | implementer |  |
-| M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | ready | none | implementer |  |
+| M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | in progress | none | implementer | [#1348](https://github.com/bondo/tally/issues/1348) |
 | M2-180.5 | Nothing left open or typed reaches the next account after a sign-out (#863, part 2) | ready | none | implementer |  |
 | M2-180.6 | An answer that comes after Back opens no old dialog and is not lost (#863, part 2) | ready | none | implementer |  |
 | M2-150 | The compat suite also sends the writes in the other forms installed apps send (#1210) | done | M2-77.3 | implementer |  |
@@ -688,7 +688,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-121 | Tooling&#58; the &#96;ui&#96; job skips the emulator on a PR that cannot affect it (review T-04) | done | none | implementer |  |
 | M2-161 | End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End) | done | none | implementer |  |
 | M2-181 | Account screen follows wireframe 18&#58; icons, chevrons, grouping, version line (#785) | done | none | implementer |  |
-| M2-181.1 | Account's Household row (wireframe 18, #785) | ready | M2-181 | implementer |  |
+| M2-181.1 | Account's Household row (wireframe 18, #785) | in progress | M2-181 | implementer | [#1345](https://github.com/bondo/tally/issues/1345) |
 | M2-151 | CI follow-ups&#58; benchmark compile on app changes (#762), submit-gradle and the kotlin-dsl plugin… | done | none | implementer |  |
 | M2-131 | The join screen follows wireframes 16 and 17 and says bliv medlem in Danish (review U-07, #78… | done | none | implementer |  |
 | M2-131.1 | The invite web page says bliv medlem in Danish, not deltage (site/) | done | none | implementer |  |
@@ -757,9 +757,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175 | Things nothing uses&#58; last-opened times of lists you cannot see are dropped (review C-10, app part) | done | none | implementer |  |
 | M2-175.1 | Test-only code leaves the shipped modules and two dead functions go (review C-10, app part) | ready | M2-175 | implementer |  |
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | ready | none | implementer |  |
-| M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | ready | none | implementer |  |
+| M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | in progress | none | implementer | [#1346](https://github.com/bondo/tally/issues/1346) |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
-| M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | ready | M2-176 | implementer |  |
+| M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | in progress | M2-176 | implementer | [#1347](https://github.com/bondo/tally/issues/1347) |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
 | M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | ready | M2-136 | implementer |  |
 | M2-156 | A removal notice left open on a second device no longer takes the lists out of sharing after a rej… | done | M2-117 | implementer |  |
@@ -789,10 +789,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-108 | Fix the flaky ItemCapListTest seed&#58; HTTP 499 from the Firestore emulator (#1147) | done | none | implementer |  |
 | M2-128 | Say so when a change is lost&#58; an edit to a removed item, a refused new list or rename (review… | blocked | M2-79, M2-33, M2-128.1, M2-128.2, M2-128.3 | implementer |  |
 | M2-128.1 | App&#58; a change lost on a list that is not open is told of on the Lists screen (part of M2-128&#58; #964… | done | M2-79, M2-33 | implementer |  |
-| M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | ready | M2-128.1 | implementer |  |
+| M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | in progress | M2-128.1 | implementer | [#1344](https://github.com/bondo/tally/issues/1344) |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
+| M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
 | M2-139 | Report more when an Auth emulator request is dropped (diagnostics for the flake of #1209) | done | none | implementer |  |
@@ -822,11 +823,11 @@ flowchart LR
     n9["M2-180.1 The household screen drops its old mes… (ready)"]:::ready
     n10["M2-180.2 The sign-in forms drop old errors and … (ready)"]:::ready
     n11["M2-180.3 An export that ends after a sign-out is… (ready)"]:::ready
-    n12["M2-180.4 A list dialog or share message ends w… (ready)"]:::ready
+    n12["M2-180.4 A list dialog or share message ends w… (in progress)"]:::progress
     n13["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
     n14["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
     n15["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n16["M2-181.1 Account's Household row (wireframe 1… (ready)"]:::ready
+    n16["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
     n17["M2-132.1 Privacy text says the crash-report choi… (ready)"]:::ready
     n18["M2-183.1 Tooling: verify.sh shows the mutants'… (ready)"]:::ready
     n19["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
@@ -841,12 +842,12 @@ flowchart LR
     n28["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
     n29["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
     n30["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
-    n31["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
-    n32["M2-176.1 A list closed or refused before the ser… (ready)"]:::ready
+    n31["M2-175.3 The handoff files of branches that no l… (in progress)"]:::progress
+    n32["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
     n33["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
     n34["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
     n35["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n36["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
+    n36["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
     n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1252,7 +1253,7 @@ flowchart LR
 |---|---|---|
 | Class A | 35 | 19 |
 | Class B | 19 | 5 |
-| Class C | 40 | 64 |
+| Class C | 41 | 64 |
 
 Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 
