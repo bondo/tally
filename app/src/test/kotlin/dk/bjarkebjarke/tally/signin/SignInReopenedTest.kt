@@ -340,6 +340,21 @@ class SignInReopenedTest {
         create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
     }
 
+    @Test
+    fun aSignInAfterTheSignUpAnsweredKeepsTheCheckYourEmailState() {
+        show()
+        openEmail()
+        openCreate()
+        act {
+            create.nameChanged("Sam")
+            create.emailChanged("sam@example.com")
+            create.passwordChanged("twelve chars!")
+            create.createAccount()
+        }
+        act { session.signedIn = true }
+        create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
+    }
+
     private fun kept() = savedCreate.keys().mapNotNull { savedCreate.get<String>(it) }
 
     @Test
