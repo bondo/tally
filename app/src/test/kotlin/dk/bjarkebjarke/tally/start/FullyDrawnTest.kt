@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import dk.bjarkebjarke.tally.HOME_WAIT_MS
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -137,5 +138,15 @@ class FullyDrawnTest {
         compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
         lists = ListsUiState.Loaded(emptyList())
         compose.onNodeWithTag(HOME_TAG).assertExists()
+    }
+
+    // trace: M2-46
+    @Test
+    fun theHomeDoesNotWaitForListsThatNeverAnswer() {
+        show()
+        state = StartUiState.Ready(StartStep.Home)
+        compose.mainClock.advanceTimeBy(HOME_WAIT_MS)
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+        reports shouldBe 0
     }
 }

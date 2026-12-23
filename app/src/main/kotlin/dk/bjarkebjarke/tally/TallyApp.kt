@@ -236,6 +236,9 @@ private fun backStackOf(
         invite?.let { add(JoinKey(it)) }
     }
 
+/** How long the home waits for the lists' first value: a list read that never answers must not hide Account. */
+internal const val HOME_WAIT_MS = 1_000L
+
 /** Ready, and on the home (also behind a notice) with the Lists overview's first value in (M2-29, #713). */
 private fun isFullyDrawn(
     state: StartUiState,
@@ -281,6 +284,8 @@ private fun HomeEntry(
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
+    // M2-46: the gates may pass before the lists are read. Drawing the empty home first made the offline start slower.
+    if (lists is ListsUiState.Loading) return
     HomeScreen(
         state = heldListRows(lists),
         actions = actions,
@@ -302,14 +307,16 @@ private fun NoticeOverHome(
     hasAccount: Boolean,
     onAcknowledge: (HouseholdNotice) -> Unit,
 ) {
-    HomeScreen(
-        state = lists,
-        actions = ListsActions({}, {}, {}),
-        onOpenList = {},
-        onHousehold = {},
-        avatarInitial = avatarInitial,
-        onAccount = if (hasAccount) ({}) else null,
-    )
+    if (lists !is ListsUiState.Loading) {
+        HomeScreen(
+            state = lists,
+            actions = ListsActions({}, {}, {}),
+            onOpenList = {},
+            onHousehold = {},
+            avatarInitial = avatarInitial,
+            onAccount = if (hasAccount) ({}) else null,
+        )
+    }
     HouseholdNoticeDialog(notice) { onAcknowledge(notice) }
 }
 
