@@ -56,7 +56,7 @@ class DeleteAccountDialogsFontScaleTest {
 
     @Test
     @Config(qualifiers = "da-w360dp-h640dp-xhdpi")
-    fun theFailedPasswordPromptScrollsToItsLastLineAtDanish200PercentFontScale() {
+    fun theFailedPasswordPromptOverAccountShowsItsLastLineAtDanish200PercentFontScale() {
         RuntimeEnvironment.setFontScale(2f)
         compose.setContent {
             TallyTheme(false) {

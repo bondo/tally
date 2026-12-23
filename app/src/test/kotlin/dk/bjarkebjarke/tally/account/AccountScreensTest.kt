@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
@@ -78,13 +79,14 @@ class AccountScreensTest {
                 FakeGoogleCredentials(),
                 CoroutineScope(SupervisorJob()),
             ),
+            idleDeleteAccount(connectivity),
         )
     private val factor =
         FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com"))
     private val screens =
         AccountScreens(
             account,
-            YourNameViewModel(FakeProfileRepository(), connectivity),
+            YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
             idleDeleteAccountViewModel(connectivity),
             idleExportViewModel(connectivity),
             changePassword,

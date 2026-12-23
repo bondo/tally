@@ -15,11 +15,14 @@ import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.data.list.FirestoreServerListIds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.ServerListIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
@@ -65,6 +68,20 @@ object ListModule {
                 context.preferencesDataStoreFile("list_sort")
             },
         )
+}
+
+/** A module of its own: the instrumented tests replace [ListModule], and these need nothing of theirs (M2-175). */
+@Module
+@InstallIn(SingletonComponent::class)
+object LastOpenedPruneModule {
+    @Provides
+    fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
+
+    @Provides
+    fun lastOpenedPrune(
+        lists: ServerListIds,
+        store: LastOpenedStore,
+    ) = LastOpenedPrune(lists, store)
 }
 
 /**

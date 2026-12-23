@@ -20,10 +20,12 @@ import kotlinx.coroutines.test.runTest
 private const val INSTALLED = 27L
 
 // trace: M2-79.2
+// trace: M2-45
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateRechecksTest :
     FunSpec({
-        // Property: whatever the live minimum becomes, each ask reads it again, so the gate says what it says now.
+        // Property: whatever the live minimum becomes, each ask reads it again, so the gate says what it says now. Each
+        // read says the stored answer first (M2-45), so only the changes are passed on.
         test("the gate is read at first and again at each ask") {
             checkAll(Arb.list(Arb.long(INSTALLED - 2..INSTALLED + 2), 1..5)) { minimums ->
                 runTest {
@@ -42,7 +44,9 @@ class UpdateRechecksTest :
                     }
                     reading.cancel()
                     reads shouldBe minimums.size
-                    seen shouldBe minimums.map { updateRequired(INSTALLED, it) }
+                    // Nothing is stored at the first read, so it starts from "no update".
+                    val answers = listOf(false) + minimums.map { updateRequired(INSTALLED, it) }
+                    seen shouldBe answers.filterIndexed { i, answer -> i == 0 || answer != answers[i - 1] }
                 }
             }
         }

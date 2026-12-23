@@ -1357,6 +1357,19 @@ if [ "$STAGED" = 0 ]; then
   else
     sizecheck "$MB" HEAD
     DSPEC=(. ':!docs' ':!handoff' ':!scripts/guards.sh' ':!scripts/hooks/test_guards_sh.py' ':!*package-lock.json')
+    # M2-144: the whole-file deletion of a path in pr_size.py's DELETABLE is left out, as in the size count; a failure leaves out nothing.
+    # The two names are pinned here too, because pr_size.py is not protected: a longer list there is refused, for the settings and the size
+    # (R1-01 of #1259). Only a file of the base that is gone at HEAD is taken.
+    gone=$(python3 -I scripts/pr_size.py --deleted --base "$MB") || { bad "cannot read the deleted files (scripts/pr_size.py)"; gone=; }
+    while read -r f; do
+      case "$f" in
+        '') continue ;;
+        scripts/prompt_rules.py|scripts/test_prompt_rules.py) ;;
+        *) bad "not a deletable file: $f (scripts/pr_size.py)"; continue ;;
+      esac
+      if [ "$(git cat-file -t "$MB:$f" 2>/dev/null)" = blob ] && [ -z "$(git ls-tree HEAD -- "$f" 2>&1)" ]; then DSPEC+=(":(exclude,top,literal)$f")
+      else bad "not a deleted file: $f (scripts/pr_size.py)"; fi
+    done <<<"$gone"
     # Lowered or removed thresholds and severities.
     moved=$(movedsettings "$MB")
     d2why=none  # only worked out when the diff removes maxIssues from the detekt config
@@ -1399,8 +1412,12 @@ if [ "$STAGED" = 0 ]; then
         }
         return out
       }
+      # M2-171 (#1310): in a Kotlin source file of the app or a core module, `error =` and `error +=` are named arguments
+      # (`copy(error = ...)`), not lint or detekt settings. Only that word is set aside; every other one on the line still counts.
+      function appkt(p) { return p ~ /^[ab]\/(app|core\/[^\/]+)\/src\/.*\.kt$/ }
       /^diff --git/ {
         file = $3
+        isapp = (NF == 4 && appkt($3) && appkt($4))   # old AND new path, so a rename out of or into another file does not count
         istest = (NF == 4 && testpath($3) && testpath($4))   # old AND new path must be test files
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
         next
@@ -1438,6 +1455,7 @@ if [ "$STAGED" = 0 ]; then
           while (match(kw, /[A-Za-z][ \t]+thresholds([,;)]|[.]([ \t]|$)|[ \t]+[A-Za-z])/)) kw = substr(kw, 1, RSTART) " prose " substr(kw, RSTART + RLENGTH - 1)
         }
         if (ispy) kw = pymention(kw)
+        if (isapp) gsub(/error *\+?=/, "argument ", kw)
         # Owner decision (orchestrator #40 chat): on a changed prose line (as above: markdown, or a .py line of only string literals)
         # whose only keyword is `threshold(s) (N/N...)`, the key is that mention with its numbers, not the line. A reworded line that
         # keeps it in the same file passes; other numbers, another file or a dropped mention still fail.

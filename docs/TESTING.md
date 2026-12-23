@@ -8,7 +8,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 
 ## 1. Test levels (ISTQB) and where they run
 
-| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | `.github/workflows/ci.yml` job |
+| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | CI job (`ci.yml`; `guards` in `guards.yml`) |
 |---|---|---|---|---|
 | Component | Pure Kotlin domain (Kotest, property tests), view models and screens with fakes (Robolectric), screenshot goldens, the scripts and hooks | `core/*/src/test`, `app/src/test`, `scripts/test_*.py`, `scripts/hooks` | `unit-tests`, `coverage`, `mutation`, `screenshots`, `hook-tests`, the `*-tests` steps | `unit`, `pit`, `screenshots`, `tasks`, `guards`, `selftests` |
 | Component integration | Firestore rules against the emulator (allow/deny matrix, fuzzer, mutants); repositories against the Auth and Firestore emulators | `firebase/test`; `core/data/src/androidTest` | `firebase-rules` (rules); none for the emulator androidTests (`build` only assembles them) | `firebase`, `firebase-tooling`; `ui` |
@@ -215,7 +215,9 @@ section is the write side.
 
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
 are checked-in fixtures. From M2-77.3, every fixture at or above the floor runs against the current rules as the right actor (allow) and
-as the wrong actors (deny: a non-member, and an unverified token). The floor is
+as the wrong actors (deny: a non-member, and an unverified token). A fixture holds field types only, so `FORMS` in
+`firebase/test/compat.ts` lists other forms the app sends a write in (a `PLAIN` list, an untick, a private list), each an
+allowed row too (M2-150); a new form gets an entry there and a narrowed rule that fails it. The floor is
 `firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set, row MO-O21). A floor lower than main's, or a raise of the
 shape set that keeps main's version code, is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
 The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in

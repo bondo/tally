@@ -1,19 +1,24 @@
 """M6-03 (owner decision 7436548042 on #582): freezes .github/workflows/play-internal.yml, which builds the AAB signed with the Play
-upload key on each merge to main and uploads it to the internal track. Fails closed: anything not listed here is a problem.
+upload key on each merge to main, once CI on that commit is green, and uploads it to the internal track. Fails closed: anything not listed here is a problem.
 
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
-    group play-internal without cancelling a running upload; every job runs in the environment play-internal (main only, MO-O10);
+    group play-internal without cancelling a running upload; every job that builds or uploads runs in the environment play-internal
+    (main only, MO-O10);
+  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI and the Guards run on
+    github.sha are green; build needs it and upload needs build, with no status function in an `if:`, and no checkout names a ref, so what is built is
+    the tested commit. The green job has actions: read, no environment and no secret. The trigger stays push, never workflow_run: that
+    one runs in main's context for pull requests' runs too, so the environment's branch rule would not keep them out;
   * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
     run: is too late);
   * the gate step runs scripts/play_gate.py (M6-05) with a HAS_ variable for every name of play_gate.GROUPS, presence only;
   * the version code is the run number (-Ptally.versionCode from github.run_number), on the one :app:bundleRelease step;
-  * both jobs equal JOBS (step names and the sha after a pinned `@` aside: check_ci_hardening.py pins every `uses:`), so the keystore
+  * the jobs equal JOBS (step names and the sha after a pinned `@` aside: check_ci_hardening.py pins every `uses:`), so the keystore
     lands outside the checkout and an always() step deletes it, the AAB is a one-day artifact and the upload job authenticates
     through Workload Identity Federation (vars.WIF_PROVIDER, vars.PLAY_WIF_SERVICE_ACCOUNT, the androidpublisher scope, no key);
     no workflow, job or step name holds an expression (names are shown unmasked in the run UI);
-  * verify.sh and the CI tasks job run this check and scripts/test_check_play_internal.py; README.md's DOC_HEADING section names
+  * verify.sh and the CI tasks job run this check, scripts/test_check_play_internal.py and scripts/test_play_ci_green.py; README.md's DOC_HEADING section names
     the owner to-dos M6-O5 and MO-O10 to MO-O14.
 Run: python3 -I scripts/check_play_internal.py  (exit 1 and one line per problem)."""
 
@@ -92,11 +97,22 @@ UPLOAD_STEPS = [
         "run": 'python3 -I scripts/play_upload.py --aab "$RUNNER_TEMP/aab/app-release.aab"',
     },
 ]
+GREEN_JOB = "green"
+GREEN_RUN = "python3 -I scripts/play_ci_green.py"
+MAIN_ONLY = "github.ref == 'refs/heads/main' && !github.event.repository.fork"
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}
 JOBS = {
+    GREEN_JOB: {
+        "runs-on": "ubuntu-latest",
+        "if": MAIN_ONLY,
+        "timeout-minutes": 180,
+        "permissions": {"actions": "read", "contents": "read"},
+        "steps": [CHECKOUT, PYTHON, {"env": {"GH_TOKEN": "${{ github.token }}"}, "run": GREEN_RUN}],
+    },
     "build": {
         **JOB,
-        "if": "github.ref == 'refs/heads/main' && !github.event.repository.fork",
+        "needs": GREEN_JOB,
+        "if": MAIN_ONLY,
         "timeout-minutes": 45,
         "permissions": {"contents": "read"},
         "outputs": {"upload": "${{ steps.gate.outputs.upload }}", "artifact": ARTIFACT},
@@ -111,7 +127,7 @@ JOBS = {
         "steps": UPLOAD_STEPS,
     },
 }
-COMMANDS = ("python3 -I scripts/test_check_play_internal.py", "python3 -I scripts/check_play_internal.py")
+COMMANDS = tuple(f"python3 -I scripts/{n}.py" for n in ("test_play_ci_green", "test_check_play_internal", "check_play_internal"))
 DOC_HEADING = "## Play internal track"
 DOC_TODOS = ("M6-O5",) + tuple(f"MO-O{i}" for i in range(10, 15))  # M6-O5 stayed in M6; the rest moved to MO (7453732821)
 # One use of the secrets context: `.NAME`, `['NAME']` or `["NAME"]`, then whether it is compared with '' (presence only).
@@ -181,7 +197,7 @@ def workflow_problems(w: Any) -> list[str]:
     jobs: dict[Any, Any] = got if isinstance(got, dict) else {}
     for name, job in jobs.items():
         job = job if isinstance(job, dict) else {}
-        if job.get("environment") != ENVIRONMENT:
+        if name != GREEN_JOB and job.get("environment") != ENVIRONMENT:  # the green job must have none (JOBS)
             out.append(f"play-internal.yml job {name}: environment must be {ENVIRONMENT} (main only, MO-O10)")
         if name != "upload" and (job.get("permissions") == "write-all" or "id-token" in str(job.get("permissions"))):
             out.append(f"play-internal.yml job {name}: only the upload job may hold id-token")

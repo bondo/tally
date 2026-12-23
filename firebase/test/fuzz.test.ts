@@ -83,6 +83,8 @@ test.each<[string, number, "allowed" | "denied"]>([
         4 * v,
         "denied",
     ]),
+    ["item: create", 0, "allowed"],
+    ["item: create", 44, "denied"], // M2-146: the 21-character id
     ["item: anonymise", 41, "denied"],
     ["item: anonymise", 42, "allowed"],
     ["item: anonymise", 43, "denied"],
@@ -184,6 +186,30 @@ test.each<[string, m.Doc]>([
     expect(m.decide(world, caller, rename(changed))).toBe("denied");
 });
 
+// #996: the model takes a counted create only under an id of the auto-id shape, as the rules do
+// (items.test.ts); the fuzz's id tweaks reach the bounds.
+// trace: M2-146
+test.each<[string, string, "allowed" | "denied"]>([
+    ["an auto-id", "Vc6JrT8sNy5HdJ1wGe9A", "allowed"],
+    ["19 characters", "c6JrT8sNy5HdJ1wGe9A", "denied"],
+    ["21 characters", "Vc6JrT8sNy5HdJ1wGe9Ax", "denied"],
+    ["a _", "c6JrT8sNy5HdJ1wGe9A_", "denied"],
+])("the model on a counted create under an id of %s", (_what, iid, want) => {
+    const { world, caller, request } = build({
+        template: "item: create",
+        n: 0,
+        tweaks: [],
+        background: [],
+    });
+    if (request.op !== "commit") throw new Error("no commit");
+    const writes = request.writes.map((w) =>
+        w.op === "set"
+            ? { ...w, path: w.path.replace(/[^/]+$/, iid) }
+            : { ...w, data: { ...w.data, countedItem: iid } },
+    );
+    expect(m.decide(world, caller, { op: "commit", writes })).toBe(want);
+});
+
 // A count the fuzz writes as the request time (seed 3 found it): the model's arithmetic treats it as
 // no number and denies, as the rules do, instead of throwing on the symbol.
 test.each(["itemCount", "haveCount"])("the model denies a counted create with %s now", (key) => {
@@ -200,8 +226,12 @@ test.each(["itemCount", "haveCount"])("the model denies a counted create with %s
     const create = (counts: m.Doc): m.Request => ({
         op: "commit",
         writes: [
-            { op: "set", path: `${path}/items/i1`, data: added },
-            { op: "update", path, data: { countedItem: "i1", updatedAt: m.NOW, ...counts } },
+            { op: "set", path: `${path}/items/${h.itemId("i1")}`, data: added },
+            {
+                op: "update",
+                path,
+                data: { countedItem: h.itemId("i1"), updatedAt: m.NOW, ...counts },
+            },
         ],
     });
     const world = new Map([[`lists/${lid}`, stored]]);

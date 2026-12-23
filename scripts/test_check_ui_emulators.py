@@ -109,7 +109,10 @@ class Wiring(unittest.TestCase):
             "if on a step": ("      - name: enable KVM\n", "      - name: enable KVM\n        if: github.event_name == 'push'\n"),
             "continue-on-error": ("      - name: enable KVM\n", "      - name: enable KVM\n        continue-on-error: true\n"),
             "needs a skipped job": ("  ui:\n    name: ui\n", "  ui:\n    name: ui\n    needs: [never]\n"),
-            "quoted if on the job": ("  ui:\n    name: ui\n", "  ui:\n    name: ui\n    'if': false\n"),
+            "quoted if on the job": (
+                "    name: ui\n    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n",
+                "    name: ui\n    'if': false\n",
+            ),
             "no npm ci": ("run: npm ci --ignore-scripts --silent\n      - name: enable KVM", "run: npm install --silent\n      - name: enable KVM"),
             "npm ci runs install scripts": (
                 "run: npm ci --ignore-scripts --silent\n      - name: enable KVM",
@@ -130,12 +133,46 @@ class Wiring(unittest.TestCase):
             "process-death task is the debug one": (PD_TASK, ":processdeath:connectedDebugAndroidTest"),
             "fallback skips processdeath": (" processdeath/build/outputs", ""),
             "report upload skips the process-death report": ("            processdeath/build/reports/androidTests\n", ""),
+            # M2-120.2: the connect retries are shown on every run, from all three modules.
+            "no retry report": ("scripts/emulator_retries.py", "scripts/nothing.py"),
+            "retry report only on failure": (
+                "a passing one)\n        if: always() && steps.scope.outputs.emulator != 'skip'\n",
+                "a passing one)\n        if: failure()\n",
+            ),
+            "retry report skips processdeath": (
+                "core/data/build/outputs processdeath/build/outputs\n",
+                "core/data/build/outputs\n",
+            ),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():
             with self.subTest(name):
                 shutil.copy(ROOT / CI, self.root / CI)
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
+
+    # trace: M2-121
+    def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
+        # M2-121: the scope step decides; the emulator step and the retry report skip on its `skip` only, so a missing answer runs both.
+        condition = "if: steps.scope.outputs.emulator != 'skip'"
+        report = "if: always() && steps.scope.outputs.emulator != 'skip'"
+        decide = 'run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"'
+        mutations = {
+            "fails open on a missing answer": (condition, "if: steps.scope.outputs.emulator == 'run'"),
+            "skips on a push": (condition, "if: github.event_name == 'pull_request'"),
+            "no condition": (f"        {condition}\n", ""),
+            "the retry report runs on a skip": (report, "if: always()"),
+            "no scope step id": ("        id: scope\n", ""),
+            "answer written elsewhere": (decide, decide.replace("$GITHUB_OUTPUT", "/dev/null")),
+            "the answer is fixed": (decide, 'run: echo emulator=skip >> "$GITHUB_OUTPUT"'),
+            "one-commit checkout": ("fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
+                                    "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java"),
+        }
+        ui = c._job((ROOT / CI).read_text(), "ui")
+        for name, (old, new) in mutations.items():
+            with self.subTest(name):
+                self.assertIn(old, ui, f"the ui job no longer contains {old!r}: update the test")
+                (self.root / CI).write_text((ROOT / CI).read_text().replace(ui, ui.replace(old, new, 1), 1))
+                self.assertEqual(c.problems(self.root), [c.UI_PROBLEM])
 
     def test_verify_sh_must_run_the_check(self) -> None:
         got = self.mutated(VERIFY, "step ui-emulators python3 -I scripts/check_ui_emulators.py\n", "")

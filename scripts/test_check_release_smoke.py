@@ -39,6 +39,7 @@ def step_named(fragment):
 def emulator_step(steps):
     return next(s for s in steps if str(s.get("uses", "")).startswith("reactivecircus/android-emulator-runner@"))
 
+DRAFT_IF_LINE = "    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n"
 
 class LaunchStep(unittest.TestCase):
     """M2-54 (M2.md section 7 F7): the job installs and launches a signed copy of the R8 APK on the emulator."""
@@ -143,7 +144,7 @@ class Wiring(unittest.TestCase):
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        end = text.index("\n  guards:\n")  # the job is placed before `guards`; the next job key ends it
+        end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
         (self.root / CI).write_text(text[:start] + text[end + 1 :])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
@@ -173,7 +174,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(self.mutated(CI, ":app:assembleRelease\n", ":app:assembleRelease --dry-run\n"), [JOB_PROBLEM])
 
     def test_an_if_on_the_job_is_reported(self):
-        self.assertEqual(self.mutated(CI, "  release-smoke:\n", "  release-smoke:\n    if: false\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, "    name: release-smoke\n" + DRAFT_IF_LINE, "    name: release-smoke\n    if: false\n"), [JOB_PROBLEM])
 
     def test_continue_on_error_is_reported(self):
         self.assertEqual(self.mutated(CI, "  release-smoke:\n", "  release-smoke:\n    continue-on-error: true\n"), [JOB_PROBLEM])
@@ -192,11 +193,11 @@ class Wiring(unittest.TestCase):
         )
 
     def test_a_different_runner_is_reported(self):
-        old = "  release-smoke:\n    name: release-smoke\n    runs-on: ubuntu-latest\n"
+        old = "  release-smoke:\n    name: release-smoke\n" + DRAFT_IF_LINE + "    runs-on: ubuntu-latest\n"
         self.assertEqual(self.mutated(CI, old, old.replace("ubuntu-latest", "macos-latest")), [JOB_PROBLEM])
 
     def test_a_missing_timeout_is_reported(self):
-        old = "  release-smoke:\n    name: release-smoke\n    runs-on: ubuntu-latest\n    timeout-minutes: 45\n"
+        old = "  release-smoke:\n    name: release-smoke\n" + DRAFT_IF_LINE + "    runs-on: ubuntu-latest\n    timeout-minutes: 45\n"
         self.assertEqual(self.mutated(CI, old, old.replace("    timeout-minutes: 45\n", "")), [JOB_PROBLEM])
 
     def test_the_old_thirty_minute_timeout_is_reported_because_the_emulator_needs_forty_five(self):
@@ -287,7 +288,7 @@ class Wiring(unittest.TestCase):
     def test_a_different_emulator_api_level_is_reported(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        end = text.index("\n  guards:\n")
+        end = text.index("\n  tasks:\n")
         job = text[start:end].replace("api-level: 34", "api-level: 35")
         self.assertNotEqual(job, text[start:end], "the job has no api-level 34: update the test")
         (self.root / CI).write_text(text[:start] + job + text[end:])
@@ -312,7 +313,7 @@ class Wiring(unittest.TestCase):
     def test_enabling_the_kvm_only_in_the_ui_job_is_reported(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        end = text.index("\n  guards:\n")
+        end = text.index("\n  tasks:\n")
         job = text[start:end]
         at = job.index("      - name: enable KVM\n")
         stop = job.index("      - ", at + 10)

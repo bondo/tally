@@ -237,7 +237,8 @@ def _merged_prs_text(run, gh, slug, today, since_day=None):
     own total_count (#948). A single day over the cap is a FetchError (never a silent 1000). With `since_day` (#1018) only the merges from that
     day on are read, always as `merged:A..B` windows; no merge since then is one empty page.
     The wake's ready and drift lists therefore miss an owner task whose PR merged before that day and whose status is still todo
-    (R1-02 of #1193); scripts/check_owner_drift.sh reads every merge."""
+    (R1-02 of #1193). No automatic check reports it since the CI gate of #92 was removed (M2-136); `drift` run by hand with every merged
+    PR does. A closed [owner] issue is still listed."""
     search = [*gh, "-X", "GET", "search/issues"]
     query = f"repo:{slug} is:pr is:merged"
 
@@ -691,12 +692,16 @@ def results_section(texts):
 CI_OK = ("success", "neutral", "skipped")
 
 
-def _ci(runs):
-    """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown)."""
+def _ci(runs, draft=False):
+    """green, red (a finished run that is not ok) or pending; None when the PR has no check runs (CI unknown).
+    Only the latest run of a check counts. On a ready PR a slow job that is missing or skipped has not run yet (7956734919)."""
     if not isinstance(runs, list) or not runs:
         return None
-    done = [r for r in runs if isinstance(r, dict) and r.get("status") == "completed"]
-    return "red" if any(r.get("conclusion") not in CI_OK for r in done) else "pending" if len(done) < len(runs) else "green"
+    latest = merge_ready.latest_runs(runs)
+    done = [r for r in latest if r.get("status") == "completed"]
+    if any(r.get("conclusion") not in CI_OK for r in done):
+        return "red"
+    return "pending" if len(done) < len(latest) or not draft and merge_ready.slow_unrun(latest) else "green"
 
 
 def _delta(api, repo, reviewed, head):
@@ -744,7 +749,7 @@ def pr_facts(pr, comments, checks, state, state_comments, follow):
         "number": n,
         "head": head,
         "draft": bool(pr.get("draft")),
-        "ci": _ci(checks.get(str(n))),
+        "ci": _ci(checks.get(str(n)), bool(pr.get("draft"))),
         "reviewed": reviewed,
         "files": files if isinstance(files, list) else None,
         "labels": labels,

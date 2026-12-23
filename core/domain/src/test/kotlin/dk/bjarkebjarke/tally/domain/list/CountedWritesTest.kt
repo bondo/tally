@@ -27,6 +27,7 @@ import io.kotest.property.checkAll
 
 // trace: M2-06
 // trace: M2-79.1
+// trace: M2-177 LIST-01.8
 
 private val anyChange: Arb<ItemChange> =
     Arb.choice(
@@ -144,6 +145,32 @@ class CountedWritesTest :
                     }
                 }
             }
+        }
+
+        // #1137, property: on a list whose schemaVersion is newer than the app knows, a denial is classified as on an
+        // editable one, but a Stale delete is Rejected: it is not planned again, so it is dropped and told of (V4).
+        test("a denial on a read-only list is classified as on an editable one, but a Stale delete is Rejected") {
+            val seen = mutableSetOf<DeniedWrite>()
+            checkAll(
+                anyChange,
+                Arb.boolean().orNull(),
+                Arb.boolean().orNull(),
+                Arb.int(1998..2001),
+                Arb.list(anyChange, 0..2),
+            ) { change, planned, have, count, laters ->
+                CountedWrites.batch(change, planned)?.let { batch ->
+                    val known = CountedWrites.classify(batch, ServerView.Readable(count, have), laterOf(laters))
+                    seen += known
+                    withClue("$batch, server have $have, later: $laters") {
+                        CountedWrites.classify(
+                            batch,
+                            ServerView.Readable(count, have, editable = false),
+                            laterOf(laters),
+                        ) shouldBe if (known == Stale) Rejected else known
+                    }
+                }
+            }
+            seen shouldBe DeniedWrite.entries.toSet() - AccessLost // else the property checks less than it says
         }
 
         // M2-79.1: a Rejected edit is resent less the fields this client edited again since; anything else as it is.

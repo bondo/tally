@@ -21,7 +21,8 @@ annotation class ApplicationScope
 
 /**
  * The dispatchers the app's modules run work on, injected rather than named where they are used (M1-202, detekt
- * InjectDispatcher), so a test can give its own: [io] for files, [default] for the application scope.
+ * InjectDispatcher), so a test can give its own: [io] for files, [default] for the application scope
+ * and the open list's reading and sorting.
  */
 class AppDispatchers(
     val io: CoroutineDispatcher = Dispatchers.IO,
