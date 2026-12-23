@@ -385,7 +385,7 @@ One-off renumbering (old ids appear only in earlier commits, review comments and
   no `severity:` or `target:`; targeting a milestone whose burn-down is already done or dropped; more than one `severity:`/`target:` label)
 * owner issues closed without completion (not planned, duplicate, …) while the task is still `todo`
 * linked issues that disagree (one open, one closed)
-* owner-task issues (§4.5; needs `--issues`; not part of `--check`): a ready owner task with no open `[owner] <id>:` issue (an open
+* owner-task issues (§4.5; needs `--issues`): a ready owner task with no open `[owner] <id>:` issue (an open
   issue its `issue` field names also counts); more than one open `[owner] <id>:` issue for a task; an open `[owner]` issue without
   `owner-todo` (judged only when the issue item carries `labels`); a task `issue` field naming an issue whose title names another id
 
