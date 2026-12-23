@@ -4,7 +4,6 @@ import android.app.Activity
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
-import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 
@@ -27,11 +26,17 @@ private fun Activity.allowRecentsPicture(
     sdk: Int,
 ) {
     when {
-        hasRecentsSwitch(sdk) -> setRecentsScreenshotEnabled(allowed)
-        allowed -> window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else -> window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // The device is checked too, as lint requires: [sdk] alone says nothing about what it can call.
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && sdk >= Build.VERSION_CODES.TIRAMISU -> {
+            setRecentsScreenshotEnabled(allowed)
+        }
+
+        allowed -> {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+
+        else -> {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 }
-
-@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
-private fun hasRecentsSwitch(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.TIRAMISU
