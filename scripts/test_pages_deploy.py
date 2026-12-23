@@ -12,6 +12,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_pages_deploy as c  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
@@ -42,7 +43,7 @@ def put(path, value=DROP, at=None):
 
 class Workflow(unittest.TestCase):
     def setUp(self):
-        self.wf = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+        self.wf = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
 
     def flagged(self, word, *changes):
         for i, change in enumerate(changes):
@@ -230,7 +231,7 @@ class Repository(unittest.TestCase):
             for text, ok in [(t, False) for t in (*refused, "jobs: [\n")] + [(t, True) for t in allowed]:  # unreadable: fail closed
                 with self.subTest(text):
                     if text != "jobs: [\n":
-                        yaml.safe_load(text)  # a case must not pass only as unreadable
+                        yaml_load.safe_load(text)  # a case must not pass only as unreadable
                     (root / ".github/workflows/other.yml").write_text(text)
                     found = c.problems(root)
                     if ok:
@@ -248,7 +249,7 @@ class Wiring(unittest.TestCase):
                 self.assertTrue(c.wiring_problems(verify.replace(cmd, "true"), ci), "verify.sh without " + cmd)
                 self.assertTrue(c.wiring_problems("# step x " + cmd + "\n" + verify.replace(cmd, "true"), ci), "a commented step does not count")
                 self.assertTrue(c.wiring_problems(verify, ci.replace("run: " + cmd, "run: true")), "ci.yml without " + cmd)
-        moved = yaml.safe_load(ci)
+        moved = yaml_load.safe_load(ci)
         moved["jobs"]["tasks"]["steps"] = [s for s in moved["jobs"]["tasks"]["steps"] if s.get("run") not in c.COMMANDS]
         self.assertTrue(c.wiring_problems(verify, yaml.safe_dump(moved) + "\n# run: " + c.COMMANDS[0]), "steps outside the tasks job do not count")
 

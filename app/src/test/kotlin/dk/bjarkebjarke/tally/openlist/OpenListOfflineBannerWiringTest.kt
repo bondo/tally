@@ -78,7 +78,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 /** The household reads of the delete-account step, which this test never reaches: nobody is signed in to them. */
-private object SignedOutStart : HouseholdStart {
+internal object SignedOutStart : HouseholdStart {
     override fun signedInUid(): String? = null
 
     override suspend fun read(uid: String): HouseholdFacts? = null

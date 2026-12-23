@@ -20,7 +20,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS_CMD = "python3 -I scripts/test_check_release_smoke.py"
@@ -106,7 +107,7 @@ def _has_flag(text: str) -> bool:
 
 
 def _ci(root: Path) -> dict[str, Any]:
-    return yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}
+    return yaml_load.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}
 
 
 def _jobs(root: Path) -> dict[str, Any]:

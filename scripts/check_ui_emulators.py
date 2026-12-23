@@ -19,7 +19,8 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 # M2-50: the ports and the project live in :core:testing-android; FirebaseEmulator.kt aliases them.
@@ -155,7 +156,7 @@ def firebase_problems(root: Path) -> list[str]:
 
 
 def ui_problems(root: Path) -> list[str]:
-    jobs = (yaml.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}).get("jobs") or {}
+    jobs = (yaml_load.safe_load((root / ".github/workflows/ci.yml").read_text()) or {}).get("jobs") or {}
     return [] if jobs.get("ui") == EXPECTED_UI else [UI_PROBLEM]
 
 
