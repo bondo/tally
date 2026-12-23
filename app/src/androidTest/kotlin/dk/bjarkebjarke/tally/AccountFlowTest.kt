@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -149,14 +150,14 @@ class AccountFlowTest {
         account.openAccount()
 
         // Negative: Cancel keeps the account.
-        steps.text(R.string.account_delete).performClick()
+        steps.text(R.string.account_delete).performScrollTo().performClick()
         steps.awaitText(R.string.delete_account_title)
         checkScreen()
         account.dialogButton(R.string.delete_account_cancel).performClick()
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { !steps.has(R.string.delete_account_title) }
         assertTrue(AuthEmulator.accountExists(uid))
 
-        steps.text(R.string.account_delete).performClick()
+        steps.text(R.string.account_delete).performScrollTo().performClick()
         steps.awaitText(R.string.delete_account_title)
         account.dialogButton(R.string.account_delete).performClick()
         // An account with a password asks for it first (wireframe 18).

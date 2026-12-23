@@ -281,6 +281,42 @@ class ParserTest(unittest.TestCase):
             self.assertEqual(findings.latest_findings(got)["R1-01"]["status"], statuses[max(order)], case)
 
 
+class ClosingFenceTest(unittest.TestCase):  # #898 (owner decision 7688560645): #890 R1, comment 7683327548, closed its block `}```
+    DATA = {"round": 1, "reviewed_range": f"{R0}..{R1}", "findings": [finding("R1-01", title="a ```json block``` in a title")], "verdict": "changes_requested"}
+    TAIL = "\n\nNote: the PR no longer merges cleanly.\n\n```\nWORKER-RESULT\nstatus: done\nrole: reviewer\n```\n"
+
+    def body(self, fence):
+        return raw(31, "Reviewer (R1).\n\n```json\n" + json.dumps(self.DATA, indent=1) + fence + self.TAIL)
+
+    def test_a_fence_on_the_last_json_line_closes_the_block(self):
+        for fence in ("```", "``` ", " ```"):
+            for strict in (True, False):
+                with self.subTest(fence=fence, strict=strict):
+                    got = findings.rounds([self.body(fence)], strict=strict)
+                    self.assertEqual([(r.round, r.head, [f["id"] for f in r.findings]) for r in got], [(1, R1, ["R1-01"])])
+
+    def test_round_rows_prints_its_row(self):
+        self.assertEqual([r["round"] for r in round_rows.collect({}, [self.body("```")])], [1])
+
+    def test_a_broken_block_closed_that_way_is_still_refused(self):
+        broken = raw(32, '```json\n{"round": 1,}```\n\nWORKER-RESULT\nrole: reviewer\n')
+        with self.assertRaisesRegex(findings.FindingsError, "comment 32: the findings block is not valid JSON"):
+            findings.rounds([broken], strict=True)
+
+
+class EscalationRoundTest(unittest.TestCase):  # #898: #890's escalation comment 7687969420 writes `"round": "escalation"`
+    BODY = '```json\n{"round": "escalation", "reviewed_range": "1111111..2222222", "findings": []}\n```\n\nWORKER-RESULT\nstatus: done\n'
+
+    def test_the_escalation_reviewers_block_is_neither_refused_nor_counted(self):
+        comments = [comment(1, 1, f"{R0}..{R1}", [finding("R1-01")]), raw(2, self.BODY + "role: escalation-reviewer\n")]
+        self.assertEqual([r.cid for r in findings.rounds(comments, strict=True)], [1])
+
+    def test_a_reviewer_cannot_use_the_word_as_its_round(self):
+        for role in ("role: reviewer\n", ""):
+            with self.subTest(role=role), self.assertRaisesRegex(findings.FindingsError, "round is 'escalation'"):
+                findings.rounds([raw(3, self.BODY + role)], strict=True)
+
+
 class OpenAboveNitTest(unittest.TestCase):
     """findings.open_above_nit(latest, links): the one rule for what blocks (#937 M1): open or disputed, above nit, not deferred."""
 

@@ -2,13 +2,16 @@ package dk.bjarkebjarke.tally.account
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -37,6 +41,8 @@ const val DELETE_ACCOUNT_DIALOG_TAG = "delete_account_dialog"
 const val DELETE_ACCOUNT_PASSWORD_TAG = "delete_account_password_dialog"
 const val DELETE_ACCOUNT_TRANSFER_TAG = "delete_account_transfer_dialog"
 const val DELETE_ACCOUNT_ERROR_TAG = "delete_account_error_dialog"
+const val DELETE_ACCOUNT_MORE_ABOVE_TAG = "delete_account_more_above"
+const val DELETE_ACCOUNT_MORE_BELOW_TAG = "delete_account_more_below"
 
 /**
  * The Delete account dialog of [state] (AUTH-04): transfer first (wireframe 38), the confirm (wireframe 19), the
@@ -73,7 +79,7 @@ private fun TransferFirstDialog(actions: DeleteAccountActions) {
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(DELETE_ACCOUNT_TRANSFER_TAG),
         title = { Text(stringResource(R.string.delete_account_transfer_title)) },
-        text = { Text(stringResource(R.string.delete_account_transfer_body)) },
+        text = { DialogText { Text(stringResource(R.string.delete_account_transfer_body)) } },
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.delete_account_ok)) } },
         confirmButton = {
             TextButton(actions.onGoToHousehold) { Text(stringResource(R.string.delete_account_go_to_household)) }
@@ -90,7 +96,7 @@ private fun ErrorDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(DELETE_ACCOUNT_ERROR_TAG),
         title = { Text(stringResource(R.string.account_delete)) },
-        text = { Messages(state) },
+        text = { DialogText { Messages(state) } },
         confirmButton = {
             // The start's finish of a deletion (M1-32.8) cannot be dismissed: its button tries again.
             val label = if (state.required) R.string.delete_account_try_again else R.string.delete_account_ok
@@ -109,7 +115,7 @@ private fun DeleteAccountConfirmDialog(
         modifier = Modifier.testTag(DELETE_ACCOUNT_DIALOG_TAG),
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            DialogText {
                 Text(stringResource(R.string.delete_account_body))
                 Messages(state)
             }
@@ -130,9 +136,10 @@ private fun PasswordDialog(
         modifier = Modifier.testTag(DELETE_ACCOUNT_PASSWORD_TAG),
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
-            // At a large font size the note, the field and the messages do not fit the dialog, so they scroll.
-            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(Spacing.s)) {
-                Text(stringResource(R.string.delete_account_password_note))
+            DialogText {
+                // An error takes the note's place at every font size: with both, a large one hides the last line. It
+                // stays away while typing clears the error, so that the field does not move under the user.
+                if (!state.hasFailed && state.error == null) Text(stringResource(R.string.delete_account_password_note))
                 // The label sits above the field: inside the narrow dialog it never finished measuring at a large font.
                 val label = stringResource(R.string.change_password_current)
                 Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
@@ -170,6 +177,26 @@ private fun PasswordDialog(
         dismissButton = if (state.required) null else ({ CancelButton(state, actions) }),
         confirmButton = { DeleteButton(state, actions.onSubmit) },
     )
+}
+
+/**
+ * The text of a dialog, which scrolls when a large font or a short screen leaves too little room. A divider marks each
+ * side where text is cut off, so that the scroll is not a hidden one.
+ */
+@Composable
+private fun DialogText(content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    // The dividers lie over the text, so that showing one never takes the room that the text needs.
+    Box {
+        Column(Modifier.verticalScroll(scroll), Arrangement.spacedBy(Spacing.s), content = content)
+        if (scroll.canScrollBackward) {
+            HorizontalDivider(Modifier.align(Alignment.TopCenter).testTag(DELETE_ACCOUNT_MORE_ABOVE_TAG))
+        }
+        // Before the first measure the scroll has no end (Int.MAX_VALUE), and nothing is known to be cut.
+        if (scroll.canScrollForward && scroll.maxValue != Int.MAX_VALUE) {
+            HorizontalDivider(Modifier.align(Alignment.BottomCenter).testTag(DELETE_ACCOUNT_MORE_BELOW_TAG))
+        }
+    }
 }
 
 @Composable

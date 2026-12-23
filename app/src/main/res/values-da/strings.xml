@@ -91,6 +91,7 @@
     <string name="account_two_step_is_on">Totrinsbekræftelse er slået til</string>
     <string name="account_two_step_is_off">Totrinsbekræftelse er slået fra</string>
     <string name="account_password_changed">Adgangskoden er skiftet</string>
+    <string name="account_version">Tally %1$s</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>

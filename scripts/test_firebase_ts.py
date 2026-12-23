@@ -625,12 +625,33 @@ class Config(unittest.TestCase):
             ),
             "harness.test.ts": ("planTemplates throws on %s", "expected: %s", "a collection no probe touches"),
             # M1-06 (P17): the row check, the fuzz with the base cases first, its run count, the seeded mutants it must find.
-            "fuzz.test.ts": ("expect(ROWS).toEqual(h.allowedMethods(h.RULES));", "examples, ...(seed"),
+            "fuzz.test.ts": (
+                "expect(ROWS).toEqual(h.allowedMethods(h.RULES));",
+                "const numRuns = Math.max(RUNS, Number(runs) || 0);",
+                "examples, ...(seed",
+            ),
             # M1-213.2: the mutants and RUNS live in one shared file; fuzz-mutants-0..2.test.ts each run a third of the list.
+            # M2-183: the plain fuzz runs as many cases as a mutant may take (9000; it ran 3000 before).
             "fuzz-mutants.ts": (
-                "export const RUNS = 3000;",
-                "numRuns: 3 * RUNS, endOnFailure: true",
-                'rejects.toThrow("the emulator says allowed, the model denied")',
+                "export const RUNS = 9000;",
+                "const { at } = await find(h.RULES.replace(from, to), known, RUNS);",
+                "if (at !== known) stale.push({ what, known, at });",
+                "settle(stale, names, Boolean(process.env.FUZZ_RENEW));",
+            ),
+            # M2-183: a mutant's known case first, then every case up to the cap; found only when the rules allow what the model denies.
+            "fuzz-known.ts": (
+                'const WEAKER = "the emulator says allowed, the model denied";',
+                "const params = { seed: 1, endOnFailure: true };",
+                "if (one.failure?.includes(WEAKER)) return { at: known, sent: one.sent };",
+                "const all = await search(rules, { ...params, numRuns: cap });",
+                "if (!all.failure.includes(WEAKER))",
+            ),
+            "fuzz-known.test.ts": (
+                'test("a missing number runs the full search, one case after the other", () => {',
+                'test("a mutant whose only known case is above the cap is not found", async () => {',
+                'test("a wrong number falls back to the full search and still finds the mutant", async () => {',
+                'test("a mutant that changes nothing fails, with a number and without", async () => {',
+                'test("a mutant that only denies more fails, also at a case that shows it", async () => {',
             ),
         }
         for name, needles in parts.items():
