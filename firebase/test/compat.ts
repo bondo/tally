@@ -504,7 +504,7 @@ export const FORMS: Form[] = [
     {
         name: "of a household that made no invite",
         groups: [
-            ...["user.rename", "household.delete", "household.cleanup.removed"],
+            ...["user.rename", "list.share", "household.delete", "household.cleanup.removed"],
             ...["household.cleanup.members", "household.selfHeal.markers"],
         ],
         world: { [P.home]: UNINVITED },
