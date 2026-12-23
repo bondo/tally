@@ -187,8 +187,7 @@ const UNINVITED = { inviteWindow: undefined, invitesInWindow: undefined, counted
 const NO_HOME = { householdId: null, name: "Old" };
 const TOMB = household({ ...INVITED, name: "", createdBy: null, deleted: true });
 const member = (role: string): Fields => ({ role, displayName: "Old", joinedAt: T0 });
-// Every scenario starts from this world: a household of alice (owner) and bob, who joined by an invite, a list shared
-// with it, one item.
+// Every scenario starts here: a household of alice (owner) and bob (joined by an invite), a list shared with it, an item.
 export const BASE: Record<string, Fields> = {
     [`households/${HOME}`]: household(INVITED),
     [`households/${HOME}/members/${ALICE}`]: member("owner"),

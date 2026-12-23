@@ -609,7 +609,6 @@ const NARROWED: [string, string, string, string, string[]][] = [
         `&& !item.keys().hasAny(${YEARS}) && item.createdAt is timestamp`,
         ["item.undo"],
     ],
-    // Everyday writes of a shared household that review round 1 found missing.
     [
         "after a window of one invite has ended",
         "to windows that change the count",
