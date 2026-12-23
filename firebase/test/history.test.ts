@@ -187,7 +187,7 @@ describe("reading a log", () => {
         await h.verifiedOnly(alice, (db) => changes(db, BOB).get());
     });
 
-    test("denied: a stranger, and anyone but me on a list without historyFrom", async () => {
+    test("denied: a stranger, and another member on a list without historyFrom", async () => {
         await assertFails(from(changes(eve.verified, ALICE)).get());
         await assertFails(changes(eve.verified, "eve").get());
         await seed({ [`lists/${LIST}`]: PLAIN });
@@ -233,27 +233,28 @@ describe("writing an entry with its change", () => {
         await assertSucceeds(rename(bob.verified, BOB, 5, "Oat milk"));
     });
 
-    test("denied: no log document yet, a stranger, a changed entry, a deleting list, one without a history", async () => {
-        await assertFails(rename(carol.verified, "carol", 5, "Oat milk"));
+    test("denied: a log or an entry on a deleting list or one without a history", async () => {
+        const alone = (n: number): Write => [entryId(BOB, n), entry({ name: "Milk" }), "set"];
+        for (const state of [list({ deleting: true }), PLAIN]) {
+            await seed({ [`lists/${LIST}`]: state });
+            await assertFails(commit(bob.verified, [alone(5)]));
+            await assertFails(carol.verified.doc(log("carol")).set({ since: NOW }));
+        }
+        await seed({ [`lists/${LIST}`]: list(), [log("eve")]: { since: at(0) } });
+        await assertFails(eve.verified.doc(entryId("eve", 5)).set(entry({ name: "Milk" })));
+        await assertSucceeds(commit(bob.verified, [alone(5)]));
+    });
+
+    test("denied: no log document yet, another's, a stranger's, a second one, a changed entry", async () => {
         const since = { since: NOW };
+        await assertFails(rename(carol.verified, "carol", 5, "Oat milk"));
         await assertFails(carol.verified.doc(log("dan")).set(since));
         await assertFails(carol.verified.doc(log("carol")).set({ since: at(9) }));
         await h.verifiedOnly(carol, (db) => db.doc(log("carol")).set(since));
         await assertSucceeds(rename(carol.verified, "carol", 5, "Oat milk"));
         await assertFails(carol.verified.doc(log("carol")).set(since));
-        await assertFails(bob.verified.doc(entryId(BOB, 3)).update({ at: NOW }));
         await assertFails(eve.verified.doc(log("eve")).set(since));
-        const alone = (n: number): [string, Fields] => [
-            entryId(BOB, n),
-            entry({ name: "Oat milk" }),
-        ];
-        await seed({ [log("eve")]: { since: at(0) } });
-        await assertFails(eve.verified.doc(entryId("eve", 5)).set(alone(5)[1]));
-        await assertSucceeds(commit(bob.verified, [[...alone(5), "set"]]));
-        for (const state of [list({ deleting: true }), PLAIN]) {
-            await seed({ [`lists/${LIST}`]: state });
-            await assertFails(commit(bob.verified, [[...alone(6), "set"]]));
-        }
+        await assertFails(bob.verified.doc(entryId(BOB, 3)).update({ at: NOW }));
     });
 
     test("two blind renames: the winner finds the other name in the other log", async () => {

@@ -35,7 +35,7 @@ side of a conflict; D keeps a person's changes harder to find and to delete. A m
 
 | Question | Result in the emulator |
 |---|---|
-| Who reads a log | My own whole, newest first. Another's or a former member's only from `historyFrom` on: a range, a window, newest first with a limit, and a next page are allowed; no start, a start 1 ms earlier or only an end are denied. A new share hides what was readable before it. |
+| Who reads a log | My own whole, newest first. The list's creator: all. A member: another's or a former member's only from `historyFrom` on: a range, a window, newest first with a limit, and a next page are allowed; no start, a start 1 ms earlier or only an end are denied. A new share hides what was readable before it. |
 | Who deletes entries | My own on the path alone, 100 in one batch, also when the list is gone. A former member's: the creator all, a member from `historyFrom` on. Never a current member's. |
 | An entry with its change | A counted add, tick, removal and Undo pass with their entry. An entry in another's log is denied with its edit; a denied second tick leaves no entry. |
 | Two blind renames | The later one wins, and its writer finds the other name in the other log. |
@@ -53,13 +53,14 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 | A page of my own entries | 0 | 100 a page |
 | A page of a former member's entries, by a member | each: the same 3, `M()` of the former member 1 = 4; 5 are 20, so 4 a page = 16, 20 with the margin of 1 a write | 4 a page |
 | The same, by the creator | each: the list 1, `M()` 1 = 2; 6 a page = 12, 18 with the margin | 6 a page |
-| A page of entries while the list is deleting (M3-09, not in the block) | each: the same 3; 5 a page = 15, 20 with the margin | 5 a page |
+| A page of entries while the list is deleting (M3-09, not in the block; `deleting` tested first) | each: the same 3; 5 a page = 15, 20 with the margin | 5 a page |
 
 ## Needs care
 * **Not shown: production.** The rules guide has no query with a range against a value from `get()`. M3-07 tries it with the script of M3-06.1. If it is refused: a path per
   sharing period (`history/{uid}/periods/{pid}/changes`, the current `pid` on the list), so the rule compares a path and no range.
 * A log needs `historyFrom` on its list: the block denies a log document or an entry without it, or a version that knows no history could delete the list and leave the log behind (H13).
 * A cleared year is not in `after`, and the block checks only the keys that are there. M3-08 also checks that a key of `before` that `after` lacks is gone from the item.
+  The block does not ask that the item changes in the batch, so an entry alone passes when `after` holds: a modified app can write such a step into its own log. M3-08 decides; asking costs one call more.
 * `at` is the time the server processed the write, in milliseconds. The id orders only equal times, so a server clock that steps back between two
   writes would swap them. One emulator cannot show that; the script of M3-06.1 checks a queue of 20 on the real project.
-* A pending `at` reads as `null` unless the app asks for the estimate. The queue of the Android SDK is M3-15.1's to test.
+* Not tested here: a pending `at` reads as `null` unless the app asks for the estimate. The queue of the Android SDK is M3-15.1's to test.

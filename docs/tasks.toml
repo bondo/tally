@@ -4935,7 +4935,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-06"]
-notes = "area:security-rules. Split from M3-06 for size (about 230 lines). Written and green there: commit 112457aa64 of the M3-06 PR (git fetch origin refs/pull/<PR>/head), taken out again by the next commit; bring it over, then self-review. firebase/test/history-try.rules is what the owner pastes for M3-O8: the block of history.rules moves into it, with the helpers of firestore.rules and without the verified-email check, as the made-up accounts have none. history-try.ts makes two accounts and a list and asks: my own log newest first and another from historyFrom on allowed, an earlier start or none denied, 20 changes queued offline in order; it refuses tally-c1a15. history.test.ts runs it on the emulator, also with the range condition gone, which must fail"
+notes = "area:security-rules. Split from M3-06 for size (about 230 lines). Written and green there: commit 112457aa64 of the M3-06 PR (git fetch origin refs/pull/<PR>/head), taken out again by the next commit; bring it over, name history-try.rules in the Results of ADR 0006, then self-review. firebase/test/history-try.rules is what the owner pastes for M3-O8: the block of history.rules moves into it, with the helpers of firestore.rules and without the verified-email check, as the made-up accounts have none. history-try.ts makes two accounts and a list and asks: my own log newest first and another from historyFrom on allowed, an earlier start or none denied, 20 changes queued offline in order; it refuses tally-c1a15. history.test.ts runs it on the emulator, also with the range condition gone, which must fail"
 
 [[task]]
 id = "M3-07"
