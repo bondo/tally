@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -74,6 +75,7 @@ class ExportPickerRouteTest {
                 FakeGoogleCredentials(),
                 CoroutineScope(SupervisorJob()),
             ),
+            idleDeleteAccount(connectivity),
         )
     private val export = idleExportViewModel(connectivity, FakeExportSource(ExportRead.Lists(read)))
     private var shown by mutableStateOf(true)
@@ -85,7 +87,7 @@ class ExportPickerRouteTest {
                 if (shown) {
                     AccountRoute(
                         account,
-                        YourNameViewModel(FakeProfileRepository(), connectivity),
+                        YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
                         idleDeleteAccountViewModel(connectivity),
                         export,
                         {},

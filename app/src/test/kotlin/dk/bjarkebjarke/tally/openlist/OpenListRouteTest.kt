@@ -84,7 +84,7 @@ class OpenListRouteTest {
     private val opened = FakeLastOpenedStore()
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val rechecks = UpdateRechecks()
-    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), rechecks) { 9_000L }
+    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), OpenListWork(rechecks)) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
@@ -140,6 +140,7 @@ class OpenListRouteTest {
         items.seed(list("l1").copy(deleting = true))
         compose.waitForIdle()
         backs shouldBe 1
+        compose.onNodeWithText("This list is no longer available").assertDoesNotExist() // the home says it
     }
 
     @Test

@@ -42,7 +42,7 @@ private val cookies = AtomicInteger()
  */
 fun <T> Flow<T>.tracedUntilFirst(
     name: String,
-    tracer: SectionTracer = AndroidSectionTracer,
+    tracer: SectionTracer,
 ): Flow<T> =
     flow {
         val cookie = cookies.incrementAndGet()

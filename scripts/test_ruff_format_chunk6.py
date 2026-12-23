@@ -68,6 +68,14 @@ CHUNK = [
     # chunk 11 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1)
     "test_rules_deploy",
     "status_graph",
+    # chunk 12 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1)
+    "test_pages_deploy",
+    "state_body",
+    # chunk 13 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1)
+    "status_visual",
+    "check_build_guards",
+    # chunk 14 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1)
+    "test_build_site",
 ]
 
 

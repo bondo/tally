@@ -12,8 +12,9 @@ import kotlinx.coroutines.tasks.await
 /**
  * M1-82: `config/app.minVersionCode` with one `get()`, allowed signed out by the rules (START-01). A missing document
  * or field is a success of `null`; anything else that goes wrong is a failed [Result], never a throw. A clear of the
- * session (Firebase's own sign-out at a warm return) can terminate the instance under the read: it then reads once more
- * on the new instance (#407, [readAgainIfCut]) within the update gate's time limit.
+ * session (the signed-out cleanup at a signed-out start, or Firebase's own sign-out at a warm return) can terminate the
+ * instance under the read: it then reads once more on the new instance (#407, [readAgainIfCut]) within the update
+ * gate's time limit.
  */
 class FirestoreMinVersionRemote(
     private val session: FirestoreSession,

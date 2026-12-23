@@ -14,6 +14,28 @@ updates:
     ignore:
       - dependency-name: "org.pitest:pitest-command-line"
         versions: [">1.22.1"]
+    # M2-179 (#1180): the version strings in testLicenseeGate (build.gradle.kts) are test input for the licence gate. Dependabot reads them
+    # as dependencies and opens false updates (#702, #703, #705). The build declares no version for any of these names: those on the app's
+    # classpath get theirs from a declared dependency (the Firebase BoM, Credential Manager, App Check), which is still updated; so does
+    # firebase-auth, which the catalog declares without a version. googleid is test input too, but has its own version in the catalog, so
+    # it is not ignored. scripts/check_gradle_repos.py keeps this list in step.
+      - dependency-name: "com.google.android.gms:play-services-auth"
+      - dependency-name: "com.google.android.gms:play-services-auth-api-phone"
+      - dependency-name: "com.google.android.gms:play-services-auth-base"
+      - dependency-name: "com.google.android.gms:play-services-auth-blockstore"
+      - dependency-name: "com.google.android.gms:play-services-base"
+      - dependency-name: "com.google.android.gms:play-services-basement"
+      - dependency-name: "com.google.android.gms:play-services-fido"
+      - dependency-name: "com.google.android.gms:play-services-identity-credentials"
+      - dependency-name: "com.google.android.gms:play-services-tasks"
+      - dependency-name: "com.google.android.play:core-common"
+      - dependency-name: "com.google.android.play:integrity"
+      - dependency-name: "com.google.android.recaptcha:recaptcha"
+      - dependency-name: "com.google.firebase:firebase-auth"
+      - dependency-name: "com.google.firebase:firebase-auth-interop"
+      - dependency-name: "com.google.firebase:firebase-database"
+      - dependency-name: "com.google.re2j:re2j"
+      - dependency-name: "org.codehaus.mojo:animal-sniffer-annotations"
   - package-ecosystem: npm
     directory: /firebase
     schedule: { interval: weekly }

@@ -333,6 +333,63 @@ def with_head(head, plugin_head=""):
     )
 
 
+PORTAL = "gradlePluginPortal()\n"
+PORTAL_LATE = ["pluginManagement: gradlePluginPortal() must come before mavenCentral()"]
+PORTAL_EARLY = ["pluginManagement: Maven Central mirror must come before gradlePluginPortal()"]
+
+
+# trace: M2-151
+class PluginPortalOrder(unittest.TestCase):
+    """M2-151 (issue 870): plugin markers such as org.gradle.kotlin.kotlin-dsl live on the Plugin Portal only. Gradle stops at a
+    repository that answers 429 instead of asking the next one, so a portal listed after Maven Central is never reached then
+    (submit-gradle starts with an empty cache)."""
+
+    def plugins(self, repos):
+        return c.check_settings(settings(plugin_repos=repos))
+
+    def test_portal_between_the_mirror_and_central_passes(self):
+        self.assertEqual(self.plugins(MIRROR_CALL + PORTAL + "mavenCentral()\n"), [])
+
+    def test_portal_after_central_is_flagged_in_every_form(self):
+        for repos in (
+            MIRROR_CALL + "mavenCentral()\n" + PORTAL,
+            MIRROR_CALL + "mavenCentral { }\n" + PORTAL,
+            MIRROR_CALL + 'maven("https://repo.maven.apache.org/maven2/")\n' + PORTAL + "mavenCentral()\n",
+            MIRROR_CALL + "mavenCentral()\n" + PORTAL + "mavenCentral()\n",
+        ):
+            with self.subTest(repos=repos):
+                self.assertEqual(self.plugins(repos), PORTAL_LATE)
+
+    def test_a_commented_or_quoted_portal_before_central_does_not_count(self):
+        for decoy in ("// " + PORTAL, f'val x = "{PORTAL.strip()}"\n'):
+            with self.subTest(decoy=decoy):
+                self.assertEqual(self.plugins(MIRROR_CALL + decoy + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
+
+    def test_the_portal_counts_as_a_call_or_its_url_not_as_a_mention(self):
+        by_url = 'maven("https://plugins.gradle.org/m2/")\n'
+        self.assertEqual(self.plugins(MIRROR_CALL + by_url + "mavenCentral()\n"), [])
+        self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\n" + by_url), PORTAL_LATE)
+        mention = "val p = ::gradlePluginPortal\n"
+        self.assertEqual(self.plugins(MIRROR_CALL + mention + "mavenCentral()\n" + PORTAL), PORTAL_LATE)
+        self.assertEqual(self.plugins(MIRROR_CALL + "mavenCentral()\ngradlePluginPortal { }\n"), PORTAL_LATE)
+
+    def test_portal_before_the_mirror_is_flagged_as_a_call_and_by_url(self):
+        # The portal redirects artifacts hosted on Maven Central to Central itself, so the mirror has to be asked first.
+        for portal in (PORTAL, 'maven("https://plugins.gradle.org/m2/")\n'):
+            with self.subTest(portal=portal):
+                self.assertEqual(self.plugins(portal + MIRROR_CALL + "mavenCentral()\n"), PORTAL_EARLY)
+
+    def test_dependency_repositories_are_not_held_to_the_order(self):
+        self.assertEqual(c.check_settings(settings(dep_repos=MIRROR_CALL + "mavenCentral()\n" + PORTAL)), [])
+
+    def test_the_real_settings_list_the_portal_in_plugin_management(self):
+        for rel in ("settings.gradle.kts", "build-logic/settings.gradle.kts"):
+            with self.subTest(rel=rel):
+                text = c._strip((ROOT / rel).read_text(encoding="utf-8"), blank_strings=True)
+                repos, _ = c._repositories(text, text, "pluginManagement")
+                self.assertRegex(repos, r"(?s)gradlePluginPortal\(\).*mavenCentral\(\)")
+
+
 class MirrorOrder(unittest.TestCase):
     """R1-03: mavenCentral() written outside the braced repositories block still has to come after the mirror."""
 
@@ -928,6 +985,8 @@ class Verification(unittest.TestCase):
 FIXTURE = Path("config", "licensee", "fixture")
 FIXTURE_META = FIXTURE / "gradle" / "verification-metadata.xml"
 BUILD_LOGIC = Path("build-logic", "settings.gradle.kts")
+DEPENDABOT = Path(".github", "dependabot.yml")
+CATALOG = Path("gradle", "libs.versions.toml")
 COPIED = [
     "settings.gradle.kts",
     "gradle.properties",
@@ -938,11 +997,12 @@ COPIED = [
     str(BUILD_LOGIC),
     str(FIXTURE / "settings.gradle.kts"),
     str(FIXTURE / "gradle.properties"),
+    str(DEPENDABOT),
 ]
 
 
-class NestedBuilds(unittest.TestCase):
-    """M1-69 (issue 217 item 4): build-logic and the licensee fixture build get the same repository and verification checks."""
+class RepoCopy(unittest.TestCase):
+    """A copy of the files main() reads, to break one at a time."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -986,6 +1046,10 @@ class NestedBuilds(unittest.TestCase):
         for needle in needles:
             self.assertIn(needle, out)
 
+
+class NestedBuilds(RepoCopy):
+    """M1-69 (issue 217 item 4): build-logic and the licensee fixture build get the same repository and verification checks."""
+
     def test_copy_of_the_real_repo_passes(self):
         self.assertEqual(self.run_main(), (0, ""))
 
@@ -994,8 +1058,7 @@ class NestedBuilds(unittest.TestCase):
 
     def test_build_logic_settings_are_checked(self):
         mirror = f'maven("{c.MIRROR}") {{ name = "MavenCentralMirror" }}'
-        tail = "\n        gradlePluginPortal()"
-        self.edit(BUILD_LOGIC, f"{mirror}\n        mavenCentral(){tail}", f"mavenCentral()\n        {mirror}{tail}")
+        self.edit(BUILD_LOGIC, mirror, f"mavenCentral()\n        {mirror}")  # the first occurrence is pluginManagement's
         self.assert_fails("build-logic/settings.gradle.kts: pluginManagement: Maven Central mirror must come before mavenCentral()")
 
     def test_build_logic_unfiltered_google_is_flagged(self):
@@ -1471,6 +1534,126 @@ class Wiring(unittest.TestCase):
     def test_tests_missing_from_verify(self):
         got = self.mutated(verify=[(f"step gradle-repos-tests {TEST_CMD}", "")])
         self.assertEqual(got, [f"verify.sh does not run `{TEST_CMD}` as a top-level step"])
+
+
+def ignore_line(name):
+    return f'      - dependency-name: "{name}"\n'
+
+
+# The version-scoped PIT ignore of the real file: new entries are added below it.
+PIT_IGNORE = ignore_line("org.pitest:pitest-command-line") + '        versions: [">1.22.1"]\n'
+STUB = '"com.google.re2j:re2j:1.6",\n'  # a line of the 17-artifact list in the licence gate
+UNLISTED = "must ignore {} (licence gate test data"
+DECLARED = "ignores {}, a dependency the build declares"
+STALE = "ignores {}, which is not licence gate test data"
+
+
+class LicenceGateData(RepoCopy):
+    """M2-179 (#1180): the coordinates in testLicenseeGate are test input, so Dependabot must ignore exactly those the build
+    declares no version for (a versioned one keeps its updates).
+
+    trace: M2-179
+    """
+
+    def add_ignore(self, entry):
+        self.edit(DEPENDABOT, PIT_IGNORE, PIT_IGNORE + entry)
+
+    def test_each_false_update_of_the_issue_needs_its_ignore(self):
+        real = (self.root / DEPENDABOT).read_text(encoding="utf-8")
+        for name in (  # the pull requests 702, 703 and 705
+            "com.google.android.play:core-common",
+            "com.google.android.gms:play-services-auth",
+            "com.google.android.gms:play-services-identity-credentials",
+        ):
+            with self.subTest(name=name):
+                (self.root / DEPENDABOT).write_text(real, encoding="utf-8")
+                self.edit(DEPENDABOT, ignore_line(name), "")
+                self.assert_fails(UNLISTED.format(name))
+
+    def test_new_test_data_needs_an_ignore(self):
+        self.edit("build.gradle.kts", STUB, STUB + '                "com.example:new-stub:1.0-alpha01",\n')
+        self.assert_fails(UNLISTED.format("com.example:new-stub"))
+
+    def test_an_ignore_scoped_to_versions_does_not_cover_test_data(self):
+        name = "com.google.re2j:re2j"
+        self.edit(DEPENDABOT, ignore_line(name), ignore_line(name) + '        versions: [">1.6"]\n')
+        self.assert_fails(UNLISTED.format(name))
+
+    def test_a_stale_ignore_is_flagged(self):
+        for name in ("com.example:gone", "com.google.android.gms:*"):
+            with self.subTest(name=name):
+                self.add_ignore(ignore_line(name))
+                self.assert_fails(STALE.format(name))
+                self.edit(DEPENDABOT, ignore_line(name), "")
+
+    def test_ignoring_a_declared_test_data_name_is_flagged(self):
+        name = "com.google.android.libraries.identity.googleid:googleid"  # it has its own version in the catalog
+        self.add_ignore(ignore_line(name))
+        self.assert_fails(DECLARED.format(name))
+
+    def test_a_catalog_entry_without_a_version_does_not_keep_a_name_off_the_list(self):
+        # firebase-auth takes its version from the BoM, so the only versions Dependabot can rewrite are the test literals.
+        name = "com.google.firebase:firebase-auth"
+        path = self.root / DEPENDABOT
+        path.write_text(path.read_text(encoding="utf-8").replace(ignore_line(name), ""), encoding="utf-8")
+        self.assert_fails(UNLISTED.format(name))
+
+    def test_test_data_that_becomes_a_dependency_must_leave_the_list(self):
+        catalog = (self.root / CATALOG).read_text(encoding="utf-8")
+        for entry in (
+            'module = "com.google.re2j:re2j", version = "1.6"',
+            'group = "com.google.re2j", name = "re2j", version = "1.6"',
+            None,  # the string form
+        ):
+            with self.subTest(entry=entry):
+                (self.root / CATALOG).write_text(catalog, encoding="utf-8")
+                value = f"{{ {entry} }}" if entry else '"com.google.re2j:re2j:1.6"'
+                self.edit(CATALOG, "[libraries]\n", f"[libraries]\nre2j = {value}\n")
+                self.assert_fails(DECLARED.format("com.google.re2j:re2j"))
+
+    def test_a_coordinate_written_in_a_build_file_is_a_declared_dependency(self):
+        line = 'dependencies { implementation("com.google.re2j:re2j:1.6") }\n'
+        for rel in ("app/build.gradle.kts", "core/data/build.gradle", "build.gradle.kts", "build-logic/src/main/kotlin/P.kt"):
+            with self.subTest(rel=rel):
+                path = self.root / rel
+                before = path.read_text(encoding="utf-8") if path.is_file() else None
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text((before or "") + line, encoding="utf-8")
+                self.assert_fails(DECLARED.format("com.google.re2j:re2j"))
+                if before is None:
+                    path.unlink()
+                else:
+                    path.write_text(before, encoding="utf-8")
+
+    def test_comments_and_build_output_declare_nothing(self):
+        line = 'implementation("com.google.re2j:re2j:1.6")\n'
+        (self.root / "app" / "build" / "generated").mkdir(parents=True)
+        (self.root / "app" / "build" / "generated" / "x.gradle.kts").write_text(line, encoding="utf-8")
+        (self.root / "app" / "build.gradle.kts").write_text("// " + line, encoding="utf-8")
+        for rel in ("app/Sample.kt", "node_modules/x.gradle", ".claude/worktrees/build.gradle.kts"):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text(line, encoding="utf-8")
+        self.assertEqual(self.run_main(), (0, ""))
+
+    def test_a_gate_without_test_data_is_flagged(self):
+        # Not vacuous: a renamed or moved gate must not leave the list unchecked.
+        self.edit("build.gradle.kts", "val testLicenseeGate =", "val licenceCases =")
+        self.assert_fails("build.gradle.kts: no licence gate test data")
+
+    def test_a_missing_or_unreadable_dependabot_file_is_flagged(self):
+        path = self.root / DEPENDABOT
+        for text in (
+            None,
+            "updates: [",
+            "version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n",
+            "version: 2\nupdates:\n  - package-ecosystem: gradle\n    directory: /build-logic\n",
+        ):
+            with self.subTest(text=text):
+                if text is None:
+                    path.unlink()
+                else:
+                    path.write_text(text, encoding="utf-8")
+                self.assert_fails(".github/dependabot.yml: no gradle updates for / that can be read")
 
 
 if __name__ == "__main__":

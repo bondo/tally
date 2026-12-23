@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,7 +39,6 @@ import dk.bjarkebjarke.tally.join.PendingInvite
 import dk.bjarkebjarke.tally.join.closeInvite
 import dk.bjarkebjarke.tally.openlist.DeleteListRoute
 import dk.bjarkebjarke.tally.openlist.DeleteListViewModel
-import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
@@ -163,10 +163,10 @@ class MainActivity : ComponentActivity() {
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
         }
-        // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in. Not before:
-        // the update gate reads config/app (M1-82) through the Firestore instance that a clear terminates. Only that
-        // first read is ordered: a later one (back in the app after 5 s or more) can meet the clear of Firebase's own
-        // sign-out, and then reads again on the new instance once that clear has ended (#407).
+        // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in: at once,
+        // since sign-in may be on screen and a copy left behind goes before anyone signs in (#357). The update gate's
+        // read of config/app (M1-82) may still run through the Firestore instance the clear terminates (M2-45): it then
+        // reads again on the new instance once the clear has ended (#407).
         cleanUpWhenSignedOut()
         // M1-88: Credential Manager opens Google's account picker in this activity while it is started.
         lifecycle.addObserver(startedActivity)
@@ -183,15 +183,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             val invite by pendingInvite.code.collectAsStateWithLifecycle()
             val banner by offlineBannerModel.banner.collectAsStateWithLifecycle()
-            val listNotice by openListModel.notice.collectAsStateWithLifecycle()
+            val homeNotice by openListModel.homeNotice.collectAsStateWithLifecycle()
+            val draft = createListModel.uiState.collectAsStateWithLifecycle()
+            val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = ListsActions(createListModel::open, listsModel::sortBy),
+                listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
                 createList = { onCreated -> CreateListRoute(createListModel, onCreated) },
-                onListNotice = openListModel::dismissNotice.takeIf { listNotice == OpenListNotice.ListGone },
+                homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack -> OpenListContent(id, onBack, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
@@ -236,7 +238,10 @@ class MainActivity : ComponentActivity() {
             snackbar = snackbar,
         )
         RenameListRoute(renameListModel, id)
-        DeleteListRoute(deleteListModel, id, onBack)
+        DeleteListRoute(deleteListModel, id) {
+            openListModel.elsewhere.deletedHere(id)
+            onBack()
+        }
         ShareListRoute(shareListModel, id, snackbar)
     }
 
@@ -244,6 +249,9 @@ class MainActivity : ComponentActivity() {
     private fun SignInContent() {
         val created by createAccountModel.uiState.collectAsStateWithLifecycle()
         val emailSignIn by emailSignInModel.uiState.collectAsStateWithLifecycle()
+        // Built with the flow, not with their screens: text a process death kept is emptied by the next sign-in or
+        // sign-out only if its view model exists then (#866).
+        remember { listOf(resetPasswordModel, renameListModel) }
         val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
         SignInFlow(
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },

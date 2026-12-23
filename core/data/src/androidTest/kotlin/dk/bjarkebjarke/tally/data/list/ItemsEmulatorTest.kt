@@ -29,11 +29,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -250,7 +252,7 @@ class ItemsEmulatorTest {
             items.add(listId, ItemFields("Milk"))
             synced()
             on.signIn("Ann") // a new instance with an empty copy
-            withTimeout(WAIT_MS) { lists.overview().first { it.isNotEmpty() } } // copies the list doc, not its items
+            withTimeout(WAIT_MS) { lists.overview().first { !it.isNullOrEmpty() } } // the list doc, not its items
             on.session
                 .firestore()
                 .disableNetwork()
@@ -363,6 +365,25 @@ class ItemsEmulatorTest {
             synced()
             withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
             assertEquals("Offline", on.read("lists/$listId/items/$id")["name"])
+        }
+
+    // The teardown is wired; a callback racing it cannot be forced here (ListenerGateTest has that).
+    // trace: M2-129
+    @Test
+    fun anOpenListClosedWithAnUnsentAddKeepsItUnsentOnlyUntilItIsSent() =
+        withOpen { listId, shown ->
+            shown.until { it is OpenList.Open }
+            synced()
+            val db = on.session.firestore()
+            db.disableNetwork().await()
+            items.add(listId, ItemFields("Offline"))
+            shown.until { (it as? OpenList.Open)?.items?.isNotEmpty() == true }
+            coroutineContext.job.children
+                .toList()
+                .forEach { it.cancelAndJoin() } // the screen leaves the list
+            assertTrue(on.session.unsentChangesSeen())
+            db.enableNetwork().await()
+            withTimeout(WAIT_MS) { while (on.session.unsentChangesSeen()) delay(POLL_MS) }
         }
 
     /** The one item of the open list, once [shown] holds it. */

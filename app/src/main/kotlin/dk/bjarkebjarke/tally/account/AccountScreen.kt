@@ -3,17 +3,17 @@ package dk.bjarkebjarke.tally.account
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -26,7 +26,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,19 +35,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.BuildConfig
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -133,9 +131,10 @@ fun AccountRoute(
 private const val JSON_MIME = "application/json"
 
 /**
- * Wireframe 18: who is signed in, "Your name" (wireframe 43, M1-39.4), "Change password" for a password account
- * (M1-22.3), "Sign out", the privacy link (privacy Q10) and "Delete account" (AUTH-04, M1-32.6; its dialogs are
- * [DeleteAccountDialogs] of [deleting]). M1-19 and M1-23 add their rows. The sign-out question is wireframe 39 or 45;
+ * Wireframe 18: who is signed in; "Your name" (wireframe 43, M1-39.4), for a password account "Change password"
+ * (M1-22.3) and the two-step row, the export, the crash-report switch and the privacy link (privacy Q10); then
+ * "Sign out" and "Delete account" (AUTH-04, M1-32.6; its dialogs are [DeleteAccountDialogs] of [deleting]); last the
+ * [version] line (M2-181). The sign-out question is wireframe 39 or 45, or that of an unfinished deletion (M2-133);
  * a failed sign-out and "Password changed" are snackbars, reported shown at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,6 +150,7 @@ fun AccountScreen(
     deleting: DeleteAccountUiState = DeleteAccountUiState(),
     exporting: ExportUiState = ExportUiState(),
     twoStepOn: Boolean = false,
+    version: String = BuildConfig.VERSION_NAME,
 ) {
     val snackbar = remember { SnackbarHostState() }
     AccountSnackbars(snackbar, state, actions, exporting, exportActions)
@@ -170,42 +170,42 @@ fun AccountScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        // At a large font size the rows do not fit on a small phone, so they scroll.
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
-            // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
-            ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
-            HorizontalDivider()
-            YourNameRow(name.saved, nameActions.onEdit)
-            if (state.profile.hasPassword) {
+        // At a large font size the rows do not fit on a small phone, so they scroll; else the version line sits at
+        // the bottom (wireframe 18).
+        BoxWithConstraints(Modifier.padding(padding)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
+                // The saved name (AUTH-12) once it is read, else the sign-in's, so a rename shows here too.
+                ProfileHeader(state.profile.copy(name = name.saved ?: state.profile.name))
+                GroupDivider()
+                SettingsRows(state, actions, name.saved, nameActions.onEdit, twoStepOn)
                 ActionRow(
-                    R.string.account_change_password,
-                    null,
-                    onClick = actions.onChangePassword,
+                    R.string.account_export,
+                    RowIcons(R.drawable.ic_download),
+                    stringResource(R.string.account_export_body),
+                    enabled = !exporting.working,
+                    onClick = exportActions.onStart,
                 )
-                // AUTH-09.5: only a password account is offered two-step verification (M2-49.5.5).
-                val title = if (twoStepOn) R.string.account_two_step_turn_off else R.string.account_two_step_turn_on
-                ActionRow(title, null, onClick = actions.twoStepClick(twoStepOn))
+                CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
+                ActionRow(R.string.account_privacy, icons = RowIcons(R.drawable.ic_shield)) {
+                    openLink(uriHandler::openUri, privacyUrl)
+                }
+                GroupDivider()
+                ActionRow(
+                    R.string.account_sign_out,
+                    RowIcons(R.drawable.ic_logout),
+                    stringResource(R.string.account_sign_out_body),
+                    enabled = !state.signingOut,
+                    onClick = actions.onSignOut,
+                )
+                ActionRow(
+                    R.string.account_delete,
+                    icons = RowIcons(R.drawable.ic_delete_forever),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = actions.onDeleteAccount,
+                )
+                Spacer(Modifier.weight(1f))
+                VersionLine(version)
             }
-            ActionRow(
-                R.string.account_sign_out,
-                R.string.account_sign_out_body,
-                !state.signingOut,
-                onClick = actions.onSignOut,
-            )
-            ActionRow(
-                R.string.account_export,
-                R.string.account_export_body,
-                !exporting.working,
-                onClick = exportActions.onStart,
-            )
-            CrashReportsRow(state.sendCrashReports, actions.onCrashReports)
-            ActionRow(R.string.account_privacy, null) { openLink(uriHandler::openUri, privacyUrl) }
-            ActionRow(
-                R.string.account_delete,
-                null,
-                titleColor = MaterialTheme.colorScheme.error,
-                onClick = actions.onDeleteAccount,
-            )
         }
     }
     state.question?.let { SignOutQuestionDialog(it, actions) }
@@ -226,25 +226,35 @@ private fun openLink(
     }
 }
 
-/** Privacy Q3: the whole row is the switch; it is off until the user turns it on. */
+/** The settings above the second divider that are about the user: name, password and two-step. */
 @Composable
-private fun CrashReportsRow(
-    on: Boolean,
-    onChange: (Boolean) -> Unit,
+private fun SettingsRows(
+    state: AccountUiState,
+    actions: AccountActions,
+    savedName: String?,
+    onEditName: () -> Unit,
+    twoStepOn: Boolean,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(on, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = Sizes.listRowMin)
-            .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.l),
-    ) {
-        RowText(R.string.account_crash_title, R.string.account_crash_body, Modifier.weight(1f))
-        Switch(on, null)
+    YourNameRow(savedName, onEditName)
+    if (state.profile.hasPassword) {
+        ActionRow(
+            R.string.account_change_password,
+            icons = RowIcons(R.drawable.ic_password, R.drawable.ic_chevron_right),
+            onClick = actions.onChangePassword,
+        )
+        // AUTH-09.5: only a password account is offered two-step verification (M2-49.5.5). Turning it off asks in
+        // a dialog, so only "Turn on", which opens a screen, has the chevron.
+        ActionRow(
+            if (twoStepOn) R.string.account_two_step_turn_off else R.string.account_two_step_turn_on,
+            icons = RowIcons(R.drawable.ic_phonelink_lock, R.drawable.ic_chevron_right.takeUnless { twoStepOn }),
+            onClick = actions.twoStepClick(twoStepOn),
+        )
     }
 }
+
+/** Wireframe 18's line between the groups, with its `.divider` gap above and below. */
+@Composable
+private fun GroupDivider() = HorizontalDivider(Modifier.padding(vertical = Spacing.s))
 
 @Composable
 private fun ProfileHeader(profile: AccountProfile) {
@@ -284,45 +294,10 @@ fun avatarInitialOf(
     profile: AccountProfile,
 ): String = saved?.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: initialOf(profile)
 
-/** A touchable row of Account: [title] over an optional [body]. */
-@Composable
-private fun ActionRow(
-    title: Int,
-    body: Int?,
-    enabled: Boolean = true,
-    titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit,
-) = RowText(
-    title,
-    body,
-    Modifier
-        .fillMaxWidth()
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .heightIn(min = Sizes.listRowMin)
-        .padding(horizontal = Sizes.screenGutter, vertical = Spacing.s),
-    titleColor,
-)
-
-@Composable
-private fun RowText(
-    title: Int,
-    body: Int?,
-    modifier: Modifier = Modifier,
-    titleColor: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier, verticalArrangement = Arrangement.Center) {
-        Text(
-            stringResource(title),
-            color = titleColor,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        body?.let {
-            Text(stringResource(it), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
+/**
+ * The "Sign out?" question. That of an unfinished account deletion (M2-133) also offers to finish it, which goes to
+ * "Delete account": the question closes and the deletion starts as from its row.
+ */
 @Composable
 private fun SignOutQuestionDialog(
     question: SignOutQuestion,
@@ -337,13 +312,22 @@ private fun SignOutQuestionDialog(
                 when (question) {
                     SignOutQuestion.NotSentYet -> R.string.sign_out_not_sent
                     SignOutQuestion.MayNotBeSent -> R.string.sign_out_may_not_be_sent
+                    SignOutQuestion.DeletionUnfinished -> R.string.sign_out_deletion_unfinished
                 }
-            Text(stringResource(text))
+            // At a large font size the text does not fit the dialog above its three buttons, so it scrolls.
+            Text(stringResource(text), Modifier.verticalScroll(rememberScrollState()))
         },
         dismissButton = { TextButton(actions.onCancel) { Text(stringResource(R.string.sign_out_cancel)) } },
+        // Both buttons go straight into the dialog's button flow, which wraps them when they do not fit one line.
         confirmButton = {
             TextButton(actions.onSignOutAnyway) {
                 Text(stringResource(R.string.sign_out_anyway), color = MaterialTheme.colorScheme.error)
+            }
+            if (question == SignOutQuestion.DeletionUnfinished) {
+                TextButton({
+                    actions.onCancel()
+                    actions.onDeleteAccount()
+                }) { Text(stringResource(R.string.sign_out_finish_deletion)) }
             }
         },
     )
