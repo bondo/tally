@@ -50,6 +50,7 @@ SIGN_RUN = (
 )
 EXPECTED_JOB = {
     "name": "release-smoke",
+    "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [
