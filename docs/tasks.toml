@@ -57,7 +57,7 @@ purpose = "(After v1.) Camera scanning, product lookup with a fallback to manual
 [[milestone]]
 id = "M6"
 title = "Release"
-purpose = "Play internal track on each merge to main; App Check enforcement after the monitoring period."
+purpose = "Play internal track from main once CI is green; App Check enforcement after the monitoring period."
 
 [[milestone]]
 id = "MO"
@@ -7790,6 +7790,17 @@ risk_class = "A"
 depends_on = ["M2-173", "M2-22"]
 notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
+[[task]]
+id = "M2-193"
+title = "Tooling: main is tested one CI run at a time, newest commit next (CI speed review, proposal 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-137", "M2-165"]
+notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
+
 # slot 4
 [[task]]
 id = "M2-174"
@@ -8684,7 +8695,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = []
-notes = "Owner decision 7929668571 item 2 on #1088 (finding T-06, comment 7929341938 on #1207); settles #868. Release area: second reviewer. play-internal.yml keeps its push trigger and gets a first job, green (scripts/play_ci_green.py: no environment, no secret, actions: read), that waits until the CI run on github.sha is green; build needs it. Not workflow_run: it runs in main's context for pull requests' runs too, and the pinned zizmor refuses it (dangerous-triggers, no ignores). ci.yml: each push to main has its own concurrency group, so the next merge neither cancels nor drops its run. play_upload.py reads the internal track in its edit and refuses a version code that is not above it. Frozen by check_play_internal.py and check_ci_hardening.py; the PLAY_SCRIPT_SHA256 pin moves with play_upload.py."
+notes = "Owner decision 7929668571 item 2 on #1088 (finding T-06, comment 7929341938 on #1207); settles #868. Release area: second reviewer. play-internal.yml keeps its push trigger and gets a first job, green (scripts/play_ci_green.py: no environment, no secret, actions: read), that waits until the CI run on github.sha is green; build needs it. Not workflow_run: it runs in main's context for pull requests' runs too, and the pinned zizmor refuses it (dangerous-triggers, no ignores). ci.yml: each push to main has its own concurrency group, so the next merge neither cancels nor drops its run (changed by M2-193: one run at a time). play_upload.py reads the internal track in its edit and refuses a version code that is not above it. Frozen by check_play_internal.py and check_ci_hardening.py; the PLAY_SCRIPT_SHA256 pin moves with play_upload.py."
 
 [[task]]
 id = "M2-177"

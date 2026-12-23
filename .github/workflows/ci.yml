@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# M2-137: a new push to a PR replaces its old run; on main each run has its own group, so the next merge never cancels it (#868).
+# M2-193 (owner decision 7985426907): a new push to a PR replaces its old run. main is tested one run at a time: a merge never cancels the
+# running run (#868), and of the runs waiting behind it GitHub keeps the newest one only.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false
