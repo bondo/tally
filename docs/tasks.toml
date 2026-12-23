@@ -4774,7 +4774,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = []
-notes = "Four, the first changes the plan most. 1: what Tally counts on a trip: nights and people (recommended), nights only, nothing. 2: ticking 4 toothbrushes: one tick (recommended), count up, one line per person. 3: socks on two packing lists: the larger number (recommended), added up, only one list per trip. 4: where trips are: on the Lists screen (recommended), on their own page. The orchestrator records the answers' comment ids here"
+notes = "Four, the first changes the plan most. 1: what Tally counts on a trip: nights and people (recommended), nights only, nothing (then 2 and 3 fall away). 2: ticking 4 toothbrushes: one tick (recommended), count up, one line per person (only with nights and people in 1). 3: socks on two packing lists: the larger number (recommended), added up, only one list per trip. 4: where trips are: on the Lists screen (recommended), on their own page. The orchestrator records the answers' comment ids here"
 
 [[task]]
 id = "M4-02"
@@ -4794,7 +4794,7 @@ status = "todo"
 assignee = "planner"
 risk = "normal"
 depends_on = ["M4-O1", "M4-02"]
-notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick lists, name, nights, people; no packing list yet; a list that needs a connection; too many things); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Design review, then M4-O2"
+notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick lists, name, nights, people; no packing list yet; a list that needs a connection; too many things); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copies (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Design review, then M4-O2"
 
 [[task]]
 id = "M4-O2"
@@ -4815,7 +4815,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-O1", "M4-02"]
-notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and with the answers of M4-O1, and correct M4.md. Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change in PLAN 3.3 if M3-07 did not add them"
+notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and with the answers of M4-O1, and correct M4.md and the rows of this file by the table in M4.md section 5 (2B or 2C: a planner and a fresh plan review first). Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change in PLAN 3.3 if M3-07 did not add them"
 
 [[task]]
 id = "M4-05"
@@ -4826,7 +4826,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-02"]
-notes = "area:sync-merge. K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items and a history. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal, a deleted household and stop sharing unshare it; a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's log goes. If one fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
+notes = "area:sync-merge. K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items and a history. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal, a deleted household and stop sharing unshare it; a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's ids and log stay, as K12 accepts, and go when the list is opened as a type the app knows (the test changes the kind). If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
 
 [[task]]
 id = "M4-05.1"
@@ -4837,40 +4837,73 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-04"]
-notes = "K1, K2, K4, K11, K13. Pure Kotlin in core/domain, whole numbers with exact arithmetic. Input: packing lists in the order picked, nights, people. Output: the trip's things in a fixed order, or too many. TRIP-01.2, .3. Property tests: the order of lists and of things never changes a number; a list merged with itself changes nothing; more nights or people never give less; every number is 1 to 9,999 and equals a BigInteger reference. Boundaries: 1 and 365 nights, 1 and 50 people, 7 and 8 nights at one per 7, the cut at 9,999, 2,000 and 2,001 things. Negative: 0 nights, 51 people, a name of only invisible characters (CatalogKey.of throws; it is kept and never merged). PIT at the module's floor"
+notes = "K1, K2, K4, K11, K13. Pure Kotlin in core/domain, whole numbers with exact arithmetic. Input: packing lists in the order picked, nights, people. Output: the trip's things in a fixed order, or too many. TRIP-01.2, .3. Property tests: the order of lists and of things never changes a number; a list whose names all have a key, merged with itself, changes nothing; more nights or people never give less; every number is 1 to 9,999 and equals a BigInteger reference. Boundaries: 1 and 365 nights, 1 and 50 people, 7 and 8 nights at one per 7, the cut at 9,999, 2,000 and 2,001 things. Negative: 0 nights, 51 people, a name of only invisible characters (CatalogKey.of throws; each such line is kept as a line of its own, also in the same list twice). PIT at the module's floor"
 
 [[task]]
 id = "M4-06"
-title = "Rules 1: the list types PACKING and TRIP, and the number fields of their items"
+title = "Rules 1: the items of packing lists and trips, with their number fields"
 milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-04", "M4-05"]
-notes = "area:security-rules. M4.md section 2. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50; an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change of either; amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types. No new get() or exists(): ADR 0002 (e) says so. Every compat fixture still passes. PACK-01.2 to .4, TRIP-01.5"
+notes = "area:security-rules. M4.md section 2. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types) and fuzz-mutants.ts, which quotes the rule of the years and must match it once. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
 
 [[task]]
-id = "M4-07"
-title = "Rules 2: the number fields in the history, and the fuzz model knows the new types"
+id = "M4-06.1"
+title = "Rules 2: creating a packing list and a trip"
 milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06"]
-notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, and one that differs from the item. A write without an entry still passes for both types (K8, a named test). model.ts and fuzz.ts: both types, their fields, a packing list that is never ticked; the model and the rules agree on random batches. TRIP-02.4"
+notes = "area:security-rules. M4.md section 2. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) and the mutant that quotes the list of kinds; without them the fuzz suite fails. Every compat fixture still passes. TRIP-01.5"
 
 [[task]]
-id = "M4-08"
-title = "Data: packing lists, trips and their numbers are read and written; a new write fixture"
+id = "M4-07"
+title = "Rules 3: the number fields in the history"
 milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-07"]
-notes = "area:sync-merge. ListKind gets two values; every place that treats not plain as collection is corrected first (sortItems in ListOrder.kt, the item sheet, the icon and word of the type). TallyList has nights and people, ListItem has the three fields, ItemFields and ItemField too; Items.add and save check and write them, setHave on a packing list is refused before anything is queued. Payloads, WriteShapes, FORMS and the next compat fixture (older ones unchanged), OldShape, label test:upgrade. A document whose number is missing or wrong reads as 1, never as a crash. Fakes and contract tests. Emulator tests: each field added, edited and removed, offline too, two phones editing the number and the name of one thing keep both. PACK-01.2 to .4, TRIP-02.3"
+depends_on = ["M4-06.1"]
+notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
+
+[[task]]
+id = "M4-08"
+title = "Data 1: packing lists, trips and their numbers in the domain, and reading them"
+milestone = "M4"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-04", "M4-05"]
+notes = "area:sync-merge. ListKind gets two values; every place in core/domain and :app that treats not plain as collection, or the other way round, is corrected first (sortItems in ListOrder.kt, ListValidation.years, the item sheet, the icon and word of the type). TallyList has nights and people, ListItem has the three fields; the documents are read. A document whose number is missing or wrong reads as 1, never as a crash. ListsRepository.create refuses both types before anything is queued, a packing list until M4-08.2, a trip for good (M4-10 makes those). Emulator tests on seeded lists: both types on the overview and open, with a wrong and a missing number"
+
+[[task]]
+id = "M4-08.1"
+title = "Data 2: the write shapes of packing lists, trips and their numbers; a new write fixture"
+milestone = "M4"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-07", "M4-08"]
+notes = "area:sync-merge. ItemFields, ItemField and ItemSavePlan get the three fields; Payloads and WriteShapes for creating both types, for an item and an edit with each field added, changed and removed, and for the history entries that hold them (M3-15); FORMS and the next compat fixture (older ones unchanged), OldShape, label test:upgrade. As M3-15, no call sends the new fields yet"
+
+[[task]]
+id = "M4-08.2"
+title = "Data 3: create a packing list, and add, edit and tick with numbers"
+milestone = "M4"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-08.1"]
+notes = "area:sync-merge. ListsRepository.create makes a packing list; Items.add and save check and write the numbers; setHave on a packing list is refused before anything is queued. Fakes and contract tests. Emulator tests: each field added, edited and removed, offline too; two phones editing the number and the name of one thing keep both. PACK-01.2 to .4, TRIP-02.3. Split point, above 400 lines: first create and add, then edit and tick"
 
 [[task]]
 id = "M4-09"
@@ -4880,7 +4913,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-08"]
+depends_on = ["M4-08.2"]
 notes = "area:sync-merge. M3 H3 to H5: the three fields join the ones decided one by one: Undo of my number leaves another person's name or tick; a clash on a number shows the other side; a removed thing comes back with its numbers. Domain properties and the simulation of M3-11 with the new fields, emulator tests with a second phone. TRIP-02.4"
 
 [[task]]
@@ -4891,8 +4924,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-05.1", "M4-08"]
-notes = "area:sync-merge. K5 to K11. A new repository in core/data with its fake: read the picked lists (server, else the phone's copy), merge (M4-05.1), check the limit, note the trip id on the phone, create the trip, queue one counted batch per thing without a history entry, clear the note when the phone's copy holds them all. At a start with a note left: delete that trip with Lists.delete and tell the app once. The note goes at sign-out. ReadEstimate and PLAN 3.3: the start of a trip and the reads of a change. Emulator tests: three lists with one thing in common; offline, then the server holds the same; a list never opened on this phone offline makes nothing; killed after the note, after the trip and after each of three things; a list deleted or no longer shared while reading makes nothing; 2,001 things make nothing; a shared packing list of another member gives my private trip; counts equal a recount. Split point, above 400 lines: first the start, then the note with its clean-up, both before M4-13. TRIP-01.1, .4, .6, .7, .8"
+depends_on = ["M4-05.1", "M4-08.2"]
+notes = "area:sync-merge. K5 to K11. A new repository in core/data with its fake: read the picked lists (server, else the phone's copy, only when it holds as many things as the list's itemCount; the answer says that copies were used), merge (M4-05.1), check the limit, note the trip id on the phone, create the trip, queue one counted batch per thing without a history entry, clear the note when the phone's copy holds them all. At a start with a note left: delete that trip with Lists.delete and tell the app once. The note goes at sign-out. ReadEstimate and PLAN 3.3: the start of a trip and the reads of a change. Emulator tests: three lists with one thing in common; offline, then the server holds the same; offline, a list never opened on this phone makes nothing, nor does one opened when it had 2 things whose list document now says 3; the same when the server does not answer; killed after the note, after the trip and after each of three things; a list deleted or no longer shared while reading makes nothing; 2,001 things make nothing; a shared packing list of another member gives my private trip; counts equal a recount. Split point, above 400 lines: first the start, then the note with its clean-up, both before M4-13. TRIP-01.1, .4, .6, .7, .8"
 
 [[task]]
 id = "M4-11"
@@ -4903,7 +4936,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-09", "M4-O2"]
-notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M4-12"
@@ -4914,7 +4947,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-11"]
-notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet. TRIP-02.1 to .4. Plurals, en and da, TalkBack labels. Goldens as M4-11"
+notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4. Plurals, en and da, TalkBack labels. Goldens as M4-11"
 
 [[task]]
 id = "M4-13"
@@ -4924,8 +4957,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M4-10", "M4-12", "M4-15"]
-notes = "K6, K13, K15: the first build in which people see any of M4. The screen to pick lists and type name, nights and people; its errors, the connection and too-many messages, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list. Where it opens from follows question 4. PACK-01.1, TRIP-01.1, .5 to .9. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
+depends_on = ["M4-10", "M4-12", "M4-14", "M4-15"]
+notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick lists and type name, nights and people; its errors, the messages for a connection, for the phone's copies and for too many, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list. Where it opens from follows question 4. PACK-01.1, TRIP-01.1, .5 to .9. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
 
 [[task]]
 id = "M4-14"
