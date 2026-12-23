@@ -65,7 +65,7 @@ private class World(
         val at = time(++clock)
         val next =
             when (change) {
-                is Add -> change.item
+                is Add -> change.item.copy(createdAt = change.item.createdAt ?: at)
                 is Remove -> null
                 is Edit -> values(id).copy(fields = change.after)
                 is SetHave -> values(id).copy(have = change.have)
@@ -88,7 +88,7 @@ private class World(
         at: Instant?,
     ) = hers.filter { (key, n) -> key.first == id && time(n) > at }.keys.map { it.second }
 
-    /** One tap on Undo or Redo, her log answered ([online]) or only the phone's notes; null: the button is off. */
+    /** One tap on Undo or Redo, by her log ([online]; the notes are wrong) or by the notes; null: the button is off. */
     fun tap(
         undo: Boolean = true,
         online: Boolean = true,
@@ -97,7 +97,7 @@ private class World(
         val step = (if (undo) stacks.undo else stacks.redo).lastOrNull() ?: return null
         val id = step.last.itemId
         val since = since(id, step.last.at)
-        val noted = Wrote(since.filterNotNull().toSet(), null in since)
+        val noted = if (online) EVERYTHING else Wrote(since.filterNotNull().toSet(), null in since)
         val others = StepPlans.othersSince(step, items[id], ME, annas.takeIf { online }, noted)
         val plan = StepPlans.plan(step, items[id], items.size, ME, others)
         if (plan is StepPlan.Write) {
@@ -161,14 +161,14 @@ class StepPlansTest :
 
         test("each kind of change is taken back newest first and put on again in the opposite order") {
             val world = World()
-            val new = ItemValues(ItemFields("New", 1979), false, time(1))
+            val new = ItemValues(ItemFields("New", 1979), false, createdAt = null)
             val newer = ItemFields("Newer", null, 2003)
             val states = mutableListOf(world.state())
             listOf(
                 "new" to Add(new),
                 "new" to SetHave(true),
                 "new" to Edit(new.fields, newer),
-                "new" to Remove(ItemValues(newer, true, time(1)), mine = true),
+                "new" to Remove(ItemValues(newer, true, time(2)), mine = true),
                 MILK to Remove(world.values(MILK), mine = false),
             ).forEach { (id, change) -> world.by(ME, id, change).also { states += world.state() } }
             val adders = mutableListOf<String?>()
@@ -177,7 +177,7 @@ class StepPlansTest :
                 world.state() shouldBe state
             }
             adders shouldBe listOf(null, ME, null, null, null) // H8: only an item I added names me again
-            world.mine.last().change shouldBe Remove(new, mine = true)
+            world.mine.last().change shouldBe Remove(new.copy(createdAt = time(2)), mine = true)
             world.tap().shouldBeNull() // nothing left: the button is off
             for (state in states.drop(1)) {
                 world.tap(undo = false).shouldBeInstanceOf<StepPlan.Write>()
@@ -206,14 +206,18 @@ class StepPlansTest :
         }
 
         test("an edit she changed in part is taken back in part, and Redo puts only that part on again") {
-            val world = World()
+            val world = World(MILK, "Bread")
             world.by(ME, MILK, Edit(ItemFields(MILK), ItemFields("Oat milk", 1979)))
             world.by(ANNA, MILK, Edit(ItemFields("Oat milk", 1979), ItemFields("Oat milk", 1980)))
             val undo = world.tap().shouldBeInstanceOf<StepPlan.Write>()
             undo.batch.change shouldBe ItemChange.Edit(MILK, setOf(ItemField.Name))
             world.values(MILK).fields shouldBe ItemFields(MILK, 1980)
+            world.by(ANNA, "Bread", Edit(ItemFields("Bread"), ItemFields("Rye"))) // another item: my Redo stays on
             world.tap(undo = false).shouldBeInstanceOf<StepPlan.Write>()
             world.values(MILK).fields shouldBe ItemFields("Oat milk", 1980)
+            world.tap().shouldBeInstanceOf<StepPlan.Write>()
+            world.by(ME, "Bread", SetHave(true))
+            world.tap(undo = false).shouldBeNull() // a new change of mine turns it off
         }
 
         test("an add or a removal is left alone when someone touched the item since") {
@@ -250,7 +254,8 @@ class StepPlansTest :
             StepPlans.plan(step, null, 0, ME, NotKnown) shouldBe StepPlan.ChangedSince
             // Not confirmed yet: nobody can have written after it.
             val pending = step.copy(last = step.last.copy(at = null))
-            StepPlans.othersSince(pending, later, ME, null) shouldBe NOTHING
+            listOf(null, world.annas).forEach { StepPlans.othersSince(pending, later, ME, it) shouldBe NOTHING }
+            StepPlans.othersSince(pending, later, ME, null, EVERYTHING) shouldBe EVERYTHING
         }
 
         test("a last write by someone else without an entry counts as a change of the whole item") {
@@ -310,14 +315,7 @@ class StepPlansTest :
                 repeat(12) { world.randomChange(if (rnd.nextInt(3) == 0) ANNA else ME, rnd) }
                 val last = world.state()
                 while (world.tap(online = rnd.nextBoolean()) != null) Unit
-                val byField = { values: ItemValues? ->
-                    listOf(
-                        values?.have,
-                        values?.fields?.name,
-                        values?.fields?.releaseYear,
-                        values?.fields?.reReleaseYear,
-                    )
-                }
+                val byField = { of: ItemValues? -> listOf(of?.have) + ItemField.entries.map { of?.fields?.get(it) } }
                 for (id in first.keys + world.items.keys) {
                     val kept = (listOf(null) + ItemField.entries).map { id to it !in world.hers }
                     val (was, now) = byField(first[id]) to byField(world.items[id]?.values)
