@@ -6580,7 +6580,7 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M2-190"
 title = "Fix the cause of the flaky Auth emulator request that ends with 'unexpected end of stream' (#1209)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6591,7 +6591,7 @@ notes = "Flaky-test fix (docs/DECISIONS.md MG8). Cause: the Auth emulator closes
 id = "M2-190.1"
 title = "Tooling: the ui job loads the keep-alive preload into the emulators (#1209)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6624,7 +6624,7 @@ notes = "Issue #863, batch D of comment 7964442408 on #1207. Docs only: docs/adr
 id = "M2-180.1"
 title = "The household screen drops its old messages when it is opened again (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -7411,7 +7411,7 @@ notes = "Review finding P-02 (#1207); owner decision 7929668571 item 1 (#1088). 
 id = "M2-132.1"
 title = "Privacy text says the crash-report choice ends when you are signed out (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -7500,7 +7500,7 @@ notes = "From M2-163 (#869, review R8-08). Normal env (app/, core/domain tests).
 id = "M2-163.3"
 title = "Previews for the open-list components and the missing font-scale previews (#869)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8496,6 +8496,17 @@ risk_class = "C"
 depends_on = []
 notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of branches that no longer exist (not TEMPLATE.md)."
 
+[[task]]
+id = "M2-205"
+title = "Tooling: merge_ready.py merges without an update when only documents overlap with newer main"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
+
 # slot 6
 [[task]]
 id = "M2-196"
@@ -8523,7 +8534,7 @@ notes = "Batch A of the triage 7964442408 on #1207. FirestoreItems.open(): a den
 id = "M2-176.1"
 title = "A list closed or refused before the server answered both its listeners opens the next time (from #1264)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -8785,6 +8796,17 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+
+[[task]]
+id = "M1-287"
+title = "M1-FU batch: the usage read and the session sweep start cheaper (#1016, #1019)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-ups #1016 and #1019. The wake's usage read is a session-sweep subagent in mode usage (scripts/usage_gate.py --reply ID reads the saved get_session reply and prints the decision and the context figure), so the reply stays out of the orchestrator's context; the default sweep starts in the background beside the wake digest. Tooling env; tests first in scripts/test_usage_gate.py and test_session_sweep.py"
 
 [[task]]
 id = "M2-167"

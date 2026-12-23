@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,10 +32,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
 import dk.bjarkebjarke.tally.domain.list.ListKind
 
@@ -178,6 +184,28 @@ private fun YearFields(
                 YearField(state, actions, reRelease = false, Modifier.weight(1f))
                 YearField(state, actions, reRelease = true, Modifier.weight(1f))
             }
+        }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ItemFieldsPreview() {
+    TallyTheme {
+        Surface {
+            ItemFields(
+                ItemFieldsState(
+                    ListKind.COLLECTION,
+                    ItemSheetText("Bell", "1984", "20"),
+                    ItemDraftErrors(null, null, YearError.OutOfRange),
+                    duplicateHint = true,
+                    maxYear = 2076,
+                ),
+                ItemFieldsActions({}, {}, {}, {}),
+                remember { FocusRequester() },
+            )
         }
     }
 }

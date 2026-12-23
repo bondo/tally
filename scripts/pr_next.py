@@ -220,7 +220,7 @@ def next_step(f):
 REASON_RE = re.compile(r"^merge_ready: refused PR (\d+): (.*)$", re.M)
 REASONS = (  # (pattern of one reason, tag): the first match wins, so the conflict reasons come before the `merge main into the PR` suffix
     (r"head is [0-9a-f]+, not [0-9a-f]+", "moved"),
-    (r"mergeable_state is dirty\b|the merge with the change of main conflicts in git|.*merged with main fails scripts/tasks\.py validate", "dirty"),
+    (r"mergeable_state is dirty\b|the merge with the change of main conflicts in git|.* merged with main: scripts/\S+ fails on the merged tree: ", "dirty"),
     (r"mergeable_state is behind\b|.*merge main into the PR and let CI run", "behind"),
     (r"required check .*: (pending|missing)|timed out after \d+s waiting for the required checks", "wait"),
     (rf"required check (?:{'|'.join(merge_ready.SLOW_JOBS)}): skipped", "notrun"),
