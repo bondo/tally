@@ -1,65 +1,7 @@
-rules_version = '2';
-
-// M3-06, the history spike (docs/adr/0006-history-logs.md). Never for Tally's own project. Two uses:
-// history.test.ts puts the block between the two history lines on top of firestore.rules; the owner pastes
-// the whole file into the Rules tab of the throwaway project of M3-O8, for history-try.ts (M3-07). There
-// signedIn() asks for no verified email, as the made-up accounts have none; the other functions above the
-// block are those of firestore.rules.
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function householdDoc(hid) {
-      return /databases/$(database)/documents/households/$(hid);
-    }
-
-    function memberDoc(hid, uid) {
-      return /databases/$(database)/documents/households/$(hid)/members/$(uid);
-    }
-
-    function listDoc(lid) {
-      return /databases/$(database)/documents/lists/$(lid);
-    }
-
-    function itemDoc(lid, iid) {
-      return /databases/$(database)/documents/lists/$(lid)/items/$(iid);
-    }
-
-    function inLiveHousehold(hid) {
-      return hid is string && exists(memberDoc(hid, request.auth.uid))
-        && get(householdDoc(hid)).data.deleted == false;
-    }
-
-    function deleting(list) {
-      return list.get('deleting', false) == true;
-    }
-
-    function followsList(list) {
-      return list.createdBy == request.auth.uid || inLiveHousehold(list.sharedWith);
-    }
-
-    function formerUid(uid, list) {
-      return uid is string && uid != list.createdBy
-        && (list.sharedWith == null || !exists(memberDoc(list.sharedWith, uid)));
-    }
-
-    // Only here: the two made-up accounts write their own household, list and items freely.
-    match /households/{hid} {
-      allow write: if signedIn();
-      match /members/{uid} {
-        allow write: if signedIn();
-      }
-    }
-    match /lists/{lid} {
-      allow read, write: if signedIn();
-      match /items/{iid} {
-        allow write: if signedIn();
-      }
-    }
-
-    // history: begin
+    // M3-06, the history spike (docs/milestones/M3.md H7 to H11; docs/adr/0006-history-logs.md). Test only:
+    // history.test.ts inserts this block under the documents match of firestore.rules; never deployed. It has
+    // the calls and the access conditions; M3-08 and M3-09 move it there with its field validation (P4), the
+    // share and the list delete, and delete it here.
     // Who sees what of a log other than their own (H10): the list's creator all of it; a member what is
     // not older than historyFrom, a server time that each share sets again. Without the field: nothing.
     // Rules are not filters: a member's query must start at historyFrom or later. No call.
@@ -115,6 +57,3 @@ service cloud.firestore {
         allow delete: if signedIn() && clears(lid, uid, resource.data.at);
       }
     }
-    // history: end
-  }
-}

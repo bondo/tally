@@ -8,7 +8,6 @@ import firebase from "firebase/compat/app";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as h from "./harness";
-import { target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
 // history.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
@@ -16,8 +15,7 @@ import { target, tryHistory } from "./history-try";
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
-const TRY = fs.readFileSync(path.join(__dirname, "history-try.rules"), "utf8");
-const BLOCK = /\/\/ history: begin\n([\s\S]*)\/\/ history: end/.exec(TRY)?.[1] ?? "";
+const BLOCK = fs.readFileSync(path.join(__dirname, "history.rules"), "utf8");
 const RULES = h.underDocuments(h.RULES, `\n${BLOCK}`);
 let env: RulesTestEnvironment;
 let alice: Clients;
@@ -341,47 +339,5 @@ describe("deleting", () => {
         await seed({ [`lists/${LIST}`]: list({ sharedWith: null }) });
         await assertFails(carol.verified.doc(entryId(RITA, 4)).delete());
         await assertSucceeds(alice.verified.doc(entryId(BOB, 4)).delete());
-    });
-});
-
-describe("the try on a real project (M3-O8, M3-07): history-try.rules and history-try.ts", () => {
-    const run = async (rules: string): Promise<string[]> => {
-        const project = `${h.PROJECT}-try`;
-        const other = await initializeTestEnvironment({ projectId: project, firestore: { rules } });
-        try {
-            await other.clearFirestore();
-            const [a, b] = [ALICE, BOB].map((uid) => ({
-                uid,
-                db: other.authenticatedContext(uid).firestore(),
-            }));
-            if (a === undefined || b === undefined) throw new Error("two clients");
-            const results = await tryHistory(a, b);
-            expect(results.length).toBe(5);
-            return results.filter((r) => !r.ok).map((r) => r.check);
-        } finally {
-            await other.cleanup();
-        }
-    };
-
-    test(
-        "passes on the rules file, and fails when its range condition is gone",
-        async () => {
-            expect(await run(TRY)).toEqual([]);
-            const open = TRY.replace("time >= list.historyFrom", "true");
-            expect(open).not.toBe(TRY);
-            expect(await run(open)).toEqual(["denied: no start", "denied: a start 1 ms earlier"]);
-        },
-        h.SETUP_TIMEOUT,
-    );
-
-    test("its helper functions are those of firestore.rules, but signedIn(); it never runs on tally", () => {
-        const helpers = TRY.slice(0, TRY.indexOf("// history: begin"));
-        const functions = [...helpers.matchAll(/ {4}function (\w+)[\s\S]*?\n {4}\}\n/g)];
-        const changed = functions.filter((f) => !h.RULES.includes(f[0])).map((f) => f[1]);
-        expect(functions.length).toBeGreaterThan(5);
-        expect(changed).toEqual(["signedIn"]);
-        expect(() => target(["tally-c1a15", "key"])).toThrow("never on Tally's own project");
-        expect(() => target(["try-123"])).toThrow("usage");
-        expect(target(["try-123", "key"])).toEqual({ projectId: "try-123", apiKey: "key" });
     });
 });
