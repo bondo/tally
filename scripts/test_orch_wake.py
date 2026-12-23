@@ -658,6 +658,7 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^PROBLEM: open-prs\.json has the wrong shape")
 
+    # trace: M2-195
     def test_a_wake_with_the_checkouts_scripts_starts_no_python(self):  # M2-195: the suite runs them in its own process
         with mock.patch.object(orch_wake.subprocess, "run", side_effect=AssertionError("a process was started")):
             code, out, err = self.wake()
@@ -1239,6 +1240,7 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertIsInstance(online["api"], merge_ready.GhApi)
         self.assertEqual(offline, {})
 
+    # trace: M2-195
     def test_an_online_run_asks_the_real_gh_for_nothing(self):  # M2-195: no unit test reads the repository over the network
         seen, real = [], subprocess.run
 
@@ -2403,6 +2405,7 @@ class LockVerdictCliTests(unittest.TestCase):
         self.assertIn("PROBLEM: LOCK not checked", out)
 
 
+# trace: M2-195
 class RealScriptTests(unittest.TestCase):
     """M2-195: the scripts run as processes, as in a real wake, and the digest is the same as with them run inside this process."""
 

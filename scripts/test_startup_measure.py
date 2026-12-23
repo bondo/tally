@@ -101,6 +101,7 @@ class FakeSuite:
         self.server.server_close()
 
 
+# trace: M2-195
 class FakeSuiteClose(unittest.TestCase):
     """M2-195: every test that uses the fake suite stops it, so stopping it must not wait for a slow poll."""
 
