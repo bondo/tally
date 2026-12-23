@@ -9060,6 +9060,17 @@ risk_class = "B"
 depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
+[[task]]
+id = "M2-217"
+title = "Tooling: CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #1004 (R1-01 of #1000). scripts/ci_scope.py reads the changed Kotlin and Java files of release-relevant module source sets, before and after; a file that names Dagger, Hilt or inject runs only scripts/test_google_services_release_gate.py. By content, so no module or entry point is missed by its file name. CI only: verify.sh's local-scope is unchanged. Tests first in scripts/test_ci_scope.py"
+
 # slot 8
 
 [[task]]
