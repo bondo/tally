@@ -4141,7 +4141,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117"]
+depends_on = ["M2-44", "M2-O3", "M2-45", "M2-23", "M2-117", "M2-156"]
 notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and deletes the member doc (M1-102 was high). Needs the owner's sign-off on the gate semantics first (M2-O3: HH-06 and P10 wording; the removal or deletion notice appears over a home that has already rendered). SelfHealNotices.pending() emits null at once, runs the users, members and households reads (Source.SERVER) in the application scope and raises the notice when it arrives (StartStep.Notice already draws the home behind the dialog); once per process and forget() at sign-out stay as they are. Fix 2c (the owner's marker list off the first value) is M2-23 (#574). This row also ends the wait of a new activity's pending() on the lock a recheck() holds across its server reads (R1-03 of #1227). After M2-23, and so after M2-22: both change SelfHeal, and this order keeps the v1 data chain free of the owner gate; this row then moves the final self-heal, with M2-22's list steps, off the first frame. If main moves under the branch, merge main in (no rebase, no force-push). After M2-45 so each fix has its own before and after. Tests first: Ready while the self-heal reads never answer; the notice after Ready; a removed member still gets the notice and the clear; sign-out while a heal is pending. Updates HH-06 and P10 wording as the owner decided (owner-only approver). Measure before and after with the M2-44 startup job (sets P and P-RTT; base and head in one run); figures in the PR body (owner rule 7517126875). About 250 changed lines"
 
 [[task]]
@@ -5578,12 +5578,12 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1"
 title = "mypy --strict, step 2m: the next six modules, one per-module section each (issue 40; about 385 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_pathname 59, hooks/test_guard_hardening 62, test_check_gradle_wrapper 64, test_orch_delegation 66, test_orchestrator_skill 67, hooks/test_guard_forms 69; approve_facts 51, prompt_rules 50, findings 51 and pr_next 54 come first once no open PR changes them); about 400 changed lines or less. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (2 and 4) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1.1 (tasks.py next-id M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_pathname 59, hooks/test_guard_hardening 62, test_check_gradle_wrapper 64, test_orch_delegation 66, test_orchestrator_skill 67, hooks/test_guard_forms 69; approve_facts 51, prompt_rules 50, findings 51 and pr_next 54 come first once no open PR changes them); about 400 changed lines or less. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (2 and 4) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row as M6-05.1.3 (the derived id would be too long for scripts/spawn_msg.py); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
 
 [[task]]
 id = "M6-05.1.2.2.2"
@@ -5617,6 +5617,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M6-05.1.2.2", "M6-05.1.1.3"]
 notes = "Tooling env (mypy.ini is owner-controlled), owner merge. scripts/check_rules_deploy.py pins the sha256 of scripts/play_upload.py (PLAY_SCRIPT_SHA256, the script runs with the id-token of play-internal.yml), so annotating it changes the pin: do it in its own change with the pin, never with a suppression. Release area: second reviewer (PLAN 9.1); the reviewer checks that only annotations changed and recomputes the new hash"
+
+[[task]]
+id = "M6-05.1.3"
+title = "mypy --strict, step 2n: the next five modules, one per-module section each (issue 40; about 366 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_mark_ready 72, hooks/test_pretooluse_guard 72, test_wireframes_safety 72, test_lint_workflows 73, test_check_pit_config 77; prompt_rules 50, findings 51, pr_next 54, approve_facts 55 and test_play_ci_green 71 come first once no open PR changes them); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (2 and 4) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. play_upload is M6-05.1.2.2.4, not part of these steps. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task) and M6-05.1.2.2.4 (play_upload)"
 
 [[task]]
 id = "M6-03"
@@ -6244,7 +6255,8 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here, nor pick the same id.
 # * A new top-level row, agent or owner (its id handed out by the orchestrator only: `tasks.py --state <body> next-id M1`,
 #   or `M1-O`), goes directly below the slot line of its number's last digit (M1-184 below "# slot 4", M1-O23 below
-#   "# slot 3"); validate rejects a row in another slot. The id stays in the state block until the PR merges (4.4).
+#   "# slot 3"); validate rejects a row in another slot, or above the slot lines unless its milestone's plan changes too.
+#   The id stays in the state block until the PR merges (4.4).
 # * An extra row a branch adds takes an id derived from its own task (`tasks.py next-id M1-184` -> M1-184.1) and goes
 #   directly below that task's row or the rows derived from it, wherever that row is; validate checks it.
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
@@ -7762,6 +7774,50 @@ depends_on = []
 notes = "Issue #1228 (MG8). Cause: the Firestore emulator answers a collection in pages of at most 150 documents and AdminReads read only the first; the ui job runs core:data's tests on the same emulator before the app's, so there are more than 150 lists and a new list with a random id could be on a later page. AdminReads.documents now follows nextPageToken (AdminReadsTest). A timed-out list wait also reports the polls, the app's unanswered writes, the email_verified claim, the emulator's lists and the screen (ListWait.kt, ListWaitReportTest)."
 
 [[task]]
+id = "M2-135"
+title = "Delete the prompt-wording checker (review C-01)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding C-01 of #1207 (comment 7929133630); the owner said to start it (7929522068 and 7943281870 on #1088). Deleted scripts/prompt_rules.py and its tests, with their CI and verify.sh steps; the shard runner only those tests used goes in M2-135.2. scripts/check_prompt_labels.py keeps the two label lists, no never-apply label in the Tier 0 and Tier 1 bullets, and the stale state-file names of ORCHESTRATION F14. Tooling env."
+
+[[task]]
+id = "M2-135.1"
+title = "Cut agents/prompts/orchestrator.md to what the card and ORCHESTRATION do not say (review C-01, second part)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "Finding C-01 of #1207 (comment 7929133630), second part. Its own PR, tooling env. No test pins the wording any more: the reviewer checks that each removed rule is in the card or ORCHESTRATION. The two label lists stay in the prompt, where scripts/check_prompt_labels.py reads them."
+
+[[task]]
+id = "M2-135.2"
+title = "Delete the shard runner that only the prompt rule tests used"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "Split from M2-135 for its size (orchestrator #186 on #1242). Tooling env. Delete scripts/shard_tests.py and scripts/test_shard_tests.py with their CI and verify.sh steps, the mypy.ini section, the entry in scripts/test_lint_python.py and the weights parameter of partition in scripts/hooks/run_hook_tests.py."
+
+[[task]]
+id = "M2-135.3"
+title = "Tooling: remove the deletion exemption for the two prompt-wording checker files"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "The exemption of M2-144 (#1259) has no use once M2-135 is on main. Remove DELETABLE, whole_deletions, deleted_whole and --deleted from scripts/pr_size.py, their use in scripts/guards.sh and scripts/approve_facts.py, and their tests, so that every whole-file deletion is counted and checked again. Keep one test that such a deletion is counted. Tooling env, process file."
+
+[[task]]
 id = "M2-95"
 title = "Add item: the I have it box on the add sheet (ITEM-01.10)"
 milestone = "M2"
@@ -8006,6 +8062,28 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-136"]
 notes = "M2-136 removed scripts/check_owner_drift.sh, the only caller of `tasks.py drift --check` and of owner_drift(). Remove both with their tests (OwnerDriftCheckTest and OwnerDriftCliTest in scripts/test_tasks.py), test first, and the 'not part of `--check`' words in ORCHESTRATION 4.4. Plain `drift` stays. Tooling env."
+
+[[task]]
+id = "M2-156"
+title = "A removal notice left open on a second device no longer takes the lists out of sharing after a rejoin (#1240)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-117"]
+notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by the step held since the notice was raised. It now reads the membership once more and writes by that read's step, and only if the read gives the same notice of the same household. Another notice (removed, then rejoined and deleted) that two reads give is raised instead, so HH-06 is shown before its writes; a removal from the household whose deletion was just seen is not, as it is the other device's clear. An OK names its notice, so a second tap on the old dialog does not end the new one. A member again: nothing written, the name copy kept. No household any more (the other device's OK cleared it): only the copy deleted. A read that fails, hangs or runs offline counts as a failed write: nothing written, householdId and the copy kept, so the next check or start raises the notice again. What stays: a rejoin and a share between that read and the unshare's landing is still undone, also when a page queued as the connection drops lands later (M2-156.1). No rules change"
+
+[[task]]
+id = "M2-156.1"
+title = "The self-heal's unshare cannot land late, after a rejoin: no page left in the offline queue"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156"]
+notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines"
 
 [[task]]
 id = "M2-116"
@@ -8264,6 +8342,72 @@ depends_on = ["M2-80"]
 notes = "Closes #1137 (R1-01 of PR 1130), batch B of the follow-up triage on #1207 (comment 7964442408). The read-back after a denied item write also reports a list whose schemaVersion is newer than the app knows (ServerView.Readable.editable); then ItemCommits resends nothing and gives back nothing a denied create held, and each change dropped that way is told of as Rejected (SYNC-02.6). Property tests in core/domain, emulator tests in QueuedWritesRulesEmulatorTest"
 
 [[task]]
+id = "M2-127"
+title = "Weekly grouped dependency bumps (Dependabot #1229 to #1236)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). Inputs: #1229 to #1236, #752 and #934; #703, #704 and #705 left alone. tar 8.0.2, node-gyp 13.2.0 and jsoup 1.23.2 (M2-123) stay at or above these versions. A bump that breaks the build, needs a code change or a licence acceptance is left out and named in the PR body"
+
+[[task]]
+id = "M2-127.1"
+title = "Dependency bump left out of M2-127: Kotlin 2.5.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Fails under -Werror on an unused return value in core/domain SignOutTest.kt (line 177 on the M2-127 branch); other modules may warn once that compiles. Check detekt and KSP with it"
+
+[[task]]
+id = "M2-127.2"
+title = "Dependency bump left out of M2-127: Compose BOM 2026.12.00"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and deprecates VisualTransformation, used by the four password screens in app/ (-Werror). Re-check the screenshot goldens"
+
+[[task]]
+id = "M2-127.3"
+title = "Dependency bump left out of M2-127: Firebase BoM 35.3.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Resolves play-services-basement 18.10.0 and play-services-tasks 18.4.1, which need their own lines in config/licensee/google-sdk-terms.txt (a licence acceptance; both groups look covered by the standing acceptance, #399 comment 7239863908, which the reviewer checks)"
+
+[[task]]
+id = "M2-127.4"
+title = "Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-127.1"]
+notes = "compose-rules 0.7.0 pulls detekt-core 2.0.0-alpha.8 (Kotlin 2.5.0), which clashes with the pinned detekt 2.0.0-alpha.6; bump detekt with it"
+
+[[task]]
+id = "M2-127.5"
+title = "Dependency bump left out of M2-127: Hilt 2.61"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Hilt 2.61 renames singletonCImpl to componentImpl in the generated component, which scripts/test_google_services_release_gate.py matches literally (two assertions; CI selftests failed on it). The gate must still tell the benchmark graph from the release graph"
+
+[[task]]
 id = "M2-107"
 title = "Diagnostics: a timed-out step wait names the wait and the screen it saw (#1141)"
 milestone = "M2"
@@ -8407,6 +8551,18 @@ depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
 # slot 8
+
+[[task]]
+id = "M2-168"
+title = "Turn on two-step verification with the authenticator app on the same phone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-49.5"]
+notes = "Issue #1302 (owner request 7959811119 and decision 7960339699 item 1 on #1088). The setup step: Open authenticator app, Copy key (sensitive), then the QR code and key; messages for no app, a start-over with a new key and losing the phone. A closed process cannot keep the setup (Firebase's secret lives in memory only and is never saved), so the start-over message answers it. Real authenticator apps: owner try-out M2-O4 (#1211)"
+
 [[task]]
 id = "M2-178"
 title = "Crash reports of the release build name the app's own classes and methods (#540)"
@@ -8629,6 +8785,17 @@ depends_on = ["M2-59.1"]
 notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Firebase itself (the activity's household sources ask for FirebaseAuth). #1133 was fixed by M2-59.1 (NameStepTest). #1134: DialogFlowTest opens SignOutQuestionDialog, ErrorDialog and TransferFirstDialog, and ScreenNotCovered is gone, so every dialog root needs an emulator test"
 
 # slot 9
+[[task]]
+id = "M2-159"
+title = "Tooling: tasks.py validate refuses a new top-level row above the slot lines; next-id answers with every slot busy (#527)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-184"]
+notes = "Issue #527 (R1-03 of #526); found by hand on PR #1277 (R1-01). validate, reading the checkout's own file, compares with the base (GUARD_BASE, else origin/$GITHUB_BASE_REF, else origin/main): a top-level id the base lacks, above the slot lines, is an error unless the change edits its milestone's docs/milestones/<M>.md (planning PR). CI's depth-1 tasks job fetches the base branch (public repo, no ci.yml change); no base is an error. next-id with every slot in flight prints the least crowded id and warns. Test first"
+
 [[task]]
 id = "M2-179"
 title = "Tooling: Dependabot no longer updates the licence gate's test data (#1180)"
