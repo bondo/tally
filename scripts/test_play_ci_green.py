@@ -13,11 +13,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import play_ci_green as g  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 # trace: M2-137
 SHA = "a" * 40
@@ -368,13 +367,13 @@ class Fetch(unittest.TestCase):
 
 class Fits(unittest.TestCase):
     def test_the_deadline_ends_before_the_jobs_timeout(self):
-        job = yaml.safe_load((ROOT / ".github/workflows/play-internal.yml").read_text())["jobs"]["green"]
+        job = yaml_load.safe_load((ROOT / ".github/workflows/play-internal.yml").read_text())["jobs"]["green"]
         self.assertLess(g.DEADLINE + 5 * 60, job["timeout-minutes"] * 60)
 
     def test_the_workflows_it_waits_for_run_on_every_push_to_main(self):
         self.assertLessEqual({g.CI_PATH, g.GUARDS_PATH}, set(g.AWAITED))
         for path in g.AWAITED:  # no path filter: every main commit gets a run
-            self.assertEqual(yaml.safe_load((ROOT / path).read_text())[True]["push"], {"branches": ["main"]}, path)
+            self.assertEqual(yaml_load.safe_load((ROOT / path).read_text())[True]["push"], {"branches": ["main"]}, path)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -97,15 +96,15 @@ class HouseholdLocalUserDataTest :
         ) {
             checkAll(Arb.boolean(), Arb.boolean()) { clearFails, deleteFails ->
                 val phone = Phone(clearFails, deleteFails)
-                phone.notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                phone.notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
                 phone.start.facts = HouseholdFacts.NoHousehold
 
                 phone.userData.clear() shouldBe (!clearFails && !deleteFails)
 
                 phone.steps shouldBe listOf("clear", "cleared", "deleteName")
                 phone.names.saved shouldBe if (deleteFails) HOME else null
-                phone.notices.pending().first() shouldBe null // forgotten: read again, with nothing to heal
-                phone.start.reads shouldBe 2
+                phone.notices.startCheck() shouldBe null // forgotten: read again, with nothing to heal
+                phone.start.reads shouldBe 3 // two for the notice
             }
         }
 
@@ -156,7 +155,7 @@ class HouseholdLocalUserDataTest :
         test("a sign-out Firebase made by itself deletes the name copy and the notice too (SignedOutCleanup)") {
             runTest {
                 val phone = Phone()
-                phone.notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                phone.notices.startCheck() shouldBe HouseholdNotice.Removed("Home")
                 val session = FakeSessionState(signedIn = true)
                 SignedOutCleanup(session, phone.userData, backgroundScope).start()
                 runCurrent()
@@ -167,7 +166,7 @@ class HouseholdLocalUserDataTest :
                 runCurrent()
 
                 phone.names.saved shouldBe null
-                phone.notices.pending().first() shouldBe null
+                phone.notices.startCheck() shouldBe null
             }
         }
 
@@ -177,7 +176,7 @@ class HouseholdLocalUserDataTest :
                 phone.names.saved = null
                 phone.start.readGate = CompletableDeferred()
                 phone.start.savesTo = phone.names
-                val healing = launch { phone.notices.pending().first() }
+                val healing = launch { phone.notices.startCheck() }
                 runCurrent() // the read has answered nothing yet
                 val clearing = async { phone.userData.clear() }
                 runCurrent()
