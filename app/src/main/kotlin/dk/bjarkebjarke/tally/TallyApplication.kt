@@ -6,7 +6,7 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import dagger.hilt.android.HiltAndroidApp
 import dk.bjarkebjarke.tally.account.PreferencesCrashReports
-import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.SectionTracer
 import javax.inject.Inject
 
 /** M1-30: the root of the Hilt graph (checklist section 1: dependency injection with Hilt). */
@@ -21,15 +21,19 @@ class TallyApplication : Application() {
     @Inject
     lateinit var firebaseEndpoints: Set<@JvmSuppressWildcards FirebaseEndpoints>
 
+    /** M2-153: injected by super.onCreate, so it is there before the section begins. */
+    @Inject
+    lateinit var sections: SectionTracer
+
     override fun onCreate() {
         super.onCreate()
         // M2-41: the section is synchronous here, so no suspend block is needed.
         val cookie = 0
-        AndroidSectionTracer.begin("app:onCreate", cookie)
+        sections.begin("app:onCreate", cookie)
         try {
             setUp()
         } finally {
-            AndroidSectionTracer.end("app:onCreate", cookie)
+            sections.end("app:onCreate", cookie)
         }
     }
 

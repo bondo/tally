@@ -15,7 +15,15 @@ import build_site as b  # noqa: E402  # justified: must follow the sys.path inse
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "build_site.py"
+# The words of app/src/test/.../DanishWordingTest.kt (U-07): an item is a "ting", one becomes a member ("bliv medlem").
+# The verb "varer" (to last) is caught too: word such a text differently.
+DECIDED_AGAINST = re.compile(r"\b(vare(n|r|rne)?s?|varenavn\w*|vareliste\w*|deltag\w*)\b", re.IGNORECASE)
 EXTERNAL = re.compile(r"https?://|//[\w.-]+\.\w|<script|<link|<img|<iframe|@import|url\(|\bsrc=", re.IGNORECASE)
+
+
+def danish_texts(html):
+    """The Danish parts of a page of site/: every lang="da" section."""
+    return re.findall(r'<section lang="da">(.*?)</section>', html, re.DOTALL)
 
 
 def tree(root):
@@ -52,32 +60,125 @@ class Markdown(unittest.TestCase):
 
     def test_syntax_the_renderer_does_not_know_fails_the_build(self):
         # Silent garbage on a public privacy page is worse than a red check: extend the renderer (and these tests) first.
-        for text in ("| a | b |\n|---|---|\n", "```\ncode\n```\n", "1. one\n", "* one\n", "+ one\n", "---\n", "![x](y)\n", "see [x](https://e.org)\n",
-                     "#### deep\n", "#no space\n", "- a\n  - nested\n", "\tindented\n", "    code block\n", "title\n=====\n", "- a\nlazy line\n", "a\x00b\n",
-                     # R1-01 (round 1 of #488): reference links, footnotes, quote contents, crossing emphasis, indents of 1 to 3 spaces,
-                     # backslash escapes and closing hashes must fail too
-                     "see [the policy][1]\n\n[1]: https://e.example\n", "[1]: https://e.example\n", "   [x]: y\n", "Text[^1]\n", "[^1]: note\n",
-                     "> > nested\n", "> # head\n", "> - item\n", "> 1. one\n", "> ```\n", "> | a |\n",
-                     "***x***\n", "**a *b** c*\n", "*a _b* c_\n",
-                     "  1. indented numbered\n", "   2) indented numbered\n", " # spaced heading\n", "   ## spaced\n", "- a\n  1. one\n",
-                     "a \\*literal\\* star\n", "a\\\nb\n", "## Title ##\n", "## Title #\n",
-                     # R2-01 (round 2 of #488): a block marker on a continuation line, leading spaces outside a list item, a lazy quote line,
-                     # `__`, autolinks and entities
-                     "- a\n  > q\n", "- a\n    1. x\n", "- a\n    # h\n", "- a\n  ===\n", "- a\n  ```\n", "- a\n  - b\n", "- a\n  + b\n",
-                     "   > quoted\n", "title\n  ===\n", " one leading space\n", "para\n continued\n",
-                     "> a quote\nthat wraps\n", ">     code\n",
-                     "__bold__\n", "a __b__ c\n", "Contact <privacy@example.org>\n", "<https://e.org>\n", "<mailto:x@y.z>\n",
-                     "&amp;\n", "&copy;\n", "&#169;\n", "&#x41;\n",
-                     # R3-01 (round 3 of #488): the first line of a list item, setext dashes, empty headings and quote lines, a hard break,
-                     # spaced or leftover markers, a double backtick and other line separators
-                     "- > q\n", "- # h\n", "- - b\n", "- 1. x\n", "-     code\n", "- ***\n", "- ```\n", "-\n", "- \n",
-                     "title\n--\n", "title\n-\n", "> a\n> --\n", "- a\n  --\n", "#\n", "##\n", "# #\n", ">\n", "> a\n>\n> b\n",
-                     "a  \nb\n", "- a  \n  b\n", "2 ** 3 and 4 ** 5\n", "** a **\n", "``a`b``\n", "a*b*c\n", "snake_case_name\n", "a `b\n",
-                     "a\u2028# b\n", "a\x0c# b\n", "a\x85b\n", "a\rb\n",
-                     # R4-01 and R4-02 (round 4 of #488, narrowed by the escalation ruling 7312883074): a bare number marker, spaced rules, closing
-                     # hashes before trailing spaces, a pipe or a tilde outside a code span, double-backtick code spans
-                     "1.\n", "2)\n", "1. \n", "- 1.\n", "- 2026.\n", "> 1.\n", "-- -\n", "--- -\n", "-- --\n", "title\n-- -\n", "> a\n> -- -\n",
-                     "- a\n  -- -\n", "## Title ## \n", "# Title # \n", "a | b\n--- | ---\nc | d\n", "~~gone~~\n", "a ~ b\n", "`a``b`\n"):
+        for text in (
+            "| a | b |\n|---|---|\n",
+            "```\ncode\n```\n",
+            "1. one\n",
+            "* one\n",
+            "+ one\n",
+            "---\n",
+            "![x](y)\n",
+            "see [x](https://e.org)\n",
+            "#### deep\n",
+            "#no space\n",
+            "- a\n  - nested\n",
+            "\tindented\n",
+            "    code block\n",
+            "title\n=====\n",
+            "- a\nlazy line\n",
+            "a\x00b\n",
+            # R1-01 (round 1 of #488): reference links, footnotes, quote contents, crossing emphasis, indents of 1 to 3 spaces,
+            # backslash escapes and closing hashes must fail too
+            "see [the policy][1]\n\n[1]: https://e.example\n",
+            "[1]: https://e.example\n",
+            "   [x]: y\n",
+            "Text[^1]\n",
+            "[^1]: note\n",
+            "> > nested\n",
+            "> # head\n",
+            "> - item\n",
+            "> 1. one\n",
+            "> ```\n",
+            "> | a |\n",
+            "***x***\n",
+            "**a *b** c*\n",
+            "*a _b* c_\n",
+            "  1. indented numbered\n",
+            "   2) indented numbered\n",
+            " # spaced heading\n",
+            "   ## spaced\n",
+            "- a\n  1. one\n",
+            "a \\*literal\\* star\n",
+            "a\\\nb\n",
+            "## Title ##\n",
+            "## Title #\n",
+            # R2-01 (round 2 of #488): a block marker on a continuation line, leading spaces outside a list item, a lazy quote line,
+            # `__`, autolinks and entities
+            "- a\n  > q\n",
+            "- a\n    1. x\n",
+            "- a\n    # h\n",
+            "- a\n  ===\n",
+            "- a\n  ```\n",
+            "- a\n  - b\n",
+            "- a\n  + b\n",
+            "   > quoted\n",
+            "title\n  ===\n",
+            " one leading space\n",
+            "para\n continued\n",
+            "> a quote\nthat wraps\n",
+            ">     code\n",
+            "__bold__\n",
+            "a __b__ c\n",
+            "Contact <privacy@example.org>\n",
+            "<https://e.org>\n",
+            "<mailto:x@y.z>\n",
+            "&amp;\n",
+            "&copy;\n",
+            "&#169;\n",
+            "&#x41;\n",
+            # R3-01 (round 3 of #488): the first line of a list item, setext dashes, empty headings and quote lines, a hard break,
+            # spaced or leftover markers, a double backtick and other line separators
+            "- > q\n",
+            "- # h\n",
+            "- - b\n",
+            "- 1. x\n",
+            "-     code\n",
+            "- ***\n",
+            "- ```\n",
+            "-\n",
+            "- \n",
+            "title\n--\n",
+            "title\n-\n",
+            "> a\n> --\n",
+            "- a\n  --\n",
+            "#\n",
+            "##\n",
+            "# #\n",
+            ">\n",
+            "> a\n>\n> b\n",
+            "a  \nb\n",
+            "- a  \n  b\n",
+            "2 ** 3 and 4 ** 5\n",
+            "** a **\n",
+            "``a`b``\n",
+            "a*b*c\n",
+            "snake_case_name\n",
+            "a `b\n",
+            "a\u2028# b\n",
+            "a\x0c# b\n",
+            "a\x85b\n",
+            "a\rb\n",
+            # R4-01 and R4-02 (round 4 of #488, narrowed by the escalation ruling 7312883074): a bare number marker, spaced rules, closing
+            # hashes before trailing spaces, a pipe or a tilde outside a code span, double-backtick code spans
+            "1.\n",
+            "2)\n",
+            "1. \n",
+            "- 1.\n",
+            "- 2026.\n",
+            "> 1.\n",
+            "-- -\n",
+            "--- -\n",
+            "-- --\n",
+            "title\n-- -\n",
+            "> a\n> -- -\n",
+            "- a\n  -- -\n",
+            "## Title ## \n",
+            "# Title # \n",
+            "a | b\n--- | ---\nc | d\n",
+            "~~gone~~\n",
+            "a ~ b\n",
+            "`a``b`\n",
+        ):
             with self.subTest(text), self.assertRaises(b.SiteError):
                 b.render_markdown(text)
 
@@ -91,8 +192,31 @@ class Property(unittest.TestCase):
     def test_a_special_character_in_any_position_renders_known_markup_or_fails(self):
         # Never literal markup in the output: whatever is not a generated tag or a code span holds none of * _ ` [ ] \\ < >.
         generated = re.compile(r"<code>.*?</code>|</?(?:p|h[1-3]|ul|li|blockquote|strong|em)>|&(?:quot|#x27);")
-        positions = ("{c}x", "x{c}", "x{c}y", "x {c} y", "{c}{c}x{c}{c}", "**{c}**", "*{c}*", "_{c}_", "`{c}`", "**x{c}**", "*x {c}*", "- {c}x", "- x{c}",
-                     "- x\n  {c}y", "- x\n  y{c}", "> {c}x", "> x{c}", "> x\n> {c}y", "## {c}x", "## x{c}", "x\n{c}y", "x\ny{c}", "x\n\n{c}x")
+        positions = (
+            "{c}x",
+            "x{c}",
+            "x{c}y",
+            "x {c} y",
+            "{c}{c}x{c}{c}",
+            "**{c}**",
+            "*{c}*",
+            "_{c}_",
+            "`{c}`",
+            "**x{c}**",
+            "*x {c}*",
+            "- {c}x",
+            "- x{c}",
+            "- x\n  {c}y",
+            "- x\n  y{c}",
+            "> {c}x",
+            "> x{c}",
+            "> x\n> {c}y",
+            "## {c}x",
+            "## x{c}",
+            "x\n{c}y",
+            "x\ny{c}",
+            "x\n\n{c}x",
+        )
         for c in "*_`[]<>&#\\|~-+=!:.()\"' \t\x0c\x85\u2028":
             for pos in positions:
                 src = pos.replace("{c}", c) + "\n"
@@ -463,6 +587,24 @@ class Command(unittest.TestCase):
         for args in ((), ("--out",), ("--out", "a", "b"), ("--other", "x")):
             with self.subTest(args):
                 self.assertEqual(self.run_cli(*args).returncode, 2)
+
+
+class DanishWording(unittest.TestCase):
+    # trace: M2-131.1
+    def test_no_danish_text_under_site_uses_a_word_that_was_decided_against(self):
+        texts = {str(p.relative_to(ROOT)): danish_texts(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "site").rglob("*.html"))}
+        for name, found in texts.items():
+            # every Danish part is a section this test reads, so none is skipped silently
+            self.assertEqual((ROOT / name).read_text(encoding="utf-8").count('lang="da"'), len(found), name)
+        self.assertGreaterEqual(len([t for found in texts.values() for t in found]), 4)
+        self.assertEqual([], [name for name, found in texts.items() if any(map(DECIDED_AGAINST.search, found))])
+
+    def test_the_rule_catches_the_old_wording_in_danish_sections_only(self):
+        for text in ("For at deltage skal du installere Tally", "Gem dine varer", "Deltag i en husstand", "Varens navn", "Vareliste"):
+            self.assertRegex(text, DECIDED_AGAINST)
+        for text in ("For at blive medlem", "Din konto og dine ting", "Det kan være svært", "Varighed"):
+            self.assertNotRegex(text, DECIDED_AGAINST)
+        self.assertEqual(["<p>to</p>"], danish_texts('<section lang="en">deltag</section><section lang="da"><p>to</p></section>'))
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ PAGES_JOB = "deploy"
 PLAY = ".github/workflows/play-internal.yml"  # M6-03: may authenticate, on the job PLAY_JOB only
 PLAY_JOB = "upload"
 PLAY_SCRIPT = "scripts/play_upload.py"  # R1-01/S1-01 on #626: runs with PLAY_JOB's id-token in reach; update the pin with a reviewed change
-PLAY_SCRIPT_SHA256 = "8d8801b3231660eb58ff0b048e7b815c54033bb5daf0b480d363f787d408f316"
+PLAY_SCRIPT_SHA256 = "c2aeb86769f3c4aab638902ad4d55cb3359eb1efe8dfc7f921ed842801c38e14"
 PLAY_HOST = "androidpublisher.googleapis.com"
 PAGES_JOB_KEYS = {"name", "needs", "if", "runs-on", "timeout-minutes", "environment", "permissions", "steps"}
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"

@@ -91,13 +91,14 @@
     <string name="account_two_step_is_on">Totrinsbekræftelse er slået til</string>
     <string name="account_two_step_is_off">Totrinsbekræftelse er slået fra</string>
     <string name="account_password_changed">Adgangskoden er skiftet</string>
+    <string name="account_version">Tally %1$s</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_export">Eksportér lister</string>
-    <string name="account_export_body">Gem dine lister og varer som en fil</string>
+    <string name="account_export_body">Gem dine lister og ting som en fil</string>
     <string name="export_title">Eksportér lister</string>
     <string name="export_json">JSON</string>
     <string name="export_csv">CSV (regneark)</string>
