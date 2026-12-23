@@ -1,3 +1,4 @@
+    // history: begin
     // M3-06, the history spike (docs/milestones/M3.md H7 to H11; docs/adr/0006-history-logs.md). Test only:
     // history.test.ts inserts this block under the documents match of firestore.rules; never deployed. It has
     // the calls and the access conditions; M3-08 and M3-09 move it there with its field validation (P4), the
@@ -61,3 +62,4 @@
         allow delete: if signedIn() && clears(lid, uid, resource.data.at);
       }
     }
+    // history: end

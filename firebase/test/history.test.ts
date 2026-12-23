@@ -8,14 +8,16 @@ import firebase from "firebase/compat/app";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as h from "./harness";
+import { target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
-// history.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
-// trace: M3-06
+// history-try.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
+// trace: M3-06, M3-06.1
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
-const BLOCK = fs.readFileSync(path.join(__dirname, "history.rules"), "utf8");
+const TRY = fs.readFileSync(path.join(__dirname, "history-try.rules"), "utf8");
+const BLOCK = /\/\/ history: begin\n([\s\S]*)\/\/ history: end/.exec(TRY)?.[1] ?? "";
 const RULES = h.underDocuments(h.RULES, `\n${BLOCK}`);
 let env: RulesTestEnvironment;
 let alice: Clients;
@@ -131,6 +133,7 @@ beforeEach(async () => {
 
 test("every allow statement of the block requires signedIn()", () => {
     expect(h.withoutSignedIn(RULES)).toEqual([]);
+    expect(h.withoutSignedIn(TRY)).toEqual([]);
 });
 
 describe("reading a log", () => {
@@ -345,5 +348,81 @@ describe("deleting", () => {
         await seed({ [`lists/${LIST}`]: list({ sharedWith: null }) });
         await assertFails(carol.verified.doc(entryId(RITA, 4)).delete());
         await assertSucceeds(alice.verified.doc(entryId(BOB, 4)).delete());
+    });
+});
+
+describe("the try on a real project (M3-O8, M3-07): history-try.rules and history-try.ts", () => {
+    // The checks that fail on these rules, for two accounts without a verified email.
+    const failed = async (rules: string): Promise<string[]> => {
+        const projectId = `${h.PROJECT}-try`;
+        const other = await initializeTestEnvironment({ projectId, firestore: { rules } });
+        try {
+            const person = (uid: string) => ({
+                uid,
+                db: other.authenticatedContext(uid).firestore(),
+            });
+            const results = await tryHistory(person(ALICE), person(BOB));
+            expect(results.length).toBe(8);
+            return results.filter((r) => r.got !== r.expected).map((r) => r.check);
+        } finally {
+            await other.cleanup();
+        }
+    };
+
+    test(
+        "every check passes on the rules file",
+        async () => {
+            expect(await failed(TRY)).toEqual([]);
+        },
+        h.SETUP_TIMEOUT,
+    );
+
+    // The second is what production would answer if it cannot compare a query's range with a get().
+    test.each<[string, string, string, string[]]>([
+        [
+            "the range condition is gone",
+            "time >= list.historyFrom",
+            "true",
+            ["denied: no start", "denied: a start 1 ms earlier"],
+        ],
+        [
+            "every range is refused",
+            "time >= list.historyFrom",
+            "false",
+            [
+                "another log from historyFrom on",
+                "another log, a window with both ends",
+                "another log, newest first, a page",
+                "another log, the next page",
+            ],
+        ],
+        [
+            "own entries cannot be deleted",
+            "allow delete: if signedIn() && clears(lid, uid, resource.data.at);",
+            "",
+            ["my own 21 entries deleted in one batch"],
+        ],
+    ])(
+        "fails when %s",
+        async (_, from, to, checks) => {
+            expect(TRY.split(from).length).toBe(2);
+            expect(await failed(TRY.replace(from, to))).toEqual(checks);
+        },
+        h.SETUP_TIMEOUT,
+    );
+
+    test("its functions above the block are those of firestore.rules, but signedIn()", () => {
+        const helpers = TRY.slice(0, TRY.indexOf("// history: begin"));
+        const functions = [...helpers.matchAll(/ {4}function (\w+)[\s\S]*?\n {4}\}\n/g)];
+        expect(functions.length).toBe(helpers.match(/\bfunction\b/g)?.length);
+        const changed = functions.filter((f) => !h.RULES.includes(f[0])).map((f) => f[1]);
+        expect(changed).toEqual(["signedIn"]);
+    });
+
+    test("it needs a project id and a key, and never runs on Tally's own project", () => {
+        expect(() => target(["tally-c1a15", "key"])).toThrow("never on Tally's own project");
+        for (const args of [[], ["try-123"], ["try-123", "key", "more"]])
+            expect(() => target(args)).toThrow("usage");
+        expect(target(["try-123", "key"])).toEqual({ projectId: "try-123", apiKey: "key" });
     });
 });
