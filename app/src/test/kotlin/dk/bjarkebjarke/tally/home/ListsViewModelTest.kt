@@ -269,8 +269,9 @@ class ListsViewModelTest {
 
     /** Two plain lists and one collection, by name: apple, Æble (collection), Zebra. */
     private fun seedTypes() {
-        seedThree()
+        lists.seed(list("a", "sam", updated = 1).copy(name = "Zebra"))
         lists.seed(list("b", "sam", updated = 2).copy(name = "Æble", kind = ListKind.COLLECTION))
+        lists.seed(list("c", "sam", updated = 3).copy(name = "apple"))
     }
 
     private fun loaded(seen: List<ListsUiState>) = seen.last() as ListsUiState.Loaded
@@ -361,7 +362,7 @@ class ListsViewModelTest {
             lists.create(ListKind.PLAIN, "new")
             model.listCreated(ListKind.PLAIN)
             loaded(seen).type shouldBe ListTypeFilter.ALL
-            loaded(seen).rows.size shouldBe 4
+            loaded(seen).rows.size shouldBe 4 // the three seeded and the new one
             sortStore.type shouldBe ListTypeFilter.ALL
         }
 

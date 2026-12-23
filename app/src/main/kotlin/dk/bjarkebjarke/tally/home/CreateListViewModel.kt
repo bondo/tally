@@ -57,10 +57,10 @@ class CreateListViewModel
             state.onEach(::saveDraft).launchIn(viewModelScope)
         }
 
-        private val createdId = MutableStateFlow<CreatedList?>(null)
+        private val createdList = MutableStateFlow<CreatedList?>(null)
 
         /** The list just created, until [createdShown]: the screen opens it (state, not a callback). */
-        val created: StateFlow<CreatedList?> = createdId.asStateFlow()
+        val created: StateFlow<CreatedList?> = createdList.asStateFlow()
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
         fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
@@ -84,7 +84,7 @@ class CreateListViewModel
                 when (val result = lists.create(draft.kind, draft.name)) {
                     is ListCreation.Created -> {
                         state.value = null
-                        createdId.value = CreatedList(result.id, ListKind.PLAIN)
+                        createdList.value = CreatedList(result.id, draft.kind)
                     }
 
                     is ListCreation.InvalidName -> {
@@ -114,7 +114,7 @@ class CreateListViewModel
 
         /** The screen has opened [created]. */
         fun createdShown() {
-            createdId.value = null
+            createdList.value = null
         }
 
         private companion object {

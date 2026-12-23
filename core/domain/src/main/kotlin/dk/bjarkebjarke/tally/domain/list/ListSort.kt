@@ -17,8 +17,8 @@ enum class ListSort(
 }
 
 /**
- * The Lists screen's order choice (LIST-01.6) in app-private storage: not synced, not part of any list. An
- * implementation throws nothing but `CancellationException`.
+ * The Lists screen's order and type choices (LIST-01.6, LIST-07.3) in app-private storage: not synced, not part of any
+ * list, and kept at sign-out. An implementation throws nothing but `CancellationException`.
  */
 interface ListSortStore {
     /** The stored choice, again after each write; Last opened until one is stored or when it cannot be read. */
