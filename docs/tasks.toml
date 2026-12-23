@@ -7166,6 +7166,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-165"
+title = "CI: the slow jobs run once a PR is ready; a label change re-runs only guards"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Owner decision 7956734919 (on #1088). The slow jobs are skipped on a draft; merge_ready.py (SLOW_JOBS) requires them; guards.yml alone runs on labels. Release area (second reviewer): it changes the Play gate of M2-137, scripts/play_ci_green.py, which now waits for a green guards.yml run on main as well as ci.yml's."
+
+[[task]]
 id = "M2-155"
 title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849)"
 milestone = "M2"

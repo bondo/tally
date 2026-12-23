@@ -210,7 +210,8 @@ def next_step(f):
     if f["ci"] == "red":
         return "ci-red-check (7.3a): a check is red on the head"
     if f["ci"] == "pending":
-        return "wait: CI is pending on the head"
+        stuck = "" if f["draft"] else "; if every run has finished and a slow job is still skipped: docs/BRANCH-PROTECTION.md, escape hatch 2"
+        return f"wait: CI is pending on the head{stuck}"
     if f["draft"]:
         return f"mark ready: scripts/mark-ready.sh {f['number']}"
     return _owner_step(f) or f"merge: python3 -I scripts/merge_ready.py --wait {f['number']} {f['head']} general"
@@ -222,6 +223,7 @@ REASONS = (  # (pattern of one reason, tag): the first match wins, so the confli
     (r"mergeable_state is dirty\b|the merge with the change of main conflicts in git|.*merged with main fails scripts/tasks\.py validate", "dirty"),
     (r"mergeable_state is behind\b|.*merge main into the PR and let CI run", "behind"),
     (r"required check .*: (pending|missing)|timed out after \d+s waiting for the required checks", "wait"),
+    (rf"required check (?:{'|'.join(merge_ready.SLOW_JOBS)}): skipped", "notrun"),
     (r"required check .*: ", "red"),
     (r"mergeable_state is (blocked|unknown|unstable),", "blocked"),
     (r"PR \d+ comes earlier in the batch", "earlier"),
@@ -277,6 +279,9 @@ def refusal_steps(text, f):
         out.append("NEXT: ci-red-check (7.3a) on the failed check; MG6: one re-run per head for a flake, else the implementer")
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
+    if "notrun" in tags:
+        redraft = "" if f["draft"] else f"wait for a running ci.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
+        out.append(f"NEXT: the slow jobs have not run on this head: {redraft}scripts/mark-ready.sh {n} (keeps the head and its approval)")
     if "earlier" in tags:
         out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
     if "approval" in tags:
