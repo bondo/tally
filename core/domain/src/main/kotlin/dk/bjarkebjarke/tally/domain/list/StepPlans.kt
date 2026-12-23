@@ -98,7 +98,10 @@ object StepPlans {
     ): StepPlan {
         val wrote = others as? OthersSince.Wrote ?: OthersSince.NOTHING
         val change = step.last.change
-        val reverse = reverse(change, item, me, wrote)
+        // Until the add is confirmed, the phone's copy has only an estimate by the phone's clock.
+        val createdAt =
+            (change as? HistoryChange.Add)?.item?.createdAt ?: item?.createdAt.takeIf { step.last.at != null }
+        val reverse = reverse(change, item, me, wrote, createdAt)
         val batch = reverse?.let { CountedWrites.batch(it.on(step.last.itemId), item?.have) }
         return when {
             batch == null -> StepPlan.ChangedSince
@@ -108,12 +111,13 @@ object StepPlans {
         }
     }
 
-    /** What is left to reverse of [change] on [item] beside what others [wrote]; null: nothing. */
+    /** What is left of [change] on [item] beside what others [wrote], an undone add with [createdAt]; null: nothing. */
     private fun reverse(
         change: HistoryChange,
         item: ListItem?,
         me: String,
         wrote: OthersSince.Wrote,
+        createdAt: Instant?,
     ): HistoryChange? {
         val now = item?.let { ItemFields(it.name, it.releaseYear, it.reReleaseYear) }
         val untouched = wrote == OthersSince.NOTHING
@@ -124,7 +128,7 @@ object StepPlans {
 
             is HistoryChange.Add -> {
                 if (!untouched || now != change.item.fields || item.have != change.item.have) return null
-                HistoryChange.Remove(change.item.copy(createdAt = item.createdAt), item.createdBy == me)
+                HistoryChange.Remove(change.item.copy(createdAt = createdAt), item.createdBy == me)
             }
 
             is HistoryChange.Edit -> {
