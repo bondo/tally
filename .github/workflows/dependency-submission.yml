@@ -45,5 +45,6 @@ jobs:
         env:
           GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR: dynamicdependency-graphauto-submission-submit-gradle
           GITHUB_DEPENDENCY_GRAPH_DETECTOR_NAME: Automatic Dependency Submission
+          DEPENDENCY_GRAPH_EXCLUDE_CONFIGURATIONS: ^detachedConfiguration([0-9]+)$ # as the automatic one: the same list
         with:
           cache-disabled: true # a few runs a day: no cache to restore or to fill the repository's quota with

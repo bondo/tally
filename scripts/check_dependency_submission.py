@@ -4,6 +4,7 @@ place of GitHub's automatic submission. Fails closed.
   * triggers: push to main with exactly PATHS (the Gradle inputs; the test holds them against the repository), and workflow_dispatch; no other,
   * no permission at workflow level; one job, main only (also for a run by hand), with `contents: write` and nothing else; no secret,
   * the job checks out without keeping the token, sets up Java and runs gradle/actions/dependency-submission, nothing else,
+  * with the automatic submission's excluded configurations, so both list the same,
   * under the job correlator and detector name of the automatic submission: GitHub keeps the latest snapshot of each such pair, so ours replaces its
     last one. Other names would leave that one in the graph, and in the Dependabot alerts, after the automatic submission is off.
 The action's sha is check_ci_hardening.py's (pin format) and check_action_pins.py's (the tag's commit), so a Dependabot bump passes.
@@ -45,6 +46,7 @@ STEPS = [
         "env": {
             "GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR": "dynamicdependency-graphauto-submission-submit-gradle",
             "GITHUB_DEPENDENCY_GRAPH_DETECTOR_NAME": "Automatic Dependency Submission",
+            "DEPENDENCY_GRAPH_EXCLUDE_CONFIGURATIONS": "^detachedConfiguration([0-9]+)$",
         },
         "with": {"cache-disabled": True},
     },
@@ -70,12 +72,13 @@ def _strings(node: object) -> list[str]:
 
 
 def _step(step: object) -> object:
-    """A step without its name and its pinned sha; a ref that is no sha stays and so differs."""
+    """A step without its name and its pinned sha; a `uses` with no sha is marked and so differs."""
     if not isinstance(step, dict):
         return step
     out = {k: v for k, v in step.items() if k != "name"}
     if "uses" in out:
-        out["uses"] = PIN.sub("", str(out["uses"]))
+        action, pinned = PIN.subn("", str(out["uses"]))
+        out["uses"] = action if pinned else f"{action} (no sha)"
     return out
 
 

@@ -20,7 +20,8 @@ Origin: owner decision on issue 187 (also logged on issue 15). Version-update PR
 
 **Where the Gradle list comes from.** `.github/workflows/dependency-submission.yml` submits it from `main` when a
 Gradle input changes (M2-203). After a failed run the alerts show the last list that was submitted; "Run workflow" on
-the Actions tab submits it again. PR branches are not listed.
+the Actions tab submits it again. PR branches are not listed. The milestone review of the alerts (section 1) starts
+by checking that the last run is green.
 
 ## 2. How to bump
 
