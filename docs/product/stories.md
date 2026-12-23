@@ -460,7 +460,8 @@ what the other person wrote when we both changed the same thing, so that neither
 * Given I removed an item that someone else had edited without my seeing it, when I tap "Undo", then the item is back with their
   edit. <!-- ac: SYNC-04.4 M3 -->
 * Given I tap "Undo" on two of my phones at the same time, then one change is taken back, not two. <!-- ac: SYNC-04.5 M3 -->
-* Given my "Undo" was sent late and landed on a newer value from someone else, when I tap "Undo" again, then their value is shown. <!-- ac: SYNC-04.6 M3 -->
+* Given I tapped "Undo" before my phone had seen what someone else wrote in the same name or year, when I tap "Undo" again, then their
+  value is shown. <!-- ac: SYNC-04.6 M3 -->
 
 ## 7. Language
 
