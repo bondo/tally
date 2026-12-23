@@ -2702,6 +2702,7 @@ def list_api(*items, fail=None):
     return mock.Mock(get=get)
 
 
+# trace: M1-289
 class MetricsIssueTests(unittest.TestCase):
     """M1-289 (#1026): metrics rows are on the issue labelled orchestrator-metrics; rows on the state issues are still read."""
 
@@ -2793,6 +2794,19 @@ class MetricsIssueTests(unittest.TestCase):
             code, out, err = self.world(["ledger-add", "--ledger", str(self.ledger)], issues, opened=[50])
         self.assertEqual((code, "3 added, 1 already" in out), (0, True), out + err)
 
+    def test_ledger_add_without_files_names_an_unreadable_source_and_adds_nothing(self):
+        row, no_state = self.rows(1, ("a", "1.00")), am.merge_ready.StateIssueError("no single open issue")
+        for find, issues, kw, said in (({"return_value": (30,)}, {}, {}, "#30"),
+                                       ({"return_value": (30,)}, {30: [row]}, {"list_fail": "the list is down"}, "the list is down"),
+                                       ({"return_value": (30,)}, {30: [row]}, {"opened": [99]}, "#99"),
+                                       ({"side_effect": no_state}, {}, {}, "no single open issue")):
+            with self.subTest(said=said), mock.patch.object(am.merge_ready, "find_state_issues", **find), \
+                    mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"):
+                code, out, err = self.world(["ledger-add", "--ledger", str(self.ledger)], issues, **kw)
+                self.assertEqual((code, out, said in err), (1, "", True), err)
+                self.assertNotIn("--state-issue", err)  # ledger-add has no such option
+                self.assertEqual(self.ledger.read_text(encoding="utf-8"), am.LEDGER_PREAMBLE)
+
     def test_metrics_issue_target_and_comments(self):
         target = ["metrics-issue", "target", "--state-issue", "30"]
         self.assertEqual(self.world(target, opened=[50])[:2], (0, "50\n"))
@@ -2806,17 +2820,20 @@ class MetricsIssueTests(unittest.TestCase):
         self.assertEqual(self.world(["metrics-issue", "comments"])[:2], (0, "[]\n"))
 
 
+# trace: M1-289
 class MetricsDuplicateRowTests(unittest.TestCase):
     """M1-289: a row saved from both the state issue and the metrics issue is one row; differing rows are still an error."""
 
     def test_identical_rows_in_two_blocks_count_once(self):
         for kind, header, row in (("round", ROUND_HDR, R1), ("review", REVIEW_HDR, V1), ("escaped", ESCAPED_HDR, E1),
-                                  ("incident", INCIDENT_HDR, I1), ("usage", ",".join(am.SCHEMA["usage"][0]), usage_row())):
+                                  ("usage", ",".join(am.SCHEMA["usage"][0]), usage_row())):
             with self.subTest(kind=kind):
                 rows, errors = run(block(kind, header, row), block(kind, header, row))
                 self.assertEqual((len(rows), errors), (1, []))
-        rows, errors = run(block("incident", INCIDENT_HDR, I1, I1))  # one block: two incidents, both kept
-        self.assertEqual((len(rows), errors), (2, []))
+        one = block("incident", INCIDENT_HDR, I1)
+        for texts in ((one, one), (block("incident", INCIDENT_HDR, I1, I1),)):  # an incident has no key: two alike are two incidents
+            rows, errors = run(*texts)
+            self.assertEqual((len(rows), errors), (2, []))
 
     def test_differing_rows_with_one_key_are_still_errors(self):
         for header, first, second, kind in ((REVIEW_HDR, V1, V1.replace(",1.50,", ",1.60,"), "review"),
