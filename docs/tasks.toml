@@ -6255,7 +6255,8 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # Owner decision 7368963250 item 3 on #520: parallel PRs must not conflict here, nor pick the same id.
 # * A new top-level row, agent or owner (its id handed out by the orchestrator only: `tasks.py --state <body> next-id M1`,
 #   or `M1-O`), goes directly below the slot line of its number's last digit (M1-184 below "# slot 4", M1-O23 below
-#   "# slot 3"); validate rejects a row in another slot. The id stays in the state block until the PR merges (4.4).
+#   "# slot 3"); validate rejects a row in another slot, or above the slot lines unless its milestone's plan changes too.
+#   The id stays in the state block until the PR merges (4.4).
 # * An extra row a branch adds takes an id derived from its own task (`tasks.py next-id M1-184` -> M1-184.1) and goes
 #   directly below that task's row or the rows derived from it, wherever that row is; validate checks it.
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
@@ -8740,6 +8741,17 @@ depends_on = ["M2-138", "M2-143"]
 notes = "Owner decision 7929668571 item 6 (replaces the pointer rule of 7076313976). The /orchestrator skill no longer reads the `STATE_ISSUE = ` line (M2-143). To do: merge_ready.batch_problems, approve_facts.veto_facts and spawn_msg.py's --state-issue default call find_state_issues (they move together: the approver posts where the message says, and the gate reads there); delete STATE_ISSUE, PREVIOUS_STATE_ISSUE and state_issues(); `previous` is the newest closed_at, so an old owner issue labelled and closed later would take the real previous one's place and hide its vetoes: settle that for the veto read, and that a page cannot be checked against a count. Rewrite StateIssueRotationTests and the tests that read the constants (test_orch_wake, test_approve_facts, test_pipeline_e2e, test_spawn_msg); docstrings in state_body.py and orchestrator_skill.py; the pointer-PR rule in agents/prompts/orchestrator.md; ORCHESTRATION 3.4, 3.5, 5.4; DECISIONS HO3 and its pointer-PR mention; the merge_ready.py pin in pretooluse_guard.py."
 
 # slot 9
+[[task]]
+id = "M2-159"
+title = "Tooling: tasks.py validate refuses a new top-level row above the slot lines; next-id answers with every slot busy (#527)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M1-184"]
+notes = "Issue #527 (R1-03 of #526); found by hand on PR #1277 (R1-01). validate, reading the checkout's own file, compares with the base (GUARD_BASE, else origin/$GITHUB_BASE_REF, else origin/main): a top-level id the base lacks, above the slot lines, is an error unless the change edits its milestone's docs/milestones/<M>.md (planning PR). CI's depth-1 tasks job fetches the base branch (public repo, no ci.yml change); no base is an error. next-id with every slot in flight prints the least crowded id and warns. Test first"
+
 [[task]]
 id = "M2-179"
 title = "Tooling: Dependabot no longer updates the licence gate's test data (#1180)"
