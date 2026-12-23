@@ -5,7 +5,8 @@ name: CodeQL
 #  * java-kotlin builds with Gradle and runs weekly and on pushes to main only (the build is slow, so never on a pull request),
 #  * actions, javascript-typescript and python keep the pull_request trigger of the old default setup and need no build. A pull request
 #    that changes only the kinds of file in paths-ignore, which none of the three reads, starts no job (M2-202). Pushes to main and the
-#    weekly run scan everything. The list is CODEQL_PR_IGNORE in scripts/check_ci_hardening.py.
+#    weekly run scan everything. The list is CODEQL_PR_IGNORE in scripts/check_ci_hardening.py. GitHub filters only the first 300 files of
+#    a diff, so a larger pull request can skip the scan although it changes a script; the push to main scans it.
 
 on:
   pull_request:

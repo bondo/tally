@@ -49,8 +49,38 @@ BUILD = "./gradlew --no-build-cache -q --console=plain :app:assembleDebug"
 # What the pull request languages read: the kinds the main run's logs list as extracted (.py, .ts, .mjs, .cjs, .html, package.json,
 # tsconfig.json, every .yml and .yaml) and the other kinds those extractors take. Kept apart from the list under test.
 CODEQL_READS = frozenset(
-    ".py .pyi .pyw .js .jsx .mjs .cjs .es .es6 .ts .tsx .mts .cts .htm .html .xhtm .xhtml .vue .hbs .njk .ejs .erb .jsp "
-    ".json .yml .yaml .raml".split()
+    {
+        ".py",
+        ".pyi",
+        ".pyw",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs",
+        ".es",
+        ".es6",
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts",
+        ".htm",
+        ".html",
+        ".xhtm",
+        ".xhtml",
+        ".vue",
+        ".hbs",
+        ".njk",
+        ".ejs",
+        ".erb",
+        ".jsp",
+        ".dot",
+        ".xsjs",
+        ".xsjslib",
+        ".json",
+        ".yml",
+        ".yaml",
+        ".raml",
+    }
 )
 SCRIPT_SHEBANG = re.compile(rb"#![^\n]*(?:python|node)")
 

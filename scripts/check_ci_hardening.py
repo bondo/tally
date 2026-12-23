@@ -86,7 +86,8 @@ CODEQL_PERMISSIONS = {"contents": "read", "security-events": "write"}
 CODEQL_TRIGGERS = {"pull_request", "push", "schedule"}
 # M2-202: kinds of file that actions, javascript-typescript and python do not read; a PR that changes only these starts no CodeQL job.
 # An ignore list, not `paths`: a kind nobody listed is still scanned. .json, .yml and .yaml stay out, the JavaScript extractor reads them.
-CODEQL_PR_IGNORE = tuple(f"**/*.{kind}" for kind in "kt kts md png xml toml txt sh properties pro rules".split())
+# GitHub filters only the first 300 files of a diff, so a larger PR can skip the scan; the push to main still scans it.
+CODEQL_PR_IGNORE = ("**/*.kt", "**/*.kts", "**/*.md", "**/*.png", "**/*.xml", "**/*.toml", "**/*.txt", "**/*.sh", "**/*.properties", "**/*.pro", "**/*.rules")
 WEEKLY_CRON = re.compile(r"\d+ \d+ \* \* [0-7]")
 NOT_A_PULL_REQUEST = "github.event_name != 'pull_request'"
 MATRIX_LANGUAGE = "${{ matrix.language }}"
