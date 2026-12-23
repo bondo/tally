@@ -75,7 +75,16 @@ import state_body  # noqa: E402  # justified: must follow the sys.path insert ab
 STATE_ISSUES = "state-issues.json"  # [current] or [current, previous], found by label (M2-138)
 SEARCH_FILES = ("issues.json", "prs.json", "followups.json")
 INBOX_FILES = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
-ACCIDENT_FILES = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-notes.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
+ACCIDENT_FILES = (
+    "open-prs.json",
+    "merged-prs.json",
+    "closed-issues.json",
+    "state-comments.json",
+    "pr-notes.json",
+    "pr-checks.json",
+    "pr-commits.json",
+    "pr-branches.json",
+)
 JSON_FILES = SEARCH_FILES + INBOX_FILES + ACCIDENT_FILES
 REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
 REF_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")

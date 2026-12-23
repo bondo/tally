@@ -320,8 +320,14 @@ class GoldenFollowTests(unittest.TestCase):
 
 def pr_note(text, login="bondo", association="OWNER", edited=False):
     when = "2026-11-23T06:00:00Z"
-    return {"id": 9, "user": {"login": login}, "author_association": association, "body": text, "created_at": when,
-            "updated_at": "2026-11-23T07:00:00Z" if edited else when}
+    return {
+        "id": 9,
+        "user": {"login": login},
+        "author_association": association,
+        "body": text,
+        "created_at": when,
+        "updated_at": "2026-11-23T07:00:00Z" if edited else when,
+    }
 
 
 GOLDEN_NOTE = f"golden-update: #12 at {SHA[:7]}, round 1: goldens intended"
@@ -442,19 +448,27 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
 
     def test_no_note_or_a_note_that_does_not_count_hits(self):
         text = f"golden-update: #12 at {NOTED[:7]}, round 1"
-        for name, comments in (("none", []), ("another account", [pr_note(text, login="carol", association="COLLABORATOR")]),
-                               ("edited", [pr_note(text, edited=True)]), ("loose mention", [pr_note(f"golden-update on #12, head {NOTED[:7]}")])):
+        for name, comments in (
+            ("none", []),
+            ("another account", [pr_note(text, login="carol", association="COLLABORATOR")]),
+            ("edited", [pr_note(text, edited=True)]),
+            ("loose mention", [pr_note(f"golden-update on #12, head {NOTED[:7]}")]),
+        ):
             with self.subTest(name=name):
                 self.assert_hit(comments=comments)
         self.assert_hit(comments=[pr_note(f"golden-update on #12, head {NOTED[:7]}, round 1")], where="state-comments")
 
     def test_a_merged_pr_needs_the_note_at_its_head(self):
         """The re-check and the new note are owed before the merge: the allowance is for an open PR only."""
-        over = {"merged-prs": [merged(12, "bondo", labels=["golden-update"], sha=M1)], "open-prs": [],
-                "pr-notes": {"12": [pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")]}}
+        over = {
+            "merged-prs": [merged(12, "bondo", labels=["golden-update"], sha=M1)],
+            "open-prs": [],
+            "pr-notes": {"12": [pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")]},
+        }
         chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])]
-        hits, _ = accident_check.check(inputs(**over, **{"pr-commits": {"12": chain}}), SINCE, api=PushApi(), repo="bondo/tally", base="main",
-                                       merge_tree=merge_tree_of({}))
+        hits, _ = accident_check.check(
+            inputs(**over, **{"pr-commits": {"12": chain}}), SINCE, api=PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({})
+        )
         self.assertEqual(len(hits), 1, hits)
 
     def test_only_the_newest_golden_note_allows_a_push(self):

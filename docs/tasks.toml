@@ -803,17 +803,6 @@ notes = "Tooling env, owner merge (.github is protected); widened from the known
 pr = 294
 
 [[task]]
-id = "M1-291"
-title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
-milestone = "M1"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1027 (owner decision 7800520301 on #1012) and #886. Tooling env, owner merge. Files: scripts/label_notes.py, accident_check.py, approve_facts.py, handover_check.py, orch_wake.py"
-
-[[task]]
 id = "M1-03"
 title = "Roborazzi screenshots (light/dark x en/da), scripts/screenshots.sh, CI diff artifact, ATF and enableAccessibilityChecks (P14, P15)"
 milestone = "M1"
@@ -6920,6 +6909,18 @@ depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
 # slot 1
+
+[[task]]
+id = "M1-291"
+title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1027 (owner decision 7800520301 on #1012) and #886. Tooling env, owner merge. Files: scripts/label_notes.py, accident_check.py, approve_facts.py, handover_check.py, orch_wake.py"
+
 [[task]]
 id = "M2-201"
 title = "The Recents picture never holds the two-step setup's QR code and key (#1312)"

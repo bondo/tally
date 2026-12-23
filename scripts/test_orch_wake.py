@@ -51,7 +51,8 @@ def listing(*names):
 
 CLOSED = f"state=closed -f sort=updated -f direction=desc repos/{SLUG}/pulls"  # the call that lists the closed PRs
 INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "collaborators.json")
-ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-notes.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
+ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-notes.json",
+            "pr-checks.json", "pr-commits.json", "pr-branches.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
             "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT
 

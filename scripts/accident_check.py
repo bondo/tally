@@ -158,9 +158,7 @@ def _ancestors(start: str, by: dict[str, dict[str, Any]]) -> set[str]:
     return seen
 
 
-def _golden_push(
-    noted: str, head: str, commits: list[dict[str, Any]] | None, follow: dict[str, Any], owner: str, problems: list[str], number: object
-) -> bool:
+def _golden_push(noted: str, head: str, commits: list[dict[str, Any]] | None, follow: dict[str, Any], owner: str, problems: list[str], number: object) -> bool:
     """#886: the label and its note come before the held goldens can be pushed, so the note names the reviewed head. True only when the
     head is one commit (not a merge, not foreign) on the noted one that changes goldens only, and the PR changed no golden at the noted
     head. Goldens pushed before the note, or a second push, stay a hit."""
