@@ -6,7 +6,9 @@
 # Apache-2.0, MIT, BSD-2-Clause and BSD-3-Clause need no line.
 com.google.android.gms:play-services-base:18.9.0 # M1-26: Firebase App Check runtime (Google Play services client library)
 com.google.android.gms:play-services-basement:18.9.0 # M1-26: Firebase App Check runtime (Google Play services client library)
+com.google.android.gms:play-services-basement:18.10.0 # M2-127.3: Firebase BoM 35.3.0; standing acceptance of the Google Android SDK terms, #399 comment 7239863908
 com.google.android.gms:play-services-tasks:18.4.0 # M1-26: Firebase App Check runtime (Google Play services client library)
+com.google.android.gms:play-services-tasks:18.4.1 # M2-127.3: Firebase BoM 35.3.0; standing acceptance of the Google Android SDK terms, #399 comment 7239863908
 com.google.android.play:integrity:1.4.0 # M1-26: Play Integrity API client; owner accepted its terms in issue 15 comment 7083187223
 com.google.android.play:core-common:2.0.4 # M1-26: Play Integrity dependency; owner accepted the Play Core license in issue 15 comment 7083187223
 com.google.firebase:firebase-auth:25.0.0 # M1-O14: Firebase Auth and Credential Manager runtime for :app; owner accepted in issue 15 comments 7085175461 and 7095943127 (M1-O14)

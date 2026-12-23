@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,7 +22,9 @@ private const val CODE = "Kq3ZtW9xLm2RbV7nPc4D_Zx8Qw1Er5Ty3Ui7Op9As2D"
 @OptIn(ExperimentalCoroutinesApi::class)
 class JoinCloseTest {
     private val households = FakeHouseholds(FakeCurrentMembership())
-    private val viewModel = { JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity(), JoinProgress()) }
+    private val viewModel = {
+        JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity(), JoinProgress(), FakeSessionState())
+    }
     private val pending = PendingInvite()
 
     @Before

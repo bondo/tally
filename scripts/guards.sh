@@ -38,7 +38,22 @@ CFGSRC=('*.gradle.kts' '*.gradle' '*package.json' '*jest.config.*' '*.properties
 
 # 1. Disabled or focused tests (anywhere), and test-only forms (test sources only, so production code may use enabled = false).
 # Also aliased imports, typealiases and backticked names of those annotations.
-out=$(gg '@([A-Za-z]+\.)*`?(Ignored?\b|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*)|\.(only|skip)\(|import +[A-Za-z0-9_.]*\.(Ignored?|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*) +as +|typealias +[A-Za-z0-9_]+ *= *([A-Za-z0-9_]+\.)*(Ignored?|Disabled(If(EnvironmentVariables?|SystemPropert(y|ies))?|On(Os|Jre(Range)?)|ForJreRange|InNativeImage)?|Enabled(If|On)[A-Za-z]*)\b' -- "${EXCL[@]}")
+DIS='@([A-Za-z]+\.)*`?(Ignored?\b|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*)|\.(only|skip)\(|import +[A-Za-z0-9_.]*\.(Ignored?|Disabled[A-Za-z]*|Enabled(If|On)[A-Za-z]*) +as +|typealias +[A-Za-z0-9_]+ *= *([A-Za-z0-9_]+\.)*(Ignored?|Disabled(If(EnvironmentVariables?|SystemPropert(y|ies))?|On(Os|Jre(Range)?)|ForJreRange|InNativeImage)?|Enabled(If|On)[A-Za-z]*)\b'
+# M2-200: one production call looks like a focused test, Compose's WindowInsets.only(WindowInsetsSides.X [+ ...]). In app/src/main
+# Kotlin outside test-named folders and files, that whole call (closed on the same line) is cut out and the line is checked again.
+APPKT=('app/src/main/*.kt' ':!app/src/main/*[Tt]est*/*' ':!app/src/main/*Test.kt' ':!app/src/main/*Tests.kt')
+insets() { # stdin: check 1's hits; $1: the hits that lie in APPKT (git picks the files, so no path is parsed here)
+  local l rest n side='WindowInsetsSides\.[A-Za-z]+'
+  while IFS= read -r l || [ -n "$l" ]; do
+    if [[ $'\n'$1$'\n' == *$'\n'"$l"$'\n'* ]]; then
+      rest=$(printf '%s\n' "$l" | LC_ALL=C sed -E "s/\.only\($side( *\+ *$side)*\)/ /g") || rest=$l
+      n=$(LC_ALL=C grep -cE -e "$DIS" <<<"$rest")
+      [ "$n" = 0 ] && continue # only a count of 0 exempts, so a grep that fails or never runs keeps the hit
+    fi
+    printf '%s\n' "$l"
+  done
+}
+out=$(gg "$DIS" -- "${EXCL[@]}" | insets "$(gg "$DIS" -- "${APPKT[@]}" "${EXCL[@]}")")
 [ -n "$out" ] && { echo "$out" | sed 's/^/guard: disabled test: /'; fail=1; }
 # Skipped Python tests in the hook suites (a CI gate). This includes test_guards_sh.py, which builds its fixtures by concatenation.
 out=$(gg '@unittest\.skip|\bskip(If|Unless|Test)\b|SkipTest\b|expectedFailure|from +unittest +import .*\bskip|@skip\b' -- 'scripts/hooks/test_*.py')

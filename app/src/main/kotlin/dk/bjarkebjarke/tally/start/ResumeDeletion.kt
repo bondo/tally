@@ -56,6 +56,8 @@ class ResumeDeletion
                 object : DeleteAccountDialogHost {
                     override val dialog get() = (state.value as? ResumeState.Blocked)?.ui
 
+                    override val signOuts get() = 0 // this prompt does not watch the session yet: M2-180.7
+
                     override fun edit(change: (DeleteAccountUiState) -> DeleteAccountUiState) {
                         val ui = dialog ?: return
                         state.value = ResumeState.Blocked(change(ui))

@@ -25,8 +25,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListKind
 
 const val ADD_ITEM_SHEET_TAG = "add_item_sheet"
 
@@ -106,5 +111,27 @@ internal fun AddItemSheet(
                 Button(actions.onAdd) { Text(stringResource(R.string.item_sheet_add)) }
             }
         }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun AddItemSheetPreview() {
+    TallyTheme {
+        AddItemSheet(
+            AddItemSheetState(
+                ItemFieldsState(
+                    ListKind.COLLECTION,
+                    ItemSheetText("Bell", "1984", ""),
+                    errors = null,
+                    duplicateHint = false,
+                    maxYear = 2076,
+                ),
+                listFull = true,
+            ),
+            AddItemSheetActions({}, {}, {}, {}, {}, {}),
+        )
     }
 }
