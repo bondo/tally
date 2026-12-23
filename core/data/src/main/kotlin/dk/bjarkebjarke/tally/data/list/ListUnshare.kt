@@ -47,6 +47,7 @@ internal suspend fun unshareListsUnqueued(
     householdId: String,
 ) = unsharePages(db, uid, householdId) { page ->
     db.runTransaction(ONE_ATTEMPT) { transaction ->
+        transaction.get(db.document("users/$uid"))
         page.forEach { transaction.update(it, ListPayloads.sharedWith(null).toFirestore()) }
     }
 }

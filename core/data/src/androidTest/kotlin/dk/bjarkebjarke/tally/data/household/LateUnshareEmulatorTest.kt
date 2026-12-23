@@ -74,6 +74,13 @@ class LateUnshareEmulatorTest {
             sharedStaysAfterAStallAt("/lists/${removed.lists.single()}", phone, removed)
         }
 
+    /** What the phone asks before the page is stalled; its answer comes after the rejoin and fits it. */
+    @Test
+    fun aReadStalledBeforeThePageSendsNoPageAfterARejoinAndAShareOnAnotherDevice() =
+        onBobsPhone(shares = 1) { phone, removed ->
+            sharedStaysAfterAStallAt("/users/${removed.bob}", phone, removed)
+        }
+
     private suspend fun HouseholdsEmulatorFixture.sharedStaysAfterAStallAt(
         text: String,
         phone: Phone,
