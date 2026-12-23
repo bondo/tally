@@ -14,7 +14,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
 import kotlinx.coroutines.launch
 
@@ -74,5 +78,25 @@ internal fun ExportSnackbar(
             scope.launch { snackbar.showSnackbar(shown) }
             report()
         }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ExportDialogPreview() {
+    TallyTheme {
+        ExportDialog(ExportUiState(choosing = true), ExportActions({}, {}, {}, {}))
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ExportWorkingDialogPreview() {
+    TallyTheme {
+        ExportDialog(ExportUiState(working = true), ExportActions({}, {}, {}, {}))
     }
 }

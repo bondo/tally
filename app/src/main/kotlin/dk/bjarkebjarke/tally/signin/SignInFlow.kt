@@ -1,21 +1,25 @@
 package dk.bjarkebjarke.tally.signin
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 
 /**
- * The sign-in step of the start gates (AUTH-01, AUTH-05, AUTH-07, AUTH-08): the sign-in screen, over it the email
- * sign-in screen ("Use email and password"), and over that create account or reset password ("Forgot password?").
- * Back returns one screen. While [checkYourEmail] is set (AUTH-05, AUTH-10, R3-01), [verifyEmail] shows over all of
- * them. After a password or a Google account that was right for an account with two-step verification,
- * [secondFactor] (AUTH-09.3) shows over the screen that asked until its back or the sign-in ends. The screens are
- * slots, so the flow holds no view model.
+ * The sign-in step of the start gates (AUTH-01, AUTH-05, AUTH-07, AUTH-08), as one Navigation 3 [NavDisplay]: the
+ * sign-in screen, over it the email sign-in screen ("Use email and password"), and over that create account or reset
+ * password ("Forgot password?"). Back returns one screen; the back stack is saved. While [checkYourEmail] is set
+ * (AUTH-05, AUTH-10, R3-01), [verifyEmail] is the only entry, so it covers all of them. After a password or a Google
+ * account that was right for an account with two-step verification, [secondFactor] (AUTH-09.3) is pushed over the
+ * screen that asked, until its back or the sign-in ends. The screens are slots, so the flow holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -33,38 +37,84 @@ fun SignInFlow(
     spendSecondFactor: () -> Unit = {},
     secondFactor: @Composable (onBack: () -> Unit) -> Unit = {},
 ) {
-    // 0: sign-in, 1: email sign-in, 2: create account, 3: reset password. One back handler: no handler swap.
-    var stage by rememberSaveable { mutableIntStateOf(0) }
+    val backStack = rememberSaveable(saver = SignInBackStackSaver) { mutableStateListOf(SignInKey.SignIn) }
     // M2-49.5.4, M2-134 (AUTH-09.3): the code step over the screen that asked, once it says a code is needed.
-    var codeStep by rememberSaveable { mutableStateOf(false) }
     SideEffect(secondFactorNeeded) {
         if (secondFactorNeeded) {
-            codeStep = true
+            if (SignInKey.SecondFactor !in backStack) backStack.add(SignInKey.SecondFactor)
             spendSecondFactor()
         }
     }
-    BackHandler(enabled = stage > 0 || codeStep) {
-        if (codeStep) codeStep = false else stage = if (stage == RESET) EMAIL else stage - 1
-    }
     // R3-01: an email that has an account signs nobody in, so the screen is only this flag, in memory (a cold start
-    // opens sign-in). The stage goes back to sign-in when the flag is set, so that Sign out from the screen lands on
-    // the same screen whether or not the email had an account (AUTH-10), and Back is not the flow's meanwhile.
-    SideEffect(checkYourEmail) { if (checkYourEmail) stage = 0 }
-    if (checkYourEmail) {
-        verifyEmail()
-        return
-    }
-    if (codeStep) {
-        secondFactor { codeStep = false }
-        return
-    }
-    when (stage) {
-        0 -> signIn { stage = 1 }
-        EMAIL -> emailSignIn({ stage = 0 }, { stage = 2 }, { stage = RESET })
-        2 -> createAccount { stage = EMAIL }
-        else -> resetPassword { stage = EMAIL }
-    }
+    // opens sign-in), and its key is never on the saved stack. That stack goes back to sign-in when the flag is set, so
+    // that Sign out from the screen lands on the same screen whether or not the email had an account (AUTH-10).
+    SideEffect(checkYourEmail) { if (checkYourEmail) backStack.removeRange(1, backStack.size) }
+
+    NavDisplay(
+        // One entry, so Back is not the flow's while the check-your-email screen shows.
+        backStack = if (checkYourEmail) listOf(SignInKey.CheckYourEmail) else backStack,
+        onBack = { backStack.close(backStack.last()) },
+        // The screens swap at once: one that animated away would keep its buttons and its own back handler meanwhile.
+        transitionSpec = { swapAtOnce },
+        popTransitionSpec = { swapAtOnce },
+        predictivePopTransitionSpec = { swapAtOnce },
+        entryProvider =
+            entryProvider {
+                entry<SignInKey> { key ->
+                    when (key) {
+                        SignInKey.SignIn -> {
+                            signIn { backStack.open(key, SignInKey.Email) }
+                        }
+
+                        SignInKey.Email -> {
+                            emailSignIn(
+                                { backStack.close(key) },
+                                { backStack.open(key, SignInKey.CreateAccount) },
+                                { backStack.open(key, SignInKey.ResetPassword) },
+                            )
+                        }
+
+                        SignInKey.CreateAccount -> {
+                            createAccount { backStack.close(key) }
+                        }
+
+                        SignInKey.ResetPassword -> {
+                            resetPassword { backStack.close(key) }
+                        }
+
+                        SignInKey.SecondFactor -> {
+                            secondFactor { backStack.close(key) }
+                        }
+
+                        SignInKey.CheckYourEmail -> {
+                            verifyEmail()
+                        }
+                    }
+                }
+            },
+    )
 }
 
-private const val EMAIL = 1
-private const val RESET = 3
+/** The sign-in step's screens, as the keys of its back stack. [CheckYourEmail] is never saved (R3-01). */
+private enum class SignInKey { SignIn, Email, CreateAccount, ResetPassword, SecondFactor, CheckYourEmail }
+
+// Each call acts only for the screen on top, so a second tap on a screen that is going away does nothing.
+private fun MutableList<SignInKey>.open(
+    from: SignInKey,
+    to: SignInKey,
+) {
+    if (last() == from) add(to)
+}
+
+// The first screen stays: two Backs before the next frame would else empty the stack.
+private fun MutableList<SignInKey>.close(screen: SignInKey) {
+    if (size > 1 && last() == screen) removeAt(lastIndex)
+}
+
+private val swapAtOnce = EnterTransition.None togetherWith ExitTransition.None
+
+private val SignInBackStackSaver =
+    listSaver<SnapshotStateList<SignInKey>, SignInKey>(
+        save = { it.toList() },
+        restore = { it.toMutableStateList() },
+    )
