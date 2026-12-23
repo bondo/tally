@@ -102,7 +102,6 @@ STRICT_MODULES = [
     "gitenv",
     "test_gitenv_hostile_config",
     "rules_readback",
-    "session_end_metrics",
     "orchestrator_skill",
     "status_fetch",
     "tasks",
@@ -144,7 +143,6 @@ STRICT_MODULES = [
     "test_jdk_release_gate",
     "test_settings_hooks",
     "test_update_branch",
-    "test_session_end_metrics",
     "check_release_smoke",
     "status_publish",
     "test_pit_task",
@@ -191,6 +189,11 @@ STRICT_MODULES = [
     "test_orch_delegation",
     "test_orchestrator_skill",
     "test_guard_forms",
+    "approver_rules",
+    "test_approver_rules",
+    "findings",
+    "test_check_prompt_labels",
+    "approve_facts",
 ]
 
 

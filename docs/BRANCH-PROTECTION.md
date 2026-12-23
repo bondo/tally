@@ -96,7 +96,7 @@ Required checks block a merge until they report. If a check never reports, the P
   A red `main` then points to the merges since the last tested commit, not to one. Re-running an old run on `main`
   joins the same queue and cancels the run waiting there: do it only when none is waiting. If it did cancel the
   run of `main`'s head, re-run that run, then the failed jobs of its `play-internal` run.
-- Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`, and a PR when `main` changed, since the merge base of the PR head and `main`, a file the PR also changes (M1-220, owner decision 7562826131 item 1 on #733): merge main into the PR and let CI run.
+- Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`, and a PR when `main` changed, since the merge base of the PR head and `main`, a file the PR also changes (M1-220, owner decision 7562826131 item 1 on #733): merge main into the PR and let CI run. One exception (owner decision 7985666043, M2-205): when every such file is a document and the document checks pass on the combined text, it merges without an update (ORCHESTRATION section 7.5).
 
 ### Escape hatch when checks hang
 Try these in order; stop at the first that works.

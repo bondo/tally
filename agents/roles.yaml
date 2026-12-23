@@ -119,7 +119,7 @@ roles:
   session-sweep:
     model: haiku
     effort: medium
-    session: subagent, started by the orchestrator per sweep (modes sweep and archive); calls get_session, list_sessions and archive_session itself
+    session: subagent, started by the orchestrator per sweep (modes usage, sweep and archive); calls get_session, list_sessions and archive_session itself
     prompt: agents/prompts/session-sweep.md
   # M1-255 (owner decision 7778294128 item 1 on #910): three more read-only subagents the orchestrator starts with its Agent tool (general-purpose, no agent definition file),
   # each returning ONE `PROPOSAL:` line; the orchestrator decides, and keeps every merge, approval record, low-risk record and accident answer.

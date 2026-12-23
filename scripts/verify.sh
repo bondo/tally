@@ -175,6 +175,7 @@ fi
 step java-api-level-tests python3 -I scripts/test_check_java_api_level.py
 step pit-config-tests python3 -I scripts/test_check_pit_config.py
 step pit-config python3 -I scripts/check_pit_config.py
+step yaml-load-tests python3 -I scripts/test_yaml_load.py
 step tasks-tests python3 -I scripts/test_tasks.py
 step state-body-tests python3 -I scripts/test_state_body.py
 step usage-gate-tests python3 -I scripts/test_usage_gate.py
@@ -264,6 +265,8 @@ step dependency-floors-tests python3 -I scripts/test_dependency_floors.py
 step dependency-floors python3 -I scripts/dependency_floors.py
 step ci-hardening-tests python3 -I scripts/test_check_ci_hardening.py
 step ci-hardening python3 -I scripts/check_ci_hardening.py
+step dependency-submission-tests python3 -I scripts/test_check_dependency_submission.py
+step dependency-submission python3 -I scripts/check_dependency_submission.py
 step nix-shell-tests python3 -I scripts/test_check_nix_shell.py
 step nix-shell python3 -I scripts/check_nix_shell.py
 step build-guards-tests python3 -I scripts/test_check_build_guards.py

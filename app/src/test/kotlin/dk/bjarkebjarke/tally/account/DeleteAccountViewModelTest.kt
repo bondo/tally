@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -55,9 +56,15 @@ private class Server :
     /** While set, deleting the user doc waits for it (a run in flight). */
     var gate: CompletableDeferred<Unit>? = null
 
+    /** While set, reading the household waits for it (a check in flight). */
+    var readGate: CompletableDeferred<Unit>? = null
+
     override fun signedInUid() = ME
 
-    override suspend fun read(uid: String) = facts
+    override suspend fun read(uid: String): HouseholdFacts? {
+        readGate?.await()
+        return facts
+    }
 
     override suspend fun clear(uid: String) = true
 
@@ -118,6 +125,7 @@ private class Server :
 // trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
+// trace: M2-180.5
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -128,6 +136,7 @@ class DeleteAccountViewModelTest {
     private val credentials = FakeGoogleCredentials()
     private val profiles = FakeAccountProfiles(PASSWORD_ACCOUNT)
     private val marker = FakeDeletionMarker()
+    private val session = FakeSessionState(signedIn = true)
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -155,6 +164,7 @@ class DeleteAccountViewModelTest {
                 ),
             ),
             profiles,
+            session,
         )
 
     private fun DeleteAccountViewModel.state() = uiState.value
@@ -646,5 +656,83 @@ class DeleteAccountViewModelTest {
         gate.complete(Unit)
         viewModel.state() shouldBe
             DeleteAccountUiState(step = DeleteAccountStep.Password, password = "$PASSWORD!")
+    }
+
+    private fun signOutBySession() {
+        session.signedIn = false
+        session.signedIn = true // the next account
+    }
+
+    @Test
+    fun aSignOutEmptiesTheTransferFirstDialog() {
+        server.facts = ownerWithMembers
+        server.othersStay = true
+        val model = viewModel().also { it.start() }
+        model.state().step shouldBe DeleteAccountStep.TransferFirst
+        signOutBySession()
+        model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aSignOutEmptiesTheConfirm() {
+        val model = viewModel().also { it.start() }
+        model.state().step shouldBe DeleteAccountStep.Confirm
+        signOutBySession()
+        model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aSignOutEmptiesThePasswordPromptAndTheTypedPassword() {
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        model.togglePasswordShown()
+        signOutBySession()
+        model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun whileSignedInTheDialogStays() {
+        session.signedIn = null
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        session.signedIn = true
+        model.state().password shouldBe PASSWORD
+    }
+
+    @Test
+    fun aCheckThatAnswersAfterASignOutOpensNoDialog() {
+        val gate = CompletableDeferred<Unit>()
+        server.readGate = gate
+        val model = viewModel().also { it.start() }
+        signOutBySession()
+        gate.complete(Unit)
+        model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aRunThatEndsAfterASignOutShowsNothingButStillRuns() {
+        val gate = CompletableDeferred<Unit>()
+        server.gate = gate
+        server.authAnswer = DeletionAnswer.Failed
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        model.submitPassword()
+        signOutBySession()
+        gate.complete(Unit)
+        model.state() shouldBe DeleteAccountUiState()
+        server.steps.last() shouldBe "deleteAuthUser"
+    }
+
+    @Test
+    fun aSignOutForgetsTheCodeStepThatWasWaitedFor() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        model.submitPassword()
+        model.secondFactorShown()
+        signOutBySession()
+        model.secondFactorDone()
+        server.steps shouldBe emptyList()
+        model.state() shouldBe DeleteAccountUiState()
     }
 }

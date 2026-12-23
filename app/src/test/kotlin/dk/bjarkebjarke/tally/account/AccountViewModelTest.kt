@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -9,6 +10,7 @@ import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +28,7 @@ import org.junit.Test
 // trace: M2-49.5.3 AUTH-09.4
 // trace: M2-132
 // trace: M2-133 AUTH-03.1 AUTH-03.2
+// trace: M2-180.5
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,19 +49,21 @@ class AccountViewModelTest {
     private val profiles = FakeAccountProfiles(profile)
     private val crashReports = FakeCrashReports()
     private val marker = FakeDeletionMarker()
+    private val session = FakeSessionState(signedIn = true)
 
-    private fun viewModel() =
+    private fun viewModel(copy: LocalUserData = userData) =
         AccountViewModel(
             profiles,
             crashReports,
             SignOut(
                 connectivity,
-                userData,
+                copy,
                 authentication,
                 credentials,
                 CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
             ),
             idleDeleteAccount(connectivity, marker = marker),
+            session,
         )
 
     @Test
@@ -254,5 +259,48 @@ class AccountViewModelTest {
         viewModel.uiState.value.twoStepMessage shouldBe null
         viewModel.twoStepChanged(false)
         viewModel.uiState.value.twoStepMessage shouldBe TwoStepMessage.Off
+    }
+
+    @Test
+    fun aSignOutByTheSessionClosesTheQuestion() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.uiState.value.question shouldBe SignOutQuestion.MayNotBeSent
+        session.signedIn = false
+        viewModel.uiState.value.question shouldBe null
+        viewModel.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun aQuestionThatAnswersAfterASignOutByTheSessionIsDropped() {
+        val gate = CompletableDeferred<Unit>()
+        val slow =
+            object : LocalUserData by userData {
+                override suspend fun awaitPendingWrites(): Boolean {
+                    gate.await()
+                    return false
+                }
+            }
+        val viewModel = viewModel(slow)
+        viewModel.signOut()
+        session.signedIn = false
+        viewModel.uiState.value.signingOut shouldBe false
+        gate.complete(Unit)
+        viewModel.uiState.value.question shouldBe null
+    }
+
+    @Test
+    fun aSignOutByTheSessionDropsTheMessagesNotYetShown() {
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.uiState.value.failed shouldBe true
+        viewModel.passwordChanged()
+        viewModel.twoStepChanged(on = true)
+        session.signedIn = false
+        viewModel.uiState.value.passwordChanged shouldBe false
+        viewModel.uiState.value.twoStepMessage shouldBe null
+        viewModel.uiState.value.failed shouldBe false
     }
 }
