@@ -154,15 +154,18 @@ class Wiring(unittest.TestCase):
     def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:
         # #1209: without the preload the flake stays, and a preload that no longer takes effect would be silent without the header check.
         env = "        env:\n          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
-        header = "curl -sS -D - -o /dev/null http://127.0.0.1:9099/ | tee /dev/stderr | grep -qi '^keep-alive:.timeout=600' && "
+        read = "curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && "
+        show = "cat $RUNNER_TEMP/auth-headers && "
+        match = "grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && "
         mutations = {
             "no preload": (env, ""),
             "another file": ("firebase/emulator-keepalive.cjs\n", "firebase/other.cjs\n"),
             "relative path": ("--require=${{ github.workspace }}/", "--require=./"),
-            "no header check": (header, ""),
-            "header check ignored": ("timeout=600' && ", "timeout=600' ; "),
-            "any timeout passes": ("'^keep-alive:.timeout=600'", "'^keep-alive:'"),
-            "headers not in the log": ("tee /dev/stderr | ", ""),
+            "no header check": (read + show + match, ""),
+            "header check ignored": (match, match.replace(" && ", " ; ")),
+            "any timeout passes": (match, "grep -qi '^keep-alive:' $RUNNER_TEMP/auth-headers && "),
+            "a longer number passes": ("timeout=600[^0-9]'", "timeout=600'"),
+            "headers not in the log": (show, ""),
         }
         for name, (old, new) in mutations.items():
             with self.subTest(name):
@@ -188,8 +191,10 @@ class Wiring(unittest.TestCase):
             "no scope step id": ("        id: scope\n", ""),
             "answer written elsewhere": (decide, decide.replace("$GITHUB_OUTPUT", "/dev/null")),
             "the answer is fixed": (decide, 'run: echo emulator=skip >> "$GITHUB_OUTPUT"'),
-            "one-commit checkout": ("fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
-                                    "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java"),
+            "one-commit checkout": (
+                "fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
+                "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java",
+            ),
         }
         ui = c._job((ROOT / CI).read_text(), "ui")
         for name, (old, new) in mutations.items():

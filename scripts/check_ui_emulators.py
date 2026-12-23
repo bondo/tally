@@ -73,7 +73,8 @@ EXPECTED_UI = {
                 "target": "google_apis",
                 "script": "cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "
                 # M2-190.1: the answer's headers go to the log, and the step fails unless the Auth emulator announces the preload's timeout.
-                '"cd .. && curl -sS -D - -o /dev/null http://127.0.0.1:9099/ | tee /dev/stderr | grep -qi \'^keep-alive:.timeout=600\' '
+                '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
+                "&& grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers "
                 "&& ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest "
                 ":processdeath:connectedBenchmarkAndroidTest "
                 "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs "
