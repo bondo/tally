@@ -80,7 +80,43 @@ object History {
     fun stacks(
         entries: Collection<HistoryEntry>,
         dropped: Set<String> = emptySet(),
-    ): HistoryStacks = TODO("M3-02 $entries $dropped")
+    ): HistoryStacks {
+        val undo = LinkedHashMap<String, HistoryStep>()
+        val redo = LinkedHashMap<String, HistoryStep>()
+        val undone = mutableSetOf<String>()
+        for (entry in entries.sortedWith(ORDER)) {
+            val id = entry.undoes ?: entry.redoes ?: entry.id
+            val step = HistoryStep(id, entry)
+            when {
+                entry.undoes != null -> {
+                    if (undo.remove(id) != null) {
+                        undone += id
+                        redo[id] = step
+                    }
+                }
+
+                entry.redoes != null -> {
+                    if (undone.remove(id)) {
+                        redo -= id
+                        undo[id] = step
+                    }
+                }
+
+                else -> {
+                    undo[id] = step
+                    redo.clear()
+                }
+            }
+        }
+        val named = entries.mapNotNull { it.undoes ?: it.redoes }
+        return HistoryStacks(
+            undo.values.filter { it.id !in dropped },
+            redo.values.filter { it.id !in dropped },
+            named.toSet() - entries.map { it.id }.toSet(),
+        )
+    }
+
+    private val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
 }
 
 private operator fun ItemFields.get(field: ItemField): Any? =
