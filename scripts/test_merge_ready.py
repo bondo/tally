@@ -2382,9 +2382,15 @@ class DocumentMergeGitTests(unittest.TestCase):
         head, tip = self.pair({TASKS: self.HEAD + closed}, {"docs/product/stories.md": STORIES + line})
         self.assertRegex("\n".join(self.problems(head, tip, [TASKS])), r"trace_check\.py.*LIST-01\.1")
 
+    def marker(self):
+        """A file that code of the PR would create, in a directory that outlives the setUp of a subtest; and that code."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "ran"
+        return path, f"import pathlib\npathlib.Path({str(path)!r}).write_text('x')\n"
+
     def test_a_changed_check_script_refuses_and_the_prs_copy_never_runs(self):
-        marker = self.work.parent / "ran"
-        evil = f"import pathlib\npathlib.Path({str(marker)!r}).write_text('x')\n"
+        marker, evil = self.marker()
         for name, _ in merge_ready.DOCUMENT_CHECKS:
             for who in ("pr", "main"):
                 with self.subTest(name=name, who=who):
@@ -2392,7 +2398,31 @@ class DocumentMergeGitTests(unittest.TestCase):
                     changed, plain = {PLAN_MD: self.TOP, f"scripts/{name}": evil}, {PLAN_MD: self.BOTTOM}
                     head, tip = self.pair(*((changed, plain) if who == "pr" else ({PLAN_MD: self.TOP}, {**plain, f"scripts/{name}": evil})))
                     self.assertRegex("\n".join(self.problems(head, tip)), rf"scripts/{re.escape(name)}.*not the one this checkout")
-                    self.assertFalse((self.work.parent / "ran").exists())
+                    self.assertFalse(marker.exists())
+
+    def looks_like_a_repository(self, config=""):
+        """Top-level files that make git take a directory without .git for a bare repository and obey its config."""
+        return {"HEAD": "ref: refs/heads/main\n", "objects/x": "x\n", "refs/x": "x\n",
+                "config": f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n{config}"}
+
+    def test_a_tree_that_looks_like_a_repository_runs_nothing(self):  # self-review: a fsmonitor command in the PR's `config` ran
+        marker, _ = self.marker()
+        planted = self.looks_like_a_repository(f'\tfsmonitor = "touch {marker}; false"\n')
+        head, tip = self.pair({PLAN_MD: self.TOP, **planted}, {PLAN_MD: self.BOTTOM})
+        self.assertEqual(self.problems(head, tip), [])
+        self.assertFalse(marker.exists())
+
+    def test_a_tree_that_looks_like_a_repository_hides_no_file_from_a_check(self):  # self-review: its info/exclude hid every .md file
+        planted = {**self.looks_like_a_repository(), "info/exclude": "*.md\n"}
+        head, tip = self.pair({PLAN_MD: PLAN.replace("first", "[x](gone.md)"), **planted}, {PLAN_MD: self.BOTTOM})
+        self.assertRegex("\n".join(self.problems(head, tip)), r"docs_check\.py.*broken-link gone\.md")
+
+    def test_a_link_that_leaves_the_tree_refuses_as_it_would_in_ci(self):
+        outside = self.work.parent / "outside.md"
+        outside.write_text("x\n", encoding="utf-8")
+        link = os.path.join("..", "..", "..", "..", "..", "..", "..", "etc", "hostname")
+        self.assertRegex("\n".join(self.problems(*self.pair({PLAN_MD: PLAN.replace("first", f"[x]({link})")}, {PLAN_MD: self.BOTTOM}))),
+                         r"docs_check\.py.*broken-link")
 
     def test_code_in_the_merged_tree_is_never_imported(self):
         marker = self.work.parent / "ran"
