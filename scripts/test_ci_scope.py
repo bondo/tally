@@ -18,6 +18,7 @@ import tempfile
 import tokenize
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -1727,6 +1728,112 @@ class EmulatorInputs(unittest.TestCase):
         self.assertEqual(self.named(), set(ci_scope.EMULATOR_READS))
         for p in ci_scope.EMULATOR_READS:  # exact paths only: a build that names a folder needs a prefix rule in emulator_scope first
             self.assertTrue((ROOT / p).is_file(), p)
+
+
+# trace: M2-217
+class HiltGraph(unittest.TestCase):
+    """#1004: the release gate reads the Hilt graph, so a PR that changes it runs that self-test, and only that one."""
+
+    KT = "app/src/main/kotlin/dk/bjarkebjarke/tally/"
+    MODULE = "import dagger.Module\n\n@Module\nobject SessionModule\n"
+    PLAIN = "class A\n"
+
+    def pr(self, path, before, after):
+        """A pull_request merge commit that turns `before` into `after` at `path` (None: no such file)."""
+        d = tempfile.mkdtemp(prefix="ci-scope-hilt-")
+        git(d, "init", "-q", "-b", "main")
+        write(d, "app/src/main/kotlin/Untouched.kt", self.MODULE)  # only changed files are read
+        if before is not None:
+            write(d, path, before)
+        for args in (("add", "-A"), ("commit", "-q", "-m", "base"), ("checkout", "-q", "-b", "pr")):
+            git(d, *args)
+        if after is None:
+            os.unlink(Path(d, path))
+        else:
+            write(d, path, after)
+        for args in (("add", "-A"), ("commit", "-q", "-m", "change"), ("checkout", "-q", "main"), ("merge", "-q", "--no-ff", "-m", "merge", "pr")):
+            git(d, *args)
+        return d
+
+    def ran(self, repo, event="pull_request"):
+        """Which of a fake release gate (`gate`) and a fake other gate (`other`) `selftests` runs there."""
+        tmp = tempfile.mkdtemp(prefix="ci-scope-fakes-")
+        fakes = {"gate": "test_google_services_release_gate.py", "other": "test_warnings_gate.py"}
+        for mark, name in fakes.items():
+            write(tmp, name, MARK % mark)
+        rc, out = run_cli(repo, "selftests", "--scripts", *(os.path.join(tmp, n) for n in fakes.values()), event=event)
+        self.assertEqual(rc, 0, out)
+        marker = Path(tmp, "marker")
+        return marker.read_text(encoding="utf-8").split() if marker.exists() else []
+
+    def test_a_change_to_the_graph_runs_the_release_gate_only(self):
+        a, mod = self.KT + "A.kt", self.MODULE
+        cases = [  # (what, path, before, after)
+            ("a new module", self.KT + "ListModule.kt", None, mod),
+            ("an edited module", self.KT + "ListModule.kt", mod, mod + "// more\n"),
+            ("a deleted module", self.KT + "ListModule.kt", mod, None),
+            ("the last Hilt name removed", a, mod, self.PLAIN),
+            ("a new entry point", a, self.PLAIN, "import dagger.hilt.android.AndroidEntryPoint\n@AndroidEntryPoint\nclass A\n"),
+            ("an injected constructor", a, self.PLAIN, "import javax.inject.Inject\nclass A @Inject constructor()\n"),
+            ("jakarta", a, self.PLAIN, "import jakarta.inject.Inject\n"),
+            ("androidx.hilt", a, self.PLAIN, "import androidx.hilt.work.HiltWorker\n"),
+            ("a wildcard import", a, self.PLAIN, "import javax.inject.*\n"),
+            ("a fully qualified name", a, self.PLAIN, "@dagger.Module\nobject A\n"),
+            ("Java", "app/src/main/java/A.java", None, "import dagger.Module;\n"),
+            ("the release source set", "app/src/release/kotlin/M.kt", mod, mod + "// more\n"),
+            ("a core module", "core/data/src/main/kotlin/A.kt", None, "import javax.inject.Singleton\n"),
+            ("an unknown source set", "app/src/shared/kotlin/A.kt", None, mod),
+            ("an odd file name", self.KT + "A [1] *.kt", None, mod),
+        ]
+        for what, path, before, after in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, before, after)), ["gate"])
+
+    def test_a_change_that_cannot_alter_the_graph_runs_nothing(self):
+        cases = [  # (what, path, before, after)
+            ("plain Kotlin", self.KT + "A.kt", self.PLAIN, "class B\n"),
+            ("plain Kotlin deleted", self.KT + "A.kt", self.PLAIN, None),
+            ("the word without a dot", self.KT + "A.kt", None, "// a dagger, to inject\n"),
+            ("unit tests", "app/src/test/kotlin/M.kt", None, self.MODULE),
+            ("instrumented tests", "app/src/androidTest/kotlin/M.kt", None, self.MODULE),
+            ("the debug source set", "app/src/debug/kotlin/M.kt", None, self.MODULE),
+            ("a resource", "app/src/main/res/values/strings.xml", None, "<!-- dagger.Module -->\n"),
+            ("a document", "docs/x.md", None, self.MODULE),
+        ]
+        for what, path, before, after in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, before, after)), [])
+
+    def test_another_gate_input_or_a_push_still_runs_every_self_test(self):
+        module = self.pr(self.KT + "M.kt", None, self.MODULE)
+        self.assertEqual(self.ran(module, event="push"), ["gate", "other"])
+        self.assertEqual(self.ran(self.pr("build.gradle.kts", None, self.MODULE)), ["gate", "other"])
+
+    def test_the_static_job_still_drops_the_licensee_self_test(self):
+        self.assertEqual(run_cli(self.pr(self.KT + "M.kt", None, self.MODULE), "gradle-exclude"), (0, "-x testLicenseeGate"))
+
+    def test_an_unreadable_diff_runs_everything(self):
+        repo = self.pr(self.KT + "M.kt", None, self.MODULE)
+        with self.assertRaises(ValueError):
+            ci_scope.hilt_in([self.KT + "M.kt"], (("no-such-revision",),), repo)
+        with mock.patch.object(ci_scope, "changed_paths", return_value=[self.KT + "M.kt"]):
+            with mock.patch.object(ci_scope, "hilt_in", side_effect=ValueError("git grep exited 128")):
+                self.assertEqual(ci_scope.scope(), "run")
+
+    def test_every_file_of_the_real_graph_is_seen(self):
+        self.assertIn(ci_scope.RELEASE_GATE, ci_scope.SELFTESTS)
+        marked = re.compile(r"(?m)^\s*@(Module|HiltAndroidApp|AndroidEntryPoint|HiltViewModel|Provides|Binds\w*|EntryPoint)\b|@Inject constructor")
+        tracked = subprocess.run(["git", "ls-files", "-z", "*/src/main/*.kt", "*/src/release/*.kt", "*/src/benchmark/*.kt"], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout.split("\0")
+        graph = [p for p in tracked if p and marked.search((ROOT / p).read_text(encoding="utf-8"))]
+        app = "app/src/main/kotlin/dk/bjarkebjarke/tally/"
+        for p in (app + "MainActivity.kt", app + "TallyApplication.kt", app + "session/SessionModule.kt",
+                  "app/src/release/kotlin/dk/bjarkebjarke/tally/appcheck/AppCheckFactoryModule.kt"):
+            self.assertIn(p, graph)
+        for p in graph:
+            with self.subTest(p):
+                self.assertTrue(p.startswith("app/src/benchmark/") or ci_scope.graph_source(p))  # benchmark runs every gate anyway
+                self.assertTrue(ci_scope.hilt_in([p], (("--untracked",),), str(ROOT)))
 
 
 if __name__ == "__main__":
