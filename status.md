@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 266/303 (87%) | 37 |
+| M2 | Inventory lists | 268/306 (87%) | 38 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 266/303 done (87%), 37 open.
+**Progress:** 268/306 done (87%), 38 open.
 
 ### Tasks
 
@@ -608,7 +608,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-44 | Startup measurement 4&#58; CI workflow that measures the cold start on a GitHub runner emulator a… | done | M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2 | implementer |  |
 | M2-45 | Update gate emits the stored minimum first, then the fetched one, so the first frame does not … | done | M2-44, M2-O3 | implementer |  |
 | M2-117 | A member removed, or whose household is deleted, while the app is in memory is told and can … | done | M2-23 | implementer |  |
-| M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | in progress | M2-44, M2-O3, M2-45, M2-23, M2-117 | implementer | [#1323](https://github.com/bondo/tally/issues/1323) |
+| M2-46 | Self-heal off the first frame&#58; pending() emits no notice first and runs its server reads in the b… | in progress | M2-44, M2-O3, M2-45, M2-23, M2-117, M2-156 | implementer | [#1323](https://github.com/bondo/tally/issues/1323) |
 | M2-47 | Optional&#58; SplashScreen over the Loading state, with a ceiling (#713 fix 3) | blocked | M2-44, M2-O3, M2-46 | implementer |  |
 | M2-48 | Optional&#58; create the account view models only on the Account screen, and apply the stored crash-r… | dropped | M2-44, M2-O3 | implementer |  |
 | M2-66 | Trace 1&#58; acceptance-line ids in the stories file and the trace check's id rules, run by verify.sh a… | done | none | implementer |  |
@@ -762,6 +762,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | ready | M2-176 | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
 | M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | ready | M2-136 | implementer |  |
+| M2-156 | A removal notice left open on a second device no longer takes the lists out of sharing after a rej… | done | M2-117 | implementer |  |
+| M2-156.1 | The self-heal's unshare cannot land late, after a rejoin&#58; no page left in the offline queue | ready | M2-156 | implementer |  |
 | M2-116 | Open list&#58; keeps its place after the background, and says why it is empty offline (review U-01, … | done | none | implementer |  |
 | M2-106 | Fix the flaky ui failure 'No compose hierarchies found in the app' (#1135) | done | none | implementer |  |
 | M2-86 | Tooling&#58; session_sweep.py and agent_metrics.py session-row read a get_session reply wrapped in … | done | none | implementer |  |
@@ -779,6 +781,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
+| M2-168 | Turn on two-step verification with the authenticator app on the same phone | done | M2-49.5 | implementer |  |
 | M2-178 | Crash reports of the release build name the app's own classes and methods (#540) | done | none | implementer |  |
 | M2-158 | A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279) | done | none | implementer |  |
 | M2-88 | Fix&#58; a tap on a list in the Lists screen opens it (bug #945) | done | none | implementer |  |
@@ -841,14 +844,15 @@ flowchart LR
     n31["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
     n32["M2-176.1 A list closed or refused before the ser… (ready)"]:::ready
     n33["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
-    n34["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n35["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n34["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n35["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
+    n36["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n37 --> n3
     n38 --> n3
+    n39 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -889,8 +893,9 @@ flowchart LR
     n34 --> n8
     n35 --> n8
     n36 --> n8
+    n37 --> n8
     n20 --> n21
-    n35 --> n34
+    n36 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1238,15 +1243,15 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 63 | 1 | 11 | Inventory lists |
+| M2 | 67 | 1 | 11 | Inventory lists |
 | M3 | 0 | 0 | 23 | Undo and redo |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 34 | 19 |
-| Class B | 18 | 5 |
+| Class A | 35 | 19 |
+| Class B | 19 | 5 |
 | Class C | 40 | 64 |
 
 Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
@@ -1283,10 +1288,9 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1229](https://github.com/bondo/tally/issues/1229): Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0
+- **PR to merge** [#1233](https://github.com/bondo/tally/issues/1233): Bump the npm-minor-patch group across 1 directory with 5 updates
 - **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
-- **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
-- **PR to merge** [#1289](https://github.com/bondo/tally/issues/1289): M2-156&#58; an old removal notice no longer takes the lists out of sharing after a rejoin (#1240)
 - **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
