@@ -114,15 +114,15 @@ step() { step_launch "$@"; step_join "$1"; }
 
 gradle() { ./gradlew -q --console=plain "$@"; }
 
-# M1-173 (owner decision 7337055374): the slow hook-tests, prompt-rules-tests and firebase-rules steps run only when the change since the
+# M1-173 (owner decision 7337055374): the slow hook-tests and firebase-rules steps run only when the change since the
 # merge base with origin/main touches one of their inputs (scripts/ci_scope.py local-steps prints `skip <steps>` or `run`); anything but a
-# clean `skip` runs all three. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
+# clean `skip` runs both. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
 slow_scope=
 verify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
 slow_names=
 case "$slow_scope" in
   "skip "*)
-    for slow_name in hook-tests prompt-rules-tests firebase-rules; do
+    for slow_name in hook-tests firebase-rules; do
       case " ${slow_scope#skip} " in *" $slow_name "*) slow_skip="$slow_skip$slow_name "; slow_names="${slow_names:+$slow_names, }$slow_name" ;; esac
     done ;;
 esac
@@ -130,11 +130,10 @@ if [ -n "$slow_names" ]; then
   echo "skip  $slow_names (nothing they read changed since the merge base with origin/main; scripts/ci_scope.py)"; SKIPPED=1
 fi
 step guards ./scripts/guards.sh
-# M1-167: hook-tests and prompt-rules-tests run beside everything below; firebase-rules too, once the firebase steps are through. They
-# take no Gradle lock and read nothing Gradle writes (hook-tests: the hook scripts; prompt-rules-tests: the documents and scripts;
-# firebase-rules: the Firestore emulator and jest, node only). All three are joined just before the summary, in this order.
+# M1-167: hook-tests runs beside everything below; firebase-rules too, once the firebase steps are through. They
+# take no Gradle lock and read nothing Gradle writes (hook-tests: the hook scripts; firebase-rules: the Firestore emulator and jest,
+# node only). Both are joined just before the summary, in this order.
 step_launch hook-tests python3 -I scripts/hooks/run_hook_tests.py --jobs 4
-step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py --jobs 4
 # The steps that install into, or write files in, firebase/ (npm ci, also inside the live Nix shell hook; the fixtures of firebase-ts-tests)
 # cannot overlap firebase-rules, whose jest reads node_modules and every file in firebase/. They run first, in the foreground.
 step firebase-install bash -c 'cd firebase && npm ci --ignore-scripts --silent'
@@ -193,6 +192,7 @@ step defer-tests python3 -I scripts/test_defer.py
 step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
+step approver-rules-tests python3 -I scripts/test_approver_rules.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
 step pr-next-tests python3 -I scripts/test_pr_next.py
 step review-block-tests python3 -I scripts/test_review_block.py
@@ -222,7 +222,8 @@ step play-internal python3 -I scripts/check_play_internal.py
 step build-site-tests python3 -I scripts/test_build_site.py
 step pages-deploy-tests python3 -I scripts/test_pages_deploy.py
 step pages-deploy python3 -I scripts/check_pages_deploy.py
-step prompt-rules python3 -I scripts/prompt_rules.py
+step prompt-labels-tests python3 -I scripts/test_check_prompt_labels.py
+step prompt-labels python3 -I scripts/check_prompt_labels.py
 step tasks-validate python3 -I scripts/tasks.py validate
 step metrics-tests python3 -I scripts/test_agent_metrics.py
 step metrics-check python3 -I scripts/agent_metrics.py --check
@@ -284,7 +285,7 @@ if [ "$FAST" = 0 ]; then
   step coverage gradle koverVerify -x :core:domain:pitest
   step coverage-xml gradle koverXmlReport
   step coverage-impact python3 -I scripts/coverage_impact.py --xml build/reports/kover/report.xml --base origin/main
-  # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (the one exception to "details only on failure").
+  # M1-07: the step passes with uncovered changed lines (koverVerify is the gate); show them, and the files with no coverage data (an exception to "details only on failure").
   if verify_run grep -qE 'uncovered changed lines|no coverage data' "$LOG_DIR/coverage-impact.log" 2>/dev/null; then
     cov_n=0
     while IFS= read -r cov_line; do
@@ -300,10 +301,29 @@ else
   echo "skip  unit-tests, coverage, coverage-impact, mutation, screenshots (--fast)"; SKIPPED=1
 fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
+rules_ran="${step_pid_firebase_rules:-}"  # empty when skipped; step_join clears it. A skipped step leaves an earlier run's log.
 # M1-167: the steps launched after guards report here, in the order they were launched.
 step_join hook-tests
-step_join prompt-rules-tests
 step_join firebase-rules
+# M2-183.1: a passing step hides the fuzz mutants' case numbers that are out of date (time only; firebase/test/fuzz-known.ts), so
+# show them. The three mutant files print a report each: one head line, at most 12 numbers of them all, one renew command.
+if [ -n "$rules_ran" ] && verify_run grep -q "^These mutants' numbers " "$LOG_DIR/firebase-rules.log" 2>/dev/null; then
+  stale_in=0 stale_n=0 stale_renew=
+  while IFS= read -r stale_line; do
+    case "$stale_line" in
+      "These mutants' numbers "*) [ "$stale_n" != 0 ] || echo "      $stale_line"; stale_in=1 ;;
+      "Renew them with: "*) stale_renew="$stale_line"; stale_in=0 ;;
+      "  "*)
+        if [ "$stale_in" = 1 ]; then
+          stale_n=$((stale_n + 1))
+          [ "$stale_n" -gt 12 ] || echo "      $stale_line"
+        fi ;;
+      *) stale_in=0 ;;
+    esac
+  done <"$LOG_DIR/firebase-rules.log"
+  [ "$stale_n" -le 12 ] || echo "        ... $((stale_n - 12)) more in $LOG_DIR/firebase-rules.log"
+  [ -z "$stale_renew" ] || echo "      $stale_renew"
+fi
 
 summary="verify: all steps passed"
 [ "$SKIPPED" = 1 ] && summary="$summary (some skipped)"

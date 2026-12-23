@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VERIFY = ROOT / "scripts" / "verify.sh"
-SLOW = ("hook-tests", "prompt-rules-tests", "firebase-rules")  # in the order the summary prints them
+SLOW = ("hook-tests", "firebase-rules")  # in the order the summary prints them
 
 
 def clean_env(extra=None):
@@ -179,7 +179,7 @@ class StepRunner(RunnerCase):
 def order_problems(text):
     """What is wrong with where verify.sh launches and joins the background steps (empty when right). firebase-rules (jest over every file
     in firebase/, with the emulator) must start after the steps that run `npm ci` there (firebase-install, nix-shell-live: its shell hook)
-    or write fixture files there (firebase-ts-tests); all three launch after guards and join after the last Gradle step, in launch order."""
+    or write fixture files there (firebase-ts-tests); both launch after guards and join after the last Gradle step, in launch order."""
     lines = [ln.strip() for ln in text.splitlines()]
 
     def at(prefix):
@@ -191,14 +191,12 @@ def order_problems(text):
         for k, v in {
             "guards": "step guards ",
             "hook": "step_launch hook-tests ",
-            "prompt": "step_launch prompt-rules-tests ",
             "rules": "step_launch firebase-rules ",
             "install": "step firebase-install ",
             "fbts": "step firebase-ts-tests ",
             "nix": "step nix-shell-live ",
             "build": "step build ",
             "join-hook": "step_join hook-tests",
-            "join-prompt": "step_join prompt-rules-tests",
             "join-rules": "step_join firebase-rules",
             "summary": 'summary="verify',
         }.items()
@@ -209,13 +207,11 @@ def order_problems(text):
     problems = []
     for first, then in (
         ("guards", "hook"),
-        ("guards", "prompt"),
         ("install", "rules"),
         ("fbts", "rules"),
         ("nix", "rules"),
         ("build", "join-hook"),
-        ("join-hook", "join-prompt"),
-        ("join-prompt", "join-rules"),
+        ("join-hook", "join-rules"),
         ("join-rules", "summary"),
     ):
         if not marks[first] < marks[then]:
@@ -238,7 +234,7 @@ class StepOrder(unittest.TestCase):
             "hook-tests launched before guards": text.replace(hook, "", 1).replace("step guards ", hook + "step guards ", 1),
             "a join before the last Gradle step": text.replace("step_join hook-tests\n", "", 1).replace("step build ", "step_join hook-tests\nstep build ", 1),
             "joins out of launch order": text.replace(
-                "step_join hook-tests\nstep_join prompt-rules-tests\n", "step_join prompt-rules-tests\nstep_join hook-tests\n", 1
+                "step_join hook-tests\nstep_join firebase-rules\n", "step_join firebase-rules\nstep_join hook-tests\n", 1
             ),
             "a join missing": text.replace("step_join firebase-rules\n", "", 1),
         }.items():
@@ -247,8 +243,8 @@ class StepOrder(unittest.TestCase):
                 self.assertNotEqual(order_problems(mutated), [], what)
 
 
-class RealVerify(unittest.TestCase):
-    """The real scripts/verify.sh in a scratch git checkout: guards is a stub, every Gradle step fails fast (no ./gradlew), and the three slow
+class VerifyCheckout(unittest.TestCase):
+    """The real scripts/verify.sh in a scratch git checkout: guards is a stub, every Gradle step fails fast (no ./gradlew), and the two slow
     steps are stubs that log `<name> start|end <pid> <time>` to $STUB_LOG, sleep `STUB_SLEEP` seconds, and exit 1 when STUB_FAIL names them."""
 
     def setUp(self):
@@ -264,10 +260,10 @@ class RealVerify(unittest.TestCase):
             "import os, sys, time\nlog = os.environ['STUB_LOG']\n"
             "def note(what):\n    with open(log, 'a') as f:\n        f.write(f'{NAME} {what} {os.getpid()} {time.time()}\\n')\n"
             "note('start')\ntime.sleep(float(os.environ.get('STUB_SLEEP', '1.5')))\nnote('end')\n"
+            "if NAME == 'firebase-rules':\n    sys.stderr.write(os.environ.get('STUB_REPORT', ''))\n"
             "if os.environ.get('STUB_FAIL') == NAME:\n    print('Error: stub failed')\n    sys.exit(1)\n"
         )
         self.write("scripts/hooks/run_hook_tests.py", "NAME = 'hook-tests'\n" + stub)
-        self.write("scripts/test_prompt_rules.py", "NAME = 'prompt-rules-tests'\n" + stub)
         # `npm test` is the firebase-rules step; every other npm call (ci, run typecheck, ...) succeeds at once.
         self.write("bin/npm", f'#!/usr/bin/env bash\n[ "$1" = test ] || exit 0\nexec python3 -I {self.repo}/scripts/npm_test_stub.py\n', 0o755)
         self.write("scripts/npm_test_stub.py", "NAME = 'firebase-rules'\n" + stub)
@@ -300,6 +296,8 @@ class RealVerify(unittest.TestCase):
                 events.setdefault(name, {})[what] = (int(pid), float(when))
         return events
 
+
+class RealVerify(VerifyCheckout):
     def test_the_slow_independent_steps_run_at_the_same_time(self):
         out, _ = self.start().communicate(timeout=300)
         events = self.stub_events()
@@ -319,15 +317,14 @@ class RealVerify(unittest.TestCase):
         self.assertTrue(all(re.match(rf"^ok +{n} ", lines[at[n][0]]) for n in SLOW), out)
 
     def test_a_failing_slow_step_fails_the_run_keeps_its_log_and_does_not_hide_the_others(self):
-        p = self.start(STUB_FAIL="prompt-rules-tests")
+        p = self.start(STUB_FAIL="hook-tests")
         out, _ = p.communicate(timeout=300)
         self.assertEqual(p.returncode, 1)
-        self.assertRegex(out, r"FAIL  prompt-rules-tests +\d+s\n")
+        self.assertRegex(out, r"FAIL  hook-tests +\d+s\n")
         self.assertIn("Error: stub failed", out)
-        self.assertRegex(out, r"ok    hook-tests ")
         self.assertRegex(out, r"ok    firebase-rules ")
         self.assertTrue(out.rstrip().endswith("verify: FAILED"))
-        with open(os.path.join(self.repo, "tally-verify", "prompt-rules-tests.log"), encoding="utf-8") as f:
+        with open(os.path.join(self.repo, "tally-verify", "hook-tests.log"), encoding="utf-8") as f:
             self.assertIn("Error: stub failed", f.read())
 
     def test_a_signal_ends_the_running_slow_steps_too(self):
@@ -347,6 +344,102 @@ class RealVerify(unittest.TestCase):
             alive = [pid for pid in alive if pid_alive(pid)]
             time.sleep(0.1)
         self.assertEqual(alive, [], "a slow step outlived the signal that ended the run")
+
+
+STALE_HEAD = "These mutants' numbers in firebase/test/fuzz-cases.json are out of date, so each was searched in full:"
+STALE_RENEW = "Renew them with: cd firebase && npm run renew-fuzz-cases"
+
+
+def report(*numbers):
+    """A report as staleReport in firebase/test/fuzz-known.ts writes it, one line per (mutant, old, new)."""
+    lines = [STALE_HEAD, *(f"  {what}: {old}, now {now}" for what, old, now in numbers), STALE_RENEW]
+    return "\n".join(lines) + "\n"
+
+
+class StaleFuzzCases(VerifyCheckout):
+    """M2-183.1: the firebase-rules step shows the fuzz mutants' case numbers that are out of date (fuzz-known.ts), else nothing."""
+
+    def output(self, **extra):
+        out, _ = self.start(**extra).communicate(timeout=300)
+        return out
+
+    def after_rules(self, out):
+        """The indented lines under the firebase-rules result line, without that indent."""
+        lines = out.splitlines()
+        at = [i for i, line in enumerate(lines) if re.match(r"^(ok|FAIL) +firebase-rules ", line)]
+        self.assertEqual(len(at), 1, out)
+        below = []
+        for line in lines[at[0] + 1 :]:
+            if not line.startswith("      "):
+                break
+            below.append(line[6:])
+        return below
+
+    def test_the_report_lines_in_the_source_are_the_ones_these_tests_write(self):
+        # trace: M2-183.1
+        source = (ROOT / "firebase" / "test" / "fuzz-known.ts").read_text(encoding="utf-8")
+        self.assertIn(f'"{STALE_HEAD}"', source)
+        self.assertIn("`Renew them with: ${RENEW}`", source)
+        self.assertIn(f'RENEW = "{STALE_RENEW.partition(": ")[2]}"', source)
+
+    def test_a_passing_step_shows_the_report_and_no_other_line_of_the_log(self):
+        # trace: M2-183.1
+        stale = report(("Create list: unknown key", 12, 15), ("Join: single use", "none", 700))
+        out = self.output(STUB_REPORT=f"PASS test/fuzz.test.ts\n  a line before\n{stale}  a line after\nTests: 1 passed\n")
+        self.assertRegex(out, r"\nok    firebase-rules ")
+        self.assertEqual(self.after_rules(out), stale.splitlines(), out)
+
+    def test_a_log_with_no_report_shows_nothing(self):
+        # trace: M2-183.1
+        out = self.output(STUB_REPORT="PASS test/fuzz.test.ts\n  Create list: 12, now 15\nRenew them with care\n")
+        self.assertRegex(out, r"\nok    firebase-rules ")
+        self.assertEqual(self.after_rules(out), [], out)
+        self.assertNotIn("Renew them", out)
+
+    def test_the_reports_of_several_mutant_files_print_as_one(self):
+        # trace: M2-183.1
+        two = report(("a", 1, 2)) + "  a line between\nPASS test/fuzz-mutants-1.test.ts\n" + report(("b", 3, 4))
+        out = self.output(STUB_REPORT=two)
+        self.assertEqual(self.after_rules(out), [STALE_HEAD, "  a: 1, now 2", "  b: 3, now 4", STALE_RENEW], out)
+
+    def test_an_unindented_line_ends_a_report_that_lost_its_renew_line(self):
+        # trace: M2-183.1
+        cut_off = f"{STALE_HEAD}\n  a: 1, now 2\nPASS test/fuzz.test.ts\n  not a number of the report\n"
+        out = self.output(STUB_REPORT=cut_off)
+        self.assertEqual(self.after_rules(out), [STALE_HEAD, "  a: 1, now 2"], out)
+
+    def test_a_long_report_is_cut_at_twelve_numbers_and_still_names_the_command(self):
+        # trace: M2-183.1
+        for count, cut in ((12, 0), (13, 1), (40, 28)):
+            with self.subTest(count):
+                stale = report(*((f"mutant {i}", i, i + 1) for i in range(count)))
+                out = self.output(STUB_REPORT=stale)
+                expected = stale.splitlines()[: 1 + min(count, 12)]
+                if cut:
+                    expected.append(f"  ... {cut} more in {self.repo}/tally-verify/firebase-rules.log")
+                self.assertEqual(self.after_rules(out), [*expected, STALE_RENEW], out)
+
+    def test_a_failing_step_shows_the_report_too_and_stays_failed(self):
+        # trace: M2-183.1
+        p = self.start(STUB_REPORT=report(("a", 1, 2)), STUB_FAIL="firebase-rules")
+        out, _ = p.communicate(timeout=300)
+        self.assertEqual(p.returncode, 1, out)
+        self.assertRegex(out, r"\nFAIL  firebase-rules ")
+        self.assertIn(f"      {STALE_HEAD}\n        a: 1, now 2\n      {STALE_RENEW}\n", out)
+        self.assertTrue(out.rstrip().endswith("verify: FAILED"))
+
+    def test_a_skipped_step_does_not_show_the_report_an_earlier_run_left(self):
+        # trace: M2-183.1
+        os.makedirs(os.path.join(self.repo, "tally-verify"))
+        self.write("tally-verify/firebase-rules.log", report(("a", 1, 2)))
+        for what, scope, extra in (("scoped out", "skip firebase-rules", {}), ("SKIP_FIREBASE", "run", {"SKIP_FIREBASE": "1"})):
+            with self.subTest(what):
+                self.write("scripts/ci_scope.py", f"import sys\nif sys.argv[1] == 'local-steps':\n    print('{scope}')\n")
+                out = self.output(**extra)
+                self.assertRegex(out, r"\nskip  firebase-rules |^skip  firebase-rules ")
+                self.assertNotIn("firebase-rules", self.stub_events(), out)
+                self.assertNotIn(STALE_HEAD, out)
+                self.assertNotIn("Renew them", out)
 
 
 if __name__ == "__main__":

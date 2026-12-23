@@ -1,0 +1,5 @@
+date,commit,scope,line_covered,line_total,branch_covered,branch_total,mutants_detected,mutants_total
+2026-12-22,b464d36a0873,overall,4437,4530,2238,2433,,
+2026-12-22,b464d36a0873,app,3111,3201,1236,1404,,
+2026-12-22,b464d36a0873,core/domain,1312,1329,1002,1029,1238,1410
+2026-12-22,b464d36a0873,core/data,376,1717,74,1001,,

@@ -92,7 +92,7 @@ flowchart TD
     unc -- "Sign out anyway" --> wipe
     acc -- "Your name" --> ename["Edit name<br>AUTH-12, wireframe 43"] --> acc
     acc -- "Change password" --> chpw["Sign in again, new password of at least 12<br>AUTH-11, OQ-31"]
-    acc -- "Turn on two-step" --> warn["Warning: losing the app may lose access to the account;<br>QR code, then a code<br>AUTH-09, OQ-28"]
+    acc -- "Turn on two-step" --> warn["Warning: losing the app may lose access to the account;<br>open the app or copy the key, or scan a QR code; then a code<br>AUTH-09, OQ-28"]
     acc -- "Delete account" --> owner{"Household owner<br>with other members?"}
     owner -- "yes" --> transfer["Guide: transfer ownership first, nothing deleted<br>AUTH-04, HH-06, wireframe 38"]
     owner -- "no" --> confirm["Confirm: my lists, private and shared, are deleted<br>AUTH-04, OQ-5"]

@@ -7,7 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 
 const val HOUSEHOLD_NOTICE_TAG = "household_notice"
@@ -52,4 +56,14 @@ fun HouseholdNoticeDialog(
         title = { Text(stringResource(title)) },
         text = { Text(body) },
     )
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun HouseholdNoticeDialogPreview() {
+    TallyTheme {
+        HouseholdNoticeDialog(HouseholdNotice.Removed("Nordvej 12"), onAcknowledge = {})
+    }
 }

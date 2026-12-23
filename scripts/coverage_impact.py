@@ -8,6 +8,10 @@ working tree (committed, staged, unstaged, untracked), and prints a markdown sum
 instruction, per file. It reports and exits 0 (koverVerify is the gate). Two modules with the same package and file name would share
 one entry (not a case here). Missing, unreadable or empty coverage data, or a ref that cannot be diffed, exits 2 with nothing on
 stdout: "nothing uncovered" only ever means "measured, and covered".
+
+Figures (M2-149, issue 865): `python3 -I scripts/coverage_impact.py --figures`, run at the repository root after the reports are written
+(`./gradlew koverXmlReport :core:domain:pitest`), prints one CSV row per FIGURE_REPORTS scope for docs/metrics/coverage.csv: the
+commit, line and branch counts, and PIT's detected and total mutants on core/domain. A missing or unusable report exits 2.
 """
 
 import argparse
@@ -20,6 +24,18 @@ from itertools import groupby
 from pathlib import Path
 
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+
+# The scopes R8 item 2 compares (docs/TESTING.md section 6). "overall" is the aggregate of :app and :core:domain that the 80 % floor
+# applies to; :core:data is measured from its JVM tests only and is in no floor.
+FIGURE_REPORTS = {
+    "overall": "build/reports/kover/report.xml",
+    "app": "app/build/reports/kover/report.xml",
+    "core/domain": "core/domain/build/reports/kover/report.xml",
+    "core/data": "core/data/build/reports/kover/report.xml",
+}
+PIT_SCOPE = "core/domain"
+PIT_REPORT = "core/domain/build/reports/pitest/mutations.xml"
+FIGURES_HEADER = "date,commit,scope,line_covered,line_total,branch_covered,branch_total,mutants_detected,mutants_total"
 
 
 class CoverageError(Exception):
@@ -160,14 +176,87 @@ def diff_since(base: str) -> dict[str, set[int]]:
     return changed
 
 
+def read_xml(path: str, root_tag: str) -> ET.Element:
+    try:
+        root = ET.fromstring(Path(path).read_bytes())
+    except OSError as e:
+        raise CoverageError(f"cannot read {path}: {e.strerror} (run ./gradlew koverXmlReport :core:domain:pitest first)") from e
+    except ET.ParseError as e:
+        raise CoverageError(f"{path} is not valid XML ({e})") from e
+    if root.tag != root_tag:
+        raise CoverageError(f"{path} has no <{root_tag}> root element")
+    return root
+
+
+def figures() -> str:
+    """The CSV rows (no header) for the reports under the current directory."""
+    if git("status", "--porcelain", "--untracked-files=all", "--", "*.kt", "*.kts", "*.properties", "*/src/*", "gradle"):
+        raise CoverageError("uncommitted source or build changes: the rows name HEAD, so commit first and write the reports again")
+    commit, date = git("log", "-1", "--abbrev=12", "--format=%h %cs").split()
+    rows = []
+    for scope, path in FIGURE_REPORTS.items():
+        counters = {c.get("type"): c for c in read_xml(path, "report").findall("counter")}  # the report's own totals
+        counts: list[int] = []
+        for kind in ("LINE", "BRANCH"):
+            c = counters.get(kind)
+            covered, missed = (0, 0) if c is None else (int(c.get("covered", "0")), int(c.get("missed", "0")))
+            if not covered + missed:
+                raise CoverageError(f"{path} has no {kind} total (did the tests run?)")
+            counts += [covered, covered + missed]
+        mutants: list[int | str] = ["", ""]
+        if scope == PIT_SCOPE:
+            found = read_xml(PIT_REPORT, "mutations").findall("mutation")
+            if not found:
+                raise CoverageError(f"{PIT_REPORT} has no mutants")
+            mutants = [sum(m.get("detected") == "true" for m in found), len(found)]
+        rows.append(",".join(str(v) for v in [date, commit, scope, *counts, *mutants]))
+    return "".join(row + "\n" for row in rows)
+
+
+def figure_problems(text: str) -> list[str]:
+    """What is wrong with the text of docs/metrics/coverage.csv: each measured commit has one well-formed row per scope."""
+    lines = text.splitlines()
+    if not lines or lines[0] != FIGURES_HEADER:
+        return [f"the first line must be {FIGURES_HEADER}"]
+    problems: list[str] = []
+    scopes: dict[str, list[str]] = {}
+    for line in lines[1:]:
+        cells = line.split(",")
+        if len(cells) != 9 or not re.fullmatch(r"\d{4}-\d\d-\d\d", cells[0]) or not re.fullmatch(r"[0-9a-f]{7,40}", cells[1]):
+            problems.append(f"bad row: {line}")
+            continue
+        pairs = [cells[3:5], cells[5:7]]
+        if cells[2] == PIT_SCOPE:
+            pairs.append(cells[7:9])
+        elif cells[7] or cells[8]:
+            problems.append(f"only {PIT_SCOPE} has mutants: {line}")
+        for covered, total in pairs:
+            if not (covered.isdigit() and total.isdigit() and int(covered) <= int(total) and int(total)):
+                problems.append(f"bad counts {covered}/{total}: {line}")
+        scopes.setdefault(cells[1], []).append(cells[2])
+    if not scopes:
+        problems.append("no measured commit")
+    for commit, found in scopes.items():
+        if sorted(found) != sorted(FIGURE_REPORTS):
+            problems.append(f"{commit} needs one row for each of {', '.join(FIGURE_REPORTS)}")
+    return problems
+
+
 def main(argv: list[str]) -> int:
+    if argv == ["--figures"]:
+        try:
+            sys.stdout.write(figures())
+        except (CoverageError, ValueError) as e:
+            print(f"coverage_impact: {e}", file=sys.stderr)
+            return 2
+        return 0
     p = argparse.ArgumentParser(prog="coverage_impact.py", exit_on_error=False)
     p.add_argument("--xml", required=True)
     p.add_argument("--base", required=True)
     try:
         args = p.parse_args(argv)
     except (argparse.ArgumentError, SystemExit):
-        print("usage: coverage_impact.py --xml <kover report.xml> --base <git ref>", file=sys.stderr)
+        print("usage: coverage_impact.py --xml <kover report.xml> --base <git ref> | --figures", file=sys.stderr)
         return 2
     try:
         try:

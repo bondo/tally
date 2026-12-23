@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above; the repository comes from one place (M1-85)
+import repo_slug as repo_slug  # noqa: E402  # justified: must follow the sys.path insert above; the repository comes from one place (M1-85)
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "ORCHESTRATION.md"

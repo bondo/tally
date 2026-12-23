@@ -172,7 +172,7 @@ const FV = firebase.firestore.FieldValue;
 const HOME = "household00000000001";
 const LIST = "list0000000000000001";
 const ITEM = "item0000000000000001";
-const CODE = `${HOME}_${"s".repeat(22)}`;
+const CODE = `${HOME}_-_${"s".repeat(20)}`;
 const T0 = new Date(0);
 const FUTURE = new Date(Date.now() + 3 * 86_400_000);
 type Fields = Record<string, unknown>;
@@ -181,13 +181,17 @@ const household = (extra: Fields = {}): Fields => ({
     ...{ name: "Home", createdBy: ALICE, createdAt: T0, ownerUid: ALICE, deleted: false },
     ...extra,
 });
-const TOMB = household({ name: "", createdBy: null, deleted: true });
+// What every invite leaves on its household for good: here a window of one invite, long ended.
+const INVITED = { inviteWindow: T0, invitesInWindow: 1, countedInvite: "0".repeat(64) };
+const UNINVITED = { inviteWindow: undefined, invitesInWindow: undefined, countedInvite: undefined };
+const NO_HOME = { householdId: null, name: "Old" };
+const TOMB = household({ ...INVITED, name: "", createdBy: null, deleted: true });
 const member = (role: string): Fields => ({ role, displayName: "Old", joinedAt: T0 });
-// Every scenario starts from this world: a household of alice (owner) and bob, a list shared with it, one item.
+// Every scenario starts here: a household of alice (owner) and bob (joined by an invite), a list shared with it, an item.
 export const BASE: Record<string, Fields> = {
-    [`households/${HOME}`]: household(),
+    [`households/${HOME}`]: household(INVITED),
     [`households/${HOME}/members/${ALICE}`]: member("owner"),
-    [`households/${HOME}/members/${BOB}`]: member("member"),
+    [`households/${HOME}/members/${BOB}`]: { ...member("member"), viaInvite: CODE },
     [`users/${ALICE}`]: { householdId: HOME, name: "Old" },
     [`users/${BOB}`]: { householdId: HOME },
     [`users/${ZED}`]: { householdId: null },
@@ -216,6 +220,7 @@ const P = {
     list: `lists/${LIST}`,
     item: `lists/${LIST}/items/${ITEM}`,
     alice: `users/${ALICE}`,
+    bob: `households/${HOME}/members/${BOB}`,
 };
 const listPatch = (extra: Fields): Fields => ({ ...BASE[P.list], ...extra });
 const NO_ITEM = { [P.item]: null, [P.list]: listPatch({ itemCount: 0, haveCount: 0 }) };
@@ -226,9 +231,9 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.create": { [P.alice]: null },
     "user.rename": {},
     "user.clearHousehold": { [`households/${HOME}/members/${ALICE}`]: null },
-    "user.delete": { [P.alice]: { householdId: null } },
-    "household.create": { [P.alice]: { householdId: null } },
-    "invite.create.window": {},
+    "user.delete": { [P.alice]: NO_HOME },
+    "household.create": { [P.alice]: NO_HOME },
+    "invite.create.window": { [P.home]: household() },
     "invite.create.counted": {
         [P.home]: household({
             inviteWindow: new Date(),
@@ -237,7 +242,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
         }),
     },
     "invite.revoke": { [P.inv]: invite(BOB) },
-    "household.join": { [P.inv]: invite(ALICE), [`users/${CAROL}`]: { householdId: null } },
+    "household.join": { [P.inv]: invite(ALICE), [`users/${CAROL}`]: NO_HOME },
     "household.leave": { [P.inv]: invite(BOB) },
     "member.remove": { [P.inv]: invite(BOB) },
     "member.remove.markerDelete": { [P.marker]: { removedAt: T0 } },
@@ -281,8 +286,9 @@ const groupOf = (w: Write): string => w.batch ?? w.id;
 // Other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as their
 // actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
 // null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
-// first form again. The fields are the fixture's, so a form with other fields is not here: an add or an edit on a PLAIN
-// list (no years), a delete or an Undo of an item not had (no haveCount). compat-run.test.ts narrows a rule for each.
+// first form again. The fields are the fixture's, but the app leaves out what is not set or not changed (Payloads.kt):
+// a value undefined drops its field, and `adds` holds fields the fixture's write does not have (#1281). The last forms
+// are at a limit the app allows, upper or lower (#1282). compat-run.test.ts narrows a rule for each.
 export interface Form {
     name: string;
     groups: string[];
@@ -290,7 +296,39 @@ export interface Form {
     verified?: boolean;
     world?: Record<string, Fields | null>;
     values?: Record<string, Fields>;
+    adds?: Record<string, Fields>;
 }
+const NO_YEAR: Fields = { releaseYear: undefined };
+const NO_REISSUE: Fields = { reReleaseYear: undefined };
+const NO_YEARS: Fields = { ...NO_YEAR, ...NO_REISSUE };
+const ADDS = ["item.create", "item.create.had"];
+const UNDOS = ["item.undo", "item.undo.stamped", "item.undo.noAdder"];
+const NULLED = ["item.anonymise.account", "item.anonymise.former"];
+const each = (ids: string[], fields: Fields): Record<string, Fields> =>
+    Object.fromEntries(ids.map((id) => [id, fields]));
+// The adds and the edit of an item, each with both years set to this one.
+const YEARED = [...ADDS, "item.edit"];
+const LAST_YEAR = new Date().getUTCFullYear() + 50;
+const inYear = (year: number): Record<string, Fields> =>
+    each(YEARED, { releaseYear: year, reReleaseYear: year });
+const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
+const MEMBER_NAMES = ["user.rename.member", "household.create.member", "household.join.member"];
+const ITEM_NAMES = [...ADDS, ...UNDOS, "item.edit", "item.edit.clearYear"];
+// Every write of a name, with names of this many code points: a person's or household's, a list's, an item's. Each code
+// point is two UTF-16 units, since the limits count code points.
+const withNames = (...lengths: [number, number, number]): Record<string, Fields> => {
+    const [user, list, item] = lengths.map((n) => "\u{1F600}".repeat(n));
+    return {
+        ...each(USER_NAMES, { name: user }),
+        ...each(MEMBER_NAMES, { displayName: user }),
+        ...each(["list.create", "list.rename"], { name: list }),
+        ...each(ITEM_NAMES, { name: item }),
+    };
+};
+const NAMED = [
+    ...[...USER_NAMES, "household.join", "list.create", "list.rename"],
+    ...[...ADDS, "item.undo", "item.edit", "item.edit.clearYear"],
+];
 const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
 export const FORMS: Form[] = [
     {
@@ -391,6 +429,43 @@ export const FORMS: Form[] = [
         },
     },
     {
+        name: "after a window of one invite has ended",
+        groups: ["invite.create.window"],
+        world: { [P.home]: INVITED },
+    },
+    {
+        name: "over a leftover marker",
+        groups: ["household.join"],
+        world: { [`households/${HOME}/removed/${CAROL}`]: { removedAt: T0 } },
+    },
+    {
+        name: "with an invite a member made",
+        groups: ["household.join"],
+        world: { [P.inv]: { createdBy: BOB } },
+    },
+    {
+        name: "by the household's creator, who handed it over",
+        groups: ["household.leave"],
+        world: { [P.home]: { createdBy: BOB }, [P.bob]: { viaInvite: undefined } },
+    },
+    {
+        name: "of the member doc of a creator who handed the household over",
+        groups: ["household.cleanup.members", "household.selfHeal.member"],
+        world: { [P.bob]: { viaInvite: undefined } },
+    },
+    {
+        name: "of the member doc of a creator who handed the household over",
+        groups: ["user.rename"],
+        as: BOB,
+        world: { [P.home]: { createdBy: BOB }, [P.bob]: { viaInvite: undefined } },
+    },
+    // After an account deletion, a former member's anonymise or an Undo without an adder.
+    {
+        name: "with no adder left",
+        groups: ["item.edit", "item.edit.clearYear", "item.tick", "item.delete"],
+        world: { [P.item]: { createdBy: null, updatedBy: null } },
+    },
+    {
         name: "over a leftover marker",
         groups: ["member.remove"],
         world: { [P.marker]: { removedAt: T0 } },
@@ -415,6 +490,17 @@ export const FORMS: Form[] = [
         groups: ["invite.revoke"],
         world: CLEANED,
     },
+    // An invite nobody used within 7 days: every delete the app sends takes it like an open one.
+    {
+        name: "of an expired invite",
+        groups: ["invite.revoke", "household.leave", "member.remove", "household.cleanup.invites"],
+        world: { [P.inv]: { expiresAt: T0 } },
+    },
+    {
+        name: "of an expired invite, once the household is deleted and cleaned up",
+        groups: ["invite.revoke"],
+        world: { ...CLEANED, [P.inv]: { expiresAt: T0 } },
+    },
     {
         name: "by its creator, removed from the household",
         groups: ["list.unshare"],
@@ -424,6 +510,11 @@ export const FORMS: Form[] = [
     { name: "under a tombstone", groups: ["user.clearHousehold"], world: { [P.home]: TOMB } },
     { name: "of a doc already gone", groups: ["user.delete"], world: { [P.alice]: null } },
     { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
+    {
+        name: "by someone without a household",
+        groups: ["user.saveName"],
+        world: { [P.alice]: { householdId: null } },
+    },
     {
         name: "by a member, not the owner",
         groups: ["list.share"],
@@ -435,6 +526,140 @@ export const FORMS: Form[] = [
         groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],
         as: ALICE,
     },
+    // No app leaves a users doc without a name, but the rules allow it.
+    {
+        name: "by someone without a saved name",
+        groups: ["user.delete", "household.create", "household.join"],
+        world: { [P.alice]: { name: undefined }, [`users/${CAROL}`]: { name: undefined } },
+    },
+    // Someone alone in a household may never have invited anyone; for its cleanup, only the missing keys matter.
+    {
+        name: "of a household that made no invite",
+        groups: [
+            ...["user.rename", "list.share", "household.delete", "household.cleanup.removed"],
+            ...["household.cleanup.members", "household.selfHeal.markers"],
+        ],
+        world: { [P.home]: UNINVITED },
+    },
+    // What another device, or this one before it lost the connection, already deleted.
+    { name: "of a doc already gone", groups: ["list.delete.items"], world: { [P.item]: null } },
+    {
+        name: "of a doc already gone",
+        groups: [
+            ...["household.cleanup.removed", "household.cleanup.members"],
+            ...["household.selfHeal.markers", "household.selfHeal.member"],
+            "member.remove.markerDelete",
+        ],
+        world: { [P.marker]: null, [`households/${HOME}/members/${BOB}`]: null },
+    },
+    {
+        name: "by an owner who did not create the household",
+        groups: [
+            ...["household.transfer", "household.delete"],
+            ...["member.remove", "member.remove.markerDelete"],
+        ],
+        world: {
+            [P.home]: { createdBy: BOB },
+            [`households/${HOME}/members/${ALICE}`]: { viaInvite: CODE },
+            [P.bob]: { viaInvite: undefined },
+        },
+    },
+    {
+        name: "by an owner who did not create the household",
+        groups: ["list.unshare"],
+        world: { [P.home]: { createdBy: BOB }, [P.list]: { createdBy: BOB }, [P.bob]: null },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: ["item.create", "item.create.had"],
+        world: { [P.list]: { kind: "PLAIN" } },
+        values: each(ADDS, NO_YEARS),
+    },
+    {
+        name: "on a PLAIN list",
+        groups: ["item.edit"],
+        world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
+        values: { "item.edit": NO_YEARS },
+    },
+    { name: "with no years, on a COLLECTION list", groups: ADDS, values: each(ADDS, NO_YEARS) },
+    {
+        name: "with no years, on a COLLECTION list",
+        groups: ["item.edit"],
+        world: { [P.item]: { releaseYear: undefined } },
+        values: { "item.edit": NO_YEARS },
+    },
+    { name: "with a release year alone", groups: ADDS, values: each(ADDS, NO_REISSUE) },
+    { name: "with a re-release year alone", groups: ADDS, values: each(ADDS, NO_YEAR) },
+    {
+        name: "of the re-release year, cleared",
+        groups: ["item.edit.clearYear"],
+        world: { [P.item]: { reReleaseYear: 2001 } },
+        values: { "item.edit.clearYear": { releaseYear: undefined } },
+        adds: { "item.edit.clearYear": { reReleaseYear: FV.delete() } },
+    },
+    // One person added the item and another edited it last, or the adder is already gone, so only one uid is nulled.
+    {
+        name: "of the adder alone",
+        groups: NULLED,
+        world: { [P.item]: { updatedBy: BOB } },
+        values: each(NULLED, { updatedBy: undefined }),
+    },
+    {
+        name: "of the last editor alone",
+        groups: NULLED,
+        world: { [P.item]: { createdBy: BOB } },
+        values: each(NULLED, { createdBy: undefined }),
+    },
+    {
+        name: "of the last editor, the adder gone",
+        groups: NULLED,
+        world: { [P.item]: { createdBy: null } },
+        values: each(NULLED, { createdBy: undefined }),
+    },
+    { name: "of the name alone", groups: ["item.edit"], values: { "item.edit": NO_YEARS } },
+    {
+        name: "of a year alone",
+        groups: ["item.edit", "item.edit.clearYear"],
+        values: {
+            "item.edit": { name: undefined, reReleaseYear: undefined },
+            "item.edit.clearYear": { name: undefined },
+        },
+    },
+    {
+        name: "with an item not had",
+        groups: ["item.delete"],
+        world: { [P.item]: { have: false }, [P.list]: { haveCount: 0 } },
+        values: { "item.delete.list": { haveCount: undefined } },
+    },
+    {
+        name: "with an item not had",
+        groups: ["item.undo"],
+        values: { ...each(UNDOS, { have: false }), "item.undo.list": { haveCount: undefined } },
+    },
+    {
+        name: "with the deleted item's years",
+        groups: ["item.undo"],
+        adds: each(UNDOS, { releaseYear: 2000, reReleaseYear: 2001 }),
+    },
+    { name: "with a name at the limit", groups: NAMED, values: withNames(50, 80, 200) },
+    { name: "with a name of one code point", groups: NAMED, values: withNames(1, 1, 1) },
+    {
+        name: "as the last of its window",
+        groups: ["invite.create.counted"],
+        world: { [P.home]: { invitesInWindow: 19 } },
+    },
+    {
+        name: "as the last item of a full list",
+        groups: ["item.create", "item.create.had", "item.undo"],
+        world: { [P.list]: { itemCount: 1999 } },
+    },
+    {
+        name: "on a full list",
+        groups: ["item.tick", "item.delete"],
+        world: { [P.list]: { itemCount: 2000 } },
+    },
+    { name: "with the first year", groups: YEARED, values: inYear(1900) },
+    { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
 ];
 
 // The writes, as "compat-N write.id", whose group has no scenario.
@@ -621,8 +846,10 @@ export async function runCompat(
                             );
                     await env.withSecurityRulesDisabled(async (admin) => {
                         const db = admin.firestore();
+                        const seed = db.batch();
                         for (const [p, data] of Object.entries(world))
-                            if (data !== null) await db.doc(p).set(data);
+                            if (data !== null) seed.set(db.doc(p), data);
+                        await seed.commit();
                     });
                     const db = connectAs(env, uid, verified);
                     // A deny row also sends each write of a batch alone, so one write's own rule cannot hide behind
@@ -637,12 +864,11 @@ export async function runCompat(
                         for (const w of writes) {
                             const ids = idsOf(w, own ? uid : null);
                             const ref = db.doc(resolve(w.path, ids));
-                            const data = Object.fromEntries(
-                                Object.entries(w.fields).map(([f, t]) => [
-                                    f,
-                                    valueOf(w, f, t, ids, form),
-                                ]),
-                            );
+                            const values = form?.values?.[w.id] ?? {};
+                            const data: Fields = { ...form?.adds?.[w.id] };
+                            for (const [f, t] of Object.entries(w.fields))
+                                if (!(f in values) || values[f] !== undefined)
+                                    data[f] = valueOf(w, f, t, ids, form);
                             if (w.method === "delete") batch.delete(ref);
                             else if (w.method === "update") batch.update(ref, data);
                             else
