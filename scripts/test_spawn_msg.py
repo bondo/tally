@@ -546,7 +546,15 @@ class ReviewerTest(Base):
 class ApproverTest(Base):
     def approve(self, *extra, comments=(), **dir_args):
         write_review_dir(self.dir, comments=comments, **dir_args)
+        if "--state-issue" not in extra:
+            extra = ("--state-issue", "1088", *extra)
         return run("approver", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def online(self, *extra, **lookup):
+        """`approver --pr 7` with the PR's data written instead of fetched, and the label lookup answered by `lookup` (a mock's kwargs)."""
+        write = lambda dest, *_: write_review_dir(dest)  # noqa: E731  # justified: a tiny local stand-in for fetch
+        with mock.patch.object(spawn_msg, "fetch", write), mock.patch.object(merge_ready, "find_state_issues", **lookup) as found:
+            return (*run("approver", "--pr", "7", "--orchestrator", ORCH, *extra), found)
 
     def test_fills_the_approver_message(self):
         found = [finding("R1-01", status="fixed"), finding("R1-02", status="deferred", title="Rename later")]
@@ -583,14 +591,36 @@ class ApproverTest(Base):
         self.assertEqual(code, 0)
         self.assertIn("R1-02 Later (no issue link recorded)", out)
 
-    def test_the_state_issue_defaults_to_the_one_merge_ready_names(self):
-        code, out, _ = self.approve()
-        self.assertEqual(code, 0)
-        self.assertIn(f"State issue: #{merge_ready.STATE_ISSUE}.", out)
+    # trace: M2-138.1
+    def test_the_state_issue_defaults_to_the_one_labelled_issue(self):
+        code, out, err, found = self.online(return_value=(778, 733))
+        self.assertEqual(code, 0, err)
+        self.assertIn("State issue: #778.", out)
+        self.assertEqual(found.call_count, 1)
+
+    def test_a_state_issue_that_cannot_be_told_is_a_named_error(self):
+        code, out, err, _ = self.online(side_effect=merge_ready.StateIssueError("found 2: #5, #6"))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("found 2: #5, #6", err)
+        self.assertIn("--state-issue", err)
+
+    def test_offline_needs_the_state_issue(self):  # --offline reads no network, the lookup would
+        write_review_dir(self.dir)
+        with mock.patch.object(merge_ready, "find_state_issues") as found:
+            code, out, err = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out, found.call_count), (1, "", 0))
+        self.assertIn("--state-issue", err)
+
+    def test_a_given_state_issue_and_a_profile_look_nothing_up(self):
+        for extra in (("--state-issue", "15"), ("--profile",)):
+            with self.subTest(extra=extra):
+                code, out, err, found = self.online(*extra, side_effect=AssertionError("looked up"))
+                self.assertEqual((code, found.call_count), (0, 0), err)
 
     def test_no_rounds_and_no_deferrals_say_none(self):
         code, out, _ = self.approve()
         self.assertEqual(code, 0)
+        self.assertIn("State issue: #1088.", out)
         self.assertIn("Round history: none.", out)
         self.assertIn("Deferral records: none.", out)
 

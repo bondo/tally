@@ -24,7 +24,7 @@ BASE, C1, HEAD = "b" * 40, "1" * 40, "2" * 40
 RANGE = f"{BASE[:7]}..{HEAD[:7]}"
 ORCH, REVIEWER, APPROVER = "session_orch1", "session_rev1", "session_orch1"
 SLUG = repo_slug.resolve(owner=merge_ready.OWNER)
-STATE = merge_ready.STATE_ISSUE
+STATE, PREVIOUS = 1088, 1012  # the numbers of the fake state issues
 APPROVAL_ID = "5001"
 
 
@@ -62,12 +62,18 @@ def comment(cid, body, assoc="OWNER", login="bondo"):
 SLOW_OK = [{"id": 10 + i, "name": n, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for i, n in enumerate(merge_ready.SLOW_JOBS)]
 
 
+def state_issue(number, closed_at):
+    return {"number": number, "state": "open" if closed_at is None else "closed", "closed_at": closed_at, "updated_at": closed_at,
+            "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+
+
 def make_world(comments, labels=()):
     pr = {
         "number": 7,
         "title": "M1-254: a thing",
         "body": "Scope",
         "author_association": "OWNER",
+        "created_at": "2026-12-19T00:00:00Z",
         "state": "open",
         "merged": False,
         "base": {"ref": "main", "sha": BASE},
@@ -81,9 +87,9 @@ def make_world(comments, labels=()):
     return {
         "pr": pr,
         "comments": comments,
-        "issue_comments": {str(STATE): [], str(merge_ready.PREVIOUS_STATE_ISSUE): []},
+        "issue_comments": {str(STATE): [], str(PREVIOUS): []},
         "comment_by_id": {},
-        "issues": {},
+        "issues": {str(n): state_issue(n, closed) for n, closed in ((STATE, None), (PREVIOUS, "2026-12-18T21:03:28Z"))},
         "next_issue": 100,
         "tasks_toml": {},
         "check_runs": [run, *SLOW_OK],

@@ -68,7 +68,9 @@ def serve(w: dict[str, Any], method: str, fields: dict[str, str], path: str, pag
         if rest[:2] == ["issues", "comments"]:
             return w["comment_by_id"].get(rest[2])
         if rest == ["issues"]:
-            return page_of(list(w["issues"].values()), query, fields, paginate)
+            wanted = query.get("labels", [""])[0]  # GitHub filters the list by label (approve_facts finds the state issues so)
+            found = [i for i in w["issues"].values() if not wanted or wanted in [x["name"] for x in i["labels"]]]
+            return page_of(found, query, fields, paginate)
         if rest[0] == "issues" and len(rest) == 2:
             return w["issues"].get(rest[1]) or ({"comments": len(w["issue_comments"][rest[1]])} if rest[1] in w["issue_comments"] else None)
         if rest[0] == "compare":
