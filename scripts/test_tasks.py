@@ -1067,6 +1067,36 @@ class OwnerDriftCliTest(unittest.TestCase):
 
 
 
+# trace: M2-136.1
+class NoDriftCheckTest(unittest.TestCase):
+    """M2-136 removed the owner drift gate, the only caller of `drift --check` and owner_drift(). Plain `drift` stays and
+    still reports what the gate reported, with exit 0."""
+
+    run_cli = CliTest.run_cli
+
+    def closed_issue_drift(self, d, *args):
+        f = Path(d, "issues.json")
+        f.write_text(json.dumps([{"number": 12, "title": "", "state": "closed"}]))
+        return self.run_cli(task("M0-O1", assignee="owner", issue=12), "--issues", str(f), *args)
+
+    def test_check_flag_is_refused(self):
+        for args in (("drift", "--check"), ("--check", "drift"), ("--check", "ready")):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as d:
+                err = io.StringIO()
+                with redirect_stderr(err), self.assertRaises(SystemExit) as raised:
+                    self.closed_issue_drift(d, *args)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("unrecognized arguments: --check", err.getvalue())
+
+    def test_owner_drift_is_gone(self):
+        self.assertFalse(hasattr(tasks, "owner_drift"))
+
+    def test_plain_drift_still_reports_a_closed_owner_issue_and_exits_0(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out, _ = self.closed_issue_drift(d, "drift")
+        self.assertEqual((code, out), (0, "M0-O1: issue closed but status is todo (set done in the next PR)\n"))
+
+
 class RetroTaskTests(unittest.TestCase):
     """Agent Usage Redesign PR 2: the R6 retro of M0.5 is a task, so M1 (which depends on milestone:M0.5) waits for it.
     The invariants must hold in every valid state of docs/tasks.toml, whatever is done (R1-01 of #128)."""
