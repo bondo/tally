@@ -183,6 +183,8 @@ const household = (extra: Fields = {}): Fields => ({
 });
 // What every invite leaves on its household for good: here a window of one invite, long ended.
 const INVITED = { inviteWindow: T0, invitesInWindow: 1, countedInvite: "0".repeat(64) };
+const UNINVITED = { inviteWindow: undefined, invitesInWindow: undefined, countedInvite: undefined };
+const NO_HOME = { householdId: null, name: "Old" };
 const TOMB = household({ ...INVITED, name: "", createdBy: null, deleted: true });
 const member = (role: string): Fields => ({ role, displayName: "Old", joinedAt: T0 });
 // Every scenario starts from this world: a household of alice (owner) and bob, who joined by an invite, a list shared
@@ -230,8 +232,8 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.create": { [P.alice]: null },
     "user.rename": {},
     "user.clearHousehold": { [`households/${HOME}/members/${ALICE}`]: null },
-    "user.delete": { [P.alice]: { householdId: null, name: "Old" } },
-    "household.create": { [P.alice]: { householdId: null, name: "Old" } },
+    "user.delete": { [P.alice]: NO_HOME },
+    "household.create": { [P.alice]: NO_HOME },
     "invite.create.window": { [P.home]: household() },
     "invite.create.counted": {
         [P.home]: household({
@@ -241,10 +243,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
         }),
     },
     "invite.revoke": { [P.inv]: invite(BOB) },
-    "household.join": {
-        [P.inv]: invite(ALICE),
-        [`users/${CAROL}`]: { householdId: null, name: "Old" },
-    },
+    "household.join": { [P.inv]: invite(ALICE), [`users/${CAROL}`]: NO_HOME },
     "household.leave": { [P.inv]: invite(BOB) },
     "member.remove": { [P.inv]: invite(BOB) },
     "member.remove.markerDelete": { [P.marker]: { removedAt: T0 } },
@@ -300,7 +299,9 @@ export interface Form {
     values?: Record<string, Fields>;
     adds?: Record<string, Fields>;
 }
-const NO_YEARS: Fields = { releaseYear: undefined, reReleaseYear: undefined };
+const NO_YEAR: Fields = { releaseYear: undefined };
+const NO_REISSUE: Fields = { reReleaseYear: undefined };
+const NO_YEARS: Fields = { ...NO_YEAR, ...NO_REISSUE };
 const ADDS = ["item.create", "item.create.had"];
 const UNDOS = ["item.undo", "item.undo.stamped", "item.undo.noAdder"];
 const NULLED = ["item.anonymise.account", "item.anonymise.former"];
@@ -308,6 +309,7 @@ const each = (ids: string[], fields: Fields): Record<string, Fields> =>
     Object.fromEntries(ids.map((id) => [id, fields]));
 // The adds and the edit of an item, each with both years set to this one.
 const YEARED = [...ADDS, "item.edit"];
+const LAST_YEAR = new Date().getUTCFullYear() + 50;
 const inYear = (year: number): Record<string, Fields> =>
     each(YEARED, { releaseYear: year, reReleaseYear: year });
 const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
@@ -505,13 +507,7 @@ export const FORMS: Form[] = [
             ...["user.rename", "household.delete", "household.cleanup.removed"],
             ...["household.cleanup.members", "household.selfHeal.markers"],
         ],
-        world: {
-            [P.home]: {
-                inviteWindow: undefined,
-                invitesInWindow: undefined,
-                countedInvite: undefined,
-            },
-        },
+        world: { [P.home]: UNINVITED },
     },
     // What another device, or this one before it lost the connection, already deleted.
     { name: "of a doc already gone", groups: ["list.delete.items"], world: { [P.item]: null } },
@@ -539,11 +535,7 @@ export const FORMS: Form[] = [
     {
         name: "by an owner who did not create the household",
         groups: ["list.unshare"],
-        world: {
-            [P.home]: { createdBy: BOB },
-            [P.list]: { createdBy: BOB },
-            [`households/${HOME}/members/${BOB}`]: null,
-        },
+        world: { [P.home]: { createdBy: BOB }, [P.list]: { createdBy: BOB }, [P.bob]: null },
     },
     {
         name: "on a PLAIN list",
@@ -557,27 +549,15 @@ export const FORMS: Form[] = [
         world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
         values: { "item.edit": NO_YEARS },
     },
-    {
-        name: "with no years, on a COLLECTION list",
-        groups: ["item.create", "item.create.had"],
-        values: each(ADDS, NO_YEARS),
-    },
+    { name: "with no years, on a COLLECTION list", groups: ADDS, values: each(ADDS, NO_YEARS) },
     {
         name: "with no years, on a COLLECTION list",
         groups: ["item.edit"],
         world: { [P.item]: { releaseYear: undefined } },
         values: { "item.edit": NO_YEARS },
     },
-    {
-        name: "with a release year alone",
-        groups: ADDS,
-        values: each(ADDS, { reReleaseYear: undefined }),
-    },
-    {
-        name: "with a re-release year alone",
-        groups: ADDS,
-        values: each(ADDS, { releaseYear: undefined }),
-    },
+    { name: "with a release year alone", groups: ADDS, values: each(ADDS, NO_REISSUE) },
+    { name: "with a re-release year alone", groups: ADDS, values: each(ADDS, NO_YEAR) },
     {
         name: "of the re-release year, cleared",
         groups: ["item.edit.clearYear"],
@@ -642,11 +622,7 @@ export const FORMS: Form[] = [
         world: { [P.list]: { itemCount: 1999 } },
     },
     { name: "with the first year", groups: YEARED, values: inYear(1900) },
-    {
-        name: "with the last year",
-        groups: YEARED,
-        values: inYear(new Date().getUTCFullYear() + 50),
-    },
+    { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
 ];
 
 // The writes, as "compat-N write.id", whose group has no scenario.

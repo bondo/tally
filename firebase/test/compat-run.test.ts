@@ -255,7 +255,10 @@ const LIMIT = "with a name at the limit";
 const SHORT = "with a name of one code point";
 const ADDS = ["item.create", "item.create.had"];
 const USER_NAMES = ["user.saveName", "user.create", "user.rename", "household.create"];
-const ITEM_NAMES = [...ADDS, "item.undo", "item.edit", "item.edit.clearYear"];
+const COUNTED = ["invite.create.counted"];
+const MADE = [...ADDS, "item.undo"];
+const YEARED = [...ADDS, "item.edit"];
+const ITEM_NAMES = [...MADE, "item.edit", "item.edit.clearYear"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
@@ -428,7 +431,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         ["user.clearHousehold"],
     ],
     [
-        GONE,
+        "of a doc already gone",
         "to a users doc that exists",
         "(resource == null || resource.data.householdId == null)",
         "resource.data.householdId == null",
@@ -676,34 +679,10 @@ const NARROWED: [string, string, string, string, string[]][] = [
     [SHORT, "to names of 2 or more", "{1,50}", "{2,50}", [...USER_NAMES, "household.join"]],
     [SHORT, "to list names of 2 or more", "{1,80}", "{2,80}", ["list.create", "list.rename"]],
     [SHORT, "to item names of 2 or more", "{1,200}", "{2,200}", ITEM_NAMES],
-    [
-        "as the last of its window",
-        "to 19 invites",
-        "after.invitesInWindow <= 20",
-        "after.invitesInWindow <= 19",
-        ["invite.create.counted"],
-    ],
-    [
-        "as the last item of a full list",
-        "to 1,999 items",
-        "after.itemCount <= 2000",
-        "after.itemCount <= 1999",
-        ["item.create", "item.create.had", "item.undo"],
-    ],
-    [
-        "with the first year",
-        "to years from 1901",
-        "year >= 1900",
-        "year >= 1901",
-        ["item.create", "item.create.had", "item.edit"],
-    ],
-    [
-        "with the last year",
-        "to 49 years ahead",
-        "request.time.year() + 50",
-        "request.time.year() + 49",
-        ["item.create", "item.create.had", "item.edit"],
-    ],
+    ["as the last of its window", "to 19 invites", "Window <= 20", "Window <= 19", COUNTED],
+    ["as the last item of a full list", "to 1,999 items", "Count <= 2000", "Count <= 1999", MADE],
+    ["with the first year", "to years from 1901", "year >= 1900", "year >= 1901", YEARED],
+    ["with the last year", "to 49 years ahead", "year() + 50", "year() + 49", YEARED],
 ];
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
     const writes = FIRST.flatMap((s) => s.writes);
@@ -770,16 +749,14 @@ test.each([
         },
     ],
     [
-        "a new householdId to a users doc without a name",
-        "&& householdIdChange(",
-        "&& !('name' in request.resource.data && request.resource.data.householdId is string) && householdIdChange(",
-        { "household.create": "as its actor", "household.join": "as its actor" },
-    ],
-    [
-        "a users doc's delete to one without a name",
-        "(resource == null || resource.data.householdId == null)",
-        "(resource == null || resource.data.keys().hasOnly(['householdId']))",
-        { "user.delete": "as its actor" },
+        "a users doc without a household to one without a name",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth.uid == uid && (resource.data.householdId != null || !('name' in resource.data));",
+        {
+            "user.delete": "as its actor",
+            "household.create": "as its actor",
+            "household.join": "as its actor",
+        },
     ],
     [
         "an invite to a code of letters and digits",
