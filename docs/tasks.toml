@@ -6844,6 +6844,17 @@ notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Dani
 
 # slot 1
 [[task]]
+id = "M2-201"
+title = "The Recents picture never holds the two-step setup's QR code and key (#1312)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #1312 (R1-01 of PR #1309). Only while the setup step is shown: Android 13 and later turns the Recents screenshot off (the user's own screenshots keep working); Android 8 to 12 has no such switch, so the window is marked secure, which also blocks screenshots there. App code, no golden change"
+
+[[task]]
 id = "M2-141"
 title = "Typed text survives process death on the sign-in, reset, your-name and rename screens (#866)"
 milestone = "M2"
