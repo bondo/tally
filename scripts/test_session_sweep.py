@@ -358,7 +358,6 @@ class WakeStartTests(unittest.TestCase):
     def test_the_limit_line_is_named_and_a_failed_read_has_a_next_step(self):
         step = self.flat(card_step(1))
         self.assertIn("`limit:`", step)
-        self.assertRegex(step, r"(?i)fails twice.{0,120}`get_session`.{0,120}start nothing new")
         self.assertRegex(self.flat(card_step(2)), r"(?i)ignore its lines.{0,60}not held")
 
     def test_the_paused_wake_uses_the_same_read(self):
@@ -370,8 +369,32 @@ class WakeStartTests(unittest.TestCase):
     def test_step_5_reads_that_sweep_and_starts_no_second_one(self):
         step = self.flat(card_step(5))
         self.assertRegex(step, r"sweep you started at step 2")
-        self.assertRegex(step, r"(?i)never start a second one")
-        self.assertNotRegex(step, r"then one session sweep")
+        self.assertRegex(step, r"(?i)reported a failure, start one replacement")
+        self.assertRegex(step, r"(?i)still running.{0,80}needs no session lines.{0,40}end the turn.{0,120}continue at step 5.{0,40}not a new wake")
+        self.assertNotRegex(step, r"(?i)never start a second one|then one session sweep")
+
+    def test_the_failed_read_fallback_has_the_same_steps_wherever_it_is_said(self):
+        places = {
+            "card step 1": card_step(1),
+            "7.7.1": section(read("docs/ORCHESTRATION.md"), "**§7.7.1 ", "**Post-reset wake"),
+            "7.3 item 2": re.search(r"^2\. Session state .*?(?=^3\. )", section(read("docs/ORCHESTRATION.md"), "### 7.3 ", "### 7.4"), re.S | re.M).group(0),
+        }
+        steps = (
+            r"fails twice",
+            r"`get_session` yourself",
+            r"save the reply",
+            r"usage_gate\.py FILE --reply <your session id> --state BODY",
+            r"--resume-wake",
+            r"if that fails too, start nothing new",
+        )
+        for name, text in places.items():
+            with self.subTest(place=name):
+                self.assertRegex(self.flat(text), "(?i)" + ".{0,160}".join(steps))
+
+    def test_a_paused_orchestrator_still_runs_the_read_subagent(self):
+        pause = self.flat(section(read("docs/ORCHESTRATION.md"), "**§7.7.2 ", "**§7.7.3 "))
+        self.assertIn("spawn no worker", pause)
+        self.assertNotIn("do no spawning", pause)
 
     def test_the_prompt_and_orchestration_say_the_same(self):
         prompt = self.flat(read("agents/prompts/orchestrator.md")).partition("Early warning (usage")[2][:700]
