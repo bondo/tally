@@ -15,6 +15,9 @@ import sys
 
 import yaml
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 FLOOR = 80
 TASK = ":core:domain:pitest"
@@ -116,7 +119,7 @@ def problems(domain: str, root: str, verify: str, ci: str, plugin: str, catalog:
 def dependabot_problems(text: str) -> list[str]:
     """.github/dependabot.yml must ignore PIT versions after the last that has a history, or a Dependabot bump breaks the pull request runs."""
     try:
-        updates = (yaml.safe_load(text) or {}).get("updates") or []
+        updates = (yaml_load.safe_load(text) or {}).get("updates") or []
         gradle = [u for u in updates if isinstance(u, dict) and u.get("package-ecosystem") == "gradle"]
     except (yaml.YAMLError, AttributeError):
         return [".github/dependabot.yml is not valid YAML"]
