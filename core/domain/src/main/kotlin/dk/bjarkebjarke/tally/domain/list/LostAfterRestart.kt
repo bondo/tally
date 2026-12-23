@@ -1,9 +1,11 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /** An item, or the list itself (never had), as the server holds it. */
 data class Held(
@@ -13,15 +15,17 @@ data class Held(
 
 /**
  * What the server holds once a change landed, without its name or years: the item or list is [there] or not, its [have]
- * when the change sets it, and an edit's or rename's new `updatedAt`, so any but [was], the one it had before.
+ * when the change sets it, and an edit's or rename's new `updatedAt`, so any but [was], the server's before it (null:
+ * not known, as the item had an unsent change).
  */
 data class Wanted(
     val there: Boolean = true,
     val have: Boolean? = null,
     val was: Instant? = null,
 ) {
-    /** This change queued after [before] of the same item: an edit leaves the have that one set. */
-    fun after(before: Wanted?): Wanted = if (there && have == null) copy(have = before?.have) else this
+    /** This change queued after [before], unanswered, of the same item: it leaves the have and edit of that one. */
+    fun after(before: Wanted?): Wanted =
+        if (there) copy(have = have ?: before?.have, was = before?.was ?: was) else this
 
     /** Whether [held], null when it is not there, shows that the change landed. */
     fun landed(held: Held?): Boolean =
@@ -62,8 +66,10 @@ interface ServerCopy {
  * answers nobody, so a refused change would disappear without a word. This compares what [record] kept of those changes
  * with the server, right after the queue was sent, and tells of all that did not land in one general message.
  *
- * Accepted: a name or years refused by newer rules go untold when something else wrote the item since, and a change
- * that landed is told of as lost when another member undid it in the moment before the read.
+ * Accepted: a name or years refused by newer rules go untold when something else, a tick of the same Save too, wrote
+ * the item since or was unsent before; and the server is compared as it is when the check runs. So when the process
+ * ends after its queue was sent and before the check, a change that landed and that another member then undid is told
+ * of as lost at the next start.
  */
 class LostAfterRestart(
     private val record: QueuedRecord,
@@ -71,21 +77,48 @@ class LostAfterRestart(
 ) {
     private val lost = Channel<Unit>(Channel.CONFLATED)
 
-    /** A value when changes were lost; it waits for the one collector. */
+    /** The ids of the changes [found] speaks of, kept in [record] until the message was shown. */
+    private val untold: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** A value when changes were lost; it waits for the one collector, who calls [told] once it was shown. */
     val found: Flow<Unit> = lost.receiveAsFlow()
 
     /** Checks once, waiting for the connection; what the server did not answer for stays for the next start. */
     suspend fun run() {
         if (record.left().isEmpty() || !server.sent()) return
+        repeat(TRIES) {
+            if (compared()) return
+            delay(RETRY_MS)
+        }
+    }
+
+    /** The message was shown to its end: its changes are forgotten. */
+    fun told() =
+        untold.toList().forEach {
+            record.answered(it)
+            untold -= it
+        }
+
+    /** Compares what is left with the server; false when it did not answer for every list. */
+    private suspend fun compared(): Boolean {
         val lists =
-            record.left().groupBy { it.listId }.mapValues { (listId, changes) ->
+            left().groupBy { it.listId }.mapValues { (listId, changes) ->
                 server.read(listId, changes.mapNotNull { it.itemId }.toSet())
             }
         // Read again: what the user changed or deleted meanwhile is no longer left.
-        val checked = record.left().mapNotNull { change -> lists[change.listId]?.let { change to it } }
-        if (checked.any { (change, held) -> null !in held || !change.wanted.landed(held[change.itemId]) }) {
-            lost.trySend(Unit)
-        }
-        checked.forEach { (change, _) -> record.answered(change.id) }
+        val checked = left().mapNotNull { change -> lists[change.listId]?.let { change to it } }
+        val (landed, refused) =
+            checked.partition { (change, held) -> null in held && change.wanted.landed(held[change.itemId]) }
+        landed.forEach { (change, _) -> record.answered(change.id) }
+        untold += refused.map { (change, _) -> change.id }
+        if (refused.isNotEmpty()) lost.trySend(Unit)
+        return null !in lists.values
+    }
+
+    private suspend fun left() = record.left().filterNot { it.id in untold }
+
+    private companion object {
+        const val TRIES = 5
+        const val RETRY_MS = 10_000L
     }
 }
