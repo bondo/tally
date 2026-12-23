@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 300/335 (89%) | 35 |
+| M2 | Inventory lists | 301/335 (89%) | 34 |
 | M3 | Undo and redo | 6/37 (16%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 300/335 done (89%), 35 open.
+**Progress:** 301/335 done (89%), 34 open.
 
 ### Tasks
 
@@ -716,7 +716,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-122 | Privacy text matches what crash reporting sends, and email requests are answered through the ac… | done | none | implementer |  |
 | M2-152 | A refused lists read says so with a retry, not "no lists yet" (#862) | done | none | implementer |  |
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
-| M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | in progress | M2-132 | implementer | [#1351](https://github.com/bondo/tally/issues/1351) |
+| M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
@@ -855,32 +855,31 @@ flowchart LR
     n11["M2-180.5 Nothing left open or typed reaches the … (in progress)"]:::progress
     n12["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
     n13["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n14["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
-    n15["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
-    n16["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
-    n17["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n18["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
-    n19["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n20["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
-    n21["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
-    n22["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n23["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n24["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n25["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n27["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n28["M2-127.3 Dependency bump left out of M2-127: F… (in progress)"]:::progress
-    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n30["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n31["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
-    n32["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n34["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n35["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n36["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n14["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
+    n15["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
+    n16["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
+    n17["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
+    n18["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n19["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
+    n20["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
+    n21["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n22["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
+    n23["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n24["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n27["M2-127.3 Dependency bump left out of M2-127: F… (in progress)"]:::progress
+    n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n29["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n30["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
+    n31["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n33["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n35["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n34 --> n3
     n35 --> n3
-    n36 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -918,9 +917,8 @@ flowchart LR
     n31 --> n8
     n32 --> n8
     n33 --> n8
-    n34 --> n8
     n10 --> n9
-    n26 --> n29
+    n25 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1405,7 +1403,7 @@ flowchart LR
 | Class B | 26 | 6 |
 | Class C | 49 | 68 |
 
-Apart, in no slice: 474 done rows without a class, 4 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 
 ### System level
 
@@ -1441,6 +1439,9 @@ Apart, in no slice: 474 done rows without a class, 4 docs-only rows.
 - **PR to merge** [#1330](https://github.com/bondo/tally/issues/1330): M2-163.4&#58; translator notes, context comments and xliff&#58;g on the string resources (#869)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1351](https://github.com/bondo/tally/issues/1351): M2-132.1&#58; privacy text says the crash-report choice ends when you are signed out (docs)
 - **PR to merge** [#1356](https://github.com/bondo/tally/issues/1356): M2-198&#58; plan pinned and archived lists, and a type filter (docs)
+- **PR to merge** [#1361](https://github.com/bondo/tally/issues/1361): M2-175.2&#58; Tooling&#58; the SessionEnd metrics hook and its test go (review C-10)
+- **PR to merge** [#1369](https://github.com/bondo/tally/issues/1369): M2-200&#58; guards.sh accepts a production .only( call
 - **PR to merge** [#1372](https://github.com/bondo/tally/issues/1372): M2-135.2&#58; delete the shard runner that only the prompt rule tests used
+- **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1391](https://github.com/bondo/tally/issues/1391): M2-190.1&#58; the ui job loads the keep-alive preload into the emulators (#1209)
