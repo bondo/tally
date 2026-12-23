@@ -24,6 +24,8 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -123,7 +125,7 @@ class ClosedBeforeAnswerEmulatorTest {
             assertOpens(phone, listId)
         }
 
-    /** One denial ends the list, close before the other: which races, so several lists. */
+    /** One denial ends the list, close before the other. A race: a run can pass without the fix, so several lists. */
     @Test
     fun aListRefusedAndThenSharedOpens() =
         onSlowPhone(0) { phone ->
@@ -145,6 +147,20 @@ class ClosedBeforeAnswerEmulatorTest {
             with(screen) { opened(listId, phone.items) { delay(BEFORE_ANSWER_MS) } }
             access(listId, phone.uid)
             assertOpens(phone, listId)
+        }
+
+    @Test
+    fun aListStillRefusedWhenOpenedAgainIsAccessLostAndASignOutForgetsItsListens() =
+        onSlowPhone(SLOW_MS) { phone ->
+            val listId = othersList()
+            with(screen) {
+                opened(listId, phone.items) { delay(BEFORE_ANSWER_MS) }
+                opened(listId, phone.items) { shown -> shown.until("access lost") { it == OpenList.AccessLost } }
+                opened(listId, phone.items) { delay(BEFORE_ANSWER_MS) }
+            }
+            assertTrue(phone.session.unanswered.on(listKey(listId)))
+            phone.session.clear()
+            assertFalse(phone.session.unanswered.on(listKey(listId)))
         }
 
     /** While the connection returns, the client fails a server read at once, though its listen is sent (R2-02). */

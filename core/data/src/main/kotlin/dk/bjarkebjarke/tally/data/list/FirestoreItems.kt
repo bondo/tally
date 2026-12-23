@@ -57,7 +57,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
- * items, removed when the collector stops; each reports its `hasPendingWrites` to the session as the overview's do
+ * items, removed when the collector stops and the server has answered ([UnansweredListens]);
+ * each reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
  * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted

@@ -74,8 +74,9 @@ class FirestoreSession(
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 
-    /** The open list's server listeners that wait for the server's answer, also once removed (M2-176.1). */
-    internal val unanswered = UnansweredListens(settling)
+    /** The open list's server listeners waiting for an answer (M2-176.1); [clear] ends that wait with the instance. */
+    @Volatile internal var unanswered = UnansweredListens(settling)
+        private set
 
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
@@ -101,7 +102,7 @@ class FirestoreSession(
             withContext(NonCancellable) {
                 unsent.clear()
                 instance.terminate().await()
-                unanswered.clear()
+                unanswered = UnansweredListens(settling)
                 instance.clearPersistence().await()
             }
             true

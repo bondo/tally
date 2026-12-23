@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 internal fun listKey(listId: String) = "open.$listId.list"
 
 /**
- * The server listeners on the open list's queries that the server has not answered (M2-176.1), one per session. The
+ * The server listeners on the open list's queries that the server has not answered (M2-176.1), one per instance. The
  * Firestore client (27.2.0) does not count the denial of a listen removed before it came as its answer, takes the
  * server's snapshot for that answer when the query is listened to again, and drops it, so the list stays empty (#1264).
  * So a listener [register]ed here, once removed, stays with the client until the server has answered, telling nothing.
@@ -28,9 +28,6 @@ internal class UnansweredListens(
 
     /** Whether a listen on [query] still waits, whose denial a listener registered now gets too. */
     fun on(query: String): Boolean = synchronized(waiting) { waiting.any { it.query == query } }
-
-    /** Forgets them all: the instance is terminated, so no answer comes. */
-    fun clear() = synchronized(waiting) { waiting.clear() }
 
     /**
      * [listener] on [query] by [start], a registration on the server with metadata changes; [fromCache] says a snapshot
@@ -60,7 +57,9 @@ internal class UnansweredListens(
     ) : EventListener<S>,
         ListenerRegistration {
         @Volatile var registration: ListenerRegistration? = null
-        private var answered = false // by the latest snapshot: one from the cache follows a lost connection
+
+        /** By the latest snapshot: offline, the client goes back to the cache. A shorter drop does not show here. */
+        private var answered = false
         private var limit: Job? = null
         private var left = false
 
@@ -106,7 +105,7 @@ internal class UnansweredListens(
     }
 
     private companion object {
-        /** Well above a slow round trip: the client itself counts as offline after 10 s without an answer. */
+        /** Well above a slow round trip: the client gives a connection it starts 10 s to answer. */
         const val LIMIT_MS = 60_000L
     }
 }

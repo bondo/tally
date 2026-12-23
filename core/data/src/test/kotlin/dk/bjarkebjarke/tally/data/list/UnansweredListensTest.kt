@@ -94,9 +94,6 @@ class UnansweredListensTest {
             listens.register<String>("list", { false }, { _, _ -> }) { error("terminated") }
         }
         listens.on("list") shouldBe false
-        register().remove()
-        listens.clear()
-        listens.on("list") shouldBe false
     }
 
     private companion object {
