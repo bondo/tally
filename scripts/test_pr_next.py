@@ -14,6 +14,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
 import orch_wake  # noqa: E402  # justified: must follow the sys.path insert above
 import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -287,9 +288,26 @@ class ReadyTests(unittest.TestCase):
     def test_intended_goldens_without_the_label_get_the_label_and_note(self):
         out = pr_next.next_step(facts(draft=True, goldens="intended"))
         self.assertIn("golden-update", out)
-        self.assertIn(f"#7@{HEAD[:7]}", out)
+        self.assertIn(f"#7 at {HEAD[:7]}", out)
         self.assertIn("round 1", out)
         self.assertTrue(pr_next.next_step(facts(draft=True, goldens="intended", labels=["golden-update"])).startswith("mark ready"))
+
+    # trace: M2-154.1
+    def test_the_suggested_golden_note_is_one_approve_facts_accepts(self):
+        out = pr_next.next_step(facts(draft=True, goldens="intended", round=3))
+        note = re.search(r'with the note "([^"]*)"', out).group(1)
+        self.assertTrue(note.startswith(f"golden-update: #7 at {HEAD[:7]}, round 3:"), note)
+        posted = {"body": note, "author_association": "OWNER", "created_at": "t", "updated_at": "t"}
+        self.assertTrue(approve_facts.golden_note(posted, 7, HEAD), note)
+        for what, comment, n, sha in (
+            ("another PR", posted, 8, HEAD),
+            ("another head", posted, 7, OLD),
+            ("edited since", {**posted, "updated_at": "u"}, 7, HEAD),
+            ("not the owner account", {**posted, "author_association": "NONE"}, 7, HEAD),
+            ("without the leading keyword", {**posted, "body": note.removeprefix("golden-update: ")}, 7, HEAD),
+        ):
+            with self.subTest(what):
+                self.assertFalse(approve_facts.golden_note(comment, n, sha))
 
     def test_a_general_pr_is_merged_with_the_head(self):
         self.assertEqual(pr_next.next_step(facts()), f"merge: python3 -I scripts/merge_ready.py --wait 7 {HEAD} general")
