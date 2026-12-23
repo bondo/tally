@@ -183,10 +183,8 @@ class ListsEmulatorTest {
                         override fun current() = flowOf(CurrentUser(uid, household))
                     }
                 val late = FirestoreLists(on.session, on.auth, member)
-                on.session
-                    .firestore()
-                    .terminate()
-                    .await() // the first step of a sign-out's clear()
+                val db = on.session.firestore()
+                db.terminate().await() // the first step of a sign-out's clear()
                 assertNull(withTimeout(WAIT_MS) { late.overview().first() })
             }
         }
