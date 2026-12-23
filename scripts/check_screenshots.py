@@ -266,8 +266,6 @@ SHAREABLE = re.compile(
     r"(?m)^(?:@\S+[ \t]+)*(?:(?:internal|public|inline|suspend|const|data|lateinit|sealed|fun|override|operator|infix|tailrec)\s+)*"
     r"(?:fun|val|var|object|interface|typealias)\b|^(?:(?:internal|public)\s+)*(?:abstract|open)\s+class\b"
 )
-# An indented declaration: indent, annotations on the same line, modifiers, kind.
-MEMBER = re.compile(r"^( +)((?:@\S+[ \t]+)*)((?:\w+[ \t]+)*?)(fun|val|var|object)\b")
 # A string literal is matched first, so a `//` inside it starts no comment.
 STRING_OR_COMMENT = re.compile(r'("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*(?s:.*?)\*/')
 BUILD_FILTER = re.compile(
@@ -280,32 +278,13 @@ def _code(text: str) -> str:
     return STRING_OR_COMMENT.sub(lambda m: m.group(1) or "", text)
 
 
-def _shares_a_member(text: str) -> bool:
-    """Whether a class has a member another class could capture through (R1-01): a non-private `fun` that is no @Test or @Parameters,
-    or a non-private property or object whose own lines compare a golden. Blocks are read by indentation (spotless keeps it)."""
-    lines = text.splitlines()
-    for i, line in enumerate(lines):
-        m = MEMBER.match(line)
-        if not m or "private" in m[3].split() or "companion" in m[3].split():
-            continue
-        annotations, above = m[2], i - 1
-        while above >= 0 and lines[above].strip().startswith("@"):
-            annotations, above = annotations + lines[above], above - 1
-        if re.search(r"@(?:Test|Parameters)\b", annotations):
-            continue
-        block = [line]
-        for following in lines[i + 1 :]:
-            depth = len(following) - len(following.lstrip())
-            if following.strip() and (depth < len(m[1]) or (depth == len(m[1]) and following.lstrip()[0] not in "){")):
-                break
-            block.append(following)
-        if m[4] == "fun" or GOLDEN_CAPTURE.search("\n".join(block)):
-            return True
-    return False
-
-
 def selection_problems(root: str | Path) -> list[str]:
-    """M2-209: the screenshots job runs the tests its --tests filters name, the unit job every app test. It reads text, not types."""
+    """M2-209: the screenshots job runs the tests its --tests filters name, the unit job every app test. It reads text, not types.
+
+    Sharing a capture is judged by top-level declarations only (R2-01). Not covered: a capture that another class reaches through a
+    member of a screenshot test class (a function, property, nested or companion object that is not private, a constructor or `init`
+    of a nested class). Review has to catch that; members cannot be judged by text without refusing valid tests.
+    """
     root = Path(root)
     problems: list[str] = []
     run = SELECTED_RUN.search((root / "scripts/screenshots.sh").read_text())
@@ -334,8 +313,8 @@ def selection_problems(root: str | Path) -> list[str]:
         if unselected or not classes:
             what = ", ".join(unselected) or "no test class"
             problems.append(f"{name} compares a golden but the screenshots job does not run it ({what}): name the class *ScreenshotTest")
-        if SHAREABLE.search(text) or _shares_a_member(text):
-            problems.append(f"{name} compares a golden in a file that other tests could share: keep helpers private, classes final")
+        if SHAREABLE.search(text):
+            problems.append(f"{name} compares a golden in a file that other tests could share: keep top-level helpers private, classes final")
 
     ci = (root / ".github/workflows/ci.yml").read_text()
     runs = [ln for step in _job_steps(ci, "unit") for ln in _active_lines(step) if ln.startswith("./gradlew ")]

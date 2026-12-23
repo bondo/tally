@@ -9315,7 +9315,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M1-03"]
-notes = "Proposal 14 of the CI speed review (comment 7973387338 on #1207). screenshots.sh verify runs :app:testDebugUnitTest in Roborazzi's verify mode with --tests filters (*ScreenshotTest, LauncherIconRenderTest); the unit job still runs every app test. check_screenshots.py fails a golden comparison in a class the filters miss or in code another class could share, and a filtered unit job or test task. No golden, threshold or workflow change. Performance change (MT1): job times before and after in the PR."
+notes = "Proposal 14 of the CI speed review (comment 7973387338 on #1207). screenshots.sh verify runs :app:testDebugUnitTest in Roborazzi's verify mode with --tests filters (*ScreenshotTest, LauncherIconRenderTest); the unit job still runs every app test. check_screenshots.py fails a golden comparison in a class the filters miss or beside a top-level declaration another class could share (members of a test class are not judged), and a filtered unit job or test task. No golden, threshold or workflow change. Performance change (MT1): job times before and after in the PR."
 
 [[task]]
 id = "M2-159"
