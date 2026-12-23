@@ -1,10 +1,13 @@
 package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -16,6 +19,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-04.1 SYNC-03.1
+// trace: M2-180.4 VIS-02.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,6 +110,58 @@ class ShareListViewModelTest {
         val model = model().apply { open("own", ShareKind.Share, "Home") }
         model.confirm()
         model.messageShown()
+        model.uiState.value shouldBe ShareUiState()
+    }
+
+    /** A model whose confirm waits for [answer]. */
+    private fun waiting(answer: CompletableDeferred<Unit>) =
+        ShareListViewModel(
+            object : Lists by lists {
+                override suspend fun share(listId: String): ListSharing {
+                    answer.await()
+                    return ListSharing.Failed
+                }
+            },
+            connectivity,
+        )
+
+    @Test
+    fun aMessageForAClosedListIsDroppedAlsoOnTheNextList() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        model.closed("own")
+        model.open("shared", ShareKind.Stop, "Home")
+        answer.complete(Unit)
+        model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Stop, "Home"))
+    }
+
+    @Test
+    fun aMessageForAListClosedAndOpenedAgainIsDropped() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        model.closed("own")
+        answer.complete(Unit)
+        model.uiState.value shouldBe ShareUiState()
+    }
+
+    @Test
+    fun closingAnotherListKeepsTheMessageThatIsStillToCome() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        model.closed("shared")
+        answer.complete(Unit)
+        model.uiState.value shouldBe ShareUiState(message = ShareMessage.Failed)
+    }
+
+    @Test
+    fun aMessageWaitingToBeShownGoesWithItsList() {
+        connectivity.online = false
+        val model = model().apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        model.closed("own")
         model.uiState.value shouldBe ShareUiState()
     }
 

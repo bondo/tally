@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 
 const val SHARE_LIST_DIALOG_TAG = "share_list_dialog"
 
@@ -27,7 +28,9 @@ fun ShareListRoute(
     model: ShareListViewModel,
     id: String,
     snackbar: SnackbarHostState,
+    changingConfigurations: () -> Boolean = rememberConfigurationChange(),
 ) {
+    ClosedWithList(id, changingConfigurations, model::closed)
     val state = model.uiState.collectAsStateWithLifecycle().value
     val text =
         when (state.message) {
