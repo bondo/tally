@@ -77,6 +77,8 @@ class UpdateScreenTest {
         setMinimum(installed)
         start()
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        // M2-45: sign-in shows before the minimum is read; assert once the fetched one is remembered.
+        compose.waitUntil(READ_MS) { runBlocking { minVersionStore.last() } == installed }
         assertFalse(steps.has(R.string.gate_update_title))
     }
 
@@ -85,4 +87,8 @@ class UpdateScreenTest {
     }
 
     private fun setMinimum(code: Long) = EmulatorRest.seedFields("config/app", mapOf("minVersionCode" to code))
+
+    private companion object {
+        const val READ_MS = 10_000L
+    }
 }

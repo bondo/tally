@@ -4,6 +4,9 @@ Maven Central (repo.maven.apache.org, behind Cloudflare) answers a share of requ
 egress IPs with 429. Gradle disables a repository for the rest of the build once its retries for one
 request run out, so a single unlucky burst fails the whole build. The setup this checks:
   * Google's Maven Central mirror is listed before mavenCentral() (mavenCentral() stays as fallback),
+  * in pluginManagement, gradlePluginPortal() (where listed) comes after the mirror and before mavenCentral(): plugin markers
+    such as org.gradle.kotlin.kotlin-dsl live on the portal only, a repository that answers 429 ends the search there
+    (issue 870), and the portal redirects Central-hosted artifacts to Central, so the mirror is asked first,
   * google() only gets the groups it hosts, so other artifacts are not looked up there first,
     wherever it is written (a repositories { } block, repositories.google(), inside a string template), and
     Google's Maven repository declared by URL (maven("https://dl.google.com/dl/android/maven2/")) needs the same filter,
@@ -14,14 +17,19 @@ request run out, so a single unlucky burst fails the whole build. The setup this
 It also checks Gradle dependency verification (gradle/verification-metadata.xml, sha256 for every artifact), so a
 mirror or CDN problem cannot silently change an artifact; Gradle itself enforces it in every build.
 Settings it cannot read with confidence (an unterminated string or template) are reported, never passed.
+It also keeps .github/dependabot.yml in step with the licence gate (M2-179, #1180): the coordinates in testLicenseeGate are test input,
+so the gradle updates ignore exactly those the build declares no version for.
 Run: python3 -I scripts/check_gradle_repos.py  (exit 1 and one line per problem when the setup is off).
 """
 
 import os
 import re
 import sys
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import yaml
 
 MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
 BLOCKS = ("pluginManagement", "dependencyResolutionManagement")
@@ -45,6 +53,7 @@ ONLY_GOOGLE = re.compile(r"\s*google\s*\(\s*\)\s*;?\s*")
 # Repository URLs declared as a string literal (plain or raw), https or http, host case-insensitive, trailing slash optional.
 GOOGLE_URL = r"https?://(?:dl\.google\.com/(?:dl/)?android/maven2|maven\.google\.com)/?"
 CENTRAL_URL = r"https?://(?:repo\.maven\.apache\.org|repo1\.maven\.org)/maven2/?"
+PORTAL_URL = r"https?://plugins\.gradle\.org/m2/?"
 CALL_LAMBDA = re.compile(r"\s*\)(?:\s*\))?\s*\{")  # the `) {` after maven("<url>") or maven(uri("<url>")): a trailing lambda follows
 HARD_KEYWORDS = frozenset(
     {  # a backtick name of one of these stays backticked (see _strip)
@@ -400,6 +409,16 @@ def check_settings(text, blocks=BLOCKS):
                 problems.append(f"{name}: mavenCentral() fallback missing")
             elif first_central is not None and mirror > first_central:
                 problems.append(f"{name}: Maven Central mirror must come before mavenCentral()")
+            # The portal as a call (a bare mention declares nothing) or by its URL, whichever comes first.
+            portal = min(
+                [m.start() for m in re.finditer(r"(?<!\w)gradlePluginPortal\s*(?:\(|\{)", outer)]
+                + [s for s, _, _ in _declared_urls(outer, outer_kept, PORTAL_URL)],
+                default=None,
+            )
+            if name == "pluginManagement" and portal is not None and first_central is not None and portal > first_central:
+                problems.append(f"{name}: gradlePluginPortal() must come before mavenCentral()")
+            if name == "pluginManagement" and portal is not None and mirror > portal:
+                problems.append(f"{name}: Maven Central mirror must come before gradlePluginPortal()")
         if name in unfiltered:
             problems.append(f"{name}: google() needs a content filter")
     for a, b in _spans(blanked, "pluginManagement"):  # it runs first, so what it adds to the dependency repositories comes before the mirror
@@ -546,6 +565,60 @@ def check_gate_command(build_text):
     return []
 
 
+DEPENDABOT = ".github/dependabot.yml"
+# `val testLicenseeGate =` and the indented or blank lines below it, up to the next top-level line.
+GATE_BLOCK = re.compile(r"(?m)^val testLicenseeGate =.*\n(?:(?:[ \t].*)?\n)*")
+COORDINATE = re.compile(r"(?<![\w.-])([A-Za-z][\w.-]*:[A-Za-z][\w.-]*):\d[\w.+-]*")  # group:artifact:version
+
+
+def _coordinates(code):
+    """The group:artifact of every versioned coordinate outside whole-line comments."""
+    return {name for ln in code.splitlines() if not ln.lstrip().startswith("//") for name in COORDINATE.findall(ln)}
+
+
+def declared_dependencies(root):
+    """The group:artifact names Dependabot has a real version update for: catalog libraries with a version (not those a BoM
+    versions, which Dependabot skips) and versioned coordinates written into a build script outside the licence gate."""
+    names = set()
+    for entry in tomllib.loads(_read(root / "gradle" / "libs.versions.toml") or "").get("libraries", {}).values():
+        if isinstance(entry, str):
+            names.add(":".join(entry.split(":")[:2]))
+        elif "version" in entry:  # also version.ref
+            names.add(entry.get("module") or f"{entry.get('group')}:{entry.get('name')}")
+    for folder, subfolders, files in os.walk(root):
+        subfolders[:] = [d for d in subfolders if d != "build" and d != "node_modules" and not d.startswith(".")]
+        plugin_code = Path(folder).relative_to(root).parts[:1] == ("build-logic",)
+        for name in files:
+            if name.endswith((".gradle", ".gradle.kts")) or (plugin_code and name.endswith(".kt")):
+                names |= _coordinates(GATE_BLOCK.sub("", _read(Path(folder) / name)))
+    return names
+
+
+def check_gate_data_ignores(dependabot_text, build_text, declared):
+    """Dependabot reads the licence gate's test coordinates as declarations and proposes false updates of them (#702, #703, #705).
+    An ignore with a name only is the one that covers them. A declared (versioned) dependency must never have one (it would stop every
+    update, security updates too); limit such an ignore by `versions` or `update-types`, as the PIT one is."""
+    block = GATE_BLOCK.search(build_text)
+    data = {n for n in _coordinates(block.group() if block else "") if not n.startswith("fixture:")}
+    if not data:
+        return ["build.gradle.kts: no licence gate test data found in testLicenseeGate, so Dependabot's ignore list cannot be checked"]
+    try:
+        updates = yaml.safe_load(dependabot_text or "")["updates"]
+        gradle = next(u for u in updates if u["package-ecosystem"] == "gradle" and u["directory"] == "/")
+        whole = {e["dependency-name"] for e in gradle.get("ignore", []) if set(e) == {"dependency-name"}}
+    except (yaml.YAMLError, KeyError, TypeError, StopIteration):
+        return [f"{DEPENDABOT}: no gradle updates for / that can be read"]
+    problems = [
+        f"{DEPENDABOT}: the gradle updates must ignore {n} (licence gate test data in build.gradle.kts, with no declared version to update)"
+        for n in sorted(data - declared - whole)
+    ]
+    problems += [f"{DEPENDABOT}: ignores {n}, a dependency the build declares with a version: its real updates would stop" for n in sorted(whole & declared)]
+    problems += [
+        f"{DEPENDABOT}: ignores {n}, which is not licence gate test data in build.gradle.kts: remove the stale entry" for n in sorted(whole - data - declared)
+    ]
+    return problems
+
+
 def _read(path):
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
@@ -594,7 +667,9 @@ def main(root):
         problems.append("gradle/libs.versions.toml: no licensee version")
     else:
         problems += check_fixture_metadata(_read(root / FIXTURE / "gradle" / META), catalog[1])
-    problems += check_gate_command((root / "build.gradle.kts").read_text(encoding="utf-8"))
+    build_text = (root / "build.gradle.kts").read_text(encoding="utf-8")
+    problems += check_gate_command(build_text)
+    problems += check_gate_data_ignores(_read(root / DEPENDABOT), build_text, declared_dependencies(root))
     for p in problems:
         print(f"gradle-repos: {p}")
     return 1 if problems else 0

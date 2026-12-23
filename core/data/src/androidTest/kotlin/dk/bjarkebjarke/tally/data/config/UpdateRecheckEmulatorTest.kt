@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -70,19 +71,20 @@ class UpdateRecheckEmulatorTest {
         }
 
     /** Collects the rechecked gate (real remote, in-memory store) into [answers] while [body] runs. */
-    private fun whileCollecting(body: suspend () -> Unit) =
+    private fun whileCollecting(body: suspend (MemoryStore) -> Unit) =
         runBlocking {
+            val store = MemoryStore()
             val gate =
                 rechecks.rechecked(
                     MinVersionGate(
                         FirestoreMinVersionRemote(FirestoreSession { FirebaseEmulator.firestore(app) }),
-                        MemoryStore(),
+                        store,
                         INSTALLED,
                     ),
                 )
             val collecting = launch { gate.updateRequired().collect { answers.send(it) } }
             try {
-                body()
+                body(store)
             } finally {
                 collecting.cancel()
             }
@@ -90,8 +92,10 @@ class UpdateRecheckEmulatorTest {
 
     @Test
     fun anAskReadsTheRaisedMinimumFromTheServer() {
-        whileCollecting {
+        whileCollecting { store ->
             assertEquals(false, withTimeout(WAIT_MS) { answers.receive() })
+            // M2-45: that answer is the stored minimum's; raise the live one only once the server read is saved.
+            withTimeout(WAIT_MS) { store.saved.await() }
 
             setConfig(INSTALLED + 1)
             rechecks.ask()
@@ -102,8 +106,9 @@ class UpdateRecheckEmulatorTest {
 
     @Test
     fun withNoAskTheRaisedMinimumIsNotRead() {
-        whileCollecting {
+        whileCollecting { store ->
             assertEquals(false, withTimeout(WAIT_MS) { answers.receive() })
+            withTimeout(WAIT_MS) { store.saved.await() }
 
             setConfig(INSTALLED + 1)
 
@@ -115,10 +120,14 @@ class UpdateRecheckEmulatorTest {
 private class MemoryStore : MinVersionStore {
     private var kept: Long? = null
 
+    /** Completes at the first save: a successful read of the live minimum has ended. */
+    val saved = CompletableDeferred<Unit>()
+
     override suspend fun last(): Long? = kept
 
     override suspend fun save(minVersionCode: Long?) {
         kept = minVersionCode
+        saved.complete(Unit)
     }
 }
 

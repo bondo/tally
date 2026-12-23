@@ -25,10 +25,14 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+// trace: M2-140 AUTH-09.4
+// trace: M2-181
+
 /**
  * M1-123 goldens of the Account screen (wireframe 18) hosted in TallyApp, opened with the home avatar: light and dark
  * in English and Danish and Danish light at 200 % font scale (owner decision Q3 A). A password account, so the screen
- * has "Change password" (M1-22.3).
+ * has "Change password" (M1-22.3). M2-140 adds the screen with two-step verification on, where the row reads
+ * "Turn off" (AUTH-09.4). M2-181: the version is that of wireframe 18.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,10 +64,37 @@ class AccountScreenScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun englishDarkAt200PercentFontScale() = capture("AccountScreen_en_dark_font200.png", dark = true, fontScale = 2f)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun twoStepOnEnglishLight() = capture("AccountScreenTwoStepOn_en_light.png", dark = false, twoStepOn = true)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun twoStepOnEnglishDark() = capture("AccountScreenTwoStepOn_en_dark.png", dark = true, twoStepOn = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun twoStepOnDanishLight() = capture("AccountScreenTwoStepOn_da_light.png", dark = false, twoStepOn = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun twoStepOnDanishDark() = capture("AccountScreenTwoStepOn_da_dark.png", dark = true, twoStepOn = true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun twoStepOnDanishLightAt200PercentFontScale() =
+        capture("AccountScreenTwoStepOn_da_light_font200.png", dark = false, twoStepOn = true, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun twoStepOnEnglishDarkAt200PercentFontScale() =
+        capture("AccountScreenTwoStepOn_en_dark_font200.png", dark = true, twoStepOn = true, fontScale = 2f)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
         fontScale: Float? = null,
+        twoStepOn: Boolean = false,
     ) {
         compose.setContent {
             CompositionLocalProvider(
@@ -84,6 +115,8 @@ class AccountScreenScreenshotTest {
                             YourNameActions({}, {}, {}, {}),
                             deleteActions = NoOpDeleteActions,
                             exportActions = NoOpExportActions,
+                            twoStepOn = twoStepOn,
+                            version = "1.0",
                         )
                     },
                     avatarInitial = { initialOf(PROFILE) },

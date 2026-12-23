@@ -4,6 +4,7 @@ Run: python3 -I scripts/test_approve_facts.py
 
 import base64
 import io
+import itertools
 import json
 import re
 import sys
@@ -60,6 +61,12 @@ def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="r
             "body": "```json\n" + json.dumps(data) + f"\n```\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_r\n"}
 
 
+def slow_runs(**conclusions):
+    """One finished run of each slow job (7956734919), a success unless named otherwise."""
+    return [{"id": 10 + i, "name": n, "status": "completed", "conclusion": conclusions.get(n, "success"), "app": {"id": 15368}}
+            for i, n in enumerate(merge_ready.SLOW_JOBS)]
+
+
 def world(**over):
     """A PR 7 that passes every mechanical item; keyword arguments replace entries."""
     pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER"}
@@ -77,7 +84,7 @@ def world(**over):
         f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [],
         f"repos/{REPO}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": [],
         f"repos/{REPO}/rules/branches/main": [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "unit"}]}}],
-        f"repos/{REPO}/commits/{HEAD}/check-runs": [{"id": 1, "name": "unit", "status": "completed", "conclusion": "success", "app": {"id": 1}}],
+        f"repos/{REPO}/commits/{HEAD}/check-runs": [{"id": 1, "name": "unit", "status": "completed", "conclusion": "success", "app": {"id": 1}}, *slow_runs()],
     }
     d.update(over)
     return d
@@ -201,6 +208,17 @@ class Items(unittest.TestCase):
         with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
             facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
 
+    def test_size_leaves_out_only_the_whole_deletion_of_the_named_files(self):  # M2-144, as pr_size.count does
+        gone = {"filename": "scripts/prompt_rules.py", "status": "removed", "additions": 0, "deletions": 900}
+        rest = {"filename": "a.kt", "status": "modified", "additions": 3, "deletions": 1}
+        self.assertEqual(approve_facts.counted_lines([gone, dict(gone, filename="scripts/test_prompt_rules.py"), rest]), 4)
+        for name, files, n in (("edited", [dict(gone, status="modified")], 900), ("moved", [dict(gone, status="renamed", filename="scripts/x.py",
+                                previous_filename="scripts/prompt_rules.py")], 900), ("no status", [{**gone, "status": None}], 900),
+                               ("other folder", [dict(gone, filename="tools/prompt_rules.py")], 900),
+                               ("a directory in its place", [gone, dict(rest, filename="scripts/prompt_rules.py/x.py", status="added")], 904)):
+            with self.subTest(name=name):
+                self.assertEqual(approve_facts.counted_lines(files), n)
+
     def test_size_excludes_are_pr_sizes(self):  # the one pathspec (M1-237): pr_size.py, which guards.sh runs
         self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
 
@@ -239,6 +257,12 @@ class Items(unittest.TestCase):
         commits = [world()[f"repos/{REPO}/pulls/7/commits"][0], merge, world()[f"repos/{REPO}/pulls/7/commits"][1]]
         self.assertEqual(next(f[2] for f in facts(world(**{f"repos/{REPO}/pulls/7/commits": commits})) if f[1] == "test-first"), "PASS")
 
+    def test_a_skipped_slow_job_fails_the_checks_item(self):  # 7956734919 (M2-165): a draft's skipped job is no pass
+        key = f"repos/{REPO}/commits/{HEAD}/check-runs"
+        status, text = fact(facts(world(**{key: [*world()[key][:1], *slow_runs(ui="skipped")]})), "5", "checks")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("ui: skipped", text)
+
     def test_checks(self):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]
         self.assertEqual(fact(facts(world(**{f"repos/{REPO}/commits/{HEAD}/check-runs": red})), "5", "checks")[0], "FAIL")
@@ -252,13 +276,18 @@ class Items(unittest.TestCase):
         self.assertFalse([f for f in fs if f[2] == "FAIL"], fs)
         self.assertFalse([f for f in fs if f[0] == "7"], fs)
 
+    # trace: M2-154
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
         for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], "FAIL", issue)
         fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
+        fails += ("veto PR #7", "veto of #7", "**Veto** of PR #7", "veto PRs #5, #7", "veto #5, and #7", "veto #5 or #7", "veto #5, or #7",  # #888
+                  "veto PR #5 and PR #7", "veto of: #7")
         for body, want in [(b, "FAIL") for b in fails] + [(b, "PASS") for b in ("veto #70, veto #17", "Basis: no `veto #7` on #15", "veto #12 until #7 merges",
-                           f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why")]:
+                           f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why",
+                           "veto PR #70", "veto of #70 or #17", "veto #12, and see #7", "veto #12 or wait for #7", "vetoof #7", "veto offer #7",
+                           "veto Prague #7", "no veto of #7", "veto #12 orbit #7")]:
             d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
@@ -416,6 +445,195 @@ class Rounds(unittest.TestCase):
         self.assertIn("open above nit: none", fact(facts(deferral_world()), "4", "round")[1])
 
 
+def patch(*lines):
+    """A unified-diff hunk as the commits API gives it: each line already starts with `+`, `-` or a space."""
+    return "@@ -1,9 +1,9 @@ dependencies {\n" + "\n".join(lines)
+
+
+def changed(name, *lines, status="modified"):
+    return {"filename": name, "status": status, **({"patch": patch(*lines)} if lines else {})}
+
+
+BUILD, CATALOG, METADATA = "app/build.gradle.kts", "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
+INTENTS = "+    androidTestImplementation(libs.androidx.test.espresso.intents)"
+ALIAS = '+androidx-test-espresso-intents = { module = "androidx.test.espresso:espresso-intents", version.ref = "androidxTestEspresso" }'
+CHECKSUMS = (  # as d3258ed (#999) added them
+    '+      <component group="androidx.test.espresso" name="espresso-intents" version="3.7.0">',
+    '+         <artifact name="espresso-intents-3.7.0.aar">',
+    '+            <sha256 value="cc757d59a440e36da54fb97e1455cdfd55f666a48484f11f47b16fe31e246be1" origin="Generated by Gradle"/>',
+    "+         </artifact>",
+    "+      </component>",
+)
+FLOW_TEST = changed("app/src/androidTest/kotlin/x/JourneyTest.kt", "+class JourneyTest")
+UNIT_TEST = changed("app/src/test/kotlin/x/ThingTest.kt", "+class ThingTest")
+PRODUCTION = changed("app/src/main/kotlin/x/Thing.kt", "+class Thing")
+DEPENDENCY = (changed(BUILD, " dependencies {", INTENTS), changed(CATALOG, ALIAS), changed(METADATA, *CHECKSUMS))
+
+
+class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (DECISIONS RA5), case #999 commit d3258ed
+    def first(self, *commits, pr_files=None):
+        """(status, text) of the test-first fact for a PR of these commits; the PR's files are their union unless given."""
+        shas = [C1, C2, "e" * 40][: len(commits)]
+        shas[-1] = HEAD
+        listed = [{"sha": s, "parents": [{"sha": BASE}], "commit": {"message": "m"}} for s in shas]
+        files = pr_files if pr_files is not None else list({f["filename"]: f for c in commits for f in c}.values())
+        data = world(**{f"repos/{REPO}/commits/{s}": {"files": list(c)} for s, c in zip(shas, commits, strict=True)})
+        data[f"repos/{REPO}/pulls/7/commits"] = listed
+        data[f"repos/{REPO}/pulls/7/files"] = files
+        return fact(facts(data), "3", "test-first")
+
+    def passes(self, *commits, **kw):
+        status, text = self.first(*commits, **kw)
+        self.assertEqual(status, "PASS", text)
+        return text
+
+    def fails(self, *commits, **kw):
+        status, text = self.first(*commits, **kw)
+        self.assertEqual(status, "FAIL", text)
+        return text
+
+    def test_the_999_shape_passes(self):
+        self.assertIn("test-only dependency", self.passes([FLOW_TEST, *DEPENDENCY]))
+
+    def test_code_after_the_failing_test_commit_passes(self):
+        self.assertIn("comes before", self.passes([FLOW_TEST, *DEPENDENCY], [PRODUCTION]))
+
+    def test_every_test_only_form_passes(self):
+        for line in (
+            "+    testImplementation(libs.turbine)",
+            '+    testImplementation(project(":core:testing"))',
+            '+    testImplementation(testFixtures(project(":core:data")))',
+            "+    testImplementation(platform(libs.turbine))",
+            "+    testImplementation(libs.turbine) // why it is here",
+        ):
+            with self.subTest(line=line):
+                self.passes([UNIT_TEST, changed(BUILD, line, "+    // a comment", "+")])
+
+    def test_a_new_catalog_version_and_library_that_the_test_line_uses_pass(self):
+        library = '+app-turbine = { group = "app.cash", name = "turbine", version.ref = "turbine" }'
+        catalog = changed(CATALOG, "+# why", '+turbine = "1.2.0"', " [libraries]", library)
+        self.passes([UNIT_TEST, changed(BUILD, "+    testImplementation(libs.app.turbine)"), catalog])
+
+    def test_a_test_dependency_beside_a_compile_stub_passes_when_code_follows(self):
+        self.assertIn("compile stub", self.passes([FLOW_TEST, *DEPENDENCY, PRODUCTION], [PRODUCTION]))
+
+    def test_production_code_beside_it_with_no_later_code_commit_fails(self):
+        self.assertIn(PRODUCTION["filename"], self.fails([FLOW_TEST, *DEPENDENCY, PRODUCTION]))
+
+    def test_an_ordinary_dependency_is_not_test_only(self):
+        for line in ("+    implementation(libs.androidx.test.espresso.intents)", "+    debugImplementation(libs.x)", "+    api(libs.x)", "+    ksp(libs.x)"):
+            with self.subTest(line=line):
+                self.fails([FLOW_TEST, changed(BUILD, line)])
+
+    def test_an_ordinary_dependency_is_no_compile_stub_either(self):  # 7804682580: still FAIL when it also changes a non-test dependency
+        bump = changed(CATALOG, '-kotlin = "2.4.21"', '+kotlin = "2.5.0"')
+        for extra in (
+            [changed(BUILD, INTENTS, "+    implementation(libs.x)"), changed(CATALOG, ALIAS)],
+            [changed(BUILD, "-    implementation(libs.x)")],
+            [changed(BUILD, INTENTS), bump],
+        ):
+            with self.subTest(extra=extra):
+                self.assertIn("no compile stub", self.fails([FLOW_TEST, *extra], [PRODUCTION]))
+
+    def test_a_build_file_change_beyond_test_dependency_lines_is_not_test_only(self):
+        for lines in (
+            (INTENTS, "+    minSdk = 21"),
+            (INTENTS, "-    androidTestImplementation(libs.androidx.test.runner)"),
+            ("+    androidTestImplementation(libs.a); implementation(libs.b)",),
+            ("+    androidTestImplementation(libs.a) { because(implementation(libs.b)) }",),
+            (INTENTS, "+    /*"),
+            ("+    // only a comment",),
+        ):
+            with self.subTest(lines=lines):
+                self.fails([FLOW_TEST, changed(BUILD, *lines)])
+
+    def test_a_catalog_entry_no_added_test_line_uses_is_not_test_only(self):
+        for line in (
+            '+other = { module = "a:b", version = "1" }',
+            '+unused = "1.0"',
+            '+    "androidx-test-espresso-intents",',
+            '+androidx-test-espresso-intents = { id = "a.plugin", version = "1" }',
+        ):
+            with self.subTest(line=line):
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS), changed(CATALOG, ALIAS, line)])
+
+    def test_verification_metadata_beyond_added_checksums_is_not_test_only(self):
+        for line in (
+            '+         <trust group=".*" regex="true"/>',
+            "+      <verify-metadata>false</verify-metadata>",
+            '+               <also-trust value="00"/>',
+            '-            <sha256 value="00" origin="Generated by Gradle"/>',
+        ):
+            with self.subTest(line=line):
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS), changed(METADATA, *CHECKSUMS, line)])
+
+    def test_the_dependency_needs_a_test_of_its_module_and_source_set_in_the_same_commit(self):
+        other_module = changed("core/data/src/androidTest/kotlin/x/OtherTest.kt", "+class OtherTest")
+        for commit in ([*DEPENDENCY], [UNIT_TEST, *DEPENDENCY], [other_module, *DEPENDENCY], [FLOW_TEST, changed(BUILD, "+    testImplementation(libs.x)")]):
+            with self.subTest(commit=[f["filename"] for f in commit]):
+                self.fails(commit)
+
+    def test_catalog_or_metadata_without_a_test_dependency_line_stays_code(self):
+        for file in (changed(CATALOG, ALIAS), changed(METADATA, *CHECKSUMS)):
+            with self.subTest(file=file["filename"]):
+                self.fails([FLOW_TEST, file])
+
+    def test_an_unreadable_patch_or_a_new_build_file_is_not_test_only(self):
+        for file in (changed(BUILD), changed(METADATA), changed(BUILD, INTENTS, status="added")):
+            with self.subTest(file=file):
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS), file] if file["filename"] != BUILD else [FLOW_TEST, file])
+
+    def test_a_dependency_change_only_a_merge_commit_shows_is_not_passed_over(self):
+        pr_files = [FLOW_TEST, changed(BUILD, INTENTS, "+    implementation(libs.x)")]
+        self.assertIn(BUILD, self.fails([FLOW_TEST, changed(BUILD, INTENTS)], pr_files=pr_files))
+
+    def test_a_test_only_dependency_no_commit_shows_is_no_pass(self):  # R1-02 of #1317: a merge commit's, so no commit added it with its test
+        self.fails([UNIT_TEST], pr_files=[UNIT_TEST, changed(BUILD, "+    testImplementation(libs.turbine)")])
+
+    def test_a_dependency_file_change_that_is_not_test_only_is_no_compile_stub_in_any_form(self):  # fail closed: no list of forms
+        build_lines = (
+            '+    "benchmarkImplementation"(libs.x)',
+            '+    dependencies.add("releaseImplementation", libs.x)',
+            "+    detektPlugins(libs.x)",
+            "+    implementation (libs.x)",
+            "+    dependencies { implementation(libs.x) }",
+            "+    testImplementation(libs.a); implementation(libs.x)",
+            "+        libs.x,",
+            "+    testFixturesApi(libs.x)",
+            "+    alias(libs.plugins.x)",
+        )
+        files = [changed(BUILD, line) for line in build_lines]
+        files += [changed(BUILD), changed(CATALOG, '+    "some-library",'), changed(METADATA, '+         <trust group=".*"/>')]
+        for file in files:
+            with self.subTest(file=file):
+                self.assertIn("no compile stub", self.fails([FLOW_TEST, file], [PRODUCTION]))
+
+    def test_a_character_that_ends_a_line_elsewhere_hides_nothing(self):  # str.splitlines splits on more than the diff does
+        for file in (
+            changed(BUILD, INTENTS + "\x0c; implementation(libs.x)"),
+            changed(BUILD, INTENTS, "+    // why\r    implementation(libs.x)"),
+            changed(BUILD, INTENTS + "\u2028implementation(libs.x)"),
+            changed(BUILD, INTENTS, "+    // why\x85implementation(libs.x)"),
+        ):
+            with self.subTest(file=file):
+                self.fails([FLOW_TEST, file])
+                self.fails([FLOW_TEST, file], [PRODUCTION])
+        for end in ("\u2028", "\r"):
+            with self.subTest(end=end):
+                hidden = changed(METADATA, "+      </component>" + end + '<trust group=".*" regex="true"/>')
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS), hidden])
+
+    def test_a_deleted_test_a_resource_or_another_source_set_is_no_test_of_the_dependency(self):
+        line = changed(BUILD, "+    testImplementation(libs.turbine)")
+        for other in (
+            {**UNIT_TEST, "status": "removed"},
+            changed("app/src/test/resources/a.txt", "+a"),
+            changed("app/src/testDebug/kotlin/x/ThingTest.kt", "+class ThingTest"),
+        ):
+            with self.subTest(other=other["filename"], status=other["status"]):
+                self.fails([other, line])
+
+
 class Record(unittest.TestCase):
     ENTRIES = [(7, HEAD), (8, "9" * 40)]
 
@@ -562,6 +780,60 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
 
+    def goldens(self, *bodies, **fields):
+        state = [{"id": 10 + i, "author_association": "OWNER", "body": b, **fields} for i, b in enumerate(bodies)]
+        return fact(lr(lr_world([entry("app/src/test/screenshots/A_en_light.png")], labels=("golden-update",), state=state)), "2", "goldens")
+
+    # trace: M2-154
+    def test_the_real_forms_of_a_golden_note_pass(self):  # #983: the forms on #1012 and #1088
+        for body in (f"golden-update: #7 at {HEAD}, round 5 (reviewer session_r, comment 9): every golden intended",
+                     f"golden-update: #7 at {HEAD}, re-note after own head move (MG7, owner decision 1 item 3): round 3 (x) intended",
+                     f"golden-update: #7 @ {HEAD}, round 2 recheck: judged intended; re-note after a head move from {C1[:7]}",
+                     f"golden-update: #7 at {HEAD[:8]}, round 3 (recheck): intended",
+                     f"golden-update: #7@{HEAD[:7]}, round 1, goldens intended\r\n\r\n---\r\n_footer_",
+                     f"golden-update: #7 at {HEAD}, R2: intended\n\n---\n_footer_"):
+            with self.subTest(body):
+                self.assertEqual(self.goldens(body)[0], "PASS", body)
+
+    # trace: M2-154
+    def test_only_a_note_line_that_names_this_pr_at_this_head_counts(self):  # #983: each of these passed before
+        short = HEAD[:7]
+        for name, body in (
+            ("a handover listing note ids", f"handover: #150 -> #151, round 4. golden-update notes: #7 at {short}, comment 9"),
+            ("a note on an older head that mentions this one", f"golden-update: #7 at {C1}, round 2; {short} is not judged yet"),
+            ("a note for another PR that mentions this one", f"golden-update: #70 at {HEAD}, round 2 (after #7 merged)"),
+            ("a note whose PR differs, this one first named later", f"golden-update: #8 at {HEAD}, round 2, like #7"),
+            ("a longer sha that only starts like the head", f"golden-update: #7 at {short}b, round 1 (not {short})"),
+            ("more than 40 hex digits", f"golden-update: #7 at {HEAD}a, round 1"),
+            ("fewer than 7 hex digits", f"golden-update: #7 at {HEAD[:6]}, round 1 ({short})"),
+            ("a voided note", f"VOID golden-update: #7 at {HEAD}, round 1"),
+            ("a struck-out note", f"~~golden-update: #7 at {HEAD}, round 1~~"),
+            ("a quoted note", f"> golden-update: #7 at {HEAD}, round 1"),
+            ("the note is not the first line", f"decision: see below\ngolden-update: #7 at {HEAD}, round 1"),
+            ("the round is only on a later line", f"golden-update: #7 at {HEAD}: intended\nafter round 1"),
+            ("no colon form", f"golden-update on #7, head {short}, round 1"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.goldens(body)[0], "FAIL", body)
+
+    # trace: M2-154
+    def test_the_goldens_fail_line_says_what_note_it_reads(self):  # the form is stricter since #983, so a refusal names it
+        status, text = self.goldens("handover: golden-update notes follow")
+        self.assertEqual(status, "FAIL")
+        self.assertIn(f"first line `golden-update: #7 at {HEAD[:7]}, round R`", text)
+
+    # trace: M2-154
+    def test_an_edited_golden_note_is_void(self):  # #983
+        body = f"golden-update: #7 at {HEAD}, round 1: intended"
+        self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T10:00:00Z")[0], "PASS")
+        self.assertEqual(self.goldens(body, created_at="2026-12-01T10:00:00Z", updated_at="2026-12-01T11:00:00Z")[0], "FAIL")
+
+    # trace: M2-154
+    def test_the_goldens_line_names_the_note_not_an_earlier_mention(self):  # #983, as seen on #978
+        handover = f"handover: golden-update notes of #7 at {HEAD[:7]}, round 1"
+        got = self.goldens(handover, f"golden-update: #7 at {HEAD}, round 3: intended")
+        self.assertEqual(got, ("PASS", "1 goldens, label and note 11"))
+
     def rows(self, head, comments=None, base=ROWS):
         return fact(lr(lr_world([entry("docs/tasks.toml", "+x")], comments=comments, **tasks_at(base, head))), "2", "task rows")
 
@@ -598,6 +870,41 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(d), "3", "size")[0], "FAIL")
                 self.assertEqual(fact(facts(d), "3", "size")[0], "FAIL")
+
+
+# trace: M2-154
+class NeverLooser(unittest.TestCase):
+    """#983 and #888 are checks before a merge: whatever the earlier rules refused is still refused (and every earlier veto hit is one now)."""
+
+    def test_every_veto_the_earlier_pattern_read_is_still_read(self):
+        earlier = re.compile(r"[\W_]*veto\W*((?:#\d+(?:\s*(?:,|and|&)\s*)?)+)", re.I)  # as it was before #888
+        leads = ("", "> **", "- ")
+        gaps = ("", " ", ": ", "** ")
+        seps = ("", " ", ",", ", ", " and ", "and", " & ", ", and ", " or ", " then ")
+        seen = 0
+        for lead, gap, a, b in itertools.product(leads, gaps, seps, seps):
+            body = f"{lead}veto{gap}#5{a}#6{b}#7"
+            if (m := earlier.match(body)) and "7" in re.findall(r"#(\d+)", m.group(1)):
+                seen += 1
+                data = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
+                self.assertEqual(approve_facts.veto_facts(FakeApi(data), REPO, 7, None)[0], "FAIL", repr(body))
+        self.assertGreater(seen, 100)
+
+    def test_every_golden_note_the_earlier_rule_refused_is_still_refused(self):
+        short = HEAD[:7]
+
+        def earlier(b):  # as it was before #983
+            return "golden-update" in b and re.search(r"#7\b", b) and short in b and re.search(r"\bround\s*\d+|\bR\d+\b", b, re.I)
+
+        marks = ("golden-update: ", "golden-update on ", "golden: ")
+        prs = ("#7", "#70", "#007", "#\u0667", "PR 7")  # int() would read the last two #-forms as 7
+        shas = (f" at {HEAD}", f" @ {short}", f" at {C1}", f" at {HEAD[:6]}", "")
+        rounds = (", round 1", ", R2", ", first pass", "")
+        for body in map("".join, itertools.product(marks, prs, shas, rounds)):
+            if not earlier(body):
+                state = [{"id": 1, "author_association": "OWNER", "body": body}]
+                golden = [entry("app/src/test/screenshots/A_en_light.png")]
+                self.assertEqual(fact(lr(lr_world(golden, labels=("golden-update",), state=state)), "2", "goldens")[0], "FAIL", repr(body))
 
 
 class Main(unittest.TestCase):

@@ -299,6 +299,7 @@ class DeleteAccountViewModelTest {
         viewModel.state() shouldBe
             DeleteAccountUiState(
                 step = DeleteAccountStep.Password,
+                hasFailed = true,
                 password = PASSWORD,
                 error = DeleteAccountError.SignInAgain,
                 finishesAtNextStart = true,
@@ -318,6 +319,7 @@ class DeleteAccountViewModelTest {
         viewModel.state() shouldBe
             DeleteAccountUiState(
                 step = DeleteAccountStep.Password,
+                hasFailed = true,
                 password = PASSWORD,
                 error = DeleteAccountError.SecondFactorExpired,
             )
@@ -434,6 +436,7 @@ class DeleteAccountViewModelTest {
         viewModel.state() shouldBe
             DeleteAccountUiState(
                 step = DeleteAccountStep.Password,
+                hasFailed = true,
                 password = PASSWORD,
                 error = DeleteAccountError.Failed,
                 finishesAtNextStart = true,
@@ -441,6 +444,21 @@ class DeleteAccountViewModelTest {
         server.userDocDeleted = true
         viewModel.submitPassword()
         viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    /** trace: M2-162 (#787): the prompt's note stays away once an error showed there, until the dialog closes. */
+    @Test
+    fun anErrorAtThePasswordPromptIsRememberedWhileTypingAndForgottenOnCancel() {
+        server.userDocDeleted = false
+        val viewModel = viewModel().atPasswordPrompt()
+        viewModel.state().hasFailed shouldBe false
+        viewModel.passwordChanged(PASSWORD)
+        viewModel.submitPassword()
+        viewModel.passwordChanged("x")
+        viewModel.state().error shouldBe null
+        viewModel.state().hasFailed shouldBe true
+        viewModel.cancel()
+        viewModel.atPasswordPrompt().state().hasFailed shouldBe false
     }
 
     private fun googleConfirm(): DeleteAccountViewModel {
@@ -461,6 +479,33 @@ class DeleteAccountViewModelTest {
         server.googleAnswer = DeletionAnswer.Done
         viewModel.confirm()
         viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    // trace: M2-134 AUTH-04.4 AUTH-09.3
+    @Test
+    fun aGoogleAccountThatNeedsACodeWritesNothingUntilTheCodeIsAccepted() {
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        val viewModel = googleConfirm()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, secondFactorNeeded = true)
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
+        viewModel.secondFactorShown()
+        viewModel.secondFactorDone()
+        server.steps shouldBe listOf("reauthenticateWithGoogle", "deleteUserDoc", "deleteAuthUser")
+        viewModel.state() shouldBe DeleteAccountUiState()
+    }
+
+    // trace: M2-134 AUTH-04.4 AUTH-09.3
+    @Test
+    fun aGoogleCodeStepThatExpiredSaysSoOnTheConfirmAndDeletesNothing() {
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        val viewModel = googleConfirm()
+        viewModel.secondFactorShown()
+        viewModel.secondFactorExpired()
+        viewModel.state() shouldBe
+            DeleteAccountUiState(step = DeleteAccountStep.Confirm, error = DeleteAccountError.SecondFactorExpired)
+        viewModel.secondFactorDone()
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
     }
 
     @Test
@@ -490,6 +535,7 @@ class DeleteAccountViewModelTest {
         viewModel.state() shouldBe
             DeleteAccountUiState(
                 step = DeleteAccountStep.Password,
+                hasFailed = true,
                 password = PASSWORD,
                 error = DeleteAccountError.TooManyAttempts,
             )

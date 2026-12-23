@@ -10,6 +10,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.CrashReports
+import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
@@ -17,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
+import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
@@ -48,12 +51,13 @@ import java.util.UUID
 
 // trace: M1-67 AUTH-01.3 AUTH-03.1 AUTH-03.2
 // trace: M1-89 AUTH-03.5
+// trace: M2-132
 
 /**
  * M1-67 against the Auth and Firestore emulators (`ui` job): Google sign-in with a Google-style credential, the session
  * state, and the M1-14 sign-out (OQ-13) over the real Firestore cache and write queue; M1-89: the copy goes when
  * Firebase ends a session by itself. `runBlocking`, not `runTest`: the emulators answer in real time, and virtual time
- * would end the sign-out wait before they do.
+ * would end the sign-out wait before they do. M2-132: the "Send crash reports" choice goes with the copy.
  */
 @RunWith(AndroidJUnit4::class)
 class SessionEmulatorTest {
@@ -320,6 +324,29 @@ class SessionEmulatorTest {
             assertFalse(cacheHas(path))
         }
 
+    /** M2-132: a session Firebase ends by itself takes the crash-report choice with the copy; signed in, it stays. */
+    @Test
+    fun aSessionFirebaseEndsByItselfTurnsCrashReportsOff() =
+        emulatorTest {
+            signIn(googleIdToken("consent-${UUID.randomUUID()}@example.com"))
+            val user = checkNotNull(auth.currentUser)
+            val choice = CrashReportsChoice(on = true)
+            val watched = ReportedClears(CrashReportsLocalUserData(userData, choice))
+            SignedOutCleanup(authentication, watched, externalScope).start()
+            assertTrue(choice.isSending())
+
+            AuthEmulator.disableUser(user.uid)
+            try {
+                user.getIdToken(true).await()
+            } catch (expected: FirebaseAuthInvalidUserException) {
+                // The refusal that makes Firebase sign out.
+            }
+
+            assertTrue(watched.answers.receive())
+            assertNull(auth.currentUser)
+            assertFalse(choice.isSending())
+        }
+
     @Test
     fun theAuthRecordKeepsTheGoogleNameEmailAndPhotoLink() =
         emulatorTest {
@@ -414,7 +441,7 @@ class SessionEmulatorTest {
 
     /** A hung emulator call fails its test instead of the whole `ui` job. */
     private fun emulatorTest(block: suspend CoroutineScope.() -> Unit) {
-        runBlocking { withTimeout(TEST_TIMEOUT_MS, block) }
+        AuthDropReport.SHARED.around { runBlocking { withTimeout(TEST_TIMEOUT_MS, block) } }
     }
 
     /** The copy on the phone, reporting each clear's answer, so a test can wait for the signed-out cleanup. */
@@ -424,6 +451,17 @@ class SessionEmulatorTest {
         val answers = Channel<Boolean>(Channel.UNLIMITED)
 
         override suspend fun clear(): Boolean = userData.clear().also { answers.send(it) }
+    }
+
+    private class CrashReportsChoice(
+        private var on: Boolean,
+    ) : CrashReports {
+        override fun isSending(): Boolean = on
+
+        override fun setSending(on: Boolean): Boolean {
+            this.on = on
+            return true
+        }
     }
 
     /** Credential Manager is M1-66's: here only that sign-out clears its state. */

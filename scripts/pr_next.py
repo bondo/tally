@@ -45,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
-OPUS_CHECK = True  # the Sonnet review trial's Opus check (ORCHESTRATION 7.2.4): False ends it, after the tenth trial PR
+OPUS_CHECK = False  # the Sonnet review trial's Opus check (ORCHESTRATION 7.2.4): ended after its 10 checked trial PRs
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
 KEYS = (
@@ -144,6 +144,8 @@ def _open_step(f):
     capped = rnd > MAX_ROUNDS or (rnd == MAX_ROUNDS and not f["check_round"])  # only the Opus check after round 4 itself gets a fix round (7.2.4)
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
     start = f["batch_start"] or f["round"] - rnd + 1
+    # #1157: a ruling `?` of an earlier batch is orch_wake.py's guess that one may have run unseen. It also fires when the earlier 4-round batch
+    # ended clean without an escalation: that cannot be decided without the old ruling, so it asks the owner early rather than escalate twice.
     if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < start:  # a ruling of an earlier batch: fresh 4 (6.2)
         if capped:
             return owner
@@ -208,7 +210,8 @@ def next_step(f):
     if f["ci"] == "red":
         return "ci-red-check (7.3a): a check is red on the head"
     if f["ci"] == "pending":
-        return "wait: CI is pending on the head"
+        stuck = "" if f["draft"] else "; if every run has finished and a slow job is still skipped: docs/BRANCH-PROTECTION.md, escape hatch 2"
+        return f"wait: CI is pending on the head{stuck}"
     if f["draft"]:
         return f"mark ready: scripts/mark-ready.sh {f['number']}"
     return _owner_step(f) or f"merge: python3 -I scripts/merge_ready.py --wait {f['number']} {f['head']} general"
@@ -220,6 +223,7 @@ REASONS = (  # (pattern of one reason, tag): the first match wins, so the confli
     (r"mergeable_state is dirty\b|the merge with the change of main conflicts in git|.*merged with main fails scripts/tasks\.py validate", "dirty"),
     (r"mergeable_state is behind\b|.*merge main into the PR and let CI run", "behind"),
     (r"required check .*: (pending|missing)|timed out after \d+s waiting for the required checks", "wait"),
+    (rf"required check (?:{'|'.join(merge_ready.SLOW_JOBS)}): skipped", "notrun"),
     (r"required check .*: ", "red"),
     (r"mergeable_state is (blocked|unknown|unstable),", "blocked"),
     (r"PR \d+ comes earlier in the batch", "earlier"),
@@ -275,6 +279,9 @@ def refusal_steps(text, f):
         out.append("NEXT: ci-red-check (7.3a) on the failed check; MG6: one re-run per head for a flake, else the implementer")
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
+    if "notrun" in tags:
+        redraft = "" if f["draft"] else f"wait for a running ci.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
+        out.append(f"NEXT: the slow jobs have not run on this head: {redraft}scripts/mark-ready.sh {n} (keeps the head and its approval)")
     if "earlier" in tags:
         out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
     if "approval" in tags:

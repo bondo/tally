@@ -80,9 +80,11 @@ private class Server :
         householdId: String,
     ) = true
 
+    var googleAnswer = DeletionAnswer.Done
+
     override suspend fun reauthenticateWithGoogle(idToken: String): DeletionAnswer {
         steps += "reauthenticateWithGoogle"
-        return DeletionAnswer.Done
+        return googleAnswer
     }
 
     override suspend fun hasOtherMembers(
@@ -235,6 +237,7 @@ class ResumeDeletionTest {
             blocked(
                 DeleteAccountUiState(
                     step = DeleteAccountStep.Password,
+                    hasFailed = true,
                     password = PASSWORD,
                     required = true,
                     error = DeleteAccountError.NeedsConnection,
@@ -254,6 +257,7 @@ class ResumeDeletionTest {
             blocked(
                 DeleteAccountUiState(
                     step = DeleteAccountStep.Password,
+                    hasFailed = true,
                     password = PASSWORD,
                     required = true,
                     error = DeleteAccountError.SecondFactorExpired,
@@ -271,8 +275,9 @@ class ResumeDeletionTest {
         resume.secondFactorDone()
         resume.state() shouldBe before
         resume.secondFactorExpired()
-        resume.state() shouldBe
-            blocked((before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired))
+        val expired =
+            (before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired, hasFailed = true)
+        resume.state() shouldBe blocked(expired)
         server.steps shouldBe emptyList()
     }
 
@@ -331,6 +336,22 @@ class ResumeDeletionTest {
         server.steps.contains("reauthenticateWithGoogle") shouldBe true
     }
 
+    // trace: M2-134 AUTH-04.4 AUTH-09.3
+    @Test
+    fun aGoogleAccountThatNeedsACodeFinishesTheDeletionOnceItIsAccepted() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        server.steps.clear()
+        resume.confirm()
+        server.steps shouldBe listOf("reauthenticateWithGoogle")
+        resume.secondFactorShown()
+        server.authAnswer = DeletionAnswer.Done
+        resume.secondFactorDone()
+        resume.state() shouldBe ResumeState.Done()
+    }
+
     @Test
     fun aClosedPickerKeepsTheConfirm() {
         profiles.profile = GOOGLE_ACCOUNT
@@ -372,6 +393,18 @@ class ResumeDeletionTest {
         server.authAnswer = DeletionAnswer.Done
         resume.dismissed()
         resume.state() shouldBe ResumeState.Done()
+    }
+
+    /** trace: M2-162 (#787): an error of the start's own dialog is no failure of the password prompt after it. */
+    @Test
+    fun theStartsErrorDialogIsNoFailureOfThePasswordPrompt() {
+        server.authAnswer = DeletionAnswer.Failed
+        val resume = resume()
+        server.authAnswer = needsSignIn
+        resume.dismissed()
+        val ui = (resume.state() as ResumeState.Blocked).ui
+        ui.step shouldBe DeleteAccountStep.Password
+        ui.hasFailed shouldBe false
     }
 
     /** R1-04 of #711: the error dialog stays, with its button disabled, while the retry runs. */

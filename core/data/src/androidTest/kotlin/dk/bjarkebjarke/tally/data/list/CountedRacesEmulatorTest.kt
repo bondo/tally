@@ -52,6 +52,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +68,7 @@ import java.util.concurrent.atomic.AtomicReference
 // trace: M2-20.4.1
 // trace: M2-20.4.2
 // trace: M2-79.1
+// trace: M2-155
 
 /**
  * M2-20.1 (#207) on the emulators (`ui` job) with the project's rules: two phones race M2-20's counted writes offline,
@@ -166,7 +168,7 @@ class CountedRacesEmulatorTest {
 
         /**
          * The denials this phone's items told of, once there are [count]; with none, those so far, which after a
-         * [classified] are all: a denial is told of before it is classified.
+         * [classified] or a [drained] are all: a denial is told of before it is classified.
          */
         suspend fun toldOf(count: Int = 0) = withTimeout(WAIT_MS) { denials.first { it.size >= count } }
 
@@ -320,7 +322,14 @@ class CountedRacesEmulatorTest {
             assertEquals(ItemUndo.Queued, ann.items.undo(listId, deleted))
             // Her delete is denied (the item is gone), her Undo creates it again, counted.
             ann.synced()
-            ann.classified(DeniedWrite.Superseded) // by her Undo, a later change: the delete is not resent
+            // Her delete is superseded by her Undo, a later change: not resent. The SDK sends both on one write stream,
+            // so an Undo committed before the delete's denial closes it is sent again and denied, its item there
+            // (#1237, as #1200): a Benign answer, neither resent nor told of, that may come, once, on either side.
+            val kinds = ann.drained()
+            val superseded = listOf(DeniedWrite.Superseded)
+            val resentToo = listOf(DeniedWrite.Benign, DeniedWrite.Superseded)
+            assertTrue("classified $kinds", kinds == superseded || kinds.sorted() == resentToo)
+            assertEquals(emptyList<ItemDenial>(), ann.toldOf())
             both.forEach { phone -> phone.shows { it.singleOrNull()?.id == id } }
             val back = on.read("lists/$listId/items/$id")
             // Bob's item: he, a member of the list's household, is its adder still, not Ann, whose Undo it was (L5).
@@ -331,6 +340,7 @@ class CountedRacesEmulatorTest {
             assertCountsEqualARecount(listId, 1, 1)
         }
 
+    // trace: M2-128.1
     @Test
     fun ofTwoPhonesAddingThe2001stItemOfflineOneIsDeniedAndTheNextAddAnswersListFull() =
         shared(open = false) { listId ->

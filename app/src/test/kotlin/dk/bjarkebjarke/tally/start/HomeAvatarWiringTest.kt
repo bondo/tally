@@ -9,6 +9,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
+import dk.bjarkebjarke.tally.FirebaseRule
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -60,7 +61,14 @@ class HomeAvatarWiringTest {
     @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
 
+    /**
+     * The activity builds its household sources at once, and they ask for FirebaseAuth; the Hilt test application does
+     * not start Firebase (#1238). Before the rule that starts the activity; it ends Firestore after it (#1295).
+     */
     @get:Rule(order = 1)
+    val firebase = FirebaseRule()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val fakeConnectivity = FakeConnectivity(online = true)
