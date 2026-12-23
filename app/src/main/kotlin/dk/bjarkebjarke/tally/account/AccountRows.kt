@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +24,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 
 /** A touchable row of Account: [title] over an optional [body]; [tint] colours the title and the leading icon. */
 @Composable
@@ -109,6 +114,25 @@ private fun RowText(
         )
         body?.let {
             Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun AccountRowsPreview() {
+    TallyTheme {
+        Surface {
+            Column {
+                ActionRow(
+                    R.string.account_change_password,
+                    icons = RowIcons(R.drawable.ic_password, R.drawable.ic_chevron_right),
+                ) {}
+                CrashReportsRow(on = true, onChange = {})
+                VersionLine("1.0.0")
+            }
         }
     }
 }

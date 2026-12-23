@@ -47,6 +47,109 @@ SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 BUILD = "./gradlew --no-build-cache -q --console=plain :app:assembleDebug"
 
 
+# What the pull request languages read: the kinds the main run's logs list as extracted (.py, .ts, .mjs, .cjs, .html, package.json,
+# tsconfig.json, every .yml and .yaml) and the other kinds those extractors take. Kept apart from the list under test.
+CODEQL_READS = frozenset(
+    {
+        ".py",
+        ".pyi",
+        ".pyw",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs",
+        ".es",
+        ".es6",
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts",
+        ".htm",
+        ".html",
+        ".xhtm",
+        ".xhtml",
+        ".vue",
+        ".hbs",
+        ".njk",
+        ".ejs",
+        ".erb",
+        ".jsp",
+        ".dot",
+        ".xsjs",
+        ".xsjslib",
+        ".json",
+        ".yml",
+        ".yaml",
+        ".raml",
+    }
+)
+SCRIPT_SHEBANG = re.compile(rb"#![^\n]*(?:python|node)")
+
+
+def codeql_reads(name):
+    path = ROOT / name
+    if Path(name).suffix.lower() in CODEQL_READS:
+        return True
+    return path.is_file() and not path.is_symlink() and bool(SCRIPT_SHEBANG.match(path.read_bytes()[:200]))
+
+
+def starts_codeql(ignore, changed):
+    """GitHub's paths-ignore: the workflow runs unless every changed file matches a pattern. Every pattern is `**/*.<ext>`
+    (asserted below), so a match is the end of the name."""
+    return not all(any(name.endswith(pattern.removeprefix("**/*")) for pattern in ignore) for name in changed)
+
+
+class CodeqlPullRequestPaths(unittest.TestCase):
+    """The pull request trigger of the real codeql.yml against the files of this repository. trace: M2-202"""
+
+    def setUp(self):
+        self.ignore = yaml.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+
+    def test_every_pattern_is_one_kind_of_file_no_pull_request_language_reads(self):
+        self.assertTrue(self.ignore)
+        for pattern in self.ignore:
+            with self.subTest(pattern):
+                self.assertRegex(pattern, r"\A\*\*/\*\.[a-z0-9]+\Z")
+                self.assertNotIn(pattern.removeprefix("**/*"), CODEQL_READS)
+
+    def test_no_file_codeql_reads_in_this_repository_is_ignored(self):
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        read = [name for name in tracked if name and codeql_reads(name)]
+        self.assertIn("scripts/check_ci_hardening.py", read)
+        self.assertEqual([name for name in read if not starts_codeql(self.ignore, [name])], [])
+
+    def test_app_code_docs_and_task_rows_start_no_job(self):
+        for name in (
+            "docs/tasks.toml",
+            "README.md",
+            "app/src/main/kotlin/A.kt",
+            "app/src/main/res/values-da/strings.xml",
+            "app/build.gradle.kts",
+            "app/src/test/screenshots/a.png",
+            "scripts/verify.sh",
+        ):
+            with self.subTest(name):
+                self.assertFalse(starts_codeql(self.ignore, [name, "docs/PLAN.md"]))
+
+    def test_one_file_that_is_read_or_of_an_unknown_kind_starts_the_scan(self):
+        for name in (
+            "scripts/a.py",
+            "firebase/test/a.ts",
+            ".github/workflows/ci.yml",
+            "x/action.yaml",
+            "firebase/package.json",
+            "site/index.html",
+            "site/app.vue",
+            "firebase/x.cjs",
+            "tool.svelte",
+            "Makefile",
+            ".githooks/pre-push",
+            "NOTES.MD",
+        ):
+            with self.subTest(name):
+                self.assertTrue(starts_codeql(self.ignore, ["README.md", name]))
+
+
 class Rules(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -520,12 +623,28 @@ class Rules(unittest.TestCase):
                     continue
                 self.flagged(self.edit(STATUS, step, text + step), "status.yml", word)
 
-    def test_the_codeql_pull_request_trigger_has_no_filters(self):
-        """R1-03: a branches, paths or -ignore filter would silently skip the pull request analysis."""
-        for label, filt in (("branches", {"branches": ["no-such-branch"]}), ("paths", {"paths": ["docs/**"]}), ("ignore", {"paths-ignore": ["**"]})):
+    def test_the_only_codeql_pull_request_filter_is_the_ignore_list(self):
+        """R1-03, M2-202: any other filter would silently skip the pull request analysis."""
+        ignore = yaml.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+        for label, change in (
+            ("branches", lambda p: p.__setitem__("branches", ["no-such-branch"])),
+            ("branches-ignore", lambda p: p.__setitem__("branches-ignore", ["**"])),
+            ("paths", lambda p: p.__setitem__("paths", ["docs/**"])),
+            ("ignores everything", lambda p: p.__setitem__("paths-ignore", ["**"])),
+            ("ignores python too", lambda p: p.__setitem__("paths-ignore", [*ignore, "**/*.py"])),
+            ("one entry gone", lambda p: p.__setitem__("paths-ignore", ignore[1:])),
+            ("no ignore list", lambda p: p.pop("paths-ignore", None)),
+        ):
             with self.subTest(label):
                 self.setUp()
-                self.flagged(self.edit_yaml(CODEQL, lambda w, filt=filt: w[True]["pull_request"].update(filt)), "codeql.yml", "trigger", "filter")
+                self.flagged(self.edit_yaml(CODEQL, lambda w, change=change: change(w[True]["pull_request"])), "codeql.yml", "trigger", "filter")
+
+    def test_codeql_scans_every_push_to_main_unfiltered(self):
+        """trace: M2-202"""
+        for filt in ({"paths-ignore": ["**/*.md"]}, {"paths": ["**/*.py"]}, {"branches-ignore": ["dev"]}):
+            with self.subTest(filt=filt):
+                self.setUp()
+                self.flagged(self.edit_yaml(CODEQL, lambda w, filt=filt: w[True]["push"].update(filt)), "codeql.yml", "trigger", "push")
 
     def test_the_codeql_pull_request_types_still_include_opened_synchronize_and_reopened(self):
         """R2-01: `types: [closed]` would run the pull request analysis only when a PR is closed."""
