@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -101,11 +102,16 @@ class SignInReopenedTest {
 
     private fun text(id: Int) = compose.activity.getString(id)
 
-    private fun openEmail() = compose.onNodeWithText("Sign in screen").performClick()
+    private fun open(link: SemanticsNodeInteraction) {
+        link.performClick()
+        compose.waitForIdle()
+    }
 
-    private fun openCreate() = compose.onNodeWithText(text(R.string.email_signin_create)).performClick()
+    private fun openEmail() = open(compose.onNodeWithText("Sign in screen"))
 
-    private fun openReset() = compose.onNodeWithText(text(R.string.email_signin_forgot)).performClick()
+    private fun openCreate() = open(compose.onNodeWithText(text(R.string.email_signin_create)))
+
+    private fun openReset() = open(compose.onNodeWithText(text(R.string.email_signin_forgot)))
 
     private fun back() {
         compose.onNodeWithContentDescription(text(R.string.account_back)).performClick()
@@ -126,15 +132,21 @@ class SignInReopenedTest {
             signIn.signIn()
         }
 
-    private fun refusedSignUp() =
+    private fun signUp() =
         act {
-            authentication.createUserAnswer = PasswordAnswer.Failed
             create.nameChanged("Sam")
             create.emailChanged("sam@example.com")
             create.passwordChanged("twelve chars!")
-            create.togglePasswordVisible()
             create.createAccount()
         }
+
+    private fun refusedSignUp() {
+        act {
+            authentication.createUserAnswer = PasswordAnswer.Failed
+            create.togglePasswordVisible()
+        }
+        signUp()
+    }
 
     private fun failedReset() =
         act {
@@ -150,7 +162,6 @@ class SignInReopenedTest {
         refusedSignIn()
         back()
         openEmail()
-        compose.waitForIdle()
         signIn.uiState.value shouldBe EmailSignInUiState(email = "sam@example.com")
     }
 
@@ -165,6 +176,16 @@ class SignInReopenedTest {
     }
 
     @Test
+    fun theEmailScreenReachedAgainByBackFromCreateHasNoPasswordOrError() {
+        show()
+        openEmail()
+        refusedSignIn()
+        openCreate()
+        back()
+        signIn.uiState.value shouldBe EmailSignInUiState(email = "sam@example.com")
+    }
+
+    @Test
     fun theCreateScreenOpenedAgainIsEmptyButForTheEmail() {
         show()
         openEmail()
@@ -172,7 +193,6 @@ class SignInReopenedTest {
         refusedSignUp()
         back()
         openCreate()
-        compose.waitForIdle()
         create.uiState.value shouldBe CreateAccountUiState(email = "sam@example.com")
     }
 
@@ -185,7 +205,6 @@ class SignInReopenedTest {
         create.uiState.value.nameError shouldBe NameError.Empty
         back()
         openCreate()
-        compose.waitForIdle()
         create.uiState.value shouldBe CreateAccountUiState()
     }
 
@@ -197,7 +216,6 @@ class SignInReopenedTest {
         failedReset()
         back()
         openReset()
-        compose.waitForIdle()
         reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com")
     }
 
@@ -212,7 +230,6 @@ class SignInReopenedTest {
         }
         back()
         openReset()
-        compose.waitForIdle()
         reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com", sent = true)
     }
 
@@ -265,7 +282,6 @@ class SignInReopenedTest {
         }
         back()
         openEmail()
-        compose.waitForIdle()
         signIn.uiState.value shouldBe
             EmailSignInUiState(email = "sam@example.com", password = "wrong password", busy = true)
         held.scheduler.advanceUntilIdle()
@@ -287,7 +303,6 @@ class SignInReopenedTest {
         back()
         act { held.scheduler.advanceUntilIdle() }
         openReset()
-        compose.waitForIdle()
         reset.uiState.value shouldBe ResetPasswordUiState(email = "sam@example.com")
     }
 
@@ -313,7 +328,6 @@ class SignInReopenedTest {
         val running = create.uiState.value
         back()
         openCreate()
-        compose.waitForIdle()
         create.uiState.value shouldBe running
         running.busy shouldBe true
         act { held.scheduler.advanceUntilIdle() }
@@ -328,12 +342,7 @@ class SignInReopenedTest {
         show()
         openEmail()
         openCreate()
-        act {
-            create.nameChanged("Sam")
-            create.emailChanged("sam@example.com")
-            create.passwordChanged("twelve chars!")
-            create.createAccount()
-        }
+        signUp()
         act { session.signedIn = true }
         create.uiState.value shouldBe CreateAccountUiState(busy = true)
         act { answer.complete(Unit) }
@@ -345,12 +354,7 @@ class SignInReopenedTest {
         show()
         openEmail()
         openCreate()
-        act {
-            create.nameChanged("Sam")
-            create.emailChanged("sam@example.com")
-            create.passwordChanged("twelve chars!")
-            create.createAccount()
-        }
+        signUp()
         act { session.signedIn = true }
         create.uiState.value shouldBe CreateAccountUiState(checkYourEmail = true, checkedEmail = "sam@example.com")
     }
@@ -365,7 +369,6 @@ class SignInReopenedTest {
         refusedSignUp()
         back()
         openCreate()
-        compose.waitForIdle()
         kept() shouldBe listOf("sam@example.com")
     }
 
