@@ -7,7 +7,6 @@ import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -126,7 +125,7 @@ class ListMenuScreenshotTest {
                         Progress(2, 30),
                         menu.sharing,
                         emptyList(),
-                        filter = ItemFilter.ALL,
+                        onlyMissing = false,
                         empty = false,
                         mine = true,
                         household = menu.household,

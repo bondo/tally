@@ -9,7 +9,6 @@ import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.NameError
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -49,7 +48,7 @@ class RenameListDialogTest {
                         Progress(0, 0),
                         Sharing.Private,
                         emptyList(),
-                        filter = ItemFilter.ALL,
+                        onlyMissing = false,
                         empty = true,
                     ),
                     onRename = { asked += it },

@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -35,7 +34,6 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
-// trace: M2-170 ITEM-05.6
 // trace: M2-34 VIS-04.2 VIS-02.3
 
 private fun list(
@@ -180,63 +178,19 @@ class OpenListViewModelTest {
             state.kind shouldBe ListKind.COLLECTION
         }
 
-    // trace: M2-170 ITEM-05.6
     @Test
-    fun eachFilterShowsItsItemsInOrderAndAllShowsEveryOne() =
+    fun showOnlyMissingKeepsTheUncheckedItemsInOrderAndTurnsOff() =
         runTest {
             items.seed(list(), listOf(item("1", "a", have = true), item("2", "b"), item("3", "c", have = true)))
             val model = viewModel().apply { open("l1") }
             val seen = states(model)
-
-            fun last() = seen.last() as OpenListUiState.Loaded
-            model.setFilter(ItemFilter.MISSING)
-            names(last()) shouldBe listOf("b")
-            last().filter shouldBe ItemFilter.MISSING
-            last().progress shouldBe Progress(2, 3) // the whole list, not what is shown
-            model.setFilter(ItemFilter.HAVE)
-            names(last()) shouldBe listOf("a", "c")
-            last().progress shouldBe Progress(2, 3)
-            model.setFilter(ItemFilter.ALL)
-            names(last()) shouldBe listOf("a", "b", "c")
-        }
-
-    // trace: M2-170 ITEM-05.6
-    @Test
-    fun theFilterIsRememberedPerListAlsoByANewViewModel() =
-        runTest {
-            items.seed(list(), listOf(item("1", "a", have = true), item("2", "b")))
-            viewModel().apply {
-                open("l1")
-                setFilter(ItemFilter.HAVE)
+            model.showOnlyMissing(true)
+            (seen.last() as OpenListUiState.Loaded).let {
+                names(it) shouldBe listOf("b")
+                it.onlyMissing shouldBe true
             }
-            val again = viewModel().apply { open("l1") }
-            val seen = states(again)
-            (seen.last() as OpenListUiState.Loaded).filter shouldBe ItemFilter.HAVE
-            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("a")
-            // never a moment of the whole list before the stored filter is read
-            seen.filterIsInstance<OpenListUiState.Loaded>().map { it.filter }.toSet() shouldBe setOf(ItemFilter.HAVE)
-        }
-
-    @Test
-    fun anotherListKeepsItsOwnFilter() =
-        runTest {
-            items.seed(list(), listOf(item("1", "a")))
-            opened.filters = mapOf("other" to ItemFilter.HAVE)
-            val model = viewModel().apply { open("l1") }
-            shown(model).filter shouldBe ItemFilter.ALL
-            model.setFilter(ItemFilter.MISSING)
-            opened.filters shouldBe mapOf("other" to ItemFilter.HAVE, "l1" to ItemFilter.MISSING)
-        }
-
-    @Test
-    fun aFilterThatCannotBeStoredStillApplies() =
-        runTest {
-            opened.writeFails = true
-            items.seed(list(), listOf(item("1", "a", have = true), item("2", "b")))
-            val model = viewModel().apply { open("l1") }
-            val seen = states(model)
-            model.setFilter(ItemFilter.MISSING)
-            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("b")
+            model.showOnlyMissing(false)
+            names(seen.last() as OpenListUiState.Loaded) shouldBe listOf("a", "b", "c")
         }
 
     @Test
@@ -245,7 +199,7 @@ class OpenListViewModelTest {
             items.seed(list(), listOf(item("1", "a", have = true), item("2", "b")))
             val model = viewModel().apply { open("l1") }
             val seen = states(model)
-            model.setFilter(ItemFilter.MISSING)
+            model.showOnlyMissing(true)
             (seen.last() as OpenListUiState.Loaded).let {
                 names(it) shouldBe listOf("b")
                 it.items.map { item -> item.name }.toSet() shouldBe setOf("a", "b")
@@ -258,10 +212,10 @@ class OpenListViewModelTest {
             items.seed(list(), listOf(item("1", "a", have = true)))
             val model = viewModel().apply { open("l1") }
             val seen = states(model)
-            model.setFilter(ItemFilter.MISSING)
+            model.showOnlyMissing(true)
             (seen.last() as OpenListUiState.Loaded).let {
                 it.rows shouldBe emptyList()
-                it.filter shouldBe ItemFilter.MISSING
+                it.onlyMissing shouldBe true
                 it.empty shouldBe false // the list has items; the filter hides them all
             }
         }
@@ -363,6 +317,17 @@ class OpenListViewModelTest {
             states(model)
             model.setHave("1", true)
             opened.times shouldBe mapOf("l1" to 1L)
+        }
+
+    @Test
+    fun openingAnotherListResetsTheFilter() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a")))
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+            model.showOnlyMissing(true)
+            model.open("l1")
+            (seen.last() as OpenListUiState.Loaded).onlyMissing shouldBe false
         }
 
     /** The route leaves the list: a later open must not start from where this one ended (a Gone one would leave). */

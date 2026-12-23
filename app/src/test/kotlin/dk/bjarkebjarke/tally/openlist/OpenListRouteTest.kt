@@ -260,7 +260,7 @@ class OpenListRouteTest {
         items.seed(list("l1"), listOf(item("1", "Milk").copy(have = true), item("2", "Bread")))
         show()
         compose.waitForIdle()
-        compose.onNodeWithText("Missing").performClick()
+        compose.onNodeWithText("Show only missing").performClick()
         compose.onNodeWithText("Milk").assertDoesNotExist()
         compose.onNodeWithText("Add item").performClick()
         compose.waitForIdle()
@@ -369,11 +369,11 @@ class OpenListRouteTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Missing").performClick()
-        compose.onNodeWithText("Missing").assertIsSelected()
+        compose.onNodeWithText("Show only missing").performClick()
+        compose.onNodeWithText("Show only missing").assertIsSelected()
         tester.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
-        compose.onNodeWithText("Missing").assertIsSelected()
+        compose.onNodeWithText("Show only missing").assertIsSelected()
         compose.onNodeWithText("Milk").assertIsDisplayed()
         opened.times shouldBe mapOf("l1" to 1L)
         backs shouldBe 0
@@ -395,13 +395,12 @@ class OpenListRouteTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Have").performClick()
+        compose.onNodeWithText("Show only missing").performClick()
         shown = false
         compose.waitForIdle()
         shown = true
         compose.waitForIdle()
-        compose.onNodeWithText("Have").assertIsSelected() // M2-170: the list opens the way it was left
-        compose.onNodeWithText("Milk").assertDoesNotExist()
+        compose.onNodeWithText("Milk").assertIsDisplayed()
         opened.times shouldBe mapOf("l1" to 9_000L)
     }
 

@@ -8,7 +8,6 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.YearError
 import dk.bjarkebjarke.tally.domain.list.ItemDraftErrors
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -172,7 +171,7 @@ class ItemSheetScreenshotTest {
                 item("c", "Heart", false, 1986),
                 item("d", "Angel with trumpet and two small stars, gold-plated", false, 1989),
             ),
-            ItemFilter.ALL,
+            false,
             false,
         )
 

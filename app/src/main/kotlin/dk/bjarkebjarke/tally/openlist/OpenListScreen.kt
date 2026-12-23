@@ -25,6 +25,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,10 +61,10 @@ import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -78,8 +79,8 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * or Shared by, fixed above the rows, and the rows of [state] in the order given. A box ticks through [onSetHave]
  * without opening the item; a tap on the rest of the row is [onEditItem]. While [state] is not loaded only the
  * [banner] is drawn, and offline a list this phone does not hold says so (M2-116). The item sheets (M2-32) are
- * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list
- * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
+ * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says "You have them
+ * all". A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
  * [banner] shows the offline or waiting bar above the summary (SYNC-01).
  */
@@ -91,7 +92,7 @@ fun OpenListScreen(
     onSetHave: (String, Boolean) -> Unit,
     onEditItem: (String) -> Unit,
     onAddItem: () -> Unit,
-    onFilter: (ItemFilter) -> Unit,
+    onShowOnlyMissing: (Boolean) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
@@ -147,34 +148,21 @@ fun OpenListScreen(
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
                 // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
-                Header(loaded, onFilter, Modifier.zIndex(1f))
-                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** Under the summary: the rows, or why there are none (wireframes 05, 13 and 22; M2-170). */
-@Composable
-private fun Body(
-    loaded: OpenListUiState.Loaded,
-    onSetHave: (String, Boolean) -> Unit,
-    onEditItem: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (loaded.empty) {
-        EmptyList(loaded.kind, loaded.readOnly, modifier)
-    } else if (loaded.rows.isEmpty()) {
-        val none =
-            if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
-        Message(none, modifier)
-    } else {
-        LazyColumn(
-            modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
-            contentPadding = PaddingValues(bottom = Sizes.fab * 2),
-        ) {
-            items(loaded.rows, key = { it.id }) { row ->
-                ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
+                Header(loaded, onShowOnlyMissing, Modifier.zIndex(1f))
+                if (loaded.empty) {
+                    EmptyList(loaded.kind, loaded.readOnly, Modifier.weight(1f))
+                } else if (loaded.rows.isEmpty()) {
+                    Message(R.string.open_list_have_all, Modifier.weight(1f))
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxSize().testTag(OPEN_LIST_ITEMS_TAG),
+                        contentPadding = PaddingValues(bottom = Sizes.fab * 2),
+                    ) {
+                        items(loaded.rows, key = { it.id }) { row ->
+                            ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
+                        }
+                    }
+                }
             }
         }
     }
@@ -270,7 +258,7 @@ private fun ShareEntries(
 @Composable
 private fun Header(
     state: OpenListUiState.Loaded,
-    onFilter: (ItemFilter) -> Unit,
+    onShowOnlyMissing: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
@@ -313,7 +301,18 @@ private fun Header(
             )
         }
         if (state.empty) return@Column
-        ItemFilterChips(state.filter, onFilter)
+        FilterChip(
+            state.onlyMissing,
+            { onShowOnlyMissing(!state.onlyMissing) },
+            { Text(stringResource(R.string.open_list_show_only_missing)) },
+            Modifier.padding(top = Spacing.s),
+            leadingIcon =
+                if (state.onlyMissing) {
+                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SummaryIconSize)) }
+                } else {
+                    null
+                },
+        )
     }
 }
 
@@ -465,14 +464,14 @@ private fun OpenListScreenPreview() {
                 Progress(PREVIEW_HAVE, PREVIEW_TOTAL),
                 Sharing.Shared("Anna"),
                 rows,
-                ItemFilter.ALL,
+                false,
                 false,
             ),
             onBack = {},
             onSetHave = { _, _ -> },
             onEditItem = {},
             onAddItem = {},
-            onFilter = {},
+            onShowOnlyMissing = {},
             onRename = {},
             onDelete = { _, _ -> },
             onShare = { _, _ -> },

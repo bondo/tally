@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -18,12 +17,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-31.3 ITEM-05.5 ITEM-05.6 ITEM-05.7
-// trace: M2-170 ITEM-05.6
 
 private fun empty(
     kind: ListKind,
     sharing: Sharing = Sharing.Private,
-) = OpenListUiState.Loaded("Board games", kind, Progress(0, 0), sharing, emptyList(), ItemFilter.ALL, true)
+) = OpenListUiState.Loaded("Board games", kind, Progress(0, 0), sharing, emptyList(), false, true)
 
 private fun allHave() =
     OpenListUiState.Loaded(
@@ -32,7 +30,7 @@ private fun allHave() =
         Progress(2, 2),
         Sharing.Private,
         emptyList(),
-        ItemFilter.MISSING,
+        true,
         false,
     )
 
@@ -43,12 +41,12 @@ class OpenListEmptyScreenTest {
     val compose = createComposeRule()
 
     private var added = 0
-    private val filters = mutableListOf<ItemFilter>()
+    private val filters = mutableListOf<Boolean>()
 
     private fun show(state: OpenListUiState) =
         compose.setContent {
             TallyTheme(false) {
-                OpenListScreenNoOps(state, onAddItem = { added++ }, onFilter = { filters += it })
+                OpenListScreenNoOps(state, onAddItem = { added++ }, onShowOnlyMissing = { filters += it })
             }
         }
 
@@ -94,8 +92,7 @@ class OpenListEmptyScreenTest {
     @Config(qualifiers = "en")
     fun theEmptyStateHasNoFilterChip() {
         show(empty(ListKind.COLLECTION))
-        compose.onNodeWithText("Missing").assertDoesNotExist()
-        compose.onNodeWithText("Have").assertDoesNotExist()
+        compose.onNodeWithText("Show only missing").assertDoesNotExist()
     }
 
     @Test
@@ -104,32 +101,14 @@ class OpenListEmptyScreenTest {
         show(allHave())
         compose.onNodeWithText("You have them all").assertIsDisplayed()
         compose.onNodeWithText("This list is empty").assertDoesNotExist()
-        compose.onNodeWithText("Missing").performClick()
-        filters shouldBe listOf(ItemFilter.ALL)
-    }
-
-    // trace: M2-170 ITEM-05.6
-    @Test
-    @Config(qualifiers = "en")
-    fun whenTheHaveFilterHidesEveryItemItSaysYouHaveNoneAndTheChipTurnsItOff() {
-        show(allHave().copy(progress = Progress(0, 2), filter = ItemFilter.HAVE))
-        compose.onNodeWithText("You don't have any of these yet").assertIsDisplayed()
-        compose.onNodeWithText("You have them all").assertDoesNotExist()
-        compose.onNodeWithText("Have").performClick()
-        filters shouldBe listOf(ItemFilter.ALL)
-    }
-
-    @Test
-    @Config(qualifiers = "da")
-    fun youHaveNoneIsDanish() {
-        show(allHave().copy(progress = Progress(0, 2), filter = ItemFilter.HAVE))
-        compose.onNodeWithText("Du har ingen af dem endnu").assertIsDisplayed()
+        compose.onNodeWithText("Show only missing").performClick()
+        filters shouldBe listOf(false)
     }
 
     @Test
     @Config(qualifiers = "en")
     fun anEmptyListWithTheFilterOnStillShowsTheEmptyStateNotYouHaveThemAll() {
-        show(empty(ListKind.COLLECTION).copy(filter = ItemFilter.MISSING))
+        show(empty(ListKind.COLLECTION).copy(onlyMissing = true))
         compose.onNodeWithText("This list is empty").assertIsDisplayed()
         compose.onNodeWithText("You have them all").assertDoesNotExist()
         compose.onNodeWithText("Add item").assertIsDisplayed()
@@ -138,7 +117,7 @@ class OpenListEmptyScreenTest {
     @Test
     @Config(qualifiers = "da")
     fun anEmptyListWithTheFilterOnStillShowsTheEmptyStateInDanish() {
-        show(empty(ListKind.PLAIN).copy(filter = ItemFilter.MISSING))
+        show(empty(ListKind.PLAIN).copy(onlyMissing = true))
         compose.onNodeWithText("Listen er tom").assertIsDisplayed()
         compose.onNodeWithText("Du har dem alle").assertDoesNotExist()
     }

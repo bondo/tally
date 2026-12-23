@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -66,7 +65,7 @@ class ShareListDialogTest {
                         Progress(2, 30),
                         sharing,
                         emptyList(),
-                        filter = ItemFilter.ALL,
+                        onlyMissing = false,
                         empty = false,
                         mine = mine,
                         household = household,

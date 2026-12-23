@@ -250,15 +250,13 @@
     <string name="open_list_have_it">Jeg har den: %1$s</string>
     <string name="open_list_add_item">Tilføj ting</string>
     <string name="open_list_edit">Rediger</string>
-    <string name="open_list_filter_missing">Mangler</string>
-    <string name="open_list_filter_have">Har</string>
+    <string name="open_list_show_only_missing">Vis kun manglende</string>
     <string name="open_list_re_released">Genudgivet %1$s</string>
     <string name="open_list_no_items">Ingen ting endnu</string>
     <string name="open_list_empty_title">Listen er tom</string>
     <string name="open_list_empty_body_collection">Tilføj den første ting. Årstal kan du tilføje nu eller senere.</string>
     <string name="open_list_empty_body_plain">Tilføj den første ting.</string>
     <string name="open_list_have_all">Du har dem alle</string>
-    <string name="open_list_have_none">Du har ingen af dem endnu</string>
     <string name="item_sheet_add_title">Tilføj ting</string>
     <string name="item_sheet_name">Navn</string>
     <string name="item_sheet_release_year">Udgivelsesår</string>
