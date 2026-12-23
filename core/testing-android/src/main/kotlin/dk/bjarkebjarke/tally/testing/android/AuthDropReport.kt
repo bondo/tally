@@ -1,11 +1,11 @@
 package dk.bjarkebjarke.tally.testing.android
 
 /**
- * M2-139 (#1209): an Auth request ended with "unexpected end of stream" inside the Firebase Auth SDK, where
- * [ConnectRetry] does not reach. M2-190 showed the cause, a kept connection the emulator was closing, and
- * the instrumented tests of
- * :core:data and :app keep no HTTP connection since ([keepNoHttpConnections]). This still adds to such a failure
- * how long ago Auth last answered and whether a new connection opens. The failed request is not sent again.
+ * M2-139 (#1209): once in the `ui` job an Auth request ended with "unexpected end of stream", thrown inside the
+ * Firebase Auth SDK, where [ConnectRetry] does not reach. The cause is not shown. One candidate: the Auth emulator
+ * closes an idle connection (it announces 5 s; Node may take about a second more), while the phone keeps it for reuse.
+ * So this adds to such a failure how long ago Auth last answered and whether a new connection opens. A short time makes
+ * the candidate unlikely, unless an older pooled connection was reused. The failed request is not sent again.
  */
 class AuthDropReport(
     private val nowMs: () -> Long,
