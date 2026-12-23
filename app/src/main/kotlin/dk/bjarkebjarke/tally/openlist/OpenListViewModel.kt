@@ -163,12 +163,18 @@ class OpenListViewModel(
         combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    internal val elsewhere = LostElsewhere()
+
+    /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
+    val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     init {
+        viewModelScope.launch { elsewhere.clearAtSignOut(me) }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
                 if (denial.kind == DeniedWrite.Rejected) work.rechecks.ask()
-                if (denial.listId != request.value?.id) return@collect
+                if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial)
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
                         info.value = OpenListNotice.ItemRemoved
@@ -182,6 +188,7 @@ class OpenListViewModel(
                         // The shown list can no longer be read: leave it and say so (SYNC-02.4, SYNC-02.5)
                         lost.value = request.value?.n
                         info.value = OpenListNotice.ListGone
+                        elsewhere.lost(denial.listId)
                     }
 
                     DeniedWrite.Rejected -> {
@@ -232,15 +239,20 @@ class OpenListViewModel(
         missingOnly.value = false
         undoable.value = null
         info.value = null
+        elsewhere.opened(id)
         request.value = Request(id, ++requests)
     }
 
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
         request.value = null
-        // The Undo goes with the list; the message of a list that is gone outlives its screen (SYNC-02.4)
+        // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
+        // does (SYNC-02.4)
         undoable.value = null
-        if (info.value != OpenListNotice.ListGone) info.value = null
+        info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
+            info.value = null
+            elsewhere.tell(it)
+        }
     }
 
     /** Whether [id] is the list being shown: a recreated screen keeps it instead of opening it again. */
@@ -294,7 +306,10 @@ class OpenListViewModel(
             // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
             // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
             items.open(id).flowOn(work.background).buffer(Channel.RENDEZVOUS).onEach {
-                if (it == OpenList.AccessLost) info.value = OpenListNotice.ListGone
+                if (it == OpenList.AccessLost) {
+                    info.value = OpenListNotice.ListGone
+                    elsewhere.lost(id)
+                }
                 if (it is OpenList.Open && !stamped) {
                     stamped = true
                     viewModelScope.launch { lastOpened.save(id, now()) }

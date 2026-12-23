@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeUpdateGate
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,10 +77,10 @@ class NameStepRoutingTest {
             StartViewModel(
                 FakeUpdateGate(),
                 session,
-                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices()),
+                LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), applicationScope),
+                StartListDeletes(FakeLists("me"), noPrune(), applicationScope),
             )
         compose.setContent {
             TallyAppNoOps(

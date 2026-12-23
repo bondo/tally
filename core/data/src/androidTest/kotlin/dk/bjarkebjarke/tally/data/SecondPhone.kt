@@ -3,13 +3,13 @@ package dk.bjarkebjarke.tally.data
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import kotlinx.coroutines.tasks.await
 
 /** A phone on [FirebaseEmulator.secondApp] (M2-21.1), signed in to accounts [on] made, by [on]'s fake Google tokens. */
 internal class SecondPhone(
-    private val on: HouseholdsEmulatorTest,
+    private val on: HouseholdsEmulatorFixture,
 ) {
     private val app = FirebaseEmulator.secondApp(InstrumentationRegistry.getInstrumentation().targetContext)
     val auth: FirebaseAuth = FirebaseAuth.getInstance(app)

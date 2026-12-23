@@ -237,6 +237,7 @@ class ResumeDeletionTest {
             blocked(
                 DeleteAccountUiState(
                     step = DeleteAccountStep.Password,
+                    hasFailed = true,
                     password = PASSWORD,
                     required = true,
                     error = DeleteAccountError.NeedsConnection,
@@ -256,6 +257,7 @@ class ResumeDeletionTest {
             blocked(
                 DeleteAccountUiState(
                     step = DeleteAccountStep.Password,
+                    hasFailed = true,
                     password = PASSWORD,
                     required = true,
                     error = DeleteAccountError.SecondFactorExpired,
@@ -273,8 +275,9 @@ class ResumeDeletionTest {
         resume.secondFactorDone()
         resume.state() shouldBe before
         resume.secondFactorExpired()
-        resume.state() shouldBe
-            blocked((before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired))
+        val expired =
+            (before as ResumeState.Blocked).ui.copy(error = DeleteAccountError.SecondFactorExpired, hasFailed = true)
+        resume.state() shouldBe blocked(expired)
         server.steps shouldBe emptyList()
     }
 
@@ -390,6 +393,18 @@ class ResumeDeletionTest {
         server.authAnswer = DeletionAnswer.Done
         resume.dismissed()
         resume.state() shouldBe ResumeState.Done()
+    }
+
+    /** trace: M2-162 (#787): an error of the start's own dialog is no failure of the password prompt after it. */
+    @Test
+    fun theStartsErrorDialogIsNoFailureOfThePasswordPrompt() {
+        server.authAnswer = DeletionAnswer.Failed
+        val resume = resume()
+        server.authAnswer = needsSignIn
+        resume.dismissed()
+        val ui = (resume.state() as ResumeState.Blocked).ui
+        ui.step shouldBe DeleteAccountStep.Password
+        ui.hasFailed shouldBe false
     }
 
     /** R1-04 of #711: the error dialog stays, with its button disabled, while the retry runs. */
