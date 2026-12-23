@@ -127,7 +127,7 @@ class Script(unittest.TestCase):
 class Wiring(unittest.TestCase):
     """check_screenshots.py on the real repository, then on copies with one defect each."""
 
-    FILES = ("scripts/verify.sh", ".github/workflows/ci.yml")
+    FILES = ("scripts/verify.sh", ".github/workflows/ci.yml", ".github/workflows/ci-slow.yml")
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -165,58 +165,60 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got, ["verify.sh has no active step: step screenshots-tests python3 -I scripts/test_screenshots.py"])
 
     def test_ci_must_run_the_screenshot_gate_in_the_screenshots_job(self):
-        got = self.mutated(".github/workflows/ci.yml", "run: ./scripts/screenshots.sh verify", "run: ./gradlew :app:testDebugUnitTest")
-        self.assertEqual(got, ["ci.yml screenshots job has no step running: ./scripts/screenshots.sh verify"])
+        got = self.mutated(".github/workflows/ci-slow.yml", "run: ./scripts/screenshots.sh verify", "run: ./gradlew :app:testDebugUnitTest")
+        self.assertEqual(got, ["ci-slow.yml screenshots job has no step running: ./scripts/screenshots.sh verify"])
 
     def test_ci_must_upload_the_diffs(self):
         old = "if: failure()\n        uses: actions/upload-artifact@"
-        got = self.mutated(".github/workflows/ci.yml", old, "if: failure()\n        uses: actions/cache@", last=True)
-        self.assertEqual(got, ["ci.yml screenshots job has no actions/upload-artifact step"])
+        got = self.mutated(".github/workflows/ci-slow.yml", old, "if: failure()\n        uses: actions/cache@", last=True)
+        self.assertEqual(got, ["ci-slow.yml screenshots job has no actions/upload-artifact step"])
 
     def test_the_upload_must_run_when_the_gate_failed(self):
-        got = self.mutated(".github/workflows/ci.yml", "if: failure()", "if: success()", last=True)
-        self.assertEqual(got, ["ci.yml screenshot-diffs upload must have if: failure()"])
+        got = self.mutated(".github/workflows/ci-slow.yml", "if: failure()", "if: success()", last=True)
+        self.assertEqual(got, ["ci-slow.yml screenshot-diffs upload must have if: failure()"])
 
     def test_the_upload_must_come_after_the_gate(self):
-        text = (self.root / ".github/workflows/ci.yml").read_text()
+        text = (self.root / ".github/workflows/ci-slow.yml").read_text()
         step = text[text.index("      - name: screenshot diffs") :]
         step = step[: step.index("\n\n") if "\n\n" in step else len(step)]
         gate = "      - name: screenshots match the goldens"
-        path = self.root / ".github/workflows/ci.yml"
+        path = self.root / ".github/workflows/ci-slow.yml"
         moved = text.replace(step + "\n", "", 1).replace(gate, step + "\n" + gate, 1)
         path.write_text(moved)
-        self.assertEqual(c.wiring_problems(self.root), ["ci.yml screenshot-diffs upload must come after the screenshot gate step"])
+        self.assertEqual(c.wiring_problems(self.root), ["ci-slow.yml screenshot-diffs upload must come after the screenshot gate step"])
 
     def test_the_upload_must_collect_the_roborazzi_output(self):
-        got = self.mutated(".github/workflows/ci.yml", "path: app/build/outputs/roborazzi", "path: app/build/reports")
-        self.assertEqual(got, ["ci.yml screenshot-diffs upload must have path: app/build/outputs/roborazzi"])
+        got = self.mutated(".github/workflows/ci-slow.yml", "path: app/build/outputs/roborazzi", "path: app/build/reports")
+        self.assertEqual(got, ["ci-slow.yml screenshot-diffs upload must have path: app/build/outputs/roborazzi"])
 
     def test_the_upload_action_must_be_pinned_to_a_commit(self):
         pinned = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
         old = f"if: failure()\n        uses: {pinned}"
-        got = self.mutated(".github/workflows/ci.yml", old, "if: failure()\n        uses: actions/upload-artifact@v7", last=True)
-        self.assertEqual(got, ["ci.yml upload-artifact must be pinned to a 40-character commit SHA"])
+        got = self.mutated(".github/workflows/ci-slow.yml", old, "if: failure()\n        uses: actions/upload-artifact@v7", last=True)
+        self.assertEqual(got, ["ci-slow.yml upload-artifact must be pinned to a 40-character commit SHA"])
 
     def test_the_gate_step_must_not_be_allowed_to_fail(self):
         gate = "run: ./scripts/screenshots.sh verify"
-        got = self.mutated(".github/workflows/ci.yml", gate, f"continue-on-error: true\n        {gate}")
-        self.assertEqual(got, ["ci.yml screenshot gate step has continue-on-error"])
+        got = self.mutated(".github/workflows/ci-slow.yml", gate, f"continue-on-error: true\n        {gate}")
+        self.assertEqual(got, ["ci-slow.yml screenshot gate step has continue-on-error"])
 
     def test_the_gate_and_check_steps_must_not_be_skipped_by_an_if(self):
         for cmd in (c.GATE_CMD, c.TESTS_CMD, c.CHECK_CMD):
             for condition in ("if: false", "if: github.event_name == 'push'"):
                 with self.subTest(cmd=cmd, condition=condition):
                     self.setUp()
-                    got = self.mutated(".github/workflows/ci.yml", f"run: {cmd}", f"{condition}\n        run: {cmd}")
-                    self.assertEqual(got, [f"ci.yml step running {cmd} has if:"])
+                    name = "ci-slow.yml" if cmd == c.GATE_CMD else "ci.yml"  # M2-206: the screenshots job is in ci-slow.yml
+                    got = self.mutated(f".github/workflows/{name}", f"run: {cmd}", f"{condition}\n        run: {cmd}")
+                    self.assertEqual(got, [f"{name} step running {cmd} has if:"])
 
     def test_a_folded_continuation_line_after_a_run_command_is_reported(self):
         # YAML folds a more-indented line into the run value, so `|| true` neuters the step without changing its first line.
         for cmd in (c.GATE_CMD, c.TESTS_CMD, c.CHECK_CMD):
             with self.subTest(cmd=cmd):
                 self.setUp()
-                got = self.mutated(".github/workflows/ci.yml", f"run: {cmd}\n", f"run: {cmd}\n          || true\n")
-                self.assertEqual(got, [f"ci.yml step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)"])
+                name = "ci-slow.yml" if cmd == c.GATE_CMD else "ci.yml"
+                got = self.mutated(f".github/workflows/{name}", f"run: {cmd}\n", f"run: {cmd}\n          || true\n")
+                self.assertEqual(got, [f"{name} step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)"])
 
     def test_verify_sh_must_run_the_wiring_check(self):
         got = self.mutated("scripts/verify.sh", "step screenshots-wiring python3 -I scripts/check_screenshots.py\n", "")

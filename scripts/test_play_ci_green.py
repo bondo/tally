@@ -41,6 +41,10 @@ def ci_run(status="completed", conclusion="success", **over):
     }
 
 
+def slow_run(*args, **over):
+    return ci_run(*args, path=".github/workflows/ci-slow.yml", **over)
+
+
 def guards_run(*args, **over):
     return ci_run(*args, path=".github/workflows/guards.yml", **over)
 
@@ -49,7 +53,7 @@ def page(*runs):
     return json.dumps({"total_count": len(runs), "workflow_runs": list(runs)})
 
 
-GREEN = page(ci_run(), guards_run())  # each workflow's read takes its own run from it
+GREEN = page(ci_run(), slow_run(), guards_run())  # each workflow's read takes its own run from it
 
 
 def main_at(sha=OTHER, kind="commit"):
@@ -129,24 +133,46 @@ class Waiting(unittest.TestCase):
 
     def test_it_waits_through_no_run_queued_and_running_until_green(self):
         code, out, polls, slept = self.go([page(), page(ci_run("queued", None)), page(ci_run("in_progress", None)), GREEN])
-        self.assertEqual((code, polls, slept), (0, 5, 3 * g.INTERVAL), out)
+        self.assertEqual((code, polls, slept), (0, 6, 3 * g.INTERVAL), out)
         self.assertIn(f"CI on {SHA} is green", out)
 
     def test_it_asks_for_the_ci_runs_of_pushes_to_main_on_this_commit(self):
         self.go([GREEN])
-        want = [f"repos/o/r/actions/workflows/{w}/runs?branch=main&event=push&head_sha={SHA}&per_page=100" for w in ("ci.yml", "guards.yml")]
+        want = [f"repos/o/r/actions/workflows/{w}/runs?branch=main&event=push&head_sha={SHA}&per_page=100" for w in ("ci.yml", "ci-slow.yml", "guards.yml")]
         self.assertEqual(self.paths, want)
 
     def test_guards_must_be_green_too(self):  # 7956734919 (M2-165): guards left ci.yml, and main is green only with it
         for label, answer, want in (
-            ("red", page(guards_run(conclusion="failure")), (1, 2)),
-            ("no run of its own, only ci.yml's", page(ci_run()), (1, 2 + g.DEADLINE // g.INTERVAL)),
-            ("queued, then green", None, (0, 3)),
+            ("red", page(guards_run(conclusion="failure")), (1, 3)),
+            ("no run of its own, only ci.yml's", page(ci_run()), (1, 3 + g.DEADLINE // g.INTERVAL)),
+            ("queued, then green", None, (0, 4)),
         ):
             with self.subTest(label):
                 answers = [answer] if answer else [page(guards_run("queued", None)), page(guards_run())]
-                code, out, polls, _ = self.go([page(ci_run()), *answers])
+                code, out, polls, _ = self.go([page(ci_run()), page(slow_run()), *answers])
                 self.assertEqual((code, polls), want, out)
+
+    # trace: M2-206
+    def test_the_slow_jobs_must_be_green_too(self):  # ci-slow.yml holds firebase, pit, release-smoke, screenshots and ui
+        for label, answer, want in (
+            ("red", page(slow_run(conclusion="failure")), (1, 2)),
+            ("timed out", page(slow_run(conclusion="timed_out")), (1, 2)),
+            ("every job skipped", page(slow_run(conclusion="skipped")), (1, 2)),
+            ("a broken workflow file", page(slow_run(conclusion="startup_failure")), (1, 2)),
+            ("no run of its own, only ci.yml's and guards'", page(ci_run(), guards_run()), (1, 2 + g.DEADLINE // g.INTERVAL)),
+            ("still running at the deadline", page(slow_run("in_progress", None)), (1, 2 + g.DEADLINE // g.INTERVAL)),
+        ):
+            with self.subTest(label):
+                code, out, polls, _ = self.go([page(ci_run()), answer])
+                self.assertEqual((code, polls, self.output), (*want, ""), out)
+                self.assertIn("::error title=No Play upload::", out)
+                self.assertNotIn("guards.yml", " ".join(self.paths))  # guards is not asked before the slow jobs are green
+
+    # trace: M2-206
+    def test_it_waits_for_slow_jobs_that_finish_after_the_quick_ones(self):
+        answers = [page(ci_run()), page(), page(slow_run("queued", None)), page(slow_run("in_progress", None)), GREEN]
+        code, out, polls, slept = self.go(answers)
+        self.assertEqual((code, polls, slept, self.output), (0, 6, 3 * g.INTERVAL, "tested=true\n"), out)
 
     def test_a_red_run_fails_at_once_and_says_what_to_do(self):
         code, out, polls, _ = self.go([page(ci_run(conclusion="failure"))])
@@ -202,7 +228,8 @@ class Replaced(unittest.TestCase):
     def test_a_waiting_run_that_a_newer_commit_replaced_ends_green_without_a_build(self):
         for label, answers, polls in (
             ("ci.yml", [CANCELLED, NO_JOBS, main_at()], 3),
-            ("guards.yml, after a green CI", [page(ci_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at()], 4),
+            ("ci-slow.yml, after a green CI", [page(ci_run()), page(slow_run(conclusion="cancelled")), NO_JOBS, main_at()], 4),
+            ("guards.yml, after a green CI", [page(ci_run()), page(slow_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at()], 5),
             ("seen waiting first", [page(ci_run("pending", None)), CANCELLED, NO_JOBS, main_at()], 4),
         ):
             with self.subTest(label):
@@ -221,7 +248,8 @@ class Replaced(unittest.TestCase):
         for label, answers in (
             ("one job", [CANCELLED, jobs(1), main_at()]),
             ("ci.yml", [CANCELLED, jobs(14), main_at()]),
-            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), jobs(1), main_at()]),
+            ("ci-slow.yml", [page(ci_run()), page(slow_run(conclusion="cancelled")), jobs(5), main_at()]),
+            ("guards.yml", [page(ci_run()), page(slow_run()), page(guards_run(conclusion="cancelled")), jobs(1), main_at()]),
         ):
             with self.subTest(label):
                 code, out, asked, _ = self.go(answers)
@@ -233,7 +261,8 @@ class Replaced(unittest.TestCase):
     def test_a_cancelled_run_with_nothing_newer_is_red(self):
         for label, answers in (
             ("ci.yml", [CANCELLED, NO_JOBS, main_at(SHA)]),
-            ("guards.yml", [page(ci_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at(SHA)]),
+            ("ci-slow.yml", [page(ci_run()), page(slow_run(conclusion="cancelled")), NO_JOBS, main_at(SHA)]),
+            ("guards.yml", [page(ci_run()), page(slow_run()), page(guards_run(conclusion="cancelled")), NO_JOBS, main_at(SHA)]),
         ):
             with self.subTest(label):
                 code, out, asked, _ = self.go(answers)
@@ -296,14 +325,14 @@ class Fetch(unittest.TestCase):
 class Fits(unittest.TestCase):
     def test_the_deadline_ends_before_the_jobs_timeout_and_covers_the_longest_ci_job(self):
         job = yaml.safe_load((ROOT / ".github/workflows/play-internal.yml").read_text())["jobs"]["green"]
-        ci = yaml.safe_load((ROOT / g.CI_PATH).read_text())
+        jobs = [j for path in (g.CI_PATH, g.SLOW_PATH) for j in yaml.safe_load((ROOT / path).read_text())["jobs"].values()]
         self.assertLess(g.DEADLINE + 5 * 60, job["timeout-minutes"] * 60)
-        self.assertGreater(g.DEADLINE, 2 * 60 * max(j["timeout-minutes"] for j in ci["jobs"].values()))
+        self.assertGreater(g.DEADLINE, 2 * 60 * max(j["timeout-minutes"] for j in jobs))
 
-    def test_the_ci_workflow_it_waits_for_runs_on_every_push_to_main(self):
-        ci = yaml.safe_load((ROOT / g.CI_PATH).read_text())
-        self.assertEqual(ci[True]["push"], {"branches": ["main"]})  # no path filter: every main commit gets a run
-        self.assertEqual(yaml.safe_load((ROOT / g.GUARDS_PATH).read_text())[True]["push"], {"branches": ["main"]})
+    def test_the_workflows_it_waits_for_run_on_every_push_to_main(self):
+        for path in (g.CI_PATH, g.SLOW_PATH, g.GUARDS_PATH):
+            with self.subTest(path):
+                self.assertEqual(yaml.safe_load((ROOT / path).read_text())[True]["push"], {"branches": ["main"]})  # no path filter
 
 
 if __name__ == "__main__":

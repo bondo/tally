@@ -26,6 +26,7 @@ import check_ci_hardening as c  # noqa: E402  # justified: must follow the sys.p
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
+SLOW = ".github/workflows/ci-slow.yml"
 STATUS = ".github/workflows/status.yml"
 GUARDS = ".github/workflows/guards.yml"
 CODEQL = ".github/workflows/codeql.yml"
@@ -145,19 +146,19 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(CI, change), "tasks", "before")
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
-        ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("firebase", "firebase-tooling", "ui", "tasks"):
+        for name, job in ((SLOW, "firebase"), (CI, "firebase-tooling"), (SLOW, "ui"), (CI, "tasks")):
             with self.subTest(job):
-                self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
+                steps = yaml.safe_load((ROOT / name).read_text())["jobs"][job]["steps"]
+                self.assertTrue(any(is_use(s, "actions/setup-node@") for s in steps), f"{job}: update the test")
                 self.setUp()
-                self.flagged(self.edit_yaml(CI, lambda w, job=job: drop(w, job, "actions/setup-node@")), job, "setup-node")
+                self.flagged(self.edit_yaml(name, lambda w, job=job: drop(w, job, "actions/setup-node@")), job, "setup-node")
 
     def test_node_version_must_be_one_pinned_major(self):
         for bad in ("lts/*", "20", "22.x", "latest"):
             with self.subTest(bad):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, set_with("tasks", "actions/setup-node@", "node-version", bad)), "node-version")
-        self.flagged(self.edit_yaml(CI, set_with("firebase", "actions/setup-node@", "node-version", 24)), "node-version")
+        self.flagged(self.edit_yaml(SLOW, set_with("firebase", "actions/setup-node@", "node-version", 24)), "node-version")
 
     def test_a_job_that_does_not_run_node_needs_no_pin(self):
         found = self.edit_yaml(CI, lambda w: drop(w, "static", "actions/setup-node@"))
@@ -303,17 +304,18 @@ class Rules(unittest.TestCase):
 
     def test_a_gradle_job_that_reaches_a_python_task_needs_setup_python(self):
         """R1-03: :app:testDebugUnitTest is finalized by an Exec of python3 (checkUnitTestResults), so the screenshots job needs it."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
+        self.flagged(self.edit_yaml(SLOW, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
 
     def test_the_ui_job_runs_failing_tests_py_so_it_needs_setup_python(self):
         """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
+        self.flagged(self.edit_yaml(SLOW, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml.safe_load((ROOT / CI).read_text())
-        for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
-            self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
+        slow = yaml.safe_load((ROOT / SLOW).read_text())
+        for jobs, job in ((slow, "release-smoke"), (slow, "ui"), (ci, "unit"), (ci, "static"), (slow, "pit"), (slow, "screenshots")):
+            self.assertTrue(any(is_use(s, "actions/setup-python@") for s in jobs["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         self.assertEqual(c.problems(ROOT), [])
@@ -349,7 +351,7 @@ class Rules(unittest.TestCase):
         def add(w):
             w["jobs"]["release-smoke"]["steps"].append({"run": "./gradlew test"})
 
-        self.assertEqual([p for p in self.edit_yaml(CI, add) if "pinned" not in p and "unreadable" not in p], [])
+        self.assertEqual([p for p in self.edit_yaml(SLOW, add) if "pinned" not in p and "unreadable" not in p], [])
         self.setUp()
         self.assertEqual(
             [
@@ -633,19 +635,60 @@ class Rules(unittest.TestCase):
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["unit"].update(permissions={"contents": "read"})), "ci.yml", "permissions")
 
+    # trace: M2-206
     def test_ci_triggers_on_pull_request_and_pushes_to_main_only(self):
         def trigger(w):
             w.setdefault("on", w.pop(True, None))
 
-        for change in (
+        both = (
             lambda w: w["on"].update(pull_request_target={}),
             lambda w: w["on"].update(release={}),
             lambda w: w["on"].pop("pull_request"),
+            lambda w: w["on"].pop("push"),
             lambda w: w["on"]["push"].update(branches=["main", "dev"]),
-        ):
-            with self.subTest(change):
+            lambda w: w["on"]["push"].update(paths=["app/**"]),
+            lambda w: w["on"]["pull_request"].update({"paths-ignore": ["docs/**"]}),
+            lambda w: w["on"]["pull_request"].update(branches=["main"]),
+            lambda w: w["on"]["pull_request"].pop("types"),  # GitHub's default types have no ready_for_review
+            lambda w: w["on"]["pull_request"]["types"].remove("synchronize"),
+            lambda w: w["on"]["pull_request"]["types"].append("labeled"),  # a label runs guards.yml only (M2-165)
+        )
+        only_quick = (lambda w: w["on"]["pull_request"]["types"].append("ready_for_review"),)  # marking ready would repeat the quick jobs
+        only_slow = (lambda w: w["on"]["pull_request"]["types"].remove("ready_for_review"),)  # a ready PR would never run the slow jobs
+        for name, changes in ((CI, both + only_quick), (SLOW, both + only_slow)):
+            for i, change in enumerate(changes):
+                with self.subTest((name, i)):
+                    self.setUp()
+                    self.flagged(self.edit_yaml(name, lambda w, change=change: (trigger(w), change(w))), name.rsplit("/", 1)[1], "trigger")
+
+    # trace: M2-206
+    def test_the_slow_workflow_is_held_to_the_rules_of_ci_yml(self):
+        self.assertEqual(c.problems(self.root), [])
+        env = {"K": "${{ secrets.ANY_NAME }}"}
+        cases = (
+            ("timeout", lambda w: w["jobs"]["ui"].pop("timeout-minutes")),
+            ("timeout", lambda w: w["jobs"]["pit"].update({"timeout-minutes": 90})),
+            ("needs none", lambda w: w["env"].update(env)),
+            ("needs none", lambda w: w["jobs"]["firebase"].update(env=env)),
+            ("needs none", lambda w: w["jobs"]["ui"].update(secrets="inherit")),
+            ("needs none", lambda w: w["jobs"]["release-smoke"]["steps"].append({"run": "echo ${{ secrets.ANY_NAME }}"})),
+            ("permissions", lambda w: w.pop("permissions")),
+            ("permissions", lambda w: w["permissions"].update(contents="write")),
+            ("permissions", lambda w: w["jobs"]["ui"].update(permissions={"contents": "write"})),
+            ("requirements-ci.txt", lambda w: drop_run(w, "pit", INSTALL_CI)),
+        )
+        for i, (word, change) in enumerate(cases):
+            with self.subTest((word, i)):
                 self.setUp()
-                self.flagged(self.edit_yaml(CI, lambda w, change=change: (trigger(w), change(w))), "ci.yml", "trigger")
+                self.flagged(self.edit_yaml(SLOW, change), word)
+        for word in ("GOOGLE_SERVICES_JSON", "tally-debug", "android.injected.signing"):
+            with self.subTest(word):
+                self.setUp()
+                self.flagged(self.edit(SLOW, "jobs:\n", f"# {word}\njobs:\n"), "ci-slow.yml", word)
+        self.setUp()
+        (self.root / SLOW).unlink()
+        with self.assertRaises(FileNotFoundError):  # a missing slow workflow can never pass
+            c.problems(self.root)
 
     # trace: M2-193
     def test_main_is_tested_one_run_at_a_time_and_only_a_pr_run_is_cancelled(self):
@@ -665,21 +708,41 @@ class Rules(unittest.TestCase):
             lambda w: w["concurrency"].update({"cancel-in-progress": "${{ github.event_name != 'pull_request' }}"}),
             lambda w: w["concurrency"].pop("cancel-in-progress"),
             lambda w: w["concurrency"].update(queue="max"),  # would keep every waiting run
-            lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
-            lambda w: w["jobs"]["ui"].update(concurrency="ui"),
+            lambda w: w["jobs"]["static"].update(concurrency={"group": "static", "cancel-in-progress": True}),
+            lambda w: w["jobs"]["static"].update(concurrency="static"),
         ):
             with self.subTest(change):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
 
+    # trace: M2-206, M2-193
+    def test_the_slow_workflow_has_its_own_group_on_the_same_terms(self):
+        pr_only = "${{ github.event_name == 'pull_request' }}"
+        self.assertEqual(c.SLOW_CONCURRENCY, {"group": "ci-slow-${{ github.ref }}", "cancel-in-progress": pr_only})
+        for change in (
+            lambda w: w.pop("concurrency"),
+            lambda w: w["concurrency"].update(group="ci-${{ github.ref }}"),  # ci.yml's group: each would cancel or hold up the other
+            lambda w: w["concurrency"].update(group="ci-slow-${{ github.sha }}"),
+            lambda w: w["concurrency"].update({"cancel-in-progress": True}),
+            lambda w: w["concurrency"].update({"cancel-in-progress": False}),
+            lambda w: w["concurrency"].update(queue="max"),
+            lambda w: w["jobs"]["ui"].update(concurrency={"group": "ui", "cancel-in-progress": True}),
+            lambda w: w["jobs"]["ui"].update(concurrency="ui"),
+        ):
+            with self.subTest(change):
+                self.setUp()
+                self.flagged(self.edit_yaml(SLOW, change), "ci-slow.yml", "concurrency")
+
     def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.flagged(self.edit_yaml(SLOW, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci-slow.yml", "artifact upload")
         self.setUp()
         # M2-97: the ui job has its one failure-only report upload; a second one is flagged.
-        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.flagged(self.edit_yaml(SLOW, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci-slow.yml", "artifact upload")
+        self.setUp()
+        self.flagged(self.edit_yaml(SLOW, lambda w: w["jobs"]["firebase"]["steps"].append(upload)), "ci-slow.yml", "artifact upload")
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["tasks"]["steps"].append(other_case)), "ci.yml", "artifact upload")

@@ -145,6 +145,7 @@ def base_ref_wired(body):
     return bool(re.search(r"(?m)^\s+fetch-depth: 0$", checkout) and re.search(r"(?m)^\s+GUARD_BASE: origin/\$\{\{ github\.base_ref \|\| 'main' \}\}$", tests))
 
 
+SLOW_CHECKS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # M2-206: the jobs of ci-slow.yml
 REQUIRED_CHECKS = (
     "wrapper",
     "static",
@@ -689,8 +690,8 @@ class Config(unittest.TestCase):
         self.assertEqual(dependabot_cooldown_problems(yaml.safe_load(read(".github", "dependabot.yml"))), [])
 
     def test_ci_node_satisfies_every_engines_range_in_the_lockfile(self):
-        node = ci_node_version(read(".github", "workflows", "ci.yml"))
-        self.assertIsNotNone(node, "the ci.yml firebase job needs a literal node-version (22, 22.x or 22.1.2)")
+        node = ci_node_version(read(".github", "workflows", "ci-slow.yml"))
+        self.assertIsNotNone(node, "the ci-slow.yml firebase job needs a literal node-version (22, 22.x or 22.1.2)")
         lock = json.loads(read("firebase", "package-lock.json"))
         self.assertEqual(lockfile_engine_offenders(lock, node), [], f"packages whose engines.node excludes the CI Node {node}")
 
@@ -723,8 +724,8 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertNotIn("|| true", body)
 
     def test_ci_firebase_job_runs_only_install_and_the_rules_tests(self):
-        body = job(read(".github", "workflows", "ci.yml"), "firebase")
-        self.assertIsNotNone(body, "ci.yml needs its firebase job")
+        body = job(read(".github", "workflows", "ci-slow.yml"), "firebase")
+        self.assertIsNotNone(body, "ci-slow.yml needs its firebase job")
         for cmd in CI_FIREBASE:
             self.assertTrue(runs(body, cmd), cmd)
         self.assertTrue(ordered(body, CI_FIREBASE), "steps missing or out of order")
@@ -736,7 +737,7 @@ class VerifyAndCiWiring(unittest.TestCase):
 
     def test_ci_firebase_job_has_the_base_branch_for_the_floor_test(self):
         """M2-77.1: the compat suite reads firebase/test/compat/floor.json on $GUARD_BASE, so the job needs history and the same base as guards."""
-        body = job(read(".github", "workflows", "ci.yml"), "firebase")
+        body = job(read(".github", "workflows", "ci-slow.yml"), "firebase")
         self.assertIsNotNone(body)
         self.assertTrue(base_ref_wired(body), "the firebase job needs fetch-depth: 0 on its checkout and GUARD_BASE on the rules tests step")
         self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "guards.yml"), "guards"))
@@ -754,8 +755,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertFalse(base_ref_wired(good.replace("        env:\n          GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n", "")))
 
     def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self):
-        text = read(".github", "workflows", "ci.yml")
-        both = (job(text, "firebase") or "") + (job(text, TOOLING_JOB) or "")
+        both = (job(read(".github", "workflows", "ci-slow.yml"), "firebase") or "") + (job(read(".github", "workflows", "ci.yml"), TOOLING_JOB) or "")
         for cmd in (*CI, *CI_FIREBASE, CI_ROOT_CMD, "python3 -I scripts/check_nix_shell.py --live"):
             self.assertTrue(runs(both, cmd), cmd)
 
@@ -767,12 +767,13 @@ class VerifyAndCiWiring(unittest.TestCase):
 
     def test_ci_has_no_new_job_and_keeps_the_required_check_names(self):
         for name in REQUIRED_CHECKS:
-            text = read(".github", "workflows", "guards.yml" if name == "guards" else "ci.yml")
+            home = "guards.yml" if name == "guards" else "ci-slow.yml" if name in SLOW_CHECKS else "ci.yml"
+            text = read(".github", "workflows", home)
             self.assertIsNotNone(job(text, name), name)
             self.assertRegex(text, rf"(?m)^    name: {name}$")
 
     def test_every_ci_job_is_a_required_check(self):
-        text = "".join(read(".github", "workflows", name).split("\njobs:\n", 1)[1] for name in ("ci.yml", "guards.yml"))
+        text = "".join(read(".github", "workflows", name).split("\njobs:\n", 1)[1] for name in ("ci.yml", "ci-slow.yml", "guards.yml"))
         jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
         self.assertEqual(sorted(jobs), sorted(REQUIRED_CHECKS))
 
