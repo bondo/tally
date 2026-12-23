@@ -312,7 +312,7 @@ object CountedWrites {
             left.zip(batches).mapNotNull { (held, batch) -> batch?.let { held.first to it } }
         }
 
-    /** What of a held tick or edit [change] the [later] changes leave to send; null when they change it all again. */
+    /** What of a held tick or edit [change] the [later] changes leave to send, as [DeniedCreates.back]; else null. */
     private fun rest(
         change: ItemChange,
         later: LaterChanges,

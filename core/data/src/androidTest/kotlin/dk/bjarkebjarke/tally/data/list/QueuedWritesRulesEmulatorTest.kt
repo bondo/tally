@@ -322,6 +322,16 @@ class QueuedWritesRulesEmulatorTest {
             add.assertGivenBack(RENAMED, updates = 2)
         }
 
+    // A list being deleted is no read-only list: the lost list is told of (SYNC-02.4), not a dropped change.
+    @Test
+    fun aRenameAndATickHeldByAnAddOnAListBeingDeletedSinceTellOfTheLostList() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands { EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to bool(true))) }
+            classified(DeniedWrite.AccessLost, DeniedWrite.AccessLost)
+            assertEquals(List(2) { ItemDenial(listId, add.opened.id, DeniedWrite.AccessLost) }, told.value)
+        }
+
     private fun unavailable(): Task<ServerView> =
         Tasks.forException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
 

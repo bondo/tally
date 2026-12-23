@@ -248,8 +248,9 @@ internal class ItemCommits(
 
     /**
      * #1326, #1327: [backs], due later than the read-back of their create, given back once the list was read again, as
-     * a newer app may have written it since. With no answer (no connection) the phone's copy of the list decides, as
-     * for any change made offline; a list this client cannot read is told of by the denial of what is sent to it.
+     * a newer app may have written it since. When the read fails (no connection) the phone's copy of the list decides,
+     * as for any change made offline; with no copy, or on a list being deleted, they are sent, and the denial tells of
+     * the lost list. Till the read ends they are in memory only, as while held: not queued, nor seen by a sign-out.
      */
     private fun checkedBack(
         by: Sent,
