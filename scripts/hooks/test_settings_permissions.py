@@ -107,6 +107,7 @@ class AllowList(unittest.TestCase):
         self.assertNotIn("session_end_metrics", json.dumps(settings()))
         for name in ("session_end_metrics.py", "test_session_end_metrics.py"):
             self.assertFalse(os.path.exists(os.path.join(ROOT, "scripts", "hooks", name)), name)
+        self.assertNotIn("metrics/sessions/", read(".gitignore").splitlines(), "only the removed hook wrote there")
 
     def test_settings_has_no_duplicate_keys(self):
         """A duplicate JSON key is silently dropped by json.load (last wins), so a merge could lose rules; reject it."""
