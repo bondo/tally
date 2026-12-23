@@ -533,4 +533,17 @@ class ResumeDeletionTest {
         resume.ui().password shouldBe "$PASSWORD!"
         resume.ui().busy shouldBe false
     }
+
+    @Test
+    fun typingANewPasswordClearsTheOldErrorAsOnAccount() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        passwords.reauthenticateAnswer = PasswordAnswer.TooManyAttempts
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        resume.passwordChanged("x")
+        resume.ui().error shouldBe null
+        resume.ui().hasFailed shouldBe true
+        resume.ui().finishesAtNextStart shouldBe true
+    }
 }
