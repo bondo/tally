@@ -701,6 +701,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "((uid == household.ownerUid || 'viaInvite' in doc) && uid == request.auth.uid && changed.hasOnly(['displayName'])",
         ["user.rename"],
     ],
+    [
+        "by someone without a saved name",
+        "to users docs with a name, unless they have a household",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth.uid == uid && (resource == null || resource.data.householdId != null || 'name' in resource.data);",
+        ["user.delete", "household.create", "household.join"],
+    ],
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
