@@ -355,6 +355,18 @@ class WakeStartTests(unittest.TestCase):
         self.assertIn("state issue number", step)
         self.assertIn("orch_wake.py", step)
 
+    def test_the_limit_line_is_named_and_a_failed_read_has_a_next_step(self):
+        step = self.flat(card_step(1))
+        self.assertIn("`limit:`", step)
+        self.assertRegex(step, r"(?i)fails twice.{0,120}`get_session`.{0,120}start nothing new")
+        self.assertRegex(self.flat(card_step(2)), r"(?i)ignore its lines.{0,60}not held")
+
+    def test_the_paused_wake_uses_the_same_read(self):
+        pause = self.flat(section(read("docs/ORCHESTRATION.md"), "**§7.7.2 ", "**§7.7.3 "))
+        self.assertNotRegex(pause, r"does one `get_session` read")
+        self.assertIn("usage read of §7.7.1", pause)
+        self.assertRegex(read("agents/roles.yaml"), r"modes usage, sweep and archive")
+
     def test_step_5_reads_that_sweep_and_starts_no_second_one(self):
         step = self.flat(card_step(5))
         self.assertRegex(step, r"sweep you started at step 2")

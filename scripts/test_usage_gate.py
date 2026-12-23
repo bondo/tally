@@ -263,9 +263,29 @@ class TestSavedReply(unittest.TestCase):
             self.assertEqual(f["context"], "unknown", (used, maxt))
 
     def test_a_reply_without_rate_limit_info_is_ok_and_says_so(self):
-        for text in (session_reply(), json.dumps({"id": ME})):
-            f = run(text, extra=("--reply", ME))
-            self.assertEqual((f["usage"], f["action"]), ("ok (rate_limit_info missing)", "continue"))
+        f = run(session_reply(), extra=("--reply", ME))
+        self.assertEqual((f["usage"], f["action"]), ("ok (rate_limit_info missing)", "continue"))
+        self.assertEqual(f["limit"], "unknown, status unknown, resets unknown")
+
+    def test_the_limit_line_keeps_what_later_steps_need(self):
+        for data, line in (
+            (info(), "five_hour, status allowed, resets 2026-12-16T12:00:00Z"),
+            (info("allowed_warning", "seven_day"), "seven_day, status allowed_warning, resets 2026-12-16T12:00:00Z"),
+            (info("allowed_warning"), "five_hour, status allowed_warning, resets 2026-12-16T12:00:00Z"),
+            (info("rejected", resets=PAST), "five_hour, status rejected, resets 2026-12-16T09:59:00Z"),
+            (info("rejected", None, resets=None), "unknown, status rejected, resets unknown"),
+            (info(resets="soon"), "five_hour, status allowed, resets unknown"),
+            (info(resets=10**30), "five_hour, status allowed, resets unknown"),
+        ):
+            self.assertEqual(run(session_reply(data), extra=("--reply", ME))["limit"], line, data)
+
+    def test_the_context_percent_rounds_half_up_like_the_sweep(self):
+        f = run(session_reply(info(), used=125, maxt=1000), extra=("--reply", ME))
+        self.assertEqual(f["context"], "125/1000 (13%)")
+
+    def test_an_empty_reply_id_is_refused_not_read_as_bare_info(self):
+        code, out, _ = decide(session_reply(info("allowed_warning")), extra=("--reply", ""))
+        self.assertEqual((code, out), (1, ""))
 
     def test_the_bare_rate_limit_info_prints_no_context_line(self):
         self.assertNotIn("context", run(info()))
@@ -280,6 +300,7 @@ class TestSavedReply(unittest.TestCase):
             "[1]",
             json.dumps({"id": ME, "external_metadata": {"rate_limit_info": "allowed"}}),
             json.dumps({"id": ME, "external_metadata": "x"}),
+            json.dumps({"id": ME}),
         ):
             code, out, err = decide(text, extra=("--reply", ME))
             self.assertEqual((code, out), (1, ""), text)
