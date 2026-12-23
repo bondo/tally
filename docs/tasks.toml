@@ -6288,11 +6288,11 @@ notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it aga
 id = "M2-180.2"
 title = "The sign-in forms drop old errors and passwords when they are opened again (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
+depends_on = ["M2-141"]
 notes = "Part 2 of #863 (ADR 0005). Test first: leave the screen and open it again. Start only after #1262 (M2-141) has merged; it empties the email sign-in and reset forms at a sign-in. Left: EmailSignInViewModel keeps password and error after Back; CreateAccountViewModel keeps the form and errors after Back and after another route signs in; ResetPasswordViewModel keeps its error. Keep what M2-141 keeps on purpose (the typed email, a sent reset link); not on a configuration change"
 
 [[task]]

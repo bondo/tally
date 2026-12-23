@@ -46,15 +46,35 @@ class CreateAccountViewModel
         val uiState: StateFlow<CreateAccountUiState> = state.asStateFlow()
 
         init {
-            // Not yet acted on.
-            viewModelScope.launch { session.signedIn().collect {} }
+            // Signed in by any route, this screen's own sign-up included: the form is done with.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn -> if (signedIn) emptyForm(keptEmail = "") }
+            }
+        }
+
+        private fun emptyForm(keptEmail: String) {
+            savedState.remove<String>(NAME_KEY)
+            if (keptEmail.isEmpty()) savedState.remove<String>(EMAIL_KEY)
+            state.update {
+                CreateAccountUiState(
+                    email = keptEmail,
+                    busy = it.busy,
+                    checkYourEmail = it.checkYourEmail,
+                    checkedEmail = it.checkedEmail,
+                )
+            }
         }
 
         /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
         private var screen = 0
 
-        /** The screen was opened: not yet acted on. */
-        fun opened() = Unit
+        /**
+         * The screen was opened (ADR 0005): the form it was left with goes, but for the typed email. A sign-up that
+         * still runs keeps its state.
+         */
+        fun opened() {
+            if (!state.value.busy) emptyForm(keptEmail = state.value.email)
+        }
 
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name
