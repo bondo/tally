@@ -21,7 +21,8 @@ Usage:
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --branch B --task ID [--task ID ...] [--title TEXT] --inputs TEXT [options]
   --pr N          fetch the PR's data with `gh api` (REST only, paged with per_page and page; a failed or empty answer is an error) into a temp dir
   --offline DIR   saved `gh api repos/O/R/pulls/N` JSON in DIR/pr.json (no network)
-  --state-issue N approver: the current state issue (default merge_ready.STATE_ISSUE)
+  --state-issue N approver: the current state issue (default: the one open issue labelled orchestrator-state, merge_ready.find_state_issues;
+                  required with --offline, which reads no network)
   --orchestrator  the orchestrator's session id (the message tells the worker where to report)
   --task ID       implementer: a task id of the PR (repeatable, required); its title comes from --tasks-toml (default docs/tasks.toml; the orchestrator
                   passes the copy from the tasks ref, 4.3)
@@ -260,6 +261,18 @@ def collaborator_text(pr, collab):
     return "\n" + "\n".join(parts) if parts else "none"
 
 
+def approver_state_issue(a):
+    """--state-issue, else the current state issue found by its label (owner decision 7929668571 item 6)."""
+    if a.state_issue is not None:
+        return a.state_issue
+    if a.offline is not None:
+        raise Problem("approver: --offline reads no network, so give the current state issue with --state-issue N")
+    try:
+        return orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]
+    except (repo_slug.RepoSlugError, FetchError) as e:
+        raise Problem(f"approver: the state issue cannot be told ({e}); pass --state-issue N") from None
+
+
 def build(role, dest, a):
     if role == "oneoff":
         return oneoff(a)
@@ -278,7 +291,7 @@ def build(role, dest, a):
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
-            "state_issue": str(a.state_issue),
+            "state_issue": "0" if a.profile else str(approver_state_issue(a)),  # a profile line does not print it, so nothing is looked up
             "round history": "; ".join(f"round {e.round} ({round_label(e)}): {e.verdict}" for e in history) or "none",
             "deferral records": deferral_records(pr, comments, history),
         }
@@ -605,7 +618,7 @@ def main(argv=None):
     ap.add_argument("--branch", metavar="B")
     ap.add_argument("--title")
     ap.add_argument("--offline", metavar="DIR")
-    ap.add_argument("--state-issue", type=int, default=merge_ready.STATE_ISSUE)
+    ap.add_argument("--state-issue", type=int)
     ap.add_argument("--task", action="append")
     ap.add_argument("--inputs")
     ap.add_argument("--batch")

@@ -16,6 +16,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.constant
@@ -242,5 +243,39 @@ class CountedWritesTest :
                 )
             CountedWrites.replayed(listOf(GivenBack(true, listOf("tick" to SetHave("x", true))))) shouldBe emptyList()
             CountedWrites.replayed(emptyList<GivenBack<String>>()) shouldBe emptyList()
+        }
+
+        // trace: M2-192
+        // Property: of the held ticks and edits given back only what no later change of the item changed again is sent,
+        // also a change made after they were taken out to be given back, whatever is held and whatever is not.
+        test("a give-back leaves out what was changed again since") {
+            val updates = Arb.bind(anyChange, Arb.boolean()) { change, held -> change to held }
+            checkAll(Arb.list(updates, 0..8), Arb.boolean()) { made, have ->
+                val changes = made.map { it.first }.filter { it is SetHave || it is Edit }
+                val held = changes.indices.filter { made[it].second }
+                val expected =
+                    held.mapNotNull { i ->
+                        val change = changes[i]
+                        val since = changes.drop(i + 1)
+                        val fields = since.filterIsInstance<Edit>().flatMap { it.fields }.toSet()
+                        val left = if (change is Edit) change.copy(fields = change.fields - fields) else change
+                        val gone = if (left is Edit) left.fields.isEmpty() else since.any { it is SetHave }
+                        (i to left).takeUnless { gone || (left is SetHave && left.have == have) }
+                    }
+                val back = GivenBack(have, held.map { it to changes[it] })
+                withClue("held $held of $changes on $have") {
+                    CountedWrites
+                        .replayed(listOf(back)) { laterOf(changes.drop(it + 1)) }
+                        .map { (i, batch) -> i to batch.change } shouldBe expected
+                }
+            }
+        }
+
+        // trace: M2-192
+        // An item deleted since keeps its held rename: an Undo may have brought it back, and it is denied otherwise.
+        test("a give-back is not dropped for a later delete") {
+            val back = GivenBack(false, listOf("rename" to Edit("x", setOf(ItemField.Name))))
+            CountedWrites.replayed(listOf(back)) { laterOf(listOf(Delete("x"))) }.map { it.first } shouldBe
+                listOf("rename")
         }
     })

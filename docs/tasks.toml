@@ -7186,6 +7186,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 # slot 2
 [[task]]
+id = "M2-192"
+title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-177"]
+notes = "Closes #1326 and #1327 (S1-01 and R1-01 of PR 1319). A give-back that comes later than the read-back of its create (the create was resent, or the ticks and edits it waits for were answered later) reads the list again first; on a schemaVersion newer than the app knows (LIST-01.8) nothing is sent and each held change is told of. With no answer the phone's copy decides. What the user changed while the list was read wins over the held change (CountedWrites.replayed). area:sync-merge. Property test in core/domain, emulator tests in QueuedWritesRulesEmulatorTest"
+
+[[task]]
 id = "M2-202"
 title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
 milestone = "M2"
@@ -9472,7 +9483,7 @@ notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 i
 id = "M2-138.1"
 title = "merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
