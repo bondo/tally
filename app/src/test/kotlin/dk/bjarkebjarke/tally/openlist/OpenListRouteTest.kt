@@ -84,7 +84,7 @@ class OpenListRouteTest {
     private val opened = FakeLastOpenedStore()
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val rechecks = UpdateRechecks()
-    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), rechecks) { 9_000L }
+    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), OpenListWork(rechecks)) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
@@ -140,6 +140,7 @@ class OpenListRouteTest {
         items.seed(list("l1").copy(deleting = true))
         compose.waitForIdle()
         backs shouldBe 1
+        compose.onNodeWithText("This list is no longer available").assertDoesNotExist() // the home says it
     }
 
     @Test
@@ -217,7 +218,27 @@ class OpenListRouteTest {
         compose.waitForIdle()
         compose.onNodeWithText("Oat milk").assertIsDisplayed()
         compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("This item was removed").assertDoesNotExist()
         names() shouldBe listOf("Oat milk")
+    }
+
+    // trace: M2-128.3 SYNC-02.3
+    @Test
+    fun savingAnEditOfAnItemAnotherMemberRemovedMeanwhileSaysSo() {
+        items.seed(list("l1"), listOf(item("1", "Milk"), item("2", "Eggs")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Name").performTextReplacement("Oat milk")
+        items.seed(list("l1"), listOf(item("2", "Eggs"))) // another member removes it
+        compose.waitForIdle()
+        compose.onNodeWithText("This item was removed").assertDoesNotExist() // not before the save loses the edit
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+        names() shouldBe listOf("Eggs")
     }
 
     @Test

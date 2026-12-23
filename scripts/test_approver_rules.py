@@ -1,5 +1,6 @@
 """Tests for scripts/approver_rules.py (M1-277). Run: python3 -I scripts/test_approver_rules.py"""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -109,6 +110,33 @@ class RealDocTests(unittest.TestCase):
             left = [b for b in approver_rules.blocks(DOC, section) if approver_rules.digest(b) in approver_rules.LEFT_OUT[section]]
             for block in left:
                 self.assertTrue(block.startswith(leads), approver_rules.lead(block))
+
+
+PLAN_WHOLE = re.compile(r"read:? `docs/PLAN\.md`(?! by section only)", re.I)
+EXCERPT_COMMANDS = tuple(f"`python3 -I scripts/approver_rules.py {section}`" for section in ("1.1", "7.5"))
+
+
+def prompt(name):
+    return " ".join((ROOT / "agents" / "prompts" / f"{name}.md").read_text(encoding="utf-8").split())
+
+
+# trace: M1-277
+class PromptTests(unittest.TestCase):
+    """#1017 and #1022: the orchestrator bootstrap names no whole-file read of PLAN.md; the approver is told to run this script."""
+
+    def test_the_whole_read_pattern_finds_each_form(self):
+        for line in ("Then read: `docs/PLAN.md`, the state issue", "First read `docs/PLAN.md`.", "Read `docs/PLAN.md` whole."):
+            self.assertRegex(line, PLAN_WHOLE)
+        self.assertNotRegex("Read `docs/PLAN.md` by section only, never whole", PLAN_WHOLE)
+
+    def test_the_orchestrator_reads_the_plan_by_section_only(self):
+        self.assertNotRegex(prompt("orchestrator"), PLAN_WHOLE)
+        self.assertIn("Read `docs/PLAN.md` by section only, never whole", prompt("orchestrator"))
+
+    def test_the_approver_runs_the_script_for_both_sections(self):
+        for command in EXCERPT_COMMANDS:
+            self.assertIn(command, prompt("approver"))
+        self.assertNotIn("§1.1 and §7.5,", prompt("approver"))
 
 
 class CliTests(unittest.TestCase):

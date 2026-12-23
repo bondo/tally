@@ -1,15 +1,17 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
+import dk.bjarkebjarke.tally.FirebaseRule
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -24,6 +26,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -66,10 +70,8 @@ import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.Instant
 
@@ -126,14 +128,9 @@ class OpenListOfflineBannerWiringTest {
     @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
 
-    /** TallyApplication starts Firebase in the app; the Hilt test application does not (AppGraphTest does the same). */
+    /** Starts Firebase, which the Hilt test application does not, and ends its Firestore after the activity (#1295). */
     @get:Rule(order = 1)
-    val firebase =
-        object : ExternalResource() {
-            override fun before() {
-                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
-            }
-        }
+    val firebase = FirebaseRule()
 
     @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
@@ -142,8 +139,9 @@ class OpenListOfflineBannerWiringTest {
     private val fakeLists = FakeLists("sam", "h1")
     private val fakeItems = FakeItems("sam")
 
+    private val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+
     init {
-        val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
         fakeLists.seed(list)
         fakeItems.seed(list)
     }
@@ -241,7 +239,54 @@ class OpenListOfflineBannerWiringTest {
         check(bannerCount() == 0) { "banner shown online" }
     }
 
+    // trace: M2-128.1 SYNC-02.3 SYNC-02.4 SYNC-02.5
+    @Test
+    fun theHomeSaysOnceThatTheOpenListAndAnotherAreGoneAndThenWhatElseWasLost() {
+        openTheList()
+        compose.waitForIdle()
+        fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.AccessLost))
+        compose.waitForIdle()
+        compose.onNodeWithText(GONE).assertDoesNotExist() // it waits for the home
+        fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost)) // the open list is left
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(GONE).fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText(GONE).assertDoesNotExist()
+        fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.ItemRemoved))
+        compose.waitForIdle()
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+        openTheList() // cuts the message off: it is shown again on return
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("This item was removed").assertIsDisplayed()
+    }
+
+    // trace: M2-128.1
+    @Test
+    fun aListTheUserDeletesIsNotToldOfAsLostNorIsAnEarlierChangeOfItDeniedLater() {
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Delete list").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost)) // #920
+        compose.onNodeWithText(GONE).assertDoesNotExist()
+    }
+
+    // trace: M2-128.1 SYNC-02.5
+    @Test
+    fun aMessageThatComesWhileAListIsBeingCreatedWaitsUntilTheDialogIsClosed() {
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Create list").performClick()
+        compose.waitForIdle()
+        fakeItems.denials.tryEmit(ItemDenial("l2", "1", DeniedWrite.AccessLost))
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(GONE).assertIsDisplayed()
+    }
+
     private companion object {
+        const val GONE = "This list is no longer available"
+        const val SHOWN_MS = 10_000L // longer than a short snackbar
         const val TIMEOUT_MS = 5_000L
         const val BANNER = "Offline: changes are sent when you are online again"
     }

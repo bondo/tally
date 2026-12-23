@@ -91,13 +91,14 @@
     <string name="account_two_step_is_on">Totrinsbekræftelse er slået til</string>
     <string name="account_two_step_is_off">Totrinsbekræftelse er slået fra</string>
     <string name="account_password_changed">Adgangskoden er skiftet</string>
+    <string name="account_version">Tally %1$s</string>
     <string name="account_sign_out">Log ud</string>
     <string name="account_sign_out_body">Fjerner dine lister fra denne telefon</string>
     <string name="account_sign_out_failed">Kunne ikke logge ud. Prøv igen.</string>
     <string name="account_crash_title">Send nedbrudsrapporter</string>
     <string name="account_crash_body">Slået fra, indtil du slår det til. Hjælper med at rette nedbrud.</string>
     <string name="account_export">Eksportér lister</string>
-    <string name="account_export_body">Gem dine lister og varer som en fil</string>
+    <string name="account_export_body">Gem dine lister og ting som en fil</string>
     <string name="export_title">Eksportér lister</string>
     <string name="export_json">JSON</string>
     <string name="export_csv">CSV (regneark)</string>
@@ -148,6 +149,8 @@
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>
     <string name="sign_out_may_not_be_sent">Ændringer, du har lavet, er måske ikke sendt endnu. Hvis du logger ud nu, kan de gå tabt.</string>
+    <string name="sign_out_deletion_unfinished">Sletningen af din konto er ikke færdig. Hvis du logger ud nu, bliver din konto ikke slettet. Det, der allerede er slettet, forbliver slettet.</string>
+    <string name="sign_out_finish_deletion">Gør sletningen færdig</string>
     <string name="sign_out_cancel">Annuller</string>
     <string name="sign_out_anyway">Log ud alligevel</string>
     <string name="household_title">Husstand</string>

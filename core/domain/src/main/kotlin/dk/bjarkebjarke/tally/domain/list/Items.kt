@@ -158,15 +158,24 @@ enum class ItemUndo {
 }
 
 /**
- * A denied item write the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it): [kind] is [DeniedWrite.ItemRemoved],
- * [DeniedWrite.ListFull], [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79), the
- * kinds [CountedWrites.after] shows, of [itemId] on [listId].
+ * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
+ * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
+ * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
+ * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId].
  */
 data class ItemDenial(
     val listId: String,
     val itemId: String,
     val kind: DeniedWrite,
-)
+) {
+    companion object {
+        /** The Save of [opened] was answered [ItemSave.Removed]: nothing was sent. */
+        fun gone(
+            listId: String,
+            opened: ListItem,
+        ) = ItemDenial(listId, opened.id, DeniedWrite.ItemRemoved)
+    }
+}
 
 /** The adder an Undo writes (M2.md L5, PLAN 3.2, owner decision 7000527780). */
 object UndoAdder {
@@ -198,9 +207,10 @@ object UndoAdder {
  */
 interface Items {
     /**
-     * The denied writes of this repository the user is told of ([ItemDenial], M2-20.2.1), each once it is classified:
-     * hot, so a denial while nobody collects is not kept. One per denied batch, so several queued writes on one list
-     * tell of several: a screen shows one message per list and kind (M2-33).
+     * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
+     * and a [save] answered [ItemSave.Removed] (M2-128.3); hot, so a denial while nobody collects is not kept. One per
+     * denied batch, so several queued writes on one list tell of several: the open list shows one message per kind
+     * (M2-33), the home one per kind for all other lists (M2-128.1).
      */
     val denials: Flow<ItemDenial>
 

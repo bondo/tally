@@ -112,7 +112,11 @@ const LIST_READS: m.Request[] = [
 
 // Items (M2-09), in the list world: one in each list, L2 a collection, each list naming it as its
 // last counted item (M2-10); the item reads get each list's or query its items.
-const item = (lid: string, iid = "i1"): string => `${list(lid)}/items/${iid}`;
+// Their ids are auto-ids (#996), so the id tweaks try the bounds of IIDS.
+const [I1, I2] = ["Vt7KpX3sNy5HdJ1wGe9A", "Wb2QfM6zUr8LcS4kTa0E"];
+const [I3, I9] = ["Yh5GnC1vPj7RxD3mZo6F", "Bk8ZsE4tWq2NuA9yLi7J"];
+const IIDS = [I1, I2, I1.slice(1), `${I1}x`, `${I1.slice(1)}_`, `${I1.slice(1)}-`];
+const item = (lid: string, iid = I1): string => `${list(lid)}/items/${iid}`;
 const STORED_ITEM: m.Doc = {
     ...{ name: "Milk", have: false, createdBy: ALICE, createdAt: m.T0 },
     ...{ updatedAt: m.T0, updatedBy: ALICE },
@@ -122,7 +126,7 @@ const ITEMED = {
     ...Object.fromEntries(
         [L1, L2, L3].map((lid) => {
             const kind = lid === L2 ? "COLLECTION" : "PLAIN";
-            return [list(lid), { ...LISTED[list(lid)], kind, countedItem: "i1" }];
+            return [list(lid), { ...LISTED[list(lid)], kind, countedItem: I1 }];
         }),
     ),
     ...Object.fromEntries([L1, L2, L3].map((lid) => [item(lid), STORED_ITEM])),
@@ -183,6 +187,8 @@ const INVITE_READS: m.Request[] = [
     ).map((where) => ({ op: "list" as const, path: "invites", where })),
 ];
 
+// A change to what the cases are (the templates here, the tweaks, `cases` below) makes numbers in
+// fuzz-cases.json old and the mutant tests slow again: run `npm run renew-fuzz-cases` (M2-183).
 export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // A read by any user of any document.
     read: (n) => ({ ...draft(UIDS[n % 4] ?? ALICE, SEEN), read: READS[(n >> 2) % READS.length] }),
@@ -453,14 +459,15 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         ...draft(UIDS[n % 4] ?? ALICE, ITEMED),
         read: ITEM_READS[(n >> 2) % ITEM_READS.length],
     }),
-    // M2-09, M2-10, Create item, counted: by writer(n); by (n >> 2) % 11: the app's item (0); both
+    // M2-09, M2-10, Create item, counted: by writer(n); by (n >> 2) % 12: the app's item (0); both
     // years (1); a year of 1899 (2) or after the request's year + 50 (3); a name of 201 code points
     // (4); a createdAt before the request (5) or after it (6); the 2,000th item (7), the 2,001st (8);
-    // without the list's count (9); a second item, i3, with the one count (10). The tweaks change
-    // the other fields.
+    // without the list's count (9); a second item, i3, with the one count (10); an id of 21
+    // characters, counted, so only the id denies (11, #996). The tweaks change the other fields.
     "item: create": (n) => {
         const [uid, lid] = writer(n);
-        const v = (n >> 2) % 11;
+        const v = (n >> 2) % 12;
+        const iid = v === 11 ? `${I2}x` : I2;
         const changed = Array.of<m.Doc>(
             {},
             { releaseYear: 1900, reReleaseYear: MAX_YEAR },
@@ -474,9 +481,9 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const data: m.Doc = { ...doc, updatedAt: m.NOW, updatedBy: uid, ...changed };
         const items = [1999, 2000][v - 7] ?? 2;
         const world = { ...ITEMED, [list(lid)]: { ...ITEMED[list(lid)], itemCount: items } };
-        const counted = v === 9 ? [] : [up(list(lid), count("i2", items + 1, 1))];
-        const second = v === 10 ? [set(item(lid, "i3"), data)] : [];
-        return draft(uid, world, set(item(lid, "i2"), data), ...counted, ...second);
+        const counted = v === 9 ? [] : [up(list(lid), count(iid, items + 1, 1))];
+        const second = v === 10 ? [set(item(lid, I3), data)] : [];
+        return draft(uid, world, set(item(lid, iid), data), ...counted, ...second);
     },
     // M2-09, M2-10, Update item: by writer(n); by (n >> 2) % 11: a counted tick (0); a rename (1);
     // a year set (2), of 1899 (3); createdBy (4) or createdAt (5) changed; a counted tick with a
@@ -500,8 +507,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         )[v];
         const data: m.Doc = { updatedAt: m.NOW, updatedBy: uid, ...changed };
         const had = v === 7 ? { [item(lid)]: { ...STORED_ITEM, have: true } } : {};
-        const tick = "have" in data && v !== 8 ? count("i1", 2, 2) : null;
-        const counts = [count("i1", 3, 1), count("i1", 1, 1)][v - 9] ?? tick;
+        const tick = "have" in data && v !== 8 ? count(I1, 2, 2) : null;
+        const counts = [count(I1, 3, 1), count(I1, 1, 1)][v - 9] ?? tick;
         const counted = counts ? [up(list(lid), counts)] : [];
         return draft(uid, { ...ITEMED, ...had }, up(item(lid), data), ...counted);
     },
@@ -512,8 +519,8 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 3;
         const deleted = v === 0 ? [del(item(lid))] : [];
-        const other = v === 2 ? { [list(lid)]: { ...ITEMED[list(lid)], countedItem: "i9" } } : {};
-        const counted = [count("i1", 1, 1), count("i9", 1, 1), count("i1", 2, 1)][v];
+        const other = v === 2 ? { [list(lid)]: { ...ITEMED[list(lid)], countedItem: I9 } } : {};
+        const counted = [count(I1, 1, 1), count(I9, 1, 1), count(I1, 2, 1)][v];
         return draft(uid, { ...ITEMED, ...other }, ...deleted, up(list(lid), counted ?? {}));
     },
     // M2-12, Undo create (L5): the counted create of i2 again, its createdAt stored, by writer(n);
@@ -528,9 +535,9 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const dans = v === 2 ? { [m.member(H1, DAN)]: MEMBER } : {};
         const hers = v === 6 ? { [list(lid)]: { ...ITEMED[list(lid)], createdBy: ALICE } } : {};
         const data: m.Doc = { ...STORED_ITEM, createdBy: by, updatedAt: m.NOW, updatedBy: uid };
-        const counted = up(list(lid), count("i2", 3, 1));
+        const counted = up(list(lid), count(I2, 3, 1));
         const world = { ...ITEMED, ...dans, ...hers };
-        return draft(uid, world, set(item(lid, "i2"), data), counted);
+        return draft(uid, world, set(item(lid, I2), data), counted);
     },
     // M2-12, the own-uid anonymise (L6, AUTH-04): by writer(n), of i1 its caller added and changed
     // last; by (n >> 2) % 13: both nulled (0), createdBy (1) or updatedBy (2) alone; an item bob
@@ -582,7 +589,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 5;
         const tick = up(item(lid), { have: true, updatedAt: m.NOW, updatedBy: uid });
-        if (v === 4) return draft(uid, flagged(lid), tick, up(list(lid), count("i1", 2, 2)));
+        if (v === 4) return draft(uid, flagged(lid), tick, up(list(lid), count(I1, 2, 2)));
         const data = [{ ...FLAG, deleting: false }, { ...FLAG, name: "Gone" }, { deleting: true }];
         return draft(uid, ITEMED, up(list(lid), data[v - 1] ?? FLAG));
     },
@@ -592,14 +599,14 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     "list: delete": (n) => {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 6;
-        const page = [del(item(lid)), del(item(lid, "i9"))];
+        const page = [del(item(lid)), del(item(lid, I9))];
         const writes = [
             [del(list(lid))],
             page,
             [del(list(lid))],
             [del(item(lid)), del(list(lid))],
             [up(item(lid), { name: "Oat milk", updatedAt: m.NOW, updatedBy: uid })],
-            [del(item(lid)), up(list(lid), count("i1", 1, 1))],
+            [del(item(lid)), up(list(lid), count(I1, 1, 1))],
         ][v];
         return draft(uid, v === 2 ? ITEMED : flagged(lid), ...(writes ?? []));
     },
@@ -656,10 +663,11 @@ const tweak = fc.record({
 type Tweak = typeof tweak extends fc.Arbitrary<infer T> ? T : never;
 
 const pick = <T>(items: readonly T[], i: number): T | undefined => items[i % items.length];
-// Another id of the same kind (a uid, a household id or a code); the ids of a path; one id swapped,
-// in an invite's path also as its code's prefix, so a renamed household keeps its invites (P3).
+// Another id of the same kind (a uid, a household, list or item id, or a code); the ids of a path;
+// one id swapped, in an invite's path also as its code's prefix, so a renamed household keeps its
+// invites (P3).
 const other = (id: string, i: number): string =>
-    pick([HIDS, CODES].find((kind) => kind.includes(id)) ?? UIDS, i) ?? ALICE;
+    pick([HIDS, IIDS, CODES].find((kind) => kind.includes(id)) ?? UIDS, i) ?? ALICE;
 const ids = (path: string): string[] => path.split("/").filter((_, i) => i % 2 === 1);
 const swap = (path: string, from: string, to: string): string =>
     `/${path}/`.replace(`/${from}/`, `/${to}/`).replace(`/${from}_`, `/${to}_`).slice(1, -1);
@@ -791,9 +799,12 @@ function send(db: h.Db, r: m.Request): Promise<unknown> {
 
 const symbols = (_k: string, v: unknown): unknown => (typeof v === "symbol" ? v.toString() : v);
 
-// The fuzz on `rules`: for every case the emulator's verdict must be the model's. A failure names
-// both, the case built and fast-check's seed and path, which replay it.
-export async function fuzz(rules: string, params: fc.Parameters<[Case]>): Promise<void> {
+// Runs the property of the fuzz on `rules`: for every case the emulator's verdict must be the
+// model's. A failure names both and the case built.
+export async function withFuzz(
+    rules: string,
+    run: (property: fc.IAsyncProperty<[Case]>) => Promise<void>,
+): Promise<void> {
     firebase.firestore.setLogLevel("error"); // no SDK warning per denied request in the CI log
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     try {
@@ -819,10 +830,13 @@ export async function fuzz(rules: string, params: fc.Parameters<[Case]>): Promis
                 const text = JSON.stringify({ caller, request, rows, world: [...world] }, symbols);
                 throw new Error(`the emulator says ${got}, the model ${want}: ${text}`);
             };
-            const property = fc.asyncProperty(cases, check);
-            await fc.assert(property, { includeErrorInReport: true, ...params });
+            await run(fc.asyncProperty(cases, check));
         });
     } finally {
         await env.cleanup();
     }
 }
+
+// The fuzz on `rules`; a failure also names fast-check's seed and path, which replay it.
+export const fuzz = (rules: string, params: fc.Parameters<[Case]>): Promise<void> =>
+    withFuzz(rules, (property) => fc.assert(property, { includeErrorInReport: true, ...params }));

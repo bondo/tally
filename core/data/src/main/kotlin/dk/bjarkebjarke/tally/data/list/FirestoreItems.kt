@@ -7,8 +7,9 @@ import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NO
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
@@ -36,12 +37,15 @@ import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
@@ -61,7 +65,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the same instance reads, so it is bound `@Singleton` (the app's ListModule and its test module, M2-31.1) and a delete
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
- * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1).
+ * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
+ * no longer there is told of there too (M2-128.3).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -81,21 +86,24 @@ class FirestoreItems internal constructor(
 
     private val commits = ItemCommits(session, auth, classified, seams)
 
-    override val denials: Flow<ItemDenial> get() = commits.denials
+    override val denials: Flow<ItemDenial> = session.told.asSharedFlow()
 
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override fun open(listId: String): Flow<OpenList> {
-        val local = AtomicBoolean() // a list doc snapshot had a write of this phone's unsent (R1-01, S3-01)
+        val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            listen(
-                "open.$listId.list",
-                { it.metadata },
-                local,
-            ) { session.list(listId).addSnapshotListener(INCLUDE, it) }
+            followed("open.$listId.list", DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
+                listenTo(session.list(listId), source, listener)
+            }
         val items =
-            listen("open.$listId.items", { it.metadata }) { session.items(listId).addSnapshotListener(INCLUDE, it) }
+            followed("open.$listId.items", QuerySnapshot::getMetadata, local) { source, listener ->
+                val all = session.items(listId)
+                // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
+                val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
+                query.addSnapshotListener(listenOptions(source), listener)
+            }
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
         // the listens, and after only one of them was denied. The first Open state read from the server, with nothing
@@ -113,7 +121,6 @@ class FirestoreItems internal constructor(
                 send(state)
             }
         }.buffer(Channel.RENDEZVOUS)
-            .retryWhen { cause, _ -> cause is FirebaseFirestoreException && local.get() && sent() }
             .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
             .transformWhile {
                 emit(it)
@@ -121,34 +128,62 @@ class FirestoreItems internal constructor(
             }
     }
 
-    /** Whether every queued write was sent; false when a user change failed the wait or the instance was terminated. */
-    private suspend fun sent(): Boolean =
-        try {
-            started { session.firestore().waitForPendingWrites() }.await()
-            true
-        } catch (expected: FirebaseFirestoreException) {
-            false
+    /**
+     * [register]'s listener on the server, again after a denial while [local] had a write unsent since it began; until
+     * the queued writes are sent it shows the phone's own copy (#790 R2-04). [report] gets each `hasPendingWrites`.
+     *
+     * The open list's other listener stays registered meanwhile (M2-176, #1264): the Firestore client (27.2.0) does not
+     * count the denial of a listen removed before it came as its answer, takes the server's snapshot for that answer
+     * when the query is listened to again, and drops it, so the list stays empty. A collector that leaves still
+     * removes both at once (M2-176.1).
+     */
+    private fun <S : Any> followed(
+        key: String,
+        metadata: (S) -> SnapshotMetadata,
+        local: UnsentSince,
+        report: (Boolean) -> Unit = {},
+        register: (ListenSource, EventListener<S>) -> ListenerRegistration,
+    ): Flow<S> =
+        flow {
+            var mark = 0
+            val server =
+                listen(key, metadata, report) {
+                    report(false) // a new listener of the list doc tells by its first snapshot, at once
+                    mark = local.mark()
+                    register(ListenSource.DEFAULT, it)
+                }
+            val copy = listen(key, metadata, report) { register(ListenSource.CACHE, it) }
+            emitAll(
+                server.retryWhen { cause, _ ->
+                    cause is FirebaseFirestoreException && local.since(mark) &&
+                        emitUntil(copy, session::awaitPendingWrites)
+                },
+            )
         }
 
     /**
      * [register]'s listener as a conflated flow of its latest snapshot, reporting `hasPendingWrites` under [key] (L19).
      * An error, or a registration on the instance a sign-out terminated, ends it with a [FirebaseFirestoreException].
-     * [pending] is set once a snapshot of this registration had `hasPendingWrites`, so a later one cannot clear it.
+     * [report] gets it too.
      */
     private fun <S : Any> listen(
         key: String,
         metadata: (S) -> SnapshotMetadata,
-        pending: AtomicBoolean = AtomicBoolean(),
+        report: (Boolean) -> Unit,
         register: (EventListener<S>) -> ListenerRegistration,
     ): Flow<S> =
         callbackFlow {
-            pending.set(false)
+            val gate = ListenerGate()
             val listener =
                 EventListener<S> { snap, error ->
                     if (error != null) {
                         close(error)
                     } else if (snap != null) {
-                        session.unsent.report(key, metadata(snap).hasPendingWrites().also { if (it) pending.set(true) })
+                        gate.report {
+                            val unsent = metadata(snap).hasPendingWrites()
+                            report(unsent)
+                            session.unsent.report(key, unsent)
+                        }
                         trySend(snap)
                     }
                 }
@@ -161,7 +196,7 @@ class FirestoreItems internal constructor(
             if (registration == null) close(FirebaseFirestoreException("terminated", Code.ABORTED))
             awaitClose {
                 registration?.remove()
-                session.detachUnsent(key)
+                gate.close { session.detachUnsent(key) }
             }
         }.conflate()
 
@@ -234,9 +269,22 @@ class FirestoreItems internal constructor(
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> ItemSave.Removed
+            item == null -> removed(listId, opened)
             else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
         }
+    }
+
+    /**
+     * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
+     * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
+     */
+    private suspend fun removed(
+        listId: String,
+        opened: ListItem,
+    ): ItemSave {
+        if (session.cachedList(listId) == null) return ItemSave.Failed
+        session.told.tryEmit(ItemDenial.gone(listId, opened))
+        return ItemSave.Removed
     }
 
     /**
@@ -359,10 +407,6 @@ class FirestoreItems internal constructor(
             CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
             else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commits.commit(listId, batch, created, uid) }
         }
-    }
-
-    private companion object {
-        val INCLUDE = MetadataChanges.INCLUDE
     }
 }
 

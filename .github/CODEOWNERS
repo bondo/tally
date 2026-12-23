@@ -26,7 +26,6 @@
 /docs/FOLLOW-UPS.md          @bondo
 # Also covered by /scripts/; kept explicit so test_tasks_wiring.py can assert it
 /scripts/tasks.py            @bondo
-/scripts/check_owner_drift.sh @bondo
 # Python lint config and its pinned tools (also covered by /scripts/ for the last two; explicit so test_lint_python.py can assert it)
 /ruff.toml                   @bondo
 /mypy.ini                    @bondo

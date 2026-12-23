@@ -17,7 +17,7 @@ TASK_NAMES = ("TALLY_TASK", "LISTICLES_TASK")
 TOOLING = {"TALLY_TASK": "tooling"}
 
 
-def clean_env(env=None):
+def clean_env(env: dict[str, str] | None = None) -> dict[str, str]:
     """os.environ without the task names and CLAUDE_PROJECT_DIR, then env on top."""
     e = {k: v for k, v in os.environ.items() if k not in (*TASK_NAMES, "CLAUDE_PROJECT_DIR")}
     e.update(env or {})

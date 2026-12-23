@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.household
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,10 +29,22 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val DAY_MS = 24 * 60 * 60 * 1000L
+private const val NAME_KEY = "name"
+
+/** Whose [NAME_KEY] it is. */
+private const val OWNER_KEY = "owner"
+
+/** What the phone holds for [HouseholdViewModel], as one constructor parameter: its [savedState] and its [clock]. */
+class PhoneState(
+    val savedState: SavedStateHandle,
+    val clock: () -> Long = System::currentTimeMillis,
+)
 
 /**
  * The household screen's state (HH-01, HH-02, HH-04): the user doc says which household the user is in, and server
- * calls run through [Connectivity.whenOnline] (OQ-22). Hilt builds it with the phone's clock; tests pass their own.
+ * calls run through [Connectivity.whenOnline] (OQ-22). The typed household name survives process death for the account
+ * that typed it, until the form is done with or that account signs out (#1266). Hilt builds it with the phone's clock;
+ * tests pass their own.
  */
 @HiltViewModel
 class HouseholdViewModel(
@@ -40,7 +53,7 @@ class HouseholdViewModel(
     private val details: HouseholdDetails,
     private val connectivity: Connectivity,
     private val joins: JoinProgress,
-    private val clock: () -> Long,
+    private val phone: PhoneState,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -49,9 +62,10 @@ class HouseholdViewModel(
         details: HouseholdDetails,
         connectivity: Connectivity,
         joins: JoinProgress,
-    ) : this(me, households, details, connectivity, joins, System::currentTimeMillis)
+        savedState: SavedStateHandle,
+    ) : this(me, households, details, connectivity, joins, PhoneState(savedState))
 
-    private val state = MutableStateFlow(HouseholdUiState())
+    private val state = MutableStateFlow(HouseholdUiState(newName = phone.savedState[NAME_KEY] ?: ""))
     val uiState: StateFlow<HouseholdUiState> = state.asStateFlow()
     private var watching: Job? = null
     private var inviteReads = 0
@@ -67,11 +81,17 @@ class HouseholdViewModel(
     private val settling get() = creating || joins.joining.value
 
     init {
+        viewModelScope.launch { state.collect { phone.savedState.keepName(it) } }
         viewModelScope.launch {
             var wasJoining = false
             joins.joining.collect { joining ->
                 // The join is done (the commit is in): listen again, whatever the refusals meanwhile.
-                if (wasJoining && !joining) state.value.householdId?.let { watch(it) }
+                if (wasJoining && !joining) {
+                    state.value.householdId?.let {
+                        state.update { joined -> joined.copy(newName = "") }
+                        watch(it)
+                    }
+                }
                 wasJoining = joining
             }
         }
@@ -85,8 +105,13 @@ class HouseholdViewModel(
         householdId: String?,
     ) {
         watching?.cancel()
+        // Signed out, or another account: what was typed is not theirs to see. In a household, but for the early write
+        // of a create or join still open: the form is done with. Both in the one update, so no state pairs them.
+        val mine = uid.isNotEmpty() && uid == phone.savedState.get<String>(OWNER_KEY)
+        val done = householdId != null && !settling
         state.update {
-            HouseholdUiState(loaded = uid.isNotEmpty(), myUid = uid, householdId = householdId, newName = it.newName)
+            val name = if (mine && !done) it.newName else ""
+            HouseholdUiState(loaded = uid.isNotEmpty(), myUid = uid, householdId = householdId, newName = name)
         }
         if (householdId == null) return
         watch(householdId)
@@ -132,7 +157,7 @@ class HouseholdViewModel(
             when {
                 it.householdId != householdId || read != inviteReads -> it
                 invites == null -> if (quietly) it else it.copy(invitesFailed = true)
-                else -> it.copy(invites = rows(invites, clock()), invitesFailed = false)
+                else -> it.copy(invites = rows(invites, phone.clock()), invitesFailed = false)
             }
         }
     }
@@ -158,8 +183,14 @@ class HouseholdViewModel(
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
             creating = false
-            state.update { it.copy(busy = false, message = createMessage(result)) }
             val created = ((result as? ConnectionResult.Done)?.value as? Membership.Member)?.householdId
+            // Created, or in a household after all (joined on another phone): the form is done with, unless another
+            // account has signed in meanwhile: its text stays.
+            state.update {
+                val done = it.myUid == current.myUid && (created != null || it.householdId != null)
+                val name = if (done) "" else it.newName
+                it.copy(busy = false, message = createMessage(result), newName = name)
+            }
             if (created != null && created == state.value.householdId) watch(created) // the commit is done
         }
     }
@@ -224,6 +255,17 @@ class HouseholdViewModel(
                 }
             }
         }
+    }
+}
+
+/** Keeps the typed household name of [state] for its account; before the user doc is read, the kept owner stays. */
+private fun SavedStateHandle.keepName(state: HouseholdUiState) {
+    if (state.newName.isEmpty()) {
+        remove<String>(NAME_KEY)
+        remove<String>(OWNER_KEY)
+    } else {
+        this[NAME_KEY] = state.newName
+        if (state.myUid.isNotEmpty()) this[OWNER_KEY] = state.myUid
     }
 }
 

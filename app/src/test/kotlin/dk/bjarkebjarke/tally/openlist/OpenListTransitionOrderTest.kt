@@ -48,7 +48,8 @@ class OpenListTransitionOrderTest {
 
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 9_000L }
+    private val model =
+        OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), offTheCallersThread()) { 9_000L }
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
     private var running by mutableStateOf(true)
 

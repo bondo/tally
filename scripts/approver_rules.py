@@ -26,7 +26,7 @@ LEFT_OUT = {
     "7.5": {
         "5818c569f3cfe8f8": "how the orchestrator makes its merges",
         "ef71baed047e4f60": "the records the orchestrator posts for the owner",
-        "3e5eeb77163af745": "marking a PR ready",
+        "fa30b294cf3b372c": "marking a PR ready",
         "dc98af9733ccaebb": "updating a branch",
         "d8e2ef8f34b83d91": "when the orchestrator updates a branch",
         "0c0fe8336f5a7936": "the merge call and how merge_ready.py works",
