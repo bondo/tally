@@ -635,6 +635,8 @@ class Config(unittest.TestCase):
             "fuzz-mutants.ts": (
                 "export const RUNS = 9000;",
                 "const { at } = await find(h.RULES.replace(from, to), known, RUNS);",
+                "if (at !== known) stale.push({ what, known, at });",
+                "settle(stale, names, Boolean(process.env.FUZZ_RENEW));",
             ),
             # M2-183: a mutant's known case first, then every case up to the cap; found only when the rules allow what the model denies.
             "fuzz-known.ts": (
@@ -643,6 +645,8 @@ class Config(unittest.TestCase):
                 "const all = await search(rules, { ...params, numRuns: cap });",
             ),
             "fuzz-known.test.ts": (
+                'test("a missing number runs the full search, one case after the other", () => {',
+                'test("a mutant whose only known case is above the cap is not found", async () => {',
                 'test("a wrong number falls back to the full search and still finds the mutant", async () => {',
                 'test("a mutant that changes nothing fails, with a number and without", async () => {',
             ),

@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
-import { find, type Found, RENEW, renewed, staleReport } from "./fuzz-known";
+import { find, type Found, readCases, RENEW, renewed, settle, staleReport } from "./fuzz-known";
 import { MUTANTS, RUNS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 
@@ -110,6 +111,43 @@ test("renewing replaces the numbers out of date, keeps the others, drops those o
     ];
     const names = ["One", "Two", "Three", "Four", "Odd"];
     expect(renewed(stored, stale, names)).toBe(
-        `${JSON.stringify({ One: 340, Two: 5, Three: 9, Odd: "x" }, null, 4)}\n`,
+        `${JSON.stringify({ One: 340, Two: 5, Three: 9, Odd: "x" }, null, 2)}\n`,
     );
+});
+
+describe("after a mutant file's tests", () => {
+    const STORED = '{ "One": 12, "Two": 5 }';
+    const STALE = [{ what: "One", known: 12, at: 340 }];
+    const NAMES = ["One", "Two"];
+    let dir: string;
+    let file: string;
+    let warn: jest.SpyInstance;
+
+    beforeEach(() => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), "fuzz-cases-"));
+        file = path.join(dir, "fuzz-cases.json");
+        fs.writeFileSync(file, STORED);
+        warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+        warn.mockRestore();
+        fs.rmSync(dir, { recursive: true });
+    });
+
+    // trace: M2-183
+    test("no number out of date: nothing printed, nothing written", () => {
+        settle([], NAMES, true, file);
+        expect(warn).not.toHaveBeenCalled();
+        expect(fs.readFileSync(file, "utf8")).toBe(STORED);
+    });
+
+    // trace: M2-183
+    test("a number out of date is printed, and written only when renewing", () => {
+        settle(STALE, NAMES, false, file);
+        expect(warn).toHaveBeenCalledWith(staleReport(STALE));
+        expect(fs.readFileSync(file, "utf8")).toBe(STORED);
+        settle(STALE, NAMES, true, file);
+        expect(readCases(file)).toEqual({ One: 340, Two: 5 });
+        expect(fs.readdirSync(dir)).toEqual(["fuzz-cases.json"]);
+    });
 });
