@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemChange.SetHave
 import dk.bjarkebjarke.tally.domain.list.ListDenial.Classify
 import dk.bjarkebjarke.tally.domain.list.ListDenial.Dropped
 import dk.bjarkebjarke.tally.domain.list.ListDenial.Held
+import dk.bjarkebjarke.tally.domain.list.ListDenial.Lost
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -27,6 +28,7 @@ private enum class Step(
     CreateDenied(3),
     Back(2),
     Gone(1),
+    Lost(1),
 }
 
 private val steps = Arb.element(Step.entries.flatMap { step -> List(step.weight) { step } })
@@ -49,29 +51,48 @@ class DeniedListsTest :
             lists.changeDenied("l", 5, "after") shouldBe Classify // the list is there: denied for a reason of its own
         }
 
-        // The create's own message says it all: no "list is gone" for each change made before the loss.
-        test("a lost create drops what was held and the changes made before the loss, not one made after it") {
+        // R1-02 of #1393: "N changes could not be saved" can only count what it is told of.
+        test("a lost create gives what it held to be told of, and tells of the changes made before the loss") {
+            val lists = DeniedLists<String>()
+            lists.changed(1)
+            lists.createDenied("l")
+            lists.changeDenied("l", 2, "tick") shouldBe Held
+            lists.changeDenied("l", 1, "add") shouldBe Held
+            lists.changed(3)
+            lists.changed(2) // noted out of order
+            lists.lost("l") shouldBe listOf("add", "tick")
+            lists.lost("l") shouldBe emptyList()
+            lists.changed(4)
+            lists.changeDenied("l", 3, "late") shouldBe Lost
+            lists.changeDenied("l", 4, "after the loss") shouldBe Classify
+            lists.changeDenied("m", 3, "other list") shouldBe Classify
+            lists.createDenied("l") // lost for good, also for a delete here since
+            lists.gone("l")
+            lists.changeDenied("l", 2, "late") shouldBe Lost
+            lists.back("l") shouldBe emptyList()
+            lists.changeDenied("l", 2, "late") shouldBe Lost
+        }
+
+        test("a list deleted here drops what was held and the changes made before the delete, told of by nothing") {
             val lists = DeniedLists<String>()
             lists.changed(1)
             lists.createDenied("l")
             lists.changeDenied("l", 1, "add") shouldBe Held
-            lists.changed(3)
-            lists.changed(2) // noted out of order
+            lists.changed(2)
             lists.gone("l")
-            lists.changed(4)
-            lists.changeDenied("l", 3, "tick") shouldBe Dropped
-            lists.changeDenied("l", 4, "after the loss") shouldBe Classify
-            lists.changeDenied("m", 3, "other list") shouldBe Classify
-            lists.createDenied("l") // lost for good
-            lists.changeDenied("l", 2, "late") shouldBe Dropped
-            lists.back("l") shouldBe emptyList()
-            lists.changeDenied("l", 2, "late") shouldBe Dropped
+            lists.changed(3)
+            lists.changeDenied("l", 2, "tick") shouldBe Dropped
+            lists.changeDenied("l", 3, "after the delete") shouldBe Classify
+            lists.lost("l") shouldBe emptyList() // sent again before the delete, and refused
+            lists.changeDenied("l", 2, "tick") shouldBe Dropped
+            lists.back("l") shouldBe emptyList() // or let in
         }
 
         test("a create never denied holds nothing and cannot be lost") {
             val lists = DeniedLists<String>()
             lists.changed(1)
             lists.gone("l")
+            lists.lost("l") shouldBe emptyList()
             lists.changeDenied("l", 1, "add") shouldBe Classify
             lists.back("l") shouldBe emptyList()
         }
@@ -109,8 +130,9 @@ class DeniedListsTest :
         }
 
         // Property: against the rule read off the steps so far, not off its state: a list's create counts as denied
-        // from its denial to its give-back, lost for good from a loss while denied; what was held since that denial
-        // comes back, each change once, in the order made. Another list's steps never matter.
+        // from its denial to its give-back, and is over for good from a loss or a delete while denied; what was held
+        // since that denial comes back or is told of, each change once, in the order made. Another list's steps never
+        // matter.
         test("holds, gives back and drops as the steps of that list alone say") {
             var several = 0
             checkAll(RUNS, Arb.list(Arb.pair(steps, Arb.element("l", "m")), 1..40)) { run ->
@@ -119,8 +141,8 @@ class DeniedListsTest :
                 val held = mapOf("l" to sortedSetOf<Long>(), "m" to sortedSetOf())
                 var number = 0L
                 run.forEachIndexed { at, (step, list) ->
-                    val lost = run.take(at).indices.firstOrNull { run[it] == Step.Gone to list && denied(run, it) }
-                    val denied = lost == null && denied(run, at)
+                    val over = run.take(at).indices.firstOrNull { ends(run[it], list) && denied(run, it) }
+                    val denied = over == null && denied(run, at)
                     withClue("step $at of $run") {
                         when (step) {
                             Step.Made -> {
@@ -131,10 +153,11 @@ class DeniedListsTest :
                             Step.Denied -> {
                                 val change = open.getValue(list).removeFirstOrNull() ?: return@withClue
                                 val madeBefore =
-                                    lost != null && change <= run.take(lost).count { it.first == Step.Made }
+                                    over != null && change <= run.take(over).count { it.first == Step.Made }
                                 lists.changeDenied(list, change, change) shouldBe
                                     when {
                                         denied -> Held.also { held.getValue(list) += change }
+                                        madeBefore && run[over].first == Step.Lost -> Lost
                                         madeBefore -> Dropped
                                         else -> Classify
                                     }
@@ -154,6 +177,11 @@ class DeniedListsTest :
                                 lists.gone(list)
                                 held.getValue(list).clear()
                             }
+
+                            Step.Lost -> {
+                                lists.lost(list) shouldBe held.getValue(list).toList()
+                                held.getValue(list).clear()
+                            }
                         }
                     }
                 }
@@ -161,6 +189,12 @@ class DeniedListsTest :
             withClue("times several changes were given back") { (several > RUNS / 20) shouldBe true }
         }
     })
+
+/** Whether [step] is a loss or a delete of [list]. */
+private fun ends(
+    step: Pair<Step, String>,
+    list: String,
+): Boolean = step.second == list && (step.first == Step.Gone || step.first == Step.Lost)
 
 /** Whether, before step [at] of [run], the last denial of that list's create came after its last give-back. */
 private fun denied(

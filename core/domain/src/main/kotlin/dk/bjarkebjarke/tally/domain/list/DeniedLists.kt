@@ -12,6 +12,9 @@ enum class ListDenial {
 
     /** Not followed and not told of: its list's own create was lost, whose message says it. */
     Dropped,
+
+    /** Told of as not saved: its list's own create was lost. */
+    Lost,
 }
 
 /**
@@ -81,6 +84,13 @@ class DeniedLists<T : Any> {
         val create = lists[listId]?.takeIf { it.lostAt == null } ?: return emptyList()
         lists -= listId
         return create.held.values.toList()
+    }
+
+    /** The denied create of [listId] was refused for good: what it held, in the order made, to be told of. */
+    @Synchronized
+    fun lost(listId: String): List<T> {
+        gone(listId)
+        return emptyList()
     }
 
     /** The denied create of [listId] is not sent again, or its list no longer wanted: what it held is dropped. */
