@@ -13,9 +13,12 @@ Two modes of `rounds`:
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple, NoReturn, cast
 
 import orch_wake
 
@@ -59,35 +62,35 @@ class Round(NamedTuple):
     head: str | None  # the end of reviewed_range (None when unreadable, lenient mode only)
     verdict: str
     cid: object  # the comment id
-    findings: list
+    findings: list[dict[str, Any]]
     base: str | None = None  # the start of reviewed_range
     created_at: str = ""  # the comment's date, YYYY-MM-DD (strict mode only)
     session: str = ""  # the `session:` line of the comment's WORKER-RESULT ("" when it has none)
     role: str = ""  # the `role:` line of the comment's WORKER-RESULT ("" when it has none)
-    goldens: tuple | None = None  # M1-256: (verdict, files) of the block's optional `goldens` key; None when it has none
+    goldens: tuple[str, tuple[str, ...]] | None = None  # M1-256: (verdict, files) of the block's optional `goldens` key; None when it has none
 
 
-def round_of(fid):
-    return int(FINDING_ID_RE.fullmatch(fid).group(1))
+def round_of(fid: str) -> int:
+    return int(cast("re.Match[str]", FINDING_ID_RE.fullmatch(fid)).group(1))
 
 
-def is_primary(e, n):
+def is_primary(e: Round, n: int) -> bool:
     """The comment is round n's primary reviewer's: it carries an R<n> id, or (no own S/D id) has the role reviewer or recheck-reviewer."""
     kinds = {f["id"][0] for f in e.findings if round_of(f["id"]) == n}
     return "R" in kinds or (not kinds & {"S", "D"} and e.role in PRIMARY_ROLES)
 
 
-def batch_marks(body, rnd):
+def batch_marks(body: str, rnd: int) -> list[int]:
     """The numbers of the `batch: N` lines of one findings comment of round `rnd`; one above the round cannot be its number in a batch."""
     return [n for n in map(int, BATCH_LINE_RE.findall(body)) if n <= rnd]
 
 
-def batch_round(comments, history):
+def batch_round(comments: Iterable[Any], history: Sequence[Round]) -> int | None:
     """The batch number of the last round of `history` (a Round list): the highest `batch: N` of the latest round that has one, plus the round
     numbers after it (#1158; a round that cannot be read counts too; an Opus check, `trial: opus-check`, takes none, M1-274). None when no round has
     a line (a one-batch PR)."""
     bodies = {c.get("id"): str(c.get("body", "")) for c in comments if isinstance(c, dict)}
-    checks = set()
+    checks: set[int] = set()
     for n in sorted({r.round for r in history}, reverse=True):
         texts = [bodies.get(r.cid, "") for r in history if r.round == n]
         mark = max((m for t in texts for m in batch_marks(t, n)), default=None)
@@ -98,15 +101,15 @@ def batch_round(comments, history):
     return None
 
 
-def one_line(text):
+def one_line(text: object) -> str:
     return re.sub(r"\s+", " ", str(text)).strip()
 
 
-def _fail(cid, why):
+def _fail(cid: object, why: str) -> NoReturn:
     raise FindingsError(f"comment {cid}: {why}")
 
 
-def _check_finding(cid, f):
+def _check_finding(cid: object, f: object) -> None:
     if not isinstance(f, dict) or not isinstance(f.get("id"), str) or not FINDING_ID_RE.fullmatch(f["id"]):
         _fail(cid, f"a finding has no id of the form R1-01 (R, S or D, round, number): {one_line(f)[:80]}")
     if f.get("severity") not in SEVERITIES:
@@ -118,7 +121,7 @@ def _check_finding(cid, f):
 GOLDENS_VERDICTS = ("intended", "not_intended")
 
 
-def _check_goldens(cid, g):
+def _check_goldens(cid: object, g: Any) -> tuple[str, tuple[str, ...]]:
     """(verdict, sorted file names) of a block's `goldens` key (M1-256), or a FindingsError: never read as intended when unclear."""
     ok = (
         isinstance(g, dict)
@@ -132,7 +135,9 @@ def _check_goldens(cid, g):
     return g["verdict"], tuple(sorted(set(g["files"])))
 
 
-def _strict_round(cid, data, created):
+def _strict_round(
+    cid: object, data: Mapping[str, Any], created: object
+) -> tuple[int, str, str, list[dict[str, Any]], str, str, tuple[str, tuple[str, ...]] | None]:
     """The checked Round of one findings block, or a FindingsError naming the comment."""
     rnd = data.get("round")
     if isinstance(rnd, bool) or not isinstance(rnd, int) or rnd < 1:
@@ -156,11 +161,11 @@ def _strict_round(cid, data, created):
     return rnd, head_m.group(1), one_line(verdict), found, base_m.group(1), created[:10], goldens
 
 
-def result_lines(body):
+def result_lines(body: str) -> dict[str, str]:
     """{field: raw value} of the first WORKER-RESULT block of body (the lines after the header at a line start, so a quoted block never
     counts); the first line of a field wins and a `- ` bullet counts. {} when there is no header."""
     m = RESULT_HEADER_RE.search(body)
-    got = {}
+    got: dict[str, str] = {}
     for ln in body[m.end() :].splitlines() if m else ():
         line = RESULT_LINE_RE.fullmatch(ln)
         if line and line.group(1) in RESULT_FIELDS and line.group(1) not in got:
@@ -168,7 +173,7 @@ def result_lines(body):
     return got
 
 
-def result_fields(body):
+def result_fields(body: str) -> dict[str, str]:
     """result_lines with the role cut to its word ("" when it has none) and a session that is no session id emptied (R1-04: never written)."""
     got = result_lines(body)
     if "role" in got:
@@ -179,9 +184,9 @@ def result_fields(body):
     return got
 
 
-def rounds(comments, strict=False):
+def rounds(comments: Iterable[Any], strict: bool = False) -> list[Round]:
     """[Round] sorted by round (comment order within a round), from the OWNER's finished round comments only (see the module text)."""
-    out = []
+    out: list[Round] = []
     for c in comments:
         if not isinstance(c, dict) or c.get("author_association") != "OWNER" or not isinstance(c.get("body"), str):
             continue
@@ -209,11 +214,11 @@ def rounds(comments, strict=False):
             if not counts or not isinstance(data, dict) or isinstance(data.get("round"), bool) or not isinstance(data.get("round"), int):
                 continue
             found = [f for f in data["findings"] if isinstance(f, dict) and isinstance(f.get("id"), str)] if isinstance(data.get("findings"), list) else []
-            head = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
+            end = RANGE_HEAD_RE.match(str(data.get("reviewed_range", "")).partition("..")[2])
             out.append(
                 Round(
                     data["round"],
-                    head.group(1) if head else None,
+                    end.group(1) if end else None,
                     one_line(data.get("verdict", "unknown")),
                     cid,
                     found,
@@ -225,20 +230,20 @@ def rounds(comments, strict=False):
     return sorted(out, key=lambda r: r.round)
 
 
-def latest_findings(history):
+def latest_findings(history: Iterable[Round]) -> dict[str, dict[str, Any]]:
     """Finding id -> its latest record (a later round overrides an earlier one)."""
-    latest = {}
+    latest: dict[str, dict[str, Any]] = {}
     for r in history:
         for f in r.findings:
             latest[f["id"]] = f
     return latest
 
 
-def owner_texts(comments):
+def owner_texts(comments: Iterable[Any]) -> list[str]:
     return [c["body"] for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
 
 
-def pr_scoped(text, pr):
+def pr_scoped(text: str, pr: int | None) -> list[str]:
     """The parts of a decision comment that are PR `pr`'s: a `decision: deferrals of #N` header scopes the lines below it, up to the next header,
     to PR N (#917: a state-issue decision for another PR must not link this PR's finding of the same id). Text before the first header, and a
     text with none, is kept. `pr` None keeps everything."""
@@ -250,7 +255,9 @@ def pr_scoped(text, pr):
     ]
 
 
-def deferral_links(pr, comments, keep=None, number=None):
+def deferral_links(
+    pr: Mapping[str, Any], comments: Iterable[Any], keep: Callable[[str, str], bool] | None = None, number: int | None = None
+) -> dict[str, str]:
     """Finding id -> follow-up issue number, from the PR body's `### Deferred follow-ups` list (an owner-written PR only) and the owner's comments.
     keep(id, issue), when given, filters each pair before the last one per id wins. number, when given, is this PR: a decision comment's
     `deferrals of #N` header for another PR drops the lines it scopes (pr_scoped)."""
@@ -261,13 +268,13 @@ def deferral_links(pr, comments, keep=None, number=None):
     return {m.group(1): m.group(2) for t in texts for m in DEFER_RE.finditer(t) if keep is None or keep(m.group(1), m.group(2))}
 
 
-def is_deferred(record, fid, links):
+def is_deferred(record: Mapping[str, object], fid: str, links: Container[str]) -> bool:
     """A finding counts as deferred when its latest round JSON says `deferred`, or says anything but fixed, withdrawn or disputed while a link
     names it (ready_deferred, FOLLOW-UPS 4 step 3: the round JSON stays `open`)."""
     return record.get("status") == "deferred" or (fid in links and record.get("status") not in ("fixed", "withdrawn", "disputed"))
 
 
-def open_above_nit(latest, links=None):
+def open_above_nit(latest: Mapping[str, dict[str, Any]], links: Container[str] | None = None) -> dict[str, dict[str, Any]]:
     """Finding id -> record, for the findings that still block: open or disputed (until the reviewer withdraws it), above nit, not deferred.
     `latest` is latest_findings(); a link defers an open finding only, never a disputed one (is_deferred). The one rule behind approve_facts,
     defer and orch_wake (#937 M1)."""
@@ -275,11 +282,11 @@ def open_above_nit(latest, links=None):
     return {fid: f for fid, f in latest.items() if f.get("severity") in ABOVE_NIT and f.get("status") in OPEN_STATUSES and not is_deferred(f, fid, links)}
 
 
-def flatten(data):
+def flatten(data: Iterable[Any]) -> list[Any]:
     return [x for page in data for x in (page if isinstance(page, list) else [page])]
 
 
-def read_json(dest, name, need_list=False):
+def read_json(dest: str | os.PathLike[str], name: str, need_list: bool = False) -> Any:
     try:
         text = (Path(dest) / name).read_text(encoding="utf-8")
     except OSError as e:
@@ -299,12 +306,13 @@ def read_json(dest, name, need_list=False):
     return data
 
 
-def fetch_list(run, path):
+def fetch_list(run: Callable[[list[str]], subprocess.CompletedProcess[str]], path: str) -> list[Any]:
     """Every item of a REST list endpoint, paged with per_page and page; a failed or empty answer is an error (FetchError)."""
-    items = []
+    items: list[Any] = []
     for page in range(1, MAX_PAGES + 1):
         call = ["gh", "api", path, "-X", "GET", "-f", "per_page=100", "-f", f"page={page}"]
-        got = orch_wake._pages(orch_wake._need(run, call), " ".join(call))
+        text = orch_wake._need(run, call)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
+        got = orch_wake._pages(text, " ".join(call))  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
         if not isinstance(got, list):
             raise FetchError(f"{' '.join(call)}: the answer is not a list")
         items += got
