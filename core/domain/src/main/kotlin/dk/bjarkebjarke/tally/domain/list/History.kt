@@ -51,8 +51,9 @@ data class HistoryEntry(
 
 /**
  * A change of mine that Undo can take back or Redo put on again: [id], the change's entry, which the next Undo or Redo
- * names, and [last], the entry that wrote it last (the change, its Undo or its Redo): the next step reverses that one,
- * so a Redo puts back only what the Undo really took.
+ * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
+ * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
+ * really took.
  */
 data class HistoryStep(
     val id: String,
@@ -62,6 +63,8 @@ data class HistoryStep(
 /**
  * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
  * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
+ * Such a change may be nowhere, when the server refused it but not its Undo: once the whole log is read, there is
+ * nothing more to read for it, and the stacks leave it out.
  * From the newest entries of a longer log with nothing unknown, [redo] and the last of [undo] are right, but an empty
  * [undo] says only that older entries must be read.
  */
@@ -78,9 +81,8 @@ object History {
      * not confirmed last (H2, H7). A change goes on the undo stack and ends the redo; its Undo moves it to the redo
      * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
-     * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the
-     * steps with nothing left to take back (H4), left out till a newer entry of mine that counts (not a second Undo or
-     * Redo) writes the change again.
+     * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the steps with nothing left to take back (H4),
+     * left out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,

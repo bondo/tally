@@ -13,12 +13,16 @@ import kotlin.random.Random
 // ITEM-07.3 in part: the fold takes my entries only, so someone else's change cannot end my redo.
 // trace: M3-02 ITEM-06.2 ITEM-06.4 ITEM-07.2 ITEM-07.3 ITEM-07.4
 
+/** An entry on Milk or Bread by the change it is about: `a` on Milk, `b` and `c` on Bread. */
 private fun entry(
     id: String,
     at: Int?,
     undoes: String? = null,
     redoes: String? = null,
-) = HistoryEntry(id, at?.let { Instant.ofEpochMilli(it.toLong()) }, "Milk", SetHave(true), undoes, redoes)
+): HistoryEntry {
+    val item = if ((undoes ?: redoes ?: id).last().code % 4 < 2) "Milk" else "Bread"
+    return HistoryEntry(id, at?.let { Instant.ofEpochMilli(it.toLong()) }, item, SetHave(true), undoes, redoes)
+}
 
 /** The ids on the two stacks after [entries], each as one text. */
 private fun stacksOf(
@@ -78,6 +82,8 @@ class HistoryTest :
             stacksOf(a, entry("b", 2), undoA, entry("v", 4, undoes = "a")) shouldBe listOf("b", "a")
             stacksOf(a, undoA, entry("r", 4, redoes = "a"), entry("s", 5, redoes = "a")) shouldBe listOf("a", "")
             stacksOf(a, undoA, entry("c", 4)) shouldBe listOf("c", "")
+            // My other phone's second Undo lands after the new change that ended the redo: the redo stays ended.
+            stacksOf(a, undoA, entry("c", 4), entry("v", 5, undoes = "a")) shouldBe listOf("c", "")
             // My other phone's Redo lands after the new change that ended it: it wrote the item, so it can be undone.
             stacksOf(a, undoA, entry("c", 4), entry("r", 5, redoes = "a")) shouldBe listOf("ca", "")
             // The step counts from the first of two Undos, so what someone wrote between them is seen.
@@ -98,6 +104,10 @@ class HistoryTest :
             stacksOf(entry("a", 1), *odd.toTypedArray()) shouldBe listOf("a", "")
             stacksOf(entry("a", 1), entry("r", 2, redoes = "a")) shouldBe listOf("a", "")
             History.stacks(odd).unknown shouldBe setOf("x", "y")
+            // The whole log: my tick `x` was refused as Anna had ticked first, but its Undo was not, so `x` is nowhere.
+            val whole = listOf(entry("a", 1), entry("u", 2, undoes = "x"), entry("b", 3))
+            stacksOf(*whole.toTypedArray()) shouldBe listOf("ab", "")
+            History.stacks(whole).unknown shouldBe setOf("x")
         }
 
         test("a dropped step is on neither stack till an entry of mine writes its change again") {
@@ -106,6 +116,9 @@ class HistoryTest :
             stacksOf(a, undoA, dropped = setOf("u")) shouldBe listOf("", "")
             // Dropped here as Anna had changed it, but my other phone's Undo, made before it saw that, lands later.
             stacksOf(a, undoA, dropped = setOf("a")) shouldBe listOf("", "a")
+            val redoA = entry("r", 4, redoes = "a")
+            stacksOf(a, undoA, redoA, dropped = setOf("r")) shouldBe listOf("", "")
+            stacksOf(a, undoA, redoA, dropped = setOf("a")) shouldBe listOf("a", "")
         }
 
         // The newest entries of a longer log (H7, M3-16): all of them undone, older ones still to undo.
