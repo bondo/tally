@@ -449,6 +449,17 @@ export const FORMS: Form[] = [
         groups: ["household.leave"],
         world: { [P.home]: { createdBy: BOB }, [P.bob]: { viaInvite: undefined } },
     },
+    {
+        name: "of the member doc of a creator who handed the household over",
+        groups: ["household.cleanup.members", "household.selfHeal.member"],
+        world: { [P.bob]: { viaInvite: undefined } },
+    },
+    {
+        name: "of the member doc of a creator who handed the household over",
+        groups: ["user.rename"],
+        as: BOB,
+        world: { [P.home]: { createdBy: BOB }, [P.bob]: { viaInvite: undefined } },
+    },
     // After an account deletion, a former member's anonymise or an Undo without an adder.
     {
         name: "with no adder left",
