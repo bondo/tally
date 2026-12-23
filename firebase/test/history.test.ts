@@ -33,8 +33,8 @@ const at = (ms: number): firebase.firestore.Timestamp =>
     firebase.firestore.Timestamp.fromMillis(FROM + ms);
 const item = (n: number): string => `lists/${LIST}/items/${h.itemId(String(n))}`;
 const log = (uid: string): string => `lists/${LIST}/history/${uid}`;
-const entryId = (uid: string, n: number): string =>
-    `${log(uid)}/changes/${String(n).padStart(8, "0")}${"x".repeat(12)}`;
+const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
+const entryId = (uid: string, n: number): string => `${log(uid)}/changes/${cid(n)}`;
 const entry = (after: Fields | null, more: Fields = {}, n = 1): Fields => ({
     ...{ item: h.itemId(String(n)), before: { name: "Milk" }, after, at: NOW, base: null, ...more },
 });
@@ -58,14 +58,8 @@ async function seed(docs: Record<string, Fields>): Promise<void> {
         await batch.commit();
     });
 }
-// The stored data of one document, or undefined.
-async function stored(docPath: string): Promise<Fields | undefined> {
-    let data: Fields | undefined;
-    await env.withSecurityRulesDisabled(async (admin) => {
-        data = (await admin.firestore().doc(docPath).get()).data();
-    });
-    return data;
-}
+// The data of one document, or undefined, as the list's creator reads it.
+const stored = async (p: string): Promise<unknown> => (await alice.verified.doc(p).get()).data();
 const changes = (db: h.Db, uid: string): Query => db.collection(`${log(uid)}/changes`);
 const inOrder = (db: h.Db, uid: string): Query => changes(db, uid).orderBy("at");
 // The running numbers of a query's entries, in the order of its result.
@@ -86,21 +80,23 @@ const remove = (db: h.Db, paths: string[]): Promise<void> =>
         db,
         paths.map((p): Write => [p, null]),
     );
-// A counted write (M3.md H2) of item `n` by `uid`, with entry 5 in their log: a tick or a removal of item 1
+// A counted write (M3.md H2) of item `n` by `uid`, with entry `id` in their log: a tick or a removal of item 1
 // (an update or a delete), else a new item 2 of `adder`; the counts by `items` and `haves`.
 const ADD: Fields = { name: "Bread", have: false, createdAt: at(0) };
 type Counted = [after: Fields | null, items: number, haves: number, adder?: string];
-function counted(db: h.Db, uid: string, [after, items, haves, adder]: Counted): Promise<void> {
+function counted(db: h.Db, uid: string, write: Counted, id = 5, more: Fields = {}): Promise<void> {
+    const [after, items, haves, adder] = write;
     const n = adder === undefined ? 1 : 2;
     const counts = { itemCount: increment(items), haveCount: increment(haves), updatedAt: NOW };
     const data = after && by(uid, adder === undefined ? after : { ...after, createdBy: adder });
     return commit(db, [
         adder === undefined ? [item(n), data] : [item(n), data, "set"],
         [`lists/${LIST}`, { ...counts, countedItem: h.itemId(String(n)) }],
-        [entryId(uid, 5), entry(after, {}, n), "set"],
+        [entryId(uid, id), entry(after, more, n), "set"],
     ]);
 }
 const TICK: Counted = [{ have: true }, 0, 1];
+const UNTICK: Counted = [{ have: false }, 0, -1];
 // A rename of item 1 with its entry `n`, in the log of `owner`.
 const rename = (db: h.Db, uid: string, n: number, name: string, more: Fields = {}, owner = uid) =>
     commit(db, [
@@ -148,7 +144,7 @@ describe("reading a log", () => {
         expect(numbers(await mine(bob.verified).get())).toEqual([4, 3, 2, 1]);
     });
 
-    // Every shape M3-16 needs: from the share on, a window, newest first with a limit, a page.
+    // Every shape M3-16 needs: from the share on, a window, newest first with a limit (the next page is below).
     const from = (q: Query, ms = 0): Query => q.where("at", ">=", at(ms));
     const newest = (q: Query): Query => from(q).orderBy("at", "desc");
     test.each<[string, number[], (q: Query) => Query]>([
@@ -156,7 +152,6 @@ describe("reading a log", () => {
         ["later than historyFrom", [4], (q) => q.where("at", ">", at(0))],
         ["a window", [3], (q) => from(q).where("at", "<", at(1))],
         ["newest first, limited", [4], (q) => newest(q).limit(1)],
-        ["the next page", [3], (q) => newest(q).startAfter(at(1))],
     ])("verified only: a member, another's or a former member's log, %s", async (_, ids, shape) => {
         for (const uid of [ALICE, RITA]) {
             await h.verifiedOnly(carol, (db) => shape(changes(db, uid)).get());
@@ -168,6 +163,7 @@ describe("reading a log", () => {
         ["no start", (q) => q],
         ["newest first without a start", (q) => q.orderBy("at", "desc").limit(1)],
         ["a start 1 ms before historyFrom", (q) => from(q, -1)],
+        ["a cursor as its only start", (q) => q.orderBy("at").startAt(at(0))],
         ["only an end", (q) => q.where("at", "<=", at(1))],
     ])("denied: a member's query of another's log with %s", async (_, shape) => {
         for (const uid of [ALICE, RITA])
@@ -219,13 +215,25 @@ describe("writing an entry with its change", () => {
         expect(await stored(`lists/${LIST}`)).toMatchObject({ haveCount: 1 });
     });
 
+    test.each(["undoes", "redoes"])(
+        "denied: an entry whose %s names no entry of mine",
+        async (key) => {
+            const back: Fields = { [key]: cid(5) };
+            await counted(alice.verified, ALICE, TICK);
+            await assertFails(counted(bob.verified, BOB, TICK));
+            await assertFails(counted(bob.verified, BOB, UNTICK, 6, back));
+            expect(await stored(item(1))).toMatchObject({ have: true });
+            await h.verifiedOnly(alice, (db) => counted(db, ALICE, UNTICK, 6, back));
+        },
+    );
+
     test("denied, with its edit: an entry in another's log", async () => {
         await assertFails(rename(bob.verified, BOB, 5, "Oat milk", {}, ALICE));
         expect(await stored(item(1))).toMatchObject({ name: "Milk" });
     });
 
     test.each<[string, Fields]>([
-        ["an after the item does not have", { after: { name: "Tea" } }],
+        ["an after with one wrong field", { after: { name: "Oat milk", have: true } }],
         ["a removal while the item stays", { after: null }],
         ["a phone's own time", { at: at(9) }],
     ])("denied, with its edit: %s", async (_, wrong) => {
@@ -290,13 +298,16 @@ describe("the offline queue (JS SDK) and the order (at, then id)", () => {
         );
     });
 
-    test("entries of one millisecond sort by the running number in their id", async () => {
+    test("entries of one millisecond sort by the running number in their id, also across pages", async () => {
         for (const n of [7, 12, 5, 100])
             await seed({ [entryId(BOB, n)]: entry({}, { at: at(5) }) });
         const db = bob.verified;
         expect(numbers(await inOrder(db, BOB).startAt(at(5)).get())).toEqual([5, 7, 12, 100]);
-        const newest = changes(db, BOB).orderBy("at", "desc").limit(3);
-        expect(numbers(await newest.get())).toEqual([100, 12, 7]);
+        const member = changes(carol.verified, BOB).where("at", ">=", at(0));
+        const page = await member.orderBy("at", "desc").limit(3).get();
+        expect(numbers(page)).toEqual([100, 12, 7]);
+        const next = page.query.startAfter(page.docs[2]);
+        expect(numbers(await next.get())).toEqual([5, 4, 3]);
     });
 
     test("pending entries sort last, in their order, also when the phone's clock is behind", async () => {
