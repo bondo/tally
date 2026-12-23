@@ -10,7 +10,9 @@ const PRINT_TIMEOUT = `const server = require("node:http").createServer();
 server.listen(0, () => { console.log(server.keepAliveTimeout); server.close(); });`;
 
 function keepAliveTimeout(nodeArgs: string[]): number {
-    return Number(execFileSync(process.execPath, [...nodeArgs, "-e", PRINT_TIMEOUT], { encoding: "utf8" }));
+    return Number(
+        execFileSync(process.execPath, [...nodeArgs, "-e", PRINT_TIMEOUT], { encoding: "utf8" }),
+    );
 }
 
 describe("the keep-alive preload of the emulators", () => {

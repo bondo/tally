@@ -6547,23 +6547,23 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M2-190"
 title = "Fix the cause of the flaky Auth emulator request that ends with 'unexpected end of stream' (#1209)"
 milestone = "M2"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-139"]
-notes = "Flaky-test fix (docs/DECISIONS.md MG8). Cause: the Auth emulator closes an idle connection after about 6 s (it announces 5), Android keeps it for reuse, and the Auth SDK's fixed-length POST cannot be sent again. The instrumented test processes of :core:data and :app now send Connection: close on every http request (keepNoHttpConnections; the http.keepAlive property is read before a test process starts, so it does nothing). Shown with Android 14's HTTP stack on a JVM, not on a phone. :processdeath is M2-190.1"
+depends_on = ["M2-139", "M2-190.1"]
+notes = "Flaky-test fix (docs/DECISIONS.md MG8). Cause: the Auth emulator closes an idle connection after about 6 s (it announces 5), Android keeps it for 5 minutes, and the Auth SDK's fixed-length POST cannot be sent again. firebase/emulator-keepalive.cjs makes the emulator keep it longer; it takes effect when M2-190.1 loads it. A client fix that sent Connection: close was dropped: it doubled the :core:data time of the ui job. Done when M2-190.1 is, after a green ui run"
 
 [[task]]
 id = "M2-190.1"
-title = "The app process that :processdeath drives keeps no HTTP connection to the Auth emulator (#1209)"
+title = "Tooling: the ui job loads the keep-alive preload into the emulators (#1209)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-190"]
-notes = "That process runs the benchmark build, which test code cannot reach, so M2-190 does not cover it. The drop was not seen there. Either the benchmark source set calls a copy of the fix, or the Auth emulator of the ui job keeps idle connections longer than the client does (a Node preload set in the CI workflow, tooling env)"
+depends_on = ["M2-139"]
+notes = "Split from M2-190, which holds the preload and its test. Set NODE_OPTIONS to --require=<workspace>/firebase/emulator-keepalive.cjs on the ui job's emulator step only, with a failing check first (scripts/check_ui_emulators.py freezes that step). Without it the flake of #1209 stays. It covers the app process of :processdeath too. Tooling env (the CI workflow)"
 
 [[task]]
 id = "M2-160"
