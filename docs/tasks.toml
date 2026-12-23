@@ -5664,12 +5664,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 (chunk 13): re-rank th
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1"
 title = "ruff format, chunk 15: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 (chunk 14): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1"
+title = "ruff format, chunk 16: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 (chunk 15): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -8310,7 +8321,7 @@ notes = "Finding C-01 of #1207 (comment 7929133630), second part. Its own PR, to
 id = "M2-135.2"
 title = "Delete the shard runner that only the prompt rule tests used"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9472,7 +9483,7 @@ notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 i
 id = "M2-138.1"
 title = "merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
