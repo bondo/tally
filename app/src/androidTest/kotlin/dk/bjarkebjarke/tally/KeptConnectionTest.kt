@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.URL
 
 // trace: M2-190
 
@@ -11,7 +12,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class KeptConnectionTest {
     @Test
-    fun theTestProcessKeepsNoHttpConnection() {
-        assertEquals("false", System.getProperty("http.keepAlive"))
+    fun anHttpConnectionOfTheTestProcessAsksTheServerToCloseIt() {
+        val connection = URL("http://10.0.2.2:9099/").openConnection()
+
+        assertEquals("close", connection.getRequestProperty("Connection"))
     }
 }

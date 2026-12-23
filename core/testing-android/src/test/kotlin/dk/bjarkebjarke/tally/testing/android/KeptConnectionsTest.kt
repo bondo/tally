@@ -1,29 +1,37 @@
 package dk.bjarkebjarke.tally.testing.android
 
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.net.Proxy
+import java.net.URL
 
 // trace: M2-190
 
 class KeptConnectionsTest {
-    private val before: String? = System.getProperty(NAME)
+    private val factory = closingHttpHandlers(URL("http://localhost/"))
 
-    @AfterEach
-    fun restore() {
-        before?.let { System.setProperty(NAME, it) } ?: System.clearProperty(NAME)
+    @Test
+    fun `an http connection asks the server to close it`() {
+        val url = URL(null, "http://10.0.2.2:9099/path?key=k", factory.createURLStreamHandler("http"))
+
+        val connection = url.openConnection()
+
+        assertEquals("close", connection.getRequestProperty("Connection"))
+        assertEquals("http://10.0.2.2:9099/path?key=k", connection.url.toString())
     }
 
     @Test
-    fun `no connection is kept, whatever was set before`() {
-        System.setProperty(NAME, "true")
+    fun `so does one opened through a proxy`() {
+        val url = URL(null, "http://10.0.2.2:9099/", factory.createURLStreamHandler("http"))
 
-        keepNoHttpConnections()
+        val connection = url.openConnection(Proxy.NO_PROXY)
 
-        assertEquals("false", System.getProperty(NAME))
+        assertEquals("close", connection.getRequestProperty("Connection"))
     }
 
-    private companion object {
-        const val NAME = "http.keepAlive"
+    @Test
+    fun `other protocols are left to the platform`() {
+        assertNull(factory.createURLStreamHandler("https"))
     }
 }
