@@ -19,14 +19,17 @@ import io.kotest.property.checkAll
 
 private const val RUNS = 2000
 
-/** The property's steps, [weight]ed to changes made and denied, so that the runs reach a hold of several of them. */
+/**
+ * The property's steps, [weight]ed to changes made and denied, so that the runs reach a hold of several of them. [Gone]
+ * and [Lost] end a list for the rest of its run, so they are rare.
+ */
 private enum class Step(
     val weight: Int,
 ) {
-    Made(4),
-    Denied(5),
-    CreateDenied(3),
-    Back(2),
+    Made(8),
+    Denied(10),
+    CreateDenied(6),
+    Back(4),
     Gone(1),
     Lost(1),
 }
@@ -151,7 +154,8 @@ class DeniedListsTest :
         // matter.
         test("holds, gives back and drops as the steps of that list alone say") {
             var several = 0
-            checkAll(RUNS, Arb.list(Arb.pair(steps, Arb.element("l", "m")), 1..40)) { run ->
+            val answers = ListDenial.entries.associateWith { 0 }.toMutableMap()
+            checkAll(RUNS, Arb.list(Arb.pair(steps, Arb.element("l", "m")), 1..60)) { run ->
                 val lists = DeniedLists<Long>()
                 val open = mapOf("l" to ArrayDeque<Long>(), "m" to ArrayDeque()) // made, not answered; the last first
                 val held = mapOf("l" to sortedSetOf<Long>(), "m" to sortedSetOf())
@@ -170,7 +174,9 @@ class DeniedListsTest :
                                 val change = open.getValue(list).removeFirstOrNull() ?: return@withClue
                                 val madeBefore =
                                     over != null && change <= run.take(over).count { it.first == Step.Made }
-                                lists.changeDenied(list, change, change) shouldBe
+                                val answer = lists.changeDenied(list, change, change)
+                                answers.merge(answer, 1, Int::plus)
+                                answer shouldBe
                                     when {
                                         denied -> Held.also { held.getValue(list) += change }
                                         madeBefore && run[over].first == Step.Lost -> Lost
@@ -202,7 +208,11 @@ class DeniedListsTest :
                     }
                 }
             }
-            withClue("times several changes were given back") { (several > RUNS / 20) shouldBe true }
+            // Not missed by chance (R2-01 of #1393): in 200 executions the rarest of these came 345 times on average,
+            // with a deviation of 26, and never under 278. Measure again when a step or a weight changes.
+            withClue("$several times several changes were given back, answers $answers") {
+                (minOf(several, answers.values.min()) > RUNS / 20) shouldBe true
+            }
         }
     })
 
