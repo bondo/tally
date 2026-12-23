@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import java.time.Instant
+
 /** What others wrote to a step's item since the step (M3.md H4). */
 sealed interface OthersSince {
     /** The [fields] they wrote, and whether they wrote its [have]; an add or a removal writes all. */
@@ -54,7 +56,31 @@ object StepPlans {
         me: String,
         logs: Collection<HistoryEntry>?,
         noted: OthersSince = OthersSince.NotKnown,
-    ): OthersSince = TODO("M3-02.1 $step $item $me $logs $noted")
+    ): OthersSince {
+        val at = step.last.at
+        return when {
+            logs == null && noted is OthersSince.Wrote -> noted
+            at == null || (item?.updatedAt == at && item.updatedBy == me) -> OthersSince.NOTHING
+            logs == null -> OthersSince.NotKnown
+            else -> written(logs.filter { it.itemId == step.last.itemId }, item, me, at)
+        }
+    }
+
+    private fun written(
+        logs: List<HistoryEntry>,
+        item: ListItem?,
+        me: String,
+        from: Instant,
+    ): OthersSince {
+        val unlogged =
+            item != null && item.updatedBy != me && item.updatedAt >= from && logs.none { it.at == item.updatedAt }
+        val since = logs.filter { it.at?.isBefore(from) != true }.map { it.change }
+        val fields = since.filterIsInstance<HistoryChange.Edit>().flatMap { it.fields }.toSet()
+        return when {
+            unlogged || since.any { it is HistoryChange.Add || it is HistoryChange.Remove } -> OthersSince.EVERYTHING
+            else -> OthersSince.Wrote(fields, since.any { it is HistoryChange.SetHave })
+        }
+    }
 
     /**
      * The write that takes [step] back or puts it on again, by the phone's copy of its [item] (null: not there) and the
@@ -67,5 +93,71 @@ object StepPlans {
         itemCount: Int,
         me: String,
         others: OthersSince,
-    ): StepPlan = TODO("M3-02.1 $step $item $itemCount $me $others")
+    ): StepPlan {
+        val wrote = others as? OthersSince.Wrote ?: OthersSince.NOTHING
+        val change = step.last.change
+        val reverse = reverse(change, item, me, wrote)
+        val batch = reverse?.let { CountedWrites.batch(it.on(step.last.itemId), item?.have) }
+        return when {
+            batch == null -> StepPlan.ChangedSince
+            others == OthersSince.NotKnown -> StepPlan.NotKnown
+            reverse is HistoryChange.Add && CountedWrites.isFull(itemCount) -> StepPlan.ListFull
+            else -> StepPlan.Write(batch, reverse, me.takeIf { (change as? HistoryChange.Remove)?.mine == true })
+        }
+    }
+
+    /** What is left to reverse of [change] on [item] beside what others [wrote]; null: nothing. */
+    private fun reverse(
+        change: HistoryChange,
+        item: ListItem?,
+        me: String,
+        wrote: OthersSince.Wrote,
+    ): HistoryChange? {
+        val now = item?.let { ItemFields(it.name, it.releaseYear, it.reReleaseYear) }
+        val untouched = wrote == OthersSince.NOTHING
+        return when (change) {
+            is HistoryChange.Remove -> {
+                HistoryChange.Add(change.item).takeIf { item == null && untouched }
+            }
+
+            is HistoryChange.Add -> {
+                val left = untouched && now == change.item.fields && item.have == change.item.have
+                if (left) {
+                    HistoryChange.Remove(
+                        ItemValues(now, item.have, item.createdAt),
+                        item.createdBy == me,
+                    )
+                } else {
+                    null
+                }
+            }
+
+            is HistoryChange.Edit -> {
+                val fields = (change.fields - wrote.fields).filter { now != null && now[it] == change.after[it] }
+                if (now == null || fields.isEmpty()) null else HistoryChange.Edit(now, now.with(fields, change.before))
+            }
+
+            is HistoryChange.SetHave -> {
+                HistoryChange.SetHave(!change.have).takeIf { item?.have == change.have && !wrote.have }
+            }
+        }
+    }
+
+    private fun HistoryChange.on(itemId: String): ItemChange =
+        when (this) {
+            is HistoryChange.Add -> ItemChange.Create(itemId, item.have)
+            is HistoryChange.Remove -> ItemChange.Delete(itemId)
+            is HistoryChange.Edit -> ItemChange.Edit(itemId, fields)
+            is HistoryChange.SetHave -> ItemChange.SetHave(itemId, have)
+        }
 }
+
+/** These fields with [fields] as in [from]. */
+private fun ItemFields.with(
+    fields: Collection<ItemField>,
+    from: ItemFields,
+) = ItemFields(
+    if (ItemField.Name in fields) from.name else name,
+    if (ItemField.ReleaseYear in fields) from.releaseYear else releaseYear,
+    if (ItemField.ReReleaseYear in fields) from.reReleaseYear else reReleaseYear,
+)
