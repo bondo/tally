@@ -75,8 +75,8 @@ private class World(
             items -= id
         } else {
             val (name, release, reRelease) = next.fields
-            val adder = items[id]?.createdBy ?: who
-            items[id] = ListItem(id, name, next.have, release, reRelease, adder, next.createdAt!!, at, who)
+            val by = if (id in items) items.getValue(id).createdBy else who
+            items[id] = ListItem(id, name, next.have, release, reRelease, by, next.createdAt!!, at, who)
         }
         if (who != ME) written(change).forEach { hers[id to it] = clock }
         return HistoryEntry("$clock", at, id, change, undoes, redoes).also { (if (who == ME) mine else annas) += it }
@@ -104,6 +104,7 @@ private class World(
             withClue("$plan of $step, she wrote $since") { written(plan.change).none { it in since } shouldBe true }
             val (size, had) = items.size to items.values.count { it.have }
             by(ME, id, plan.change, step.id.takeIf { undo }, step.id.takeIf { !undo })
+            if (plan.change is Add) items[id] = items.getValue(id).copy(createdBy = plan.createdBy)
             plan.batch.itemCountDelta shouldBe items.size - size
             plan.batch.haveCountDelta shouldBe items.values.count { it.have } - had
         } else {
@@ -183,6 +184,25 @@ class StepPlansTest :
                 world.state() shouldBe state
             }
             world.tap(undo = false).shouldBeNull()
+            // Milk was Anna's, so it is still not mine after it came back and went again (H8).
+            world.mine.last().change shouldBe Remove(world.removed.getValue(MILK), mine = false)
+        }
+
+        // On a full list too: only an item that comes back is refused there (ITEM-06.8).
+        test("only what still has the value I left goes back, also when nothing says who changed it") {
+            val left = ItemFields("Oat milk", 1979)
+            val now = World().items.getValue(MILK).copy(name = "Oat milk", releaseYear = 1979)
+            val other = now.copy(name = "Soy milk")
+            val plan = { change: HistoryChange, item: ListItem, others: OthersSince ->
+                val step = HistoryStep("a", HistoryEntry("a", time(1), MILK, change))
+                StepPlans.plan(step, item, 2000, ME, others).let { (it as? StepPlan.Write)?.batch?.change ?: it }
+            }
+            val add = Add(ItemValues(left, false, time(0)))
+            plan(add, now, NOTHING) shouldBe ItemChange.Delete(MILK)
+            listOf(other, now.copy(have = true)).forEach { plan(add, it, NOTHING) shouldBe StepPlan.ChangedSince }
+            val edit = Edit(ItemFields(MILK), left)
+            plan(edit, other, NOTHING) shouldBe ItemChange.Edit(MILK, setOf(ItemField.ReleaseYear))
+            plan(edit, other, NotKnown) shouldBe StepPlan.NotKnown
         }
 
         test("an edit she changed in part is taken back in part, and Redo puts only that part on again") {
@@ -220,7 +240,8 @@ class StepPlansTest :
             val item = world.items.getValue(MILK)
             val later = item.copy(updatedAt = time(9))
             val since = { now: ListItem?, noted: OthersSince -> StepPlans.othersSince(step, now, ME, null, noted) }
-            since(item, NotKnown) shouldBe NOTHING
+            // The item's last write is still mine: nobody wrote since, whatever the notes say.
+            listOf(NotKnown, EVERYTHING).forEach { since(item, it) shouldBe NOTHING }
             listOf(later, item.copy(updatedBy = ANNA), null).forEach { since(it, NotKnown) shouldBe NotKnown }
             since(later, Wrote(have = true)) shouldBe Wrote(have = true)
             StepPlans.plan(step, later, 1, ME, NotKnown) shouldBe StepPlan.NotKnown
@@ -240,6 +261,7 @@ class StepPlansTest :
             val since = { now: ListItem?, logs: List<HistoryEntry> -> StepPlans.othersSince(step, now, ME, logs) }
             since(item, listOf(tick)) shouldBe Wrote(have = true)
             since(item, emptyList()) shouldBe EVERYTHING
+            since(item.copy(updatedAt = step.last.at!!), emptyList()) shouldBe EVERYTHING
             since(item, listOf(tick.copy(itemId = "other"))) shouldBe EVERYTHING
             since(item.copy(updatedAt = time(9), updatedBy = null), listOf(tick)) shouldBe EVERYTHING
             // My own last write, no item, or a copy older than the step says nothing about others.
