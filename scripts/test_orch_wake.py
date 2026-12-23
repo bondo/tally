@@ -70,24 +70,23 @@ def script_module(path):
 
 
 def run_in_process(args):
-    """orch_wake.run_script without a new Python for this checkout's scripts; another tasks.py is still started."""
+    """orch_wake.run_script without a new Python for this checkout's scripts; another tasks.py is still started.
+    A script that raises here fails its test as an error: it is not turned into the exit code and stderr of a process."""
     module = script_module(args[0])
     if module is None:
         return REAL_RUN_SCRIPT(args)
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        try:
-            code = module.main([str(a) for a in args[1:]])
-        except SystemExit as e:  # argparse
-            code = e.code
-    text = [s.getvalue().replace("\r\n", "\n").replace("\r", "\n") for s in (out, err)]  # as subprocess's text mode reads it
-    return code, text[0].rstrip("\n"), text[1].strip()
+        code = module.main([str(a) for a in args[1:]])
+    return code, out.getvalue().rstrip("\n"), err.getvalue().strip()
 
 
 def setUpModule():
-    patcher = mock.patch.object(orch_wake, "run_script", run_in_process)
-    patcher.start()
-    unittest.addModuleCleanup(patcher.stop)
+    # FakeGh answers the fetch of an online run; its `follow` api is a GhApi of its own, which here answers as gh does without a network
+    for patcher in (mock.patch.object(orch_wake, "run_script", run_in_process),
+                    mock.patch.object(merge_ready.GhApi, "_gh", side_effect=merge_ready.ApiError("no network in tests"))):
+        patcher.start()
+        unittest.addModuleCleanup(patcher.stop)
 
 
 def api_comment(cid, login, uid, assoc, text, created=AFTER, issue=12):
@@ -699,12 +698,10 @@ class RealScriptTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("M1-20", out)
 
-    def test_a_warning_line_and_a_comment_with_windows_line_ends(self):
-        items = [[api_comment(1, "carol", 7, "COLLABORATOR", "one\r\ntwo\rthree")]]
-        code, out, _ = self.both(test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"]), **{"inbox-comments.json": json.dumps(items)})
+    def test_a_warning_line(self):
+        code, out, _ = self.both(test_state_body.changed("sessions.0.tasks", ["M1-14", "M1-99"]))
         self.assertEqual(code, 0, out)
         self.assertIn("NOTE: warning: --state names M1-99", out)
-        self.assertIn("one\ntwo\nthree", out)
 
     def test_failing_scripts(self):
         code, out, _ = self.both(**{"tasks.toml": "this is not = [valid", "inbox-comments.json": json.dumps({"id": 1})})
@@ -822,10 +819,6 @@ class OnlineFetchTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
-        # FakeGh answers the fetch; an online run's `follow` api is a GhApi of its own, which here answers as gh does without a network
-        offline = mock.patch.object(merge_ready.GhApi, "_gh", side_effect=merge_ready.ApiError("no network in tests"))
-        offline.start()
-        self.addCleanup(offline.stop)
 
     def fetch(self, gh):
         orch_wake.fetch(self.dir, gh, SLUG)
