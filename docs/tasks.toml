@@ -6886,6 +6886,17 @@ risk_class = "C"
 depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
+[[task]]
+id = "M2-210"
+title = "Flaky test: processdeath's return through Recents fails again (#1061)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-102.1"]
+notes = "Issue #1061 (comment 8004493346), owner decision MG8; ui job 158797312781: Recents was open with the app's card (the screen before the steps showed Select), neither the card click nor the centre tap returned within 20 s each, the device ended on the launcher's Home and the task was still Recent #1. Which tap led Home, and why, is in no log: hypothesis, a tap during the Recents entry animation lands beside the card and closes Recents. Fix: the return no longer depends on the launcher's picture: the launcher's own intent brings the task to the front, and the helper checks that the activity records are the ones from before (restored, not started anew). A failure shows the process, Recents tasks, system log lines and the screen. Normal env (processdeath and core/testing-android only)"
+
 # slot 1
 [[task]]
 id = "M2-201"
