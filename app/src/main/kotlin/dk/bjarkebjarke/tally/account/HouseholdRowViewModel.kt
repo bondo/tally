@@ -33,9 +33,9 @@ sealed interface HouseholdRow {
 }
 
 /**
- * The row under Account's Household title: that of the signed-in user's household. It reads that one document, and only
- * while the row is shown; nothing is kept once it is not, so the next account to open the screen never sees an earlier
- * name.
+ * The row under Account's Household title: that of the signed-in user's household. It reads that one document while the
+ * row is shown, and for a short while after; then nothing is kept, so the next account to open the screen never sees an
+ * earlier name.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -52,7 +52,7 @@ class HouseholdRowViewModel
                 .flatMapLatest(::rowOf)
                 .stateIn(
                     viewModelScope,
-                    SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+                    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0),
                     HouseholdRow.Unread,
                 )
 
@@ -71,7 +71,10 @@ class HouseholdRowViewModel
         private fun rowOf(household: HouseholdState): HouseholdRow =
             when (household) {
                 is HouseholdState.Live -> HouseholdRow.Named(household.name)
-                HouseholdState.Gone -> HouseholdRow.None
-                HouseholdState.Failed -> HouseholdRow.Unread
+
+                // Also a create or join not committed yet (#724), so a refused read is not called "None".
+                HouseholdState.Gone, HouseholdState.Failed -> HouseholdRow.Unread
             }
     }
+
+private const val STOP_TIMEOUT_MS = 5_000L

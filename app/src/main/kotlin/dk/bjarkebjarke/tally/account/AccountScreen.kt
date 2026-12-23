@@ -135,8 +135,8 @@ private const val JSON_MIME = "application/json"
 
 /**
  * Wireframe 18: who is signed in; "Your name" (wireframe 43, M1-39.4), for a password account "Change password"
- * (M1-22.3) and the two-step row, the [household] row (M2-181.1), the export, the crash-report switch and the privacy
- * link (privacy Q10); then
+ * (M1-22.3) and the two-step row, the [household] row (M2-181.1), the export, the crash-report switch and the
+ * privacy link (privacy Q10); then
  * "Sign out" and "Delete account" (AUTH-04, M1-32.6; its dialogs are [DeleteAccountDialogs] of [deleting]); last the
  * [version] line (M2-181). The sign-out question is wireframe 39 or 45, or that of an unfinished deletion (M2-133);
  * a failed sign-out and "Password changed" are snackbars, reported shown at once.
