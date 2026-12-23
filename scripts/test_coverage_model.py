@@ -51,7 +51,7 @@ RULES = "firebase/test/rules.test.ts"
 TOOL = "scripts/test_tool.py"
 MAIN = "app/src/main/kotlin/Main.kt"
 # The marks of an app test that runs against the emulators (trace_check.py, M2-216).
-EMULATOR = '@HiltAndroidTest\nval harness = FlowHarnessRule(x)\n@Test\nfun t() {}\nval doc = AdminReads.ids("lists")\n'
+EMULATOR = '@HiltAndroidTest\nclass T\nval harness = FlowHarnessRule(x)\n@Test\nfun t() {}\nval doc = AdminReads.ids("lists")\n'
 
 
 def tag(text, ext="kt"):

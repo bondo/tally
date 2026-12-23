@@ -263,10 +263,11 @@ class TagTest(unittest.TestCase):
         self.assertEqual(self.fixture({"scripts/test_a.py": tag("M9-99", "//"), KT: tag("M9-99", "#")}).errors(), [])
 
 
-# The four marks of an app test that runs against the emulators (M2-216), one per part so a case can leave one out.
+# What an app test that runs against the emulators holds (M2-216), one mark per part so a case can leave one out.
 EMULATOR_PARTS = {
     "hilt": "@HiltAndroidTest\n",
-    "harness": "class T { val harness = FlowHarnessRule(HiltAndroidRule(this)) }\n",
+    "class": "class T\n",
+    "harness": "val harness = FlowHarnessRule(HiltAndroidRule(this))\n",
     "test": "@Test\nfun t() {}\n",
     "server": 'val doc = EmulatorAdminReads.read("lists/1")\n',
 }
@@ -310,6 +311,18 @@ class EmulatorAppTest(unittest.TestCase):
         for part in EMULATOR_PARTS:
             with self.subTest(part):
                 self.assertEqual(self.levels_of_file(app_test(drop=part)), ["system"])
+
+    def test_a_file_with_a_second_class_is_at_system_only(self):
+        # The marks are read per file: a tagged class on fakes beside an emulator class must not borrow its marks.
+        for name, second in (
+            ("fakes beside", "class Fake {\n    @Test\n    fun f() {}\n}\n"),
+            ("nested", "    private class Helper\n"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.levels_of_file(app_test(before=second)), ["system"])
+
+    def test_a_class_reference_is_not_a_second_class(self):
+        self.assertEqual(self.levels_of_file(app_test(before="val a = MainActivity::class\nval b = Intent::class.java\n")), ["integration", "system"])
 
     def test_reaching_the_emulators_without_reading_or_writing_them_is_not_enough(self):
         for call in ("EmulatorRest.requireRunning()", "val port = EmulatorRest.FIRESTORE_PORT", "useEmulator(EmulatorRest.HOST, 1)"):
@@ -360,7 +373,7 @@ class EmulatorAppTest(unittest.TestCase):
         app = "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/"
         self.assertIn(app + "AccountFlowTest.kt", counted)
         self.assertNotIn(app + "TotpTurnOffDialogTest.kt", counted)  # fakes only
-        self.assertNotIn(app + "AdminReadsTest.kt", counted)  # the test's own helpers, no app graph
+        self.assertNotIn(app + "AdminReadsTest.kt", counted)  # no app graph
 
 
 class UntracedTest(unittest.TestCase):
