@@ -1433,6 +1433,6 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
-- **PR to merge** [#1373](https://github.com/bondo/tally/issues/1373): M2-163.3&#58; previews for the open-list components and the missing font-scale previews (#869)
 - **PR to merge** [#1376](https://github.com/bondo/tally/issues/1376): M2-205&#58; merge_ready.py merges without an update when only documents overlap with newer main
 - **PR to merge** [#1382](https://github.com/bondo/tally/issues/1382): M1-287&#58; the usage read and the session sweep start cheaper (#1016, #1019)
+- **PR to merge** [#1383](https://github.com/bondo/tally/issues/1383): M6-05.1.3&#58; mypy --strict, step 2n (five modules)
