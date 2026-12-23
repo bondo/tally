@@ -14,12 +14,11 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_release_smoke as c  # noqa: E402  # justified: must follow the sys.path insert above
 import check_ui_emulators as ui  # noqa: E402  # justified: must follow the sys.path insert above
-import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
-HOME = fixture.home(ROOT, "release-smoke")
 CI = ".github/workflows/ci.yml"
 STATUS = ".github/workflows/status.yml"
 VERIFY = "scripts/verify.sh"
@@ -119,7 +118,7 @@ class Wiring(unittest.TestCase):
         for name in (CI, STATUS, VERIFY, SCREENSHOTS, APP_BUILD, PROPERTIES):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
-        fixture.copy_slow(ROOT, self.root)
+        fixture.single(ROOT, self.root)
 
     def mutated(self, name, old, new, count=1):
         path = self.root / name
@@ -138,10 +137,10 @@ class Wiring(unittest.TestCase):
         self.assertEqual(c.problems(ROOT), [])
 
     def test_the_job_may_be_in_ci_slow_yml_and_never_in_both(self):  # trace: M2-206
-        fixture.move(self.root, "release-smoke", "pit")
+        fixture.move(self.root, "pit", "release-smoke")
         self.assertEqual(c.problems(self.root), [])
         flagged = self.mutated(fixture.SLOW, "  pit:\n    name: pit\n", f"  pit:\n    name: pit\n    env:\n      X: {FLAG}\n")
-        self.assertTrue(any("ci-slow.yml job pit" in p for p in flagged), flagged)
+        self.assertIn(c.flag_problem("ci-slow.yml job pit"), flagged)
         self.assertIn(JOB_PROBLEM, self.mutated(fixture.SLOW, ":app:assembleRelease", ":app:assembleDebug"))
         fixture.copy_job(self.root, "release-smoke")
         self.assertIn("job release-smoke is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
@@ -154,8 +153,10 @@ class Wiring(unittest.TestCase):
         self.assertTrue(any("-release-unsigned.apk" in r for r in runs), "no step checks the unsigned APK")
 
     def test_no_job_means_no_smoke_build(self):
-        text = (self.root / HOME).read_text()
-        (self.root / HOME).write_text(text.replace(fixture.block(text, "release-smoke"), "", 1))
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
+        (self.root / CI).write_text(text[:start] + text[end + 1 :])
         self.assertEqual(c.problems(self.root), ["job release-smoke is in neither ci.yml nor ci-slow.yml: it must be in exactly one", JOB_PROBLEM])
 
     def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):
@@ -166,55 +167,55 @@ class Wiring(unittest.TestCase):
             "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n"
         )
         nxt = "      - name: release build with R8"
-        self.assertIn(pin + install + nxt, (self.root / HOME).read_text())
-        self.assertEqual(self.mutated(HOME, pin + install + nxt, install + nxt), [JOB_PROBLEM])
+        self.assertIn(pin + install + nxt, (self.root / CI).read_text())
+        self.assertEqual(self.mutated(CI, pin + install + nxt, install + nxt), [JOB_PROBLEM])
         self.setUp()
-        self.assertEqual(self.mutated(HOME, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
 
     def test_dropping_the_flag_is_reported(self):
-        self.assertEqual(self.mutated(HOME, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])
 
     def test_building_debug_instead_of_release_is_reported(self):
-        self.assertEqual(self.mutated(HOME, f"{FLAG} :app:assembleRelease", f"{FLAG} :app:assembleDebug"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, f"{FLAG} :app:assembleRelease", f"{FLAG} :app:assembleDebug"), [JOB_PROBLEM])
 
     def test_skipping_r8_is_reported(self):
-        self.assertEqual(self.mutated(HOME, ":app:assembleRelease\n", ":app:assembleRelease -x minifyReleaseWithR8\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, ":app:assembleRelease\n", ":app:assembleRelease -x minifyReleaseWithR8\n"), [JOB_PROBLEM])
 
     def test_a_dry_run_is_reported(self):
-        self.assertEqual(self.mutated(HOME, ":app:assembleRelease\n", ":app:assembleRelease --dry-run\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, ":app:assembleRelease\n", ":app:assembleRelease --dry-run\n"), [JOB_PROBLEM])
 
     def test_an_if_on_the_job_is_reported(self):
-        self.assertEqual(self.mutated(HOME, "    name: release-smoke\n" + DRAFT_IF_LINE, "    name: release-smoke\n    if: false\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, "    name: release-smoke\n" + DRAFT_IF_LINE, "    name: release-smoke\n    if: false\n"), [JOB_PROBLEM])
 
     def test_continue_on_error_is_reported(self):
-        self.assertEqual(self.mutated(HOME, "  release-smoke:\n", "  release-smoke:\n    continue-on-error: true\n"), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, "  release-smoke:\n", "  release-smoke:\n    continue-on-error: true\n"), [JOB_PROBLEM])
 
     def test_an_upload_step_is_reported(self):
         upload = (
             "      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n        with: { name: apk, path: app/build/outputs/apk/release }\n"
         )
         marker = "      - name: release build with R8"
-        self.assertEqual(self.mutated(HOME, marker, upload + marker), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, marker, upload + marker), [JOB_PROBLEM])
 
     def test_a_secret_in_the_job_is_reported(self):
         self.assertEqual(
-            self.mutated(HOME, "  release-smoke:\n", "  release-smoke:\n    env:\n      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}\n"),
+            self.mutated(CI, "  release-smoke:\n", "  release-smoke:\n    env:\n      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}\n"),
             [JOB_PROBLEM],
         )
 
     def test_a_different_runner_is_reported(self):
         old = "  release-smoke:\n    name: release-smoke\n" + DRAFT_IF_LINE + "    runs-on: ubuntu-latest\n"
-        self.assertEqual(self.mutated(HOME, old, old.replace("ubuntu-latest", "macos-latest")), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, old, old.replace("ubuntu-latest", "macos-latest")), [JOB_PROBLEM])
 
     def test_a_missing_timeout_is_reported(self):
         old = "  release-smoke:\n    name: release-smoke\n" + DRAFT_IF_LINE + "    runs-on: ubuntu-latest\n    timeout-minutes: 45\n"
-        self.assertEqual(self.mutated(HOME, old, old.replace("    timeout-minutes: 45\n", "")), [JOB_PROBLEM])
+        self.assertEqual(self.mutated(CI, old, old.replace("    timeout-minutes: 45\n", "")), [JOB_PROBLEM])
 
     def test_the_old_thirty_minute_timeout_is_reported_because_the_emulator_needs_forty_five(self):
         self.assertEqual(c.EXPECTED_JOB["timeout-minutes"], 45)
-        text = (self.root / HOME).read_text()
+        text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
-        (self.root / HOME).write_text(text[:start] + text[start:].replace("timeout-minutes: 45", "timeout-minutes: 30", 1))
+        (self.root / CI).write_text(text[:start] + text[start:].replace("timeout-minutes: 45", "timeout-minutes: 30", 1))
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     # The flag is for this one job only (M1-30: any other release build must still fail).
@@ -288,19 +289,24 @@ class Wiring(unittest.TestCase):
 
     # M2-54: the launch is part of the frozen job.
     def test_dropping_the_launch_step_is_reported(self):
-        got = self.mutated(HOME, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk", "true")
+        got = self.mutated(CI, "python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk", "true")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_launching_the_unsigned_output_instead_of_the_signed_copy_is_reported(self):
-        got = self.mutated(HOME, "--apk app/build/release-smoke/signed.apk", "--apk app/build/outputs/apk/release/app-release-unsigned.apk")
+        got = self.mutated(CI, "--apk app/build/release-smoke/signed.apk", "--apk app/build/outputs/apk/release/app-release-unsigned.apk")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_a_different_emulator_api_level_is_reported(self):
-        fixture.edit_job(self.root / HOME, "release-smoke", "api-level: 34", "api-level: 35")
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        end = text.index("\n  tasks:\n")
+        job = text[start:end].replace("api-level: 34", "api-level: 35")
+        self.assertNotEqual(job, text[start:end], "the job has no api-level 34: update the test")
+        (self.root / CI).write_text(text[:start] + job + text[end:])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_a_secret_in_the_signing_step_is_reported(self):
-        got = self.mutated(HOME, "SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
+        got = self.mutated(CI, "SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)", "SMOKE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}")
         self.assertEqual(got, [JOB_PROBLEM])
 
     def test_an_upload_of_the_signed_copy_is_reported(self):
@@ -309,14 +315,20 @@ class Wiring(unittest.TestCase):
             "        with: { name: apk, path: app/build/release-smoke/signed.apk }\n"
         )
         marker = "      - name: enable KVM\n"
-        fixture.edit_job(self.root / HOME, "release-smoke", marker, upload + marker)
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        at = text.index(marker, start)
+        (self.root / CI).write_text(text[:at] + upload + text[at:])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_enabling_the_kvm_only_in_the_ui_job_is_reported(self):
-        job = fixture.block((self.root / HOME).read_text(), "release-smoke")
+        text = (self.root / CI).read_text()
+        start = text.index("  release-smoke:\n")
+        end = text.index("\n  tasks:\n")
+        job = text[start:end]
         at = job.index("      - name: enable KVM\n")
         stop = job.index("      - ", at + 10)
-        fixture.edit_job(self.root / HOME, "release-smoke", job[at:stop], "")
+        (self.root / CI).write_text(text[:start] + job[:at] + job[stop:] + text[end:])
         self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     # Wiring: verify.sh and the tasks job run the check and its tests.

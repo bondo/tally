@@ -1,13 +1,12 @@
-"""Test helper (M2-206): move CI jobs of a temporary tree from ci.yml into ci-slow.yml, in the layout check_ci_hardening.py asks for.
-The job blocks move byte for byte, so the frozen-job checks see the same jobs. Not a test file itself."""
+"""Test helper (M2-206), not a test file: the repository's CI jobs as one ci.yml (`single`, where every checker's mutation tests start, whether
+or not ci-slow.yml exists) or in the two-file layout check_ci_hardening.py asks for (`move`). Job blocks move byte for byte."""
 
 import re
-import shutil
 from pathlib import Path
 
 CI = ".github/workflows/ci.yml"
 SLOW = ".github/workflows/ci-slow.yml"
-SLOW_JOBS = ("firebase", "pit", "release-smoke", "screenshots", "ui")
+SLOW_JOBS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # in ci.yml's order
 CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"
 HEAD = """name: CI slow
 on:
@@ -31,50 +30,32 @@ def block(text: str, job: str) -> str:
     return m.group(0) if m else ""
 
 
-def copy_slow(source: Path, root: Path) -> None:
-    """Copy the repository's ci-slow.yml into a temporary tree, when there is one."""
-    if (source / SLOW).is_file():
-        shutil.copy(source / SLOW, root / SLOW)
+def read_single(source: Path) -> str:
+    """The repository's ci.yml; with a ci-slow.yml, without the call of it and with its jobs back before `tasks`."""
+    ci = (source / CI).read_text()
+    if not (source / SLOW).is_file():
+        return ci
+    jobs = (source / SLOW).read_text().split("\njobs:\n", 1)[1].rstrip("\n") + "\n\n"
+    before, tasks, after = ci.replace(block(ci, "slow"), "").partition("  tasks:\n")
+    return before + jobs + tasks + after
 
 
-def merged(ci: str, slow: str) -> str:
-    """ci.yml with the jobs of ci-slow.yml after its own, for the tests that read a job wherever it is. A job in both is there twice."""
-    return ci.rstrip("\n") + "\n\n" + slow.split("\njobs:\n", 1)[1] if slow else ci
-
-
-def read_merged(source: Path) -> str:
-    """merged() of the repository's two workflows."""
-    return merged((source / CI).read_text(), (source / SLOW).read_text() if (source / SLOW).is_file() else "")
-
-
-def home(source: Path, job: str) -> str:
-    """The workflow of the repository that holds `job` now, as a path: the tests mutate that one, before and after the move."""
-    return SLOW if (source / SLOW).is_file() and block((source / SLOW).read_text(), job) else CI
-
-
-def edit_job(path: Path, job: str, old: str, new: str) -> None:
-    """Replace `old` once inside one job's lines of the workflow at `path`; it must be there."""
-    text = path.read_text()
-    body = block(text, job)
-    if old not in body:
-        raise AssertionError(f"job {job} of {path.name} has no {old!r}: update the test")
-    path.write_text(text.replace(body, body.replace(old, new, 1), 1))
+def single(source: Path, root: Path) -> None:
+    """Give the temporary tree the repository's CI jobs as one ci.yml."""
+    (root / CI).write_text(read_single(source))
+    (root / SLOW).unlink(missing_ok=True)
 
 
 def move(root: Path, *jobs: str) -> None:
-    """Move `jobs` (default: the slow jobs) into ci-slow.yml and give ci.yml the calling job. A job already there stays."""
-    ci = (root / CI).read_text()
-    slow = (root / SLOW).read_text() if (root / SLOW).is_file() else HEAD
-    for job in sorted(jobs or SLOW_JOBS, key=lambda j: ci.find(f"\n  {j}:\n")):  # in ci.yml's order
+    """Move `jobs` (default: the slow jobs) of a `single` tree into ci-slow.yml and give ci.yml the calling job."""
+    ci, slow = (root / CI).read_text(), HEAD
+    for job in jobs or SLOW_JOBS:
         body = block(ci, job)
-        if body:
-            ci = ci.replace(body, "", 1)
-            slow = slow.rstrip("\n") + "\n\n" + body.rstrip("\n") + "\n"
-        elif not block(slow, job):
-            raise AssertionError(f"job {job} is in neither workflow")
-    if CALLER not in ci:
-        ci = ci.rstrip("\n") + "\n\n" + CALLER
-    (root / CI).write_text(ci)
+        if not body:
+            raise AssertionError(f"ci.yml has no job {job}")
+        ci = ci.replace(body, "", 1)
+        slow += "\n" + body.rstrip("\n") + "\n"
+    (root / CI).write_text(ci.rstrip("\n") + "\n\n" + CALLER)
     (root / SLOW).write_text(slow)
 
 

@@ -14,8 +14,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import check_startup_workflow as c  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
+import check_startup_workflow as c  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
@@ -33,7 +33,7 @@ class Freeze(unittest.TestCase):
         for name in FILES:
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
-        fixture.copy_slow(ROOT, self.root)
+        fixture.single(ROOT, self.root)
 
     def mutated(self, name: str, old: str, new: str, count: int = 1) -> list[str]:
         path = self.root / name
@@ -51,8 +51,7 @@ class Freeze(unittest.TestCase):
     def test_the_ui_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
         fixture.move(self.root, "ui")
         self.assertEqual(c.problems(self.root), [])
-        fixture.edit_job(self.root / fixture.SLOW, "ui", "api-level: ", "api-level: 1")
-        self.assertReported(c.problems(self.root), "must equal the ui job's")
+        self.assertReported(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), "must equal the ui job's")
         fixture.copy_job(self.root, "ui")
         self.assertReported(c.problems(self.root), "job ui is in both")
 

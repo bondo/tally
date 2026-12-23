@@ -185,8 +185,8 @@ class Selftests(unittest.TestCase):
 
 
 def ci_text():
-    """ci.yml with the jobs of ci-slow.yml, when there is one, after its own (M2-206): the job rules hold wherever the job is."""
-    return ci_jobs_fixture.read_merged(ROOT)
+    """ci.yml with the jobs of ci-slow.yml, when there is one, back in it (M2-206): the job rules hold wherever the job is."""
+    return ci_jobs_fixture.read_single(ROOT)
 
 
 def job_in(text, name):
@@ -486,7 +486,6 @@ class TriggerShape(unittest.TestCase):
 
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml.safe_load(ci_text())["jobs"]
-        jobs.pop(ci_jobs.CALLER_ID, None)  # M2-206: the call of ci-slow.yml, pinned by check_ci_hardening.py
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
         self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
@@ -517,14 +516,13 @@ class CiWiring(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / ".github/workflows").mkdir(parents=True)
-            shutil.copy(ROOT / ci_jobs_fixture.CI, root / ci_jobs_fixture.CI)
-            ci_jobs_fixture.copy_slow(ROOT, root)
+            ci_jobs_fixture.single(ROOT, root)
             ci_jobs_fixture.move(root)
             texts = ci_jobs.read(root) | {"guards.yml": (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")}
-            self.assertEqual(wiring_problems(ci_jobs_fixture.read_merged(root)), [])
+            self.assertEqual(wiring_problems(ci_jobs_fixture.read_single(root)), [])
             self.assertEqual(check_name_problems(texts), [])
             ci_jobs_fixture.copy_job(root, "pit")
-            self.assertIn("pit: in both ci.yml and ci-slow.yml", wiring_problems(ci_jobs_fixture.read_merged(root)))
+            self.assertIn("pit: in both ci.yml and ci-slow.yml", wiring_problems(ci_jobs_fixture.read_single(root)))
             self.assertIn("check name pit: also provided by ci-slow.yml job pit", check_name_problems(texts | ci_jobs.read(root)))
 
     def mutated(self, old, new):

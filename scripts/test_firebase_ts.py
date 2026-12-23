@@ -17,12 +17,12 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 FB = os.path.join(ROOT, "firebase")
 BIN = os.path.join(FB, "node_modules", ".bin")
+CI_YML = ci_jobs_fixture.read_single(Path(ROOT))  # M2-206: ci.yml, with the jobs of ci-slow.yml back in it
 EXACT = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 COOLDOWN_ECOSYSTEMS = ("gradle", "npm", "pip", "github-actions")
 COOLDOWN_DAYS = 7
@@ -141,21 +141,6 @@ def top_level_step(text, command):
 def job(text, name):
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
-
-
-def ci_yml():
-    """ci.yml with the jobs of ci-slow.yml, when there is one, after its own (M2-206)."""
-    return ci_jobs_fixture.read_merged(Path(ROOT))
-
-
-def required_job_ids(*texts):
-    """The id of every job of the workflow texts, each as often as it is there, without the call of ci-slow.yml (M2-206)."""
-    ids = []
-    for text in texts:
-        call = yaml.safe_load(text)["jobs"].get(ci_jobs.CALLER_ID) == ci_jobs.CALLER
-        found = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", re.split(r"(?m)^jobs:\n", text)[1])
-        ids += [j for j in found if not (call and j == ci_jobs.CALLER_ID)]
-    return ids
 
 
 def base_ref_wired(body):
@@ -710,7 +695,7 @@ class Config(unittest.TestCase):
         self.assertEqual(dependabot_cooldown_problems(yaml.safe_load(read(".github", "dependabot.yml"))), [])
 
     def test_ci_node_satisfies_every_engines_range_in_the_lockfile(self):
-        node = ci_node_version(ci_yml())
+        node = ci_node_version(CI_YML)
         self.assertIsNotNone(node, "the ci.yml firebase job needs a literal node-version (22, 22.x or 22.1.2)")
         lock = json.loads(read("firebase", "package-lock.json"))
         self.assertEqual(lockfile_engine_offenders(lock, node), [], f"packages whose engines.node excludes the CI Node {node}")
@@ -732,7 +717,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertTrue(runs(verify.split('SKIP_FIREBASE:-0}" = 1 ]')[1], VERIFY[5]))
 
     def test_ci_tooling_job_runs_each_check_in_order_in_the_firebase_directory(self):
-        body = job(ci_yml(), TOOLING_JOB)
+        body = job(CI_YML, TOOLING_JOB)
         self.assertIsNotNone(body, f"ci.yml needs its {TOOLING_JOB} job")
         for cmd in CI:
             self.assertTrue(runs(body, cmd), cmd)
@@ -744,7 +729,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertNotIn("|| true", body)
 
     def test_ci_firebase_job_runs_only_install_and_the_rules_tests(self):
-        body = job(ci_yml(), "firebase")
+        body = job(CI_YML, "firebase")
         self.assertIsNotNone(body, "ci.yml needs its firebase job")
         for cmd in CI_FIREBASE:
             self.assertTrue(runs(body, cmd), cmd)
@@ -757,7 +742,7 @@ class VerifyAndCiWiring(unittest.TestCase):
 
     def test_ci_firebase_job_has_the_base_branch_for_the_floor_test(self):
         """M2-77.1: the compat suite reads firebase/test/compat/floor.json on $GUARD_BASE, so the job needs history and the same base as guards."""
-        body = job(ci_yml(), "firebase")
+        body = job(CI_YML, "firebase")
         self.assertIsNotNone(body)
         self.assertTrue(base_ref_wired(body), "the firebase job needs fetch-depth: 0 on its checkout and GUARD_BASE on the rules tests step")
         self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "guards.yml"), "guards"))
@@ -775,7 +760,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertFalse(base_ref_wired(good.replace("        env:\n          GUARD_BASE: origin/${{ github.base_ref || 'main' }}\n", "")))
 
     def test_every_step_the_firebase_job_ran_still_runs_in_one_of_the_two_jobs(self):
-        text = ci_yml()
+        text = CI_YML
         both = (job(text, "firebase") or "") + (job(text, TOOLING_JOB) or "")
         for cmd in (*CI, *CI_FIREBASE, CI_ROOT_CMD, "python3 -I scripts/check_nix_shell.py --live"):
             self.assertTrue(runs(both, cmd), cmd)
@@ -788,19 +773,14 @@ class VerifyAndCiWiring(unittest.TestCase):
 
     def test_ci_has_no_new_job_and_keeps_the_required_check_names(self):
         for name in REQUIRED_CHECKS:
-            text = read(".github", "workflows", "guards.yml") if name == "guards" else ci_yml()
+            text = read(".github", "workflows", "guards.yml") if name == "guards" else CI_YML
             self.assertIsNotNone(job(text, name), name)
             self.assertRegex(text, rf"(?m)^    name: {name}$")
 
     def test_every_ci_job_is_a_required_check(self):
-        jobs = required_job_ids(ci_yml(), read(".github", "workflows", "guards.yml"))
+        text = "".join(t.split("\njobs:\n", 1)[1] for t in (CI_YML, read(".github", "workflows", "guards.yml")))
+        jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
         self.assertEqual(sorted(jobs), sorted(REQUIRED_CHECKS))
-
-    def test_only_the_call_of_ci_slow_yml_is_no_required_check(self):  # trace: M2-206
-        job = "    runs-on: ubuntu-latest\n"
-        self.assertEqual(required_job_ids("jobs:\n  a:\n" + job + "\n" + ci_jobs_fixture.CALLER, "jobs:\n  b:\n" + job), ["a", "b"])
-        other = ci_jobs_fixture.CALLER.replace("ci-slow.yml", "other.yml")
-        self.assertEqual(required_job_ids("jobs:\n" + other), [ci_jobs.CALLER_ID])
 
     def test_docs_list_exactly_the_required_checks(self):
         for parts in (("docs", "BRANCH-PROTECTION.md"), ("docs", "PLAN.md")):
