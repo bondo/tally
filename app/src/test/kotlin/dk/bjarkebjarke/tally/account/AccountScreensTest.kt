@@ -163,7 +163,7 @@ class AccountScreensTest {
                 avatarInitial = { "S" },
             )
         }
-        compose.onNodeWithContentDescription("Account").performClick()
+        visitAccount()
     }
 
     @Test
@@ -423,14 +423,6 @@ class AccountScreensTest {
     }
 
     @Test
-    fun aDeleteAccountCheckAnsweredOnTheScreenOpensItsDialog() {
-        openAccount()
-        tap("Delete account")
-        answer(check)
-        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
-    }
-
-    @Test
     fun aSignOutQuestionAnsweredAfterBackIsNotAskedAtTheNextVisit() {
         val held = CompletableDeferred<Unit>().also { heldWrites = it }
         openAccount()
@@ -443,12 +435,16 @@ class AccountScreensTest {
     }
 
     @Test
-    fun aSignOutQuestionAnsweredOnTheScreenIsAsked() {
+    fun whatAnswersOnTheScreenOpensItsDialog() {
         val held = CompletableDeferred<Unit>().also { heldWrites = it }
         openAccount()
         tap("Sign out")
         answer(held)
         compose.onNodeWithTag(SIGN_OUT_QUESTION_TAG).assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        tap("Delete account")
+        answer(check)
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
     }
 
     /** Sends a code whose answer is held, and returns what to complete for it. */

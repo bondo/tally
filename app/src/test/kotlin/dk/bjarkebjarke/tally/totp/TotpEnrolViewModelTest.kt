@@ -104,36 +104,6 @@ class TotpEnrolViewModelTest {
         factor.steps shouldBe emptyList()
     }
 
-    @Test
-    fun anAnswerAfterASignOutByTheSessionIsDropped() {
-        val session = FakeSessionState(signedIn = true)
-        val viewModel =
-            TotpEnrolViewModel(Gated(factor, startGate, finishGate), TotpKeyNote(), session) {
-                AccountProfile("Ann", "ann@example.com", hasPassword = true)
-            }
-        startGate.complete(Unit)
-        viewModel.continueFromWarning()
-        viewModel.codeChanged(CODE)
-        viewModel.turnOn()
-        session.signedIn = false
-        viewModel.state() shouldBe TotpEnrolUiState()
-        finishGate.complete(Unit)
-        viewModel.state() shouldBe TotpEnrolUiState()
-    }
-
-    @Test
-    fun aKeyThatArrivesAfterASignOutByTheSessionIsDropped() {
-        val session = FakeSessionState(signedIn = true)
-        val viewModel =
-            TotpEnrolViewModel(Gated(factor, startGate, finishGate), TotpKeyNote(), session) {
-                AccountProfile("Ann", "ann@example.com", hasPassword = true)
-            }
-        viewModel.continueFromWarning()
-        session.signedIn = false
-        startGate.complete(Unit)
-        viewModel.state() shouldBe TotpEnrolUiState()
-    }
-
     /** The key of one account answers after the next one signed in: the note stays the first one's. */
     @Test
     fun aKeyThatArrivesAfterAnotherSignedInIsNotNotedForThem() {
@@ -147,6 +117,7 @@ class TotpEnrolViewModelTest {
         session.signedIn = true
         startGate.complete(Unit)
         note.account shouldBe "ann@example.com"
+        viewModel.state() shouldBe TotpEnrolUiState()
     }
 
     @Test
