@@ -129,7 +129,6 @@ STRICT_MODULES = [
     "guards_reformat",
     "test_google_services_release_gate",
     "gh_pages",
-    "shard_tests",
     "check_action_pins",
     "trace_check",
     "review_block",
