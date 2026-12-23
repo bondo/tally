@@ -6679,7 +6679,7 @@ notes = "Part 2 of #863 (ADR 0005). Test first: lose the list with a dialog open
 id = "M2-180.5"
 title = "Nothing left open or typed reaches the next account after a sign-out (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6696,6 +6696,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-191"]
 notes = "Part 2 of #863 (ADR 0005). Test first: press Back before the answer, then open the screen again. (1) A Delete account check or a sign-out question that answers after Back opens no dialog at the next visit to Account. (2) TotpEnrolViewModel: a turn-on answered after Back is told on Account and its row reads turn off"
+
+[[task]]
+id = "M2-180.7"
+title = "The start's deletion prompt and its typed password do not outlive a sign-out (#863, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-180.5"]
+notes = "Found in the self-review of M2-180.5, read from the code, not reproduced. ResumeState.Blocked (app/.../start/ResumeDeletion.kt) does not watch the session: after a forced sign-out the start's finish of a deletion keeps its prompt and typed password. Test first: sign out by the session with the prompt open. Set the ADR 0005 row of StartViewModel to Yes"
 
 [[task]]
 id = "M2-150"
