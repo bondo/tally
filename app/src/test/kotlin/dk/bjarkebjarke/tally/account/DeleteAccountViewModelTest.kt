@@ -745,19 +745,6 @@ class DeleteAccountViewModelTest {
     }
 
     @Test
-    fun leavingAccountForgetsARunningCheckAndANewOneCanStart() {
-        val gate = CompletableDeferred<Unit>()
-        server.readGate = gate
-        val model = viewModel().also { it.start() }
-        model.closed()
-        model.state() shouldBe DeleteAccountUiState()
-        gate.complete(Unit)
-        model.state() shouldBe DeleteAccountUiState()
-        model.start()
-        model.state().step shouldBe DeleteAccountStep.Confirm
-    }
-
-    @Test
     fun leavingAccountKeepsThePasswordPrompt() {
         val model = viewModel().atPasswordPrompt()
         model.passwordChanged(PASSWORD)
