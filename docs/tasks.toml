@@ -8475,6 +8475,17 @@ notes = "Finding C-10 of the code review on #1207: delete the handoff/ files of 
 
 # slot 6
 [[task]]
+id = "M2-196"
+title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Docs only. Owner decision on #204 (#1088 comment 7972565311 item 1): the shared-quota risk is accepted for people the owner invites, App Check enforced before anyone else joins (PLAN 3.3, 7). Follow-up #706: PLAN 3.1's P3 residual names the household's last counted invite code as the exception. #716 keeps tracking App Check"
+
+[[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
 milestone = "M2"
