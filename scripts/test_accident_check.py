@@ -437,7 +437,7 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
         entry = {"filename": GOLDEN, "status": "renamed", "previous_filename": "app/src/main/res/drawable/a.png"}
         self.assert_hit(api=PushApi(pushed_entries=[entry]))
 
-    def test_goldens_changed_after_the_re_check_hit(self):  # The noted head already had goldens: they were pushed and reviewed, so a later change is not the held push
+    def test_goldens_changed_after_the_re_check_hit(self):  # goldens at the noted head were reviewed: not the held push
         self.assert_hit(api=PushApi(before=(GOLDEN,)))
 
     def test_a_second_golden_commit_hits(self):
@@ -481,7 +481,7 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
         )
         self.assertEqual(len(hits), 1, hits)
 
-    def test_only_the_newest_golden_note_allows_a_push(self):  # A later note (the re-check) ends the allowance of the earlier one, whichever thread either is on
+    def test_only_the_newest_golden_note_allows_a_push(self):  # the re-check's note ends the earlier one's
         first = pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
         later = {**pr_note("golden-update: #12 at abcdef0, round 2"), "id": 10}
         self.assert_hit(comments=[first, later])
