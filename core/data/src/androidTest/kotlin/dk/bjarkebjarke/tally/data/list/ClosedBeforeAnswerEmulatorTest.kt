@@ -100,10 +100,15 @@ class ClosedBeforeAnswerEmulatorTest {
             EmulatorRest.commitAsAdmin(update("lists/$id", *list, "itemCount" to int(0)), idempotent = true)
         }
 
+    /** Only [uid] reads [listId] now; the item written makes the server check a listen on the items too. */
     private fun access(
         listId: String,
         uid: String,
-    ) = EmulatorRest.commitAsAdmin(update("lists/$listId", "createdBy" to str(uid)), idempotent = true)
+    ) = EmulatorRest.commitAsAdmin(
+        update("lists/$listId", "createdBy" to str(uid)),
+        update("lists/$listId/items/another", "createdBy" to str(uid)),
+        idempotent = true,
+    )
 
     private suspend fun CoroutineScope.assertOpens(
         phone: Phone,
@@ -111,7 +116,7 @@ class ClosedBeforeAnswerEmulatorTest {
     ) = with(screen) {
         opened(listId, phone.items) { shown ->
             shown.until("the list") { it != OpenList.Loading }
-            shown.assertFollowsTheServer(listId)
+            shown.assertFollowsTheServer(listId, again = " again")
         }
     }
 
@@ -139,6 +144,25 @@ class ClosedBeforeAnswerEmulatorTest {
             }
         }
 
+    /** The server had answered both listeners, and denies them one after the other (R1-01 of #1347): a race too. */
+    @Test
+    fun aListOpenWhenItsAccessIsTakenAwayFollowsTheServerOnceSharedAgain() =
+        onSlowPhone(SHORT_MS) { phone ->
+            repeat(LISTS) { _ ->
+                val listId = othersList()
+                access(listId, phone.uid)
+                with(screen) {
+                    opened(listId, phone.items) { shown ->
+                        shown.assertFollowsTheServer(listId)
+                        access(listId, "bob")
+                        shown.until("access lost") { it == OpenList.AccessLost }
+                    }
+                }
+                access(listId, phone.uid)
+                assertOpens(phone, listId)
+            }
+        }
+
     /** The denial of the listen before, still on its way, says nothing of the list opened again. */
     @Test
     fun aListOpenedAgainBeforeAnOldDenialArrivesStaysOpen() =
@@ -151,7 +175,7 @@ class ClosedBeforeAnswerEmulatorTest {
 
     @Test
     fun aListStillRefusedWhenOpenedAgainIsAccessLostAndASignOutForgetsItsListens() =
-        onSlowPhone(SLOW_MS) { phone ->
+        onSlowPhone(4 * SLOW_MS) { phone ->
             val listId = othersList()
             with(screen) {
                 opened(listId, phone.items) { delay(BEFORE_ANSWER_MS) }
@@ -203,6 +227,7 @@ class ClosedBeforeAnswerEmulatorTest {
 
         /** The listens are sent, and [SLOW_MS] still holds their denials. */
         const val BEFORE_ANSWER_MS = 200L
+        const val SHORT_MS = 50L
         const val LISTS = 25
         const val POLL_MS = 20L
     }

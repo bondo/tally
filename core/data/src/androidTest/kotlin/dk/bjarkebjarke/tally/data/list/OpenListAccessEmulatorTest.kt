@@ -85,15 +85,18 @@ class OpenListAccessEmulatorTest {
         }
 
     /** Another phone renames [listId] and adds an item: only two listeners the server answers show both. */
-    internal suspend fun MutableStateFlow<OpenList>.assertFollowsTheServer(listId: String) {
+    internal suspend fun MutableStateFlow<OpenList>.assertFollowsTheServer(
+        listId: String,
+        again: String = "",
+    ) {
         EmulatorRest.commitAsAdmin(
-            update("lists/$listId", "name" to str("Renamed")),
-            update("lists/$listId/items/another", "name" to str("Another")),
+            update("lists/$listId", "name" to str("Renamed$again")),
+            update("lists/$listId/items/another", "name" to str("Another$again")),
             idempotent = true,
         )
         until("another phone's rename and item") { state ->
-            (state as? OpenList.Open)?.let { it.list.name == "Renamed" && it.items.any { i -> i.id == "another" } } ==
-                true
+            val open = state as? OpenList.Open
+            open?.list?.name == "Renamed$again" && open.items.any { it.name == "Another$again" }
         }
     }
 
