@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.intent.Intents
@@ -156,7 +157,7 @@ class ExportListsTest {
         val file = File(context.cacheDir, "${UUID.randomUUID()}-$fileName").also { files += it }
         stubPicker(Activity.RESULT_OK, Uri.fromFile(file))
         account.openAccount()
-        steps.text(R.string.account_export).performClick()
+        steps.text(R.string.account_export).performScrollTo().performClick()
         steps.awaitText(R.string.export_title)
         checkScreen()
         account.dialogButton(format).performClick()
@@ -173,7 +174,7 @@ class ExportListsTest {
         // The cancel still carries the file's Uri: the app must not write to it.
         stubPicker(Activity.RESULT_CANCELED, Uri.fromFile(file))
         account.openAccount()
-        steps.text(R.string.account_export).performClick()
+        steps.text(R.string.account_export).performScrollTo().performClick()
         steps.awaitText(R.string.export_title)
         account.dialogButton(R.string.export_json).performClick()
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { pickers() > before }
@@ -189,7 +190,7 @@ class ExportListsTest {
         setNetwork(false)
         try {
             account.openAccount()
-            steps.text(R.string.account_export).performClick()
+            steps.text(R.string.account_export).performScrollTo().performClick()
             steps.awaitText(R.string.export_title)
             account.dialogButton(R.string.export_json).performClick()
             steps.awaitText(R.string.needs_connection)
