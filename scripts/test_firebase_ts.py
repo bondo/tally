@@ -730,7 +730,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertTrue(ordered(body, CI_FIREBASE), "steps missing or out of order")
         for cmd in (*CI[1:], CI_ROOT_CMD, "check_nix_shell", "nix-"):
             self.assertNotIn(cmd, body, f"{cmd}: runs in {TOOLING_JOB} so the rules tests do not wait for it")
-        self.assertNotRegex(body, r"(?m)^\s*if:")
+        self.assertNotRegex(body.replace("    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n", "", 1), r"(?m)^\s*if:")
         self.assertNotIn("continue-on-error", body)
         self.assertNotIn("|| true", body)
 
@@ -739,7 +739,7 @@ class VerifyAndCiWiring(unittest.TestCase):
         body = job(read(".github", "workflows", "ci.yml"), "firebase")
         self.assertIsNotNone(body)
         self.assertTrue(base_ref_wired(body), "the firebase job needs fetch-depth: 0 on its checkout and GUARD_BASE on the rules tests step")
-        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "ci.yml"), "guards"))
+        self.assertIn("GUARD_BASE: origin/${{ github.base_ref || 'main' }}", job(read(".github", "workflows", "guards.yml"), "guards"))
 
     def test_base_ref_wiring_check_has_negative_cases(self):
         good = (
@@ -766,14 +766,14 @@ class VerifyAndCiWiring(unittest.TestCase):
         self.assertFalse(ordered("      - run: npm test --silent\n      - run: npm ci --ignore-scripts --silent\n", CI_FIREBASE))
 
     def test_ci_has_no_new_job_and_keeps_the_required_check_names(self):
-        text = read(".github", "workflows", "ci.yml")
         for name in REQUIRED_CHECKS:
+            text = read(".github", "workflows", "guards.yml" if name == "guards" else "ci.yml")
             self.assertIsNotNone(job(text, name), name)
             self.assertRegex(text, rf"(?m)^    name: {name}$")
 
     def test_every_ci_job_is_a_required_check(self):
-        text = read(".github", "workflows", "ci.yml")
-        jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text.split("\njobs:\n", 1)[1])
+        text = "".join(read(".github", "workflows", name).split("\njobs:\n", 1)[1] for name in ("ci.yml", "guards.yml"))
+        jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
         self.assertEqual(sorted(jobs), sorted(REQUIRED_CHECKS))
 
     def test_docs_list_exactly_the_required_checks(self):

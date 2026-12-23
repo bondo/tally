@@ -17,7 +17,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
-import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
+import dk.bjarkebjarke.tally.trace.SectionTracer
 import dk.bjarkebjarke.tally.trace.section
 import kotlinx.coroutines.tasks.await
 
@@ -35,9 +35,11 @@ class FirestoreHouseholdStart(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val names: HouseholdNameStore,
+    private val tracer: SectionTracer,
 ) : HouseholdStart {
     /** The app's self-heal (M1-186): on the default Firebase app's Auth, the session's. */
-    constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
+    constructor(session: FirestoreSession, names: HouseholdNameStore, tracer: SectionTracer) :
+        this(session, FirebaseAuth.getInstance(), names, tracer)
 
     override fun signedInUid(): String? = auth.currentUser?.uid
 
@@ -76,7 +78,7 @@ class FirestoreHouseholdStart(
         uid: String,
         householdId: String,
     ): Boolean =
-        AndroidSectionTracer.section("selfHeal:invites") {
+        tracer.section("selfHeal:invites") {
             writesAs(uid) { db ->
                 deletePaged(db) {
                     db.collection(INVITES).whereEqualTo(HOUSEHOLD_ID, householdId).whereEqualTo(CREATED_BY, uid)
@@ -95,7 +97,7 @@ class FirestoreHouseholdStart(
         uid: String,
         householdId: String,
     ): Boolean =
-        AndroidSectionTracer.section("selfHeal:markers") {
+        tracer.section("selfHeal:markers") {
             if (signedInUid() != uid) return@section false
             try {
                 val db = session.firestore()

@@ -535,6 +535,33 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(pr_next.refusal_steps("merge_ready: usage: x\n", facts()), ["NEXT: read the refusal"])
 
 
+# trace: M2-165
+class SlowJobRefusalTests(unittest.TestCase):
+    """7956734919 (M2-165): a skipped slow job is not a red check to triage; the full set has not run on the head."""
+
+    def test_a_skipped_slow_job_says_to_get_the_full_run(self):
+        out = pr_next.refusal_steps(refusal("required check ui: skipped", "required check pit: skipped"), facts())
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("the slow jobs have not run", out[0])
+        self.assertNotIn("ci-red-check", out[0])
+
+    def test_the_recovery_of_a_ready_pr_keeps_the_head(self):  # R1-02: a push would cost a delta round and a new approval
+        skip = refusal("required check ui: skipped")
+        ready, draft = (pr_next.refusal_steps(skip, facts(draft=d))[0] for d in (False, True))
+        self.assertRegex(ready, r"pulls/7/ccr/convert_to_draft.*then scripts/mark-ready\.sh 7\b")
+        self.assertIn("scripts/mark-ready.sh 7", draft)
+        self.assertNotIn("convert_to_draft", draft)
+        for out in (ready, draft):
+            self.assertNotIn("push", out)
+        waiting = [pr_next.next_step(facts(ci="pending", draft=d)) for d in (False, True)]
+        self.assertEqual(["BRANCH-PROTECTION" in w for w in waiting], [True, False], waiting)
+
+    def test_a_skip_of_another_check_or_a_red_slow_job_stays_red(self):
+        for reason in ("required check static: skipped", "required check ui: failure"):
+            with self.subTest(reason):
+                self.assertIn("ci-red-check", pr_next.refusal_steps(refusal(reason), facts())[0])
+
+
 # trace: M1-274
 @mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
 class SonnetTrialTests(unittest.TestCase):
