@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.StartFacts
@@ -46,6 +47,7 @@ class StartViewModel
         private val deletes: StartListDeletes,
     ) : ViewModel() {
         private var checkOnceShown = false
+        private var drawn: StartUiState? = null // the value the root last handed to [shown]
 
         init {
             resume.begin(viewModelScope)
@@ -88,6 +90,7 @@ class StartViewModel
          * delete's resume in the application scope once a signed-in start passed the gates (M2-21.2), never before.
          */
         fun shown(state: StartUiState) {
+            drawn = state
             deletes.shown(state)
             if (checkOnceShown && state is StartUiState.Ready) checkAgain()
         }
@@ -103,17 +106,23 @@ class StartViewModel
         fun secondFactorExpired() = resume.secondFactorExpired()
 
         /**
-         * The user has seen the notice step's notice (M1-186's button until M1-21's dialog): it ends, and the
-         * self-heal's writes (the clear, then the copy's deletion) run in [externalScope], the application's, so
-         * leaving the app right after does not end them halfway.
+         * The user has seen the notice step's [notice], which the tapped dialog shows (M1-186's button until M1-21's
+         * dialog): it ends, and the self-heal's new check and its writes (the clear, then the copy's deletion) run in
+         * [externalScope], the application's, so leaving the app right after does not end them halfway.
          */
-        fun acknowledgeNotice() {
-            externalScope.launch { gates.notices.acknowledge() }
+        fun acknowledgeNotice(notice: HouseholdNotice) {
+            externalScope.launch { gates.notices.acknowledge(notice) }
         }
 
-        /** The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. */
+        /**
+         * The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. The list
+         * delete's resume gets the start's value again (M2-173), as the root hands on only a new one; not a value this
+         * process has not drawn yet (#713).
+         */
         fun foregrounded() {
-            if (uiState.value is StartUiState.Ready) checkAgain() else checkOnceShown = true
+            val state = uiState.value
+            if (state == drawn) deletes.shown(state)
+            if (state is StartUiState.Ready) checkAgain() else checkOnceShown = true
         }
 
         private fun checkAgain() {

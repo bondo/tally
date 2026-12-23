@@ -47,7 +47,7 @@ class FakeNameState : NameState {
     override fun saved(): Flow<Boolean> = state
 }
 
-/** A [HouseholdNotices] the test drives (HH-06); no notice until the test sets one, and none once acknowledged. */
+/** A [HouseholdNotices] the test drives (HH-06): no notice until the test sets one, [next] once it is acknowledged. */
 class FakeHouseholdNotices : HouseholdNotices {
     private val state = MutableStateFlow<HouseholdNotice?>(null)
 
@@ -59,10 +59,13 @@ class FakeHouseholdNotices : HouseholdNotices {
 
     val rechecks = mutableListOf<Boolean>()
 
+    /** The notice an OK's new check raises (M2-156), if any. */
+    var next: HouseholdNotice? = null
+
     override fun pending(): Flow<HouseholdNotice?> = state
 
-    override suspend fun acknowledge() {
-        state.value = null
+    override suspend fun acknowledge(notice: HouseholdNotice) {
+        if (state.value == notice) state.value = next.also { next = null }
     }
 
     override suspend fun recheck(householdRefused: Boolean) {
