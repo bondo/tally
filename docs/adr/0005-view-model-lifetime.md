@@ -78,7 +78,8 @@ The result of something the user asked for may still be told then (a changed pas
 A forced sign-out is one that Firebase does by itself
 (`core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/session/SignedOutCleanup.kt:12-16`): the screen goes away
 without its Back or Cancel. The view models of the create-list, share, join, Delete account and sign-out dialogs watch
-the session for it (M2-180.5). Otherwise only a route that closes in `onDispose` (the open list with its item sheet and its rename,
+the session for it (M2-180.5), as the export and rename view models do; `YourNameViewModel` drops its dialog when the
+saved name goes. A route that closes in `onDispose` (the open list with its item sheet and its rename,
 delete and share dialogs, two-step enrolment) still resets (`app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:48-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpEnrolScreen.kt:90`).
 
 ## Open pull request that changes this

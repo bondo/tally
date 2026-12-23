@@ -40,12 +40,14 @@ class AccountViewModel
         private var signOuts = 0
 
         init {
-            // Nobody signed in, by the session: the question goes, and "Sign out" is free for the next account.
+            // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
             viewModelScope.launch {
                 session.signedIn().collect { signedIn ->
                     if (!signedIn) {
                         signOuts++
-                        state.update { it.copy(signingOut = false, question = null) }
+                        state.update {
+                            AccountUiState(it.profile, sendCrashReports = it.sendCrashReports)
+                        }
                     }
                 }
             }

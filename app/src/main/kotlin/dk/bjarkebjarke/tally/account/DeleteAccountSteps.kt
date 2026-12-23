@@ -18,7 +18,7 @@ internal interface DeleteAccountDialogHost {
     val dialog: DeleteAccountUiState?
 
     /** How often nobody was signed in: the end of a run asked for before the last time is dropped. */
-    val signOuts: Int get() = 0
+    val signOuts: Int
 
     fun edit(change: (DeleteAccountUiState) -> DeleteAccountUiState)
 
