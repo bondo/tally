@@ -16,11 +16,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 from check_ui_emulators import _active_lines, _job, _steps  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/startup.yml"
@@ -190,11 +189,11 @@ def workflow_problems(root: Path) -> list[str]:
     if not path.is_file():
         return ["startup.yml is missing"]
     text = path.read_text()
-    wf = yaml.safe_load(text)
+    wf = yaml_load.safe_load(text)
     if not isinstance(wf, dict):
         return ["startup.yml is not a mapping"]
     _name, ui_text, placed = ci_jobs.find(ci_jobs.read(root), "ui")
-    ui = _ui_steps(yaml.safe_load(ui_text) or {})
+    ui = _ui_steps(yaml_load.safe_load(ui_text) or {})
     jobs = wf.get("jobs")
     job = jobs.get("startup") if isinstance(jobs, dict) else None
     job = job if isinstance(job, dict) else {}

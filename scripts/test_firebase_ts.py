@@ -14,7 +14,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
@@ -667,10 +668,10 @@ class Config(unittest.TestCase):
                     self.assertTrue(any(needle in ln for ln in lines), needle)
 
     def test_dependabot_ignores_only_the_major_updates_of_typescript_firebase_rules_unit_testing_and_types_node(self):
-        self.assertEqual(dependabot_ignore_problems(yaml.safe_load(read(".github", "dependabot.yml"))), [])
+        self.assertEqual(dependabot_ignore_problems(yaml_load.safe_load(read(".github", "dependabot.yml"))), [])
 
     def test_dependabot_groups_firebase_and_rules_unit_testing_ahead_of_the_catch_all(self):
-        self.assertEqual(dependabot_group_problems(yaml.safe_load(read(".github", "dependabot.yml"))), [])
+        self.assertEqual(dependabot_group_problems(yaml_load.safe_load(read(".github", "dependabot.yml"))), [])
 
     def test_dependabot_cooldown_check_rejects_a_missing_short_or_malformed_cooldown(self):
         base = [{"package-ecosystem": e, "directory": "/", "cooldown": {"default-days": 7}} for e in COOLDOWN_ECOSYSTEMS]
@@ -692,7 +693,7 @@ class Config(unittest.TestCase):
                 self.assertNotEqual(dependabot_cooldown_problems(c), [])
 
     def test_every_dependabot_ecosystem_has_a_seven_day_cooldown(self):
-        self.assertEqual(dependabot_cooldown_problems(yaml.safe_load(read(".github", "dependabot.yml"))), [])
+        self.assertEqual(dependabot_cooldown_problems(yaml_load.safe_load(read(".github", "dependabot.yml"))), [])
 
     def test_ci_node_satisfies_every_engines_range_in_the_lockfile(self):
         node = ci_node_version(CI_YML)

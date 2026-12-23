@@ -46,6 +46,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI_NAME = ".github/workflows/ci.yml"
@@ -134,7 +135,7 @@ def _needs_node(code):
 
 
 def _load(root, name):
-    return yaml.safe_load((root / name).read_text()) or {}
+    return yaml_load.safe_load((root / name).read_text()) or {}
 
 
 def _ci_names(root):
@@ -286,7 +287,7 @@ def unit_conditions_ok(text):
     """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (for
     scripts/test_ci_scope.py and test_coverage_impact.py). It looks at `if:` and continue-on-error only; secrets are ci_context_problems'."""
     try:
-        unit = yaml.safe_load(text)["jobs"]["unit"]
+        unit = yaml_load.safe_load(text)["jobs"]["unit"]
         conditional = [s for s in unit["steps"] if "if" in s or "continue-on-error" in s]
         return not {"if", "continue-on-error"} & set(unit) and conditional == [EXPECTED_REPORTS]
     except (yaml.YAMLError, KeyError, TypeError):
@@ -326,7 +327,7 @@ def other_workflow_context_problems(root):
         if path.suffix not in (".yml", ".yaml") or path.name in (ci_jobs.CI, ci_jobs.SLOW):
             continue
         try:
-            workflow = yaml.safe_load(path.read_text()) or {}
+            workflow = yaml_load.safe_load(path.read_text()) or {}
             jobs = workflow.get("jobs") or {}
             inherit = any(isinstance(j, dict) and "secrets" in j for j in jobs.values())
             bad = inherit or any(_names_context_name(e, ALLOWED_ELSEWHERE.get(path.name, frozenset())) for e in _expressions(workflow))
@@ -451,7 +452,7 @@ def pin_problems(root):
                 accepted.append(m["ref"])
             else:
                 problems.append(f"{path.name}: {m['ref']} must be pinned to a commit sha with a version tag comment (`@<40 hex> # v1.2.3`)")
-        for ref in _parsed_uses(yaml.safe_load(path.read_text()) or {}):
+        for ref in _parsed_uses(yaml_load.safe_load(path.read_text()) or {}):
             if str(ref).startswith("./"):
                 continue
             if str(ref) in accepted:

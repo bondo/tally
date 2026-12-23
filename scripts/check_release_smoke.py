@@ -21,7 +21,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
@@ -111,12 +112,12 @@ def _has_flag(text: str) -> bool:
 
 def _workflows(root: Path) -> dict[str, dict[str, Any]]:
     """ci.yml and, when it exists, ci-slow.yml, parsed."""
-    return {name: yaml.safe_load(text) or {} for name, text in ci_jobs.read(root).items()}
+    return {name: yaml_load.safe_load(text) or {} for name, text in ci_jobs.read(root).items()}
 
 
 def job_problems(root: Path) -> list[str]:
     _name, text, placed = ci_jobs.find(ci_jobs.read(root), JOB)
-    job = ((yaml.safe_load(text) or {}).get("jobs") or {}).get(JOB)
+    job = ((yaml_load.safe_load(text) or {}).get("jobs") or {}).get(JOB)
     return placed + ([] if job == EXPECTED_JOB else [JOB_PROBLEM])
 
 

@@ -18,11 +18,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import play_upload as p  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 TOKEN = "fake-play-T0KEN_value"  # no real provider prefix, so no secret scanner pattern matches it
 PKG = "dk.bjarkebjarke.tally"
@@ -373,7 +372,7 @@ class Wiring(unittest.TestCase):
         self.assertIn(f"step play-upload-tests {self.CMD}", lines)
 
     def test_the_ci_tasks_job_runs_these_tests(self):
-        ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+        ci = yaml_load.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
         self.assertIn(self.CMD, [s.get("run") for s in ci["jobs"]["tasks"]["steps"]])
 
 

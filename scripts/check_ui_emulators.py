@@ -20,7 +20,8 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
@@ -160,7 +161,7 @@ def firebase_problems(root: Path) -> list[str]:
 
 def ui_problems(root: Path) -> list[str]:
     _name, text, placed = ci_jobs.find(ci_jobs.read(root), "ui")
-    job = ((yaml.safe_load(text) or {}).get("jobs") or {}).get("ui")
+    job = ((yaml_load.safe_load(text) or {}).get("jobs") or {}).get("ui")
     return placed + ([] if job == EXPECTED_UI else [UI_PROBLEM])
 
 

@@ -7186,6 +7186,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 # slot 2
 [[task]]
+id = "M2-192"
+title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-177"]
+notes = "Closes #1326 and #1327 (S1-01 and R1-01 of PR 1319). A give-back that comes later than the read-back of its create (the create was resent, or the ticks and edits it waits for were answered later) reads the list again first; on a schemaVersion newer than the app knows (LIST-01.8) nothing is sent and each held change is told of. With no answer the phone's copy decides. What the user changed while the list was read wins over the held change (CountedWrites.replayed). area:sync-merge. Property test in core/domain, emulator tests in QueuedWritesRulesEmulatorTest"
+
+[[task]]
 id = "M2-202"
 title = "CI: CodeQL runs on a PR only when it changes a script, web or workflow file"
 milestone = "M2"
@@ -7901,6 +7912,18 @@ depends_on = ["M2-137", "M2-165"]
 notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
 
 # slot 4
+
+[[task]]
+id = "M2-194"
+title = "Tooling: the check scripts and their tests read YAML with the C parser (CI speed review, proposal 3, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "CI speed review (comment 7973387338 on #1207), sections 2 and 4 part B, the YAML bullet. One helper, scripts/yaml_load.py: libyaml (CSafeLoader) where it reads like the Python parser, the Python parser for the texts where the two differ and when PyYAML has no libyaml. Every check script and script test reads through it. Tests first in scripts/test_yaml_load.py (verify.sh and the CI tasks job): same result as yaml.safe_load, the fallback, and no script with a reader of its own. Performance change (MT1): before and after step times. Every test case is kept. The test servers and test_orch_wake.py are M2-195. Tooling env"
+
 [[task]]
 id = "M2-164"
 title = "Tooling: write into the process docs that ordinary full review rounds stay on Sonnet (the trial has ended)"

@@ -1,10 +1,12 @@
 """M2-206: a job of CI is in ci.yml or in ci-slow.yml (the jobs a draft PR skips), in exactly one. The checkers of single jobs ask `find`.
 ci-slow.yml need not exist; where it does, check_ci_hardening.py holds its layout. Tests: scripts/test_check_ci_hardening.py."""
 
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 CI = "ci.yml"
 SLOW = "ci-slow.yml"
@@ -20,7 +22,7 @@ def read(root: str | Path) -> dict[str, str]:
 
 
 def job_ids(text: str) -> set[str]:
-    return set((yaml.safe_load(text) or {}).get("jobs") or {})
+    return set((yaml_load.safe_load(text) or {}).get("jobs") or {})
 
 
 def find(files: Mapping[str, str], job: str) -> tuple[str, str, list[str]]:
