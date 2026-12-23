@@ -7718,16 +7718,6 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 
 # slot 5
 [[task]]
-id = "M2-O5"
-title = "Answer: does archiving a shared list hide it only for me, or for everyone?"
-milestone = "M2"
-status = "todo"
-assignee = "owner"
-risk = "normal"
-depends_on = []
-notes = "docs/milestones/M2.md 8.5. A (recommended): only for me; B: for everyone it is shared with. With B a planner corrects the M2-199 rows first"
-
-[[task]]
 id = "M2-165"
 title = "CI: the slow jobs run once a PR is ready; a label change re-runs only guards"
 milestone = "M2"
@@ -8325,7 +8315,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-197"]
-notes = "M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the deploy of M2-197. Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. Domain: pinnedFirst puts pinned ids first in both sort orders (property tests: nothing lost or doubled, each half in the chosen order, unknown ids ignored), ListRow says pinned. Data: a repository over usersDoc, no new document; update() with arrayUnion or arrayRemove; a field of a wrong type or with a wrong entry reads as none; a refusal at 500 before anything is queued; a fake. FirestoreCurrentMembership.current() gets distinctUntilChanged: first a failing test that a pin does not start the overview's listeners again. Write shapes user.pin and user.unpin with the next free compat fixture, OldShape for a users doc without pinned, label test:upgrade. Emulator tests: two phones pin offline and both stay, a list no longer shared and shared again, a pin queued before the account is deleted does not bring the doc back. File of open PR #1344 (ListModule). About 400 changed lines; split point: the domain part first"
+notes = "M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the deploy of M2-197. Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. Domain: pinnedFirst puts pinned ids first in both sort orders (property tests: nothing lost or doubled, each half in the chosen order, unknown ids ignored, also under the type filter when M2-198.1 is in), ListRow says pinned. Data: a repository over usersDoc, no new document; update() with arrayUnion or arrayRemove; a field of a wrong type or with a wrong entry reads as none; a refusal at 500 before anything is queued; a fake. FirestoreCurrentMembership.current() gets distinctUntilChanged: first a failing test that a pin does not start the overview's listeners again. Write shapes user.pin and user.unpin with the next free compat fixture, OldShape for a users doc without pinned, label test:upgrade. Emulator tests: two phones pin offline and both stay, a list no longer shared and shared again, a pin queued before the account is deleted does not bring the doc back. File of open PR #1344 (ListModule). About 400 changed lines; split point: the domain part first"
 
 [[task]]
 id = "M2-197.2"
@@ -8539,13 +8529,35 @@ notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle 
 # slot 8
 [[task]]
 id = "M2-198"
-title = "Plan: pinned and archived lists (docs)"
+title = "Plan: pinned and archived lists, and a type filter (docs)"
 milestone = "M2"
 status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = []
-notes = "Owner decisions 7986242120 and 7986391877 on #1088. docs/milestones/M2.md section 8 and the rows M2-197 and M2-199. No implementer starts before a fresh review of the plan is clean"
+notes = "Owner decisions 7986242120, 7986391877, 7986510698 and 7986563170 on #1088. docs/milestones/M2.md section 8 and the rows M2-197, M2-198.1, M2-198.2 and M2-199. No implementer starts before a fresh review of the plan is clean"
+
+[[task]]
+id = "M2-198.1"
+title = "The Lists screen can show one type of list: domain, device store and view model"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner decision 7986563170. M2.md 8.5 N17 to N23. No Firestore or rules change, waits for neither pins nor archive. Domain: a filter of all or one ListKind over the visible lists before the order (property tests: only that kind, none lost, the order as without the filter), the stored name with an unknown one read as all. The choice in a DataStore beside ListSortStore, not cleared at sign-out, with a fake; the view model applies a choice at once, also when it cannot be saved, says whether a filter hides every list, and drops the filter when a list of a hidden type is created. LIST-07 into docs/product/stories.md, and OQ-8. Negative cases: an unreadable store, an unknown stored type, no lists at all, a failed read. File of open PR #1344 (ListModule). About 250 changed lines"
+
+[[task]]
+id = "M2-198.2"
+title = "UI: the type filter in the sort menu, its chip, and the empty result"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-198.1"]
+notes = "M2.md 8.5 N17, N20, N21. The sort menu gets a second group, Show, with All types, Plain lists and Collections, the current one marked and selected; the icon's label becomes Sort and filter. The chip above the lists while a filter is on, with a TalkBack text that a tap shows all; the message and Show all when no list has the type; the first-use text without the chip when there are no lists. Strings en and da, wireframe 03 with the filter on, light and dark, flow.md section 4. An androidTest step on the M2-57 harness: filter, restart, show all. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]
 id = "M2-168"
@@ -8788,8 +8800,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-O5", "M2-197"]
-notes = "area:security-rules. Answer A of M2-O5 only; with B this row is planned again (M2.md 8.5). archived beside pinned, with the same check, limit and tests as M2-197, and an update that adds to archived and takes from pinned in one write (N13). Model, fuzz keys, a mutant per condition, PLAN 3 and 3.1. Before M3-08. About 120 changed lines"
+depends_on = ["M2-197"]
+notes = "area:security-rules. Only for me (7986510698). archived beside pinned, with the same check, limit and tests as M2-197, and an update that adds to archived and takes from pinned in one write (N13). Model, fuzz keys, a mutant per condition, PLAN 3 and 3.1. Before M3-08. About 120 changed lines"
 
 [[task]]
 id = "M2-199.1"
@@ -8800,7 +8812,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199", "M2-197.1"]
-notes = "Answer A of M2-O5 only. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones. About 300 changed lines"
+notes = "M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones. About 300 changed lines"
 
 [[task]]
 id = "M2-199.2"
@@ -8810,8 +8822,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-O5", "M2-197.2"]
-notes = "Answer A of M2-O5 only. M2.md 8.6 LIST-06 into the stories; flow.md sections 1 and 4; wireframes 03 (the Archived row), 10 (Archive in the menu) and a new one for the archived lists, light and dark; docs/privacy section 2, en and da (N8). Approver. About 120 changed lines"
+depends_on = ["M2-197.2"]
+notes = "M2.md 8.6 LIST-06 into the stories; flow.md sections 1 and 4; wireframes 03 (the Archived row), 10 (Archive in the menu) and a new one for the archived lists, light and dark; docs/privacy section 2, en and da (N8). Approver. About 120 changed lines"
 
 [[task]]
 id = "M2-199.3"
@@ -8822,7 +8834,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.1", "M2-199.2", "M2-197.3"]
-notes = "Answer A of M2-O5 only. M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
+notes = "M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
 
 [[task]]
 id = "M2-159"
