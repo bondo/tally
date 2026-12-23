@@ -172,8 +172,8 @@ protected files; the owner merges them.
 - Merge #138 (redesign PR 4), so that the `docs/ORCHESTRATION.md` role table (line 15) matches `agents/roles.yaml`.
   Alternatively, replace the table's model column with "see roles.yaml". Also fix the orchestrator line in
   `agents/prompts/orchestrator.md:1`.
-- Add a `scripts/prompt_rules.py` rule, tested first, that fails when a role's model or effort in ORCHESTRATION.md or a
-  prompt differs from `agents/roles.yaml`.
+- Add a check, tested first, that fails when a role's model or effort in ORCHESTRATION.md or a prompt differs from
+  `agents/roles.yaml` (the prompt rule checker it would have joined was deleted, M2-135).
 - Add two steps to every orchestrator wake: check #15 for PILOT-STOP, and spawn with the fallback set if it is found.
 - The roles.yaml values themselves do not change.
 - **Expected effect, checked at the next retro:**

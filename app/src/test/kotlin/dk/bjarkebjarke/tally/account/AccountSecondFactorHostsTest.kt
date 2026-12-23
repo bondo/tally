@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 import io.kotest.matchers.shouldBe
@@ -102,7 +103,7 @@ class AccountSecondFactorHostsTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor) { profile },
+                TotpEnrolViewModel(factor, TotpKeyNote()) { profile },
                 TotpTurnOffViewModel(factor) { profile },
                 code,
             ),
