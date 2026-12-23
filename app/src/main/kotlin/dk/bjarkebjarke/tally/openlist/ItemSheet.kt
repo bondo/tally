@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -40,9 +43,14 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 
 private const val SLIDE_MILLIS = 300
 private const val SCRIM_ALPHA = 0.32f
@@ -64,7 +72,9 @@ internal fun ItemSheet(
 ) {
     val flingPx = LocalDensity.current.density * FLING_DP_PER_SECOND
     val closeLabel = stringResource(R.string.item_sheet_close)
-    val slide = remember { Animatable(0f) }
+    // A preview draws one frame, before the slide: there the sheet starts risen.
+    val start = if (LocalInspectionMode.current) 1f else 0f
+    val slide = remember { Animatable(start) }
     var drag by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { slide.animateTo(1f, tween(SLIDE_MILLIS)) }
@@ -133,4 +143,14 @@ private fun SheetHandle(
             },
         Alignment.Center,
     ) { BottomSheetDefaults.DragHandle() }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun ItemSheetPreview() {
+    TallyTheme {
+        ItemSheet("Add item", onDismiss = {}) { Text("Bell", Modifier.padding(Spacing.l)) }
+    }
 }

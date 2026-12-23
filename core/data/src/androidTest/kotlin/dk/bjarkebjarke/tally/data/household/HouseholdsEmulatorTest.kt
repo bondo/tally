@@ -293,7 +293,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             names.save(HouseholdNameCopy("away", "Away"))
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(bob))
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy()) // the live read saved the copy
-            assertNull(SelfHealNotices(start, names, appScope).pending().first()) // a member: nothing to heal
+            assertNull(SelfHealNotices(start, names, appScope).startCheck()) // a member: nothing to heal
             assertFalse(start.clear(bob)) // a member of the live household: the rules refuse it (M1-08)
             assertEquals(listOf(home), fields("users/$bob", "householdId"))
             val cat = signIn("Cat")
@@ -307,7 +307,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             names.save(HouseholdNameCopy(home, "Home"))
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Refused), start.read(bob))
             val notices = SelfHealNotices(start, names, appScope)
-            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            assertEquals(HouseholdNotice.Removed("Home"), notices.startCheck())
             assertEquals(listOf(home), fields("users/$bob", "householdId")) // no write before the user saw it
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
             notices.acknowledge()
@@ -319,7 +319,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             signIn("Cat")
             names.save(HouseholdNameCopy("away", "Away")) // a copy of another household gives no name
             val cats = SelfHealNotices(start, names, appScope)
-            assertEquals(HouseholdNotice.Removed(null), cats.pending().first())
+            assertEquals(HouseholdNotice.Removed(null), cats.startCheck())
             cats.acknowledge()
             assertEquals(listOf(null), fields("users/$cat", "householdId"))
             assertNull(names.copy())
@@ -348,7 +348,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             signIn("Bob") // the cleanup has not reached Bob's member doc
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Tombstone(ann)), start.read(bob))
             val left = SelfHealNotices(start, names, appScope)
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), left.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), left.startCheck())
             assertTrue(read("households/$home/members/$bob").exists()) // no write before the user saw it
             left.acknowledge()
             assertFalse(read("households/$home/members/$bob").exists()) // P6, before the clear (M1-08)
@@ -360,7 +360,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             names.save(HouseholdNameCopy("away", "Away")) // a copy of another household gives no name
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(cat))
             val cleanedUp = SelfHealNotices(start, names, appScope)
-            assertEquals(HouseholdNotice.HouseholdDeleted(null), cleanedUp.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted(null), cleanedUp.startCheck())
             assertEquals(listOf(home), fields("users/$cat", "householdId")) // no write before the user saw it
             cleanedUp.acknowledge()
             assertEquals(listOf(null), fields("users/$cat", "householdId"))
@@ -383,7 +383,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             names.save(HouseholdNameCopy(home, "Home"))
             assertFalse(start.deleteOwnMember(ann, home)) // the uid guard: another uid writes nothing (checked below)
             val crashed = SelfHealNotices(EndsBeforeTheClear(start), names, appScope)
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), crashed.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), crashed.startCheck())
             crashed.acknowledge()
             assertFalse(read("households/$home/members/$bob").exists())
             assertEquals(listOf(home), fields("users/$bob", "householdId"))
@@ -391,7 +391,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
 
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(bob))
             val next = SelfHealNotices(start, names, appScope) // the next start
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), next.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), next.startCheck())
             next.acknowledge()
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
             assertNull(names.copy())
@@ -414,7 +414,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             signIn("Bob")
             names.save(HouseholdNameCopy(home, "Home"))
             val notices = SelfHealNotices(start, names, appScope, timeoutMs = OFFLINE_TIMEOUT_MS)
-            assertEquals(HouseholdNotice.Removed("Home"), notices.pending().first())
+            assertEquals(HouseholdNotice.Removed("Home"), notices.startCheck())
 
             session.firestore().disableNetwork().await() // offline when the user taps OK
             notices.acknowledge()
@@ -424,7 +424,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             assertEquals(cleared, names.copy() == null) // the copy goes exactly when householdId does (HH-06 name)
 
             val next = SelfHealNotices(start, names, appScope) // the next start, online
-            assertEquals(if (cleared) null else HouseholdNotice.Removed("Home"), next.pending().first())
+            assertEquals(if (cleared) null else HouseholdNotice.Removed("Home"), next.startCheck())
             next.acknowledge()
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
             assertNull(names.copy())
@@ -453,7 +453,7 @@ class HouseholdsEmulatorTest : HouseholdsEmulatorFixture() {
             names.save(HouseholdNameCopy(home, "Home"))
 
             assertNull(start.read(eve)) // the own users doc reads, the member-path get needs signedIn()
-            assertNull(SelfHealNotices(start, names, appScope).pending().first())
+            assertNull(SelfHealNotices(start, names, appScope).startCheck())
             assertFalse(start.clear(eve)) // the own member doc is there
             assertEquals(listOf(home), fields("users/$eve", "householdId"))
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())

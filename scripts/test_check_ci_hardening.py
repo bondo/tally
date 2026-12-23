@@ -23,6 +23,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening as c  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
@@ -44,6 +45,109 @@ INSTALL_LINT = "pip install --require-hashes -r scripts/requirements-lint.txt"
 HASH = "--hash=sha256:" + "0123456789abcdef" * 4
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 BUILD = "./gradlew --no-build-cache -q --console=plain :app:assembleDebug"
+
+
+# What the pull request languages read: the kinds the main run's logs list as extracted (.py, .ts, .mjs, .cjs, .html, package.json,
+# tsconfig.json, every .yml and .yaml) and the other kinds those extractors take. Kept apart from the list under test.
+CODEQL_READS = frozenset(
+    {
+        ".py",
+        ".pyi",
+        ".pyw",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs",
+        ".es",
+        ".es6",
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts",
+        ".htm",
+        ".html",
+        ".xhtm",
+        ".xhtml",
+        ".vue",
+        ".hbs",
+        ".njk",
+        ".ejs",
+        ".erb",
+        ".jsp",
+        ".dot",
+        ".xsjs",
+        ".xsjslib",
+        ".json",
+        ".yml",
+        ".yaml",
+        ".raml",
+    }
+)
+SCRIPT_SHEBANG = re.compile(rb"#![^\n]*(?:python|node)")
+
+
+def codeql_reads(name):
+    path = ROOT / name
+    if Path(name).suffix.lower() in CODEQL_READS:
+        return True
+    return path.is_file() and not path.is_symlink() and bool(SCRIPT_SHEBANG.match(path.read_bytes()[:200]))
+
+
+def starts_codeql(ignore, changed):
+    """GitHub's paths-ignore: the workflow runs unless every changed file matches a pattern. Every pattern is `**/*.<ext>`
+    (asserted below), so a match is the end of the name."""
+    return not all(any(name.endswith(pattern.removeprefix("**/*")) for pattern in ignore) for name in changed)
+
+
+class CodeqlPullRequestPaths(unittest.TestCase):
+    """The pull request trigger of the real codeql.yml against the files of this repository. trace: M2-202"""
+
+    def setUp(self):
+        self.ignore = yaml_load.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+
+    def test_every_pattern_is_one_kind_of_file_no_pull_request_language_reads(self):
+        self.assertTrue(self.ignore)
+        for pattern in self.ignore:
+            with self.subTest(pattern):
+                self.assertRegex(pattern, r"\A\*\*/\*\.[a-z0-9]+\Z")
+                self.assertNotIn(pattern.removeprefix("**/*"), CODEQL_READS)
+
+    def test_no_file_codeql_reads_in_this_repository_is_ignored(self):
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        read = [name for name in tracked if name and codeql_reads(name)]
+        self.assertIn("scripts/check_ci_hardening.py", read)
+        self.assertEqual([name for name in read if not starts_codeql(self.ignore, [name])], [])
+
+    def test_app_code_docs_and_task_rows_start_no_job(self):
+        for name in (
+            "docs/tasks.toml",
+            "README.md",
+            "app/src/main/kotlin/A.kt",
+            "app/src/main/res/values-da/strings.xml",
+            "app/build.gradle.kts",
+            "app/src/test/screenshots/a.png",
+            "scripts/verify.sh",
+        ):
+            with self.subTest(name):
+                self.assertFalse(starts_codeql(self.ignore, [name, "docs/PLAN.md"]))
+
+    def test_one_file_that_is_read_or_of_an_unknown_kind_starts_the_scan(self):
+        for name in (
+            "scripts/a.py",
+            "firebase/test/a.ts",
+            ".github/workflows/ci.yml",
+            "x/action.yaml",
+            "firebase/package.json",
+            "site/index.html",
+            "site/app.vue",
+            "firebase/x.cjs",
+            "tool.svelte",
+            "Makefile",
+            ".githooks/pre-push",
+            "NOTES.MD",
+        ):
+            with self.subTest(name):
+                self.assertTrue(starts_codeql(self.ignore, ["README.md", name]))
 
 
 class Rules(unittest.TestCase):
@@ -70,7 +174,7 @@ class Rules(unittest.TestCase):
     def edit_yaml(self, name, change):
         """Load the copied workflow, apply `change(workflow)`, write it back, and report the problems."""
         path = self.root / name
-        workflow = yaml.safe_load(path.read_text())
+        workflow = yaml_load.safe_load(path.read_text())
         change(workflow)
         path.write_text(yaml.safe_dump(workflow, sort_keys=False, width=10000))
         return c.problems(self.root)
@@ -104,7 +208,7 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit(STATUS, "    timeout-minutes: 10\n", ""), "publish", "timeout")
 
     def test_python_comes_from_setup_python_in_every_job_that_runs_it(self):
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
@@ -145,7 +249,7 @@ class Rules(unittest.TestCase):
         self.flagged(self.edit_yaml(CI, change), "tasks", "before")
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("firebase", "firebase-tooling", "ui", "tasks"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
@@ -165,7 +269,7 @@ class Rules(unittest.TestCase):
 
     def test_python_jobs_install_pyyaml_right_after_setup_python(self):
         """R1-01: setup-python's interpreter has no PyYAML (the runner image's had), and most gate scripts import yaml."""
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("static", "selftests", "unit", "firebase-tooling", "tasks", "workflow-lint", "python-lint"):
             with self.subTest(job):
                 self.assertTrue(any(s.get("run") == INSTALL_CI for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
@@ -311,7 +415,7 @@ class Rules(unittest.TestCase):
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
-        ci = yaml.safe_load((ROOT / CI).read_text())
+        ci = yaml_load.safe_load((ROOT / CI).read_text())
         for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
@@ -518,12 +622,28 @@ class Rules(unittest.TestCase):
                     continue
                 self.flagged(self.edit(STATUS, step, text + step), "status.yml", word)
 
-    def test_the_codeql_pull_request_trigger_has_no_filters(self):
-        """R1-03: a branches, paths or -ignore filter would silently skip the pull request analysis."""
-        for label, filt in (("branches", {"branches": ["no-such-branch"]}), ("paths", {"paths": ["docs/**"]}), ("ignore", {"paths-ignore": ["**"]})):
+    def test_the_only_codeql_pull_request_filter_is_the_ignore_list(self):
+        """R1-03, M2-202: any other filter would silently skip the pull request analysis."""
+        ignore = yaml_load.safe_load((ROOT / CODEQL).read_text())[True]["pull_request"].get("paths-ignore") or []
+        for label, change in (
+            ("branches", lambda p: p.__setitem__("branches", ["no-such-branch"])),
+            ("branches-ignore", lambda p: p.__setitem__("branches-ignore", ["**"])),
+            ("paths", lambda p: p.__setitem__("paths", ["docs/**"])),
+            ("ignores everything", lambda p: p.__setitem__("paths-ignore", ["**"])),
+            ("ignores python too", lambda p: p.__setitem__("paths-ignore", [*ignore, "**/*.py"])),
+            ("one entry gone", lambda p: p.__setitem__("paths-ignore", ignore[1:])),
+            ("no ignore list", lambda p: p.pop("paths-ignore", None)),
+        ):
             with self.subTest(label):
                 self.setUp()
-                self.flagged(self.edit_yaml(CODEQL, lambda w, filt=filt: w[True]["pull_request"].update(filt)), "codeql.yml", "trigger", "filter")
+                self.flagged(self.edit_yaml(CODEQL, lambda w, change=change: change(w[True]["pull_request"])), "codeql.yml", "trigger", "filter")
+
+    def test_codeql_scans_every_push_to_main_unfiltered(self):
+        """trace: M2-202"""
+        for filt in ({"paths-ignore": ["**/*.md"]}, {"paths": ["**/*.py"]}, {"branches-ignore": ["dev"]}):
+            with self.subTest(filt=filt):
+                self.setUp()
+                self.flagged(self.edit_yaml(CODEQL, lambda w, filt=filt: w[True]["push"].update(filt)), "codeql.yml", "trigger", "push")
 
     def test_the_codeql_pull_request_types_still_include_opened_synchronize_and_reopened(self):
         """R2-01: `types: [closed]` would run the pull request analysis only when a PR is closed."""
