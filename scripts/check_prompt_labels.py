@@ -48,9 +48,7 @@ def label_problems(text: str) -> list[str]:
     norm = normalize(text)
     problems = []
     for marker, want in LISTS:
-        lists = [
-            sorted(label.strip().strip("`").lower() for label in m.split(",")) for m in re.findall(rf"{re.escape(marker)}\s*([^.]*)\.", norm, re.I)
-        ]
+        lists = [sorted(label.strip().strip("`").lower() for label in m.split(",")) for m in re.findall(rf"{re.escape(marker)}\s*([^.]*)\.", norm, re.I)]
         if lists != [sorted(want)]:
             problems.append(f"`{marker}` must be there once with exactly: {', '.join(want)}; found {lists}")
     problems += [f"no bullet starts with `{start}`" for start, _ in TIER_BULLETS if start not in norm.lower()]
