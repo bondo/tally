@@ -6263,6 +6263,28 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-190"
+title = "Fix the cause of the flaky Auth emulator request that ends with 'unexpected end of stream' (#1209)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-139"]
+notes = "Flaky-test fix (docs/DECISIONS.md MG8). Cause: the Auth emulator closes an idle connection after about 6 s (it announces 5), Android keeps it for reuse, and the Auth SDK's fixed-length POST cannot be sent again. The instrumented test processes of :core:data and :app now send Connection: close on every http request (keepNoHttpConnections; the http.keepAlive property is read before a test process starts, so it does nothing). Shown with Android 14's HTTP stack on a JVM, not on a phone. :processdeath is M2-190.1"
+
+[[task]]
+id = "M2-190.1"
+title = "The app process that :processdeath drives keeps no HTTP connection to the Auth emulator (#1209)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-190"]
+notes = "That process runs the benchmark build, which test code cannot reach, so M2-190 does not cover it. The drop was not seen there. Either the benchmark source set calls a copy of the fix, or the Auth emulator of the ui job keeps idle connections longer than the client does (a Node preload set in the CI workflow, tooling env)"
+
+[[task]]
 id = "M2-160"
 title = "A test that the real rememberConfigurationChange is true in a configuration change (#896)"
 milestone = "M2"
@@ -8916,25 +8938,3 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Owner request #1088 comment 7959857734, decision comment 7959970721; brief in #1300. Every open list, with or without items: icon and Collection or Plain list first in the line under the name. The Lists screen does not change. Records goldens"
-
-[[task]]
-id = "M2-190"
-title = "Fix the cause of the flaky Auth emulator request that ends with 'unexpected end of stream' (#1209)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-139"]
-notes = "Flaky-test fix (docs/DECISIONS.md MG8). Cause: the Auth emulator closes an idle connection after about 6 s (it announces 5), Android keeps it for reuse, and the Auth SDK's fixed-length POST cannot be sent again. The instrumented test processes of :core:data and :app now send Connection: close on every http request (keepNoHttpConnections; the http.keepAlive property is read before a test process starts, so it does nothing). Shown with Android 14's HTTP stack on a JVM, not on a phone. :processdeath is M2-190.1"
-
-[[task]]
-id = "M2-190.1"
-title = "The app process that :processdeath drives keeps no HTTP connection to the Auth emulator (#1209)"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = ["M2-190"]
-notes = "That process runs the benchmark build, which test code cannot reach, so M2-190 does not cover it. The drop was not seen there. Either the benchmark source set calls a copy of the fix, or the Auth emulator of the ui job keeps idle connections longer than the client does (a Node preload set in the CI workflow, tooling env)"
