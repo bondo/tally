@@ -187,7 +187,8 @@ class CleanAndDisabledTests(GuardsCase):
         self.repo.commit()
         self.assertPasses()
 
-    # trace: M2-200. Compose's WindowInsets.only(WindowInsetsSides) in app/src/main Kotlin is not a focused test.
+    # Compose's WindowInsets.only(WindowInsetsSides) in app/src/main Kotlin is not a focused test.
+    # trace: M2-200
     INSETS = "WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)"
 
     def assertRefused(self, rel, text, *args):
