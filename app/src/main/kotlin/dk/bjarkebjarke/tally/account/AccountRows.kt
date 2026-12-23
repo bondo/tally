@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,8 +31,8 @@ import dk.bjarkebjarke.tally.Spacing
 @Composable
 internal fun ActionRow(
     title: Int,
+    icons: RowIcons,
     body: String? = null,
-    icons: RowIcons = RowIcons(),
     enabled: Boolean = true,
     tint: Color? = null,
     onClick: () -> Unit,
@@ -89,15 +88,9 @@ internal fun VersionLine(version: String) {
 
 @Composable
 private fun LeadingIcon(
-    icon: Int?,
+    icon: Int,
     tint: Color,
-) {
-    if (icon == null) {
-        Spacer(Modifier.size(Sizes.icon))
-    } else {
-        Icon(painterResource(icon), null, Modifier.size(Sizes.icon), tint)
-    }
-}
+) = Icon(painterResource(icon), null, Modifier.size(Sizes.icon), tint)
 
 @Composable
 private fun RowText(

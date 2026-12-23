@@ -180,8 +180,8 @@ fun AccountScreen(
                 SettingsRows(state, actions, name.saved, nameActions.onEdit, twoStepOn)
                 ActionRow(
                     R.string.account_export,
-                    stringResource(R.string.account_export_body),
                     RowIcons(R.drawable.ic_download),
+                    stringResource(R.string.account_export_body),
                     enabled = !exporting.working,
                     onClick = exportActions.onStart,
                 )
@@ -192,8 +192,8 @@ fun AccountScreen(
                 GroupDivider()
                 ActionRow(
                     R.string.account_sign_out,
-                    stringResource(R.string.account_sign_out_body),
                     RowIcons(R.drawable.ic_logout),
+                    stringResource(R.string.account_sign_out_body),
                     enabled = !state.signingOut,
                     onClick = actions.onSignOut,
                 )

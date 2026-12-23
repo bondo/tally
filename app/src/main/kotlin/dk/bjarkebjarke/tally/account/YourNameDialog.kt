@@ -37,8 +37,8 @@ internal fun YourNameRow(
     onEdit: () -> Unit,
 ) = ActionRow(
     R.string.account_your_name,
-    saved,
     RowIcons(R.drawable.ic_badge, R.drawable.ic_edit),
+    saved,
     enabled = saved != null,
     onClick = onEdit,
 )
