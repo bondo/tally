@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 299/335 (89%) | 36 |
+| M2 | Inventory lists | 300/335 (89%) | 35 |
 | M3 | Undo and redo | 6/37 (16%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 299/335 done (89%), 36 open.
+**Progress:** 300/335 done (89%), 35 open.
 
 ### Tasks
 
@@ -777,7 +777,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
-| M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | in progress | M2-176 | implementer | [#1347](https://github.com/bondo/tally/issues/1347) |
+| M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | done | M2-176 | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
 | M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | in progress | M2-136 | implementer | [#1379](https://github.com/bondo/tally/issues/1379) |
 | M2-156 | A removal notice left open on a second device no longer takes the lists out of sharing after a rej… | done | M2-117 | implementer |  |
@@ -816,7 +816,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.2 | Data&#58; a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-12… | done | M2-128.1 | implementer |  |
 | M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | done | M2-128.2 | implementer |  |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
-| M2-128.4 | A new list refused once keeps its items and stays open while it is sent again (follow-up of M2… | ready | M2-128.2 | implementer |  |
+| M2-128.4 | A new list refused once keeps its items and stays open while it is sent again (follow-up of M2… | in progress | M2-128.2 | implementer | [#1393](https://github.com/bondo/tally/issues/1393) |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
@@ -865,23 +865,22 @@ flowchart LR
     n21["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
     n22["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
     n23["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n24["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n25["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n26["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n28["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n29["M2-127.3 Dependency bump left out of M2-127: F… (in progress)"]:::progress
-    n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n32["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
-    n33["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n35["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n24["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n25["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n27["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n28["M2-127.3 Dependency bump left out of M2-127: F… (in progress)"]:::progress
+    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n30["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n31["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
+    n32["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n34["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n35["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n36["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n35 --> n3
     n36 --> n3
-    n37 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -920,9 +919,8 @@ flowchart LR
     n32 --> n8
     n33 --> n8
     n34 --> n8
-    n35 --> n8
     n10 --> n9
-    n27 --> n30
+    n26 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1403,7 +1401,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 45 | 22 |
+| Class A | 46 | 22 |
 | Class B | 26 | 6 |
 | Class C | 49 | 68 |
 
@@ -1440,7 +1438,9 @@ Apart, in no slice: 474 done rows without a class, 4 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1330](https://github.com/bondo/tally/issues/1330): M2-163.4&#58; translator notes, context comments and xliff&#58;g on the string resources (#869)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1347](https://github.com/bondo/tally/issues/1347): M2-176.1&#58; a list closed or refused before the server answered opens the next time (#1264)
+- **PR to merge** [#1351](https://github.com/bondo/tally/issues/1351): M2-132.1&#58; privacy text says the crash-report choice ends when you are signed out (docs)
+- **PR to merge** [#1356](https://github.com/bondo/tally/issues/1356): M2-198&#58; plan pinned and archived lists, and a type filter (docs)
 - **PR to merge** [#1372](https://github.com/bondo/tally/issues/1372): M2-135.2&#58; delete the shard runner that only the prompt rule tests used
