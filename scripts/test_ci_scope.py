@@ -562,7 +562,7 @@ class CiWiring(unittest.TestCase):
             (differ, "persist-credentials: false", "persist-credentials: true"),
             (differ, "        with: { distribution: temurin, java-version: 21 }\n", "        with: { distribution: temurin, java-version: 17 }\n"),
             (differ, "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n", "        run: pip install -r scripts/requirements-ci.txt\n"),
-            (differ, "@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1", "@0000000000000000000000000000000000000000 # v6.4.1"),
+            (differ, "@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0", "@0000000000000000000000000000000000000000 # v6.5.0"),
         ]
         for problem, old, new in cases:
             with self.subTest(problem=problem, new=new):
