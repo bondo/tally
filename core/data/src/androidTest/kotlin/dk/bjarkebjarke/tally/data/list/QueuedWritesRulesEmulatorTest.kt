@@ -1,7 +1,10 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -20,7 +23,9 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -45,6 +50,7 @@ import java.util.concurrent.LinkedBlockingQueue
 // trace: M2-79.1
 // trace: M2-79 SYNC-02.6
 // trace: M2-177 LIST-01.8
+// trace: M2-192 LIST-01.8
 
 /**
  * M2-79 (docs/TESTING.md section 10, V4) on the emulators: Ann queues writes offline on her list shared with her
@@ -52,8 +58,9 @@ import java.util.concurrent.LinkedBlockingQueue
  * most 20 code points) and she comes back online. A write they deny is classified Rejected by M2-06's DeniedWrite,
  * resent once, denied again and dropped, and told of once on Items.denials, which the open list shows (SYNC-02); her
  * copy then equals the server. #1137: when a newer app raised the list's schemaVersion meanwhile, the denied write is
- * neither resent nor given back, but told of at once. The project's rules are put back in a finally block: the suite
- * shares the emulator (F4).
+ * neither resent nor given back, but told of at once. #1326, #1327: nor is what a denied add held, when the newer app
+ * wrote after the add was read back but before the give-back. The project's rules are put back in a finally block: the
+ * suite shares the emulator (F4).
  */
 @RunWith(AndroidJUnit4::class)
 class QueuedWritesRulesEmulatorTest {
@@ -232,6 +239,195 @@ class QueuedWritesRulesEmulatorTest {
             assertEquals(listOf(ItemWrite.Create) + List(3) { ItemWrite.Update }, writes)
         }
 
+    // #1327: the add is found on the known version, a newer app writes the list, and only then are the rename and the
+    // tick answered: the give-back sends nothing, and the rename is told of.
+    @Test
+    fun aRenameAnsweredOnceANewerAppWroteTheListItsAddWasFoundOnIsNotGivenBackButToldOf() =
+        onSharedList { listId, milk ->
+            val answers = TaskCompletionSource<Unit>()
+            val writes =
+                changesHeldByAFoundAdd(listId, milk, ListSchema.KNOWN_VERSION, answers) {
+                    assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() }) // the add, found
+                    raiseVersion(listId)
+                    answers.setResult(Unit)
+                    classified()
+                }
+            assertEquals(listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update), writes)
+        }
+
+    // #1326: the add is resent to a list of the known version, a newer app writes the list, and only then does the
+    // phone's code hear that the add landed: neither the held rename nor the held tick is sent, and each is told of.
+    @Test
+    fun aRenameAndATickHeldByAnAddThatLandedBeforeANewerAppWroteAreNotGivenBackButToldOf() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands { raiseVersion(listId) }
+            add.assertDropped()
+        }
+
+    // The negative of the one above: on the known version both are given back, and nothing is told of.
+    @Test
+    fun aRenameAndATickHeldByAnAddThatLandedOnAListOfTheKnownVersionAreGivenBack() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands()
+            add.assertGivenBack(RENAMED, updates = 2)
+        }
+
+    // A rename made while the list is checked is newer than the held one, which must not land over it.
+    @Test
+    fun aRenameMadeWhileTheListIsCheckedWinsOverTheHeldOne() =
+        onSharedList { listId, milk ->
+            val checked = TaskCompletionSource<Unit>()
+            val add = ResentAdd(listId, milk) { real -> checked.task.continueWithTask { real() } }
+            add.lands()
+            withTimeout(WAIT_MS) { add.checking.await() }
+            assertEquals(ItemSave.Saved, add.phone.save(listId, add.opened, ItemFields("Free eggs"), false))
+            checked.setResult(Unit)
+            add.assertGivenBack("Free eggs", updates = 2) // the newer rename and the held tick
+        }
+
+    // Nobody is signed in any more when the check is answered: nothing is sent, nor told of.
+    @Test
+    fun aRenameAndATickAreNotGivenBackAfterASignOutWhileTheListIsChecked() =
+        onSharedList { listId, milk ->
+            val checked = TaskCompletionSource<Unit>()
+            val add = ResentAdd(listId, milk) { checked.task.continueWith { ServerView.Readable(2, false) } }
+            add.lands()
+            withTimeout(WAIT_MS) { add.checking.await() }
+            on.auth.signOut()
+            checked.setResult(Unit)
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+            on.signIn("Ann")
+            add.assertNotSent(emptyList())
+        }
+
+    // With no connection for the check, the phone's copy of the list decides, as for any change made offline.
+    @Test
+    fun aCheckThatFailsLeavesTheGiveBackToTheCopyOfTheList() =
+        onSharedList { listId, milk ->
+            val newer = ResentAdd(listId, milk) { unavailable() }
+            newer.lands {
+                raiseVersion(listId)
+                shownReadOnly()
+            }
+            newer.assertDropped()
+        }
+
+    @Test
+    fun aCheckThatFailsOnACopyOfTheKnownVersionGivesBack() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk) { unavailable() }
+            add.lands()
+            add.assertGivenBack(RENAMED, updates = 2)
+        }
+
+    private fun unavailable(): Task<ServerView> =
+        Tasks.forException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
+
+    /** A newer app writes the list [listId]. */
+    private fun raiseVersion(listId: String) =
+        EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(NEWER)))
+
+    /**
+     * Ann's add of Eggs, and her rename to [RENAMED] and tick of it, on a [phone] offline. Once it [lands], rules that
+     * deny every write refused all three, the add was read back under the project's rules and its resend landed. The
+     * read of the list before the give-back is listRead's, given the real one, and completes [checking] once asked for.
+     */
+    private inner class ResentAdd(
+        private val listId: String,
+        milk: ListItem,
+        listRead: (real: () -> Task<ServerView>) -> Task<ServerView> = { it() },
+    ) {
+        val checking = CompletableDeferred<Unit>()
+        private val readBack = TaskCompletionSource<Unit>()
+        private val answer = TaskCompletionSource<Unit>()
+        private val queued = LinkedBlockingQueue<ItemWrite>()
+        private val seams =
+            CommitSeams(
+                readBack = { store, list, item ->
+                    val real = { on.session.serverView(store, list, item) }
+                    if (readBack.task.isComplete) {
+                        checking.complete(Unit)
+                        listRead(real)
+                    } else {
+                        readBack.task.continueWithTask { real() }
+                    }
+                },
+                gate = { batch ->
+                    queued.put(batch.write)
+                    answer.task.takeIf {
+                        queued.count { write -> write == ItemWrite.Create } == 2 && batch.write == ItemWrite.Create
+                    }
+                },
+            )
+        val phone =
+            FirestoreItems(
+                on.session,
+                on.auth,
+                { Year.now(ZoneOffset.UTC).value },
+                FirestoreFormerMembers(on.session, on.auth),
+                seams,
+            ) { kinds.trySend(it) }
+        var opened = milk // Eggs, once added
+            private set
+
+        /** The add's resend landed; its answer reaches the phone's code once [meanwhile] ran. */
+        suspend fun lands(meanwhile: suspend () -> Unit = {}) {
+            val eggs = (phone.add(listId, ItemFields("Eggs")) as ItemAdd.Added).id
+            opened = opened.copy(id = eggs, name = "Eggs")
+            assertEquals(ItemSave.Saved, phone.save(listId, opened, ItemFields(RENAMED), true))
+            FirebaseEmulator.loadWritesDeniedRules()
+            try {
+                db.enableNetwork().await()
+                db.waitForPendingWrites().await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            readBack.setResult(Unit)
+            assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() }) // the add; the rest is held
+            db.waitForPendingWrites().await()
+            meanwhile()
+            answer.setResult(Unit)
+        }
+
+        /** The held rename and tick were not sent, and each was told of. */
+        suspend fun assertDropped() {
+            classified()
+            assertNotSent(List(2) { ItemDenial(listId, opened.id, DeniedWrite.Rejected) })
+        }
+
+        suspend fun assertNotSent(denials: List<ItemDenial>) {
+            assertEquals(denials, told.value)
+            assertEquals(
+                listOf(ItemWrite.Create, ItemWrite.Update, ItemWrite.Update, ItemWrite.Create),
+                queued.toList(),
+            )
+            assertServer("Eggs", have = false)
+        }
+
+        /** After the add's resend [updates] ticks and edits were queued: the item is [name], ticked, nothing told. */
+        suspend fun assertGivenBack(
+            name: String,
+            updates: Int,
+        ) {
+            withTimeout(WAIT_MS) { open.first { it.shown().any { item -> item.name == name && item.have } } }
+            classified()
+            assertEquals(emptyList<ItemDenial>(), told.value)
+            assertEquals(List(updates) { ItemWrite.Update }, queued.toList().drop(QUEUED_BEFORE))
+            assertServer(name, have = true)
+        }
+
+        private suspend fun assertServer(
+            name: String,
+            have: Boolean,
+        ) {
+            val item = on.read("lists/$listId/items/${opened.id}")
+            assertEquals(listOf<Any?>(name, have), listOf(item.getString("name"), item.getBoolean("have")))
+            on.assertCountsEqualARecount(listId, 2, if (have) 1 else 0)
+        }
+    }
+
     /**
      * Ann's add of Eggs, on the server already and ticked there (as when its answer was lost and the SDK sends it
      * again) on the list now at [version], and her rename and tick of it are denied; the add's read-back waits till
@@ -389,6 +585,8 @@ class QueuedWritesRulesEmulatorTest {
         const val QUIET_MS = 3_000L
         const val YEAR = 2001
         const val NEWER = ListSchema.KNOWN_VERSION + 1 // a schemaVersion only a newer app writes
+        const val RENAMED = "Brown eggs"
+        const val QUEUED_BEFORE = 4 // the add, its rename and tick, and its resend
         val LONG_NAME = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }

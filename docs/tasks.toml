@@ -6795,6 +6795,17 @@ notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a
 
 # slot 2
 [[task]]
+id = "M2-192"
+title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-177"]
+notes = "Closes #1326 and #1327 (S1-01 and R1-01 of PR 1319). A give-back that comes later than the read-back of its create (the create was resent, or the ticks and edits it waits for were answered later) reads the list again first; on a schemaVersion newer than the app knows (LIST-01.8) nothing is sent and each held change is told of. With no answer the phone's copy decides. What the user changed while the list was read wins over the held change (CountedWrites.replayed). area:sync-merge. Property test in core/domain, emulator tests in QueuedWritesRulesEmulatorTest"
+
+[[task]]
 id = "M2-172"
 title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
 milestone = "M2"
