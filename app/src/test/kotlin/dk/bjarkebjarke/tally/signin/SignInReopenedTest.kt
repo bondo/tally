@@ -83,7 +83,7 @@ class SignInReopenedTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun show() {
+    private fun showEmail() {
         restoration.setContent {
             TallyTheme(false) {
                 val created by create.uiState.collectAsStateWithLifecycle()
@@ -98,6 +98,7 @@ class SignInReopenedTest {
                 )
             }
         }
+        openEmail()
     }
 
     private fun kept() = savedCreate.keys().mapNotNull { savedCreate.get<String>(it) }
@@ -159,8 +160,7 @@ class SignInReopenedTest {
 
     @Test
     fun theEmailScreenOpenedAgainHasNoPasswordOrErrorAndKeepsTheEmail() {
-        show()
-        openEmail()
+        showEmail()
         refusedSignIn()
         back()
         openEmail()
@@ -169,8 +169,7 @@ class SignInReopenedTest {
 
     @Test
     fun theEmailScreenReachedAgainByBackFromResetHasNoPasswordOrError() {
-        show()
-        openEmail()
+        showEmail()
         refusedSignIn()
         openReset()
         back()
@@ -179,8 +178,10 @@ class SignInReopenedTest {
 
     @Test
     fun theEmailScreenReachedAgainByBackFromCreateHasNoPasswordOrError() {
-        show()
-        openEmail()
+        showEmail()
+        openCreate()
+        back()
+        restoration.emulateSavedInstanceStateRestore() // the count of screens opened over this one is saved (R3-01)
         refusedSignIn()
         openCreate()
         back()
@@ -189,8 +190,7 @@ class SignInReopenedTest {
 
     @Test
     fun theCreateScreenOpenedAgainIsEmptyButForTheEmail() {
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         refusedSignUp()
         back()
@@ -201,8 +201,7 @@ class SignInReopenedTest {
 
     @Test
     fun theCreateScreenOpenedAgainHasNoFieldErrors() {
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         act { create.createAccount() }
         create.uiState.value.nameError shouldBe NameError.Empty
@@ -213,8 +212,7 @@ class SignInReopenedTest {
 
     @Test
     fun theResetScreenOpenedAgainHasNoErrorAndKeepsTheEmail() {
-        show()
-        openEmail()
+        showEmail()
         openReset()
         failedReset()
         back()
@@ -224,8 +222,7 @@ class SignInReopenedTest {
 
     @Test
     fun aSentResetLinkIsStillThereWhenTheScreenIsOpenedAgain() {
-        show()
-        openEmail()
+        showEmail()
         openReset()
         act {
             reset.emailChanged("sam@example.com")
@@ -238,8 +235,7 @@ class SignInReopenedTest {
 
     @Test
     fun aRecreatedEmailScreenKeepsItsPasswordAndError() {
-        show()
-        openEmail()
+        showEmail()
         refusedSignIn()
         val before = signIn.uiState.value
         restoration.emulateSavedInstanceStateRestore()
@@ -249,8 +245,7 @@ class SignInReopenedTest {
 
     @Test
     fun aRecreatedCreateScreenKeepsItsFormAndError() {
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         refusedSignUp()
         val before = create.uiState.value
@@ -261,8 +256,7 @@ class SignInReopenedTest {
 
     @Test
     fun aRecreatedResetScreenKeepsItsError() {
-        show()
-        openEmail()
+        showEmail()
         openReset()
         failedReset()
         val before = reset.uiState.value
@@ -276,8 +270,7 @@ class SignInReopenedTest {
         val held = StandardTestDispatcher()
         Dispatchers.setMain(held)
         authentication.signInAnswer = PasswordAnswer.Refused
-        show()
-        openEmail()
+        showEmail()
         act {
             signIn.emailChanged("sam@example.com")
             signIn.passwordChanged("wrong password")
@@ -296,8 +289,7 @@ class SignInReopenedTest {
         val held = StandardTestDispatcher()
         Dispatchers.setMain(held)
         authentication.resetAnswer = PasswordAnswer.TooManyAttempts
-        show()
-        openEmail()
+        showEmail()
         openReset()
         act {
             reset.emailChanged("sam@example.com")
@@ -311,8 +303,7 @@ class SignInReopenedTest {
 
     @Test
     fun signingInAnotherWayEmptiesTheCreateForm() {
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         refusedSignUp()
         back()
@@ -325,8 +316,7 @@ class SignInReopenedTest {
     fun aSignUpStillRunningWhenTheScreenIsOpenedAgainKeepsItsForm() {
         val held = StandardTestDispatcher()
         Dispatchers.setMain(held)
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         refusedSignUp()
         val running = create.uiState.value
@@ -343,8 +333,7 @@ class SignInReopenedTest {
     fun aSignInWhileTheSignUpRunsEmptiesTheFormAndTheSignUpStaysBusyUntilItAnswers() {
         val answer = CompletableDeferred<Unit>()
         signUpGate = answer
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         signUp()
         act { session.signedIn = true }
@@ -355,8 +344,7 @@ class SignInReopenedTest {
 
     @Test
     fun aSignInAfterTheSignUpAnsweredKeepsTheCheckYourEmailState() {
-        show()
-        openEmail()
+        showEmail()
         openCreate()
         signUp()
         act { session.signedIn = true }
