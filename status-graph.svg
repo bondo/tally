@@ -1,147 +1,146 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="5556" height="2330" viewBox="0 0 5556 2330" role="img" aria-labelledby="ti de"><title id="ti">Open tasks and their dependencies</title><desc id="de">117 open tasks, 127 dependencies</desc><style>.bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}.s0{stroke:#e69f00}.f0{fill:#e69f00}.s1{stroke:#56b4e9}.f1{fill:#56b4e9}.s2{stroke:#009e73}.f2{fill:#009e73}.s3{stroke:#0072b2}.f3{fill:#0072b2}.s4{stroke:#d55e00}.f4{fill:#d55e00}.s5{stroke:#cc79a7}.f5{fill:#cc79a7}.nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}.nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}.t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}.nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}.nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}</style><defs><marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker><marker id="ac0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ac1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ac2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ac3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ac4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ac5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker></defs><rect width="5556" height="2330" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="5212" height="2236" viewBox="0 0 5212 2236" role="img" aria-labelledby="ti de"><title id="ti">Open tasks and their dependencies</title><desc id="de">116 open tasks, 126 dependencies</desc><style>.bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}.s0{stroke:#e69f00}.f0{fill:#e69f00}.s1{stroke:#56b4e9}.f1{fill:#56b4e9}.s2{stroke:#009e73}.f2{fill:#009e73}.s3{stroke:#0072b2}.f3{fill:#0072b2}.s4{stroke:#d55e00}.f4{fill:#d55e00}.s5{stroke:#cc79a7}.f5{fill:#cc79a7}.nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}.nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}.t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}.nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}.nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}</style><defs><marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker><marker id="ac0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ac1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ac2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ac3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ac4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ac5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker></defs><rect width="5212" height="2236" class="bg"/>
 <text x="24" y="36" class="fg t">Open tasks and their dependencies</text>
-<text x="24" y="56" class="muted s">117 open tasks in 6 milestones. Task ids only; titles are on the status detail page.</text>
+<text x="24" y="56" class="muted s">116 open tasks in 6 milestones. Task ids only; titles are on the status detail page.</text>
 <text x="24" y="76" class="muted s">All done: M0 28/28; M0.5 35/35</text>
 <text x="24" y="96" class="muted s">Not planned yet: M5</text>
-<rect x="24" y="122" width="5508" height="122" rx="6" class="card"/>
-<rect x="24" y="254" width="5508" height="958" rx="6" class="card"/>
-<rect x="24" y="1222" width="5508" height="268" rx="6" class="card"/>
-<rect x="24" y="1500" width="5508" height="198" rx="6" class="card"/>
-<rect x="24" y="1708" width="5508" height="122" rx="6" class="card"/>
-<rect x="24" y="1840" width="5508" height="332" rx="6" class="card"/>
-<path d="M362 487 H366 V502 H1746 V742 H1763" class="edge s2" data-from="M2-120.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M362 390 H378" class="edge s5" data-from="M2-127.1" data-to="M2-127.4" marker-end="url(#ah5)"/>
-<path d="M362 879 H366 V862 H1745 V768 H1763" class="edge s3" data-from="M2-127.2" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M362 911 H366 V894 H1746 V770 H1763" class="edge s0" data-from="M2-127.3" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M707 391 H711 V406 H1743 V736 H1763" class="edge s3" data-from="M2-127.4" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M362 943 H366 V926 H1747 V772 H1763" class="edge s4" data-from="M2-127.5" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M362 1007 H366 V990 H1749 V776 H1763" class="edge s5" data-from="M2-128.4" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M362 647 H366 V662 H1751 V752 H1763" class="edge s1" data-from="M2-135.1" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M362 679 H366 V694 H1752 V754 H1763" class="edge s4" data-from="M2-135.2" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M362 711 H366 V726 H1753 V756 H1763" class="edge s0" data-from="M2-135.3" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M362 815 H367 V794 H1743 V764 H1763" class="edge s2" data-from="M2-136.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M362 1039 H366 V1022 H1750 V778 H1763" class="edge s2" data-from="M2-138.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M362 615 H366 V630 H1750 V750 H1763" class="edge s5" data-from="M2-144.1" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M362 1103 H366 V1086 H1752 V782 H1763" class="edge s3" data-from="M2-149.1" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M362 847 H366 V830 H1744 V766 H1763" class="edge s1" data-from="M2-156.1" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M362 519 H366 V534 H1747 V744 H1763" class="edge s0" data-from="M2-163.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M362 583 H366 V598 H1749 V748 H1763" class="edge s2" data-from="M2-164.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M362 551 H366 V566 H1748 V746 H1763" class="edge s3" data-from="M2-173.1" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M362 761 H366 V798 H1742 V762 H1763" class="edge s5" data-from="M2-175.2" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M362 423 H366 V438 H1744 V738 H1763" class="edge s1" data-from="M2-180.5" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M362 455 H366 V470 H1745 V740 H1763" class="edge s4" data-from="M2-180.6" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M707 1132 H723" class="edge s0" data-from="M2-197" data-to="M2-197.1" marker-end="url(#ah0)"/>
-<path d="M707 1133 H711 V1164 H723" class="edge s0" data-from="M2-197" data-to="M2-199" marker-end="url(#ah0)"/>
-<path d="M1052 1132 H1066" class="edge s1" data-from="M2-197.1" data-to="M2-197.3" marker-end="url(#ah1)"/>
-<path d="M1052 1133 H1056 V1164 H1066" class="edge s1" data-from="M2-197.1" data-to="M2-199.1" marker-end="url(#ah1)"/>
-<path d="M362 1132 H378" class="edge s0" data-from="M2-197.2" data-to="M2-197" marker-end="url(#ah0)"/>
-<path d="M362 1133 H366 V1164 H378" class="edge s0" data-from="M2-197.2" data-to="M2-199.2" marker-end="url(#ah0)"/>
-<path d="M1395 1132 H1409" class="edge s2" data-from="M2-197.3" data-to="M2-199.3" marker-end="url(#ah2)"/>
-<path d="M362 974 H378" class="edge s1" data-from="M2-198.1" data-to="M2-198.2" marker-end="url(#ah1)"/>
-<path d="M707 975 H711 V958 H1748 V774 H1763" class="edge s1" data-from="M2-198.2" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M1052 1162 H1066" class="edge s3" data-from="M2-199" data-to="M2-199.1" marker-end="url(#ah3)"/>
-<path d="M1395 1163 H1399 V1134 H1409" class="edge s4" data-from="M2-199.1" data-to="M2-199.3" marker-end="url(#ah4)"/>
-<path d="M707 1162 H723" class="edge s5" data-from="M2-199.2" data-to="M2-199" marker-end="url(#ah5)"/>
-<path d="M1738 1133 H1753 V784 H1763" class="edge s4" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M1052 361 H1057 V334 H1066" class="edge s0" data-from="M2-38" data-to="M2-39" marker-end="url(#ah0)"/>
-<path d="M1395 329 H1399 V344 H1742 V734 H1763" class="edge s5" data-from="M2-39" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M362 328 H378" class="edge s2" data-from="M2-46" data-to="M2-47" marker-end="url(#ah2)"/>
-<path d="M707 329 H711 V344 H1056 V324 H1066" class="edge s1" data-from="M2-47" data-to="M2-39" marker-end="url(#ah1)"/>
-<path d="M707 360 H723" class="edge s3" data-from="M2-49" data-to="M2-38" marker-end="url(#ah3)"/>
-<path d="M707 1195 H711 V1178 H1754 V786 H1763" class="edge s3" data-from="M2-78.1" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M362 1071 H366 V1054 H1751 V780 H1763" class="edge s0" data-from="M2-99.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M362 360 H378" class="edge s4" data-from="M2-O4" data-to="M2-49" marker-end="url(#ah4)"/>
-<path d="M362 1267 H368 V1300 H378" class="edge s5" data-from="M3-02.1" data-to="M3-04" marker-end="url(#ah5)"/>
-<path d="M362 1266 H378" class="edge s5" data-from="M3-02.1" data-to="M3-11" marker-end="url(#ah5)"/>
-<path d="M362 1299 H369 V1336 H378" class="edge s4" data-from="M3-03" data-to="M3-O4" marker-end="url(#ah4)"/>
-<path d="M707 1298 H723" class="edge s5" data-from="M3-04" data-to="M3-05" marker-end="url(#ah5)"/>
-<path d="M707 1299 H711 V1314 H2782 V1400 H2793" class="edge s5" data-from="M3-04" data-to="M3-15.1" marker-end="url(#ah5)"/>
-<path d="M1052 1299 H1056 V1318 H3468 V1294 H3479" class="edge s0" data-from="M3-05" data-to="M3-17" marker-end="url(#ah0)"/>
-<path d="M362 1335 H368 V1372 H378" class="edge s3" data-from="M3-06.1" data-to="M3-O8" marker-end="url(#ah3)"/>
-<path d="M1052 1370 H1066" class="edge s5" data-from="M3-07" data-to="M3-08" marker-end="url(#ah5)"/>
-<path d="M1052 1371 H1056 V1408 H1066" class="edge s5" data-from="M3-07" data-to="M3-14" marker-end="url(#ah5)"/>
-<path d="M1395 1371 H1399 V1408 H1409" class="edge s2" data-from="M3-08" data-to="M3-09" marker-end="url(#ah2)"/>
-<path d="M1395 1370 H1409" class="edge s2" data-from="M3-08" data-to="M3-O5" marker-end="url(#ah2)"/>
-<path d="M1738 1406 H1763" class="edge s3" data-from="M3-09" data-to="M3-10" marker-end="url(#ah3)"/>
-<path d="M1738 1407 H1742 V1444 H1763" class="edge s3" data-from="M3-09" data-to="M3-12" marker-end="url(#ah3)"/>
-<path d="M2092 1407 H2097 V1444 H2107" class="edge s1" data-from="M3-10" data-to="M3-15" marker-end="url(#ah1)"/>
-<path d="M2092 1406 H2107" class="edge s1" data-from="M3-10" data-to="M3-19" marker-end="url(#ah1)"/>
-<path d="M707 1267 H711 V1282 H3126 V1330 H3135" class="edge s4" data-from="M3-11" data-to="M3-16" marker-end="url(#ah4)"/>
-<path d="M2092 1443 H2098 V1478 H2107" class="edge s4" data-from="M3-12" data-to="M3-13" marker-end="url(#ah4)"/>
-<path d="M2092 1442 H2107" class="edge s4" data-from="M3-12" data-to="M3-15" marker-end="url(#ah4)"/>
-<path d="M2436 1472 H2449" class="edge s0" data-from="M3-13" data-to="M3-O6" marker-end="url(#ah0)"/>
-<path d="M1395 1407 H1400 V1422 H2782 V1404 H2793" class="edge s0" data-from="M3-14" data-to="M3-15.1" marker-end="url(#ah0)"/>
-<path d="M2436 1443 H2440 V1426 H2783 V1410 H2793" class="edge s1" data-from="M3-15" data-to="M3-15.1" marker-end="url(#ah1)"/>
-<path d="M3122 1407 H3126 V1340 H3135" class="edge s5" data-from="M3-15.1" data-to="M3-16" marker-end="url(#ah5)"/>
-<path d="M3122 1406 H3135" class="edge s5" data-from="M3-15.1" data-to="M3-23" marker-end="url(#ah5)"/>
-<path d="M3464 1335 H3469 V1304 H3479" class="edge s1" data-from="M3-16" data-to="M3-17" marker-end="url(#ah1)"/>
-<path d="M3808 1303 H3813 V1372 H3822" class="edge s2" data-from="M3-17" data-to="M3-17.1" marker-end="url(#ah2)"/>
-<path d="M3808 1295 H3812 V1330 H3822" class="edge s2" data-from="M3-17" data-to="M3-19.1" marker-end="url(#ah2)"/>
-<path d="M4151 1370 H4165" class="edge s1" data-from="M3-17.1" data-to="M3-18" marker-end="url(#ah1)"/>
-<path d="M4494 1370 H4508" class="edge s0" data-from="M3-18" data-to="M3-20" marker-end="url(#ah0)"/>
-<path d="M4494 1375 H4498 V1408 H4508" class="edge s0" data-from="M3-18" data-to="M3-21" marker-end="url(#ah0)"/>
-<path d="M4494 1367 H4499 V1340 H4508" class="edge s0" data-from="M3-18" data-to="M3-O7" marker-end="url(#ah0)"/>
-<path d="M2436 1407 H2440 V1386 H3812 V1340 H3822" class="edge s0" data-from="M3-19" data-to="M3-19.1" marker-end="url(#ah0)"/>
-<path d="M4151 1339 H4156 V1354 H4841 V1364 H4851" class="edge s3" data-from="M3-19.1" data-to="M3-22" marker-end="url(#ah3)"/>
-<path d="M4151 1331 H4155 V1350 H4498 V1330 H4508" class="edge s3" data-from="M3-19.1" data-to="M3-O7" marker-end="url(#ah3)"/>
-<path d="M4837 1370 H4851" class="edge s2" data-from="M3-20" data-to="M3-22" marker-end="url(#ah2)"/>
-<path d="M4837 1407 H4841 V1372 H4851" class="edge s4" data-from="M3-21" data-to="M3-22" marker-end="url(#ah4)"/>
-<path d="M5180 1370 H5193" class="edge s2" data-from="M3-22" data-to="M3-FU" marker-end="url(#ah2)"/>
-<path d="M3464 1407 H3468 V1390 H4842 V1376 H4851" class="edge s1" data-from="M3-23" data-to="M3-22" marker-end="url(#ah1)"/>
-<path d="M707 1331 H712 V1300 H723" class="edge s2" data-from="M3-O4" data-to="M3-05" marker-end="url(#ah2)"/>
-<path d="M707 1339 H711 V1350 H2096 V1468 H2107" class="edge s2" data-from="M3-O4" data-to="M3-13" marker-end="url(#ah2)"/>
-<path d="M2778 1473 H2784 V1414 H2793" class="edge s2" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ah2)"/>
-<path d="M707 1370 H723" class="edge s3" data-from="M3-O8" data-to="M3-07" marker-end="url(#ah3)"/>
-<path d="M362 1544 H378" class="edge s5" data-from="M4-02" data-to="M4-03" marker-end="url(#ah5)"/>
-<path d="M362 1541 H368 V1578 H378" class="edge s5" data-from="M4-02" data-to="M4-04" marker-end="url(#ah5)"/>
-<path d="M362 1549 H369 V1610 H378" class="edge s5" data-from="M4-02" data-to="M4-05" marker-end="url(#ah5)"/>
-<path d="M707 1544 H723" class="edge s3" data-from="M4-03" data-to="M4-O2" marker-end="url(#ah3)"/>
-<path d="M707 1576 H723" class="edge s0" data-from="M4-04" data-to="M4-05.1" marker-end="url(#ah0)"/>
-<path d="M707 1579 H712 V1640 H723" class="edge s0" data-from="M4-04" data-to="M4-06" marker-end="url(#ah0)"/>
-<path d="M707 1583 H713 V1676 H723" class="edge s0" data-from="M4-04" data-to="M4-08" marker-end="url(#ah0)"/>
-<path d="M707 1575 H711 V1610 H723" class="edge s0" data-from="M4-04" data-to="M4-15" marker-end="url(#ah0)"/>
-<path d="M707 1571 H711 V1546 H723" class="edge s0" data-from="M4-04" data-to="M4-O2" marker-end="url(#ah0)"/>
-<path d="M707 1605 H714 V1650 H723" class="edge s4" data-from="M4-05" data-to="M4-06" marker-end="url(#ah4)"/>
-<path d="M707 1613 H711 V1686 H723" class="edge s4" data-from="M4-05" data-to="M4-08" marker-end="url(#ah4)"/>
-<path d="M1052 1577 H1056 V1592 H2440 V1604 H2449" class="edge s4" data-from="M4-05.1" data-to="M4-10" marker-end="url(#ah4)"/>
-<path d="M1052 1644 H1066" class="edge s5" data-from="M4-06" data-to="M4-06.1" marker-end="url(#ah5)"/>
-<path d="M1395 1644 H1409" class="edge s0" data-from="M4-06.1" data-to="M4-07" marker-end="url(#ah0)"/>
-<path d="M1738 1644 H1763" class="edge s0" data-from="M4-07" data-to="M4-08.1" marker-end="url(#ah0)"/>
-<path d="M1052 1681 H1056 V1660 H1742 V1646 H1763" class="edge s1" data-from="M4-08" data-to="M4-08.1" marker-end="url(#ah1)"/>
-<path d="M1052 1680 H1066" class="edge s1" data-from="M4-08" data-to="M4-14" marker-end="url(#ah1)"/>
-<path d="M2092 1644 H2107" class="edge s1" data-from="M4-08.1" data-to="M4-08.2" marker-end="url(#ah1)"/>
-<path d="M2436 1644 H2449" class="edge s5" data-from="M4-08.2" data-to="M4-09" marker-end="url(#ah5)"/>
-<path d="M2436 1645 H2440 V1614 H2449" class="edge s5" data-from="M4-08.2" data-to="M4-10" marker-end="url(#ah5)"/>
-<path d="M2778 1645 H2782 V1582 H2793" class="edge s2" data-from="M4-09" data-to="M4-11" marker-end="url(#ah2)"/>
-<path d="M2778 1609 H2783 V1628 H3468 V1606 H3479" class="edge s3" data-from="M4-10" data-to="M4-13" marker-end="url(#ah3)"/>
-<path d="M3122 1576 H3135" class="edge s2" data-from="M4-11" data-to="M4-12" marker-end="url(#ah2)"/>
-<path d="M3464 1577 H3468 V1602 H3479" class="edge s0" data-from="M4-12" data-to="M4-13" marker-end="url(#ah0)"/>
-<path d="M3808 1608 H3822" class="edge s3" data-from="M4-13" data-to="M4-16" marker-end="url(#ah3)"/>
-<path d="M3808 1613 H3813 V1682 H3822" class="edge s3" data-from="M4-13" data-to="M4-17" marker-end="url(#ah3)"/>
-<path d="M3808 1605 H3812 V1646 H3822" class="edge s3" data-from="M4-13" data-to="M4-O3" marker-end="url(#ah3)"/>
-<path d="M1395 1681 H1399 V1664 H3470 V1616 H3479" class="edge s5" data-from="M4-14" data-to="M4-13" marker-end="url(#ah5)"/>
-<path d="M1052 1609 H1056 V1624 H3469 V1612 H3479" class="edge s4" data-from="M4-15" data-to="M4-13" marker-end="url(#ah4)"/>
-<path d="M4151 1609 H4155 V1640 H4165" class="edge s4" data-from="M4-16" data-to="M4-18" marker-end="url(#ah4)"/>
-<path d="M4151 1681 H4155 V1650 H4165" class="edge s5" data-from="M4-17" data-to="M4-18" marker-end="url(#ah5)"/>
-<path d="M4494 1644 H4508" class="edge s0" data-from="M4-18" data-to="M4-FU" marker-end="url(#ah0)"/>
-<path d="M1052 1545 H1056 V1560 H2782 V1572 H2793" class="edge s1" data-from="M4-O2" data-to="M4-11" marker-end="url(#ah1)"/>
-<path d="M362 1753 H368 V1778 H378" class="edge s3" data-from="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1" data-to="M6-FU" marker-end="url(#ah3)"/>
-<path d="M362 1813 H368 V1788 H378" class="edge s4" data-from="M6-05.1.4" data-to="M6-FU" marker-end="url(#ah4)"/>
-<path d="M707 2005 H711 V2060 H723" class="edge s1" data-from="MO-01" data-to="MO-FU" marker-end="url(#ah1)"/>
-<path d="M707 2155 H711 V2070 H723" class="edge s2" data-from="MO-04.1" data-to="MO-FU" marker-end="url(#ah2)"/>
-<path d="M707 2064 H723" class="edge s5" data-from="MO-07" data-to="MO-FU" marker-end="url(#ah5)"/>
-<path d="M362 2154 H378" class="edge s2" data-from="MO-O15" data-to="MO-04.1" marker-end="url(#ah2)"/>
-<path d="M362 2064 H378" class="edge s3" data-from="MO-O18" data-to="MO-07" marker-end="url(#ah3)"/>
-<path d="M362 2095 H366 V2066 H378" class="edge s4" data-from="MO-O20" data-to="MO-07" marker-end="url(#ah4)"/>
-<path d="M362 1915 H367 V1200 H378" class="edge s1" data-from="MO-O22" data-to="M2-78.1" marker-end="url(#ah1)"/>
-<path d="M362 2004 H378" class="edge s3" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah3)"/>
-<path d="M362 1885 H366 V1190 H378" class="edge s2" data-from="MO-O8" data-to="M2-78.1" marker-end="url(#ah2)"/>
+<rect x="24" y="122" width="5164" height="122" rx="6" class="card"/>
+<rect x="24" y="254" width="5164" height="958" rx="6" class="card"/>
+<rect x="24" y="1222" width="5164" height="174" rx="6" class="card"/>
+<rect x="24" y="1406" width="5164" height="198" rx="6" class="card"/>
+<rect x="24" y="1614" width="5164" height="122" rx="6" class="card"/>
+<rect x="24" y="1746" width="5164" height="332" rx="6" class="card"/>
+<path d="M362 487 H366 V502 H1745 V742 H1762" class="edge s2" data-from="M2-120.1" data-to="M2-FU" marker-end="url(#ah2)"/>
+<path d="M362 390 H378" class="edge s0" data-from="M2-127.1" data-to="M2-127.4" marker-end="url(#ah0)"/>
+<path d="M362 879 H366 V862 H1744 V768 H1762" class="edge s3" data-from="M2-127.2" data-to="M2-FU" marker-end="url(#ah3)"/>
+<path d="M362 911 H366 V894 H1745 V770 H1762" class="edge s0" data-from="M2-127.3" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M707 391 H711 V406 H1742 V736 H1762" class="edge s3" data-from="M2-127.4" data-to="M2-FU" marker-end="url(#ah3)"/>
+<path d="M362 943 H366 V926 H1746 V772 H1762" class="edge s4" data-from="M2-127.5" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M362 1007 H366 V990 H1748 V776 H1762" class="edge s5" data-from="M2-128.4" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M362 647 H366 V662 H1750 V752 H1762" class="edge s1" data-from="M2-135.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M362 679 H366 V694 H1751 V754 H1762" class="edge s4" data-from="M2-135.2" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M362 711 H366 V726 H1752 V756 H1762" class="edge s0" data-from="M2-135.3" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M362 815 H367 V794 H1742 V764 H1762" class="edge s2" data-from="M2-136.1" data-to="M2-FU" marker-end="url(#ah2)"/>
+<path d="M362 1039 H366 V1022 H1749 V778 H1762" class="edge s2" data-from="M2-138.1" data-to="M2-FU" marker-end="url(#ah2)"/>
+<path d="M362 615 H366 V630 H1749 V750 H1762" class="edge s5" data-from="M2-144.1" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M362 1103 H366 V1086 H1751 V782 H1762" class="edge s3" data-from="M2-149.1" data-to="M2-FU" marker-end="url(#ah3)"/>
+<path d="M362 847 H366 V830 H1743 V766 H1762" class="edge s1" data-from="M2-156.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M362 519 H366 V534 H1746 V744 H1762" class="edge s0" data-from="M2-163.1" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M362 583 H366 V598 H1748 V748 H1762" class="edge s2" data-from="M2-164.1" data-to="M2-FU" marker-end="url(#ah2)"/>
+<path d="M362 551 H366 V566 H1747 V746 H1762" class="edge s3" data-from="M2-173.1" data-to="M2-FU" marker-end="url(#ah3)"/>
+<path d="M362 761 H366 V798 H1741 V762 H1762" class="edge s5" data-from="M2-175.2" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M362 423 H366 V438 H1743 V738 H1762" class="edge s1" data-from="M2-180.5" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M362 455 H366 V470 H1744 V740 H1762" class="edge s4" data-from="M2-180.6" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M707 1132 H723" class="edge s3" data-from="M2-197" data-to="M2-197.1" marker-end="url(#ah3)"/>
+<path d="M707 1133 H711 V1164 H723" class="edge s3" data-from="M2-197" data-to="M2-199" marker-end="url(#ah3)"/>
+<path d="M1052 1132 H1066" class="edge s4" data-from="M2-197.1" data-to="M2-197.3" marker-end="url(#ah4)"/>
+<path d="M1052 1133 H1056 V1164 H1066" class="edge s4" data-from="M2-197.1" data-to="M2-199.1" marker-end="url(#ah4)"/>
+<path d="M362 1132 H378" class="edge s1" data-from="M2-197.2" data-to="M2-197" marker-end="url(#ah1)"/>
+<path d="M362 1133 H366 V1164 H378" class="edge s1" data-from="M2-197.2" data-to="M2-199.2" marker-end="url(#ah1)"/>
+<path d="M1395 1132 H1408" class="edge s5" data-from="M2-197.3" data-to="M2-199.3" marker-end="url(#ah5)"/>
+<path d="M362 974 H378" class="edge s2" data-from="M2-198.1" data-to="M2-198.2" marker-end="url(#ah2)"/>
+<path d="M707 975 H711 V958 H1747 V774 H1762" class="edge s1" data-from="M2-198.2" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M1052 1162 H1066" class="edge s0" data-from="M2-199" data-to="M2-199.1" marker-end="url(#ah0)"/>
+<path d="M1395 1163 H1399 V1134 H1408" class="edge s1" data-from="M2-199.1" data-to="M2-199.3" marker-end="url(#ah1)"/>
+<path d="M707 1162 H723" class="edge s2" data-from="M2-199.2" data-to="M2-199" marker-end="url(#ah2)"/>
+<path d="M1737 1133 H1752 V784 H1762" class="edge s4" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M1052 361 H1057 V334 H1066" class="edge s3" data-from="M2-38" data-to="M2-39" marker-end="url(#ah3)"/>
+<path d="M1395 329 H1399 V344 H1741 V734 H1762" class="edge s5" data-from="M2-39" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M362 328 H378" class="edge s3" data-from="M2-46" data-to="M2-47" marker-end="url(#ah3)"/>
+<path d="M707 329 H711 V344 H1056 V324 H1066" class="edge s4" data-from="M2-47" data-to="M2-39" marker-end="url(#ah4)"/>
+<path d="M707 360 H723" class="edge s4" data-from="M2-49" data-to="M2-38" marker-end="url(#ah4)"/>
+<path d="M707 1195 H711 V1178 H1753 V786 H1762" class="edge s4" data-from="M2-78.1" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M362 1071 H366 V1054 H1750 V780 H1762" class="edge s0" data-from="M2-99.1" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M362 360 H378" class="edge s5" data-from="M2-O4" data-to="M2-49" marker-end="url(#ah5)"/>
+<path d="M362 1296 H378" class="edge s5" data-from="M3-02.1" data-to="M3-04" marker-end="url(#ah5)"/>
+<path d="M362 1297 H368 V1338 H378" class="edge s5" data-from="M3-02.1" data-to="M3-11" marker-end="url(#ah5)"/>
+<path d="M362 1337 H369 V1378 H378" class="edge s0" data-from="M3-03" data-to="M3-O4" marker-end="url(#ah0)"/>
+<path d="M707 1293 H712 V1332 H723" class="edge s5" data-from="M3-04" data-to="M3-05" marker-end="url(#ah5)"/>
+<path d="M707 1301 H711 V1312 H2437 V1330 H2447" class="edge s5" data-from="M3-04" data-to="M3-15.1" marker-end="url(#ah5)"/>
+<path d="M1052 1337 H1056 V1356 H3123 V1332 H3134" class="edge s0" data-from="M3-05" data-to="M3-17" marker-end="url(#ah0)"/>
+<path d="M707 1266 H723" class="edge s0" data-from="M3-07" data-to="M3-08" marker-end="url(#ah0)"/>
+<path d="M707 1267 H711 V1298 H723" class="edge s0" data-from="M3-07" data-to="M3-14" marker-end="url(#ah0)"/>
+<path d="M1052 1267 H1056 V1298 H1066" class="edge s5" data-from="M3-08" data-to="M3-09" marker-end="url(#ah5)"/>
+<path d="M1052 1266 H1066" class="edge s5" data-from="M3-08" data-to="M3-O5" marker-end="url(#ah5)"/>
+<path d="M1395 1296 H1408" class="edge s1" data-from="M3-09" data-to="M3-10" marker-end="url(#ah1)"/>
+<path d="M1395 1297 H1399 V1338 H1408" class="edge s1" data-from="M3-09" data-to="M3-12" marker-end="url(#ah1)"/>
+<path d="M1737 1297 H1741 V1338 H1762" class="edge s1" data-from="M3-10" data-to="M3-15" marker-end="url(#ah1)"/>
+<path d="M1737 1296 H1762" class="edge s1" data-from="M3-10" data-to="M3-19" marker-end="url(#ah1)"/>
+<path d="M707 1337 H711 V1352 H2781 V1372 H2790" class="edge s1" data-from="M3-11" data-to="M3-16" marker-end="url(#ah1)"/>
+<path d="M1737 1337 H1742 V1372 H1762" class="edge s2" data-from="M3-12" data-to="M3-13" marker-end="url(#ah2)"/>
+<path d="M1737 1336 H1762" class="edge s2" data-from="M3-12" data-to="M3-15" marker-end="url(#ah2)"/>
+<path d="M2091 1376 H2104" class="edge s0" data-from="M3-13" data-to="M3-O6" marker-end="url(#ah0)"/>
+<path d="M1052 1297 H1057 V1316 H2438 V1334 H2447" class="edge s0" data-from="M3-14" data-to="M3-15.1" marker-end="url(#ah0)"/>
+<path d="M2091 1337 H2095 V1360 H2437 V1340 H2447" class="edge s2" data-from="M3-15" data-to="M3-15.1" marker-end="url(#ah2)"/>
+<path d="M2776 1337 H2780 V1382 H2790" class="edge s2" data-from="M3-15.1" data-to="M3-16" marker-end="url(#ah2)"/>
+<path d="M2776 1336 H2790" class="edge s2" data-from="M3-15.1" data-to="M3-23" marker-end="url(#ah2)"/>
+<path d="M3119 1377 H3125 V1342 H3134" class="edge s3" data-from="M3-16" data-to="M3-17" marker-end="url(#ah3)"/>
+<path d="M3463 1336 H3478" class="edge s1" data-from="M3-17" data-to="M3-17.1" marker-end="url(#ah1)"/>
+<path d="M3463 1337 H3468 V1302 H3478" class="edge s1" data-from="M3-17" data-to="M3-19.1" marker-end="url(#ah1)"/>
+<path d="M3807 1336 H3821" class="edge s1" data-from="M3-17.1" data-to="M3-18" marker-end="url(#ah1)"/>
+<path d="M4150 1336 H4164" class="edge s4" data-from="M3-18" data-to="M3-20" marker-end="url(#ah4)"/>
+<path d="M4150 1341 H4154 V1378 H4164" class="edge s4" data-from="M3-18" data-to="M3-21" marker-end="url(#ah4)"/>
+<path d="M4150 1333 H4155 V1302 H4164" class="edge s4" data-from="M3-18" data-to="M3-O7" marker-end="url(#ah4)"/>
+<path d="M2091 1297 H2095 V1320 H3467 V1292 H3478" class="edge s3" data-from="M3-19" data-to="M3-19.1" marker-end="url(#ah3)"/>
+<path d="M3807 1301 H3812 V1316 H4497 V1330 H4507" class="edge s5" data-from="M3-19.1" data-to="M3-22" marker-end="url(#ah5)"/>
+<path d="M3807 1293 H3811 V1312 H4154 V1292 H4164" class="edge s5" data-from="M3-19.1" data-to="M3-O7" marker-end="url(#ah5)"/>
+<path d="M4493 1336 H4507" class="edge s4" data-from="M3-20" data-to="M3-22" marker-end="url(#ah4)"/>
+<path d="M4493 1377 H4498 V1342 H4507" class="edge s0" data-from="M3-21" data-to="M3-22" marker-end="url(#ah0)"/>
+<path d="M4836 1336 H4849" class="edge s2" data-from="M3-22" data-to="M3-FU" marker-end="url(#ah2)"/>
+<path d="M3119 1337 H3124 V1352 H4497 V1338 H4507" class="edge s1" data-from="M3-23" data-to="M3-22" marker-end="url(#ah1)"/>
+<path d="M707 1373 H712 V1342 H723" class="edge s2" data-from="M3-O4" data-to="M3-05" marker-end="url(#ah2)"/>
+<path d="M707 1381 H711 V1392 H1741 V1382 H1762" class="edge s2" data-from="M3-O4" data-to="M3-13" marker-end="url(#ah2)"/>
+<path d="M2433 1377 H2438 V1344 H2447" class="edge s5" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ah5)"/>
+<path d="M362 1266 H378" class="edge s1" data-from="M3-O8" data-to="M3-07" marker-end="url(#ah1)"/>
+<path d="M362 1450 H378" class="edge s4" data-from="M4-02" data-to="M4-03" marker-end="url(#ah4)"/>
+<path d="M362 1447 H368 V1484 H378" class="edge s4" data-from="M4-02" data-to="M4-04" marker-end="url(#ah4)"/>
+<path d="M362 1455 H369 V1516 H378" class="edge s4" data-from="M4-02" data-to="M4-05" marker-end="url(#ah4)"/>
+<path d="M707 1450 H723" class="edge s3" data-from="M4-03" data-to="M4-O2" marker-end="url(#ah3)"/>
+<path d="M707 1482 H723" class="edge s2" data-from="M4-04" data-to="M4-05.1" marker-end="url(#ah2)"/>
+<path d="M707 1485 H712 V1546 H723" class="edge s2" data-from="M4-04" data-to="M4-06" marker-end="url(#ah2)"/>
+<path d="M707 1489 H713 V1582 H723" class="edge s2" data-from="M4-04" data-to="M4-08" marker-end="url(#ah2)"/>
+<path d="M707 1481 H711 V1516 H723" class="edge s2" data-from="M4-04" data-to="M4-15" marker-end="url(#ah2)"/>
+<path d="M707 1477 H711 V1452 H723" class="edge s2" data-from="M4-04" data-to="M4-O2" marker-end="url(#ah2)"/>
+<path d="M707 1511 H714 V1556 H723" class="edge s4" data-from="M4-05" data-to="M4-06" marker-end="url(#ah4)"/>
+<path d="M707 1519 H711 V1592 H723" class="edge s4" data-from="M4-05" data-to="M4-08" marker-end="url(#ah4)"/>
+<path d="M1052 1483 H1056 V1498 H2437 V1510 H2447" class="edge s3" data-from="M4-05.1" data-to="M4-10" marker-end="url(#ah3)"/>
+<path d="M1052 1550 H1066" class="edge s4" data-from="M4-06" data-to="M4-06.1" marker-end="url(#ah4)"/>
+<path d="M1395 1550 H1408" class="edge s5" data-from="M4-06.1" data-to="M4-07" marker-end="url(#ah5)"/>
+<path d="M1737 1550 H1762" class="edge s5" data-from="M4-07" data-to="M4-08.1" marker-end="url(#ah5)"/>
+<path d="M1052 1587 H1056 V1566 H1741 V1552 H1762" class="edge s3" data-from="M4-08" data-to="M4-08.1" marker-end="url(#ah3)"/>
+<path d="M1052 1586 H1066" class="edge s3" data-from="M4-08" data-to="M4-14" marker-end="url(#ah3)"/>
+<path d="M2091 1550 H2104" class="edge s0" data-from="M4-08.1" data-to="M4-08.2" marker-end="url(#ah0)"/>
+<path d="M2433 1550 H2447" class="edge s0" data-from="M4-08.2" data-to="M4-09" marker-end="url(#ah0)"/>
+<path d="M2433 1551 H2437 V1520 H2447" class="edge s0" data-from="M4-08.2" data-to="M4-10" marker-end="url(#ah0)"/>
+<path d="M2776 1551 H2780 V1488 H2790" class="edge s5" data-from="M4-09" data-to="M4-11" marker-end="url(#ah5)"/>
+<path d="M2776 1515 H2781 V1534 H3467 V1512 H3478" class="edge s3" data-from="M4-10" data-to="M4-13" marker-end="url(#ah3)"/>
+<path d="M3119 1482 H3134" class="edge s1" data-from="M4-11" data-to="M4-12" marker-end="url(#ah1)"/>
+<path d="M3463 1483 H3467 V1508 H3478" class="edge s1" data-from="M4-12" data-to="M4-13" marker-end="url(#ah1)"/>
+<path d="M3807 1514 H3821" class="edge s2" data-from="M4-13" data-to="M4-16" marker-end="url(#ah2)"/>
+<path d="M3807 1519 H3812 V1588 H3821" class="edge s2" data-from="M4-13" data-to="M4-17" marker-end="url(#ah2)"/>
+<path d="M3807 1511 H3811 V1552 H3821" class="edge s2" data-from="M4-13" data-to="M4-O3" marker-end="url(#ah2)"/>
+<path d="M1395 1587 H1399 V1570 H3469 V1522 H3478" class="edge s0" data-from="M4-14" data-to="M4-13" marker-end="url(#ah0)"/>
+<path d="M1052 1515 H1056 V1530 H3468 V1518 H3478" class="edge s4" data-from="M4-15" data-to="M4-13" marker-end="url(#ah4)"/>
+<path d="M4150 1515 H4154 V1546 H4164" class="edge s3" data-from="M4-16" data-to="M4-18" marker-end="url(#ah3)"/>
+<path d="M4150 1587 H4154 V1556 H4164" class="edge s4" data-from="M4-17" data-to="M4-18" marker-end="url(#ah4)"/>
+<path d="M4493 1550 H4507" class="edge s5" data-from="M4-18" data-to="M4-FU" marker-end="url(#ah5)"/>
+<path d="M1052 1451 H1056 V1466 H2780 V1478 H2790" class="edge s0" data-from="M4-O2" data-to="M4-11" marker-end="url(#ah0)"/>
+<path d="M362 1659 H368 V1684 H378" class="edge s0" data-from="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1" data-to="M6-FU" marker-end="url(#ah0)"/>
+<path d="M362 1719 H368 V1694 H378" class="edge s1" data-from="M6-05.1.4" data-to="M6-FU" marker-end="url(#ah1)"/>
+<path d="M707 1911 H711 V1966 H723" class="edge s3" data-from="MO-01" data-to="MO-FU" marker-end="url(#ah3)"/>
+<path d="M707 2061 H711 V1976 H723" class="edge s4" data-from="MO-04.1" data-to="MO-FU" marker-end="url(#ah4)"/>
+<path d="M707 1970 H723" class="edge s2" data-from="MO-07" data-to="MO-FU" marker-end="url(#ah2)"/>
+<path d="M362 2060 H378" class="edge s1" data-from="MO-O15" data-to="MO-04.1" marker-end="url(#ah1)"/>
+<path d="M362 1970 H378" class="edge s2" data-from="MO-O18" data-to="MO-07" marker-end="url(#ah2)"/>
+<path d="M362 2001 H366 V1972 H378" class="edge s5" data-from="MO-O20" data-to="MO-07" marker-end="url(#ah5)"/>
+<path d="M362 1821 H367 V1200 H378" class="edge s2" data-from="MO-O22" data-to="M2-78.1" marker-end="url(#ah2)"/>
+<path d="M362 1910 H378" class="edge s2" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah2)"/>
+<path d="M362 1791 H366 V1190 H378" class="edge s3" data-from="MO-O8" data-to="M2-78.1" marker-end="url(#ah3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 349/352 done, 3 open</text>
 <text x="34" y="272" class="fg h">M2 Inventory lists: 306/347 done, 41 open</text>
-<text x="34" y="1240" class="fg h">M3 Undo and redo: 6/37 done, 31 open</text>
-<text x="34" y="1518" class="fg h">M4 Packing lists and trips: 2/26 done, 24 open</text>
-<text x="34" y="1726" class="fg h">M6 Release: 44/48 done, 4 open</text>
-<text x="34" y="1858" class="fg h">MO Owner backlog: 17/31 done, 14 open</text>
+<text x="34" y="1240" class="fg h">M3 Undo and redo: 7/37 done, 30 open</text>
+<text x="34" y="1424" class="fg h">M4 Packing lists and trips: 2/26 done, 24 open</text>
+<text x="34" y="1632" class="fg h">M6 Release: 44/48 done, 4 open</text>
+<text x="34" y="1764" class="fg h">MO Owner backlog: 17/31 done, 14 open</text>
 <g data-id="M1-FU" data-state="ready"><title>M1-FU: Follow-up burn-down for M1 (ready)</title><rect x="34" y="154" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="166" r="4.5" class="ok mk-ready"/><text x="54" y="171" class="fg n">M1-FU</text></g>
 <g data-id="M1-138" data-state="parked"><title>M1-138: Java API level check: also look up classes named only in annotations on record components (follo… (parked)</title><rect x="34" y="184" width="328" height="24" rx="4" class="nd-parked"/><rect x="39" y="195" width="10" height="3" class="muted mk-parked"/><text x="54" y="201" class="fg n">M1-138</text></g>
 <g data-id="M1-O23" data-state="parked"><title>M1-O23: TalkBack on a device: what is heard after Change password ends in a field error (M1-22.5) (parked)</title><rect x="34" y="214" width="328" height="24" rx="4" class="nd-parked"/><rect x="39" y="225" width="10" height="3" class="muted mk-parked"/><text x="54" y="231" class="fg n">M1-O23</text></g>
@@ -153,7 +152,7 @@
 <g data-id="M2-O4" data-state="owner"><title>M2-O4: Owner try-out of TOTP on a device with the real project, before release (owner to-do)</title><rect x="34" y="348" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,360 44,355 49,360 44,365" class="bad mk-owner"/><text x="54" y="365" class="fg n">M2-O4</text></g>
 <g data-id="M2-38" data-state="blocked"><title>M2-38: R12 screens vs wireframes for M2 (issue 65 review catalogue) (blocked)</title><rect x="724" y="348" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="356" width="8" height="8" class="warn mk-blocked"/><text x="744" y="365" class="fg n">M2-38</text></g>
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="1067" y="316" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="324" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="333" class="fg n">M2-39</text></g>
-<g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1764" y="730" width="328" height="60" rx="4" class="nd-blocked"/><rect x="1770" y="756" width="8" height="8" class="warn mk-blocked"/><text x="1784" y="765" class="fg n">M2-FU</text></g>
+<g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1763" y="730" width="328" height="60" rx="4" class="nd-blocked"/><rect x="1769" y="756" width="8" height="8" class="warn mk-blocked"/><text x="1783" y="765" class="fg n">M2-FU</text></g>
 <g data-id="M2-180.5" data-state="review"><title>M2-180.5: Nothing left open or typed reaches the next account after a sign-out (#863, part 2) (in progress)</title><rect x="34" y="410" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,426 49,426 44,417" class="info mk-progress"/><text x="54" y="427" class="fg n">M2-180.5</text></g>
 <g data-id="M2-180.6" data-state="ready"><title>M2-180.6: An answer that comes after Back opens no old dialog and is not lost (#863, part 2) (ready)</title><rect x="34" y="442" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="454" r="4.5" class="ok mk-ready"/><text x="54" y="459" class="fg n">M2-180.6</text></g>
 <g data-id="M2-120.1" data-state="ready"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (ready)</title><rect x="34" y="474" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="486" r="4.5" class="ok mk-ready"/><text x="54" y="491" class="fg n">M2-120.1</text></g>
@@ -183,101 +182,100 @@
 <g data-id="M2-199" data-state="blocked"><title>M2-199: Rules: my archived lists, as list ids in my own users doc (blocked)</title><rect x="724" y="1150" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1158" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1167" class="fg n">M2-199</text></g>
 <g data-id="M2-199.1" data-state="blocked"><title>M2-199.1: Data: archive a list and bring it back (blocked)</title><rect x="1067" y="1150" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1158" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1167" class="fg n">M2-199.1</text></g>
 <g data-id="M2-199.2" data-state="blocked"><title>M2-199.2: Stories, flow, wireframes and privacy text for archived lists (docs) (blocked)</title><rect x="379" y="1150" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1158" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1167" class="fg n">M2-199.2</text></g>
-<g data-id="M2-199.3" data-state="blocked"><title>M2-199.3: UI: Archive, the Archived row with its screen, and Bring back (blocked)</title><rect x="1410" y="1120" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1416" y="1128" width="8" height="8" class="warn mk-blocked"/><text x="1430" y="1137" class="fg n">M2-199.3</text></g>
+<g data-id="M2-199.3" data-state="blocked"><title>M2-199.3: UI: Archive, the Archived row with its screen, and Bring back (blocked)</title><rect x="1409" y="1120" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1415" y="1128" width="8" height="8" class="warn mk-blocked"/><text x="1429" y="1137" class="fg n">M2-199.3</text></g>
 <g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="1058" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1070" r="4.5" class="ok mk-ready"/><text x="54" y="1075" class="fg n">M2-99.1</text></g>
 <g data-id="M2-149.1" data-state="ready"><title>M2-149.1: :core:data coverage counts its emulator tests and has a floor (ready)</title><rect x="34" y="1090" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1102" r="4.5" class="ok mk-ready"/><text x="54" y="1107" class="fg n">M2-149.1</text></g>
-<g data-id="M3-O4" data-state="owner"><title>M3-O4: Approve the undo and redo wireframes (M3-03) and the draft stories ITEM-06, ITEM-07, SYNC-04 a… (owner to-do)</title><rect x="379" y="1322" width="328" height="24" rx="4" class="nd-owner"/><polygon points="384,1334 389,1329 394,1334 389,1339" class="bad mk-owner"/><text x="399" y="1339" class="fg n">M3-O4</text></g>
-<g data-id="M3-O5" data-state="owner"><title>M3-O5: One console setting: stop indexing the history fields Tally never searches (owner to-do)</title><rect x="1410" y="1358" width="328" height="24" rx="4" class="nd-owner"/><polygon points="1415,1370 1420,1365 1425,1370 1420,1375" class="bad mk-owner"/><text x="1430" y="1375" class="fg n">M3-O5</text></g>
-<g data-id="M3-O6" data-state="owner"><title>M3-O6: Raise the minimum app version to the build that can share and delete lists with a history (owner to-do)</title><rect x="2450" y="1460" width="328" height="24" rx="4" class="nd-owner"/><polygon points="2455,1472 2460,1467 2465,1472 2460,1477" class="bad mk-owner"/><text x="2470" y="1477" class="fg n">M3-O6</text></g>
-<g data-id="M3-O7" data-state="owner"><title>M3-O7: R10 device notes for M3 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="4509" y="1322" width="328" height="24" rx="4" class="nd-owner"/><polygon points="4514,1334 4519,1329 4524,1334 4519,1339" class="bad mk-owner"/><text x="4529" y="1339" class="fg n">M3-O7</text></g>
-<g data-id="M3-O8" data-state="owner"><title>M3-O8: A throwaway Firebase project to try the history query for real (owner to-do)</title><rect x="379" y="1358" width="328" height="24" rx="4" class="nd-owner"/><polygon points="384,1370 389,1365 394,1370 389,1375" class="bad mk-owner"/><text x="399" y="1375" class="fg n">M3-O8</text></g>
-<g data-id="M3-02.1" data-state="review"><title>M3-02.1: Domain: what the next Undo or Redo may write, and when it is left alone (in progress)</title><rect x="34" y="1254" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,1270 49,1270 44,1261" class="info mk-progress"/><text x="54" y="1271" class="fg n">M3-02.1</text></g>
-<g data-id="M3-03" data-state="ready"><title>M3-03: Wireframes and flow for undo, redo and the conflict message (docs) (ready)</title><rect x="34" y="1286" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1298" r="4.5" class="ok mk-ready"/><text x="54" y="1303" class="fg n">M3-03</text></g>
-<g data-id="M3-04" data-state="blocked"><title>M3-04: Data, step 1: undo and redo of my own changes since the list was opened, in memory (blocked)</title><rect x="379" y="1286" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1294" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1303" class="fg n">M3-04</text></g>
-<g data-id="M3-05" data-state="blocked"><title>M3-05: UI, step 1: Undo and Redo on the open list (blocked)</title><rect x="724" y="1286" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1294" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1303" class="fg n">M3-05</text></g>
-<g data-id="M3-06.1" data-state="review"><title>M3-06.1: Spike, part 2: the rules file and the script for the try on a real project (in progress)</title><rect x="34" y="1322" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,1338 49,1338 44,1329" class="info mk-progress"/><text x="54" y="1339" class="fg n">M3-06.1</text></g>
-<g data-id="M3-07" data-state="blocked"><title>M3-07: PLAN amendments from the M3 plan: history data model, rules rows, sync rules, read cost (docs) (blocked)</title><rect x="724" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1375" class="fg n">M3-07</text></g>
-<g data-id="M3-08" data-state="blocked"><title>M3-08: Rules 1: a person's log, write and read entries (blocked)</title><rect x="1067" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1375" class="fg n">M3-08</text></g>
-<g data-id="M3-09" data-state="blocked"><title>M3-09: Rules 2: the logs when a list is shared, left or deleted (blocked)</title><rect x="1410" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1416" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="1430" y="1411" class="fg n">M3-09</text></g>
-<g data-id="M3-10" data-state="blocked"><title>M3-10: Rules 3: the fuzz model covers the history, and compat-1 runs on a list with history (blocked)</title><rect x="1764" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1770" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="1784" y="1411" class="fg n">M3-10</text></g>
-<g data-id="M3-11" data-state="blocked"><title>M3-11: Domain: the other side of a conflict, and the several-phones simulation with undo and redo (blocked)</title><rect x="379" y="1254" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1262" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1271" class="fg n">M3-11</text></g>
-<g data-id="M3-12" data-state="blocked"><title>M3-12: Data: deleting a list clears its logs within a daily budget, sharing hides the earlier ones (blocked)</title><rect x="1764" y="1430" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1770" y="1438" width="8" height="8" class="warn mk-blocked"/><text x="1784" y="1447" class="fg n">M3-12</text></g>
-<g data-id="M3-13" data-state="blocked"><title>M3-13: Data: a person's logs go when they leave, are removed or delete their account (blocked)</title><rect x="2108" y="1460" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2114" y="1468" width="8" height="8" class="warn mk-blocked"/><text x="2128" y="1477" class="fg n">M3-13</text></g>
-<g data-id="M3-14" data-state="blocked"><title>M3-14: Privacy text en and da: the history says who changed what, who can see it and when it goes (doc… (blocked)</title><rect x="1067" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1411" class="fg n">M3-14</text></g>
-<g data-id="M3-15" data-state="blocked"><title>M3-15: Data: the write shapes of the history entries (blocked)</title><rect x="2108" y="1430" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2114" y="1438" width="8" height="8" class="warn mk-blocked"/><text x="2128" y="1447" class="fg n">M3-15</text></g>
-<g data-id="M3-15.1" data-state="blocked"><title>M3-15.1: Data: every item change writes its entry (blocked)</title><rect x="2794" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2800" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="2814" y="1411" class="fg n">M3-15.1</text></g>
-<g data-id="M3-16" data-state="blocked"><title>M3-16: Data: the open list reads my log, older entries in pages, and the other side (blocked)</title><rect x="3136" y="1322" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3142" y="1330" width="8" height="8" class="warn mk-blocked"/><text x="3156" y="1339" class="fg n">M3-16</text></g>
-<g data-id="M3-17" data-state="blocked"><title>M3-17: Data: Undo and Redo act on my log (blocked)</title><rect x="3480" y="1286" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3486" y="1294" width="8" height="8" class="warn mk-blocked"/><text x="3500" y="1303" class="fg n">M3-17</text></g>
-<g data-id="M3-17.1" data-state="blocked"><title>M3-17.1: Data: Undo and Redo through a conflict, and the snackbar's Undo in the history (blocked)</title><rect x="3823" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3829" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="3843" y="1375" class="fg n">M3-17.1</text></g>
-<g data-id="M3-18" data-state="blocked"><title>M3-18: UI: Undo shows the other side of a conflict (blocked)</title><rect x="4166" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4172" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="4186" y="1375" class="fg n">M3-18</text></g>
-<g data-id="M3-19" data-state="blocked"><title>M3-19: Rules: the list's name in the history (blocked)</title><rect x="2108" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2114" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="2128" y="1411" class="fg n">M3-19</text></g>
-<g data-id="M3-19.1" data-state="blocked"><title>M3-19.1: Data: undo and redo of a list's rename, with its message (blocked)</title><rect x="3823" y="1322" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3829" y="1330" width="8" height="8" class="warn mk-blocked"/><text x="3843" y="1339" class="fg n">M3-19.1</text></g>
-<g data-id="M3-20" data-state="blocked"><title>M3-20: Done-when: two phones, one conflict, Undo shows the other side (blocked)</title><rect x="4509" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4515" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="4529" y="1375" class="fg n">M3-20</text></g>
-<g data-id="M3-21" data-state="blocked"><title>M3-21: R12 screens vs wireframes for M3 (issue 65 review catalogue) (blocked)</title><rect x="4509" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4515" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="4529" y="1411" class="fg n">M3-21</text></g>
-<g data-id="M3-22" data-state="blocked"><title>M3-22: R8 milestone quality review for M3 (issue 65 review catalogue) (blocked)</title><rect x="4852" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4858" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="4872" y="1375" class="fg n">M3-22</text></g>
-<g data-id="M3-23" data-state="blocked"><title>M3-23: A monthly look at the stored size (docs) (blocked)</title><rect x="3136" y="1394" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3142" y="1402" width="8" height="8" class="warn mk-blocked"/><text x="3156" y="1411" class="fg n">M3-23</text></g>
-<g data-id="M3-FU" data-state="blocked"><title>M3-FU: Follow-up burn-down for M3 (blocked)</title><rect x="5194" y="1358" width="328" height="24" rx="4" class="nd-blocked"/><rect x="5200" y="1366" width="8" height="8" class="warn mk-blocked"/><text x="5214" y="1375" class="fg n">M3-FU</text></g>
-<g data-id="M4-02" data-state="blocked"><title>M4-02: Start gate: M3 is done and the review of the M4 plan is clean (blocked)</title><rect x="34" y="1532" width="328" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1540" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1549" class="fg n">M4-02</text></g>
-<g data-id="M4-03" data-state="blocked"><title>M4-03: Wireframes and flow for packing lists and trips (docs) (blocked)</title><rect x="379" y="1532" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1540" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1549" class="fg n">M4-03</text></g>
-<g data-id="M4-O2" data-state="owner"><title>M4-O2: Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TR… (owner to-do)</title><rect x="724" y="1532" width="328" height="24" rx="4" class="nd-owner"/><polygon points="729,1544 734,1539 739,1544 734,1549" class="bad mk-owner"/><text x="744" y="1549" class="fg n">M4-O2</text></g>
-<g data-id="M4-04" data-state="blocked"><title>M4-04: PLAN and stories follow the M4 plan and the answers: data model, rules rows, sync, cost, stori… (blocked)</title><rect x="379" y="1564" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1572" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1581" class="fg n">M4-04</text></g>
-<g data-id="M4-05" data-state="blocked"><title>M4-05: Test: a list of a type this app does not know harms nothing (blocked)</title><rect x="379" y="1596" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1604" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1613" class="fg n">M4-05</text></g>
-<g data-id="M4-05.1" data-state="blocked"><title>M4-05.1: Domain: how many of each thing a trip needs (blocked)</title><rect x="724" y="1564" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1572" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1581" class="fg n">M4-05.1</text></g>
-<g data-id="M4-06" data-state="blocked"><title>M4-06: Rules 1: the items of packing lists and trips, with their number fields (blocked)</title><rect x="724" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1649" class="fg n">M4-06</text></g>
-<g data-id="M4-06.1" data-state="blocked"><title>M4-06.1: Rules 2: creating a packing list and a trip (blocked)</title><rect x="1067" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1649" class="fg n">M4-06.1</text></g>
-<g data-id="M4-07" data-state="blocked"><title>M4-07: Rules 3: the number fields in the history (blocked)</title><rect x="1410" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1416" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="1430" y="1649" class="fg n">M4-07</text></g>
-<g data-id="M4-08" data-state="blocked"><title>M4-08: Data 1: packing lists, trips and their numbers in the domain, and reading them (blocked)</title><rect x="724" y="1668" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1676" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1685" class="fg n">M4-08</text></g>
-<g data-id="M4-08.1" data-state="blocked"><title>M4-08.1: Data 2: the write shapes of packing lists, trips and their numbers; a new write fixture (blocked)</title><rect x="1764" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1770" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="1784" y="1649" class="fg n">M4-08.1</text></g>
-<g data-id="M4-08.2" data-state="blocked"><title>M4-08.2: Data 3: create a packing list, and add, edit and tick with numbers (blocked)</title><rect x="2108" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2114" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="2128" y="1649" class="fg n">M4-08.2</text></g>
-<g data-id="M4-09" data-state="blocked"><title>M4-09: Data: undo and redo of a number (blocked)</title><rect x="2450" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2456" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="2470" y="1649" class="fg n">M4-09</text></g>
-<g data-id="M4-10" data-state="blocked"><title>M4-10: Data: start a trip from a packing list (blocked)</title><rect x="2450" y="1596" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2456" y="1604" width="8" height="8" class="warn mk-blocked"/><text x="2470" y="1613" class="fg n">M4-10</text></g>
-<g data-id="M4-11" data-state="blocked"><title>M4-11: UI: a packing list on the open list and the Lists screen (blocked)</title><rect x="2794" y="1564" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2800" y="1572" width="8" height="8" class="warn mk-blocked"/><text x="2814" y="1581" class="fg n">M4-11</text></g>
-<g data-id="M4-12" data-state="blocked"><title>M4-12: UI: a trip on the open list and the Lists screen (blocked)</title><rect x="3136" y="1564" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3142" y="1572" width="8" height="8" class="warn mk-blocked"/><text x="3156" y="1581" class="fg n">M4-12</text></g>
-<g data-id="M4-13" data-state="blocked"><title>M4-13: UI: start a trip, and offer the packing list type (blocked)</title><rect x="3480" y="1596" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3486" y="1604" width="8" height="8" class="warn mk-blocked"/><text x="3500" y="1613" class="fg n">M4-13</text></g>
-<g data-id="M4-14" data-state="blocked"><title>M4-14: Export: packing lists and trips with their numbers (blocked)</title><rect x="1067" y="1668" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1676" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1685" class="fg n">M4-14</text></g>
-<g data-id="M4-15" data-state="blocked"><title>M4-15: Privacy text en and da: packing lists and trips (docs) (blocked)</title><rect x="724" y="1596" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1604" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1613" class="fg n">M4-15</text></g>
-<g data-id="M4-16" data-state="blocked"><title>M4-16: Done-when: from a packing list to a packed trip on two phones (blocked)</title><rect x="3823" y="1596" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3829" y="1604" width="8" height="8" class="warn mk-blocked"/><text x="3843" y="1613" class="fg n">M4-16</text></g>
-<g data-id="M4-O3" data-state="owner"><title>M4-O3: R10 device notes for M4 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="3823" y="1632" width="328" height="24" rx="4" class="nd-owner"/><polygon points="3828,1644 3833,1639 3838,1644 3833,1649" class="bad mk-owner"/><text x="3843" y="1649" class="fg n">M4-O3</text></g>
-<g data-id="M4-17" data-state="blocked"><title>M4-17: R12 screens vs wireframes for M4 (issue 65 review catalogue) (blocked)</title><rect x="3823" y="1668" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3829" y="1676" width="8" height="8" class="warn mk-blocked"/><text x="3843" y="1685" class="fg n">M4-17</text></g>
-<g data-id="M4-18" data-state="blocked"><title>M4-18: R8 milestone quality review for M4 (issue 65 review catalogue) (blocked)</title><rect x="4166" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4172" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="4186" y="1649" class="fg n">M4-18</text></g>
-<g data-id="M4-FU" data-state="blocked"><title>M4-FU: Follow-up burn-down for M4 (blocked)</title><rect x="4509" y="1632" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4515" y="1640" width="8" height="8" class="warn mk-blocked"/><text x="4529" y="1649" class="fg n">M4-FU</text></g>
-<g data-id="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1" data-state="ready"><title>M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1: ruff format, chunk 15: the smallest still-unformatted files by a fresh whole-tree ranking (issu… (ready)</title><rect x="34" y="1740" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1752" r="4.5" class="ok mk-ready"/><text x="54" y="1757" class="fg n">M6-05.1.1.…</text></g>
-<g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="1770" width="328" height="24" rx="4" class="nd-parked"/><rect x="39" y="1781" width="10" height="3" class="muted mk-parked"/><text x="54" y="1787" class="fg n">M6-05.1.1.5</text></g>
-<g data-id="M6-05.1.4" data-state="ready"><title>M6-05.1.4: mypy --strict, step 2o: the next five modules, one per-module section each (issue 40; about 366 … (ready)</title><rect x="34" y="1800" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1812" r="4.5" class="ok mk-ready"/><text x="54" y="1817" class="fg n">M6-05.1.4</text></g>
-<g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="379" y="1770" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1778" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1787" class="fg n">M6-FU</text></g>
-<g data-id="MO-O3" data-state="owner"><title>MO-O3: Check once in the real project what the email and password emulator tests recorded (M1-121) (owner to-do)</title><rect x="34" y="1932" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1944 44,1939 49,1944 44,1949" class="bad mk-owner"/><text x="54" y="1949" class="fg n">MO-O3</text></g>
-<g data-id="MO-O4" data-state="owner"><title>MO-O4: Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … (owner to-do)</title><rect x="34" y="1962" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1974 44,1969 49,1974 44,1979" class="bad mk-owner"/><text x="54" y="1979" class="fg n">MO-O4</text></g>
-<g data-id="MO-O5" data-state="owner"><title>MO-O5: Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) (owner to-do)</title><rect x="34" y="1992" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2004 44,1999 49,2004 44,2009" class="bad mk-owner"/><text x="54" y="2009" class="fg n">MO-O5</text></g>
-<g data-id="MO-O8" data-state="owner"><title>MO-O8: Register App Check (Play Integrity, device integrity only) with the first release key; watch met… (owner to-do)</title><rect x="34" y="1872" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1884 44,1879 49,1884 44,1889" class="bad mk-owner"/><text x="54" y="1889" class="fg n">MO-O8</text></g>
-<g data-id="MO-O9" data-state="owner"><title>MO-O9: Adopt Git LFS for screenshot goldens (deferred: only when the revisit trigger fires) (owner to-do)</title><rect x="34" y="2022" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2034 44,2029 49,2034 44,2039" class="bad mk-owner"/><text x="54" y="2039" class="fg n">MO-O9</text></g>
-<g data-id="MO-01" data-state="blocked"><title>MO-01: Privacy text: replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … (blocked)</title><rect x="379" y="1992" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="2000" width="8" height="8" class="warn mk-blocked"/><text x="399" y="2009" class="fg n">MO-01</text></g>
-<g data-id="MO-04.1" data-state="blocked"><title>MO-04.1: Privacy text: once the owner approves section 10, remove its draft marker and set the approval d… (blocked)</title><rect x="379" y="2142" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="2150" width="8" height="8" class="warn mk-blocked"/><text x="399" y="2159" class="fg n">MO-04.1</text></g>
-<g data-id="MO-O18" data-state="owner"><title>MO-O18: API keys, step 2: trim the Android key's API restrictions to the nine APIs the app uses plus any … (owner to-do)</title><rect x="34" y="2052" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2064 44,2059 49,2064 44,2069" class="bad mk-owner"/><text x="54" y="2069" class="fg n">MO-O18</text></g>
-<g data-id="MO-O20" data-state="owner"><title>MO-O20: API keys, step 4: restrict the Browser key to the Auth action pages by HTTP referrer and to Identi… (owner to-do)</title><rect x="34" y="2082" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2094 44,2089 49,2094 44,2099" class="bad mk-owner"/><text x="54" y="2099" class="fg n">MO-O20</text></g>
-<g data-id="MO-07" data-state="blocked"><title>MO-07: Docs: record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… (blocked)</title><rect x="379" y="2052" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="2060" width="8" height="8" class="warn mk-blocked"/><text x="399" y="2069" class="fg n">MO-07</text></g>
-<g data-id="MO-FU" data-state="blocked"><title>MO-FU: Follow-up burn-down for MO (blocked)</title><rect x="724" y="2052" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="2060" width="8" height="8" class="warn mk-blocked"/><text x="744" y="2069" class="fg n">MO-FU</text></g>
-<g data-id="MO-O21" data-state="owner"><title>MO-O21: Record in floor.json the version code of the first Play build that writes compat-1 (owner to-do)</title><rect x="34" y="2112" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2124 44,2119 49,2124 44,2129" class="bad mk-owner"/><text x="54" y="2129" class="fg n">MO-O21</text></g>
-<g data-id="MO-O22" data-state="owner"><title>MO-O22: Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… (owner to-do)</title><rect x="34" y="1902" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1914 44,1909 49,1914 44,1919" class="bad mk-owner"/><text x="54" y="1919" class="fg n">MO-O22</text></g>
-<g data-id="MO-O15" data-state="owner"><title>MO-O15: Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change (owner to-do)</title><rect x="34" y="2142" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2154 44,2149 49,2154 44,2159" class="bad mk-owner"/><text x="54" y="2159" class="fg n">MO-O15</text></g>
-<circle cx="30" cy="2186" r="4.5" class="ok mk-ready"/>
-<text x="40" y="2190" class="fg s">ready</text>
-<polygon points="107,2190 117,2190 112,2181" class="info mk-progress"/>
-<text x="122" y="2190" class="fg s">in progress</text>
-<rect x="238" y="2182" width="8" height="8" class="warn mk-blocked"/>
-<text x="252" y="2190" class="fg s">blocked</text>
-<polygon points="335,2186 340,2181 345,2186 340,2191" class="bad mk-owner"/>
-<text x="350" y="2190" class="fg s">owner to-do</text>
-<rect x="465" y="2185" width="10" height="3" class="muted mk-parked"/>
-<text x="480" y="2190" class="fg s">parked</text>
-<text x="24" y="2214" class="fg s">Arrow colour (one per source task):</text>
-<path d="M312 2210 H336" class="edge s0"/>
-<path d="M342 2210 H366" class="edge s1"/>
-<path d="M372 2210 H396" class="edge s2"/>
-<path d="M402 2210 H426" class="edge s3"/>
-<path d="M432 2210 H456" class="edge s4"/>
-<path d="M462 2210 H486" class="edge s5"/>
-<text x="24" y="2238" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
-<text x="24" y="2258" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
-<text x="24" y="2278" class="muted s">67 transitive arrows hidden.</text>
-<text x="24" y="2298" class="muted s">Also not drawn: 887 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<g data-id="M3-O4" data-state="owner"><title>M3-O4: Approve the undo and redo wireframes (M3-03) and the draft stories ITEM-06, ITEM-07, SYNC-04 a… (owner to-do)</title><rect x="379" y="1364" width="328" height="24" rx="4" class="nd-owner"/><polygon points="384,1376 389,1371 394,1376 389,1381" class="bad mk-owner"/><text x="399" y="1381" class="fg n">M3-O4</text></g>
+<g data-id="M3-O5" data-state="owner"><title>M3-O5: One console setting: stop indexing the history fields Tally never searches (owner to-do)</title><rect x="1067" y="1254" width="328" height="24" rx="4" class="nd-owner"/><polygon points="1072,1266 1077,1261 1082,1266 1077,1271" class="bad mk-owner"/><text x="1087" y="1271" class="fg n">M3-O5</text></g>
+<g data-id="M3-O6" data-state="owner"><title>M3-O6: Raise the minimum app version to the build that can share and delete lists with a history (owner to-do)</title><rect x="2105" y="1364" width="328" height="24" rx="4" class="nd-owner"/><polygon points="2110,1376 2115,1371 2120,1376 2115,1381" class="bad mk-owner"/><text x="2125" y="1381" class="fg n">M3-O6</text></g>
+<g data-id="M3-O7" data-state="owner"><title>M3-O7: R10 device notes for M3 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="4165" y="1284" width="328" height="24" rx="4" class="nd-owner"/><polygon points="4170,1296 4175,1291 4180,1296 4175,1301" class="bad mk-owner"/><text x="4185" y="1301" class="fg n">M3-O7</text></g>
+<g data-id="M3-O8" data-state="owner"><title>M3-O8: A throwaway Firebase project to try the history query for real (owner to-do)</title><rect x="34" y="1254" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1266 44,1261 49,1266 44,1271" class="bad mk-owner"/><text x="54" y="1271" class="fg n">M3-O8</text></g>
+<g data-id="M3-02.1" data-state="review"><title>M3-02.1: Domain: what the next Undo or Redo may write, and when it is left alone (in progress)</title><rect x="34" y="1284" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,1300 49,1300 44,1291" class="info mk-progress"/><text x="54" y="1301" class="fg n">M3-02.1</text></g>
+<g data-id="M3-03" data-state="ready"><title>M3-03: Wireframes and flow for undo, redo and the conflict message (docs) (ready)</title><rect x="34" y="1324" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1336" r="4.5" class="ok mk-ready"/><text x="54" y="1341" class="fg n">M3-03</text></g>
+<g data-id="M3-04" data-state="blocked"><title>M3-04: Data, step 1: undo and redo of my own changes since the list was opened, in memory (blocked)</title><rect x="379" y="1284" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1292" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1301" class="fg n">M3-04</text></g>
+<g data-id="M3-05" data-state="blocked"><title>M3-05: UI, step 1: Undo and Redo on the open list (blocked)</title><rect x="724" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1341" class="fg n">M3-05</text></g>
+<g data-id="M3-07" data-state="blocked"><title>M3-07: PLAN amendments from the M3 plan: history data model, rules rows, sync rules, read cost (docs) (blocked)</title><rect x="379" y="1254" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1262" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1271" class="fg n">M3-07</text></g>
+<g data-id="M3-08" data-state="blocked"><title>M3-08: Rules 1: a person's log, write and read entries (blocked)</title><rect x="724" y="1254" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1262" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1271" class="fg n">M3-08</text></g>
+<g data-id="M3-09" data-state="blocked"><title>M3-09: Rules 2: the logs when a list is shared, left or deleted (blocked)</title><rect x="1067" y="1284" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1292" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1301" class="fg n">M3-09</text></g>
+<g data-id="M3-10" data-state="blocked"><title>M3-10: Rules 3: the fuzz model covers the history, and compat-1 runs on a list with history (blocked)</title><rect x="1409" y="1284" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1415" y="1292" width="8" height="8" class="warn mk-blocked"/><text x="1429" y="1301" class="fg n">M3-10</text></g>
+<g data-id="M3-11" data-state="blocked"><title>M3-11: Domain: the other side of a conflict, and the several-phones simulation with undo and redo (blocked)</title><rect x="379" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1341" class="fg n">M3-11</text></g>
+<g data-id="M3-12" data-state="blocked"><title>M3-12: Data: deleting a list clears its logs within a daily budget, sharing hides the earlier ones (blocked)</title><rect x="1409" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1415" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="1429" y="1341" class="fg n">M3-12</text></g>
+<g data-id="M3-13" data-state="blocked"><title>M3-13: Data: a person's logs go when they leave, are removed or delete their account (blocked)</title><rect x="1763" y="1364" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1769" y="1372" width="8" height="8" class="warn mk-blocked"/><text x="1783" y="1381" class="fg n">M3-13</text></g>
+<g data-id="M3-14" data-state="blocked"><title>M3-14: Privacy text en and da: the history says who changed what, who can see it and when it goes (doc… (blocked)</title><rect x="724" y="1284" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1292" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1301" class="fg n">M3-14</text></g>
+<g data-id="M3-15" data-state="blocked"><title>M3-15: Data: the write shapes of the history entries (blocked)</title><rect x="1763" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1769" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="1783" y="1341" class="fg n">M3-15</text></g>
+<g data-id="M3-15.1" data-state="blocked"><title>M3-15.1: Data: every item change writes its entry (blocked)</title><rect x="2448" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2454" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="2468" y="1341" class="fg n">M3-15.1</text></g>
+<g data-id="M3-16" data-state="blocked"><title>M3-16: Data: the open list reads my log, older entries in pages, and the other side (blocked)</title><rect x="2791" y="1364" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2797" y="1372" width="8" height="8" class="warn mk-blocked"/><text x="2811" y="1381" class="fg n">M3-16</text></g>
+<g data-id="M3-17" data-state="blocked"><title>M3-17: Data: Undo and Redo act on my log (blocked)</title><rect x="3135" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3141" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="3155" y="1341" class="fg n">M3-17</text></g>
+<g data-id="M3-17.1" data-state="blocked"><title>M3-17.1: Data: Undo and Redo through a conflict, and the snackbar's Undo in the history (blocked)</title><rect x="3479" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3485" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="3499" y="1341" class="fg n">M3-17.1</text></g>
+<g data-id="M3-18" data-state="blocked"><title>M3-18: UI: Undo shows the other side of a conflict (blocked)</title><rect x="3822" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3828" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="3842" y="1341" class="fg n">M3-18</text></g>
+<g data-id="M3-19" data-state="blocked"><title>M3-19: Rules: the list's name in the history (blocked)</title><rect x="1763" y="1284" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1769" y="1292" width="8" height="8" class="warn mk-blocked"/><text x="1783" y="1301" class="fg n">M3-19</text></g>
+<g data-id="M3-19.1" data-state="blocked"><title>M3-19.1: Data: undo and redo of a list's rename, with its message (blocked)</title><rect x="3479" y="1284" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3485" y="1292" width="8" height="8" class="warn mk-blocked"/><text x="3499" y="1301" class="fg n">M3-19.1</text></g>
+<g data-id="M3-20" data-state="blocked"><title>M3-20: Done-when: two phones, one conflict, Undo shows the other side (blocked)</title><rect x="4165" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4171" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="4185" y="1341" class="fg n">M3-20</text></g>
+<g data-id="M3-21" data-state="blocked"><title>M3-21: R12 screens vs wireframes for M3 (issue 65 review catalogue) (blocked)</title><rect x="4165" y="1364" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4171" y="1372" width="8" height="8" class="warn mk-blocked"/><text x="4185" y="1381" class="fg n">M3-21</text></g>
+<g data-id="M3-22" data-state="blocked"><title>M3-22: R8 milestone quality review for M3 (issue 65 review catalogue) (blocked)</title><rect x="4508" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4514" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="4528" y="1341" class="fg n">M3-22</text></g>
+<g data-id="M3-23" data-state="blocked"><title>M3-23: A monthly look at the stored size (docs) (blocked)</title><rect x="2791" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2797" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="2811" y="1341" class="fg n">M3-23</text></g>
+<g data-id="M3-FU" data-state="blocked"><title>M3-FU: Follow-up burn-down for M3 (blocked)</title><rect x="4850" y="1324" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4856" y="1332" width="8" height="8" class="warn mk-blocked"/><text x="4870" y="1341" class="fg n">M3-FU</text></g>
+<g data-id="M4-02" data-state="blocked"><title>M4-02: Start gate: M3 is done and the review of the M4 plan is clean (blocked)</title><rect x="34" y="1438" width="328" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1446" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1455" class="fg n">M4-02</text></g>
+<g data-id="M4-03" data-state="blocked"><title>M4-03: Wireframes and flow for packing lists and trips (docs) (blocked)</title><rect x="379" y="1438" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1446" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1455" class="fg n">M4-03</text></g>
+<g data-id="M4-O2" data-state="owner"><title>M4-O2: Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TR… (owner to-do)</title><rect x="724" y="1438" width="328" height="24" rx="4" class="nd-owner"/><polygon points="729,1450 734,1445 739,1450 734,1455" class="bad mk-owner"/><text x="744" y="1455" class="fg n">M4-O2</text></g>
+<g data-id="M4-04" data-state="blocked"><title>M4-04: PLAN and stories follow the M4 plan and the answers: data model, rules rows, sync, cost, stori… (blocked)</title><rect x="379" y="1470" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1478" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1487" class="fg n">M4-04</text></g>
+<g data-id="M4-05" data-state="blocked"><title>M4-05: Test: a list of a type this app does not know harms nothing (blocked)</title><rect x="379" y="1502" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1510" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1519" class="fg n">M4-05</text></g>
+<g data-id="M4-05.1" data-state="blocked"><title>M4-05.1: Domain: how many of each thing a trip needs (blocked)</title><rect x="724" y="1470" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1478" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1487" class="fg n">M4-05.1</text></g>
+<g data-id="M4-06" data-state="blocked"><title>M4-06: Rules 1: the items of packing lists and trips, with their number fields (blocked)</title><rect x="724" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1555" class="fg n">M4-06</text></g>
+<g data-id="M4-06.1" data-state="blocked"><title>M4-06.1: Rules 2: creating a packing list and a trip (blocked)</title><rect x="1067" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1555" class="fg n">M4-06.1</text></g>
+<g data-id="M4-07" data-state="blocked"><title>M4-07: Rules 3: the number fields in the history (blocked)</title><rect x="1409" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1415" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="1429" y="1555" class="fg n">M4-07</text></g>
+<g data-id="M4-08" data-state="blocked"><title>M4-08: Data 1: packing lists, trips and their numbers in the domain, and reading them (blocked)</title><rect x="724" y="1574" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1582" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1591" class="fg n">M4-08</text></g>
+<g data-id="M4-08.1" data-state="blocked"><title>M4-08.1: Data 2: the write shapes of packing lists, trips and their numbers; a new write fixture (blocked)</title><rect x="1763" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1769" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="1783" y="1555" class="fg n">M4-08.1</text></g>
+<g data-id="M4-08.2" data-state="blocked"><title>M4-08.2: Data 3: create a packing list, and add, edit and tick with numbers (blocked)</title><rect x="2105" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2111" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="2125" y="1555" class="fg n">M4-08.2</text></g>
+<g data-id="M4-09" data-state="blocked"><title>M4-09: Data: undo and redo of a number (blocked)</title><rect x="2448" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2454" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="2468" y="1555" class="fg n">M4-09</text></g>
+<g data-id="M4-10" data-state="blocked"><title>M4-10: Data: start a trip from a packing list (blocked)</title><rect x="2448" y="1502" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2454" y="1510" width="8" height="8" class="warn mk-blocked"/><text x="2468" y="1519" class="fg n">M4-10</text></g>
+<g data-id="M4-11" data-state="blocked"><title>M4-11: UI: a packing list on the open list and the Lists screen (blocked)</title><rect x="2791" y="1470" width="328" height="24" rx="4" class="nd-blocked"/><rect x="2797" y="1478" width="8" height="8" class="warn mk-blocked"/><text x="2811" y="1487" class="fg n">M4-11</text></g>
+<g data-id="M4-12" data-state="blocked"><title>M4-12: UI: a trip on the open list and the Lists screen (blocked)</title><rect x="3135" y="1470" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3141" y="1478" width="8" height="8" class="warn mk-blocked"/><text x="3155" y="1487" class="fg n">M4-12</text></g>
+<g data-id="M4-13" data-state="blocked"><title>M4-13: UI: start a trip, and offer the packing list type (blocked)</title><rect x="3479" y="1502" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3485" y="1510" width="8" height="8" class="warn mk-blocked"/><text x="3499" y="1519" class="fg n">M4-13</text></g>
+<g data-id="M4-14" data-state="blocked"><title>M4-14: Export: packing lists and trips with their numbers (blocked)</title><rect x="1067" y="1574" width="328" height="24" rx="4" class="nd-blocked"/><rect x="1073" y="1582" width="8" height="8" class="warn mk-blocked"/><text x="1087" y="1591" class="fg n">M4-14</text></g>
+<g data-id="M4-15" data-state="blocked"><title>M4-15: Privacy text en and da: packing lists and trips (docs) (blocked)</title><rect x="724" y="1502" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1510" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1519" class="fg n">M4-15</text></g>
+<g data-id="M4-16" data-state="blocked"><title>M4-16: Done-when: from a packing list to a packed trip on two phones (blocked)</title><rect x="3822" y="1502" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3828" y="1510" width="8" height="8" class="warn mk-blocked"/><text x="3842" y="1519" class="fg n">M4-16</text></g>
+<g data-id="M4-O3" data-state="owner"><title>M4-O3: R10 device notes for M4 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="3822" y="1538" width="328" height="24" rx="4" class="nd-owner"/><polygon points="3827,1550 3832,1545 3837,1550 3832,1555" class="bad mk-owner"/><text x="3842" y="1555" class="fg n">M4-O3</text></g>
+<g data-id="M4-17" data-state="blocked"><title>M4-17: R12 screens vs wireframes for M4 (issue 65 review catalogue) (blocked)</title><rect x="3822" y="1574" width="328" height="24" rx="4" class="nd-blocked"/><rect x="3828" y="1582" width="8" height="8" class="warn mk-blocked"/><text x="3842" y="1591" class="fg n">M4-17</text></g>
+<g data-id="M4-18" data-state="blocked"><title>M4-18: R8 milestone quality review for M4 (issue 65 review catalogue) (blocked)</title><rect x="4165" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4171" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="4185" y="1555" class="fg n">M4-18</text></g>
+<g data-id="M4-FU" data-state="blocked"><title>M4-FU: Follow-up burn-down for M4 (blocked)</title><rect x="4508" y="1538" width="328" height="24" rx="4" class="nd-blocked"/><rect x="4514" y="1546" width="8" height="8" class="warn mk-blocked"/><text x="4528" y="1555" class="fg n">M4-FU</text></g>
+<g data-id="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1" data-state="review"><title>M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1: ruff format, chunk 15: the smallest still-unformatted files by a fresh whole-tree ranking (issu… (in progress)</title><rect x="34" y="1646" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,1662 49,1662 44,1653" class="info mk-progress"/><text x="54" y="1663" class="fg n">M6-05.1.1.…</text></g>
+<g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="1676" width="328" height="24" rx="4" class="nd-parked"/><rect x="39" y="1687" width="10" height="3" class="muted mk-parked"/><text x="54" y="1693" class="fg n">M6-05.1.1.5</text></g>
+<g data-id="M6-05.1.4" data-state="ready"><title>M6-05.1.4: mypy --strict, step 2o: the next five modules, one per-module section each (issue 40; about 366 … (ready)</title><rect x="34" y="1706" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1718" r="4.5" class="ok mk-ready"/><text x="54" y="1723" class="fg n">M6-05.1.4</text></g>
+<g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="379" y="1676" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1684" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1693" class="fg n">M6-FU</text></g>
+<g data-id="MO-O3" data-state="owner"><title>MO-O3: Check once in the real project what the email and password emulator tests recorded (M1-121) (owner to-do)</title><rect x="34" y="1838" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1850 44,1845 49,1850 44,1855" class="bad mk-owner"/><text x="54" y="1855" class="fg n">MO-O3</text></g>
+<g data-id="MO-O4" data-state="owner"><title>MO-O4: Check once in the real project, with Google sign-in on, what the Google emulator tests recorded … (owner to-do)</title><rect x="34" y="1868" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1880 44,1875 49,1880 44,1885" class="bad mk-owner"/><text x="54" y="1885" class="fg n">MO-O4</text></g>
+<g data-id="MO-O5" data-state="owner"><title>MO-O5: Check once with a real Google sign-in which fields the Firebase Auth record keeps (privacy Q5) (owner to-do)</title><rect x="34" y="1898" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1910 44,1905 49,1910 44,1915" class="bad mk-owner"/><text x="54" y="1915" class="fg n">MO-O5</text></g>
+<g data-id="MO-O8" data-state="owner"><title>MO-O8: Register App Check (Play Integrity, device integrity only) with the first release key; watch met… (owner to-do)</title><rect x="34" y="1778" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1790 44,1785 49,1790 44,1795" class="bad mk-owner"/><text x="54" y="1795" class="fg n">MO-O8</text></g>
+<g data-id="MO-O9" data-state="owner"><title>MO-O9: Adopt Git LFS for screenshot goldens (deferred: only when the revisit trigger fires) (owner to-do)</title><rect x="34" y="1928" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1940 44,1935 49,1940 44,1945" class="bad mk-owner"/><text x="54" y="1945" class="fg n">MO-O9</text></g>
+<g data-id="MO-01" data-state="blocked"><title>MO-01: Privacy text: replace the MO-O5 to-confirm marker in section 2 (en and da) with what the real … (blocked)</title><rect x="379" y="1898" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1906" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1915" class="fg n">MO-01</text></g>
+<g data-id="MO-04.1" data-state="blocked"><title>MO-04.1: Privacy text: once the owner approves section 10, remove its draft marker and set the approval d… (blocked)</title><rect x="379" y="2048" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="2056" width="8" height="8" class="warn mk-blocked"/><text x="399" y="2065" class="fg n">MO-04.1</text></g>
+<g data-id="MO-O18" data-state="owner"><title>MO-O18: API keys, step 2: trim the Android key's API restrictions to the nine APIs the app uses plus any … (owner to-do)</title><rect x="34" y="1958" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1970 44,1965 49,1970 44,1975" class="bad mk-owner"/><text x="54" y="1975" class="fg n">MO-O18</text></g>
+<g data-id="MO-O20" data-state="owner"><title>MO-O20: API keys, step 4: restrict the Browser key to the Auth action pages by HTTP referrer and to Identi… (owner to-do)</title><rect x="34" y="1988" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2000 44,1995 49,2000 44,2005" class="bad mk-owner"/><text x="54" y="2005" class="fg n">MO-O20</text></g>
+<g data-id="MO-07" data-state="blocked"><title>MO-07: Docs: record the hardened API key settings in M1.md R8 (final API lists, restrictions, skipped st… (blocked)</title><rect x="379" y="1958" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="1966" width="8" height="8" class="warn mk-blocked"/><text x="399" y="1975" class="fg n">MO-07</text></g>
+<g data-id="MO-FU" data-state="blocked"><title>MO-FU: Follow-up burn-down for MO (blocked)</title><rect x="724" y="1958" width="328" height="24" rx="4" class="nd-blocked"/><rect x="730" y="1966" width="8" height="8" class="warn mk-blocked"/><text x="744" y="1975" class="fg n">MO-FU</text></g>
+<g data-id="MO-O21" data-state="owner"><title>MO-O21: Record in floor.json the version code of the first Play build that writes compat-1 (owner to-do)</title><rect x="34" y="2018" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2030 44,2025 49,2030 44,2035" class="bad mk-owner"/><text x="54" y="2035" class="fg n">MO-O21</text></g>
+<g data-id="MO-O22" data-state="owner"><title>MO-O22: Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… (owner to-do)</title><rect x="34" y="1808" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,1820 44,1815 49,1820 44,1825" class="bad mk-owner"/><text x="54" y="1825" class="fg n">MO-O22</text></g>
+<g data-id="MO-O15" data-state="owner"><title>MO-O15: Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change (owner to-do)</title><rect x="34" y="2048" width="328" height="24" rx="4" class="nd-owner"/><polygon points="39,2060 44,2055 49,2060 44,2065" class="bad mk-owner"/><text x="54" y="2065" class="fg n">MO-O15</text></g>
+<circle cx="30" cy="2092" r="4.5" class="ok mk-ready"/>
+<text x="40" y="2096" class="fg s">ready</text>
+<polygon points="107,2096 117,2096 112,2087" class="info mk-progress"/>
+<text x="122" y="2096" class="fg s">in progress</text>
+<rect x="238" y="2088" width="8" height="8" class="warn mk-blocked"/>
+<text x="252" y="2096" class="fg s">blocked</text>
+<polygon points="335,2092 340,2087 345,2092 340,2097" class="bad mk-owner"/>
+<text x="350" y="2096" class="fg s">owner to-do</text>
+<rect x="465" y="2091" width="10" height="3" class="muted mk-parked"/>
+<text x="480" y="2096" class="fg s">parked</text>
+<text x="24" y="2120" class="fg s">Arrow colour (one per source task):</text>
+<path d="M312 2116 H336" class="edge s0"/>
+<path d="M342 2116 H366" class="edge s1"/>
+<path d="M372 2116 H396" class="edge s2"/>
+<path d="M402 2116 H426" class="edge s3"/>
+<path d="M432 2116 H456" class="edge s4"/>
+<path d="M462 2116 H486" class="edge s5"/>
+<text x="24" y="2144" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
+<text x="24" y="2164" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
+<text x="24" y="2184" class="muted s">66 transitive arrows hidden.</text>
+<text x="24" y="2204" class="muted s">Also not drawn: 888 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
