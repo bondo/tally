@@ -19,15 +19,16 @@
     contents: read and security-events: write; the codeql-action steps share one pinned version. Default setup must be off before the
     first upload (owner task M1-O9), which no file can show,
   * M1-217.1 and M1-217 (review R1-02 on #742): what the deleted scripts/check_debug_apk.py froze about ci.yml and secrets. Same-repo pull request
-    runs receive repository secrets, so ci.yml and guards.yml name no secret anywhere (workflow, job, step, `if`, env, `with`, `secrets:` on a job,
+    runs receive repository secrets, so ci.yml, ci-slow.yml and guards.yml name no secret anywhere (workflow, job, step, `if`, env, `with`, `secrets:` on a job,
     the whole context).
-    The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml has no injected signing, tally-debug or GOOGLE_SERVICES_JSON, README.md
+    The debug APK is dropped: no workflow names TALLY_TEST_KEYSTORE, ci.yml and ci-slow.yml have no injected signing, tally-debug or
+    GOOGLE_SERVICES_JSON, README.md
     has no "Debug APK" section. No other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD or GOOGLE_SERVICES_JSON (play-internal.yml
-    alone may name the last), the whole context or `secrets: inherit`; ci.yml keeps `permissions: contents: read` (no override on the unit job),
-    triggers pull_request and push to main only, has the CONCURRENCY that tests main one run at a time (M2-193),
-    uploads an artifact only as the unit job's one failure-only test report (the frozen
-    EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one
-    and the ui job's one (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
+    alone may name the last), the whole context or `secrets: inherit`; ci.yml and ci-slow.yml keep `permissions: contents: read` (no override
+    on the unit job or a slow job), trigger on pull_request and push to main only, ci-slow.yml alone with ready_for_review (M2-206), and each
+    has its own concurrency group that tests main one run at a time (M2-193). They upload an artifact only as the unit job's one failure-only
+    test report (the frozen EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one and the ui job's one
+    (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).

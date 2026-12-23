@@ -53,12 +53,13 @@ def verdict(answer: Any, sha: str, workflow: str = CI_PATH) -> tuple[str, str, d
         raise AnswerError("the answer is not a list of workflow runs")
     want = {"event": "push", "head_branch": "main", "head_sha": sha, "path": workflow}
     ours = [r for r in runs if all(r.get(k) == v for k, v in want.items())]
+    name = workflow.rsplit("/", 1)[1]
     if not ours:
-        return WAIT, "no CI run on this commit yet", {}
+        return WAIT, f"no {name} run on this commit yet", {}
     newest = max(ours, key=lambda r: int(r["run_number"]))
     if newest.get("status") != "completed":
-        return WAIT, f"the CI run is {newest.get('status')}", newest
-    seen = f"the CI run ended with {newest.get('conclusion')}: {newest.get('html_url')}"
+        return WAIT, f"the {name} run is {newest.get('status')}", newest
+    seen = f"the {name} run ended with {newest.get('conclusion')}: {newest.get('html_url')}"
     return {"success": GREEN, "cancelled": CANCELLED}.get(str(newest.get("conclusion")), RED), seen, newest
 
 

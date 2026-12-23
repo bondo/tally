@@ -4,7 +4,7 @@ upload key on merges to main, once CI on that commit is green, and uploads it to
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
     group play-internal without cancelling a running upload; every job that builds or uploads runs in the environment play-internal
     (main only, MO-O10);
-  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI and the Guards run on
+  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI, CI slow (M2-206) and Guards runs on
     github.sha are green; build needs it and upload needs build, with no status function in an `if:`, and no checkout names a ref, so what is built is
     the tested commit. M2-193: the green job also ends green for a commit a newer one replaced, so build's `if:` wants its output
     `tested` to be 'true'. The green job has actions: read, no environment and no secret. The trigger stays push, never workflow_run: that

@@ -715,7 +715,7 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
 
-    # trace: M2-206 M2-193
+    # trace: M2-206
     def test_the_slow_workflow_has_its_own_group_on_the_same_terms(self):
         pr_only = "${{ github.event_name == 'pull_request' }}"
         self.assertEqual(c.SLOW_CONCURRENCY, {"group": "ci-slow-${{ github.ref }}", "cancel-in-progress": pr_only})

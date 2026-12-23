@@ -372,8 +372,8 @@ def wiring_problems(text, slow=None):
         problems.append("selftests: does not run ci_scope.py selftests")
     if not re.search(r"(?m)^        run: python3 -I scripts/check_action_pins\.py$(?!\n {9})", job_in(text, "workflow-lint") or ""):
         problems.append("workflow-lint: does not run check_action_pins.py")  # #494: online (needs the network), so not a verify.sh step
-    for name in job_names(text):
-        if name != "selftests" and "ci_scope.py selftests" in (job_in(text, name) or ""):
+    for file_text, name in [(f, n) for f in (text, slow) for n in job_names(f)]:
+        if name != "selftests" and "ci_scope.py selftests" in (job_in(file_text, name) or ""):
             problems.append(f"{name}: runs ci_scope.py selftests (only the selftests job may)")
     if [k for k in re.findall(r"(?m)^    ([\w-]+):", selftests) if k not in ("name", "runs-on", "timeout-minutes", "steps")] or not (
         re.search(r"(?m)^    runs-on: ubuntu-latest$", selftests)
@@ -483,7 +483,7 @@ class TriggerShape(unittest.TestCase):
         for name in ("guards.yml", "codeql.yml", "startup.yml"):  # none of them may start the quick jobs' stand-ins on ready
             self.assertNotIn("ready_for_review", (workflow(name)[1].get("pull_request") or {}).get("types", []), name)
 
-    # trace: M2-206 M2-193
+    # trace: M2-206
     def test_the_slow_workflow_holds_the_slow_jobs_and_runs_main_one_run_at_a_time(self):
         data, _on = workflow("ci-slow.yml")
         ci, _on = workflow("ci.yml")

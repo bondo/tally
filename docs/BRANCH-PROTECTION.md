@@ -59,7 +59,7 @@ Tick these rules:
 | - Status checks that are required | the 15 checks below, each with its source set to **GitHub Actions** |
 
 Required checks (15): `wrapper`, `static`, `selftests`, `unit`, `pit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`,
-`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml` and `guards.yml`; `scripts/test_firebase_ts.py` fails when the
+`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml`, `ci-slow.yml` and `guards.yml`; `scripts/test_firebase_ts.py` fails when the
 jobs, this list and the list in `docs/PLAN.md` differ.
 
 For each check, set the source (the "Integration" / app dropdown, **[unverified]** label) to **GitHub
@@ -96,7 +96,9 @@ Required checks block a merge until they report. If a check never reports, the P
   (M2-193, owner decision 7985426907): the next merge cancels no running run, but of the runs waiting behind it
   GitHub keeps only the newest, so a commit that a newer one replaced shows `cancelled` and has no run of its own.
   `ci.yml`, `ci-slow.yml` and `guards.yml` each have their own queue, so a commit can be tested by one and replaced
-  in another; `play-internal` builds a commit only when all three passed on it.
+  in another; `play-internal` builds a commit only when all three passed on it. While merges come faster than the
+  runs end, `ci.yml` and `ci-slow.yml` can keep picking different commits, so testers may get no build until merging
+  pauses; the last commit of a burst is tested by all three (M2-206).
   A red `main` then points to the merges since the last tested commit, not to one. Re-running an old run on `main`
   joins the same queue and cancels the run waiting there: do it only when none is waiting. If it did cancel the
   run of `main`'s head, re-run that run, then the failed jobs of its `play-internal` run.
