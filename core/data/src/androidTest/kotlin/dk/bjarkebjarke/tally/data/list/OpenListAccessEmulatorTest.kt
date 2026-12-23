@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -203,6 +206,34 @@ class OpenListAccessEmulatorTest {
                 released = { listId, shown -> shown.assertFollowsTheServer(listId) },
             )
         }
+
+    /**
+     * A server read that ends for lack of a connection, not by a denial: with a listener left on its query, the client
+     * loses that query, the next read there never answers, and the client crashes (R2-01). A Share reads the list doc,
+     * an export the items.
+     */
+    @Test
+    fun aShareRetriedAfterALostConnectionLeavesTheListOpen() =
+        asAnn {
+            openedBeforeItsCreate(
+                held = { listId, shown ->
+                    shown.until("the phone's own copy") { it is OpenList.Open }
+                    val db = on.session.firestore()
+                    db.disableNetwork().await()
+                    assertServerReadsFail(listId)
+                    db.enableNetwork().await()
+                    assertServerReadsFail(listId)
+                },
+                released = { listId, shown -> shown.assertFollowsTheServer(listId) },
+            )
+        }
+
+    private suspend fun assertServerReadsFail(listId: String) {
+        assertEquals(ListSharing.Failed, withTimeoutOrNull(WAIT_MS) { lists.share(listId) })
+        val read = on.session.items(listId).get(Source.SERVER)
+        val failed = withTimeoutOrNull(WAIT_MS) { runCatching { read.await() }.exceptionOrNull() }
+        assertTrue("the read of the items answered $failed", failed is FirebaseFirestoreException)
+    }
 
     /** Ann, on a second phone, stops sharing the list Bob has open on [on]'s (#790). */
     @Test
