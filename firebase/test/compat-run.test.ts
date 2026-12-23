@@ -250,6 +250,7 @@ const ADDER = `|| uid == list.createdBy
           && exists(memberDoc(list.sharedWith, uid)))`;
 const GONE = "of a doc already gone";
 const HANDED = "by an owner who did not create the household";
+const NO_INVITE = "of a household that made no invite";
 const LIMIT = "with a name at the limit";
 const SHORT = "with a name of one code point";
 const USER_NAMES = [
@@ -643,6 +644,27 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "return (deleting(list)\n          || resource.data.createdBy is string && counts(",
         ["item.delete"],
     ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on the delete",
+        "&& ((after.deleted == true && after.name == ''",
+        "&& ((after.deleted == true && 'countedInvite' in before && after.name == ''",
+        ["household.delete"],
+    ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on the cleanup",
+        "household.deleted == true && household.ownerUid == request.auth.uid;",
+        "household.deleted == true && household.ownerUid == request.auth.uid && 'countedInvite' in household;",
+        ["household.cleanup.removed", "household.cleanup.members", "household.selfHeal.markers"],
+    ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on a member doc",
+        "&& ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        "&& 'countedInvite' in household && ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
+        ["user.rename"],
+    ],
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", USER_NAMES],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
@@ -719,8 +741,8 @@ test.each(NARROWED)(
     h.SETUP_TIMEOUT,
 );
 
-// BASE is a household that has made an invite, with a member who joined by one, and half of all invite codes hold a - or
-// a _: a rule narrowed to documents without these fails the plain rows too.
+// Documents as the app leaves them: BASE's household has made an invite, its member joined by one, half of all invite
+// codes hold a - or a _, and everyone has a name. A rule narrowed to others fails these rows, and maybe more.
 test.each([
     [
         "an owner's update to a household that made no invite",
@@ -733,6 +755,36 @@ test.each([
         "&& ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
         "&& !('viaInvite' in doc) && ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
         { "user.rename": "by a member, not the owner", "household.transfer": "as its actor" },
+    ],
+    [
+        "a member doc's delete to one with viaInvite, which a founder's never has",
+        "allow delete: if signedIn() && deletesMember(hid, uid);",
+        "allow delete: if signedIn() && 'viaInvite' in resource.data && deletesMember(hid, uid);",
+        {
+            "household.leave": "by the household's creator, who handed it over",
+            "member.remove": HANDED,
+        },
+    ],
+    [
+        "a new householdId to a users doc without a name",
+        "&& householdIdChange(",
+        "&& !('name' in request.resource.data && request.resource.data.householdId is string) && householdIdChange(",
+        { "household.create": "as its actor", "household.join": "as its actor" },
+    ],
+    [
+        "a users doc's delete to one without a name",
+        "(resource == null || resource.data.householdId == null)",
+        "(resource == null || resource.data.keys().hasOnly(['householdId']))",
+        { "user.delete": "as its actor" },
+    ],
+    [
+        "an anonymise to an item whose other uid is not null yet",
+        "return after == before || (before == request.auth.uid",
+        "return (after == before && before is string) || (before == request.auth.uid",
+        {
+            "item.anonymise.account": "of the last editor alone",
+            "item.anonymise.former": "of the last editor alone",
+        },
     ],
     [
         "an invite to a code of letters and digits",
