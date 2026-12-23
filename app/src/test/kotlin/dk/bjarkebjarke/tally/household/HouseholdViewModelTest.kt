@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.household
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.Deletion
@@ -41,7 +42,9 @@ class HouseholdViewModelTest {
     private val details = FakeHouseholdDetails()
     private val connectivity = FakeConnectivity()
     private val joins = JoinProgress()
-    private val viewModel by lazy { HouseholdViewModel(membership, households, details, connectivity, joins) { now } }
+    private val viewModel by lazy {
+        HouseholdViewModel(membership, households, details, connectivity, joins, PhoneState(SavedStateHandle()) { now })
+    }
     private val state get() = viewModel.uiState.value
 
     private val dispatcher = UnconfinedTestDispatcher()

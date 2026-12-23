@@ -14,7 +14,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     success or skipped, no commit status is other than success, the latest codeql.yml run on <sha> succeeded, and the github-advanced-security
     `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued, unreadable or other-titled summary, a failure or annotations
     refuse; owner decisions #490 7355439423 item 1 and #520 7369209055; see codeql_case_problem);
-  * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused);
+  * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused), and so has
+    every job of SLOW_JOBS whether the ruleset names it or not: skipped on a draft is no pass (7956734919);
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
   * main has not changed, since the merge base of the PR head and main (at or before what its CI saw), any file the PR also changes (a rename's old name and a
     delete count, on either side): "Require branches to be up to date" stays off (DECISIONS MG4), so this is what catches a main that moved under
@@ -485,18 +486,39 @@ def race_problems(api, repo, base, head, files, tasks_merge=None):
             f"merge {base} into the PR and let CI run"]
 
 
+# 7956734919 (M2-165): the jobs ci.yml skips on a draft PR (test_ci_scope.py ties the two). GitHub counts a skipped required check as passed.
+SLOW_JOBS = ("firebase", "pit", "release-smoke", "screenshots", "ui")
+ACTIONS_APP_ID = 15368  # GitHub Actions
+
+
+def latest_runs(runs: list) -> list:
+    """Per app and check name the run with the highest id: a later run of a check replaces an earlier one. A run without an id is kept.
+    A skipped run replaces another only for the SLOW_JOBS: startup.yml adds a skipped run on every unrelated label, which says nothing of the earlier one."""
+    latest = {}
+    order = sorted((r for r in runs if isinstance(r, dict)),
+                   key=lambda r: (r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS, r.get("id", 0)))
+    for i, r in enumerate(order):
+        latest[((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i] = r
+    return list(latest.values())
+
+
+def slow_unrun(runs: list) -> list:
+    """The SLOW_JOBS that <runs> do not show as run: no GitHub Actions run, or the latest one was skipped."""
+    ran = {r.get("name") for r in latest_runs(runs)
+           if (r.get("app") or {}).get("id", ACTIONS_APP_ID) == ACTIONS_APP_ID and r.get("conclusion") != "skipped"}
+    return sorted(set(SLOW_JOBS) - ran)
+
+
 def check_problems(api, repo, base, sha):
-    """Required checks (from the base branch ruleset) that lack a latest successful run on <sha>."""
-    required = sorted(
-        {
-            (c["context"], c.get("integration_id"))
-            for rule in api.pages(f"repos/{repo}/rules/branches/{base}")
-            if rule.get("type") == "required_status_checks"
-            for c in rule.get("parameters", {}).get("required_status_checks", [])
-        },
-        key=str,
-    )
-    if not required:
+    """Required checks (from the base branch ruleset) and SLOW_JOBS that lack a latest successful run on <sha>."""
+    ruleset = {
+        (c["context"], c.get("integration_id"))
+        for rule in api.pages(f"repos/{repo}/rules/branches/{base}")
+        if rule.get("type") == "required_status_checks"
+        for c in rule.get("parameters", {}).get("required_status_checks", [])
+    }
+    required = sorted(ruleset | {(name, ACTIONS_APP_ID) for name in SLOW_JOBS}, key=str)
+    if not ruleset:
         return [f"no required status checks found for branch {base}: cannot tell what must pass"]
     runs = api.pages(f"repos/{repo}/commits/{sha}/check-runs", key="check_runs")
     problems = []

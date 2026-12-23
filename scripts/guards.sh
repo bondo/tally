@@ -1412,8 +1412,12 @@ if [ "$STAGED" = 0 ]; then
         }
         return out
       }
+      # M2-171 (#1310): in a Kotlin source file of the app or a core module, `error =` and `error +=` are named arguments
+      # (`copy(error = ...)`), not lint or detekt settings. Only that word is set aside; every other one on the line still counts.
+      function appkt(p) { return p ~ /^[ab]\/(app|core\/[^\/]+)\/src\/.*\.kt$/ }
       /^diff --git/ {
         file = $3
+        isapp = (NF == 4 && appkt($3) && appkt($4))   # old AND new path, so a rename out of or into another file does not count
         istest = (NF == 4 && testpath($3) && testpath($4))   # old AND new path must be test files
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
         next
@@ -1451,6 +1455,7 @@ if [ "$STAGED" = 0 ]; then
           while (match(kw, /[A-Za-z][ \t]+thresholds([,;)]|[.]([ \t]|$)|[ \t]+[A-Za-z])/)) kw = substr(kw, 1, RSTART) " prose " substr(kw, RSTART + RLENGTH - 1)
         }
         if (ispy) kw = pymention(kw)
+        if (isapp) gsub(/error *\+?=/, "argument ", kw)
         # Owner decision (orchestrator #40 chat): on a changed prose line (as above: markdown, or a .py line of only string literals)
         # whose only keyword is `threshold(s) (N/N...)`, the key is that mention with its numbers, not the line. A reworded line that
         # keeps it in the same file passes; other numbers, another file or a dropped mention still fail.
