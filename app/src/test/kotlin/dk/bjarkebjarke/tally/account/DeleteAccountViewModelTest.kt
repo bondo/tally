@@ -647,13 +647,4 @@ class DeleteAccountViewModelTest {
         viewModel.state() shouldBe
             DeleteAccountUiState(step = DeleteAccountStep.Password, password = "$PASSWORD!")
     }
-
-    @Test
-    fun errorShownSpendsTheError() {
-        connectivity.online = false
-        val viewModel = viewModel()
-        viewModel.start()
-        viewModel.errorShown()
-        viewModel.state() shouldBe DeleteAccountUiState()
-    }
 }

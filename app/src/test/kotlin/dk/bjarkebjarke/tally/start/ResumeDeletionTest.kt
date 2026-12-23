@@ -425,9 +425,9 @@ class ResumeDeletionTest {
         resume.state() shouldBe ResumeState.Done()
     }
 
-    // trace: M2-191 AUTH-04.4
     private fun ResumeDeletion.ui() = (state() as ResumeState.Blocked).ui
 
+    // trace: M2-191 AUTH-04.4
     @Test
     fun aFirebaseSignInWantedAgainAfterThePasswordAsksForItAgainWithNoError() {
         server.authAnswer = needsSignIn
@@ -545,5 +545,18 @@ class ResumeDeletionTest {
         resume.ui().error shouldBe null
         resume.ui().hasFailed shouldBe true
         resume.ui().finishesAtNextStart shouldBe true
+    }
+
+    /** The confirm is the picker's: the start does not ask the account's method a second time. */
+    @Test
+    fun theStartsConfirmOpensThePickerEvenIfTheAccountHasGainedAPassword() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        profiles.profile = PASSWORD_ACCOUNT
+        server.authAnswer = DeletionAnswer.Done
+        resume.confirm()
+        resume.state() shouldBe ResumeState.Done()
+        server.steps.contains("reauthenticateWithGoogle") shouldBe true
     }
 }
