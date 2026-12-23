@@ -31,6 +31,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/play-internal.yml"
@@ -228,7 +229,7 @@ def _runs(text: str, command: str) -> bool:
 
 
 def wiring_problems(verify: str, ci: str, readme: str) -> list[str]:
-    tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
+    tasks = ((yaml_load.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
     out += [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
@@ -238,7 +239,7 @@ def wiring_problems(verify: str, ci: str, readme: str) -> list[str]:
 
 def problems(root: Path = ROOT) -> list[str]:
     try:
-        out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))
+        out = workflow_problems(yaml_load.safe_load((root / WORKFLOW).read_text()))
         return out + wiring_problems(*((root / p).read_text() for p in ("scripts/verify.sh", ".github/workflows/ci.yml", "README.md")))
     except (OSError, yaml.YAMLError) as e:
         return [f"play-internal: unreadable: {e}"]

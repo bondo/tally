@@ -19,12 +19,11 @@ import tokenize
 import unittest
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
@@ -290,7 +289,7 @@ EXPRESSION_NAMES = {("codeql.yml", "analyze")}
 
 def check_names(text, file=""):
     """The check name of every job of a parsed workflow as {job id: name}: its `name`, else its id; an expression name is None unless listed."""
-    jobs = (yaml.safe_load(text) or {}).get("jobs")
+    jobs = (yaml_load.safe_load(text) or {}).get("jobs")
     names = {}
     for job, body in (jobs if isinstance(jobs, dict) else {}).items():
         name = str(job) if not isinstance(body, dict) or body.get("name") is None else str(body["name"])
@@ -458,7 +457,7 @@ class CheckNameStandIns(unittest.TestCase):
 
 
 def workflow(name):
-    data = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
+    data = yaml_load.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
     return data, data[True]  # YAML 1.1 reads the key `on` as True
 
 
@@ -1683,7 +1682,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        return found | places_in_job(yaml.safe_load(ci_text())["jobs"]["ui"])
+        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()

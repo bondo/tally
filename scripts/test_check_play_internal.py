@@ -8,11 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_play_internal as c  # noqa: E402  # justified: must follow the sys.path insert above
 import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD_ON = "steps.gate.outputs.build == 'true'"
@@ -29,7 +28,7 @@ def step(w, job, word):
 
 class Workflow(unittest.TestCase):
     def setUp(self):
-        self.wf = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+        self.wf = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
 
     def flagged(self, change, word):
         w = copy.deepcopy(self.wf)
