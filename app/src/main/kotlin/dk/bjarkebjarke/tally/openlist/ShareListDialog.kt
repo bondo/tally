@@ -33,7 +33,7 @@ fun ShareListRoute(
     ClosedWithList(id, changingConfigurations, model::closed)
     val state = model.uiState.collectAsStateWithLifecycle().value
     val text =
-        when (state.message) {
+        when (state.message.takeIf { model.messageIsFor(id) }) {
             ShareMessage.NeedsConnection -> stringResource(R.string.needs_connection)
             ShareMessage.Failed -> stringResource(R.string.share_list_failed)
             null -> null

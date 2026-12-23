@@ -42,6 +42,7 @@ class ShareListViewModel
         private val connectivity: Connectivity,
     ) : ViewModel() {
         private var listId: String? = null
+        private var messageList: String? = null
 
         /** How often each list has closed, so an answer knows whether its list was left meanwhile. */
         private val closes = mutableMapOf<String, Int>()
@@ -69,6 +70,12 @@ class ShareListViewModel
 
         private fun closesOf(id: String): Int = closes[id] ?: 0
 
+        /**
+         * Whether the message, if any, is about the list [id]: a list that was left can still be on screen beside the
+         * next one while the animation runs.
+         */
+        fun messageIsFor(id: String): Boolean = messageList == id
+
         /** Cancel changes nothing. */
         fun cancel() {
             state.value = state.value.copy(ask = null)
@@ -91,7 +98,10 @@ class ShareListViewModel
                         (result as ConnectionResult.Done).value == ListSharing.Done -> null
                         else -> ShareMessage.Failed
                     }
-                if (closesOf(id) == closesBefore) state.value = state.value.copy(message = message)
+                if (closesOf(id) == closesBefore) {
+                    messageList = id
+                    state.value = state.value.copy(message = message)
+                }
             }
         }
 
