@@ -7924,6 +7924,17 @@ notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Fireb
 
 # slot 9
 [[task]]
+id = "M2-179"
+title = "Tooling: Dependabot no longer updates the licence gate's test data (#1180)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1180, batch E of the triage comment 7964442408 on #1207. The version strings in testLicenseeGate (build.gradle.kts) are test input, so .github/dependabot.yml ignores the names among them that the build declares no version for (firebase-auth included: the catalog declares it without one, the BoM versions it); googleid has its own version in the catalog and is not ignored. scripts/check_gradle_repos.py keeps the list and the test data in step (tests in scripts/test_check_gradle_repos.py, already in verify.sh and CI). Tooling env"
+
+[[task]]
 id = "M2-129"
 title = "Sort long lists off the main thread (review U-04)"
 milestone = "M2"
