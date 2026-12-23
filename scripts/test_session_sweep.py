@@ -321,6 +321,58 @@ class LimitWordingTests(unittest.TestCase):
         self.assertRegex(" ".join(card_step(12).split()), r"--previous-issue|previous (state )?issue number")
 
 
+# trace: M1-287
+class WakeStartTests(unittest.TestCase):
+    """#1016 and #1019: the usage read goes through the subagent, and the sweep starts beside the digest."""
+
+    def flat(self, text):
+        return " ".join(text.split())
+
+    def usage_mode(self):
+        return self.flat(section(read(SWEEP), "## Mode: usage", "## "))
+
+    def test_the_usage_mode_saves_the_reply_and_returns_only_the_gate_lines(self):
+        mode = self.usage_mode()
+        fetch = mode.index("`get_session` with `session_id`")
+        gate = mode.index("python3 -I scripts/usage_gate.py <dir>/own.json --reply <ID> --state <dir>/state.md")
+        self.assertLess(mode.index("mktemp -d"), fetch)
+        self.assertLess(fetch, gate)
+        self.assertRegex(mode, r"save the reply unchanged to `<dir>/own\.json`")
+        self.assertIn("--resume-wake", mode)
+        self.assertRegex(mode, r"(?i)print its output unchanged.{0,120}never the raw reply")
+        self.assertRegex(mode, r"(?i)exits 1.{0,80}report its message")
+
+    def test_the_card_takes_the_usage_read_from_the_subagent(self):
+        step = self.flat(card_step(1))
+        self.assertIn(SWEEP, step)
+        self.assertIn("mode usage", step)
+        self.assertRegex(step, r"never call `get_session` for it yourself")
+        self.assertNotRegex(step, r"save it to a file|`get_session` on your own session, read")
+
+    def test_the_card_starts_the_sweep_in_the_background_beside_the_digest(self):
+        step = self.flat(card_step(2))
+        self.assertRegex(step, r"(?i)same message.{0,200}session sweep.{0,200}in the background|session sweep.{0,200}in the background.{0,200}same message")
+        self.assertIn("state issue number", step)
+        self.assertIn("orch_wake.py", step)
+
+    def test_step_5_reads_that_sweep_and_starts_no_second_one(self):
+        step = self.flat(card_step(5))
+        self.assertRegex(step, r"sweep you started at step 2")
+        self.assertRegex(step, r"(?i)never start a second one")
+        self.assertNotRegex(step, r"then one session sweep")
+
+    def test_the_prompt_and_orchestration_say_the_same(self):
+        prompt = self.flat(read("agents/prompts/orchestrator.md")).partition("Early warning (usage")[2][:700]
+        early = self.flat(section(read("docs/ORCHESTRATION.md"), "**§7.7.1 ", "**Post-reset wake"))[:900]
+        for name, text in (("orchestrator.md", prompt), ("7.7.1", early)):
+            with self.subTest(place=name):
+                self.assertIn("mode usage", text)
+                self.assertNotRegex(text, r"`get_session` on (your|the orchestrator's) own session")
+        s73 = self.flat(section(read("docs/ORCHESTRATION.md"), "### 7.3 ", "### 7.4"))
+        self.assertRegex(s73, r"(?i)in the background.{0,120}beside the digest")
+        self.assertNotRegex(s73, r"Own session only \(§7\.7\.1,")
+
+
 class RoleTests(unittest.TestCase):
     def role(self):
         roles = read("agents/roles.yaml")
