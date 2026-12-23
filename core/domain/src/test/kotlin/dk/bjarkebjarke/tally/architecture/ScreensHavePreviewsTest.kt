@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 // trace: M2-163.2
+// trace: M2-163.3
 class ScreensHavePreviewsTest {
     @TempDir
     lateinit var dir: File
@@ -24,25 +25,70 @@ class ScreensHavePreviewsTest {
         name: String = "ScreenPreview",
     ) = "$annotations@Composable\nprivate fun $name() {}\n"
 
-    @Test
-    fun theListedScreensAndComponentsHavePreviews() {
-        val files =
-            listOf(
-                "household/HouseholdScreen.kt",
-                "household/HouseholdManage.kt",
-                "household/HouseholdNoticeDialog.kt",
-                "join/JoinScreen.kt",
-                "account/DeleteAccountDialogs.kt",
-                "account/ExportDialog.kt",
-                "account/YourNameDialog.kt",
-                "home/CreateListDialog.kt",
-                "secondfactor/SecondFactorScreen.kt",
-                "totp/QrCodeImage.kt",
-                "connectivity/OfflineBanner.kt",
-                "OverhangMark.kt",
-            )
+    private fun appViolationsOf(
+        imports: String,
+        body: String,
+    ): List<String> {
+        File(dir, "Part.kt").writeText("package sample\n\n$imports\n\n@Composable\nfun Part() {\n    $body\n}\n")
+        return PreviewRules.appViolations(dir)
+    }
 
-        PreviewRules.violations(File("../../app/src/main/kotlin/dk/bjarkebjarke/tally"), files).shouldBeEmpty()
+    private val text = "import androidx.compose.material3.Text"
+    private val column = "import androidx.compose.foundation.layout.Column"
+    private val noPreview = "Part.kt: no preview function"
+
+    @Test
+    fun everyScreenAndComponentOfTheAppHasPreviews() {
+        PreviewRules.appViolations(File("../../app/src/main")).shouldBeEmpty()
+    }
+
+    @Test
+    fun aCallOfAMaterialOrFoundationComposablePutsAFileInScope() {
+        appViolationsOf(text, "Text(\"a\")").shouldContainExactly(noPreview)
+        appViolationsOf(column, "Column { }").shouldContainExactly(noPreview)
+        appViolationsOf("import androidx.compose.foundation.Canvas", "Canvas (Modifier) {}")
+            .shouldContainExactly(noPreview)
+        appViolationsOf("import androidx.compose.material3.SnackbarHost", "SnackbarHost(state)")
+            .shouldContainExactly(noPreview)
+        appViolationsOf("$text as Label", "Label(\"a\")").shouldContainExactly(noPreview)
+        appViolationsOf("", "androidx.compose.material3.Text(\"a\")").shouldContainExactly(noPreview)
+    }
+
+    @Test
+    fun aDefaultsComposableOrACallWithATypeArgumentPutsAFileInScope() {
+        appViolationsOf("import androidx.compose.material3.BottomSheetDefaults", "BottomSheetDefaults.DragHandle()")
+            .shouldContainExactly(noPreview)
+        appViolationsOf("import androidx.compose.foundation.lazy.LazyColumn", "LazyColumn<Int> { }")
+            .shouldContainExactly(noPreview)
+    }
+
+    @Test
+    fun themeStateAndOwnComposablesDoNotPutAFileInScope() {
+        appViolationsOf("import androidx.compose.material3.MaterialTheme", "MaterialTheme { OwnScreen() }")
+            .shouldBeEmpty()
+        appViolationsOf("import androidx.compose.material3.SnackbarHostState", "val s = SnackbarHostState()")
+            .shouldBeEmpty()
+        appViolationsOf("import androidx.compose.foundation.text.KeyboardOptions", "Own(KeyboardOptions())")
+            .shouldBeEmpty()
+        appViolationsOf("import sample.Text", "Text(\"a\")").shouldBeEmpty()
+    }
+
+    @Test
+    fun anImportACommentOrAStringIsNotACall() {
+        appViolationsOf(text, "// Text(\"a\")\n    val s = \"Text(1)\"").shouldBeEmpty()
+        appViolationsOf(text, "OwnText(1)\n    this.Text(1)").shouldBeEmpty()
+    }
+
+    @Test
+    fun looksIntoSubdirectoriesAndAtThePreviewsOfAnyFile() {
+        File(dir, "sub").mkdir()
+        File(dir, "sub/Own.kt").writeText(preview("@PreviewLightDark\n@Preview(locale = \"da\")\n"))
+        PreviewRules.appViolations(dir).shouldContainExactly("sub/Own.kt: ScreenPreview has no @PreviewFontScale")
+    }
+
+    @Test
+    fun failsWhenThereIsNothingToLookAt() {
+        PreviewRules.appViolations(File(dir, "gone")).shouldHaveSize(1)
     }
 
     @Test

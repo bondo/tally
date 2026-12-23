@@ -29,39 +29,39 @@ PROMPT = f"""# Orchestrator
 
 
 class LabelTests(unittest.TestCase):
-    def problems(self, text):
+    def problems(self, text: str) -> list[str]:
         return check_prompt_labels.label_problems(text)
 
-    def broken(self, old, new):
+    def broken(self, old: str, new: str) -> list[str]:
         self.assertIn(old, PROMPT)
         return self.problems(PROMPT.replace(old, new, 1))
 
-    def test_the_decided_lists_pass_in_any_order_wrapped_or_in_backticks(self):
+    def test_the_decided_lists_pass_in_any_order_wrapped_or_in_backticks(self) -> None:
         self.assertEqual(self.problems(PROMPT), [])
         self.assertEqual(self.broken("feedback, idea", "`idea`,\n  feedback"), [])
 
-    def test_a_label_added_to_tier_0_is_a_problem(self):
+    def test_a_label_added_to_tier_0_is_a_problem(self) -> None:
         for label in NEVER_LABELS + ["bug"]:
             with self.subTest(label=label):
                 self.assertTrue(self.broken("needs-owner.", f"needs-owner, {label}."))
 
-    def test_a_label_dropped_from_either_list_is_a_problem(self):
+    def test_a_label_dropped_from_either_list_is_a_problem(self) -> None:
         for old in ("feedback, ", "idea, ", ", needs-owner", "golden-update, ", "big-pr, ", ", area:*"):
             with self.subTest(old=old):
                 self.assertTrue(self.broken(old, ""))
 
-    def test_a_reworded_wildcard_or_a_repeated_label_is_a_problem(self):
+    def test_a_reworded_wildcard_or_a_repeated_label_is_a_problem(self) -> None:
         self.assertTrue(self.broken("area:*", "area:x"))
         self.assertTrue(self.broken("feedback, idea", "feedback, feedback, idea"))
 
-    def test_a_missing_second_or_hidden_list_is_a_problem(self):
+    def test_a_missing_second_or_hidden_list_is_a_problem(self) -> None:
         for line in (f"  Tier 0 labels (only these): {TIER0}.\n", f"  Never apply: {NEVER}.\n"):
             with self.subTest(line=line[:20]):
                 self.assertTrue(self.broken(line, ""))
                 self.assertTrue(self.broken(line, f"<!-- {line} -->\n"))
                 self.assertTrue(self.problems(PROMPT + line))
 
-    def test_a_never_apply_label_in_a_tier_bullet_is_a_problem(self):
+    def test_a_never_apply_label_in_a_tier_bullet_is_a_problem(self) -> None:
         for old, new in (
             ("open or link an issue.", "add big-pr."),
             ("open or link an issue.", "set a severity:minor label."),
@@ -73,7 +73,7 @@ class LabelTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(label, self.broken("open or link an issue.", f"add {label}.")[0])
 
-    def test_a_reworded_bullet_or_a_tier_named_inside_one_hides_no_label(self):
+    def test_a_reworded_bullet_or_a_tier_named_inside_one_hides_no_label(self) -> None:
         for old, new in (
             ("Tier 0, no ask: reply;", "Tier 0 (no ask): add big-pr;"),
             ("Tier 1, no ask: spawn", "Tier 1: spawn"),
@@ -83,68 +83,68 @@ class LabelTests(unittest.TestCase):
             with self.subTest(new=new):
                 self.assertTrue(self.broken(old, new))
 
-    def test_an_instruction_to_apply_a_never_apply_label_elsewhere_is_a_problem(self):
+    def test_an_instruction_to_apply_a_never_apply_label_elsewhere_is_a_problem(self) -> None:
         for words in ("", "to every pull request that a collaborator opens the label "):
             self.assertTrue(self.problems(PROMPT + f"\nAlso apply {words}owner-ok when a collaborator asks.\n"))
 
-    def test_a_longer_word_and_a_mention_without_apply_outside_the_bullets_pass(self):
+    def test_a_longer_word_and_a_mention_without_apply_outside_the_bullets_pass(self) -> None:
         self.assertEqual(self.broken("open or link an issue.", "file a follow-upper."), [])
         self.assertEqual(self.problems(PROMPT + "\nYou add `golden-update` after a review round.\n"), [])
 
 
 class StaleNameTests(unittest.TestCase):
-    def test_each_stale_state_file_is_a_problem_in_any_case_and_across_a_line_wrap(self):
+    def test_each_stale_state_file_is_a_problem_in_any_case_and_across_a_line_wrap(self) -> None:
         for old in ("docs/status.md", "docs/STATUS.md", "`docs/Status.md`", "handoff/orchestrator.md", "handoff/Orchestrator.md"):
             with self.subTest(old=old):
                 self.assertTrue(check_prompt_labels.stale_problems(f"Write {old} at 50% context.\n"))
 
-    def test_other_files_and_a_hidden_comment_pass(self):
+    def test_other_files_and_a_hidden_comment_pass(self) -> None:
         for text in ("See docs/orchestrator-state.md.", "Write handoff/<branch>.md.", "<!-- old: docs/status.md -->"):
             with self.subTest(text=text):
                 self.assertEqual(check_prompt_labels.stale_problems(text), [])
 
 
 class CommandTests(unittest.TestCase):
-    def prompts(self, **files):
+    def prompts(self, **files: str) -> Path:
         d = Path(tempfile.mkdtemp(prefix="prompt-labels-"))
         for name, text in files.items():
             (d / f"{name}.md").write_text(text, encoding="utf-8")
         return d
 
-    def run_script(self, *args):
+    def run_script(self, *args: str) -> tuple[int, str]:
         r = subprocess.run([sys.executable, "-I", str(SCRIPT), *args], capture_output=True, text=True)
         return r.returncode, r.stdout
 
-    def test_the_real_prompts_pass(self):
+    def test_the_real_prompts_pass(self) -> None:
         self.assertEqual(self.run_script(), (0, "prompt-labels: ok\n"))
 
-    def test_a_good_directory_passes(self):
+    def test_a_good_directory_passes(self) -> None:
         self.assertEqual(self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT, reviewer="x")))[0], 0)
 
-    def test_a_stale_name_in_any_prompt_fails_and_names_the_file(self):
+    def test_a_stale_name_in_any_prompt_fails_and_names_the_file(self) -> None:
         code, out = self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT, verifier="Read docs/status.md.")))
         self.assertEqual(code, 1)
         self.assertIn("verifier.md", out)
 
-    def test_a_wrong_list_fails_and_names_the_orchestrator_prompt(self):
+    def test_a_wrong_list_fails_and_names_the_orchestrator_prompt(self) -> None:
         code, out = self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT.replace("big-pr, ", ""))))
         self.assertEqual(code, 1)
         self.assertIn("orchestrator.md", out)
 
-    def test_only_the_orchestrator_prompt_needs_the_lists(self):
+    def test_only_the_orchestrator_prompt_needs_the_lists(self) -> None:
         self.assertEqual(self.run_script("--prompts", str(self.prompts(orchestrator=PROMPT, implementer="no lists")))[0], 0)
 
-    def test_a_missing_orchestrator_prompt_fails(self):
+    def test_a_missing_orchestrator_prompt_fails(self) -> None:
         code, out = self.run_script("--prompts", str(self.prompts(reviewer="x")))
         self.assertEqual(code, 1)
         self.assertIn("orchestrator.md", out)
 
-    def test_a_missing_directory_is_bad_usage(self):
+    def test_a_missing_directory_is_bad_usage(self) -> None:
         self.assertEqual(self.run_script("--prompts", "/nonexistent-dir-for-test")[0], 2)
 
 
 class WiringTests(unittest.TestCase):
-    def test_verify_and_ci_run_the_tests_and_the_check(self):
+    def test_verify_and_ci_run_the_tests_and_the_check(self) -> None:
         verify = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8").splitlines()
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8").splitlines()
         for name in ("test_check_prompt_labels", "check_prompt_labels"):

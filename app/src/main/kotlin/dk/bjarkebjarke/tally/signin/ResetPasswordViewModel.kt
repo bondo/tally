@@ -47,6 +47,9 @@ class ResetPasswordViewModel
             }
         }
 
+        /** The screen was opened (ADR 0005): an old error goes; the typed email and a sent link's message stay. */
+        fun opened() = state.update { it.copy(error = null) }
+
         fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
         fun sendLink() {

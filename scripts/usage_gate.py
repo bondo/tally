@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """The ORCHESTRATION 7.7.1 usage decision from a saved rate_limit_info (M1-239). Standard library only.
 
-Usage: scripts/usage_gate.py RATE_LIMIT_JSON [--state FILE] [--now T]
+Usage: scripts/usage_gate.py RATE_LIMIT_JSON [--reply SESSION_ID] [--state FILE] [--now T]
   RATE_LIMIT_JSON  file with external_metadata.rate_limit_info ({} or null counts as missing: ok); - is stdin.
+  --reply ID       the file is instead the saved get_session reply of session ID, the orchestrator's own (M1-287): it also prints a
+                   `limit: TYPE, status S, resets T` line and a `context: USED/MAX (N%)` line (`unknown` when used_tokens is 0 or
+                   missing). Another session's reply, or one without external_metadata, exits 1.
   --state FILE     the state issue body: tells a second look (a 5-hour warning first seen 10 or more minutes ago and
                    still there pauses) and a paused state (stay paused, or resume at once, 7.7.2 step 6).
   --resume-wake    this wake is the resume reminder (7.7.4 step 1): a limit still showing re-pauses with a new reminder.
@@ -25,6 +28,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I leaves the script's own folder off sys.path (R1-02)
+import agent_metrics  # noqa: E402  # justified: must follow the sys.path insert above
 import state_body  # noqa: E402  # justified: must follow the sys.path insert above
 
 OK_STATUSES = ("allowed", "allowed_warning")
@@ -115,9 +119,33 @@ def decide(info: dict[str, Any], now: datetime, prev: tuple[str, datetime | None
     return out
 
 
+def limit_line(info: dict[str, Any]) -> str:
+    """rateLimitType, status and resetsAt (past or not), for the reminder, the Usage: line and the PAUSED comment."""
+    typ, status = (v if isinstance(v, str) and v else "unknown" for v in (info.get("rateLimitType"), info.get("status")))
+    reset = resets_at(info, datetime.min.replace(tzinfo=UTC))
+    return f"{typ}, status {status}, resets {stamp(reset) if reset else 'unknown'}"
+
+
+def from_reply(data: Any, sid: str) -> tuple[Any, str]:
+    """rate_limit_info and the context figure of session `sid`'s get_session reply; ValueError if it is not that reply."""
+    body = data.get("ccr", data) if isinstance(data, dict) else None
+    if not isinstance(body, dict) or body.get("id") != sid:
+        raise ValueError(f"the file is not the get_session reply of {sid}")
+    meta = body.get("external_metadata")
+    if not isinstance(meta, dict):
+        raise ValueError("the reply has no external_metadata object: was it saved whole?")
+    usage = meta.get("context_usage")
+    used, most = (usage.get("used_tokens"), usage.get("max_tokens")) if isinstance(usage, dict) else (None, None)
+    context = "unknown"
+    if type(used) is int and type(most) is int and used > 0 and most > 0:
+        context = f"{used}/{most} ({(200 * used + most) // (2 * most)}%)"  # half up, as in the sweep
+    return meta.get("rate_limit_info"), context
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("rate_limit_json", metavar="RATE_LIMIT_JSON")
+    ap.add_argument("--reply", metavar="SESSION_ID")
     ap.add_argument("--state")
     ap.add_argument("--now")
     ap.add_argument("--resume-wake", action="store_true")
@@ -130,16 +158,21 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.rate_limit_json, encoding="utf-8") as f:
                 text = f.read()
         try:
-            info = json.loads(text)
-        except json.JSONDecodeError as e:
+            info = json.loads(agent_metrics.reply_json_text(text) if args.reply is not None else text)
+        except ValueError as e:
             raise ValueError(f"RATE_LIMIT_JSON is not JSON: {e}") from e
+        context = None
+        if args.reply is not None:
+            info, context = from_reply(info, args.reply)
         if info is not None and not isinstance(info, dict):
             raise ValueError("RATE_LIMIT_JSON must be a JSON object or null")
         result = decide(info or {}, now, previous(args.state), args.resume_wake)
     except (OSError, ValueError, state_body.StateError) as e:
         print(f"usage_gate: {e}", file=sys.stderr)
         return 1
-    for name in ("usage", "stage", "action", "check-in", "reminder", "edit"):
+    if context is not None:
+        result["limit"], result["context"] = limit_line(info or {}), context
+    for name in ("usage", "stage", "action", "check-in", "reminder", "limit", "context", "edit"):
         if name in result:
             print(f"{name}: {json.dumps(result[name], separators=(',', ':')) if name == 'edit' else result[name]}")
     return 0

@@ -18,13 +18,13 @@ exceeded, R3 reports it and R4 waits until the next week. Costs below are estima
 
 | Id | Review | Goals | Cadence / trigger | Runner | Input | Output | Cost | Start |
 |---|---|---|---|---|---|---|---|---|
-| R1 | Code review | 1, 2; 3, 6 on UI PRs | per PR, per round (max 4 per batch) | fresh Opus reviewer | diff, `REVIEW.md`, Android checklist, earlier findings | findings JSON on the PR; CSV round row | $2-3 | now |
+| R1 | Code review | 1, 2; 3, 6 on UI PRs | per PR, per round (max 4 per batch) | fresh reviewer: Sonnet / high, Opus in the security-rules, sync-merge and release areas and for plan review (ORCHESTRATION 7.2.4, 7956655498) | diff, `REVIEW.md`, Android checklist, earlier findings | findings JSON on the PR; CSV round row | $2-3 | now |
 | R2 | Usage + reliability check | 4, 5 | every orchestrator wake (the check-in, §1.1 cadence: 3 h idle, 45 min in flight) | orchestrator | `get_session` usage, `rate_limit_info`, failed or stalled sessions | `usage:` line in #15; pause protocol (ORCH 7.7); incident rows | ~0 | now |
 | R3 | Weekly ops digest | 4, 5, 7, 8; 1 | Mondays, first wake after 10:00 UTC; skipped if nothing merged | orchestrator, inside that wake | `docs/agent-metrics.csv`, `owner-todo` ages, `escaped` and `follow-up` counts | one #15 comment (section 3.1) | $0.3-1 | now |
 | R4 | Dependency triage | 2, 8 | weekly, only if Dependabot PRs are open | Sonnet worker | open Dependabot PRs | one grouped draft PR; licence and verification flags | $0-2 | now |
 | R5 | Design review | 3, 6; 11 | per design PR; max 3 Opus rounds (D-3.2) | Opus design reviewer, then the owner and the collaborator together | review sheet, `design/tokens.json`, wireframes light/dark, rubric | findings on the PR; rubric scores per screen | $2-3 per round | now |
 | R6 | Milestone retro + meta-review | 4, 5, 8; the reviews | end of each milestone | Opus high worker | the CSV, `docs/agent-tuning.md` and a sample of transcripts and PR threads | at most 3 changes as reviewed PRs; expected effect logged | $1-3 | end of M0.5 |
-| R7 | Security / rules review | 2 | per PR labelled `area:security-rules`, `area:sync-merge` or `risk:high` | fresh Opus reviewer, max effort for the first reviewer of a security-rules or sync-merge PR, high otherwise | diff, data model, rules allow/deny matrix (D-2.6) | findings JSON; matrix gaps; CSV round row | $3-5 | M1 |
+| R7 | Security / rules review | 2 | per PR labelled `area:security-rules`, `area:sync-merge` or `risk:high` | fresh reviewer: Opus for an `area:` label, max effort for the first reviewer of a security-rules or sync-merge PR, high otherwise; `risk:high` with no area label: Sonnet / high (ORCHESTRATION 7.2.4, 7956655498) | diff, data model, rules allow/deny matrix (D-2.6) | findings JSON; matrix gaps; CSV round row | $3-5 | M1 |
 | R8 | Milestone quality review | 1, 2; 10 from M2 | end of each milestone | Opus worker | story to test trace, Kover/PIT trend, `escaped` issues, ADRs vs checklist, read counter (M2) | one comment on the milestone issue + follow-up issues | $2-4 | M1 |
 | R9 | Screen + visual check | 3, 6, 11 | per UI PR, inside R1 | the R1 reviewer | screenshot goldens per state (light/dark, en/da), `golden-update` diffs, rubric | R1 findings + rubric scores for changed screens | ~+$0.5 | M1 |
 | R10 | Device notes | 3, 6 | once per milestone | owner and/or collaborator (visible to both at once) | the app on a device, rubric | 3-5 `feedback` issues + rubric scores; **the owner's scores decide** | owner time | M2 |
@@ -41,7 +41,7 @@ Protected files (every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py
 
 | Review | Runs as | Instructions live in | Status |
 |---|---|---|---|
-| R1 | worker session, fresh Opus | `agents/prompts/reviewer.md`, `REVIEW.md`, `docs/ANDROID-BEST-PRACTICES.md` | exists |
+| R1 | worker session, fresh: Sonnet / high, or Opus as in ORCHESTRATION 7.2.4 (7956655498) | `agents/prompts/reviewer.md`, `REVIEW.md`, `docs/ANDROID-BEST-PRACTICES.md` | exists |
 | R2 | inside every orchestrator wake | ORCHESTRATION 7.7 (pause protocol, usage line); prompt text: M0.5-25 | protocol exists |
 | R3 | inside one orchestrator wake (D-3.1), no separate session | section 3.1; prompt step: M0.5-25 | by hand until then (D-4.4) |
 | R4 | Sonnet worker, only if Dependabot PRs are open | ORCHESTRATION 7.5 | exists |
@@ -72,7 +72,7 @@ Protected files (every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py
 ### 3.2 R8 milestone quality review (Opus worker, end of each milestone)
 Checklist, one comment on the milestone issue, follow-up issues for gaps (label `follow-up`):
 1. Every story of the milestone traces to at least one test (story id in the test name or the task notes); list the gaps.
-2. Kover and PIT trend against the previous milestone; a drop is a finding.
+2. Kover and PIT trend against the previous milestone (`docs/metrics/coverage.csv`, `docs/TESTING.md` section 6); a drop is a finding.
 3. Every `escaped` issue of the milestone has a link to the causing PR and a test that now fails without the fix.
 4. ADRs vs `docs/ANDROID-BEST-PRACTICES.md`: decisions that deviate from the checklist are recorded, not silent.
 5. From M2: the debug Firestore read counter (D-2.4) against the budget in the plan.

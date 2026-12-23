@@ -71,14 +71,14 @@ The result of something the user asked for may still be told then (a changed pas
 | `OpenListViewModel` | Yes: `open(id)` and `close()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListViewModel.kt:231-244`, `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:48-56` | |
 | `OfflineBannerViewModel` | No: it only mirrors the banner updates | `app/src/main/kotlin/dk/bjarkebjarke/tally/connectivity/OfflineBannerViewModel.kt:23-26` | |
 | `ItemSheetViewModel` | Yes: `openAdd`, `openEdit` and `close()` | `app/src/main/kotlin/dk/bjarkebjarke/tally/itemsheet/ItemSheetViewModel.kt:80-105`, `:170`; `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:53` | |
-| `RenameListViewModel` | Missing: a dialog open when the list is lost comes back with it | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/RenameListViewModel.kt:40-59`; closing the list does not call `cancel()` | M2-180.4 |
-| `DeleteListViewModel` | Missing: as `RenameListViewModel` | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/DeleteListViewModel.kt:35-50` | M2-180.4 |
-| `ShareListViewModel` | Missing: the ask stays after a forced sign-out (only the creator shares), and a message that arrives after Back shows on the next list opened, any list, also to the next account | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ShareListViewModel.kt:49-84`; `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ShareListDialog.kt:38-46` does not check the list | M2-180.4, .5 |
+| `RenameListViewModel` | Yes: `closed()` when its list's route leaves, a forced sign-out included, not on a configuration change | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ClosedWithList.kt` | |
+| `DeleteListViewModel` | Yes: `closed()` when its list's route leaves, a forced sign-out included, not on a configuration change | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ClosedWithList.kt` | |
+| `ShareListViewModel` | Yes: `closed()` when its list's route leaves, a forced sign-out included, not on a configuration change; M2-180.5 also empties it when nobody is signed in | `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ShareListViewModel.kt`, `app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/ClosedWithList.kt` | M2-180.5 |
 
 A forced sign-out is one that Firebase does by itself
 (`core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/session/SignedOutCleanup.kt:12-16`): the screen goes away
-without its Back or Cancel. Only a route that closes in `onDispose` (the open list with its item sheet, two-step
-enrolment) still resets (`app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:48-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpEnrolScreen.kt:90`).
+without its Back or Cancel. Only a route that closes in `onDispose` (the open list with its item sheet and its rename,
+delete and share dialogs, two-step enrolment) still resets (`app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:48-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpEnrolScreen.kt:90`).
 
 ## Open pull request that changes this
 #1262 (M2-141) empties `EmailSignInViewModel` and `ResetPasswordViewModel` at a sign-in (a sent reset link is kept until

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.BuildConfig
@@ -75,6 +76,7 @@ fun EmailSignInRoute(
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnOpened(viewModel::opened)
     EmailSignInScreen(
         state,
         actions,
@@ -281,6 +283,7 @@ private fun EmailSignInError.text(googleEnabled: Boolean): Int =
 
 @Preview(locale = "da")
 @PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun EmailSignInScreenPreview() {
     TallyTheme {
