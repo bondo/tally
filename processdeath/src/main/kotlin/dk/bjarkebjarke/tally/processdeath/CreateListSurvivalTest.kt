@@ -46,7 +46,7 @@ class CreateListSurvivalTest {
     fun theNameAndTypeSurviveProcessDeath() {
         val before = app.pid()
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         assertNotEquals("the app must run in a new process", before, app.pid())
         assertEquals(listOf(NAME), app.fieldTextsAfterRecreate())
         assertTrue("Collection must still be chosen", app.isChosen(COLLECTION))
@@ -58,7 +58,7 @@ class CreateListSurvivalTest {
     fun noListExistsUntilCreateIsTapped() {
         app.rotateAndBack()
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         assertEquals(emptySet<String>(), Seed.listIds(owner) - listsBefore)
     }
 
@@ -66,7 +66,7 @@ class CreateListSurvivalTest {
     @Test
     fun createMakesExactlyOneListAndARotationDoesNotSendItAgain() {
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         app.clickText(CREATE)
         val created = awaitNewLists()
         assertEquals(1, created.size)

@@ -1,15 +1,37 @@
 package dk.bjarkebjarke.tally.testing.android
 
+private const val ELLIPSIS = "…"
+
+/**
+ * M2-210 (#1061): the activity records of [pkg] in `dumpsys activity activities`, each as "hash tN". A record outlives
+ * its process, so the same set after a return means the system restored those activities and started none anew.
+ */
 fun activityRecords(
     dumpsys: String,
     pkg: String,
-): Set<String> = dumpsys.lines().filter { pkg in it }.toSet()
+): Set<String> =
+    Regex("""ActivityRecord\{(\w+) u\d+ ${Regex.escape(pkg)}/\S+ (t\d+)""")
+        .findAll(dumpsys)
+        .map { "${it.groupValues[1]} ${it.groupValues[2]}" }
+        .toSet()
 
+/**
+ * The lines of a `logcat -v brief` dump that name [pkg] or are a crash's message (not its stack frames), joined by
+ * " | "; past [max] characters the oldest are cut, so the newest line stays.
+ */
 fun summarizeSystemLog(
     log: String,
     pkg: String,
     max: Int,
-): String = log.take(max).ifEmpty { pkg }
+): String {
+    val joined =
+        log
+            .lines()
+            .filter { pkg in it || (it.startsWith("E/AndroidRuntime") && "\tat " !in it) }
+            .joinToString(" | ") { it.trim() }
+    if (joined.isEmpty()) return "nothing about $pkg"
+    return if (joined.length <= max) joined else ELLIPSIS + joined.takeLast(max - ELLIPSIS.length)
+}
 
 /** What the device held when the return failed. */
 data class ReturnState(
@@ -19,8 +41,14 @@ data class ReturnState(
     val screen: String,
 )
 
+/** One line each: `failing_tests.py` keeps 5 lines of a message and cuts each at 300 characters. */
 fun returnFailureMessage(
     pkg: String,
     why: String,
     state: ReturnState,
-): String = "$pkg $why $state"
+): String =
+    "$pkg did not come back to its task: $why\n" +
+        "Process: ${state.pid ?: "none"}\n" +
+        "Recents tasks: ${state.tasks}\n" +
+        "System log: ${state.log}\n" +
+        "The device showed: ${state.screen}"

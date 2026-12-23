@@ -1,21 +1,16 @@
 package dk.bjarkebjarke.tally.processdeath
 
-import android.util.Log
+import android.content.Intent
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
-import dk.bjarkebjarke.tally.testing.android.ReturnStep
-import dk.bjarkebjarke.tally.testing.android.actOnFresh
-import dk.bjarkebjarke.tally.testing.android.recentsFailureMessage
-import dk.bjarkebjarke.tally.testing.android.returnByFirstStep
-import dk.bjarkebjarke.tally.testing.android.showsHomeScreen
+import dk.bjarkebjarke.tally.testing.android.ReturnState
+import dk.bjarkebjarke.tally.testing.android.activityRecords
+import dk.bjarkebjarke.tally.testing.android.returnFailureMessage
+import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
-private const val TAG = "M2-102"
 private const val KILL_MS = 10_000L
 private const val POLL_MS = 250L
-private const val CARD_MS = 6_000L
-private const val OPEN_RECENTS_TRIES = 3
-private val CARD = By.descContains(AppDriver.APP_LABEL)
+private const val LOG_MAX = 270
 
 /** Landscape, then back to portrait: the activity is destroyed and recreated each time. */
 fun AppDriver.rotateAndBack() {
@@ -40,57 +35,34 @@ fun AppDriver.killProcess() {
 }
 
 /**
- * Back to the app through Recents, as a user does; the system starts a new process and restores the activity.
- * M2-102 (#1061, ui logs of #1069 and #1072): on the first Recents of a run the launcher can show only its "Select"
- * tip, with no card carrying the app's label. The card is then tapped where the focused one sits (the middle of the
- * screen); when that does not bring the app back either, the failure carries the system's own list of recent tasks.
+ * Back to the app's task, as a tap on the launcher icon does: the launcher's intent brings the task to the front,
+ * and the system starts a new process and restores the activity from its saved state.
+ * M2-210 (#1061): not by a tap in Recents. There the return depended on where the launcher had drawn the card: with
+ * Tally still the most recent task, neither tap brought it back and the device ended on Home.
+ * The activity records must be the ones from before: an activity started anew would have no state to lose, and a test
+ * that only asserts that nothing was written would then pass without proving anything.
  */
-fun AppDriver.returnThroughRecents() {
-    openRecents()
-    val before = device.screenSummary()
-    val outcome =
-        returnByFirstStep(
-            listOf(
-                ReturnStep("click the Recents card") {
-                    // #1052: the card is found again if the object goes stale while the screen settles.
-                    actOnFresh(
-                        find = { device.findObject(CARD) },
-                        act = { it.click() },
-                        isStale = { it is StaleObjectException },
-                    ) != null && appCameBack()
-                },
-                ReturnStep("tap the focused card") {
-                    device.click(device.displayWidth / 2, device.displayHeight / 2)
-                    appCameBack()
-                },
-            ),
-        )
-    // R1-03: a run log shows when the first step was not enough.
-    if (outcome.failures.isNotEmpty()) Log.i(TAG, "Recents return by ${outcome.winner} after ${outcome.failures}")
-    // One line each: failing_tests.py keeps 5 lines of a message and cuts each at 300 characters (R1-01).
-    checkNotNull(outcome.winner) {
-        recentsFailureMessage(AppDriver.PACKAGE, outcome.failures, recentsTasks(), before, device.screenSummary())
+fun AppDriver.returnToTask() {
+    val before = records()
+    check(before.isNotEmpty()) { "${AppDriver.PACKAGE} has no activity to come back to; tasks: ${recentsTasks()}" }
+    startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+    check(device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)) {
+        failure("not in front within ${AppDriver.LAUNCH_MS} ms")
     }
+    val after = records()
+    check(after == before) { failure("activity records $before became $after") }
 }
 
-private fun AppDriver.onHomeScreen(): Boolean = showsHomeScreen(device.screenLabels())
+private fun AppDriver.records(): Set<String> = activityRecords(shell("dumpsys activity activities"), AppDriver.PACKAGE)
 
-private fun AppDriver.appCameBack(): Boolean =
-    device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)
-
-/**
- * Opens Recents and waits for the app's card. When no card shows (a press the launcher dropped while it was still
- * settling after the kill), Home first closes whatever is open, so the next press cannot toggle Recents shut again.
- */
-private fun AppDriver.openRecents() {
-    repeat(OPEN_RECENTS_TRIES) { attempt ->
-        device.pressRecentApps()
-        // M2-102.1 (#1061): the app's label also shows on Home (icon, predicted app), so a card there is no card.
-        if (device.wait(Until.hasObject(CARD), CARD_MS) && !onHomeScreen()) return
-        // Not after the last try: the failure message then shows the Recents screen that lacked the card (R2-01).
-        if (attempt < OPEN_RECENTS_TRIES - 1) {
-            device.pressHome()
-            device.waitForIdle()
-        }
-    }
+private fun AppDriver.failure(why: String): String {
+    val log = shell("logcat -d -v brief ActivityTaskManager:I ActivityManager:I AndroidRuntime:E *:S")
+    val state =
+        ReturnState(
+            pid = pid(),
+            tasks = recentsTasks(),
+            log = summarizeSystemLog(log, AppDriver.PACKAGE, LOG_MAX),
+            screen = device.screenSummary(),
+        )
+    return returnFailureMessage(AppDriver.PACKAGE, why, state)
 }
