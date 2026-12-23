@@ -8484,6 +8484,18 @@ depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
 # slot 8
+
+[[task]]
+id = "M2-168"
+title = "Turn on two-step verification with the authenticator app on the same phone"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-49.5"]
+notes = "Issue #1302 (owner request 7959811119 and decision 7960339699 item 1 on #1088). The setup step: Open authenticator app, Copy key (sensitive), then the QR code and key; messages for no app, a start-over with a new key and losing the phone. A closed process cannot keep the setup (Firebase's secret lives in memory only and is never saved), so the start-over message answers it. Real authenticator apps: owner try-out M2-O4 (#1211)"
+
 [[task]]
 id = "M2-178"
 title = "Crash reports of the release build name the app's own classes and methods (#540)"
