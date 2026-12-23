@@ -37,8 +37,10 @@ import os
 import re
 import sys
 import tomllib
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any, Protocol, TextIO
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -83,21 +85,32 @@ class RecordError(Exception):
     pass
 
 
-def all_pages(api, path, expected=None):
+class Api(Protocol):
+    """What this script calls on merge_ready.GhApi (and on the tests' fakes)."""
+
+    def get(self, path: str) -> Any: ...
+    def _gh(self, args: list[str]) -> str: ...
+
+
+Fact = tuple[str, str, str, str]  # (item, label, PASS|FAIL|INFO, text)
+File = Mapping[str, Any]  # one entry of the PR files API
+
+
+def all_pages(api: Api, path: str, expected: int | None = None) -> list[Any]:
     """Every item of a list endpoint through the shared page loop; `expected` is the API's own count (M1-253), a mismatch a PageError."""
     return gh_pages.fetch(api._gh, path, expected=expected)  # noqa: SLF001  # justified: the one raw gh call GhApi offers
 
 
-def excluded(path):
+def excluded(path: str) -> bool:
     return any(fnmatch.fnmatchcase(path, p) if "*" in p else path == p or path.startswith(p + "/") for p in SIZE_EXCLUDES)
 
 
-def counted_lines(files):
+def counted_lines(files: Sequence[File]) -> int:
     gone = pr_size.whole_deletions([(f.get("status") == "removed", f["filename"]) for f in files])  # as pr_size.count leaves them out (M2-144)
     return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]) and f["filename"] not in gone)
 
 
-def kind_of(path):
+def kind_of(path: str) -> str:
     name, parts = path.rsplit("/", 1)[-1], path.split("/")[:-1]
     if name.startswith("test_") or name.endswith(TEST_SUFFIXES) or TEST_DIRS & set(parts):
         return "test"
@@ -106,17 +119,17 @@ def kind_of(path):
     return "code"
 
 
-def diff_lines(f, sign):
+def diff_lines(f: File, sign: str) -> list[str]:
     """The added (`+`) or removed (`-`) lines of a file's patch as the API gives it (hunks only, no file header). A diff line ends at `\\n`
     only: str.splitlines would cut at more, and drop what follows from every check."""
     return [x[1:] for x in (f.get("patch") or "").split("\n") if x.startswith(sign)]
 
 
-def dependency_file(name):
+def dependency_file(name: str) -> bool:
     return name in (CATALOG, METADATA) or name.rsplit("/", 1)[-1] == BUILD_FILE
 
 
-def test_only_dependencies(changed):
+def test_only_dependencies(changed: Sequence[File]) -> set[str]:
     """The dependency files among `changed` (one commit's, or the PR's) when together they only add test-only dependencies (7804682580),
     else an empty set. Each added build.gradle.kts line declares a testImplementation or androidTestImplementation dependency, with a test
     of that module and source set in `changed`; each added catalog line is an entry such a line uses; each added verification-metadata line
@@ -159,7 +172,7 @@ def test_only_dependencies(changed):
     return set(added)
 
 
-def task_rows(api, repo, base, sha):
+def task_rows(api: Api, repo: str, base: str, sha: str) -> tuple[list[str], list[str]]:
     """(new ids, problems): docs/tasks.toml at the merge base and the head, read as merge_ready.tasks_problems reads them; an existing row may only
     change its pr line and flip an agent task from todo to done (R1-02 of #894)."""
     try:
@@ -173,7 +186,7 @@ def task_rows(api, repo, base, sha):
     except (merge_ready.ApiError, KeyError, ValueError, TypeError) as e:
         return [], [f"docs/tasks.toml unreadable at the merge base or the head ({type(e).__name__})"]
 
-    def edited(i):
+    def edited(i: str) -> bool:
         x, y = a[i], b.get(i)
         keep = ("status", "pr")
         return (
@@ -187,13 +200,13 @@ def task_rows(api, repo, base, sha):
     return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
 
 
-def golden_note(comment, n, sha):
+def golden_note(comment: Mapping[str, Any], n: int, sha: str) -> bool:
     """Whether a state-issue comment is the owner account's unedited golden note for PR n at sha: its first line names both and the round (#983).
     A comment that only mentions `golden-update` (a handover), names an older head, or was edited since (void) is none."""
     line = (comment.get("body") or "").split("\n", 1)[0]
     m = NOTE_RE.match(line)
     return (
-        bool(m)
+        m is not None
         and m.group(1) == str(n)  # as written: int() would also read `#007`, which the earlier rule refused
         and sha.startswith(m.group(2))
         and bool(ROUND_RE.search(line))
@@ -202,15 +215,17 @@ def golden_note(comment, n, sha):
     )
 
 
-def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
+def low_risk_facts(
+    api: Api, repo: str, pr: Mapping[str, Any], n: int, sha: str, files: Sequence[File], comments: list[Any], state_comments: list[Any]
+) -> list[Fact]:
     """Item 2 as facts for the orchestrator's own record (7680868799): scope and labels (merge_ready.low_risk_scope), goldens and task rows."""
     labels = {x.get("name") for x in pr.get("labels") or []}
-    wide = [p for p in merge_ready.low_risk_scope(files, labels) if not p.startswith("labelled")]
+    wide = [p for p in merge_ready.low_risk_scope(files, labels) if not p.startswith("labelled")]  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
     try:
-        wide += merge_ready.general_content_problems(api, repo, pr["base"]["ref"], sha, files)
+        wide += merge_ready.general_content_problems(api, repo, pr["base"]["ref"], sha, files)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
     except merge_ready.ApiError as e:
         wide.append(f"general's content checks unreadable: {e}")
-    bad = merge_ready.low_risk_scope((), labels)
+    bad = merge_ready.low_risk_scope((), labels)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
     out = [
         (
             "2",
@@ -247,7 +262,7 @@ def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
     return out
 
 
-def test_first(api, repo, commits, files):
+def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File]) -> tuple[str, str]:
     """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
@@ -284,14 +299,15 @@ def test_first(api, repo, commits, files):
     return "FAIL", "no commit changes code or tests the files list shows"
 
 
-def veto_facts(api, repo, n, state_issue, cache=None):
+def veto_facts(api: Api, repo: str, n: int, state_issue: int | None, cache: dict[int, list[Any]] | None = None) -> tuple[str, str, list[Any]]:
     """(status, text, comments of each searched issue). `cache` (a dict kept for the run, #1021) holds each state issue's comments once read."""
     cache = {} if cache is None else cache
     try:
-        issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())
+        issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
     except ValueError as e:
         return "FAIL", str(e), []
-    hits, texts = [], []
+    hits: list[str] = []
+    texts: list[Any] = []
     for issue in sorted(issues, reverse=True):
         if issue not in cache:
             cache[issue] = all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"])
@@ -303,18 +319,18 @@ def veto_facts(api, repo, n, state_issue, cache=None):
     return ("FAIL", f"veto #{n} at {', '.join(hits)}", texts) if hits else ("PASS", f"no veto #{n} on {where}", texts)
 
 
-def own_links(api, repo, n, pr, owner_comments):
+def own_links(api: Api, repo: str, n: int, pr: Mapping[str, Any], owner_comments: list[Any]) -> dict[str, str]:
     """findings.deferral_links, keeping only follow-ups whose `**Source:** PR #n` line names this PR (the follow-up template, defer.SOURCE_RE):
     finding ids repeat across PRs (R1-02 of #919 matched #908, which is PR #904's R1-02). The pairs are filtered before the last one per id wins
     (R1-02 of #929). An unreadable issue stays linked, so deferral_facts reports it. A decision comment's `deferrals of #N` header for another
     PR drops its lines before that (#917: the state issue's `deferrals of #894` lines matched #913's R1-01)."""
-    seen = {}
+    seen: dict[str, bool] = {}
 
-    def names_this_pr(_fid, issue):
+    def names_this_pr(_fid: str, issue: str) -> bool:
         if issue not in seen:
             try:
                 m = defer.SOURCE_RE.search(api.get(f"repos/{repo}/issues/{issue}").get("body") or "")
-                seen[issue] = bool(m) and int(m.group(1)) == n
+                seen[issue] = m is not None and int(m.group(1)) == n
             except merge_ready.ApiError:
                 seen[issue] = True
         return seen[issue]
@@ -322,9 +338,11 @@ def own_links(api, repo, n, pr, owner_comments):
     return findings.deferral_links(pr, owner_comments, names_this_pr, number=n)
 
 
-def deferral_facts(api, repo, n, pr, history, owner_comments, links):
+def deferral_facts(
+    api: Api, repo: str, n: int, pr: Mapping[str, Any], history: list[findings.Round], owner_comments: list[Any], links: dict[str, str]
+) -> list[Fact]:
     latest = findings.latest_findings(history)
-    out = []
+    out: list[Fact] = []
     for fid in sorted(latest):
         if not findings.is_deferred(latest[fid], fid, links):
             continue
@@ -361,7 +379,9 @@ def deferral_facts(api, repo, n, pr, history, owner_comments, links):
     return out
 
 
-def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False):
+def round_facts(
+    api: Api, repo: str, n: int, pr: Mapping[str, Any], sha: str, comments: list[Any], state_comments: list[Any], low_risk: bool = False
+) -> list[Fact]:
     owner_comments = [c for c in comments + state_comments if isinstance(c, dict) and c.get("author_association") == "OWNER"]
     try:
         history = findings.rounds(comments, strict=True)
@@ -389,7 +409,7 @@ def round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk=False)
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
 
 
-def facts(api, repo, n, sha, state_issue, low_risk=False, cache=None):
+def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_risk: bool = False, cache: dict[int, list[Any]] | None = None) -> list[Fact]:
     """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     head = pr["head"]["sha"]
@@ -414,7 +434,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False, cache=None):
     status, text = test_first(api, repo, commits, files)
     out.append(("3", "test-first", status, text))
     try:
-        problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)
+        problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
     except merge_ready.ApiError as e:
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
@@ -424,7 +444,7 @@ def facts(api, repo, n, sha, state_issue, low_risk=False, cache=None):
     return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 
 
-def record_line(entries, session, env_session, low_risk=False):
+def record_line(entries: Sequence[tuple[int, str]], session: str | None, env_session: str | None, low_risk: bool = False) -> str:
     """`batch approval: #N@sha, ... (approver session ID)`; the id must be session_<x> and, with a cse_<x> environment id, the same x."""
     if not entries:
         raise RecordError("no PR without a FAIL line: no record line")
@@ -437,7 +457,14 @@ def record_line(entries, session, env_session, low_risk=False):
     return f"batch approval: {', '.join(f'#{n}@{sha}' for n, sha in entries)} ({note})"
 
 
-def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
+def main(
+    argv: list[str] | None = None,
+    api: Api | None = None,
+    repo: str | None = None,
+    env_session: str | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+) -> int:
     out, err = out or sys.stdout, err or sys.stderr
     ap = argparse.ArgumentParser(description="the approver's mechanical facts")
     ap.add_argument("--pr", type=int, action="append", default=[])
@@ -456,7 +483,7 @@ def main(argv=None, api=None, repo=None, env_session=None, out=None, err=None):
         return 2
     try:
         api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve()
-        cache = {}  # the state issues' comments, read once for the whole run (#1021)
+        cache: dict[int, list[Any]] = {}  # the state issues' comments, read once for the whole run (#1021)
         results = [(n, sha, facts(api, repo, n, sha, a.state_issue, a.low_risk, cache)) for n, sha in zip(a.pr, a.sha, strict=True)]
     except (merge_ready.ApiError, gh_pages.PageError, findings.FetchError, KeyError, ValueError) as e:
         print(f"PROBLEM: {type(e).__name__}: {e}", file=err)
