@@ -595,6 +595,12 @@ export const FORMS: Form[] = [
     {
         name: "of the last editor alone",
         groups: NULLED,
+        world: { [P.item]: { createdBy: BOB } },
+        values: each(NULLED, { createdBy: undefined }),
+    },
+    {
+        name: "of the last editor, the adder gone",
+        groups: NULLED,
         world: { [P.item]: { createdBy: null } },
         values: each(NULLED, { createdBy: undefined }),
     },
