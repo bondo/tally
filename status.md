@@ -9,11 +9,11 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 265/299 (88%) | 34 |
+| M2 | Inventory lists | 266/303 (87%) | 37 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 42/46 (91%) | 4 |
+| M6 | Release | 43/47 (91%) | 4 |
 | MO | Owner backlog | 17/31 (54%) | 14 |
 
 ## M0 Foundation and process
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 265/299 done (88%), 34 open.
+**Progress:** 266/303 done (87%), 37 open.
 
 ### Tasks
 
@@ -746,6 +746,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-155 | Tests&#58; the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849) | done | none | implementer |  |
 | M2-145 | Fix the flaky ListResumeEmulatorTest add on another phone after the delete flag (#1258) | done | none | implementer |  |
 | M2-125 | Fix the flaky ListScreensTest list-id wait (#1228) | done | none | implementer |  |
+| M2-135 | Delete the prompt-wording checker (review C-01) | done | none | implementer |  |
+| M2-135.1 | Cut agents/prompts/orchestrator.md to what the card and ORCHESTRATION do not say (review C-01, … | ready | M2-135 | implementer |  |
+| M2-135.2 | Delete the shard runner that only the prompt rule tests used | ready | M2-135 | implementer |  |
+| M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | ready | M2-135 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
@@ -829,19 +833,22 @@ flowchart LR
     n23["M2-163.5 Sign-in and second-factor code screens … (in progress)"]:::progress
     n24["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (ready)"]:::ready
     n25["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n26["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
-    n27["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
-    n28["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
-    n29["M2-176.1 A list closed or refused before the ser… (ready)"]:::ready
-    n30["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
-    n31["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n32["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n35["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n26["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
+    n27["M2-135.2 Delete the shard runner that only the p… (ready)"]:::ready
+    n28["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n29["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
+    n30["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
+    n31["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
+    n32["M2-176.1 A list closed or refused before the ser… (ready)"]:::ready
+    n33["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
+    n34["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
+    n35["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n34 --> n3
-    n35 --> n3
+    n37 --> n3
+    n38 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -879,8 +886,11 @@ flowchart LR
     n31 --> n8
     n32 --> n8
     n33 --> n8
+    n34 --> n8
+    n35 --> n8
+    n36 --> n8
     n20 --> n21
-    n32 --> n31
+    n35 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1068,7 +1078,7 @@ Not planned yet.
 
 Play internal track on each merge to main; App Check enforcement after the monitoring period.
 
-**Progress:** 42/46 done (91%), 4 open.
+**Progress:** 43/47 done (91%), 4 open.
 
 ### Tasks
 
@@ -1113,13 +1123,14 @@ Play internal track on each merge to main; App Check enforcement after the monit
 | M6-05.1.2.2.1.… | mypy --strict, step 2j&#58; the next six modules, one per-module section each (issue 40; about 255 e… | done | M6-05.1.2.2.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2k&#58; the next six modules, one per-module section each (issue 40; about 275 e… | done | M6-05.1.2.2.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.1.… | mypy --strict, step 2l&#58; the next six modules, one per-module section each (issue 40; about 310 e… | done | M6-05.1.2.2.1.1.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.2.2.1.… | mypy --strict, step 2m&#58; the next six modules, one per-module section each (issue 40; about 385 … | in progress | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1 | implementer | [#1329](https://github.com/bondo/tally/issues/1329) |
+| M6-05.1.2.2.1.… | mypy --strict, step 2m&#58; the next six modules, one per-module section each (issue 40; about 385 … | done | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.2.2.2 | guards.sh&#58; a line whose only change is added type annotations is not a removed check setting | done | M6-05.1.2.2 | implementer |  |
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-05.1.2.2.4 | mypy --strict&#58; play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; about 27 errors) | done | M6-05.1.2.2, M6-05.1.1.3 | implementer |  |
+| M6-05.1.3 | mypy --strict, step 2n&#58; the next five modules, one per-module section each (issue 40; about 366 … | ready | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1129,7 +1140,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 ruff format, chunk 15: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n2["M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 mypy --strict, step 2m: the next six … (in progress)"]:::progress
+    n2["M6-05.1.3 mypy --strict, step 2n: the next five … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n3
     n2 --> n3
@@ -1236,7 +1247,7 @@ flowchart LR
 |---|---|---|
 | Class A | 34 | 19 |
 | Class B | 18 | 5 |
-| Class C | 40 | 62 |
+| Class C | 40 | 64 |
 
 Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 
@@ -1274,9 +1285,8 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **PR to merge** [#1229](https://github.com/bondo/tally/issues/1229): Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0
 - **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
-- **PR to merge** [#1242](https://github.com/bondo/tally/issues/1242): M2-135&#58; delete the prompt-wording checker, keep the label lists and stale names (C-01)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
+- **PR to merge** [#1289](https://github.com/bondo/tally/issues/1289): M2-156&#58; an old removal notice no longer takes the lists out of sharing after a rejoin (#1240)
 - **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
-- **PR to merge** [#1329](https://github.com/bondo/tally/issues/1329): M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1&#58; mypy --strict, step 2m (six modules)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
