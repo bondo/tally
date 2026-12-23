@@ -282,3 +282,4 @@ class MainActivity : ComponentActivity() {
 }
 
 internal const val PENDING_INVITE_LINK = "pendingInviteLink"
+internal const val TOTP_KEY_GIVEN_TO = "totpKeyGivenTo"

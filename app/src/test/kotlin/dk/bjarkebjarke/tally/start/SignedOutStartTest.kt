@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TOTP_KEY_GIVEN_TO
 import dk.bjarkebjarke.tally.account.DeleteAccountModule
 import dk.bjarkebjarke.tally.account.IdleServer
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
@@ -402,6 +403,19 @@ class SignedOutStartTest {
         pendingInvite.clear()
         Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(resaved)
         pendingInvite.code.value shouldBe null
+    }
+
+    /**
+     * M2-168: the account a two-step key was given to comes back in a new process.
+     * trace: M2-168 AUTH-09.9
+     */
+    @Test
+    fun theNoteOfATwoStepKeyComesBackInANewProcess() {
+        hilt.inject()
+        val saved = Bundle().apply { putString(TOTP_KEY_GIVEN_TO, "ann@example.com") }
+        val restored = Robolectric.buildActivity(MainActivity::class.java).setup(saved)
+        val resaved = Bundle().also { restored.saveInstanceState(it) }
+        resaved.getString(TOTP_KEY_GIVEN_TO) shouldBe "ann@example.com"
     }
 
     /**
