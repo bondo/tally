@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 264/297 (88%) | 33 |
+| M2 | Inventory lists | 265/299 (88%) | 34 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 264/297 done (88%), 33 open.
+**Progress:** 265/299 done (88%), 34 open.
 
 ### Tasks
 
@@ -665,7 +665,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-141, M2-121, M2-161, M2-181, M2-181.1, M2-151, M2-131, M2-131.1, M2-131.2, M2-101, M2-91, M2-81, M2-111, M2-171, M2-172, M2-142, M2-162, M2-112, M2-102, M2-102.1, M2-92, M2-82, M2-122, M2-152, M2-132, M2-132.1, M2-163, M2-163.1, M2-163.2, M2-163.3, M2-163.4, M2-163.5,… | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-141, M2-121, M2-161, M2-181, M2-181.1, M2-151, M2-131, M2-131.1, M2-131.2, M2-101, M2-91, M2-81, M2-111, M2-171, M2-172, M2-142, M2-162, M2-112, M2-102, M2-102.1, M2-92, M2-82, M2-122, M2-152, M2-132, M2-132.1, M2-183, M2-183.1, M2-163, M2-163.1, M2-163.2, M2-163.3, … | implementer |  |
 | M2-160 | A test that the real rememberConfigurationChange is true in a configuration change (#896) | done | none | implementer |  |
 | M2-180 | Decide and record the lifetime of the view models (#863, part 1) (docs) | done | none | implementer |  |
 | M2-180.1 | The household screen drops its old messages when it is opened again (#863, part 2) | ready | M2-157 | implementer |  |
@@ -710,6 +710,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-152 | A refused lists read says so with a retry, not "no lists yet" (#862) | done | none | implementer |  |
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | ready | M2-132 | implementer |  |
+| M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
+| M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | ready | M2-183 | implementer |  |
 | M2-163 | Checklist&#58; correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a r… | done | none | implementer |  |
 | M2-163.1 | Adaptive layouts&#58; screens follow the window size class (#869, checklist section 10) | ready | none | implementer |  |
 | M2-163.2 | Previews for the household, account, join, home, second-factor and shared components (#869) | in progress | none | implementer | [#1315](https://github.com/bondo/tally/issues/1315) |
@@ -819,26 +821,27 @@ flowchart LR
     n15["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n16["M2-181.1 Account's Household row (wireframe 1… (ready)"]:::ready
     n17["M2-132.1 Privacy text says the crash-report choi… (ready)"]:::ready
-    n18["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
-    n19["M2-163.2 Previews for the household, account, j… (in progress)"]:::progress
-    n20["M2-163.3 Previews for the open-list components… (blocked)"]:::blocked
-    n21["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
-    n22["M2-163.5 Sign-in and second-factor code screens … (in progress)"]:::progress
-    n23["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (ready)"]:::ready
-    n24["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n25["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
-    n26["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
-    n27["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
-    n28["M2-176.1 A list closed or refused before the ser… (ready)"]:::ready
-    n29["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
-    n30["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n31["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
-    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n18["M2-183.1 Tooling: verify.sh shows the mutants'… (ready)"]:::ready
+    n19["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
+    n20["M2-163.2 Previews for the household, account, j… (in progress)"]:::progress
+    n21["M2-163.3 Previews for the open-list components… (blocked)"]:::blocked
+    n22["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
+    n23["M2-163.5 Sign-in and second-factor code screens … (in progress)"]:::progress
+    n24["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (ready)"]:::ready
+    n25["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n26["M2-175.1 Test-only code leaves the shipped modu… (ready)"]:::ready
+    n27["M2-175.2 Tooling: the SessionEnd metrics hook a… (ready)"]:::ready
+    n28["M2-175.3 The handoff files of branches that no l… (ready)"]:::ready
+    n29["M2-176.1 A list closed or refused before the ser… (ready)"]:::ready
+    n30["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
+    n31["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
+    n32["M2-128.2 Data: a refused new list or rename is… (ready)"]:::ready
+    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n35["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n33 --> n3
     n34 --> n3
+    n35 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -875,8 +878,9 @@ flowchart LR
     n30 --> n8
     n31 --> n8
     n32 --> n8
-    n19 --> n20
-    n31 --> n30
+    n33 --> n8
+    n20 --> n21
+    n32 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1230,7 +1234,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 33 | 19 |
+| Class A | 34 | 19 |
 | Class B | 18 | 5 |
 | Class C | 40 | 62 |
 
@@ -1272,8 +1276,6 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
-- **PR to merge** [#1309](https://github.com/bondo/tally/issues/1309): M2-168&#58; two-step setup with the authenticator app on the same phone
 - **PR to merge** [#1318](https://github.com/bondo/tally/issues/1318): M2-173&#58; the start-time list delete runs again after an offline start (#874)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1340](https://github.com/bondo/tally/issues/1340): M2-183&#58; rules tests try each mutant's known case first
