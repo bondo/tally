@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 312/350 (89%) | 38 |
+| M2 | Inventory lists | 313/350 (89%) | 37 |
 | M3 | Undo and redo | 7/37 (18%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 312/350 done (89%), 38 open.
+**Progress:** 313/350 done (89%), 37 open.
 
 ### Tasks
 
@@ -678,7 +678,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | done | none | implementer |  |
 | M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | done | M2-141 | implementer |  |
 | M2-180.5 | Nothing left open or typed reaches the next account after a sign-out (#863, part 2) | done | M2-191 | implementer |  |
-| M2-180.6 | An answer that comes after Back opens no old dialog and is not lost (#863, part 2) | ready | M2-191 | implementer |  |
+| M2-180.6 | An answer that comes after Back opens no old dialog and is not lost (#863, part 2) | in progress | M2-191 | implementer | [#1407](https://github.com/bondo/tally/issues/1407) |
 | M2-180.7 | The start's deletion prompt and its typed password do not outlive a sign-out (#863, part 2) | ready | M2-180.5 | implementer |  |
 | M2-150 | The compat suite also sends the writes in the other forms installed apps send (#1210) | done | M2-77.3 | implementer |  |
 | M2-140 | Goldens for the screens and dialogs that have none (#788, #1195) | done | none | implementer |  |
@@ -725,7 +725,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | done | M2-183 | implementer |  |
 | M2-163 | Checklist&#58; correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a r… | done | none | implementer |  |
-| M2-163.1 | Adaptive layouts&#58; screens follow the window size class (#869, checklist section 10) | ready | none | implementer |  |
+| M2-163.1 | Adaptive layouts&#58; screens follow the window size class (#869, checklist section 10) | in progress | none | implementer | [#1406](https://github.com/bondo/tally/issues/1406) |
 | M2-163.2 | Previews for the household, account, join, home, second-factor and shared components (#869) | done | none | implementer |  |
 | M2-163.3 | Previews for the open-list components and the missing font-scale previews (#869) | done | M2-163.2 | implementer |  |
 | M2-163.4 | Translator notes&#58; context comments and xliff&#58;g on the string resources (#869) | done | none | implementer |  |
@@ -831,7 +831,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
-| M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | in progress | M2-138, M2-143 | implementer | [#1399](https://github.com/bondo/tally/issues/1399) |
+| M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | done | M2-138, M2-143 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | blocked | M2-197.2 | implementer |  |
@@ -864,10 +864,10 @@ flowchart LR
     n5["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n6["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n7["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n8["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
+    n8["M2-180.6 An answer that comes after Back opens… (in progress)"]:::progress
     n9["M2-180.7 The start's deletion prompt and its ty… (ready)"]:::ready
     n10["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n11["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
+    n11["M2-163.1 Adaptive layouts: screens follow the … (in progress)"]:::progress
     n12["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
     n13["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
     n14["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
@@ -887,17 +887,16 @@ flowchart LR
     n28["M2-198.1 The Lists screen can show one type of … (in progress)"]:::progress
     n29["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
     n30["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
-    n31["M2-138.1 merge_ready.py and the veto check read… (in progress)"]:::progress
-    n32["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n33["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n34["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
-    n35["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n31["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n32["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n33["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
+    n34["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n36["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n37 --> n2
     n38 --> n2
-    n39 --> n2
     n4 --> n3
     n3 --> n5
     n5 --> n6
@@ -937,21 +936,20 @@ flowchart LR
     n34 --> n7
     n35 --> n7
     n36 --> n7
-    n37 --> n7
     n22 --> n20
     n20 --> n21
     n21 --> n23
     n22 --> n23
     n24 --> n26
     n28 --> n29
-    n20 --> n32
-    n34 --> n32
-    n32 --> n33
-    n21 --> n33
-    n22 --> n34
-    n33 --> n35
-    n34 --> n35
-    n23 --> n35
+    n20 --> n31
+    n33 --> n31
+    n31 --> n32
+    n21 --> n32
+    n22 --> n33
+    n32 --> n34
+    n33 --> n34
+    n23 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1429,7 +1427,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 50 | 22 |
+| Class A | 51 | 22 |
 | Class B | 26 | 6 |
 | Class C | 55 | 69 |
 
@@ -1469,3 +1467,4 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1396](https://github.com/bondo/tally/issues/1396): M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1&#58; ruff format, chunk 15 (issue 40)
