@@ -490,6 +490,17 @@ export const FORMS: Form[] = [
         groups: ["invite.revoke"],
         world: CLEANED,
     },
+    // An invite nobody used within 7 days: every delete the app sends takes it like an open one.
+    {
+        name: "of an expired invite",
+        groups: ["invite.revoke", "household.leave", "member.remove", "household.cleanup.invites"],
+        world: { [P.inv]: { expiresAt: T0 } },
+    },
+    {
+        name: "of an expired invite, once the household is deleted and cleaned up",
+        groups: ["invite.revoke"],
+        world: { ...CLEANED, [P.inv]: { expiresAt: T0 } },
+    },
     {
         name: "by its creator, removed from the household",
         groups: ["list.unshare"],
@@ -641,6 +652,11 @@ export const FORMS: Form[] = [
         name: "as the last item of a full list",
         groups: ["item.create", "item.create.had", "item.undo"],
         world: { [P.list]: { itemCount: 1999 } },
+    },
+    {
+        name: "on a full list",
+        groups: ["item.tick", "item.delete"],
+        world: { [P.list]: { itemCount: 2000 } },
     },
     { name: "with the first year", groups: YEARED, values: inYear(1900) },
     { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
