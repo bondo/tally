@@ -7888,7 +7888,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128", "M2-176.1"]
-notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the listener half. area:sync-merge. The copies of 'follow this document or query' in core/data become one helper, which keeps the unsent-changes reports, the open list's second question after an old denial (M2-176.1) and the registering again of the user's doc (M2-107.1). A create or rename on the instance a sign-out terminated answers Failed: since M2-128.2 it no longer threw, but said that it was done. The unshare half is M2-214.1"
+notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the listener half. area:sync-merge. The four copies of 'follow this document or query' that C-08 names become one helper, which keeps the unsent-changes reports, the open list's second question after an old denial (M2-176.1) and the registering again of the user's doc (M2-107.1). A create or rename on the instance a sign-out terminated answers Failed: since M2-128.2 it no longer threw, but said that it was done. The unshare half is M2-214.1, a fifth copy M2-214.2"
 
 [[task]]
 id = "M2-214.1"
@@ -7900,6 +7900,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-156.1", "M2-214"]
 notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the half M2-214 left. area:sync-merge. unshareListsOf (ListUnshare.kt) and unshareRemovedMembersLists (RemovedMemberLists.kt) run the same query and the same write and differ in the page size, which the rules set (UNSHARE_PAGE, REMOVE_UNSHARE_PAGE: keep both). After M2-156.1, which changes how unshareListsOf writes its pages: if the two still differ then only in the page size, one helper takes it; if not, share the query only or drop this row with the reason. No behaviour change: the emulator tests of the Leave, the self-heal and Remove member stay as they are"
+
+[[task]]
+id = "M2-214.2"
+title = "The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-214"]
+notes = "Split from M2-214 for its size. area:sync-merge. C-08 names four copies; FirestoreServerListIds.listening (M2-175, core/data) is a fifth, which already throws nothing on the instance a sign-out terminated. Replace it with snapshots() (data/session/Snapshots.kt) and an end that says null. The flow then ends once its listeners were refused, where it stayed silent before: LastOpenedPrune takes firstOrNull, so it stops waiting. ServerListIdsEmulatorTest stays as it is. About 70 changed lines"
 
 [[task]]
 id = "M2-164"

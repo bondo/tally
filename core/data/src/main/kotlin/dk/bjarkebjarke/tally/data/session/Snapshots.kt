@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 
 /**
- * [register]'s listener as a conflated flow of its latest snapshot, the one way the data layer follows a document or
- * a query (M2-214). It ends with a [FirebaseFirestoreException]: the listener's error, or [NOT_LISTENING] when
+ * [register]'s listener as a conflated flow of its latest snapshot: how the data layer follows a document or a query
+ * (M2-214). It ends with a [FirebaseFirestoreException]: the listener's error, or [NOT_LISTENING] when
  * [register] gave none (nobody is signed in) or threw on the instance a sign-out terminated. Only the registration is
  * guarded, which does not suspend, so the IllegalStateException is never a CancellationException.
  *
