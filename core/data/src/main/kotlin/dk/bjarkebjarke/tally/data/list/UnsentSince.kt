@@ -57,8 +57,8 @@ internal suspend fun <S> FlowCollector<S>.emitUntil(
 
 /**
  * [listener] on [doc] from [source]. The phone's copy is a query of its own, which no server read shares, as a Share's
- * would (R1-01, R2-01 of #1324): the client (27.2.0) passes such a read's denial to the cache-only listeners of its
- * query too, and loses their query when the read ends without one: a later read never answers and the client crashes.
+ * would (R1-01, R2-01 of #1324): the client (27.2.0) passes that read's denial to the copy too or, once such a read
+ * ended without one, to nobody, and crashes. A doc not in the copy tells nothing: the server answers after the writes.
  */
 internal fun listenTo(
     doc: DocumentReference,

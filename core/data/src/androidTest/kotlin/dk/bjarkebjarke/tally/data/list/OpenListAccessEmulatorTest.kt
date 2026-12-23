@@ -171,7 +171,7 @@ class OpenListAccessEmulatorTest {
             }
         }
 
-    /** Not with the network off as well (#790): that cuts the held write, and the emulator then hangs a later test. */
+    /** Not with the network off as well (#790): that hung a later test in some runs; the R2-01 test has not so far. */
     @Test
     fun aListDeniedWhileItsCreateIsQueuedShowsTheChangesMadeMeanwhile() =
         asAnn {
@@ -209,7 +209,7 @@ class OpenListAccessEmulatorTest {
 
     /**
      * A server read that ends for lack of a connection makes the client lose a query with a cache-only listener: the
-     * next read never answers (R2-01). A Share reads the list doc; an export and a deleted list's pass, the items.
+     * next read's denial reaches nobody (R2-01). A Share reads the list doc, an export the items.
      */
     @Test
     fun aShareRetriedAfterALostConnectionLeavesTheListOpen() =
