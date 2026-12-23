@@ -2022,6 +2022,18 @@ class CheckSettingsMovedToCiSlow(DiffCase):
                 {self.CI: None, ".github/workflows/nightly.yml": self.wf(*keep), self.SLOW: self.wf(self.RUN)})
         self.assertRefused(self.RUN)
 
+    def test_a_file_renamed_to_ci_slow_does_not_count(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        other = ".github/workflows/nightly.yml"
+        self.pr({self.CI: self.wf(self.RUN), other: self.wf(*keep)},
+                {self.CI: self.wf("  unit:"), other: None, self.SLOW: self.wf(*keep, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_threshold_lowered_in_ci_yml_is_not_excused_by_a_copy_in_ci_slow(self):
+        line = "        run: ./cov --fail-under=80"  # its only number is the threshold, which is what the number compare reads
+        self.pr({self.CI: self.wf(line)}, {self.CI: self.wf(line.replace("80", "70")), self.SLOW: self.wf(line)})
+        self.assertFails("guard: lowered threshold: " + line.replace("80", "70").strip())
+
     def test_a_line_that_was_already_in_ci_slow_does_not_count(self):
         self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  pit:", self.RUN)}, {self.CI: self.wf("  unit:")})
         self.assertRefused(self.RUN)
