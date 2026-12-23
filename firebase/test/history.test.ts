@@ -5,14 +5,15 @@ import {
     type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
+import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as h from "./harness";
-import { target, tryHistory } from "./history-try";
+import { account, report, target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
 // history-try.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
-// trace: M3-06, M3-06.1
+// trace: M3-06
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
@@ -351,6 +352,7 @@ describe("deleting", () => {
     });
 });
 
+// trace: M3-06.1
 describe("the try on a real project (M3-O8, M3-07): history-try.rules and history-try.ts", () => {
     // The checks that fail on these rules, for two accounts without a verified email.
     const failed = async (rules: string): Promise<string[]> => {
@@ -424,5 +426,35 @@ describe("the try on a real project (M3-O8, M3-07): history-try.rules and histor
         for (const args of [[], ["try-123"], ["try-123", "key", "more"]])
             expect(() => target(args)).toThrow("usage");
         expect(target(["try-123", "key"])).toEqual({ projectId: "try-123", apiKey: "key" });
+    });
+
+    test("a key of another project: the account made there is deleted and the try stops", async () => {
+        let deleted = 0;
+        const user = {
+            uid: ALICE,
+            getIdTokenResult: () => Promise.resolve({ claims: { aud: "try-123" } }),
+            delete: () => Promise.resolve(void (deleted += 1)),
+        };
+        expect(await account(user, "try-123")).toBe(ALICE);
+        expect(deleted).toBe(0);
+        await expect(account(user, "try-456")).rejects.toThrow("the key is of project try-123");
+        expect(deleted).toBe(1);
+    });
+
+    test("it reports each check, and exits 1 when one fails", () => {
+        const good = { check: "a", expected: "n1", got: "n1" };
+        const bad = { check: "b", expected: "n1 n2", got: "permission-denied" };
+        expect(report([good])).toEqual({ lines: ["ok   a"], exitCode: 0 });
+        expect(report([bad, good])).toEqual({
+            lines: ["FAIL b: expected n1 n2, got permission-denied", "ok   a"],
+            exitCode: 1,
+        });
+    });
+
+    test("it starts under plain node, as M3-07 runs it", () => {
+        const script = path.join(__dirname, "history-try.ts");
+        const ran = spawnSync(process.execPath, [script, "try-123"], { encoding: "utf8" });
+        expect(ran.stderr).toContain("usage: node test/history-try.ts");
+        expect(ran.status).toBe(1);
     });
 });

@@ -15,6 +15,11 @@ export interface Person {
     readonly uid: string;
     readonly db: firebase.firestore.Firestore;
 }
+interface User {
+    readonly uid: string;
+    getIdTokenResult(): Promise<{ claims: Record<string, unknown> }>;
+    delete(): Promise<void>;
+}
 export interface Result {
     readonly check: string;
     readonly expected: string;
@@ -122,6 +127,14 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
         .then(async () => `${String((await own.get({ source: "server" })).size)} left`, code);
     results.push({ check: "my own 21 entries deleted in one batch", expected: "0 left", got });
     return results;
+}
+
+export function account(_user: User, _projectId: string): Promise<string> {
+    return Promise.reject(new Error("not written yet"));
+}
+
+export function report(_results: Result[]): { lines: string[]; exitCode: number } {
+    throw new Error("not written yet");
 }
 
 async function person(config: ReturnType<typeof target>, name: string): Promise<Person> {
