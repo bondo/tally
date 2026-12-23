@@ -18,6 +18,9 @@ from typing import Any
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/dependency-submission.yml"
 # GitHub's path filter: `*` stays within one directory, `**` crosses them, and `**/` also matches nothing. No other glob syntax is used.
@@ -106,7 +109,7 @@ def problems(root: str | Path = ROOT) -> list[str]:
     if not path.is_file():
         return [f"{WORKFLOW} is missing (nothing submits the Gradle dependencies once the automatic submission is off)"]
     try:
-        workflow = yaml.safe_load(path.read_text())
+        workflow = yaml_load.safe_load(path.read_text())
     except yaml.YAMLError:
         workflow = None
     if not isinstance(workflow, dict):
