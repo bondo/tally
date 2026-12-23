@@ -6628,7 +6628,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
+depends_on = ["M2-191"]
 notes = "Part 2 of #863 (ADR 0005). Test first: sign out by the session, not the button, with each dialog open. When nobody is signed in, empty DeleteAccountViewModel (dialog and typed password), the question of AccountViewModel, the draft of CreateListViewModel, the whole ShareUiState of ShareListViewModel (ask and message) and the read of JoinViewModel (keep the pending invite)"
 
 [[task]]
@@ -6639,7 +6639,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
+depends_on = ["M2-191"]
 notes = "Part 2 of #863 (ADR 0005). Test first: press Back before the answer, then open the screen again. (1) A Delete account check or a sign-out question that answers after Back opens no dialog at the next visit to Account. (2) TotpEnrolViewModel: a turn-on answered after Back is told on Account and its row reads turn off"
 
 [[task]]
@@ -7095,6 +7095,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a removed lint or detekt setting, which blocked the fix round of PR 1297. A removed or changed `error =` / `error +=` line passes only in a `.kt` file under app/src or core/<module>/src (old and new path both); every other file and every other check word, on the same line too, counts as before. Tooling env. Tests first in scripts/hooks/test_guards_mentions.py"
+
+[[task]]
+id = "M2-191"
+title = "One state holder finishes an account deletion, on Account and at the start of the app (review C-09)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
 [[task]]
