@@ -7443,6 +7443,17 @@ risk_class = "B"
 depends_on = []
 notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker is the signed-in user's, Account's sign-out asks first, also with every change sent: signing out cancels the deletion, \"Finish deletion\" opens the Delete account flow, \"Sign out anyway\" stays. With no unfinished deletion the question is unchanged. Not C-09 (one state holder for the deletion dialogs), which comes after."
 
+[[task]]
+id = "M2-193"
+title = "Tooling: main is tested one CI run at a time, newest commit next (CI speed review, proposal 1)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-137", "M2-165"]
+notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run with a newer commit on main was replaced (green end, nothing built), with nothing newer it is red. The firebase job compares the compat floor with its own commit on main, as a queued run sees a newer main. MT1: runs and minutes of ci.yml on main per merge."
+
 # slot 4
 [[task]]
 id = "M2-174"
