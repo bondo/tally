@@ -96,6 +96,8 @@ once.
   my account, so nothing returns to anyone, OQ-17). <!-- ac: AUTH-04.3 M1 -->
 * Given the server demands a recent sign-in, when I confirm, then the app asks me to sign in again with the method I
   used (Google, or my password plus a code if two-step verification is on, AUTH-09) and then continues. <!-- ac: AUTH-04.4 M1 -->
+* Given my lists have a history too long to delete in one day, when I delete my account, then my lists are gone for everyone at once, and I see that
+  the rest goes on when I open Tally again; the account goes last (draft for M3, not owner-approved). <!-- ac: AUTH-04.5 M3 -->
 * Items I added to lists other people created stay in those lists; items others added to my shared lists go with those lists; my name on remaining items is removed (OQ-18).
 
 **AUTH-05 Create an account with email and password.** As a new user without (or not wanting to use) a Google account,
@@ -152,7 +154,18 @@ password alone is not enough.
 * Given I start turning it on, then a warning first says that if I lose the authenticator app I may lose access to
   my account; it does not mention an administrator. There are no backup codes in v1 (OQ-28). <!-- ac: AUTH-09.1 M2 -->
 * Given a verified password account, when I turn on two-step verification in Account, then (after a recent sign-in) I
-  see a QR code and a key for an authenticator app, and it is on only after I enter a correct code. <!-- ac: AUTH-09.2 M2 -->
+  see, in this order, "Open authenticator app", "Copy key", and a QR code and the key as text for an authenticator app
+  on another phone, and it is on only after I enter a correct code. <!-- ac: AUTH-09.2 M2 -->
+* Given the setup step, when I tap "Open authenticator app", then the app that answers the link opens with the key; the
+  link is opened only on my tap. When no app answers, a message says so and points to "Copy key". When I tap "Copy
+  key", the key is on the clipboard, marked sensitive so that the system preview hides it. <!-- ac: AUTH-09.7 M2 -->
+* Given I switch to the authenticator app and come back without entering a code, then the setup step still shows the
+  same key. <!-- ac: AUTH-09.8 M2 -->
+* Given setup had to start over with a new key before I finished it (for example because Android closed Tally), when
+  the new key is shown, then a message says that the old entry in the authenticator app no longer works and can be
+  deleted. <!-- ac: AUTH-09.9 M2 -->
+* Given the setup step, before I turn it on, then it says that if the authenticator app is on this phone, losing the
+  phone loses both Tally and the codes, and that there are no backup codes (OQ-28). <!-- ac: AUTH-09.10 M2 -->
 * Given it is on, when I sign in with my password (AUTH-07) or sign in again (AUTH-04), then I must also enter a
   6-digit code; a wrong code shows an error, many wrong codes show "try again later". <!-- ac: AUTH-09.3 M2 -->
 * Given it is on, when I turn it off (after a recent sign-in with a code), then sign-in needs only my password again. <!-- ac: AUTH-09.4 M2 -->
@@ -355,6 +368,39 @@ so that I know at a glance what I have.
   default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
 * Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
+* Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
+  "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
+  too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
+
+**ITEM-06 Undo my changes** *(draft for M3, not owner-approved; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
+list one at a time, so that a wrong tap or edit never costs me anything (owner, 7960339699 and 7960457991).
+* Given I added, edited, checked, unchecked or removed an item, when I tap "Undo", then that change is taken back, and a message
+  says what was undone. <!-- ac: ITEM-06.1 M3 -->
+* Given several changes of mine, also from before I closed the app or on another phone, when I tap "Undo" again and again, then they
+  are taken back one at a time, newest first, with no limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
+* Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's. When someone else
+  has since changed the same name, year or check, or an item I added, that part stays as it is; if nothing is left to take back, a message
+  says so. Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
+* Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
+* Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
+  network returns; when the phone cannot tell whether someone else changed the same thing, nothing changes and a message says it needs a connection. <!-- ac: ITEM-06.5 M3 -->
+* Given I share a private list, then I can still undo what I did before, without being asked first, and everyone sees the result: an
+  item I had removed comes back on the shared list (owner, 7972141982). The server never shows the other members the earlier changes themselves (rules tests). <!-- ac: ITEM-06.6 M3 -->
+* Given I undo a removal, then the item is back with its name, years, check and place, and the progress counts it. <!-- ac: ITEM-06.7 M3 -->
+* Given the list is full (2,000 items), when I undo a removal, then nothing changes and I see that the list is full. <!-- ac: ITEM-06.8 M3 -->
+* Given a list that is read-only for this app version (LIST-01.8), then "Undo" and "Redo" are not offered. <!-- ac: ITEM-06.9 M3 -->
+* Given a list is deleted, then its history is deleted too, and the deletion itself cannot be undone (LIST-04). <!-- ac: ITEM-06.10 M3 -->
+* Given I renamed a list, when I tap "Undo", then it has its old name again. Sharing and stopping a share are never undone this
+  way. <!-- ac: ITEM-06.11 M3 -->
+* Given I leave the household, am removed, delete my account, or a list stops being shared with me, then my history in that list is
+  deleted, at the latest when someone next opens the list; if I come back, it starts again. <!-- ac: ITEM-06.12 M3 -->
+
+**ITEM-07 Redo** *(draft for M3, not owner-approved)*. As a user, I want to put back what I undid, so that I can go too far without worry.
+* Given I undid a change, when I tap "Redo", then the change is back, and a message says what was redone. <!-- ac: ITEM-07.1 M3 -->
+* Given I undid several changes, when I tap "Redo" again and again, then they come back in the opposite order. <!-- ac: ITEM-07.2 M3 -->
+* Given I undid a change, when I then make a new change, then "Redo" is off; when someone else changes another item, then I can
+  still redo mine. <!-- ac: ITEM-07.3 M3 -->
+* Given I have nothing to redo, then "Redo" is shown but off. <!-- ac: ITEM-07.4 M3 -->
 
 ## 5. Private and shared lists
 
@@ -424,6 +470,18 @@ I don't wait for nothing.
   nothing half-done is left behind (OQ-22). Deleting the account and turning two-step verification on or off need a
   recent sign-in with the server (AUTH-04, AUTH-09), so they cannot wait offline. <!-- ac: SYNC-03.1 M1 -->
 
+**SYNC-04 See the other side of a conflict** *(draft for M3, not owner-approved)*. As a member of a shared list, I want "Undo" to show
+what the other person wrote when we both changed the same thing, so that neither version is lost (owner, #15 comment 6991020343).
+* Given two people changed the same name or year without seeing each other's change, when the one whose version won taps "Undo", then
+  the other person's version is shown at once, and a message says so. <!-- ac: SYNC-04.1 M3 -->
+* Given that, when I tap "Redo", then the version that won is back. <!-- ac: SYNC-04.2 M3 -->
+* Given that, when I tap "Undo" once more instead, then the value from before both changes is shown. <!-- ac: SYNC-04.3 M3 -->
+* Given I removed an item that someone else had edited without my seeing it, when I tap "Undo", then the item is back with their
+  edit. <!-- ac: SYNC-04.4 M3 -->
+* Given I tap "Undo" on two of my phones at the same time, then one change is taken back, not two. <!-- ac: SYNC-04.5 M3 -->
+* Given I tapped "Undo" before my phone had seen what someone else wrote in the same name or year, when I tap "Undo" again, then their
+  value is shown. <!-- ac: SYNC-04.6 M3 -->
+
 ## 7. Language
 
 **LANG-01 English or Danish.** As a user, I want the app in my language, so that it is easy to use.
@@ -492,7 +550,7 @@ These are constraints for the data model and screens; v1 builds none of them (M2
   side of the conflict." v1 builds none of it: it keeps no history and stays last write wins per field (SYNC-02, PLAN
   section 3.2). The constraint is only that the v1 design must not rule out adding, later, a per-list history of changes
   across all members that undo and redo can replay in order, and keeping the side that lost a conflict so an undo can
-  show it.
+  show it. Drafted for M3: ITEM-06, ITEM-07 and SYNC-04.
 * **Photos**: storing images likely needs Cloud Storage, which may require the paid Firebase plan (PLAN section 1 says
   free Spark); to check when photos are planned.
 

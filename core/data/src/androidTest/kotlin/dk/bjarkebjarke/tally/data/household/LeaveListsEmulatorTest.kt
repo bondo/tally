@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture.EndsBeforeTheClear
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Deletion
@@ -17,7 +18,7 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
-import org.json.JSONArray
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,19 +35,26 @@ import org.junit.runner.RunWith
  * M2-22 against the Auth and Firestore emulators (`ui` job) with the project's rules: the list parts of Leave and the
  * self-heal (PLAN 3.1 Leave, users/{uid} self-heal order, Delete household). The user's own lists shared with the
  * household are unshared, in pages, before the Leave batch, before P6 and the clear, and before the owner's clear after
- * the cleanup; a process that ends after the unshare is resumed; afterwards the others no longer read those lists. The
- * users and helpers of [HouseholdsEmulatorFixture] are the fixture.
+ * the cleanup, and once more after the Leave batch (M2-147); a process that ends after the unshare is resumed;
+ * afterwards the others no longer read those lists. The users and helpers of [HouseholdsEmulatorFixture] are the
+ * fixture.
  */
 @RunWith(AndroidJUnit4::class)
 class LeaveListsEmulatorTest {
     private val on = HouseholdsEmulatorFixture()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
 
+    private var phone: SecondPhone? = null
+    private val phone2 get() = phone ?: SecondPhone(on).also { phone = it }
+
     @Before
     fun setUp() = on.setUp()
 
     @After
-    fun tearDown() = on.tearDown()
+    fun tearDown() {
+        phone?.tearDown()
+        on.tearDown()
+    }
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
@@ -65,6 +73,81 @@ class LeaveListsEmulatorTest {
             signIn("Ann")
             assertFalse(home.bobs.any { readable(it) })
             assertEquals(listOf(home.id), sharedWith(home.anns)) // only the leaver's lists
+        }
+
+    /** Bob's lists as his second phone writes them, signed in there. */
+    private suspend fun secondPhonesLists(): FirestoreLists {
+        phone2.signIn("Bob")
+        return FirestoreLists(phone2.session, phone2.auth, FirestoreCurrentMembership(phone2.session, phone2.auth))
+    }
+
+    // trace: M2-147 HH-05.2
+    @Test
+    fun aListSharedFromASecondPhoneBetweenTheUnshareAndTheLeaveBatchIsPrivateAfterTheLeave() =
+        fixture {
+            val home = withBob(bobShares = 1)
+            val late = created("Late")
+            val lists2 = secondPhonesLists()
+            val shared =
+                duringTheUnshareOf(home.bobs.single()) { assertEquals(ListSharing.Done, lists2.share(late)) }
+
+            assertEquals(Leaving.Left, households.leave(home.id))
+            shared.await() // the rules let it through: Bob was still a member
+            assertEquals(listOf(null, null), sharedWith(home.bobs + late))
+            signIn("Ann")
+            assertFalse(readable(late))
+            assertEquals(listOf(home.id), sharedWith(home.anns)) // only the leaver's lists
+        }
+
+    // trace: M2-147 HH-05.2
+    @Test
+    fun aListDeletedDuringTheUnshareAfterTheLeaveBatchLeavesNoOtherListShared() =
+        fixture {
+            val home = withBob(bobShares = 1)
+            val late = List(2) { created("Late $it") } // on one page, which the deleted one denies as a whole
+            val lists2 = secondPhonesLists()
+            val delete = JSONObject().put("delete", EmulatorRest.document("lists/${late.first()}"))
+            val deleted = duringTheUnshareOf(late.first()) { EmulatorRest.commitAsAdmin(delete, idempotent = true) }
+            val shared =
+                duringTheUnshareOf(home.bobs.single()) {
+                    late.forEach { assertEquals(ListSharing.Done, lists2.share(it)) }
+                }
+
+            assertEquals(Leaving.Left, households.leave(home.id))
+            shared.await()
+            deleted.await()
+            assertEquals(listOf(null), sharedWith(late.drop(1)))
+        }
+
+    // trace: M2-147
+    @Test
+    fun aLeaveWhoseUnshareAfterTheBatchIsDeniedHasStillLeft() =
+        fixture {
+            val home = withBob(bobShares = 1)
+            val late = created("Late")
+            val lists2 = secondPhonesLists()
+            val shared =
+                duringTheUnshareOf(home.bobs.single()) {
+                    assertEquals(ListSharing.Done, lists2.share(late))
+                    schemaVersion(late, JSONObject().put("stringValue", "1")) // the rules deny its update
+                }
+
+            assertEquals(Leaving.Left, households.leave(home.id))
+            shared.await()
+            assertEquals(listOf(home.id), sharedWith(listOf(late))) // the accepted residual of PLAN 3.1 Leave
+            assertNull(read("users/${home.bob}")["householdId"])
+        }
+
+    // trace: M2-147
+    @Test
+    fun aLeaveThatLosesTheConnectionAfterItsBatchHasStillLeft() =
+        fixture {
+            val home = withBob(bobShares = 1)
+            val db = session.firestore()
+            names.onDelete = { db.disableNetwork().await() } // after the batch, before the second unshare's query
+            assertEquals(Leaving.Left, withTimeoutOrNull(3_000) { households.leave(home.id) })
+            db.enableNetwork().await()
+            assertNull(read("users/${home.bob}")["householdId"])
         }
 
     @Test
@@ -187,17 +270,6 @@ class LeaveListsEmulatorTest {
     /** Each list's `sharedWith`, read from the server by its signed-in creator. */
     private suspend fun HouseholdsEmulatorFixture.sharedWith(ids: List<String>) =
         ids.map { read("lists/$it")["sharedWith"] }
-
-    /** The list [id]'s `schemaVersion` set to [value] past the rules (a string fails `listInts` in every update). */
-    private fun schemaVersion(
-        id: String,
-        value: JSONObject,
-    ) {
-        val list = JSONObject().put("name", EmulatorRest.document("lists/$id"))
-        val update = list.put("fields", JSONObject().put("schemaVersion", value))
-        val mask = JSONObject().put("fieldPaths", JSONArray(listOf("schemaVersion")))
-        EmulatorRest.commitAsAdmin(JSONObject().put("update", update).put("updateMask", mask))
-    }
 
     /** Whether the rules let the signed-in user read the list [id] from the server. */
     private suspend fun HouseholdsEmulatorFixture.readable(id: String) =

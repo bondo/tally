@@ -182,37 +182,6 @@ class ShardedRunTests(unittest.TestCase):
         self.assertNotIn("shard 1 ran", out)
 
 
-class RealModuleTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location("test_prompt_rules_real", SCRIPTS / "test_prompt_rules.py")
-        cls.mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.mod)
-        cls.ids = shard_tests.test_ids(cls.mod)
-        cls.weights = cls.mod.SHARD_WEIGHTS
-
-    def test_every_test_lands_in_exactly_one_of_four_shards(self):
-        shards = shard_tests.partition(self.ids, 4, self.weights)
-        self.assertEqual(sorted(t for s in shards for t in s), sorted(self.ids))
-        self.assertEqual(len(shards), 4)
-
-    def test_every_weight_names_a_real_test(self):
-        self.assertEqual(sorted(set(self.weights) - set(self.ids)), [])
-
-    def test_the_slow_class_is_spread_over_the_shards(self):
-        shards = shard_tests.partition(self.ids, 4, self.weights)
-        where = {i for i, s in enumerate(shards) for t in s if t.startswith("ResolveThreadSentenceTests.")}
-        self.assertGreaterEqual(len(where), 3, "the six ResolveThreadSentenceTests tests (115 s) must not sit in one or two shards")
-
-    def test_the_heaviest_shard_is_near_an_even_share(self):
-        shards = shard_tests.partition(self.ids, 4, self.weights)
-        loads = [sum(self.weights.get(t, 1) for t in s) for s in shards]
-        self.assertLessEqual(max(loads), sum(loads) / 4 + max(self.weights.values()), loads)
-
-    def test_the_module_calls_the_shared_runner(self):
-        self.assertIn("shard_tests.main(sys.modules[__name__], sys.argv[1:])", (SCRIPTS / "test_prompt_rules.py").read_text(encoding="utf-8"))
-
-
 class WiringTests(unittest.TestCase):
     def job(self, name):
         text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
@@ -220,15 +189,8 @@ class WiringTests(unittest.TestCase):
         self.assertTrue(m, name)
         return m.group(0)
 
-    def test_verify_runs_the_prompt_rules_over_four_processes(self):
-        verify = (SCRIPTS / "verify.sh").read_text(encoding="utf-8")
-        self.assertIn("step_launch prompt-rules-tests python3 -I scripts/test_prompt_rules.py --jobs 4\n", verify)
-
-    def test_the_tasks_job_runs_the_prompt_rules_sharded_and_these_tests(self):
-        tasks = self.job("tasks")
-        self.assertIn("run: python3 -I scripts/test_prompt_rules.py --jobs 4\n", tasks)
-        self.assertIn("run: python3 -I scripts/test_shard_tests.py\n", tasks)
-        self.assertNotIn("run: python3 -I scripts/test_prompt_rules.py\n", tasks)
+    def test_the_tasks_job_runs_these_tests(self):
+        self.assertIn("run: python3 -I scripts/test_shard_tests.py\n", self.job("tasks"))
 
     def test_verify_runs_these_tests(self):
         self.assertIn("python3 -I scripts/test_shard_tests.py\n", (SCRIPTS / "verify.sh").read_text(encoding="utf-8"))

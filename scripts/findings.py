@@ -20,7 +20,8 @@ from typing import NamedTuple
 import orch_wake
 
 FetchError = orch_wake.FetchError
-JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+# The closing fence starts its own line or follows the JSON's last `}` (#890 R1, #898); no valid JSON line ends in ``` otherwise.
+JSON_BLOCK_RE = re.compile(r"^```json[ \t]*\n(.*?(?:^|\}[ \t]*))```[ \t]*$", re.S | re.M)
 RANGE_HEAD_RE = re.compile(r"\s*([0-9a-f]{7,40})\b")  # a round's reviewed_range end: short SHAs and trailing text occur
 RANGE_BASE_RE = re.compile(r"\s*([0-9a-f]{7,40})")
 FINDING_ID_RE = re.compile(r"[RSD]([1-9][0-9]*)-[0-9]+")
@@ -82,10 +83,19 @@ def batch_marks(body, rnd):
 
 
 def batch_round(comments, history):
-    """The highest `batch: N` of the comments of the last round of `history` (a Round list); None when there is none (a one-batch PR)."""
-    top = history[-1].round if history else 0
-    cids = {r.cid for r in history if r.round == top}
-    return max((n for c in comments if isinstance(c, dict) and c.get("id") in cids for n in batch_marks(str(c.get("body", "")), top)), default=None)
+    """The batch number of the last round of `history` (a Round list): the highest `batch: N` of the latest round that has one, plus the round
+    numbers after it (#1158; a round that cannot be read counts too; an Opus check, `trial: opus-check`, takes none, M1-274). None when no round has
+    a line (a one-batch PR)."""
+    bodies = {c.get("id"): str(c.get("body", "")) for c in comments if isinstance(c, dict)}
+    checks = set()
+    for n in sorted({r.round for r in history}, reverse=True):
+        texts = [bodies.get(r.cid, "") for r in history if r.round == n]
+        mark = max((m for t in texts for m in batch_marks(t, n)), default=None)
+        if mark is not None:
+            return mark + sum(k not in checks for k in range(n + 1, history[-1].round + 1))
+        if any("opus-check" in TRIAL_LINE_RE.findall(t) for t in texts):
+            checks.add(n)
+    return None
 
 
 def one_line(text):

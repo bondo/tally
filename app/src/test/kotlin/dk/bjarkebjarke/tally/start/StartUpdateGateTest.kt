@@ -20,6 +20,7 @@ import dk.bjarkebjarke.tally.testing.FakeMinVersionRemote
 import dk.bjarkebjarke.tally.testing.FakeMinVersionStore
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -80,10 +81,10 @@ class StartUpdateGateTest {
             StartViewModel(
                 MinVersionGate(remote, FakeMinVersionStore(stored), INSTALLED),
                 session,
-                LaterGates(FakeEmailVerification(), FakeNameState(), notices),
+                LaterGates(FakeEmailVerification(), FakeNameState(), notices, AndroidSectionTracer),
                 backgroundScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), backgroundScope),
+                StartListDeletes(FakeLists("me"), noPrune(), backgroundScope),
             )
         viewModel.uiState.launchIn(backgroundScope)
         runCurrent()
