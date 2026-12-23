@@ -8313,7 +8313,7 @@ notes = "Finding C-10 of the code review on #1207, the LastOpenedStore.retain pa
 id = "M2-175.1"
 title = "Test-only code leaves the shipped modules and two dead functions go (review C-10, app part)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8875,6 +8875,17 @@ depends_on = []
 notes = "Split of M1-217 (orchestrator, review round 1 of #742: the deletion alone is 1612 changed lines, over the 1500 big-pr limit, and the deleted check's ci.yml-wide secret ban had no successor). Tooling env, owner merge, size S (about 240 added lines, no deletions). First: check_ci_hardening.py gains, with tests first and negative cases (wired already: verify.sh and the CI tasks job run it), ci.yml names no secret outside the unit job's steps (job, step, `if`, env, `with`, `secrets:` on a job, the whole context), no other workflow names TALLY_TEST_KEYSTORE_B64, TALLY_TEST_KEYSTORE_PASSWORD, GOOGLE_SERVICES_JSON (play-internal.yml may name GOOGLE_SERVICES_JSON) or the whole context, the ci.yml permissions and trigger rules, uploads only in the unit and screenshots jobs, and the frozen failure-only unit test report upload (EXPECTED_REPORTS) after the unit tests. These pass at base, so check_debug_apk.py still runs beside them until M1-217 deletes it and extends the secret ban to the unit job's steps."
 
 [[task]]
+id = "M1-277"
+title = "Tooling: shorter process reads for the approver (#1022) and the orchestrator bootstrap (#1017)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-ups #1017 and #1022. Only what is read changes, no rule or approval condition: scripts/approver_rules.py prints ORCHESTRATION 1.1 and 7.5 without the blocks that hold no approver rule, each pinned by digest so an edited or new block is printed; agents/prompts/approver.md reads through it (REVIEW.md stays whole); agents/prompts/orchestrator.md reads PLAN.md and roles.yaml by section only. scripts/test_approver_rules.py checks both prompts. Tooling env; tests first in that file"
+
+[[task]]
 id = "M2-157"
 title = "The name typed on the create-household form survives process death (#1266)"
 milestone = "M2"
@@ -9340,6 +9351,28 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
+
+[[task]]
+id = "M2-149"
+title = "Kover figures per module are recorded, and :core:data is measured (issue 865)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #865 (R8 finding R8-04). docs/metrics/coverage.csv holds the baseline; scripts/coverage_impact.py --figures writes the rows, tests in scripts/test_coverage_impact.py; :core:data applies Kover for a report of its JVM tests only (the baseline core/data row is b464d36 plus this build change; no rule, not in the aggregate, no threshold or exclusion changed). Not done here: CI writing the figures on each main build (ci.yml is owner-only and open PRs edit it), so R8 takes them at each milestone (docs/TESTING.md section 6); :core:data in a floor is M2-149.1."
+
+[[task]]
+id = "M2-149.1"
+title = ":core:data coverage counts its emulator tests and has a floor"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-149"]
+notes = "Tooling env (it edits the CI workflow). Split from M2-149 (issue #865). :core:data's JVM tests cover 376/1717 lines and 74/1001 branches (main b464d36); its Firestore and Auth layer is tested by androidTest files on the emulator, which Kover does not measure. Collect coverage from the emulator job (Android coverage, merged with the JVM figure) and add it to docs/metrics/coverage.csv, then set a floor at or below the measured figure. Needs more than a small build change. Never lower an existing threshold or widen an exclusion."
 
 [[task]]
 id = "M2-169"
