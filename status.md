@@ -1272,10 +1272,10 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1229](https://github.com/bondo/tally/issues/1229): Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0
-- **PR to merge** [#1233](https://github.com/bondo/tally/issues/1233): Bump the npm-minor-patch group across 1 directory with 5 updates
 - **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
 - **PR to merge** [#1255](https://github.com/bondo/tally/issues/1255): M2-127&#58; weekly grouped dependency bumps (Dependabot #1229 to #1236)
-- **PR to merge** [#1318](https://github.com/bondo/tally/issues/1318): M2-173&#58; the start-time list delete runs again after an offline start (#874)
+- **PR to merge** [#1290](https://github.com/bondo/tally/issues/1290): M2-159&#58; validate refuses a new task row above the slot lines; next-id answers with every slot …
+- **PR to merge** [#1329](https://github.com/bondo/tally/issues/1329): M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1&#58; mypy --strict, step 2m (six modules)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
