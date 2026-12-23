@@ -4,6 +4,7 @@ Run: python3 -I scripts/test_google_services_release_gate.py   (a slow Gradle se
 Without a real config, packaging release fails unless -Ptally.allowStandInRelease=true (M1-33); debug is unaffected.
 With one, nothing is refused and no stand-in is made (the owner's file is used as is, else a temporary one).
 M2-42: the benchmark build type always takes the stand-in and is never refused (BenchmarkBuildType below).
+M2-178 (#540): the app's own classes and methods keep their names in the release build, so a crash report names them.
 """
 
 import contextlib
@@ -143,6 +144,31 @@ def dex(apk: Path) -> bytes:
         return b"".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes[0-9]*\.dex", n))
 
 
+def renamed(mapping: str, package: str) -> list[str]:
+    """The classes of `package`, and the methods they declare, that R8 gave another name in the APK (`X -> Y`), from its mapping.
+
+    A class that R8 inlined away has no name in the APK (`R8$$REMOVED$$CLASS$$n`). Of the lines of one frame (the same range) only the
+    last is the method itself, the lines above it were inlined into it; `other.Class.method` is a method R8 moved or merged in. R8
+    may add a suffix (`Name$1`) to tell two methods apart: the name still reads."""
+    out: list[str] = []
+    cls = ""
+    frame: tuple[str | None, str, str] | None = None  # the range, the original and the APK name of the last method line
+    for line in [*mapping.splitlines(), ""]:
+        if line.lstrip().startswith("#"):
+            continue
+        m = re.fullmatch(r" +(\d+:\d+:)?\S+ ([^\s(]+)\(\S*\)\S* -> (\S+)", line)
+        if frame and not (m and m[1] and (m[1], m[3]) == (frame[0], frame[2])):
+            _, name, in_apk = frame
+            if cls.startswith(package) and "." not in name and in_apk != name and not in_apk.startswith(name + "$"):
+                out.append(f"{cls}.{name} -> {in_apk}")
+        frame = (m[1], m[2], m[3]) if m else None
+        if c := re.fullmatch(r"(\S+) -> (\S+):", line):
+            cls = c[1]
+            if cls.startswith(package) and c[2] != cls and not c[2].startswith("R8$$REMOVED$$CLASS$$"):
+                out.append(f"{cls} -> {c[2]}")
+    return list(dict.fromkeys(out))
+
+
 def signing_config(report: str, variant: str) -> str:
     """The `Config:` line of `variant` in :app:signingReport's output ("debug", "none", ...)."""
     m = re.search(rf"^Variant: {variant}\n(?:(?!Variant: ).*\n)*?Config: (\S+)", report, re.M)
@@ -218,7 +244,7 @@ class BenchmarkBuildType(unittest.TestCase):
         for variant in outputs:
             self.assertTrue((ROOT / f"app/build/outputs/mapping/{variant}/mapping.txt").stat().st_size > 0, f"R8 did not run on {variant}")
         # M2-50.3: the flow tests' harness (androidTest: runner, test application, emulator module) and Hilt's test library never ship.
-        # R8 renames what it keeps, so the dex proves nothing: its mapping lists the original name of every class it kept (R1-01).
+        # R8's mapping lists the original name of every class it kept, also of one it merged into another class (R1-01).
         mapping = (ROOT / "app/build/outputs/mapping/release/mapping.txt").read_text()
         for harness in ("HiltTestRunner", "TallyTestApplication", "EmulatorSuiteTestModule", "NoNetworkAppCheckModule"):
             self.assertNotIn(f"dk.bjarkebjarke.tally.{harness}", mapping)
@@ -270,6 +296,66 @@ class BenchmarkBuildType(unittest.TestCase):
         assert domain_config is not None
         self.assertEqual(domain_config.get("cleartextTrafficPermitted"), "true")
         self.assertEqual([((d.text or "").strip(), d.get("includeSubdomains")) for d in config.iter("domain")], [("10.0.2.2", "false")])
+
+
+APP = "dk.bjarkebjarke.tally."
+
+
+# trace: M2-178
+class ReleaseNames(unittest.TestCase):
+    """M2-178 (#540, ADR 0004): no mapping is uploaded, so a crash report of the release build must name the app's classes and methods itself."""
+
+    def test_the_release_apk_keeps_the_names_of_the_apps_classes_and_methods(self) -> None:
+        rc, out = gradle(":app:assembleRelease", STAND_IN_FLAG)
+        self.assertEqual(rc, 0, out)
+        r8 = ROOT / "app/build/outputs/mapping/release"
+        self.assertEqual(renamed((r8 / "mapping.txt").read_text(), APP)[:20], [], "R8 renamed these (the first 20)")
+        # The dex that ships, for a view model class and a composable that nothing else keeps. A dex string is its length, its bytes and a zero.
+        apks = list((ROOT / "app/build/outputs/apk/release").glob("*.apk"))
+        self.assertEqual(len(apks), 1, apks)
+        shipped = dex(apks[0])
+        for known in (b"Ldk/bjarkebjarke/tally/openlist/OpenListViewModel;", b"OpenListScreen"):
+            self.assertTrue(bytes([len(known)]) + known + b"\0" in shipped, f"{known!r} is not a name in the release dex")
+        # Only the names stay: shrinking and optimization are on.
+        used = (r8 / "configuration.txt").read_text()
+        for off in ("-dontshrink", "-dontoptimize"):
+            self.assertNotRegex(used, rf"(?m)^\s*{off}\b")
+        self.assertGreater((r8 / "usage.txt").stat().st_size, 0, "R8 removed nothing")
+
+    def test_a_renamed_class_or_method_is_reported(self) -> None:
+        mapping = """\
+# compiler: R8
+dk.bjarkebjarke.tally.home.Lists -> yd2:
+# {"id":"sourceFile","fileName":"Lists.kt"}
+    kotlinx.coroutines.flow.StateFlow uiState -> d
+    1:3:void <init>():42:42 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La1;)V"}
+    4:5:void helper(int,java.lang.String):12:12 -> a
+    4:5:void sortBy(dk.bjarkebjarke.tally.Sort):50 -> a
+    6:7:void sortBy(dk.bjarkebjarke.tally.Sort):51:51 -> a
+    void bare() -> b
+dk.bjarkebjarke.tally.Kept -> dk.bjarkebjarke.tally.Kept:
+    1:1:void last():9:9 -> c
+"""
+        self.assertEqual(
+            renamed(mapping, APP),
+            [APP + "home.Lists -> yd2", APP + "home.Lists.sortBy -> a", APP + "home.Lists.bare -> b", APP + "Kept.last -> c"],
+        )
+
+    def test_kept_names_inlined_frames_and_removed_classes_are_not(self) -> None:
+        mapping = """\
+androidx.Other -> a:
+    1:1:void run():1:1 -> a
+dk.bjarkebjarke.tally.Gone -> R8$$REMOVED$$CLASS$$7:
+dk.bjarkebjarke.tally.Main -> dk.bjarkebjarke.tally.Main:
+    int count -> count
+    1:2:void helper():12:12 -> onCreate
+    1:2:void onCreate(android.os.Bundle):20 -> onCreate
+    3:4:void onCreate(android.os.Bundle):21:21 -> onCreate
+    5:6:void dk.bjarkebjarke.tally.Base.onStart():5:5 -> onStart$Base
+    7:9:void Route(int):7:7 -> Route$1
+"""
+        self.assertEqual(renamed(mapping, APP), [])
 
 
 if __name__ == "__main__":

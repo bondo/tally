@@ -24,6 +24,8 @@ object FirebaseEmulator {
     private const val SECOND_APP_NAME = "second"
     private const val UNREACHABLE_APP_NAME = "unreachable"
     private const val UNREACHABLE_PORT = 1
+    private const val SLOW_APP_NAME = "slow"
+    private const val LOOPBACK = "127.0.0.1"
     private const val RULES_FILE = "firestore.rules"
     private const val ALLOW_ALL_RULES =
         "rules_version = '2'; service cloud.firestore { match /databases/{db}/documents " +
@@ -95,6 +97,21 @@ object FirebaseEmulator {
             configuredFirestore[app.name] = instance
         }
         return instance
+    }
+
+    /**
+     * A phone on a slow link (M2-166): its own app, with Auth on the emulator and Firestore pointed at [port] on this
+     * device, where a [SlowLink] forwards to the emulator. One app per port, never deleted, as [app].
+     */
+    @Synchronized
+    fun slowApp(
+        context: Context,
+        port: Int,
+    ): FirebaseApp {
+        val app = FirebaseApp.initializeApp(context, app(context).options, "$SLOW_APP_NAME-$port")
+        auth(app)
+        FirebaseFirestore.getInstance(app).useEmulator(LOOPBACK, port)
+        return app
     }
 
     private var configuredUnreachable: FirebaseFirestore? = null
