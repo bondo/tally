@@ -230,8 +230,6 @@ class Workflow(unittest.TestCase):
 
 # trace: M2-208
 class Wake(unittest.TestCase):
-    """The last job of each awaited workflow wakes play-internal.yml, on main only and when nothing in its run failed."""
-
     def setUp(self):
         self.workflows = {p.name: yaml.safe_load(p.read_text()) for p in (ROOT / ".github/workflows").glob("*.yml")}
 

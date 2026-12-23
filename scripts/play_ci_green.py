@@ -1,14 +1,12 @@
 """M2-137 (owner decision 7929668571 item 2 on #1088): name the commit that testers may get, or none.
 
-The first job of .github/workflows/play-internal.yml runs this with no arguments; the build and the upload need that job. M2-208
-(7996694984): no runner waits for main's tests. The last job of each workflow in AWAITED wakes play-internal.yml with its commit as the
-input `commit` (PLAY_COMMIT here), which is untrusted: only what the API says of it counts. It writes `tested=true` and `sha=<commit>` to
-GITHUB_OUTPUT, the one answer the build job builds on, only when for each workflow in AWAITED the newest run for a push of this
-repository to main on that commit is completed with the conclusion success. A run that still goes on, or is not there, is asked for again
-for DEADLINE seconds only, as the waking run ends just after its last job; then `tested=false`: that run's own end wakes this again.
-At most once: before a build the workflow claims the commit (the artifact CLAIM + sha). When it, or a newer commit of main, has a claim, the
-answer is `tested=false`, so testers get no commit twice and never go back to an older one that a re-run turned green.
-Without PLAY_COMMIT (a manual run, which uploads nothing) it asks for GITHUB_SHA, main's head, and reads no claim.
+The first job of .github/workflows/play-internal.yml runs this with no arguments. M2-208 (7996694984): no runner waits for main's tests, the
+last job of each workflow in AWAITED starts play-internal.yml with its commit (PLAY_COMMIT), which is untrusted: only what the API says of it
+counts. It writes `tested=true` and `sha=<commit>` to GITHUB_OUTPUT, the one answer the build job builds on, only when for each workflow in
+AWAITED the newest run for a push of this repository to main on it is completed with the conclusion success. An unfinished or missing run
+is asked for again for DEADLINE seconds only (the waking run ends just after its last job), then `tested=false`: its own end starts this again.
+At most once: the workflow claims the commit (the artifact CLAIM + sha) before the build. When it or a newer commit of main has a claim, the
+answer is `tested=false`. Without PLAY_COMMIT (a manual run, no upload) it asks for GITHUB_SHA, main's head, and reads no claim.
 M2-193 (owner decision 7985426907): main is tested one run at a time, and GitHub cancels a waiting run when a newer one arrives; it
 never cancels a running one. A run that was still waiting for its turn has no jobs. So a cancelled run without jobs while main is at a
 newer commit was replaced: exit 0 with `tested=false`, nothing is built, and the newer commit's own play-internal run takes over. A
@@ -126,7 +124,7 @@ def say(text: str) -> None:
 
 
 def refuse(why: str) -> int:
-    say(f'::error title=No Play upload::{why}. When a run on main is red, "Re-run its failed jobs" wakes this again; else the next merge does.')
+    say(f'::error title=No Play upload::{why}. If a run on main is red, "Re-run failed jobs" there starts this again once green; else use it on this run.')
     return 1
 
 
@@ -150,7 +148,7 @@ def main(
         print("usage: python3 -I scripts/play_ci_green.py   (no arguments; input is the GITHUB_* environment)", file=sys.stderr)
         return 2
     for name, rule in ENV_RULES:
-        if not rule.fullmatch(env.get(name, "")):
+        if not rule.fullmatch(env.get(name, "\n")):  # no rule takes a newline: not set is refused
             return refuse(f"{name} is missing or not as expected (a commit on main, run as a workflow step)")
     repo, sha = env["GITHUB_REPOSITORY"], env["PLAY_COMMIT"] or env["GITHUB_SHA"]
     end, failed, todo = clock() + DEADLINE, 0, list(AWAITED)
@@ -192,7 +190,7 @@ def main(
         if clock() + INTERVAL > end:
             if failed:
                 return refuse(seen)
-            say(f"::notice title=No Play upload::not every run on {sha} has finished ({todo[0]}: {seen}); the last one to end wakes this again")
+            say(f"::notice title=No Play upload::not every run on {sha} has finished ({todo[0]}: {seen}); its job play-wake starts this again")
             return answer(env, None)
         say(f"waiting: {seen}")
         sleep(INTERVAL)

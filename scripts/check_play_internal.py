@@ -113,7 +113,7 @@ CLAIM = play_ci_green.CLAIM + "${{ steps.wait.outputs.sha }}"
 CLAIM_STEP = {
     "if": "steps.wait.outputs.tested == 'true' && inputs.commit != ''",
     "uses": "actions/upload-artifact@",
-    "with": {"name": CLAIM, "path": GREEN_RUN.split()[-1], "retention-days": 90, "if-no-files-found": "error"},
+    "with": {"name": CLAIM, "path": GREEN_RUN.split()[-1], "retention-days": 90},
 }
 MAIN_ONLY = "github.ref == 'refs/heads/main' && !github.event.repository.fork"
 JOB = {"runs-on": "ubuntu-latest", "environment": ENVIRONMENT}

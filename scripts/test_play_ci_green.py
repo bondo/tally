@@ -170,7 +170,7 @@ class Waiting(unittest.TestCase):
         code, out, polls, _ = self.go([page(ci_run(conclusion="failure"))])
         self.assertEqual((code, polls), (1, 1))
         self.assertIn("::error title=No Play upload::", out)
-        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run its failed jobs"):
+        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs"):
             self.assertIn(word, out)
 
     # trace: M2-208
@@ -314,7 +314,8 @@ class AtMostOnce(unittest.TestCase):
     """Every awaited run that ends wakes the workflow: one of them builds the commit, and testers never go back to an older one."""
 
     go = Waiting.go
-    MAIN = page(ci_run(head_sha=NEWER, run_number=9), ci_run(), ci_run(head_sha=OTHER, run_number=5), ci_run(head_sha=OTHER, run_number=11, event="pull_request"))
+    PR = ci_run(head_sha=OTHER, run_number=11, event="pull_request")
+    MAIN = page(PR, ci_run(head_sha=NEWER, run_number=9), ci_run(), ci_run(head_sha=OTHER, run_number=5))
 
     def nothing(self, word, *args, **kw):
         code, out, _, _ = self.go(*args, **kw)
@@ -324,7 +325,7 @@ class AtMostOnce(unittest.TestCase):
 
     def test_a_commit_an_earlier_run_took_is_not_built_again(self):
         self.nothing("took", [GREEN], taken=claims(SHA))
-        want = [f"workflows/ci.yml/runs?branch=main&event=push&per_page=100", f"artifacts?name=play-commit-{SHA}&per_page=100"]
+        want = ["workflows/ci.yml/runs?branch=main&event=push&per_page=100", f"artifacts?name=play-commit-{SHA}&per_page=100"]
         self.assertEqual(self.claim_paths, [f"repos/o/r/actions/{w}" for w in want])
 
     def test_a_commit_older_than_one_that_was_taken_is_not_built(self):  # a re-run turned the old one green after the newer upload
@@ -333,12 +334,11 @@ class AtMostOnce(unittest.TestCase):
         self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\n"), out)
 
     def test_an_artifact_of_another_branch_or_a_fork_is_no_claim_and_one_without_a_source_is(self):
-        for source in ({"head_branch": "dev"}, {"head_repository_id": 2}):
-            with self.subTest(source):
-                self.assertEqual(self.go([GREEN], taken=claims(SHA, **source))[0], 0)
+        other_name = {f"play-commit-{SHA}": claims(OTHER)[f"play-commit-{OTHER}"]}
+        for taken in (claims(SHA, head_branch="dev"), claims(SHA, head_repository_id=2), other_name):
+            with self.subTest(taken):
+                self.assertEqual(self.go([GREEN], taken=taken)[0], 0)
                 self.assertIn("tested=true", self.output)
-        self.assertEqual(self.go([GREEN], taken={f"play-commit-{SHA}": claims(OTHER)[f"play-commit-{OTHER}"]})[0], 0)  # another name
-        self.assertIn("tested=true", self.output)
         unknown = json.dumps({"total_count": 1, "artifacts": [{"name": f"play-commit-{SHA}", "workflow_run": None}]})
         self.nothing("took", [GREEN], taken={f"play-commit-{SHA}": unknown})
 

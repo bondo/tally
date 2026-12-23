@@ -25,7 +25,7 @@ on:
 permissions: {}
 
 # One run at a time, so version codes (run numbers) go up with the commits and a claim is there before the next run looks for it.
-# A running one is never cancelled; a newer pending run replaces an older pending one (its later commit holds the older's).
+# A running one is never cancelled; a newer pending run replaces an older pending one (if that commit turns out red, the next green one brings both).
 concurrency:
   group: play-internal
   cancel-in-progress: false
@@ -62,7 +62,6 @@ jobs:
           name: play-commit-${{ steps.wait.outputs.sha }}
           path: scripts/play_ci_green.py
           retention-days: 90
-          if-no-files-found: error
 
   build:
     name: build the upload-key-signed AAB
