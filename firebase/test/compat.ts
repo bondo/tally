@@ -172,7 +172,7 @@ const FV = firebase.firestore.FieldValue;
 const HOME = "household00000000001";
 const LIST = "list0000000000000001";
 const ITEM = "item0000000000000001";
-const CODE = `${HOME}_${"s".repeat(22)}`;
+const CODE = `${HOME}_-_${"s".repeat(20)}`;
 const T0 = new Date(0);
 const FUTURE = new Date(Date.now() + 3 * 86_400_000);
 type Fields = Record<string, unknown>;
@@ -181,13 +181,16 @@ const household = (extra: Fields = {}): Fields => ({
     ...{ name: "Home", createdBy: ALICE, createdAt: T0, ownerUid: ALICE, deleted: false },
     ...extra,
 });
-const TOMB = household({ name: "", createdBy: null, deleted: true });
+// What every invite leaves on its household for good: here a window of one invite, long ended.
+const INVITED = { inviteWindow: T0, invitesInWindow: 1, countedInvite: "0".repeat(64) };
+const TOMB = household({ ...INVITED, name: "", createdBy: null, deleted: true });
 const member = (role: string): Fields => ({ role, displayName: "Old", joinedAt: T0 });
-// Every scenario starts from this world: a household of alice (owner) and bob, a list shared with it, one item.
+// Every scenario starts from this world: a household of alice (owner) and bob, who joined by an invite, a list shared
+// with it, one item.
 export const BASE: Record<string, Fields> = {
-    [`households/${HOME}`]: household(),
+    [`households/${HOME}`]: household(INVITED),
     [`households/${HOME}/members/${ALICE}`]: member("owner"),
-    [`households/${HOME}/members/${BOB}`]: member("member"),
+    [`households/${HOME}/members/${BOB}`]: { ...member("member"), viaInvite: CODE },
     [`users/${ALICE}`]: { householdId: HOME, name: "Old" },
     [`users/${BOB}`]: { householdId: HOME },
     [`users/${ZED}`]: { householdId: null },
@@ -228,7 +231,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.clearHousehold": { [`households/${HOME}/members/${ALICE}`]: null },
     "user.delete": { [P.alice]: { householdId: null } },
     "household.create": { [P.alice]: { householdId: null } },
-    "invite.create.window": {},
+    "invite.create.window": { [P.home]: household() },
     "invite.create.counted": {
         [P.home]: household({
             inviteWindow: new Date(),
@@ -425,6 +428,32 @@ export const FORMS: Form[] = [
         },
     },
     {
+        name: "after a window of one invite has ended",
+        groups: ["invite.create.window"],
+        world: { [P.home]: INVITED },
+    },
+    {
+        name: "over a leftover marker",
+        groups: ["household.join"],
+        world: { [`households/${HOME}/removed/${CAROL}`]: { removedAt: T0 } },
+    },
+    {
+        name: "with an invite a member made",
+        groups: ["household.join"],
+        world: { [P.inv]: { createdBy: BOB } },
+    },
+    {
+        name: "by the household's creator, who handed it over",
+        groups: ["household.leave"],
+        world: { [P.home]: { createdBy: BOB } },
+    },
+    // After an account deletion, a former member's anonymise or an Undo without an adder.
+    {
+        name: "with no adder left",
+        groups: ["item.edit", "item.edit.clearYear", "item.tick", "item.delete"],
+        world: { [P.item]: { createdBy: null, updatedBy: null } },
+    },
+    {
         name: "over a leftover marker",
         groups: ["member.remove"],
         world: { [P.marker]: { removedAt: T0 } },
@@ -490,7 +519,10 @@ export const FORMS: Form[] = [
             ...["household.transfer", "household.delete"],
             ...["member.remove", "member.remove.markerDelete"],
         ],
-        world: { [P.home]: { createdBy: BOB } },
+        world: {
+            [P.home]: { createdBy: BOB },
+            [`households/${HOME}/members/${ALICE}`]: { viaInvite: CODE },
+        },
     },
     {
         name: "by an owner who did not create the household",
@@ -799,8 +831,10 @@ export async function runCompat(
                             );
                     await env.withSecurityRulesDisabled(async (admin) => {
                         const db = admin.firestore();
+                        const seed = db.batch();
                         for (const [p, data] of Object.entries(world))
-                            if (data !== null) await db.doc(p).set(data);
+                            if (data !== null) seed.set(db.doc(p), data);
+                        await seed.commit();
                     });
                     const db = connectAs(env, uid, verified);
                     // A deny row also sends each write of a batch alone, so one write's own rule cannot hide behind

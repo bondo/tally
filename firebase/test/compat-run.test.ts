@@ -744,7 +744,8 @@ test.each([
     "a rule narrowed for %s fails each group",
     async (_what, needle, narrowed, rows) => {
         expect(h.RULES.split(needle)).toHaveLength(2);
-        const rules = h.RULES.replace(needle, narrowed);
+        // A function, since $' in a replacement string has a meaning of its own.
+        const rules = h.RULES.replace(needle, () => narrowed);
         const failures = await c.runCompat(rules, FIRST, { only: Object.keys(rows) });
         for (const [key, row] of Object.entries(rows)) {
             const g = FIRST.flatMap((s) => c.groups(s)).find((x) => x.key === key);
