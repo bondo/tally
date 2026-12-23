@@ -299,11 +299,26 @@ object CountedWrites {
     /**
      * M2-20.4.2: what [backs] give back, each create's changes planned again on its own have ([replay]), the oldest
      * create first (S1-01, R2-01 of #973): each change's payload with its batch, less those that change nothing there.
+     * M2-192: also less what this client changed again after they were taken out of [DeniedCreates], by [later], its
+     * changes after a payload's ([ChangeRecord.after]); not for a later delete, which an Undo may have followed.
      */
-    fun <T> replayed(backs: List<GivenBack<T>>): List<Pair<T, ItemBatch>> =
+    fun <T> replayed(
+        backs: List<GivenBack<T>>,
+        later: (T) -> LaterChanges = { LaterChanges(null) },
+    ): List<Pair<T, ItemBatch>> =
         backs.flatMap { back ->
-            val batches = replay(back.changes.map { it.second }, back.have)
-            back.changes.zip(batches).mapNotNull { (held, batch) -> batch?.let { held.first to it } }
+            val left = back.changes.mapNotNull { (held, change) -> rest(change, later(held))?.let { held to it } }
+            val batches = replay(left.map { it.second }, back.have)
+            left.zip(batches).mapNotNull { (held, batch) -> batch?.let { held.first to it } }
+        }
+
+    /** What of a held tick or edit [change] the [later] changes leave to send; null when they change it all again. */
+    private fun rest(
+        change: ItemChange,
+        later: LaterChanges,
+    ): ItemChange? =
+        unrestated(change, later).takeUnless {
+            if (it is ItemChange.Edit) it.fields.isEmpty() else it is ItemChange.SetHave && later.have
         }
 
     /**
@@ -334,7 +349,10 @@ object CountedWrites {
         return if (superseded && kind != ListFull) Superseded else kind
     }
 
-    /** M2-79.1: what of a [Rejected] [change] is resent: an edit less the fields this client edited again ([later]). */
+    /**
+     * M2-79.1: what of a [Rejected] [change] is resent, or of a held one given back (M2-192): an edit less the fields
+     * this client edited again ([later]).
+     */
     fun unrestated(
         change: ItemChange,
         later: LaterChanges,
