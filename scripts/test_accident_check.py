@@ -437,8 +437,7 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
         entry = {"filename": GOLDEN, "status": "renamed", "previous_filename": "app/src/main/res/drawable/a.png"}
         self.assert_hit(api=PushApi(pushed_entries=[entry]))
 
-    def test_goldens_changed_after_the_re_check_hit(self):
-        """The noted head already had goldens: they were pushed and reviewed, so a later change is not the held push."""
+    def test_goldens_changed_after_the_re_check_hit(self):  # The noted head already had goldens: they were pushed and reviewed, so a later change is not the held push
         self.assert_hit(api=PushApi(before=(GOLDEN,)))
 
     def test_a_second_golden_commit_hits(self):
@@ -464,16 +463,13 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
                 self.assert_hit(comments=comments)
         self.assert_hit(comments=[pr_note(f"golden-update on #12, head {NOTED[:7]}, round 1")], where="state-comments")
 
-    def test_a_golden_note_never_records_big_pr(self):
-        """The held push allowance is the golden-update label's only."""
-        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])]
-        golden = pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
+    def test_a_golden_note_never_records_big_pr(self):  # The held push allowance is the golden-update label's only
+        chain, golden = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])], pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
         inp = inputs(**{"open-prs": [pr(12, sha=M1, labels=["big-pr"])], "pr-commits": {"12": chain}, "state-comments": [golden]})
         hits, _ = accident_check.check(inp, SINCE, api=PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({}))
         self.assertTrue(len(hits) == 1 and "(c)" in hits[0] and "big-pr" in hits[0], hits)
 
-    def test_a_merged_pr_needs_the_note_at_its_head(self):
-        """The re-check and the new note are owed before the merge: the allowance is for an open PR only."""
+    def test_a_merged_pr_needs_the_note_at_its_head(self):  # The re-check and the new note are owed before the merge: the allowance is for an open PR only
         over = {
             "merged-prs": [merged(12, "bondo", labels=["golden-update"], sha=M1)],
             "open-prs": [],
@@ -485,8 +481,7 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
         )
         self.assertEqual(len(hits), 1, hits)
 
-    def test_only_the_newest_golden_note_allows_a_push(self):
-        """A later note (the re-check) ends the allowance of the earlier one, whichever thread either is on."""
+    def test_only_the_newest_golden_note_allows_a_push(self):  # A later note (the re-check) ends the allowance of the earlier one, whichever thread either is on
         first = pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
         later = {**pr_note("golden-update: #12 at abcdef0, round 2"), "id": 10}
         self.assert_hit(comments=[first, later])
