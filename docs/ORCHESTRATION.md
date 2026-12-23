@@ -209,6 +209,10 @@ Concretely: the approver and the owner post `batch approval:` on the current sta
 reads the current and the previous state issue, and in the rotation window (§5.4) the new issue and the old one, even while the pointer still names the old one; the body is read with
 `gh api repos/{owner}/{repo}/issues/<current state issue> --jq .body > state.md`.
 Only `merge_ready.py --approval` follows the pointer: until the pointer PR (§3.5) lands, it still names the old issue and refuses an approval on the new one.
+Two read-only tools (`orch_wake.py`, `agent_metrics.py`) do not use the pointer: they read the one open issue labelled `orchestrator-state`
+that the owner account opened, the previous one being the most recently closed such issue, and refuse unless exactly one is open
+(owner decision 7929668571 item 6). The approval and veto checks, and the approver's spawn message, follow with M2-138.1; until then the pointer
+defines the current state issue for them.
 
 ### 3.5 Rotation (owner decision 7076313976, amending item 3 of 7076085601)
 
@@ -528,7 +532,8 @@ Never rotate mid-batch or without a handover.
    1. Open the new issue (label `orchestrator-state`) from [`orchestrator-state.md`](orchestrator-state.md): the body links back to the old issue
       and carries over only the old block's `decisions` entries that are still in flight (one-off decisions, once); everything else is rebuilt from reality (§5.2 step 2). Set `orchestrator` to yourself,
       run `render` and `validate --comments 0` on it, then write it.
-   2. Post one `decision` comment on the old issue pointing to the new one (its last comment), and close the old issue as completed.
+   2. Post one `decision` comment on the old issue pointing to the new one (its last comment), and close the old issue as completed. Do this at once:
+      `orch_wake.py` and `agent_metrics.py` refuse while two labelled issues are open (§3.4).
    3. Open the **pointer PR** (an implementer session or the owner, through the tooling environment): `STATE_ISSUE` = the new issue and
       `PREVIOUS_STATE_ISSUE` = the old one in `scripts/merge_ready.py`. `scripts/merge_ready.py` is owner-only, so the pointer PR goes to the approver like any owner-only PR (§1.1, 7379631488 item 2);
       until it lands, `merge_ready.py --approval` refuses approvals on the new issue, so queue no `owner-batch` merge or approver run before then. From the moment the new issue is opened, the veto check reads the new and the old issue (not the pointer).

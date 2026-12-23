@@ -7099,7 +7099,7 @@ notes = "From M2-163 (#869, review R8-08). Normal env (app/). No window size cla
 id = "M2-163.2"
 title = "Previews for the household, account, join, home, second-factor and shared components (#869)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -7132,12 +7132,23 @@ notes = "From M2-163 (#869, review R8-08). Normal env (app/ resources, core/doma
 id = "M2-163.5"
 title = "Sign-in and second-factor code screens become NavDisplay entries (#869, checklist section 3)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "From M2-163 (#869, review R8-08). Normal env (app/). signin/SignInFlow.kt switches sign-in, email sign-in, create account and reset password on a saved Int `stage`, and the second-factor code step on `codeStep`, with its own BackHandler; TallyApp's NavDisplay holds one SignIn entry. An inline comment says why there is one handler, but no decision, ADR or plan section records the deviation. secondfactor/SecondFactorHost.kt swaps the code screen in over its content the same way (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make these screens typed entries of a NavDisplay (checklist section 3), Back returning one screen as today; the check-your-email screen (VerifyEmailScreen, today swapped in on `checkYourEmail` with an early return) becomes a NavDisplay entry too: it still covers all of them, its flag stays in memory only, Back does not leave it through the flow and Sign out from it lands on sign-in (AUTH-10, R3-01). Tests first: SignInFlowTest cases for Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note. Over 400 changed lines: split, the sign-in step first"
+
+[[task]]
+id = "M2-163.5.1"
+title = "Second-factor code screen over its hosts becomes a NavDisplay entry (#869, checklist section 3)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-163.5"]
+notes = "Split from M2-163.5, which did the sign-in step. Start only after PRs #1262 and #1309 have merged: they change MainActivity.kt and the account screens' tests. secondfactor/SecondFactorHost.kt swaps the code screen in over its content on a saved flag with its own BackHandler (account/AccountScreens.kt for Delete account and Change password, MainActivity.kt for finishing a deletion). Make it a typed entry of a NavDisplay (checklist section 3), Back returning one screen as today, the host's content keeping its state under it. Tests first: Back and state restoration against the back stack. No golden change expected. Remove the checklist's open-deviation note"
 
 [[task]]
 id = "M2-153"
@@ -7443,6 +7454,28 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Finding P-03 on #1207 (comment 7929242114). While the deletion marker is the signed-in user's, Account's sign-out asks first, also with every change sent: signing out cancels the deletion, \"Finish deletion\" opens the Delete account flow, \"Sign out anyway\" stays. With no unfinished deletion the question is unchanged. Not C-09 (one state holder for the deletion dialogs), which comes after."
+
+[[task]]
+id = "M2-173"
+title = "The start-time list delete runs again after an offline start (#874)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-21.2"]
+notes = "area:sync-merge, follow-up #874 of #861. Lists.finishDeletes answers FinishedDeletes (the lists, and whether the server answered every query); StartListDeletes keeps its once-per-process latch only for a complete run, so a start offline, or one whose pass stopped in the middle, runs it again at the next home or notice or when the app comes to the front. #873 is M2-173.1. Tests: StartListDeletesTest, ListsTest, ListResumeEmulatorTest."
+
+[[task]]
+id = "M2-173.1"
+title = "The start-time list delete no longer fails the self-heal's unshare (#873)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-173", "M2-22"]
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
 # slot 4
 [[task]]
@@ -8033,7 +8066,7 @@ notes = "Finding C-10 of the code review on #1207: session_end_metrics.py with i
 id = "M2-175.3"
 title = "The handoff files of branches that no longer exist go (review C-10) (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8362,6 +8395,72 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-80"]
 notes = "Closes #1137 (R1-01 of PR 1130), batch B of the follow-up triage on #1207 (comment 7964442408). The read-back after a denied item write also reports a list whose schemaVersion is newer than the app knows (ServerView.Readable.editable); then ItemCommits resends nothing and gives back nothing a denied create held, and each change dropped that way is told of as Rejected (SYNC-02.6). Property tests in core/domain, emulator tests in QueuedWritesRulesEmulatorTest"
+
+[[task]]
+id = "M2-127"
+title = "Weekly grouped dependency bumps (Dependabot #1229 to #1236)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). Inputs: #1229 to #1236, #752 and #934; #703, #704 and #705 left alone. tar 8.0.2, node-gyp 13.2.0 and jsoup 1.23.2 (M2-123) stay at or above these versions. A bump that breaks the build, needs a code change or a licence acceptance is left out and named in the PR body"
+
+[[task]]
+id = "M2-127.1"
+title = "Dependency bump left out of M2-127: Kotlin 2.5.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Fails under -Werror on an unused return value in core/domain SignOutTest.kt (line 177 on the M2-127 branch); other modules may warn once that compiles. Check detekt and KSP with it"
+
+[[task]]
+id = "M2-127.2"
+title = "Dependency bump left out of M2-127: Compose BOM 2026.12.00"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and deprecates VisualTransformation, used by the four password screens in app/ (-Werror). Re-check the screenshot goldens"
+
+[[task]]
+id = "M2-127.3"
+title = "Dependency bump left out of M2-127: Firebase BoM 35.3.0"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Resolves play-services-basement 18.10.0 and play-services-tasks 18.4.1, which need their own lines in config/licensee/google-sdk-terms.txt (a licence acceptance; both groups look covered by the standing acceptance, #399 comment 7239863908, which the reviewer checks)"
+
+[[task]]
+id = "M2-127.4"
+title = "Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-127.1"]
+notes = "compose-rules 0.7.0 pulls detekt-core 2.0.0-alpha.8 (Kotlin 2.5.0), which clashes with the pinned detekt 2.0.0-alpha.6; bump detekt with it"
+
+[[task]]
+id = "M2-127.5"
+title = "Dependency bump left out of M2-127: Hilt 2.61"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Hilt 2.61 renames singletonCImpl to componentImpl in the generated component, which scripts/test_google_services_release_gate.py matches literally (two assertions; CI selftests failed on it). The gate must still tell the benchmark graph from the release graph"
 
 [[task]]
 id = "M2-107"
@@ -8739,6 +8838,28 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-59.1"]
 notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Firebase itself (the activity's household sources ask for FirebaseAuth). #1133 was fixed by M2-59.1 (NameStepTest). #1134: DialogFlowTest opens SignOutQuestionDialog, ErrorDialog and TransferFirstDialog, and ScreenNotCovered is gone, so every dialog root needs an emulator test"
+
+[[task]]
+id = "M2-138"
+title = "Find the state issue by its label; the read-only tools use it (review C-04, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Finding C-04 (comment 7929133630 on #1207), owner decision 7929668571 item 6 on #1088: merge_ready.find_state_issues (the one open issue labelled `orchestrator-state` opened by the owner account, then the most recently closed one; every doubt refuses), used by orch_wake.py and agent_metrics.py. Split from the whole task for size; the merge gate is M2-138.1."
+
+[[task]]
+id = "M2-138.1"
+title = "merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-138", "M2-143"]
+notes = "Owner decision 7929668571 item 6 (replaces the pointer rule of 7076313976). The /orchestrator skill no longer reads the `STATE_ISSUE = ` line (M2-143). To do: merge_ready.batch_problems, approve_facts.veto_facts and spawn_msg.py's --state-issue default call find_state_issues (they move together: the approver posts where the message says, and the gate reads there); delete STATE_ISSUE, PREVIOUS_STATE_ISSUE and state_issues(); `previous` is the newest closed_at, so an old owner issue labelled and closed later would take the real previous one's place and hide its vetoes: settle that for the veto read, and that a page cannot be checked against a count. Rewrite StateIssueRotationTests and the tests that read the constants (test_orch_wake, test_approve_facts, test_pipeline_e2e, test_spawn_msg); docstrings in state_body.py and orchestrator_skill.py; the pointer-PR rule in agents/prompts/orchestrator.md; ORCHESTRATION 3.4, 3.5, 5.4; DECISIONS HO3 and its pointer-PR mention; the merge_ready.py pin in pretooluse_guard.py."
 
 # slot 9
 [[task]]

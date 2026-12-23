@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Lists
@@ -28,14 +29,17 @@ import dk.bjarkebjarke.tally.testing.FakeUpdateGate
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +48,7 @@ import org.robolectric.RobolectricTestRunner
 import java.time.Instant
 
 // trace: M2-21.2 LIST-04.1
+// trace: M2-173 LIST-04.1
 
 /**
  * M2-21.2 (PLAN 3.1 Delete list): the start runs the list delete's resume, [Lists.finishDeletes], once per signed-in
@@ -63,20 +68,24 @@ class StartListDeletesTest {
     private val bo = FakeLists(BO, HOUSEHOLD)
     private var signedIn = ann
 
-    /** The resume of the user signed in at the call, with each call's user in [runs]; [hang] makes it wait forever. */
+    /**
+     * The resume of the user signed in at the call, with each call's user in [runs]; [hang] makes it wait forever.
+     * [unfinished] is its answer instead, with nothing deleted (offline); [late] answers also after a cancellation.
+     */
     private val lists =
         object : Lists by ann {
-            override suspend fun finishDeletes(): Map<String, ListDeletion> {
+            override suspend fun finishDeletes(): FinishedDeletes {
                 val user = signedIn
                 runs += if (user === ann) ANN else BO
                 atEntry += composed.lastOrNull()
                 try {
                     if (hang) awaitCancellation()
+                    late?.let { return withContext(NonCancellable) { it.await() } }
                 } catch (cancelled: CancellationException) {
                     ended += if (user === ann) ANN else BO
                     throw cancelled
                 }
-                return user.finishDeletes()
+                return unfinished ?: user.finishDeletes()
             }
         }
     private val runs = mutableListOf<String>()
@@ -84,6 +93,9 @@ class StartListDeletesTest {
     private val composed = mutableListOf<StartUiState>() // each start value the root composed, after the composition
     private val ended = mutableListOf<String>()
     private var hang = false
+    private var unfinished: FinishedDeletes? = null
+    private var late: CompletableDeferred<FinishedDeletes>? = null
+    private val offline = FinishedDeletes(emptyMap(), answered = false)
     private val deletes = StartListDeletes(lists, noPrune(), applicationScope)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val home = context.getString(R.string.lists_empty_title)
@@ -311,6 +323,134 @@ class StartListDeletesTest {
         applicationScope.runCurrent()
         runs shouldBe listOf(ANN, BO)
         bo.all.map { it.id } shouldBe listOf("$BO-kept")
+    }
+
+    /** M2-173 (#874): an offline cold start does not use up the process's resume. */
+    @Test
+    fun aRunTheServerDidNotAnswerRunsAgainAtEachLaterStartUntilOneIsComplete() {
+        ann.seedFlagged(ANN)
+        unfinished = offline
+        repeat(2) {
+            deletes.shown(StartUiState.Ready(StartStep.Home))
+            applicationScope.runCurrent()
+        }
+        runs shouldBe listOf(ANN, ANN)
+        ann.all.size shouldBe 3
+
+        unfinished = null
+        deletes.shown(StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home"))))
+        applicationScope.runCurrent()
+        ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, ANN, ANN)
+    }
+
+    @Test
+    fun aRunWithAPassThatStoppedInTheMiddleRunsAgainAtTheNextStart() {
+        unfinished = FinishedDeletes(mapOf("a" to ListDeletion.Deleted, "b" to ListDeletion.Left), answered = true)
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        unfinished = null
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, ANN)
+    }
+
+    @Test
+    fun afterAnOfflineRunOnlyTheHomeOrANoticeRunsItAgain() {
+        unfinished = offline
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        listOf(StartStep.Update, StartStep.VerifyEmail, StartStep.EnterName, StartStep.SignIn).forEach {
+            deletes.shown(StartUiState.Ready(it))
+        }
+        deletes.shown(StartUiState.Loading)
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+    }
+
+    /** A run that ends before the call that started it returns must not leave the latch held. */
+    @Test
+    fun anOfflineRunThatEndsAtOnceAlsoRunsAgain() {
+        unfinished = offline
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        val deletes = StartListDeletes(lists, noPrune(), atOnce)
+        repeat(2) { deletes.shown(StartUiState.Ready(StartStep.Home)) }
+        runs shouldBe listOf(ANN, ANN)
+        atOnce.cancel()
+    }
+
+    /** The home stays the same value while the app is in the background, so the root does not hand it on again. */
+    @Test
+    fun aWarmStartAfterAnOfflineOneRunsItAgainAndNoMoreOnceComplete() {
+        ann.seedFlagged(ANN)
+        unfinished = offline
+        session.signedIn = true
+        val viewModel = startViewModel()
+        compose.onNodeWithText(home).assertExists()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+
+        unfinished = null
+        repeat(2) {
+            viewModel.foregrounded()
+            applicationScope.runCurrent()
+        }
+        runs shouldBe listOf(ANN, ANN)
+        ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+    }
+
+    /** The activity can start again after the home's value came and before its frame (#713). */
+    @Test
+    fun anActivityStartBeforeTheHomesFrameRunsNothingYet() {
+        session.signedIn = true
+        val atOnce = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        try {
+            compose.mainClock.autoAdvance = false
+            val viewModel = startViewModel(StartListDeletes(lists, noPrune(), atOnce))
+            compose.mainClock.stepFrames(MAX_FRAMES, { composed.lastOrNull() }) {
+                it ==
+                    StartUiState.Ready(StartStep.Home)
+            }
+            viewModel.foregrounded()
+            runs shouldBe emptyList()
+
+            compose.mainClock.advanceTimeByFrame()
+            runs shouldBe listOf(ANN)
+        } finally {
+            atOnce.cancel()
+        }
+    }
+
+    @Test
+    fun anOfflineRunThatEndsAfterASignOutLeavesTheNextUsersRunAlone() {
+        val anns = CompletableDeferred<FinishedDeletes>()
+        late = anns
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.SignIn))
+        signedIn = bo
+        hang = true
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+
+        anns.complete(offline)
+        applicationScope.runCurrent()
+        deletes.shown(StartUiState.Ready(StartStep.Home))
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN, BO)
+    }
+
+    @Test
+    fun aWarmStartSignedOutRunsNothing() {
+        session.signedIn = false
+        val viewModel = startViewModel()
+        compose.waitForIdle()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
+        viewModel.foregrounded()
+        applicationScope.runCurrent()
+        runs shouldBe emptyList()
     }
 
     private companion object {
