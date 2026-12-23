@@ -98,17 +98,18 @@ class ClosedBeforeAnswerEmulatorTest {
         UUID.randomUUID().toString().also { id ->
             val list = arrayOf("kind" to str("PLAIN"), "name" to str("Groceries"), "createdBy" to str("bob"))
             EmulatorRest.commitAsAdmin(update("lists/$id", *list, "itemCount" to int(0)), idempotent = true)
+            item(id, "Milk")
         }
 
-    /** Only [uid] reads [listId] now; the item written makes the server check a listen on the items too. */
+    private fun item(
+        listId: String,
+        name: String,
+    ) = EmulatorRest.commitAsAdmin(update("lists/$listId/items/another", "name" to str(name)), idempotent = true)
+
     private fun access(
         listId: String,
         uid: String,
-    ) = EmulatorRest.commitAsAdmin(
-        update("lists/$listId", "createdBy" to str(uid)),
-        update("lists/$listId/items/another", "createdBy" to str(uid)),
-        idempotent = true,
-    )
+    ) = EmulatorRest.commitAsAdmin(update("lists/$listId", "createdBy" to str(uid)), idempotent = true)
 
     private suspend fun CoroutineScope.assertOpens(
         phone: Phone,
@@ -116,7 +117,7 @@ class ClosedBeforeAnswerEmulatorTest {
     ) = with(screen) {
         opened(listId, phone.items) { shown ->
             shown.until("the list") { it != OpenList.Loading }
-            shown.assertFollowsTheServer(listId, again = " again")
+            shown.assertFollowsTheServer(listId)
         }
     }
 
@@ -144,23 +145,24 @@ class ClosedBeforeAnswerEmulatorTest {
             }
         }
 
-    /** The server had answered both listeners, and denies them one after the other (R1-01 of #1347): a race too. */
+    /** The server had answered both listeners; the denial of the items' is on its way when the list doc's ends it. */
     @Test
-    fun aListOpenWhenItsAccessIsTakenAwayFollowsTheServerOnceSharedAgain() =
-        onSlowPhone(SHORT_MS) { phone ->
-            repeat(LISTS) { _ ->
-                val listId = othersList()
-                access(listId, phone.uid)
-                with(screen) {
-                    opened(listId, phone.items) { shown ->
-                        shown.assertFollowsTheServer(listId)
-                        access(listId, "bob")
-                        shown.until("access lost") { it == OpenList.AccessLost }
-                    }
+    fun aListOpenWhenItsAccessIsTakenAwayOpensOnceSharedAgain() =
+        onSlowPhone(SLOW_MS) { phone ->
+            val listId = othersList()
+            access(listId, phone.uid)
+            with(screen) {
+                opened(listId, phone.items) { shown ->
+                    shown.until("the server's answers") { (it as? OpenList.Open)?.items?.size == 1 }
+                    access(listId, "bob")
+                    delay(BEFORE_ANSWER_MS)
+                    item(listId, "Bread") // makes the server check the listener on the items
+                    shown.until("access lost") { it == OpenList.AccessLost }
                 }
-                access(listId, phone.uid)
-                assertOpens(phone, listId)
             }
+            delay(SLOW_MS) // the other denial has come
+            access(listId, phone.uid)
+            assertOpens(phone, listId)
         }
 
     /** The denial of the listen before, still on its way, says nothing of the list opened again. */
@@ -227,7 +229,6 @@ class ClosedBeforeAnswerEmulatorTest {
 
         /** The listens are sent, and [SLOW_MS] still holds their denials. */
         const val BEFORE_ANSWER_MS = 200L
-        const val SHORT_MS = 50L
         const val LISTS = 25
         const val POLL_MS = 20L
     }
