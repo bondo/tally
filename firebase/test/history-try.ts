@@ -103,13 +103,14 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
     const hers = bob.db.collection(own.path);
     const start = hers.where("at", ">=", from);
     await ask("another log from historyFrom on", start, shared);
-    // The window ends at the time of n10; an entry of that same time is in it too.
-    const end = mine[10] === undefined ? from : timeIn(mine[10], "at");
+    // The window ends at the time of n10; an entry of that same time is in it too. Without n10 it fails.
+    const tenth = mine[10];
+    const end = tenth === undefined ? from : timeIn(tenth, "at");
     const inWindow = mine.filter((d) => timeIn(d, "at") >= from && timeIn(d, "at") <= end);
     await ask(
         "another log, a window with both ends",
         start.where("at", "<=", end),
-        inWindow.map(nameOf).reverse(),
+        tenth === undefined ? shared.slice(0, 10) : inWindow.map(nameOf).reverse(),
     );
     const page = start.orderBy("at", "desc").limit(5);
     const last = (await ask("another log, newest first, a page", page, newest.slice(0, 5))).at(-1);
@@ -119,13 +120,17 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
     const earlier = Timestamp.fromMillis(from.toMillis() - 1);
     await ask("denied: a start 1 ms earlier", hers.where("at", ">=", earlier), "permission-denied");
 
-    // More than the 20 calls a batch may make: a delete of my own entry makes none.
-    const batch = alice.db.batch();
-    for (let n = 0; n <= 20; n++) batch.delete(own.doc(id(n)));
-    const got = await batch
-        .commit()
-        .then(async () => `${String((await own.get({ source: "server" })).size)} left`, code);
-    results.push({ check: "my own 21 entries deleted in one batch", expected: "0 left", got });
+    // A delete of my own entry makes no call. Calls that repeat may count once, so 21 deletes alone would
+    // not show it; with the list gone, a rule that reads it is refused. No query after this one.
+    const deleteAll = async (): Promise<string> => {
+        await list.delete();
+        const batch = alice.db.batch();
+        for (const d of mine) batch.delete(d.ref);
+        await batch.commit();
+        return `${String(mine.length)} deleted`;
+    };
+    const check = "my own 21 entries deleted in one batch, their list gone";
+    results.push({ check, expected: "21 deleted", got: await deleteAll().catch(code) });
     return results;
 }
 
@@ -154,25 +159,20 @@ async function person(config: ReturnType<typeof target>, name: string): Promise<
     return { uid: await account(made.user, config.projectId), db: app.firestore() };
 }
 
-export function run(args: string[], make = person): Promise<ReturnType<typeof report>> {
-    return Promise.reject(new Error(`not written yet: ${String(args.length)} ${make.name}`));
+export async function run(args: string[], make = person): Promise<ReturnType<typeof report>> {
+    const config = target(args);
+    try {
+        return report(await tryHistory(await make(config, "alice"), await make(config, "bob")));
+    } catch (e) {
+        // tryHistory notes a refused query or delete as a result, so this is not the answer of one.
+        return { lines: [`FAIL the setup, before any check: ${String(e)}`], exitCode: 1 };
+    }
 }
 
 async function main(): Promise<void> {
-    const config = target(process.argv.slice(2));
-    try {
-        const results = await tryHistory(
-            await person(config, "alice"),
-            await person(config, "bob"),
-        );
-        const { lines, exitCode } = report(results);
-        console.log(lines.join("\n"));
-        process.exit(exitCode);
-    } catch (e) {
-        // tryHistory notes a refused query as a result, so this is not the answer of a query.
-        console.error("FAIL the setup, before any check:", e);
-        process.exit(1);
-    }
+    const { lines, exitCode } = await run(process.argv.slice(2));
+    console.log(lines.join("\n"));
+    process.exit(exitCode);
 }
 
 if (process.argv[1]?.endsWith("history-try.ts") === true) void main();

@@ -26,7 +26,7 @@ Status: accepted for the emulator (M3-06, 2026-12-23); open until M3-07 has trie
 
 ## Results
 `firebase/test/history.test.ts` puts the history block of `firebase/test/history-try.rules` on top of `firestore.rules`; it was never deployed.
-The whole file is what M3-O8 pastes into the throwaway project, and `firebase/test/history-try.ts` asks that project the main ones of the queries below, a queue of 20 offline and a delete of 21 own entries (M3-07); `history.test.ts` runs the script on the emulator too.
+The whole file is what M3-O8 pastes into the throwaway project, and `firebase/test/history-try.ts` asks that project the main ones of the queries below, a queue of 20 offline and a delete of 21 own entries with their list gone (M3-07); `history.test.ts` runs the script on the emulator too.
 
 | Question | Result in the emulator |
 |---|---|
