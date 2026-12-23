@@ -507,6 +507,29 @@ export const FORMS: Form[] = [
         as: BOB,
         world: { [P.list]: { createdBy: BOB }, [`households/${HOME}/members/${BOB}`]: null },
     },
+    // A Leave, a self-heal and a removal unshare every list, one whose delete was interrupted too.
+    {
+        name: "of a list being deleted",
+        groups: ["list.unshare"],
+        world: { [P.list]: { deleting: true } },
+    },
+    {
+        name: "by the owner, of a removed member's list being deleted",
+        groups: ["list.unshare"],
+        world: { [P.list]: { createdBy: BOB, deleting: true }, [P.bob]: null },
+    },
+    // The household is deleted and its member docs are cleaned up, but no self-heal has unshared the list yet: its
+    // creator goes on using it.
+    {
+        name: "by the creator, once the household is deleted",
+        groups: [
+            ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
+            ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+            ...["item.tick", "item.delete"],
+        ],
+        as: BOB,
+        world: { ...CLEANED, [P.list]: { createdBy: BOB } },
+    },
     { name: "under a tombstone", groups: ["user.clearHousehold"], world: { [P.home]: TOMB } },
     { name: "of a doc already gone", groups: ["user.delete"], world: { [P.alice]: null } },
     { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
@@ -657,6 +680,11 @@ export const FORMS: Form[] = [
         name: "on a full list",
         groups: ["item.tick", "item.delete"],
         world: { [P.list]: { itemCount: 2000 } },
+    },
+    {
+        name: "with a re-release year before the release year",
+        groups: YEARED,
+        values: each(YEARED, { releaseYear: 2001, reReleaseYear: 1999 }),
     },
     { name: "with the first year", groups: YEARED, values: inYear(1900) },
     { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
