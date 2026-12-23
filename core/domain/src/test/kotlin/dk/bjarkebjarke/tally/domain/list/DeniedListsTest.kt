@@ -129,6 +129,22 @@ class DeniedListsTest :
             creates.back("l", "x", sent[0].first) shouldBe listOf(tick to tick)
         }
 
+        // R1-02 of #1393: what M2-128.4.1 tells of beside the list, on the view of a list that is not there.
+        test("of what a lost list gives, an add still wanted is told of as not saved, not one deleted since") {
+            val record = ChangeRecord()
+            val lists = DeniedLists<Pair<Long, ItemChange>>()
+            lists.createDenied("l")
+            listOf(Create("x", false), Create("y", false), SetHave("x", true), ItemChange.Delete("y")).forEach {
+                val number = record.note("l", it).also(lists::changed)
+                lists.changeDenied("l", number, number to it) shouldBe Held
+            }
+            val adds = lists.lost("l").filter { it.second is Create }
+            adds.map { (number, add) ->
+                val batch = checkNotNull(CountedWrites.batch(add, null))
+                CountedWrites.classify(batch, ServerView.Readable(0, null), record.after("l", add.itemId, number))
+            } shouldBe listOf(DeniedWrite.Rejected, DeniedWrite.Superseded)
+        }
+
         // Property: against the rule read off the steps so far, not off its state: a list's create counts as denied
         // from its denial to its give-back, and is over for good from a loss or a delete while denied; what was held
         // since that denial comes back or is told of, each change once, in the order made. Another list's steps never
