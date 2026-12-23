@@ -1,9 +1,8 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
@@ -17,16 +16,20 @@ import dk.bjarkebjarke.tally.domain.list.ListChanges
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.TallyList
 
+/** The read of the list after a denial of a write on it: its Firestore instance, list id; null when it is not there. */
+internal typealias ListReadBack = (FirebaseFirestore, String) -> Task<TallyList?>
+
 /**
  * The new lists and renames of [FirestoreLists] and what follows a denial (M2-128.2, SYNC-02.6), as [ItemCommits] does
  * for items: the list read back, [ListChanges.classify], then a drop, one resend (none on a list read-only for this
  * app, LIST-01.8) or an [ItemDenial] of the list itself on the session's denials ([CountedWrites.after]). Only while
- * the process lives, as there. [classified]: the tests' seam.
+ * the process lives, as there. [classified], [readBack]: the tests' seams.
  */
 internal class ListCommits(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val classified: (DeniedWrite) -> Unit,
+    private val readBack: ListReadBack = session::serverList,
 ) {
     private val changes = ListChanges()
 
@@ -60,19 +63,15 @@ internal class ListCommits(
     }
 
     /**
-     * [sent], denied: classified on the list as the server holds it (a transaction reads no write pending here; null:
-     * not there or being deleted), and followed. Nothing when another user signed in, a sign-out came between, or the
-     * read fails for another reason than a denial (no connection).
+     * [sent], denied: classified on the list as the server holds it ([serverList]; null: not there or being deleted),
+     * and followed, if [follows] says so.
      */
     private fun denied(
         sent: Sent,
         db: FirebaseFirestore,
     ) {
-        started {
-            db.runTransaction<TallyList?> { tx -> ListDocs.toList(tx.get(session.list(sent.listId))) }
-        }.addOnCompleteListener { read ->
-            val known = read.isSuccessful || read.exception.isDenial()
-            if (known && auth.currentUser?.uid == sent.uid && session.holds(db)) {
+        started { readBack(db, sent.listId) }.addOnCompleteListener { read ->
+            if (session.follows(read, auth, sent.uid, db)) {
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name)
@@ -87,8 +86,6 @@ internal class ListCommits(
         }
     }
 
-    private fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
-
     /** One write as queued: its change's [number] in [changes] and how often it was sent, the first time 1. */
     private data class Sent(
         val listId: String,
@@ -98,3 +95,9 @@ internal class ListCommits(
         val sends: Int,
     )
 }
+
+/** The list as the server holds it, read in a transaction, which reads no write pending here; null: not there. */
+internal fun FirestoreSession.serverList(
+    db: FirebaseFirestore,
+    listId: String,
+): Task<TallyList?> = db.runTransaction<TallyList?> { tx -> ListDocs.toList(tx.get(list(listId))) }

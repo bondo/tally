@@ -1,9 +1,14 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 
@@ -18,6 +23,18 @@ internal fun NotShownYet(
         if (banner != BannerState.None) OfflineBanner(banner)
         if (state == OpenListUiState.NotOnPhone && banner == BannerState.Offline) {
             Message(R.string.open_list_not_on_phone, Modifier.weight(1f))
+        }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NotShownYetPreview() {
+    TallyTheme {
+        Surface {
+            NotShownYet(OpenListUiState.NotOnPhone, BannerState.Offline)
         }
     }
 }
