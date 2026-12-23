@@ -47,6 +47,21 @@ class TaskReturnTest {
     }
 
     @Test
+    fun leavesOutTheTestModulesLinesAndKeepsTheCrashForLast() {
+        val log =
+            """
+            E/AndroidRuntime(9): java.lang.IllegalStateException: boom
+            I/ActivityManager(1): Process $pkg (pid 9) has died
+            I/ActivityManager(1): Start proc 8:$pkg.processdeath/u0a2
+            """.trimIndent()
+        assertEquals(
+            "I/ActivityManager(1): Process $pkg (pid 9) has died | " +
+                "E/AndroidRuntime(9): java.lang.IllegalStateException: boom",
+            summarizeSystemLog(log, pkg, 300),
+        )
+    }
+
+    @Test
     fun cutsALongLogFromTheStartSoTheNewestLineStays() {
         val log = (1..50).joinToString("\n") { "I/ActivityManager(1): $pkg event $it" }
         val summary = summarizeSystemLog(log, pkg, 100)
