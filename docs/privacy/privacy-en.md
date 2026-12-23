@@ -77,6 +77,8 @@ crash reports on, Google is also told when you use the app (section 5).
 ## 5. Crash reports (only if you turn them on)
 
 Crash reports are **off** until you turn on "Send crash reports" in Account. You can turn them off again at any time.
+They are also turned off when you are signed out of the app, for example when you sign out or delete your account, so
+each person who signs in on this phone decides for themselves.
 
 When they are on and the app crashes or stops responding, a report goes to Google's Firebase Crashlytics. It holds, for example, what
 went wrong in the app's code (the crash trace), the app version, the phone model and Android version, technical

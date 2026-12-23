@@ -79,7 +79,8 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
 ## 5. Nedbrudsrapporter (kun hvis du slår dem til)
 
 Nedbrudsrapporter er **slået fra**, indtil du slår "Send nedbrudsrapporter" til under Konto. Du kan altid slå dem
-fra igen.
+fra igen. De slås også fra, når du bliver logget ud af appen, for eksempel når du logger ud eller sletter din konto, så
+hver person, der logger ind på telefonen, selv bestemmer.
 
 Når de er slået til, og appen går ned eller holder op med at svare, sendes en rapport til Googles Firebase Crashlytics. Den viser fx, hvor i
 appens kode det gik galt (nedbrudssporet), appens version, telefonmodel og Android-version, tekniske detaljer som
