@@ -579,7 +579,7 @@ enforce the rules rather than goodwill.
      `screenshot-diffs` artifact. Its own job because the artifact step needs `if: failure()`, which the required jobs
      that `scripts/test_ci_scope.py` guards may not have
    * `guards` (`scripts/guards.sh`) fails on:
-     * `@Ignore`, `@Disabled`, `xit`, `.only`
+     * `@Ignore`, `@Disabled`, `xit`, `.only` (not Compose's `.only(WindowInsetsSides.…)` call in `app/src/main` Kotlin, M2-200)
      * `@Suppress`, `tools:ignore`, `ktlint-disable`, `detekt:` suppressions, or
        `lint.disable` / `.editorconfig` rule-offs, unless the line carries
        `// justified: <reason>` of at least 3 words of letters (the reviewer checks the content)
