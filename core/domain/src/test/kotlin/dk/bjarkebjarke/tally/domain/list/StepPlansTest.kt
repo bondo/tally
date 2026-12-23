@@ -256,7 +256,7 @@ class StepPlansTest :
             val pending = step.copy(last = step.last.copy(at = null))
             listOf(null, world.annas).forEach { StepPlans.othersSince(pending, later, ME, it) shouldBe NOTHING }
             StepPlans.othersSince(pending, later, ME, null, EVERYTHING) shouldBe EVERYTHING
-            // The createdAt of the phone's copy may be an estimate, so an undone add has its own or its confirmed time.
+            // One write sets an add's `at` and its item's createdAt. The phone's copy may hold only an estimate of it.
             listOf(null to null, null to time(1), time(2) to null).forEach { (at, own) ->
                 val add = step.copy(last = step.last.copy(at = at, change = Add(item.values.copy(createdAt = own))))
                 val undo = StepPlans.plan(add, item, 1, ME, NOTHING).shouldBeInstanceOf<StepPlan.Write>()

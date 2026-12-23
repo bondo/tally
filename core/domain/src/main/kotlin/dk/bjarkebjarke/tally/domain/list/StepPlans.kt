@@ -97,8 +97,7 @@ object StepPlans {
         others: OthersSince,
     ): StepPlan {
         val change = step.last.change
-        // Until the add is confirmed, the phone's copy has only an estimate by the phone's clock.
-        val added = (change as? HistoryChange.Add)?.item?.createdAt ?: item?.createdAt.takeIf { step.last.at != null }
+        val added = (change as? HistoryChange.Add)?.item?.createdAt ?: step.last.at // the item's may be an estimate
         val reverse = reverse(change, item, me, others as? OthersSince.Wrote ?: OthersSince.NOTHING, added)
         val batch = reverse?.let { CountedWrites.batch(it.on(step.last.itemId), item?.have) }
         return when {
