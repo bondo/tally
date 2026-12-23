@@ -19,15 +19,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.update.UpdateScreen
-
-/**
- * The widest content gets (M2-163.1, owner choice on #1088: a centred column). It is the upper bound of the compact
- * window size class, so a compact window uses all of its width and a wider one keeps the width the screens were drawn
- * for. Material's own dialogs (560 dp) and bottom sheets (640 dp) are capped at about the same width.
- */
-private val ContentMaxWidth = 600.dp
 
 /** At most [ContentMaxWidth] wide. For content in a window of its own, such as a sheet; screens get [AppSurface]. */
 fun Modifier.contentWidth(): Modifier = widthIn(max = ContentMaxWidth).fillMaxWidth()
