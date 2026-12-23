@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 347/350 (99%) | 3 |
-| M2 | Inventory lists | 269/307 (87%) | 38 |
+| M2 | Inventory lists | 270/313 (86%) | 43 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | not planned yet | 0 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -491,7 +491,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 269/307 done (87%), 38 open.
+**Progress:** 270/313 done (86%), 43 open.
 
 ### Tasks
 
@@ -776,6 +776,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-147 | Data&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once more a… | done | M2-22, M2-23 | implementer |  |
 | M2-137 | Testers get a build only after main is green (review T-06) | done | none | implementer |  |
 | M2-177 | A resent or given-back item write respects a list that is read-only for this app version (#1137) | done | M2-80 | implementer |  |
+| M2-127 | Weekly grouped dependency bumps (Dependabot #1229 to #1236) | done | none | implementer |  |
+| M2-127.1 | Dependency bump left out of M2-127&#58; Kotlin 2.5.0 | ready | none | implementer |  |
+| M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | ready | none | implementer |  |
+| M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | ready | none | implementer |  |
+| M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1 | implementer |  |
+| M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | ready | none | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
 | M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
@@ -846,14 +852,19 @@ flowchart LR
     n32["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
     n33["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
     n34["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n35["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
-    n36["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n35["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
+    n36["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n37["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
+    n38["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n39["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n40["M2-128 Say so when a change is lost: an edit … (blocked)"]:::blocked
+    n41["M2-128.2 Data: a refused new list or rename is… (in progress)"]:::progress
+    n42["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
-    n38 --> n3
-    n39 --> n3
+    n43 --> n3
+    n44 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -895,8 +906,14 @@ flowchart LR
     n35 --> n8
     n36 --> n8
     n37 --> n8
+    n38 --> n8
+    n39 --> n8
+    n40 --> n8
+    n41 --> n8
+    n42 --> n8
     n20 --> n21
-    n36 --> n35
+    n35 --> n38
+    n41 --> n40
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1253,7 +1270,7 @@ flowchart LR
 |---|---|---|
 | Class A | 35 | 19 |
 | Class B | 19 | 5 |
-| Class C | 41 | 64 |
+| Class C | 41 | 65 |
 
 Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 
@@ -1288,9 +1305,6 @@ Apart, in no slice: 474 done rows without a class, 2 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **PR to merge** [#1229](https://github.com/bondo/tally/issues/1229): Bump gradle/actions/wrapper-validation from 6.4.1 to 6.5.0
-- **PR to merge** [#1233](https://github.com/bondo/tally/issues/1233): Bump the npm-minor-patch group across 1 directory with 5 updates
-- **PR to merge** [#1235](https://github.com/bondo/tally/issues/1235): Bump pyyaml from 6.0.4 to 6.0.5 in /scripts
 - **PR to merge** [#1241](https://github.com/bondo/tally/issues/1241): M2-138&#58; find the state issue by its label; the read-only tools use it (part 1)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261122 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
