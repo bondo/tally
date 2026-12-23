@@ -672,6 +672,13 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "&& 'countedInvite' in household && ((uid == request.auth.uid && changed.hasOnly(['displayName'])",
         ["user.rename"],
     ],
+    [
+        NO_INVITE,
+        "to households that made an invite, on a share",
+        "(before.sharedWith == null && inLiveHousehold(after.sharedWith))",
+        "(before.sharedWith == null && inLiveHousehold(after.sharedWith) && 'countedInvite' in get(householdDoc(after.sharedWith)).data)",
+        ["list.share"],
+    ],
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],
