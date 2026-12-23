@@ -49,7 +49,8 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M1-48.3 AUTH-10.4
 // trace: M2-49.5.5 AUTH-09.1 AUTH-09.5
 // trace: M2-133
-// trace: M2-181 M2-181.1
+// trace: M2-181
+// trace: M2-181.1
 
 /** M1-25 (AUTH-03, wireframes 18, 39 and 45): the Account screen in English and Danish, its switch and its dialog. */
 @RunWith(RobolectricTestRunner::class)

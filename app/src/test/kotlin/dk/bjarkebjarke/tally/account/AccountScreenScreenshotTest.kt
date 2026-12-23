@@ -26,7 +26,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-140 AUTH-09.4
-// trace: M2-181 M2-181.1
+// trace: M2-181
+// trace: M2-181.1
 
 /**
  * M1-123 goldens of the Account screen (wireframe 18) hosted in TallyApp, opened with the home avatar: light and dark
