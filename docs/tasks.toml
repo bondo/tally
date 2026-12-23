@@ -8622,6 +8622,17 @@ notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregiste
 # slot 7
 
 [[task]]
+id = "M1-287"
+title = "M1-FU batch: the usage read and the session sweep start cheaper (#1016, #1019)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-ups #1016 and #1019. The wake's usage read is a session-sweep subagent in mode usage (scripts/usage_gate.py --reply ID reads the saved get_session reply and prints the decision and the context figure), so the reply stays out of the orchestrator's context; the default sweep starts in the background beside the wake digest. Tooling env; tests first in scripts/test_usage_gate.py and test_session_sweep.py"
+
+[[task]]
 id = "M2-167"
 title = "An app test leaves a real Firestore open, whose failure hits a random later test (#1295)"
 milestone = "M2"

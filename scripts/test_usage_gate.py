@@ -237,7 +237,7 @@ def session_reply(data=None, sid=ME, used=250000, maxt=1000000, wrap=None):
     if wrap == "ccr":
         return json.dumps({"ccr": body})
     if wrap == "block":
-        return f'A preamble.\n<other-session nonce="n1" untrusted="true">\n{json.dumps(body)}\n</other-session nonce="n1">\n'
+        return f'<other-session nonce="n1" untrusted="true">\nA preamble.\n{json.dumps(body)}\n</other-session nonce="n1">\n'
     return json.dumps(body)
 
 
