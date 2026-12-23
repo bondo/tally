@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2870" viewBox="0 0 880 2870" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 347/350; M2 Inventory lists 271/313; M3 Undo and redo 4/35; M4 Packing lists and trips 0/0; M5 Barcode scanning 0/0; M6 Release 43/47; MO Owner backlog 17/31), 14 PRs waiting, 15 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2870" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="2870" viewBox="0 0 880 2870" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 347/350; M2 Inventory lists 274/318; M3 Undo and redo 4/35; M4 Packing lists and trips 0/0; M5 Barcode scanning 0/0; M6 Release 43/47; MO Owner backlog 17/31), 13 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="2870" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-23 10:37 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-23 11:22 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 40. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -43,12 +43,12 @@
 <text x="262" y="478" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="502" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="526" class="fg h">M2 Inventory lists</text>
-<text x="840" y="526" class="fg" text-anchor="end">86%  271/313</text>
+<text x="840" y="526" class="fg" text-anchor="end">86%  274/318</text>
 <text x="40" y="544" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="556" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="556" width="554" height="8" rx="3" class="bar"/>
+<rect x="40" y="556" width="551" height="8" rx="3" class="bar"/>
 <polyline points="40,584 43,587 48,580" class="tick mk-done"/>
-<text x="60" y="588" class="ok">271 done</text>
+<text x="60" y="588" class="ok">274 done</text>
 <polygon points="39,604 44,599 49,604 44,609" class="bad mk-owner"/>
 <text x="60" y="608" class="bad">owner to-do</text>
 <text x="180" y="608" class="fg h">M2-O2</text>
@@ -90,7 +90,7 @@
 <text x="60" y="838" class="warn">blocked</text>
 <text x="180" y="838" class="fg h">M2-FU</text>
 <text x="262" y="838" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="852" class="muted s">waits on M2-46, M2-47, M2-78.1 +36</text>
+<text x="262" y="852" class="muted s">waits on M2-46, M2-47, M2-78.1 +38</text>
 <polygon points="39,872 49,872 44,863" class="info mk-progress"/>
 <text x="60" y="872" class="info">in progress #1349</text>
 <text x="180" y="872" class="fg h">M2-180.1</text>
@@ -103,7 +103,7 @@
 <text x="60" y="912" class="info">in progress #1352</text>
 <text x="180" y="912" class="fg h">M2-180.3</text>
 <text x="262" y="912" class="fg">An export that ends after a sign-out is dropped (#863, part 2)</text>
-<text x="60" y="932" class="muted">+30 more open tasks</text>
+<text x="60" y="932" class="muted">+32 more open tasks</text>
 <rect x="24" y="956" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="980" class="fg h">M3 Undo and redo</text>
 <text x="840" y="980" class="fg" text-anchor="end">11%  4/35</text>
@@ -267,33 +267,33 @@
 <text x="24" y="2260" class="fg h">Owner queue</text>
 <text x="856" y="2260" class="muted s" text-anchor="end">open PRs that are not drafts</text>
 <line x1="24" y1="2268" x2="856" y2="2268" class="rule"/>
-<text x="24" y="2292" class="fg h">#1241</text>
-<text x="80" y="2292" class="fg">M2-138: find the state issue by its label; the read-only t…</text>
+<text x="24" y="2292" class="fg h">#1276</text>
+<text x="80" y="2292" class="fg">M2-149: record Kover and PIT figures per module, measure…</text>
 <text x="856" y="2292" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2314" class="fg h">#1280</text>
 <text x="80" y="2314" class="fg">M1-277: shorter process reads for the approver and the orc…</text>
 <text x="856" y="2314" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2336" class="fg h">#1301</text>
 <text x="80" y="2336" class="fg">M2-164: ordinary full review rounds stay on Sonnet (stand…</text>
-<text x="856" y="2336" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2358" class="fg h">#1318</text>
-<text x="80" y="2358" class="fg">M2-173: the start-time list delete runs again after an of…</text>
+<text x="856" y="2336" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2358" class="fg h">#1328</text>
+<text x="80" y="2358" class="fg">M2-182: Rules compat suite: the rarer forms and writes …</text>
 <text x="856" y="2358" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2380" class="fg h">#1328</text>
-<text x="80" y="2380" class="fg">M2-182: Rules compat suite: the rarer forms and writes …</text>
-<text x="856" y="2380" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2402" class="fg h">#1332</text>
-<text x="80" y="2402" class="fg">M2-163.5: the sign-in step screens are NavDisplay entries</text>
+<text x="24" y="2380" class="fg h">#1333</text>
+<text x="80" y="2380" class="fg">M4-01: plan packing lists and trips (docs)</text>
+<text x="856" y="2380" class="warn" text-anchor="end">CI passing  merge state unknown</text>
+<text x="24" y="2402" class="fg h">#1334</text>
+<text x="80" y="2402" class="fg">Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.2026121…</text>
 <text x="856" y="2402" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2424" class="fg h">#1333</text>
-<text x="80" y="2424" class="fg">M4-01: plan packing lists and trips (docs)</text>
-<text x="856" y="2424" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2446" class="fg h">#1334</text>
-<text x="80" y="2446" class="fg">Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.2026121…</text>
+<text x="24" y="2424" class="fg h">#1336</text>
+<text x="80" y="2424" class="fg">Bump detekt from 2.0.0-alpha.6 to 2.0.0-alpha.8</text>
+<text x="856" y="2424" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2446" class="fg h">#1339</text>
+<text x="80" y="2446" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
 <text x="856" y="2446" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2468" class="muted">+6 more</text>
+<text x="24" y="2468" class="muted">+5 more</text>
 <text x="24" y="2502" class="fg h">BLOCKERS</text>
-<text x="856" y="2502" class="muted s" text-anchor="end">15 open</text>
+<text x="856" y="2502" class="muted s" text-anchor="end">16 open</text>
 <line x1="24" y1="2510" x2="856" y2="2510" class="rule"/>
 <text x="24" y="2534" class="bad">owner to-do</text>
 <text x="120" y="2534" class="fg h">#688</text>
@@ -344,10 +344,10 @@
 <text x="190" y="2776" class="fg">[owner] M2-O4: Try two-step verification on your phone …</text>
 <text x="856" y="2776" class="muted" text-anchor="end">1d</text>
 <text x="24" y="2798" class="info">PR to merge</text>
-<text x="120" y="2798" class="fg h">#1332</text>
-<text x="190" y="2798" class="fg">M2-163.5: the sign-in step screens are NavDisplay entries</text>
+<text x="120" y="2798" class="fg h">#1301</text>
+<text x="190" y="2798" class="fg">M2-164: ordinary full review rounds stay on Sonnet (stand…</text>
 <text x="24" y="2820" class="info">PR to merge</text>
 <text x="120" y="2820" class="fg h">#1334</text>
 <text x="190" y="2820" class="fg">Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.2026121…</text>
-<text x="24" y="2842" class="muted">+1 more</text>
+<text x="24" y="2842" class="muted">+2 more</text>
 </svg>
