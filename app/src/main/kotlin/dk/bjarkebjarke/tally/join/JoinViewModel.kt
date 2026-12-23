@@ -71,7 +71,8 @@ class JoinViewModel
         private var job: Job? = null
 
         init {
-            viewModelScope.launch { session.signedIn().collect {} }
+            // Nobody signed in, by the session: what was read goes. The pending invite stays for the next account.
+            viewModelScope.launch { session.signedIn().collect { if (!it) close() } }
         }
 
         /** Starts on [code]; the same code again changes nothing. */

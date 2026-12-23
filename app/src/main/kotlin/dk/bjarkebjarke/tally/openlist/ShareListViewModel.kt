@@ -51,8 +51,19 @@ class ShareListViewModel
         private val state = MutableStateFlow(ShareUiState())
         val uiState: StateFlow<ShareUiState> = state
 
+        /** How often nobody was signed in: an answer from before the last time is dropped. */
+        private var signOuts = 0
+
         init {
-            viewModelScope.launch { session.signedIn().collect {} }
+            // Nobody signed in, by the session: the next person sees no question and no message.
+            viewModelScope.launch { session.signedIn().collect { if (!it) drop() } }
+        }
+
+        private fun drop() {
+            signOuts++
+            listId = null
+            messageList = null
+            state.value = ShareUiState()
         }
 
         /** Asks to [kind] the list [listId] with the household named [household]. */
@@ -93,6 +104,7 @@ class ShareListViewModel
             val ask = state.value.ask ?: return
             state.value = ShareUiState()
             val closesBefore = closesOf(id)
+            val asked = signOuts
             viewModelScope.launch {
                 val result =
                     connectivity.whenOnline {
@@ -104,7 +116,7 @@ class ShareListViewModel
                         (result as ConnectionResult.Done).value == ListSharing.Done -> null
                         else -> ShareMessage.Failed
                     }
-                if (closesOf(id) == closesBefore) {
+                if (closesOf(id) == closesBefore && asked == signOuts) {
                     messageList = id
                     state.value = state.value.copy(message = message)
                 }

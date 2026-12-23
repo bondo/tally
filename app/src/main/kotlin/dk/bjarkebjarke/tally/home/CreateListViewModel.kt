@@ -49,15 +49,25 @@ class CreateListViewModel
         private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
 
-        init {
-            state.onEach(::saveDraft).launchIn(viewModelScope)
-            viewModelScope.launch { session.signedIn().collect {} }
-        }
-
         private val createdId = MutableStateFlow<String?>(null)
 
         /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
         val created: StateFlow<String?> = createdId.asStateFlow()
+
+        /** How often nobody was signed in: a create's answer from before the last time is dropped. */
+        private var signOuts = 0
+
+        init {
+            state.onEach(::saveDraft).launchIn(viewModelScope)
+            // Nobody signed in, by the session: the next person does not see what was typed or made.
+            viewModelScope.launch { session.signedIn().collect { if (!it) drop() } }
+        }
+
+        private fun drop() {
+            signOuts++
+            state.value = null
+            createdId.value = null
+        }
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
         fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
@@ -76,9 +86,12 @@ class CreateListViewModel
          */
         fun create() {
             val draft = state.value ?: return
+            val asked = signOuts
             viewModelScope.launch {
+                val result = lists.create(draft.kind, draft.name)
+                if (asked != signOuts) return@launch
                 // Failed: nobody is signed in, and the start gates leave this screen.
-                when (val result = lists.create(draft.kind, draft.name)) {
+                when (result) {
                     is ListCreation.Created -> {
                         state.value = null
                         createdId.value = result.id

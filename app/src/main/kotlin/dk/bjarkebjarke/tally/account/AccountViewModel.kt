@@ -36,8 +36,19 @@ class AccountViewModel
             MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
         val uiState: StateFlow<AccountUiState> = state.asStateFlow()
 
+        /** How often nobody was signed in: a step's answer from before the last time is dropped. */
+        private var signOuts = 0
+
         init {
-            viewModelScope.launch { session.signedIn().collect {} }
+            // Nobody signed in, by the session: the question goes, and "Sign out" is free for the next account.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn ->
+                    if (!signedIn) {
+                        signOuts++
+                        state.update { it.copy(signingOut = false, question = null) }
+                    }
+                }
+            }
         }
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
@@ -86,8 +97,10 @@ class AccountViewModel
         private fun begin(step: suspend () -> SignOutResult?) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
+            val asked = signOuts
             viewModelScope.launch {
                 val result = step()
+                if (asked != signOuts) return@launch
                 state.update {
                     when (result) {
                         null -> {
