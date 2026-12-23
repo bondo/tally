@@ -627,12 +627,26 @@ METRICS_LABEL = "orchestrator-metrics"  # the issue new metrics rows are posted 
 
 def metrics_issues(api=None, repo=None):
     """(open numbers, all numbers) of the issues labelled METRICS_LABEL that the owner opened; a ValueError when the list cannot be
-    read, which is never the same as an empty list."""
+    read or does not end, which is never the same as an empty list. The rules of merge_ready.find_state_issues, with its own loop:
+    merge_ready.py is pinned by the guard."""
+    found = {}
     try:
-        found = merge_ready.labelled_issues(api or merge_ready.GhApi(), repo or repo_slug.resolve(owner=merge_ready.OWNER), METRICS_LABEL)
-    except (merge_ready.StateIssueError, repo_slug.RepoSlugError) as e:
-        raise ValueError(f"the {METRICS_LABEL} issue cannot be told ({e})") from None
-    return sorted(n for n, (state, _) in found.items() if state == "open"), sorted(found)
+        api, repo = api or merge_ready.GhApi(), repo or repo_slug.resolve(owner=merge_ready.OWNER)
+        for page in range(1, merge_ready.STATE_MAX_PAGES + 1):
+            items = api.get(f"repos/{repo}/issues?labels={METRICS_LABEL}&state=all&per_page=100&page={page}")
+            if not isinstance(items, list):
+                raise TypeError("not a list")
+            if not items:  # only an empty page ends the list
+                return sorted(n for n, state in found.items() if state == "open"), sorted(found)
+            for item in items:
+                mine = item["user"]["login"] == merge_ready.OWNER and item["author_association"] == "OWNER"
+                if mine and "pull_request" not in item and METRICS_LABEL in [x["name"] for x in item["labels"]]:
+                    if type(item["number"]) is not int or item["state"] not in ("open", "closed"):
+                        raise ValueError(f"issue number {item['number']!r}, state {item['state']!r}")
+                    found[item["number"]] = item["state"]
+        raise ValueError(f"the list did not end after {merge_ready.STATE_MAX_PAGES} pages: truncated")
+    except (merge_ready.ApiError, repo_slug.RepoSlugError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise ValueError(f"the {METRICS_LABEL} issue cannot be told ({type(e).__name__}: {str(e)[:150]})") from None
 
 
 def metrics_note(opened):

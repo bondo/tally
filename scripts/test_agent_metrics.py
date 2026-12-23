@@ -2742,12 +2742,15 @@ class MetricsIssueTests(unittest.TestCase):
         return metrics_comment(cid, self.AT, *[sess(sid, cost) for sid, cost in sessions])
 
     def test_the_labelled_issues_are_the_owners_open_and_closed_ones(self):
-        others = labelled(60, user="mallory"), labelled(61, association="COLLABORATOR"), labelled(62, label="orchestrator-state")
+        others = (labelled(60, user="mallory"), labelled(61, association="COLLABORATOR"), labelled(62, label="orchestrator-state"),
+                  {**labelled(63), "pull_request": {}})
         api = list_api(labelled(50), labelled(40, "closed"), *others)
         self.assertEqual(REAL_METRICS_ISSUES(api, "bondo/tally"), ([50], [40, 50]))
         self.assertEqual(REAL_METRICS_ISSUES(list_api(), "bondo/tally"), ([], []))
         with self.assertRaisesRegex(ValueError, "orchestrator-metrics"):  # an unreadable list is never an empty one
             REAL_METRICS_ISSUES(list_api(fail="HTTP 500"), "bondo/tally")
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            REAL_METRICS_ISSUES(mock.Mock(get=lambda path: [labelled(50)]), "bondo/tally")
 
     def test_pacing_reads_both_places_and_every_metrics_issue_and_counts_a_row_once(self):
         issues = {30: [self.rows(1, ("a", "10.00"))], 40: [self.rows(2, ("old", "2.00"))],
