@@ -88,7 +88,7 @@ class Workflow(unittest.TestCase):
     # trace: M2-193
     def test_a_commit_that_a_newer_one_replaced_is_not_built(self):
         # M2-193 (owner decision 7985426907): the green job ends green for it too, so the build reads its answer, and only a plain yes builds.
-        w = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+        w = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
         self.assertEqual(w["jobs"]["green"]["outputs"], {"tested": "${{ steps.wait.outputs.tested }}"})
         self.assertEqual(step(w, "green", "play_ci_green")["id"], "wait")
         self.assertEqual(w["jobs"]["build"]["if"], c.MAIN_ONLY + " && needs.green.outputs.tested == 'true'")
