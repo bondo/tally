@@ -1730,6 +1730,14 @@ class EmulatorInputs(unittest.TestCase):
             self.assertTrue((ROOT / p).is_file(), p)
 
 
+def aliased_hilt_names(root):
+    """The Kotlin files under `root` with a typealias that could hide a Hilt name from ci_scope.HILT_NAME in the files that use it."""
+    r = subprocess.run(["git", "grep", "--untracked", "-l", "-E", "-e", "typealias .*" + ci_scope.HILT_NAME, "--", "*.kt"], cwd=root,
+                       capture_output=True, text=True)
+    assert r.returncode in (0, 1), r.stderr
+    return r.stdout.splitlines()
+
+
 # trace: M2-217
 class HiltGraph(unittest.TestCase):
     """#1004: the release gate reads the Hilt graph, so a PR that changes it runs that self-test, and only that one."""
@@ -1836,9 +1844,23 @@ class HiltGraph(unittest.TestCase):
             with self.subTest(p):
                 self.assertTrue(p.startswith("app/src/benchmark/") or ci_scope.graph_source(p))  # benchmark runs every gate anyway
                 self.assertTrue(ci_scope.hilt_in([p], (("--untracked",),), str(ROOT)))
-        # A file that used an alias of a Hilt annotation would hold no Hilt name of its own.
-        alias = subprocess.run(["git", "grep", "-E", "typealias .*" + ci_scope.HILT_NAME, "--", "*.kt"], cwd=ROOT, capture_output=True, text=True)
-        self.assertEqual((alias.returncode, alias.stdout), (1, ""))
+        self.assertEqual(aliased_hilt_names(ROOT), [])
+
+    def test_a_typealias_that_would_hide_a_hilt_name_is_reported(self):
+        cases = [  # (what, source, reported)
+            ("an imported annotation", "import javax.inject.Inject\n\ntypealias Injected = Inject\n", True),
+            ("a wildcard import", "import dagger.*\n\ninternal typealias Graph = Module\n", True),
+            ("a qualified one", "typealias Injected = javax.inject.Inject\n", True),
+            ("an alias beside no Hilt name", "import kotlin.time.Duration\n\ntypealias Wait = Duration\n", False),
+            ("a Hilt file with no alias", self.MODULE, False),
+        ]
+        for what, source, reported in cases:
+            with self.subTest(what):
+                d = tempfile.mkdtemp(prefix="ci-scope-alias-")
+                self.addCleanup(shutil.rmtree, d, True)
+                git(d, "init", "-q", "-b", "main")
+                write(d, "app/src/main/kotlin/Alias.kt", source)
+                self.assertEqual(aliased_hilt_names(d), ["app/src/main/kotlin/Alias.kt"] if reported else [])
 
 
 if __name__ == "__main__":
