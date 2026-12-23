@@ -24,6 +24,7 @@ firestore-debug.log
 firebase/.firebase/
 *.jks
 *.keystore
+metrics/sessions/
 __pycache__/
 .mypy_cache/
 .ruff_cache/
