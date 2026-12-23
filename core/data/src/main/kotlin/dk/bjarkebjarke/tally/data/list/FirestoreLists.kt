@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
@@ -184,8 +185,7 @@ class FirestoreLists internal constructor(
         }
     }
 
-    override suspend fun finishDeletes(): Map<String, ListDeletion> =
-        ListDeleteResume(session, auth, membership, afterStep).run()
+    override suspend fun finishDeletes(): FinishedDeletes = ListDeleteResume(session, auth, membership, afterStep).run()
 
     /**
      * [listId]'s doc when the phone's copy holds it and it is not being deleted (the overview's listeners put every

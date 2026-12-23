@@ -6,6 +6,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -237,6 +240,29 @@ class StartRoutingTest {
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
     }
 
+    // trace: M2-156 HH-06.7
+    // A second tap on the first dialog's OK, while it leaves the screen, is not an OK of the notice the first raised.
+    @Test
+    fun aDoubleTapOnOkLeavesTheNoticeTheFirstTapRaised() {
+        session.signedIn = true
+        val deleted = HouseholdNotice.HouseholdDeleted("Home")
+        notices.notice = HouseholdNotice.Removed("Home")
+        notices.next = deleted
+        start()
+        val removalsOk =
+            hasText(text(R.string.gate_notice_ok)) and
+                hasAnyAncestor(hasAnyDescendant(hasText(text(R.string.gate_notice_removed))))
+        compose.mainClock.autoAdvance = false
+        repeat(2) {
+            compose.onNode(removalsOk).performClick()
+            compose.mainClock.advanceTimeByFrame()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        notices.notice shouldBe deleted
+        compose.onNodeWithText(text(R.string.gate_notice_deleted)).assertExists()
+    }
+
     /** The self-heal's writes outlive the start screen: the acknowledgement runs in the application scope. */
     @Test
     fun theAcknowledgementRunsInTheApplicationScope() {
@@ -248,12 +274,12 @@ class StartRoutingTest {
                     object : HouseholdNotices {
                         override fun pending() = flowOf(HouseholdNotice.Removed(null))
 
-                        override suspend fun acknowledge() = acknowledging.await()
+                        override suspend fun acknowledge(notice: HouseholdNotice) = acknowledging.await()
 
                         override suspend fun recheck(householdRefused: Boolean) = Unit
                     },
             )
-        viewModel.acknowledgeNotice()
+        viewModel.acknowledgeNotice(HouseholdNotice.Removed(null))
         val running =
             applicationScope.coroutineContext.job.children
                 .single()
@@ -393,7 +419,7 @@ class StartRoutingTest {
         object : HouseholdNotices {
             override fun pending() = pending
 
-            override suspend fun acknowledge() = Unit
+            override suspend fun acknowledge(notice: HouseholdNotice) = Unit
 
             override suspend fun recheck(householdRefused: Boolean) = Unit
         }
