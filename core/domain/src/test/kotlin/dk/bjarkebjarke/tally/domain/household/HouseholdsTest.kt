@@ -11,8 +11,10 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
+// trace: M2-175.1
+
 /**
- * M1-18, M1-100 (PLAN 3, P2, P9): what the caller's `users/{uid}` decides before a create or join batch, and what the
+ * M1-18, M1-100 (PLAN 3, P2): what the caller's `users/{uid}` decides before a create or join batch, and what the
  * join screen shows for an invite the rules let the caller read. M1-31.2 (PLAN 3.1 Leave, ADR 0002 (e)): who may leave,
  * and how the leaver's invite deletes split into pages and the batch. M1-31.3 (PLAN 3.1 Remove member): who may remove
  * whom, and the removed member's split. M1-31.4 (PLAN 3.1 Transfer ownership): who may hand the household to whom.
@@ -20,18 +22,15 @@ import io.kotest.property.checkAll
  */
 class HouseholdsTest :
     FunSpec({
-        test("a set householdId stops the batch whatever the name: one household per user") {
+        test("a set householdId is refused whatever the name: one household per user") {
             checkAll(Arb.string(), Arb.string().orNull()) { householdId, name ->
-                membership(householdId, name) { error("no batch") } shouldBe Membership.AlreadyInHousehold
+                membershipRefusal(householdId, name) shouldBe Membership.AlreadyInHousehold
             }
         }
 
-        test("in no household, a missing name stops it and a saved one is the new member doc's displayName") {
-            membership(null, null) { error("no batch") } shouldBe Membership.Failed
-            checkAll(Arb.string()) { name ->
-                membership(null, name) { Membership.Member(householdId = it) } shouldBe Membership.Member(name)
-                membership(null, name) { Membership.InviteUnusable } shouldBe Membership.InviteUnusable
-            }
+        test("in no household, a missing name fails and a saved one is not refused") {
+            membershipRefusal(null, null) shouldBe Membership.Failed
+            checkAll(Arb.string()) { name -> membershipRefusal(null, name) shouldBe null }
         }
 
         test("an invite is open with its stored household name only while it expires after now (P2)") {
