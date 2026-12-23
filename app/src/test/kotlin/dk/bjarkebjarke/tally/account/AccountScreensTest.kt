@@ -447,7 +447,6 @@ class AccountScreensTest {
         compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
     }
 
-    /** Sends a code whose answer is held, and returns what to complete for it. */
     private fun sendCode(): CompletableDeferred<Unit> {
         val held = CompletableDeferred<Unit>().also { heldTurnOn = it }
         openAccount()
