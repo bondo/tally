@@ -289,4 +289,15 @@ class AccountViewModelTest {
         gate.complete(Unit)
         viewModel.uiState.value.question shouldBe null
     }
+
+    @Test
+    fun aSignOutByTheSessionDropsTheMessagesNotYetShown() {
+        val viewModel = viewModel()
+        viewModel.passwordChanged()
+        viewModel.twoStepChanged(on = true)
+        session.signedIn = false
+        viewModel.uiState.value.passwordChanged shouldBe false
+        viewModel.uiState.value.twoStepMessage shouldBe null
+        viewModel.uiState.value.failed shouldBe false
+    }
 }

@@ -42,8 +42,6 @@ private const val PASSWORD = "correct horse battery"
 private val PASSWORD_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = true)
 private val GOOGLE_ACCOUNT = AccountProfile("Sam", "sam@example.com", hasPassword = false)
 
-// trace: M2-180.5
-
 /** The server for [ME]: what the household reads and the Firebase calls of Delete account answer. */
 private class Server :
     HouseholdStart,
@@ -127,6 +125,7 @@ private class Server :
 // trace: M1-32.5 AUTH-04.1 AUTH-04.2 AUTH-04.4
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
+// trace: M2-180.5
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -693,6 +692,7 @@ class DeleteAccountViewModelTest {
 
     @Test
     fun whileSignedInTheDialogStays() {
+        session.signedIn = null
         val model = viewModel().atPasswordPrompt()
         model.passwordChanged(PASSWORD)
         session.signedIn = true
@@ -721,5 +721,18 @@ class DeleteAccountViewModelTest {
         gate.complete(Unit)
         model.state() shouldBe DeleteAccountUiState()
         server.steps.last() shouldBe "deleteAuthUser"
+    }
+
+    @Test
+    fun aSignOutForgetsTheCodeStepThatWasWaitedFor() {
+        passwords.reauthenticateAnswer = PasswordAnswer.SecondFactorRequired
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        model.submitPassword()
+        model.secondFactorShown()
+        signOutBySession()
+        model.secondFactorDone()
+        server.steps shouldBe emptyList()
+        model.state() shouldBe DeleteAccountUiState()
     }
 }

@@ -44,4 +44,15 @@ class JoinCloseTest {
         join.open(CODE)
         households.looked shouldBe listOf(CODE, CODE)
     }
+
+    @Test
+    fun aSignOutByTheSessionKeepsThePendingInvite() {
+        val session = FakeSessionState(signedIn = true)
+        val join = JoinViewModel(FakeCurrentMembership(), households, FakeConnectivity(), JoinProgress(), session)
+        pending.offer(InviteLink.of(CODE))
+        join.open(CODE)
+        session.signedIn = false
+        join.uiState.value shouldBe JoinUiState.Loading
+        pending.code.value shouldBe CODE
+    }
 }
