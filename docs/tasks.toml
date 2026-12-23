@@ -6809,7 +6809,7 @@ notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a
 id = "M2-192"
 title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
