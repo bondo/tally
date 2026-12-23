@@ -37,11 +37,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 
 const val JOIN_TAG = "join"
 
@@ -211,4 +215,28 @@ private fun ColumnScope.Retry(actions: JoinActions) {
         Text(stringResource(R.string.household_retry))
     }
     TextButton(actions.onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.join_to_lists)) }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun JoinScreenPreview() {
+    TallyTheme {
+        Surface(Modifier.fillMaxSize()) {
+            JoinScreen(JoinUiState.Open("Nordvej 12"), JoinActions({}, {}, {}))
+        }
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun JoinScreenNeedsConnectionPreview() {
+    TallyTheme {
+        Surface(Modifier.fillMaxSize()) {
+            JoinScreen(JoinUiState.NeedsConnection, JoinActions({}, {}, {}))
+        }
+    }
 }

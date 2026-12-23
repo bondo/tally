@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -10,6 +12,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.graphics.Path as ComposePath
 
 /**
@@ -36,3 +41,15 @@ fun OverhangMark(modifier: Modifier = Modifier) {
 private fun line(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 private fun path(data: String): ComposePath = PathParser().parsePathString(data).toPath()
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun OverhangMarkPreview() {
+    TallyTheme {
+        Surface {
+            OverhangMark(Modifier.size(EmptyStateBubble))
+        }
+    }
+}
