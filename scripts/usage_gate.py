@@ -136,8 +136,10 @@ def from_reply(data: Any, sid: str) -> tuple[Any, str]:
         raise ValueError("the reply has no external_metadata object: was it saved whole?")
     usage = meta.get("context_usage")
     used, most = (usage.get("used_tokens"), usage.get("max_tokens")) if isinstance(usage, dict) else (None, None)
-    known = type(used) is int and type(most) is int and used > 0 and most > 0
-    return meta.get("rate_limit_info"), f"{used}/{most} ({(200 * used + most) // (2 * most)}%)" if known else "unknown"
+    context = "unknown"
+    if type(used) is int and type(most) is int and used > 0 and most > 0:
+        context = f"{used}/{most} ({(200 * used + most) // (2 * most)}%)"  # half up, as in the sweep
+    return meta.get("rate_limit_info"), context
 
 
 def main(argv: list[str] | None = None) -> int:
