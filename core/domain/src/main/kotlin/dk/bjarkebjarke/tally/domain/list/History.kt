@@ -79,7 +79,8 @@ object History {
      * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
      * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the
-     * steps with nothing left to take back (H4), left out till a newer entry of mine writes the change again.
+     * steps with nothing left to take back (H4), left out till a newer entry of mine that counts (not a second Undo or
+     * Redo) writes the change again.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,
