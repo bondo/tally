@@ -13,8 +13,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 
 const val DELETE_LIST_DIALOG_TAG = "delete_list_dialog"
 
@@ -60,4 +64,16 @@ internal fun DeleteListDialog(
             }
         },
     )
+}
+
+private const val PREVIEW_ITEM_COUNT = 12
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun DeleteListDialogPreview() {
+    TallyTheme {
+        DeleteListDialog(DeleteAsk("Christmas mobiles", PREVIEW_ITEM_COUNT), onConfirm = {}, onCancel = {})
+    }
 }

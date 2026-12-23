@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
@@ -253,6 +254,7 @@ private fun ChangePasswordError.text(): Int =
 
 @Preview(locale = "da")
 @PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun ChangePasswordScreenPreview() {
     TallyTheme {

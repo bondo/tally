@@ -5,13 +5,19 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TallyTheme
 
 /**
  * [notice] as a snackbar of [snackbar] (wireframe 09, ITEM-03.1, SYNC-02). A removed item stays with its Undo until
@@ -78,5 +84,19 @@ internal fun SnackbarHosts(
     Column {
         SnackbarHost(shared)
         SnackbarHost(notices)
+    }
+}
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NoticeSnackbarPreview() {
+    TallyTheme {
+        Surface {
+            val notices = remember { SnackbarHostState() }
+            SnackbarHosts(remember { SnackbarHostState() }, notices)
+            NoticeSnackbar(notices, OpenListNotice.ItemRemoved, onUndo = {}, onDismiss = {})
+        }
     }
 }
