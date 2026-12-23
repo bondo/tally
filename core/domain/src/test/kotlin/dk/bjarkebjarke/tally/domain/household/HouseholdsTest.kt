@@ -104,6 +104,18 @@ class HouseholdsTest :
             }
         }
 
+        // trace: M2-147
+        test("a denied unshare ends only when the person is a member again or the household is gone (#1191)") {
+            checkAll(Arb.string(), Arb.string()) { name, owner ->
+                unshareEnds(HouseholdState.Live(name, owner), memberAgain = true) shouldBe true
+                unshareEnds(HouseholdState.Live(name, owner), memberAgain = false) shouldBe false // a list changed
+            }
+            unshareEnds(HouseholdState.Gone, memberAgain = false) shouldBe true
+            unshareEnds(HouseholdState.Gone, memberAgain = true) shouldBe true
+            unshareEnds(HouseholdState.Failed, memberAgain = false) shouldBe false
+            unshareEnds(HouseholdState.Failed, memberAgain = true) shouldBe false // not known to be live
+        }
+
         test("a denied try is tried again, up to 3 tries in all; the first that ends is the outcome") {
             WRITE_ATTEMPTS shouldBe 3 // pinned: the property below takes the count from the constant
             var calls = 0

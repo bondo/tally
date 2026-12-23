@@ -1,9 +1,11 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +33,13 @@ class EmailSignInViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        EmailSignInViewModel(PasswordAccount(connectivity, authentication, NothingToClear) { 0L }).also {
+        EmailSignInViewModel(
+            PasswordAccount(connectivity, authentication, NothingToClear) {
+                0L
+            },
+            FakeSessionState(),
+            SavedStateHandle(),
+        ).also {
             it.emailChanged(" sam@example.com ")
             it.passwordChanged("hunter2")
         }
@@ -40,6 +48,8 @@ class EmailSignInViewModelTest {
     fun startsEmptyWithTheWordsHidden() {
         EmailSignInViewModel(
             PasswordAccount(connectivity, authentication, NothingToClear) { 0L },
+            FakeSessionState(),
+            SavedStateHandle(),
         ).uiState.value shouldBe
             EmailSignInUiState()
     }
@@ -89,7 +99,14 @@ class EmailSignInViewModelTest {
 
     @Test
     fun aCopyAFailedClearLeftFailsTheSignInWithoutAskingFirebase() {
-        val viewModel = EmailSignInViewModel(PasswordAccount(connectivity, authentication, { false }) { 0L })
+        val viewModel =
+            EmailSignInViewModel(
+                PasswordAccount(connectivity, authentication, {
+                    false
+                }) { 0L },
+                FakeSessionState(),
+                SavedStateHandle(),
+            )
         viewModel.emailChanged("sam@example.com")
         viewModel.passwordChanged("hunter2")
         viewModel.signIn()

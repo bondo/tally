@@ -1,0 +1,39 @@
+name: Guards
+
+# 7956734919 (M2-165): guards reads the golden-update and big-pr labels, so a label change runs this workflow only and cancels no run of ci.yml.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# As in ci.yml: a new push to a PR replaces its old run, the next merge cancels no run on main (M2-137).
+concurrency:
+  group: guards-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  guards:
+    name: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
+        run: pip install --require-hashes -r scripts/requirements-ci.txt
+      - name: guards
+        env:
+          GUARD_BASE: origin/${{ github.base_ref || 'main' }}
+          GOLDEN_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'golden-update') && '1' || '0' }}
+          GUARD_MAX_DIFF: ${{ contains(github.event.pull_request.labels.*.name, 'big-pr') && '1500' || '600' }}
+        run: ./scripts/guards.sh
+      - name: hook tests (full suite on every PR, eight shards in parallel)
+        run: python3 -I scripts/hooks/run_hook_tests.py --jobs 8

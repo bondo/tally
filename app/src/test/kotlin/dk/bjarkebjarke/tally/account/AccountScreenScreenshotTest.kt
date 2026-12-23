@@ -26,12 +26,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-140 AUTH-09.4
+// trace: M2-181
 
 /**
  * M1-123 goldens of the Account screen (wireframe 18) hosted in TallyApp, opened with the home avatar: light and dark
  * in English and Danish and Danish light at 200 % font scale (owner decision Q3 A). A password account, so the screen
  * has "Change password" (M1-22.3). M2-140 adds the screen with two-step verification on, where the row reads
- * "Turn off" (AUTH-09.4).
+ * "Turn off" (AUTH-09.4). M2-181: the version is that of wireframe 18.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -115,6 +116,7 @@ class AccountScreenScreenshotTest {
                             deleteActions = NoOpDeleteActions,
                             exportActions = NoOpExportActions,
                             twoStepOn = twoStepOn,
+                            version = "1.0",
                         )
                     },
                     avatarInitial = { initialOf(PROFILE) },
