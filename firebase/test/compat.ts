@@ -490,6 +490,11 @@ export const FORMS: Form[] = [
     { name: "of a doc already gone", groups: ["user.delete"], world: { [P.alice]: null } },
     { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
     {
+        name: "by someone without a household",
+        groups: ["user.saveName"],
+        world: { [P.alice]: { householdId: null } },
+    },
+    {
         name: "by a member, not the owner",
         groups: ["list.share"],
         as: BOB,
