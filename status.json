@@ -1,8 +1,8 @@
 {
-  "blockers": 25,
+  "blockers": 22,
   "current_milestone": "M1",
   "followups": 40,
-  "generated_at": "2026-12-23T07:31:47Z",
+  "generated_at": "2026-12-23T07:54:15Z",
   "milestones": [
     {
       "done": 28,
@@ -29,15 +29,15 @@
       "total": 297
     },
     {
-      "done": 2,
+      "done": 4,
       "id": "M3",
-      "title": "Packing rules (domain)",
-      "total": 2
+      "title": "Undo and redo",
+      "total": 35
     },
     {
       "done": 0,
       "id": "M4",
-      "title": "Packing templates and trips",
+      "title": "Packing lists and trips",
       "total": 0
     },
     {
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 22
+  "owner_queue": 21
 }
