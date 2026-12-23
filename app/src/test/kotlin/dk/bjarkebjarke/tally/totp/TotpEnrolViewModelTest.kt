@@ -352,6 +352,15 @@ class TotpEnrolViewModelTest {
         note.account shouldBe null
     }
 
+    /** A bundle that arrives after this process gave a key is older than that key. */
+    @Test
+    fun anOlderSavedAccountDoesNotReplaceAKeyThisProcessGave() {
+        val note = TotpKeyNote()
+        note.keyGivenTo("bo@example.com")
+        note.restore("ann@example.com")
+        note.account shouldBe "bo@example.com"
+    }
+
     @Test
     fun noAppFoundIsSaidUntilAnAppOpens() {
         val viewModel = restorable()

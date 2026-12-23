@@ -72,6 +72,7 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
@@ -227,6 +228,9 @@ class SignedOutStartTest {
 
     @Inject
     lateinit var startedActivity: StartedActivity
+
+    @Inject
+    lateinit var totpKeyNote: TotpKeyNote
 
     @Inject
     @ApplicationScope
@@ -406,7 +410,8 @@ class SignedOutStartTest {
     }
 
     /**
-     * M2-168: the account a two-step key was given to comes back in a new process.
+     * M2-168: the account a two-step key was given to comes back in a new process, into the one note that the view
+     * model shares with the activity.
      * trace: M2-168 AUTH-09.9
      */
     @Test
@@ -416,6 +421,7 @@ class SignedOutStartTest {
         val restored = Robolectric.buildActivity(MainActivity::class.java).setup(saved)
         val resaved = Bundle().also { restored.saveInstanceState(it) }
         resaved.getString(TOTP_KEY_GIVEN_TO) shouldBe "ann@example.com"
+        totpKeyNote.account shouldBe "ann@example.com"
     }
 
     /**
