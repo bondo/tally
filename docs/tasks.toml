@@ -6532,6 +6532,17 @@ notes = "Review finding R1-02 on PR 1260. The owner approves the text. In sectio
 
 # slot 3
 [[task]]
+id = "M2-183"
+title = "Rules tests: try each mutant's known case first"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Proposal 2 of comment 7973387338 on #1207, started by owner decision 7973096830. area:security-rules, test code only; firestore.rules is not touched. The number of the seed-1 case that exposes each fuzz mutant is kept in firebase/test/fuzz-cases.json and that case is tried first; when it does not expose the mutant, or the number is missing or above the cap of 9,000, the full search runs as before, so an old number costs time and never hides a mutant. The run prints the numbers out of date and the command that renews them. The plain fuzz runs 9,000 cases instead of 3,000, because the long mutant searches also compared the rules with the model past case 3,000."
+
+[[task]]
 id = "M2-163"
 title = "Checklist: correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a row (#869) (docs)"
 milestone = "M2"
