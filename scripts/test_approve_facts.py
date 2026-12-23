@@ -25,6 +25,19 @@ BASE = "b" * 40
 C1, C2 = "c" * 40, "d" * 40
 SESSION = "session_013srDQh1pEYyCSyEJNiLWh7"
 ENV = "cse_013srDQh1pEYyCSyEJNiLWh7"
+CURRENT, PREVIOUS = 1088, 1012  # the numbers of the fake state issues
+STATE_LIST = f"repos/{REPO}/issues?labels=orchestrator-state&state=all&per_page=100&page="
+
+
+def state_issue(number, day=None):
+    """An item of the issues list by label: open, or closed (and last updated) on this day of December."""
+    at = None if day is None else f"2026-12-{day:02d}T10:00:00Z"
+    return {"number": number, "state": "open" if day is None else "closed", "closed_at": at, "updated_at": at or "2026-12-20T10:00:00Z",
+            "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+
+
+def state_pages(*items):
+    return {f"{STATE_LIST}1": list(items), f"{STATE_LIST}2": []}
 
 
 class FakeApi:
@@ -69,7 +82,8 @@ def slow_runs(**conclusions):
 
 def world(**over):
     """A PR 7 that passes every mechanical item; keyword arguments replace entries."""
-    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER"}
+    pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER",
+          "created_at": "2026-12-19T00:00:00Z"}
     d = {
         f"repos/{REPO}/pulls/7": pr,
         f"repos/{REPO}/pulls/7/commits": [
@@ -81,8 +95,9 @@ def world(**over):
         f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": "scripts/x.py"}]},
         f"repos/{REPO}/compare/main...{HEAD}": {"merge_base_commit": {"sha": BASE}},
         f"repos/{REPO}/issues/7/comments": [findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}")],
-        f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [],
-        f"repos/{REPO}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": [],
+        f"repos/{REPO}/issues/{CURRENT}/comments": [],
+        f"repos/{REPO}/issues/{PREVIOUS}/comments": [],
+        **state_pages(state_issue(CURRENT), state_issue(PREVIOUS, 18)),
         f"repos/{REPO}/rules/branches/main": [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "unit"}]}}],
         f"repos/{REPO}/commits/{HEAD}/check-runs": [{"id": 1, "name": "unit", "status": "completed", "conclusion": "success", "app": {"id": 1}}, *slow_runs()],
     }
@@ -119,7 +134,7 @@ class Counting(FakeApi):
 
 
 class Fetches(unittest.TestCase):  # #1021
-    STATE_PATHS = (f"/issues/{merge_ready.STATE_ISSUE}/comments?", f"/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments?")
+    STATE_PATHS = (f"/issues/{CURRENT}/comments?", f"/issues/{PREVIOUS}/comments?")
 
     def state_reads(self, api):
         return [r for r in api.reads if any(p in r for p in self.STATE_PATHS)]
@@ -138,11 +153,11 @@ class Fetches(unittest.TestCase):  # #1021
 
     def test_a_cached_read_still_finds_the_veto_of_each_pr(self):
         veto = {"id": 9, "author_association": "OWNER", "body": "veto #7"}
-        api, cache = Counting(world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [veto]})), {}
+        api, cache = Counting(world(**{f"repos/{REPO}/issues/{CURRENT}/comments": [veto]})), {}
         for _ in range(2):
             fs = approve_facts.facts(api, REPO, 7, HEAD, None, cache=cache)
             self.assertEqual(fact(fs, "6", "veto")[0], "FAIL")
-        fs = approve_facts.veto_facts(api, REPO, 8, None, cache)
+        fs = approve_facts.veto_facts(api, REPO, 8, "2026-12-19T00:00:00Z", None, cache)
         self.assertEqual(fs[0], "PASS")  # a veto for #7 is no veto for #8
 
     def test_the_commit_lookups_of_one_pr_overlap_and_keep_their_order(self):
@@ -154,6 +169,55 @@ class Fetches(unittest.TestCase):  # #1021
         status, text = fact(approve_facts.facts(Counting(d, threading.Barrier(2)), REPO, 7, HEAD, None), "3", "test-first")
         self.assertEqual(status, "FAIL", text)  # the order of the commits still decides
         self.assertIn(C1[:7], text)
+
+
+# trace: M2-138.1
+class StateIssuesByLabel(unittest.TestCase):
+    """M2-138.1: the veto read finds the state issues by their label. `previous` is the newest closed one, so an old issue labelled and closed
+    later takes its place; every closed state issue with activity since the PR was created is read too."""
+
+    VETO = [{"id": 9, "body": "veto #7"}]
+
+    def veto(self, data, extra=None):
+        return approve_facts.veto_facts(FakeApi(data), REPO, 7, "2026-12-19T00:00:00Z", extra)[:2]
+
+    def test_a_late_labelled_old_issue_does_not_hide_the_veto_on_the_real_previous_one(self):
+        items = (state_issue(CURRENT), state_issue(PREVIOUS, 20), state_issue(500, 22))
+        d = world(**state_pages(*items), **{f"repos/{REPO}/issues/{PREVIOUS}/comments": self.VETO, f"repos/{REPO}/issues/500/comments": []})
+        status, text = fact(facts(d), "6", "veto")
+        self.assertEqual(status, "FAIL", text)
+        self.assertIn(f"#{PREVIOUS} comment 9", text)
+
+    def test_an_older_issue_without_activity_since_is_not_read(self):
+        api = Counting(world(**state_pages(state_issue(CURRENT), state_issue(PREVIOUS, 18), state_issue(900, 3))))
+        status, text, _ = approve_facts.veto_facts(api, REPO, 7, "2026-12-19T00:00:00Z", None)
+        self.assertEqual((status, text), ("PASS", f"no veto #7 on #{CURRENT}, #{PREVIOUS}"))
+        self.assertFalse([r for r in api.reads if "/issues/900/" in r])
+
+    def test_the_state_issue_of_the_spawn_message_is_searched_as_well(self):
+        d = world(**{f"repos/{REPO}/issues/4242/comments": self.VETO})
+        self.assertEqual(self.veto(d, 4242), ("FAIL", "veto #7 at #4242 comment 9"))
+
+    def test_only_the_current_and_previous_issue_hold_a_record_that_passes_an_item(self):
+        record = {"id": 9, "author_association": "OWNER", "body": "big-pr on #7, one concern, round 1"}
+        files = [{"filename": "scripts/test_x.py", "additions": 500, "deletions": 0}, {"filename": "scripts/x.py", "additions": 90, "deletions": 0}]
+        pr = dict(world()[f"repos/{REPO}/pulls/7"], labels=[{"name": "big-pr"}])
+        items = state_pages(state_issue(CURRENT), state_issue(PREVIOUS, 21), state_issue(900, 20))
+        for issue, want in ((PREVIOUS, "PASS"), (900, "FAIL")):  # an older issue is read for vetoes only
+            d = world(**items, **{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/files": files, f"repos/{REPO}/issues/900/comments": []})
+            d[f"repos/{REPO}/issues/{issue}/comments"] = [record]
+            self.assertEqual(fact(facts(d), "3", "size")[0], want, issue)
+
+    def test_a_state_issue_that_cannot_be_told_is_a_problem_never_a_pass(self):
+        pr = {k: v for k, v in world()[f"repos/{REPO}/pulls/7"].items() if k != "created_at"}
+        cases = {"none open": state_pages(state_issue(PREVIOUS, 18)), "two open": state_pages(state_issue(CURRENT), state_issue(PREVIOUS)),
+                 "no creation time of the PR": {f"repos/{REPO}/pulls/7": pr}}
+        for name, over in cases.items():
+            with self.subTest(name):
+                out, err = io.StringIO(), io.StringIO()
+                code = approve_facts.main(["--pr", "7", "--sha", HEAD], api=FakeApi(world(**over)), repo=REPO, out=out, err=err)
+                self.assertEqual((code, out.getvalue()), (2, ""), err.getvalue())
+                self.assertIn("PROBLEM: StateIssueError", err.getvalue())
 
 
 class Truncated(unittest.TestCase):
@@ -175,7 +239,7 @@ class Truncated(unittest.TestCase):
             self.assertIn(f"{path}: read ", err)
 
     def test_a_short_state_issue_read_never_passes_a_veto(self):  # R1-01: the veto read is counted too
-        for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
+        for issue in (CURRENT, PREVIOUS):
             data = world(**{f"repos/{REPO}/issues/{issue}": {"comments": 3}})
             code, err = self.run_main(data)
             self.assertEqual(code, 2, issue)
@@ -278,7 +342,7 @@ class Items(unittest.TestCase):
 
     # trace: M2-154
     def test_veto_on_current_and_previous_state_issue_only_for_this_pr(self):
-        for issue in (merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE):
+        for issue in (CURRENT, PREVIOUS):
             d = world(**{f"repos/{REPO}/issues/{issue}/comments": [{"id": 9, "body": "veto #7"}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], "FAIL", issue)
         fails = ("\n veto #5, #7: hold", "> **veto #7**", "**Veto** #7: holding this", "veto: #7", "- veto #7", "veto #5 and #7")
@@ -288,7 +352,7 @@ class Items(unittest.TestCase):
                            f"batch approval: #7@{HEAD} (approver session s)\nno veto #7", "I will not write veto #7\nveto #7", "veto #12, see #7 for why",
                            "veto PR #70", "veto of #70 or #17", "veto #12, and see #7", "veto #12 or wait for #7", "vetoof #7", "veto offer #7",
                            "veto Prague #7", "no veto of #7", "veto #12 orbit #7")]:
-            d = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
+            d = world(**{f"repos/{REPO}/issues/{CURRENT}/comments": [{"id": 9, "body": body}]})
             self.assertEqual(fact(facts(d), "6", "veto")[0], want, f"a veto comment's first line is `veto` and a list of PRs: {body!r}")
 
 
@@ -379,7 +443,7 @@ class Rounds(unittest.TestCase):
     def state_decision(self, header, **finding):
         """deferral_world with no PR-side link, and the deferral only in a decision comment on the current state issue (#917)."""
         d = deferral_world(link=False, decision=False, **finding)
-        d[f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments"] = [
+        d[f"repos/{REPO}/issues/{CURRENT}/comments"] = [
             {"id": 9, "author_association": "OWNER", "body": f"{header}\ndefer R1-01 -> #52\n"}]
         return d
 
@@ -413,7 +477,7 @@ class Rounds(unittest.TestCase):
 
     def test_one_comment_with_two_headers_scopes_each_group(self):
         d = deferral_world(link=False, decision=False)
-        d[f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments"] = [
+        d[f"repos/{REPO}/issues/{CURRENT}/comments"] = [
             {"id": 9, "author_association": "OWNER",
              "body": "decision: deferrals of #894:\ndefer R1-01 -> #897\n\ndecision: deferrals of #7:\ndefer R1-01 -> #52\n"}]
         fs = facts(d)
@@ -683,7 +747,7 @@ def lr_world(files=(), labels=(), comments=None, state=(), **over):
     pr = dict(world()[f"repos/{REPO}/pulls/7"], changed_files=len(files), labels=[{"name": n} for n in labels])
     return world(**{f"repos/{REPO}/pulls/7": pr, f"repos/{REPO}/pulls/7/files": files,
                     f"repos/{REPO}/commits/{C1}": {"files": [{"filename": LR_TEST}]}, f"repos/{REPO}/commits/{HEAD}": {"files": [{"filename": LR_CODE}]},
-                    f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": list(state),
+                    f"repos/{REPO}/issues/{CURRENT}/comments": list(state),
                     **({f"repos/{REPO}/issues/7/comments": comments} if comments is not None else {}), **over})
 
 
@@ -886,8 +950,8 @@ class NeverLooser(unittest.TestCase):
             body = f"{lead}veto{gap}#5{a}#6{b}#7"
             if (m := earlier.match(body)) and "7" in re.findall(r"#(\d+)", m.group(1)):
                 seen += 1
-                data = world(**{f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [{"id": 9, "body": body}]})
-                self.assertEqual(approve_facts.veto_facts(FakeApi(data), REPO, 7, None)[0], "FAIL", repr(body))
+                data = world(**{f"repos/{REPO}/issues/{CURRENT}/comments": [{"id": 9, "body": body}]})
+                self.assertEqual(approve_facts.veto_facts(FakeApi(data), REPO, 7, "2026-12-19T00:00:00Z", None)[0], "FAIL", repr(body))
         self.assertGreater(seen, 100)
 
     def test_every_golden_note_the_earlier_rule_refused_is_still_refused(self):

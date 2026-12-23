@@ -36,9 +36,6 @@
     ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py\"", "timeout": 30 }] }
-    ],
-    "SessionEnd": [
-      { "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/session_end_metrics.py\"", "timeout": 60 }] }
     ]
   }
 }

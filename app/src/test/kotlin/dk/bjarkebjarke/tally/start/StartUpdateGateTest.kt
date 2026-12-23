@@ -3,9 +3,17 @@ package dk.bjarkebjarke.tally.start
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.config.MinVersionGate
 import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
+import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
+import dk.bjarkebjarke.tally.domain.household.HouseholdStart
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.openlist.SignedOutStart
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNameStore
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeMinVersionRemote
@@ -31,6 +39,18 @@ import org.junit.Test
 
 private const val INSTALLED = 27L
 
+/** The server of a member the owner removed: its reads answer once [online] completes. */
+private class RemovedMember(
+    private val online: CompletableDeferred<Unit>,
+) : HouseholdStart by SignedOutStart {
+    override fun signedInUid() = "me"
+
+    override suspend fun read(uid: String): HouseholdFacts {
+        online.await()
+        return HouseholdFacts.InHousehold("home", false, HouseholdDoc.Refused)
+    }
+}
+
 // trace: M2-45 START-01.3 START-01.4 START-01.5
 
 /**
@@ -54,13 +74,14 @@ class StartUpdateGateTest {
     private fun TestScope.start(
         remote: MinVersionRemote,
         stored: Long?,
+        notices: HouseholdNotices = FakeHouseholdNotices(),
     ): StartViewModel {
         val session = FakeSessionState().apply { signedIn = true }
         val viewModel =
             StartViewModel(
                 MinVersionGate(remote, FakeMinVersionStore(stored), INSTALLED),
                 session,
-                LaterGates(FakeEmailVerification(), FakeNameState(), FakeHouseholdNotices(), AndroidSectionTracer),
+                LaterGates(FakeEmailVerification(), FakeNameState(), notices, AndroidSectionTracer),
                 backgroundScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), backgroundScope),
@@ -115,5 +136,19 @@ class StartUpdateGateTest {
             val viewModel = start(FakeMinVersionRemote.hanging(), stored = null)
             viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
             currentTime shouldBe 0L
+        }
+
+    // trace: M2-46 HH-06.10
+    @Test
+    fun theStartIsReadyWhileTheSelfHealNeverAnswersAndItsNoticeComesOverTheHome() =
+        runTest(dispatcher) {
+            val online = CompletableDeferred<Unit>()
+            val notices = SelfHealNotices(RemovedMember(online), FakeHouseholdNameStore(), backgroundScope)
+            val viewModel = start(FakeMinVersionRemote.hanging(), stored = INSTALLED, notices)
+            viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+            currentTime shouldBe 0L
+            online.complete(Unit)
+            runCurrent()
+            viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed(null)))
         }
 }

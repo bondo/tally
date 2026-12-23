@@ -176,6 +176,7 @@ fi
 step java-api-level-tests python3 -I scripts/test_check_java_api_level.py
 step pit-config-tests python3 -I scripts/test_check_pit_config.py
 step pit-config python3 -I scripts/check_pit_config.py
+step yaml-load-tests python3 -I scripts/test_yaml_load.py
 step tasks-tests python3 -I scripts/test_tasks.py
 step state-body-tests python3 -I scripts/test_state_body.py
 step usage-gate-tests python3 -I scripts/test_usage_gate.py
