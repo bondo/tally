@@ -170,7 +170,7 @@ class Waiting(unittest.TestCase):
         code, out, polls, _ = self.go([page(ci_run(conclusion="failure"))])
         self.assertEqual((code, polls), (1, 1))
         self.assertIn("::error title=No Play upload::", out)
-        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs"):
+        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs", "only when no run is waiting"):
             self.assertIn(word, out)
 
     # trace: M2-208
@@ -314,7 +314,7 @@ class AtMostOnce(unittest.TestCase):
 
     go = Waiting.go
     PR = ci_run(head_sha=OTHER, run_number=11, event="pull_request")
-    MAIN = page(PR, ci_run(head_sha=NEWER, run_number=9), ci_run(), ci_run(head_sha=OTHER, run_number=5))
+    MAIN = page(PR, ci_run(head_sha=NEWER, run_number=8), ci_run(), ci_run(head_sha=OTHER, run_number=5))
 
     def nothing(self, word, *args, **kw):
         code, out, _, _ = self.go(*args, **kw)

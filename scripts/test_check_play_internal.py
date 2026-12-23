@@ -289,6 +289,22 @@ class Wiring(unittest.TestCase):
                 self.assertIn(f"ci.yml job tasks must run `{cmd}`", self.edit(".github/workflows/ci.yml", f"run: {cmd}\n", "run: true\n"))
                 self.edit(".github/workflows/ci.yml", "run: true\n", f"run: {cmd}\n")
 
+    # trace: M2-208
+    def test_the_wake_rule_holds_for_every_workflow_file_there_is(self):
+        # GitHub runs both suffixes and takes on: as a name, a list or a mapping
+        both = "{pull_request: null, push: {branches: [main]}}"
+        for name, text in (("a.yml", f"on: {both}"), ("b.yaml", f"on: {both}"), ("c.yml", f'"on": {both}'), ("d.yml", "on: [push, pull_request]")):
+            with self.subTest(text, file=name):
+                file = (self.root / c.WORKFLOW).with_name(name)
+                file.write_text(text + "\njobs: {}\n")
+                found = c.problems(self.root)
+                file.write_text("on: push\njobs: {}\n")
+                self.assertEqual(c.problems(self.root), [])
+                self.assertTrue(any(name in p for p in found), found)
+
+    def test_the_wake_rule_is_one_of_the_problems(self):
+        self.assertIn("guards.yml: the job play-wake", str(self.edit(play_ci_green.GUARDS_PATH, "  play-wake:", "  other:")))
+
     def test_the_readme_section_names_every_owner_todo(self):
         for todo in c.DOC_TODOS:
             with self.subTest(todo):
