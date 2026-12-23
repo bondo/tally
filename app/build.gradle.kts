@@ -522,6 +522,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     // Hilt's processor reads Kotlin metadata only up to the kotlin-metadata-jvm it brings (google/dagger#5415).
     // A constraint raises that version to the compiler's and adds nothing where no processor uses it.
+    // Remove it once the catalog's Hilt brings a version that reads this Kotlin.
     constraints {
         ksp(libs.kotlin.metadata.jvm)
         kspTest(libs.kotlin.metadata.jvm)
