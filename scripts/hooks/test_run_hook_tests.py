@@ -230,6 +230,20 @@ class Partition(unittest.TestCase):
             self.assertTrue(all(shards), f"no empty shard for {n}")
             self.assertLessEqual(len(shards), n)
 
+    def test_partition_takes_no_weights_from_its_caller(self):
+        """M2-135.2: the hook suite is the one thing split, so WEIGHTS is the one table and a third argument is refused."""
+        import run_hook_tests
+
+        with self.assertRaises(TypeError):
+            run_hook_tests.partition(["test_a.py"], 1, {})
+
+    def test_count_problem_takes_no_expected_count_from_its_caller(self):
+        """M2-135.2: the count is always what serial discovery collects, so a caller cannot give one."""
+        import run_hook_tests
+
+        with self.assertRaises(TypeError):
+            run_hook_tests.count_problem("", 2, 2)
+
     def test_the_known_slow_files_do_not_share_a_shard(self):
         import run_hook_tests
 

@@ -14,6 +14,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_rules_deploy import _strings  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/pages.yml"
@@ -113,7 +114,7 @@ def _runs(text: str, command: str) -> bool:
 
 
 def wiring_problems(verify: str, ci: str) -> list[str]:
-    tasks = ((yaml.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
+    tasks = ((yaml_load.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
     return out + [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]
@@ -124,7 +125,7 @@ def other_problem(text: str) -> str | None:
     if PAGES_ACTIONS.search(text):
         return "uses a Pages action"
     try:
-        w = yaml.safe_load(text)
+        w = yaml_load.safe_load(text)
     except yaml.YAMLError:
         return "unreadable"
     if any(PAGES_ACTIONS.search(s) for s in _strings(w)):
@@ -140,7 +141,7 @@ def other_problem(text: str) -> str | None:
 def problems(root: str | Path = ROOT) -> list[str]:
     root = Path(root)
     try:
-        out = workflow_problems(yaml.safe_load((root / WORKFLOW).read_text()))
+        out = workflow_problems(yaml_load.safe_load((root / WORKFLOW).read_text()))
         out += wiring_problems((root / "scripts/verify.sh").read_text(), (root / ".github/workflows/ci.yml").read_text())
     except (OSError, yaml.YAMLError) as e:
         return [f"pages-deploy: unreadable: {e}"]

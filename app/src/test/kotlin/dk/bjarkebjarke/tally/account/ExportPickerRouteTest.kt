@@ -78,6 +78,7 @@ class ExportPickerRouteTest {
                 CoroutineScope(SupervisorJob()),
             ),
             idleDeleteAccount(connectivity),
+            FakeSessionState(),
         )
     private val source = FakeExportSource(ExportRead.Lists(read))
     private val session = FakeSessionState(signedIn = true)
