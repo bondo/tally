@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 306/347 (88%) | 41 |
+| M2 | Inventory lists | 307/347 (88%) | 40 |
 | M3 | Undo and redo | 7/37 (18%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 306/347 done (88%), 41 open.
+**Progress:** 307/347 done (88%), 40 open.
 
 ### Tasks
 
@@ -802,7 +802,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127 | Weekly grouped dependency bumps (Dependabot #1229 to #1236) | done | none | implementer |  |
 | M2-127.1 | Dependency bump left out of M2-127&#58; Kotlin 2.5.0 | in progress | none | implementer | [#1381](https://github.com/bondo/tally/issues/1381) |
 | M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | ready | none | implementer |  |
-| M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | in progress | none | implementer | [#1387](https://github.com/bondo/tally/issues/1387) |
+| M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | done | none | implementer |  |
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1 | implementer |  |
 | M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | ready | none | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
@@ -881,24 +881,23 @@ flowchart LR
     n25["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
     n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n27["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n28["M2-127.3 Dependency bump left out of M2-127: F… (in progress)"]:::progress
-    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n30["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n31["M2-198.1 The Lists screen can show one type of … (ready)"]:::ready
-    n32["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
-    n33["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
-    n34["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n35["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n36["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n37["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
-    n38["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n40["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n29["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n30["M2-198.1 The Lists screen can show one type of … (ready)"]:::ready
+    n31["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
+    n32["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
+    n33["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n34["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n35["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n36["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
+    n37["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n39["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n40 --> n3
     n41 --> n3
-    n42 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -942,21 +941,20 @@ flowchart LR
     n37 --> n8
     n38 --> n8
     n39 --> n8
-    n40 --> n8
     n24 --> n22
     n22 --> n23
     n23 --> n25
     n24 --> n25
-    n26 --> n29
-    n31 --> n32
-    n22 --> n35
-    n37 --> n35
-    n35 --> n36
-    n23 --> n36
-    n24 --> n37
-    n36 --> n38
-    n37 --> n38
-    n25 --> n38
+    n26 --> n28
+    n30 --> n31
+    n22 --> n34
+    n36 --> n34
+    n34 --> n35
+    n23 --> n35
+    n24 --> n36
+    n35 --> n37
+    n36 --> n37
+    n25 --> n37
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1436,7 +1434,7 @@ flowchart LR
 |---|---|---|
 | Class A | 47 | 22 |
 | Class B | 26 | 6 |
-| Class C | 53 | 68 |
+| Class C | 53 | 69 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 
@@ -1471,8 +1469,8 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1323](https://github.com/bondo/tally/issues/1323): M2-46&#58; the self-heal runs behind the home, not before the first frame (#713 fix 2b)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1361](https://github.com/bondo/tally/issues/1361): M2-175.2&#58; Tooling&#58; the SessionEnd metrics hook and its test go (review C-10)
 - **PR to merge** [#1372](https://github.com/bondo/tally/issues/1372): M2-135.2&#58; delete the shard runner that only the prompt rule tests used
-- **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
