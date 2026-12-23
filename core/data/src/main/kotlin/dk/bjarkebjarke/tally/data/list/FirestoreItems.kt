@@ -10,7 +10,6 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
-import com.google.firebase.firestore.SnapshotListenOptions
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
@@ -95,12 +94,12 @@ class FirestoreItems internal constructor(
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
-            followed("open.$listId.list", DocumentSnapshot::getMetadata, local, local::seen) { options, listener ->
-                session.list(listId).addSnapshotListener(options, listener)
+            followed("open.$listId.list", DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
+                listenTo(session.list(listId), source, listener)
             }
         val items =
-            followed("open.$listId.items", QuerySnapshot::getMetadata, local) { options, listener ->
-                session.items(listId).addSnapshotListener(options, listener)
+            followed("open.$listId.items", QuerySnapshot::getMetadata, local) { source, listener ->
+                listenTo(session.items(listId), source, listener)
             }
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
@@ -140,7 +139,7 @@ class FirestoreItems internal constructor(
         metadata: (S) -> SnapshotMetadata,
         local: UnsentSince,
         report: (Boolean) -> Unit = {},
-        register: (SnapshotListenOptions, EventListener<S>) -> ListenerRegistration,
+        register: (ListenSource, EventListener<S>) -> ListenerRegistration,
     ): Flow<S> =
         flow {
             var mark = 0
@@ -148,15 +147,9 @@ class FirestoreItems internal constructor(
                 listen(key, metadata, report) {
                     report(false) // a new listener of the list doc tells by its first snapshot, at once
                     mark = local.mark()
-                    register(listenOptions(ListenSource.DEFAULT), it)
+                    register(ListenSource.DEFAULT, it)
                 }
-            // The client passes the denial of any server listen on a query to its cache-only listeners too, as of a
-            // Share's server read: that one is not for the copy, which goes on (R1-01 of #1324).
-            val copy =
-                listen(key, metadata, report) { register(listenOptions(ListenSource.CACHE), it) }
-                    .retryWhen { cause, _ ->
-                        cause is FirebaseFirestoreException && cause.code == Code.PERMISSION_DENIED
-                    }
+            val copy = listen(key, metadata, report) { register(ListenSource.CACHE, it) }
             emitAll(
                 server.retryWhen { cause, _ ->
                     cause is FirebaseFirestoreException && local.since(mark) &&

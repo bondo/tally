@@ -192,7 +192,7 @@ class OpenListAccessEmulatorTest {
             )
         }
 
-    /** The share's server read is on the copy's query, and the client passes its denial on to the copy (R1-01). */
+    /** The client passes the denial of the share's server read to every listener of its query (R1-01). */
     @Test
     fun aShareRefusedWhileTheCreateIsQueuedLeavesTheListOpen() =
         asAnn {
@@ -208,9 +208,9 @@ class OpenListAccessEmulatorTest {
         }
 
     /**
-     * A server read that ends for lack of a connection, not by a denial: with a listener left on its query, the client
-     * loses that query, the next read there never answers, and the client crashes (R2-01). A Share reads the list doc,
-     * an export the items.
+     * A server read that ends for lack of a connection, not by a denial, with a cache-only listener on its query: the
+     * client loses that query, the next read there never answers, and the client crashes (R2-01). A Share reads the
+     * list doc; an export and the pass of a deleted list read the items.
      */
     @Test
     fun aShareRetriedAfterALostConnectionLeavesTheListOpen() =

@@ -1,7 +1,14 @@
 package dk.bjarkebjarke.tally.data.list
 
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.EventListener
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.ListenSource
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotListenOptions
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -50,8 +57,37 @@ internal suspend fun <S> FlowCollector<S>.emitUntil(
     return answer
 }
 
-/** Listener options with metadata changes, from [source]. */
-internal fun listenOptions(source: ListenSource): SnapshotListenOptions =
+/**
+ * [listener] on [doc] from [source], with metadata changes. The phone's copy is a query of its own, never sent to the
+ * server, so that no server read shares it, as a Share's would (R1-01, R2-01 of #1324). The Firestore client (27.2.0)
+ * passes the denial of such a read to the cache-only listeners of its query too; when the read ends without a denial,
+ * as with no connection, it loses the query they are on, so that a later read never answers and the client crashes.
+ */
+internal fun listenTo(
+    doc: DocumentReference,
+    source: ListenSource,
+    listener: EventListener<DocumentSnapshot>,
+): ListenerRegistration =
+    if (source == ListenSource.CACHE) {
+        doc.parent.whereEqualTo(FieldPath.documentId(), doc.id).addSnapshotListener(options(source)) { snap, error ->
+            val found = snap?.documents?.singleOrNull()
+            if (found != null || error != null) listener.onEvent(found, error)
+        }
+    } else {
+        doc.addSnapshotListener(options(source), listener)
+    }
+
+/** As the other [listenTo], of all of [items]: the copy's limit, which nothing reaches, makes it a query of its own. */
+internal fun listenTo(
+    items: CollectionReference,
+    source: ListenSource,
+    listener: EventListener<QuerySnapshot>,
+): ListenerRegistration {
+    val query = if (source == ListenSource.CACHE) items.limit(Int.MAX_VALUE.toLong()) else items
+    return query.addSnapshotListener(options(source), listener)
+}
+
+private fun options(source: ListenSource): SnapshotListenOptions =
     SnapshotListenOptions
         .Builder()
         .setMetadataChanges(MetadataChanges.INCLUDE)
