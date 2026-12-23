@@ -2,7 +2,7 @@
   "blockers": 16,
   "current_milestone": "M1",
   "followups": 40,
-  "generated_at": "2026-12-23T11:28:30Z",
+  "generated_at": "2026-12-23T11:39:27Z",
   "milestones": [
     {
       "done": 28,
@@ -35,10 +35,10 @@
       "total": 35
     },
     {
-      "done": 0,
+      "done": 2,
       "id": "M4",
       "title": "Packing lists and trips",
-      "total": 0
+      "total": 26
     },
     {
       "done": 0,
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 12
+  "owner_queue": 11
 }

@@ -11,7 +11,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M1 | Accounts and households | 347/350 (99%) | 3 |
 | M2 | Inventory lists | 275/318 (86%) | 43 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
-| M4 | Packing lists and trips | not planned yet | 0 |
+| M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 43/47 (91%) | 4 |
 | MO | Owner backlog | 17/31 (54%) | 14 |
@@ -1093,7 +1093,132 @@ flowchart LR
 
 (After M3.) Packing rules and templates, create a trip, trip checklist and one-off items.
 
-Not planned yet.
+**Progress:** 2/26 done (7%), 24 open.
+
+### Tasks
+
+| Task | Title | Status | Depends on | Who | PR |
+|---|---|---|---|---|---|
+| M4-01 | Plan M4&#58; docs/milestones/M4.md and PR-sized tasks in this file | done | none | planner |  |
+| M4-O1 | Answer the M4 planning questions (docs/milestones/M4.md section 5) | done | none | owner |  |
+| M4-02 | Start gate&#58; M3 is done and the review of the M4 plan is clean | blocked | M4-01, all of M3 | process |  |
+| M4-03 | Wireframes and flow for packing lists and trips (docs) | blocked | M4-O1, M4-02 | planner |  |
+| M4-O2 | Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TR… | owner to-do | M4-03, M4-04 | owner |  |
+| M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | blocked | M4-O1, M4-02 | implementer |  |
+| M4-05 | Test&#58; a list of a type this app does not know harms nothing | blocked | M4-02 | implementer |  |
+| M4-05.1 | Domain&#58; how many of each thing a trip needs | blocked | M4-04 | implementer |  |
+| M4-06 | Rules 1&#58; the items of packing lists and trips, with their number fields | blocked | M4-04, M4-05 | implementer |  |
+| M4-06.1 | Rules 2&#58; creating a packing list and a trip | blocked | M4-06 | implementer |  |
+| M4-07 | Rules 3&#58; the number fields in the history | blocked | M4-06.1 | implementer |  |
+| M4-08 | Data 1&#58; packing lists, trips and their numbers in the domain, and reading them | blocked | M4-04, M4-05 | implementer |  |
+| M4-08.1 | Data 2&#58; the write shapes of packing lists, trips and their numbers; a new write fixture | blocked | M4-07, M4-08 | implementer |  |
+| M4-08.2 | Data 3&#58; create a packing list, and add, edit and tick with numbers | blocked | M4-08.1 | implementer |  |
+| M4-09 | Data&#58; undo and redo of a number | blocked | M4-08.2 | implementer |  |
+| M4-10 | Data&#58; start a trip from a packing list | blocked | M4-05.1, M4-08.2 | implementer |  |
+| M4-11 | UI&#58; a packing list on the open list and the Lists screen | blocked | M4-09, M4-O2 | implementer |  |
+| M4-12 | UI&#58; a trip on the open list and the Lists screen | blocked | M4-11 | implementer |  |
+| M4-13 | UI&#58; start a trip, and offer the packing list type | blocked | M4-10, M4-12, M4-14, M4-15 | implementer |  |
+| M4-14 | Export&#58; packing lists and trips with their numbers | blocked | M4-08 | implementer |  |
+| M4-15 | Privacy text en and da&#58; packing lists and trips (docs) | blocked | M4-04 | implementer |  |
+| M4-16 | Done-when&#58; from a packing list to a packed trip on two phones | blocked | M4-13 | implementer |  |
+| M4-O3 | R10 device notes for M4 (docs/reviews/README.md 3.5) | owner to-do | M4-13 | owner |  |
+| M4-17 | R12 screens vs wireframes for M4 (issue 65 review catalogue) | blocked | M4-13 | process |  |
+| M4-18 | R8 milestone quality review for M4 (issue 65 review catalogue) | blocked | M4-14, M4-16, M4-17 | process |  |
+| M4-FU | Follow-up burn-down for M4 | blocked | M4-01, M4-02, M4-03, M4-04, M4-05, M4-05.1, M4-06, M4-06.1, M4-07, M4-08, M4-08.1, M4-08.2, M4-09, M4-10, M4-11, M4-12, M4-13, M4-14, M4-15, M4-16, M4-17, M4-18 | implementer |  |
+
+### Open tasks and what blocks them
+
+An arrow points from what a task waits on to the task. Dashed grey boxes are outside this milestone.
+
+```mermaid
+flowchart LR
+    n0["M4-02 Start gate: M3 is done and the review… (blocked)"]:::blocked
+    n1["M4-03 Wireframes and flow for packing list… (blocked)"]:::blocked
+    n2["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
+    n3["M4-04 PLAN and stories follow the M4 plan a… (blocked)"]:::blocked
+    n4["M4-05 Test: a list of a type this app does no… (blocked)"]:::blocked
+    n5["M4-05.1 Domain: how many of each thing a tri… (blocked)"]:::blocked
+    n6["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
+    n7["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
+    n8["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
+    n9["M4-08 Data 1: packing lists, trips and their … (blocked)"]:::blocked
+    n10["M4-08.1 Data 2: the write shapes of packing li… (blocked)"]:::blocked
+    n11["M4-08.2 Data 3: create a packing list, and add,… (blocked)"]:::blocked
+    n12["M4-09 Data: undo and redo of a number (blocked)"]:::blocked
+    n13["M4-10 Data: start a trip from a packing list (blocked)"]:::blocked
+    n14["M4-11 UI: a packing list on the open list and… (blocked)"]:::blocked
+    n15["M4-12 UI: a trip on the open list and the Lis… (blocked)"]:::blocked
+    n16["M4-13 UI: start a trip, and offer the packing… (blocked)"]:::blocked
+    n17["M4-14 Export: packing lists and trips with t… (blocked)"]:::blocked
+    n18["M4-15 Privacy text en and da: packing lists a… (blocked)"]:::blocked
+    n19["M4-16 Done-when: from a packing list to a p… (blocked)"]:::blocked
+    n20["M4-O3 R10 device notes for M4 (docs/reviews… (owner to-do)"]:::owner
+    n21["M4-17 R12 screens vs wireframes for M4 (is… (blocked)"]:::blocked
+    n22["M4-18 R8 milestone quality review for M4 (… (blocked)"]:::blocked
+    n23["M4-FU Follow-up burn-down for M4 (blocked)"]:::blocked
+    n24["all of M3"]:::ext
+    n24 --> n0
+    n0 --> n1
+    n1 --> n2
+    n3 --> n2
+    n0 --> n3
+    n0 --> n4
+    n3 --> n5
+    n3 --> n6
+    n4 --> n6
+    n6 --> n7
+    n7 --> n8
+    n3 --> n9
+    n4 --> n9
+    n8 --> n10
+    n9 --> n10
+    n10 --> n11
+    n11 --> n12
+    n5 --> n13
+    n11 --> n13
+    n12 --> n14
+    n2 --> n14
+    n14 --> n15
+    n13 --> n16
+    n15 --> n16
+    n17 --> n16
+    n18 --> n16
+    n9 --> n17
+    n3 --> n18
+    n16 --> n19
+    n16 --> n20
+    n16 --> n21
+    n17 --> n22
+    n19 --> n22
+    n21 --> n22
+    n0 --> n23
+    n1 --> n23
+    n3 --> n23
+    n4 --> n23
+    n5 --> n23
+    n6 --> n23
+    n7 --> n23
+    n8 --> n23
+    n9 --> n23
+    n10 --> n23
+    n11 --> n23
+    n12 --> n23
+    n13 --> n23
+    n14 --> n23
+    n15 --> n23
+    n16 --> n23
+    n17 --> n23
+    n18 --> n23
+    n19 --> n23
+    n21 --> n23
+    n22 --> n23
+    classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+    classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
+    classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
+    classDef owner fill:#ffebe9,stroke:#cf222e,color:#1f2328,stroke-dasharray:4 3
+    classDef parked fill:#f6f8fa,stroke:#59636e,color:#1f2328,stroke-dasharray:1 3
+    classDef ext fill:#eaeef2,stroke:#59636e,color:#1f2328,stroke-dasharray:2 2
+```
 
 ## M5 Barcode scanning
 
@@ -1310,6 +1435,6 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1328](https://github.com/bondo/tally/issues/1328): M2-182&#58; Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282)
-- **PR to merge** [#1333](https://github.com/bondo/tally/issues/1333): M4-01&#58; plan packing lists and trips (docs)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1354](https://github.com/bondo/tally/issues/1354): M2-175.1&#58; test-only code leaves the shipped modules, two dead functions go
