@@ -9,8 +9,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
-| M2 | Inventory lists | 284/324 (87%) | 40 |
-| M3 | Undo and redo | 4/35 (11%) | 31 |
+| M2 | Inventory lists | 285/324 (87%) | 39 |
+| M3 | Undo and redo | 5/36 (13%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 43/47 (91%) | 4 |
@@ -492,7 +492,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 284/324 done (87%), 40 open.
+**Progress:** 285/324 done (87%), 39 open.
 
 ### Tasks
 
@@ -672,7 +672,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-180.1 | The household screen drops its old messages when it is opened again (#863, part 2) | in progress | M2-157 | implementer | [#1349](https://github.com/bondo/tally/issues/1349) |
 | M2-180.2 | The sign-in forms drop old errors and passwords when they are opened again (#863, part 2) | in progress | none | implementer | [#1350](https://github.com/bondo/tally/issues/1350) |
 | M2-180.3 | An export that ends after a sign-out is dropped (#863, part 2) | done | none | implementer |  |
-| M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | in progress | none | implementer | [#1348](https://github.com/bondo/tally/issues/1348) |
+| M2-180.4 | A list dialog or share message ends with its list (#863, part 2) | done | M2-141 | implementer |  |
 | M2-180.5 | Nothing left open or typed reaches the next account after a sign-out (#863, part 2) | ready | none | implementer |  |
 | M2-180.6 | An answer that comes after Back opens no old dialog and is not lost (#863, part 2) | ready | none | implementer |  |
 | M2-150 | The compat suite also sends the writes in the other forms installed apps send (#1210) | done | M2-77.3 | implementer |  |
@@ -840,40 +840,39 @@ flowchart LR
     n8["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n9["M2-180.1 The household screen drops its old mes… (in progress)"]:::progress
     n10["M2-180.2 The sign-in forms drop old errors and … (in progress)"]:::progress
-    n11["M2-180.4 A list dialog or share message ends w… (in progress)"]:::progress
-    n12["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
-    n13["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
-    n14["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n15["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
-    n16["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
-    n17["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
-    n18["M2-163.3 Previews for the open-list components… (in progress)"]:::progress
-    n19["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
-    n20["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n21["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
-    n22["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n23["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
-    n24["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
-    n25["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n26["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
-    n27["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n28["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n29["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
-    n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n31["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n32["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
-    n33["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n34["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n35["M2-128.2.1 Tests for when a denied list change is… (ready)"]:::ready
-    n36["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
-    n37["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
-    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n39["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n11["M2-180.5 Nothing left open or typed reaches the … (ready)"]:::ready
+    n12["M2-180.6 An answer that comes after Back opens… (ready)"]:::ready
+    n13["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
+    n14["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
+    n15["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
+    n16["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
+    n17["M2-163.3 Previews for the open-list components… (in progress)"]:::progress
+    n18["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
+    n19["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
+    n20["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
+    n21["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n22["M2-135.1 Cut agents/prompts/orchestrator.md to… (ready)"]:::ready
+    n23["M2-135.2 Delete the shard runner that only the p… (in progress)"]:::progress
+    n24["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n25["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
+    n26["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
+    n27["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n28["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
+    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n30["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n31["M2-127.3 Dependency bump left out of M2-127: F… (ready)"]:::ready
+    n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n33["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
+    n34["M2-128.2.1 Tests for when a denied list change is… (ready)"]:::ready
+    n35["M2-128.4 A new list refused once keeps its ite… (ready)"]:::ready
+    n36["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n38["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n1 --> n2
+    n39 --> n3
     n40 --> n3
-    n41 --> n3
     n5 --> n4
     n4 --> n6
     n6 --> n7
@@ -916,8 +915,7 @@ flowchart LR
     n36 --> n8
     n37 --> n8
     n38 --> n8
-    n39 --> n8
-    n30 --> n33
+    n29 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -930,7 +928,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, without a step limit; a conflict shows its other side.
 
-**Progress:** 4/35 done (11%), 31 open.
+**Progress:** 5/36 done (13%), 31 open.
 
 ### Tasks
 
@@ -944,12 +942,13 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-O5 | One console setting&#58; stop indexing the history fields Tally never searches | owner to-do | M3-08 | owner |  |
 | M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12, M3-13 | owner |  |
 | M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1 | owner |  |
-| M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06 | owner |  |
+| M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06.1 | owner |  |
 | M3-02 | Domain&#58; history entries, their order, and what Undo and Redo do next | in progress | none | implementer | [#1358](https://github.com/bondo/tally/issues/1358) |
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | ready | M3-O3 | planner |  |
 | M3-04 | Data, step 1&#58; undo and redo of my own changes since the list was opened, in memory | blocked | M3-O3, M3-02, M2-128 | implementer |  |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04, M3-O4 | implementer |  |
-| M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0005 | in progress | none | implementer | [#1353](https://github.com/bondo/tally/issues/1353) |
+| M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
+| M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | ready | M3-06 | implementer |  |
 | M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | blocked | M3-O3, M3-O8 | implementer |  |
 | M3-08 | Rules 1&#58; a person's log, write and read entries | blocked | M3-07 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared, left or deleted | blocked | M3-08 | implementer |  |
@@ -970,7 +969,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18 | process |  |
 | M3-22 | R8 milestone quality review for M3 (issue 65 review catalogue) | blocked | M3-14, M3-19.1, M3-20, M3-21, M3-23 | process |  |
 | M3-23 | A monthly look at the stored size (docs) | blocked | M3-15.1 | process |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-03, M3-04, M3-05, M3-06, M3-07, M3-08, M3-09, M3-10, M3-11, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-03, M3-04, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -987,7 +986,7 @@ flowchart LR
     n6["M3-03 Wireframes and flow for undo, redo a… (ready)"]:::ready
     n7["M3-04 Data, step 1: undo and redo of my own… (blocked)"]:::blocked
     n8["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
-    n9["M3-06 Spike: history logs in the rules, the c… (in progress)"]:::progress
+    n9["M3-06.1 Spike, part 2: the rules file and the s… (ready)"]:::ready
     n10["M3-07 PLAN amendments from the M3 plan: h… (blocked)"]:::blocked
     n11["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n12["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
@@ -1395,7 +1394,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 41 | 19 |
+| Class A | 42 | 20 |
 | Class B | 22 | 5 |
 | Class C | 46 | 65 |
 
@@ -1435,7 +1434,7 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **PR to merge** [#1301](https://github.com/bondo/tally/issues/1301): M2-164&#58; ordinary full review rounds stay on Sonnet (standing rule)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1348](https://github.com/bondo/tally/issues/1348): M2-180.4&#58; a list dialog or share message ends with its list (#863)
-- **PR to merge** [#1353](https://github.com/bondo/tally/issues/1353): M3-06&#58; history logs in the rules, the call counts and the offline queue (spike, ADR 0006)
+- **PR to merge** [#1345](https://github.com/bondo/tally/issues/1345): M2-181.1&#58; Account's Household row (wireframe 18, #785)
 - **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
-- **PR to merge** [#1358](https://github.com/bondo/tally/issues/1358): M3-02&#58; history entries, their order, and the Undo and Redo stacks
+- **PR to merge** [#1364](https://github.com/bondo/tally/issues/1364): M2-191&#58; one state holder finishes an account deletion, on Account and at the start
+- **PR to merge** [#1373](https://github.com/bondo/tally/issues/1373): M2-163.3&#58; previews for the open-list components and the missing font-scale previews (#869)
