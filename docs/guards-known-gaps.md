@@ -72,6 +72,15 @@ reason is true and specific (`REVIEW.md`, item 8).
   and `/* " */ useJUnitPlatform() /* " */`. The live setting was confirmed with `gradle --offline`. No `apply(from` target here is a `.py`
   file, and one would have to be set up on purpose. No Groovy lexer is added for it.
 
+## Check 1: Compose's `.only(` call (task M2-200)
+
+`.only(` reads as a focused test everywhere except in one call: `.only(WindowInsetsSides.X)`, or several such sides joined by `+`, closed
+on the same line, in a `.kt` file under `app/src/main/` whose path below it has no folder containing `test` or `Test` and whose name
+does not end in `Test.kt` or `Tests.kt`. The guard cuts that call out and checks the rest of the line, so a second hit on
+the line still fails. **No longer seen:** a focused test in `app/src/main` Kotlin written as exactly that call (no test runs from that
+source set). Still refused, so write the call on one line: the sides on the following lines, a trailing comma, sides held in a variable
+or imported on their own (`Horizontal`), and the call in any other module or source set.
+
 ## Check 2c: command-line flags are an allowlist (issues 177, 174, 164)
 
 Owner decision (issue 15, comments 7000552252 and 7002040979): the blocklist of PR 157 never converged (5, 2, 5 and 2 new gaps per review

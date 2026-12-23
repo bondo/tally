@@ -187,6 +187,89 @@ class CleanAndDisabledTests(GuardsCase):
         self.repo.commit()
         self.assertPasses()
 
+    # Compose's WindowInsets.only(WindowInsetsSides) in app/src/main Kotlin is not a focused test.
+    # trace: M2-200
+    INSETS = "WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)"
+
+    def assertRefused(self, rel, text, *args):
+        self.repo.write(rel, text + "\n")
+        self.repo.git("add", "-A")
+        self.assertFails("guard: disabled test: " + rel + ":", *args)
+        self.repo.git("rm", "-q", "-f", rel)
+
+    def test_window_insets_only_passes_in_production_kotlin(self):
+        self.repo.write("app/src/main/kotlin/dk/S.kt", "\n".join([
+            "val a = Modifier.windowInsetsPadding(" + self.INSETS + ")",
+            "val b = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)",
+            "val c = listOf(x.only(WindowInsetsSides.Start), y.only(WindowInsetsSides.End))",
+        ]) + "\n")
+        self.repo.git("add", "-A")
+        self.assertPasses("--staged")
+        self.repo.commit()
+        self.assertPasses()
+
+    def test_window_insets_only_is_still_refused_outside_app_production_kotlin(self):
+        paths = [
+            "app/src/test/kotlin/A.kt", "app/src/androidTest/kotlin/A.kt", "app/src/testDebug/kotlin/A.kt",
+            "app/src/sharedTest/kotlin/A.kt", "app/src/testFixtures/kotlin/A.kt", "app/src/debug/kotlin/A.kt",
+            "core/testing/src/main/kotlin/A.kt", "core/testing-android/src/main/kotlin/A.kt", "core/data/src/main/kotlin/A.kt",
+            "processdeath/src/main/kotlin/A.kt", "firebase/test/a.test.js", "firebase/test/a.test.ts", "firebase/test/A.kt",
+            "app/src/main/assets/a.js", "app/src/main/kotlin/a.ts", "app/src/main/kotlin/a.kts", "app/src/main/java/A.java",
+            "odd/ATest.kt", "odd/app/src/main/kotlin/A.kt", "app/src/test/app/src/main/A.kt", "ATest.kt",
+            # Test-named folders and files inside app/src/main, and a folder whose name looks like a grep hit.
+            "app/src/main/test/kotlin/A.kt", "app/src/main/kotlin/test/A.kt", "app/src/main/kotlin/androidTest/dk/A.kt",
+            "app/src/main/kotlin/testing/A.kt", "app/src/main/kotlin/FooTest.kt", "app/src/main/kotlin/FooTests.kt",
+            "app/src/main/x.kt:1:/a.js",
+        ]
+        for rel in paths:
+            self.repo.write(rel, "val a = " + self.INSETS + "\n")
+        self.repo.git("add", "-A")
+        for args in ([], ["--staged"]):
+            rc, out = self.repo.guards(*args)
+            self.assertNotEqual(rc, 0, out)
+            for rel in paths:
+                with self.subTest(rel=rel, args=args):
+                    self.assertIn("guard: disabled test: " + rel + ":1:", out)
+
+    def test_focused_and_skipped_forms_are_still_refused_in_app_production_kotlin(self):
+        for line in [
+            "describe.only(\"a\") {}", "describe.skip(\"a\") {}", "it.only('a')", "x.only(name)", "x.only()", "x.only(",
+            "x.only(MyWindowInsetsSides.Top)", "x.only(WindowInsetsSides)", "x.skip(WindowInsetsSides.Top)",
+            "x.only(WindowInsetsSides.Top.toString()) {}", "x.only(WindowInsetsSides.Top, \"a\")",
+            "x.only(WindowInsetsSides.Top + name)", "x.only( \"a\" ) // .only(WindowInsetsSides.Top)",
+            "x.only(WindowInsetsSides.Top,)", "x.only( WindowInsetsSides.Top )", "x.only(sides = WindowInsetsSides.Top)", "x.only(Horizontal)",
+            "a(" + self.INSETS + "); describe.only(\"a\") {}", "describe.only(\"a\") { a(" + self.INSETS + ") }",
+            "a(" + self.INSETS + "); b.skip(1)", "@Ignore val a = " + self.INSETS, "@Disabled val a = " + self.INSETS,
+        ]:
+            with self.subTest(line=line):
+                self.assertRefused("app/src/main/kotlin/S.kt", line)
+
+    def test_window_insets_exemption_covers_one_line_not_the_whole_file(self):
+        self.repo.write("app/src/main/kotlin/S.kt", "val a = " + self.INSETS + "\nfun f() = describe.only(\"a\")\nval b = " + self.INSETS + "\n")
+        self.repo.commit()
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual([x for x in out.splitlines() if x.startswith("guard: disabled test:")],
+                         ["guard: disabled test: app/src/main/kotlin/S.kt:2:fun f() = describe.only(\"a\")"])
+
+    def test_window_insets_exemption_holds_for_a_very_long_line(self):
+        """A second hit at the far end of a long line must not be lost with the exemption."""
+        self.assertRefused("app/src/main/kotlin/L.kt", "d.skip(1); val a = " + self.INSETS + "; val b = \"" + "x" * 300000 + "\"")
+
+    def test_window_insets_exemption_keeps_the_hit_when_its_sed_or_grep_fails(self):
+        """R1-01: a fake tool earlier on PATH fails only for the exemption's own call, else runs the real one."""
+        self.repo.write("app/src/main/kotlin/S.kt", "describe.only(\"a\")\n")
+        self.repo.git("add", "-A")
+        for tool, fails_on, rc in (("sed", "*WindowInsetsSides*", 1), ("grep", "-cE", 2)):
+            with self.subTest(tool=tool):
+                bin_dir = tempfile.mkdtemp(prefix="guards-bin-")
+                self.addCleanup(shutil.rmtree, bin_dir)
+                fake = os.path.join(bin_dir, tool)
+                with open(fake, "w") as f:
+                    f.write(f"#!/bin/sh\nfor a; do case $a in {fails_on}) exit {rc};; esac; done\nexec {shutil.which(tool)} \"$@\"\n")
+                os.chmod(fake, 0o755)
+                self.assertFails("guard: disabled test: app/src/main/kotlin/S.kt:1:", "--staged", PATH=bin_dir + os.pathsep + os.environ["PATH"])
+
     def test_enabled_false_is_allowed_in_production_code_only(self):
         self.repo.write("app/src/main/kotlin/P.kt", "val x = Feature(enabled = false)\n")
         self.repo.commit()

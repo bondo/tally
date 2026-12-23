@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -141,4 +142,5 @@ fun idleDeleteAccountViewModel(
     DeleteAccountViewModel(
         idleDeleteAccount(connectivity, IdleServer(ownerWithMembers), reauthAnswer = reauthAnswer),
         FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
+        FakeSessionState(),
     )

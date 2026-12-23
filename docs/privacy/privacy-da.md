@@ -1,9 +1,9 @@
 # Privatliv i Tally
 
-> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22), undtagen afsnit 10,
-> et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
-> Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de
-> samme afsnit.
+> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5
+> igen 2026-12-23), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og
+> ingen påstand om, at appen overholder nogen lov. Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
+> Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
 ## 1. Hvem står bag
 
@@ -79,7 +79,8 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
 ## 5. Nedbrudsrapporter (kun hvis du slår dem til)
 
 Nedbrudsrapporter er **slået fra**, indtil du slår "Send nedbrudsrapporter" til under Konto. Du kan altid slå dem
-fra igen.
+fra igen. De slås også fra, når du bliver logget ud af appen, for eksempel når du logger ud eller sletter din konto, så
+hver person, der logger ind på telefonen, selv bestemmer.
 
 Når de er slået til, og appen går ned eller holder op med at svare, sendes en rapport til Googles Firebase Crashlytics. Den viser fx, hvor i
 appens kode det gik galt (nedbrudssporet), appens version, telefonmodel og Android-version, tekniske detaljer som
@@ -170,4 +171,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22. Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5 igen 2026-12-23. Afsnit 10 afventer godkendelse._
