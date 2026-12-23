@@ -208,17 +208,27 @@ class CleanAndDisabledTests(GuardsCase):
         self.assertPasses()
 
     def test_window_insets_only_is_still_refused_outside_app_production_kotlin(self):
-        for rel in [
+        paths = [
             "app/src/test/kotlin/A.kt", "app/src/androidTest/kotlin/A.kt", "app/src/testDebug/kotlin/A.kt",
             "app/src/sharedTest/kotlin/A.kt", "app/src/testFixtures/kotlin/A.kt", "app/src/debug/kotlin/A.kt",
             "core/testing/src/main/kotlin/A.kt", "core/testing-android/src/main/kotlin/A.kt", "core/data/src/main/kotlin/A.kt",
             "processdeath/src/main/kotlin/A.kt", "firebase/test/a.test.js", "firebase/test/a.test.ts", "firebase/test/A.kt",
             "app/src/main/assets/a.js", "app/src/main/kotlin/a.ts", "app/src/main/kotlin/a.kts", "app/src/main/java/A.java",
             "odd/ATest.kt", "odd/app/src/main/kotlin/A.kt", "app/src/test/app/src/main/A.kt", "ATest.kt",
-        ]:
-            for args in ([], ["--staged"]):
+            # Test-named folders and files inside app/src/main, and a folder whose name looks like a grep hit.
+            "app/src/main/test/kotlin/A.kt", "app/src/main/kotlin/test/A.kt", "app/src/main/kotlin/androidTest/dk/A.kt",
+            "app/src/main/kotlin/testing/A.kt", "app/src/main/kotlin/FooTest.kt", "app/src/main/kotlin/FooTests.kt",
+            "app/src/main/x.kt:1:/a.js",
+        ]
+        for rel in paths:
+            self.repo.write(rel, "val a = " + self.INSETS + "\n")
+        self.repo.git("add", "-A")
+        for args in ([], ["--staged"]):
+            rc, out = self.repo.guards(*args)
+            self.assertNotEqual(rc, 0, out)
+            for rel in paths:
                 with self.subTest(rel=rel, args=args):
-                    self.assertRefused(rel, "val a = " + self.INSETS, *args)
+                    self.assertIn("guard: disabled test: " + rel + ":1:", out)
 
     def test_focused_and_skipped_forms_are_still_refused_in_app_production_kotlin(self):
         for line in [
@@ -226,11 +236,12 @@ class CleanAndDisabledTests(GuardsCase):
             "x.only(MyWindowInsetsSides.Top)", "x.only(WindowInsetsSides)", "x.skip(WindowInsetsSides.Top)",
             "x.only(WindowInsetsSides.Top.toString()) {}", "x.only(WindowInsetsSides.Top, \"a\")",
             "x.only(WindowInsetsSides.Top + name)", "x.only( \"a\" ) // .only(WindowInsetsSides.Top)",
+            "x.only(WindowInsetsSides.Top,)", "x.only( WindowInsetsSides.Top )", "x.only(sides = WindowInsetsSides.Top)", "x.only(Horizontal)",
             "a(" + self.INSETS + "); describe.only(\"a\") {}", "describe.only(\"a\") { a(" + self.INSETS + ") }",
             "a(" + self.INSETS + "); b.skip(1)", "@Ignore val a = " + self.INSETS, "@Disabled val a = " + self.INSETS,
         ]:
             with self.subTest(line=line):
-                self.assertRefused("app/src/main/kotlin/FooTest.kt", line)
+                self.assertRefused("app/src/main/kotlin/S.kt", line)
 
     def test_window_insets_exemption_covers_one_line_not_the_whole_file(self):
         self.repo.write("app/src/main/kotlin/S.kt", "val a = " + self.INSETS + "\nfun f() = describe.only(\"a\")\nval b = " + self.INSETS + "\n")
