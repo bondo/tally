@@ -47,6 +47,7 @@ class StartViewModel
         private val deletes: StartListDeletes,
     ) : ViewModel() {
         private var checkOnceShown = false
+        private var drawn: StartUiState? = null // the value the root last handed to [shown]
 
         init {
             resume.begin(viewModelScope)
@@ -89,6 +90,7 @@ class StartViewModel
          * delete's resume in the application scope once a signed-in start passed the gates (M2-21.2), never before.
          */
         fun shown(state: StartUiState) {
+            drawn = state
             deletes.shown(state)
             if (checkOnceShown && state is StartUiState.Ready) checkAgain()
         }
@@ -112,9 +114,15 @@ class StartViewModel
             externalScope.launch { gates.notices.acknowledge(notice) }
         }
 
-        /** The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. */
+        /**
+         * The activity started (M2-117): the self-heal checks again; a new activity once [shown] drew a start. The list
+         * delete's resume gets the start's value again (M2-173), as the root hands on only a new one; not a value this
+         * process has not drawn yet (#713).
+         */
         fun foregrounded() {
-            if (uiState.value is StartUiState.Ready) checkAgain() else checkOnceShown = true
+            val state = uiState.value
+            if (state == drawn) deletes.shown(state)
+            if (state is StartUiState.Ready) checkAgain() else checkOnceShown = true
         }
 
         private fun checkAgain() {

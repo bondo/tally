@@ -32,6 +32,12 @@ class KoverExclusionsTest {
         DAGGER_GENERATED.filterNot(configured::whollyLeftOut).shouldBeEmpty()
     }
 
+    /** PLAN section 4: preview code is outside the floor, the data providers of a preview too (M2-163.2). */
+    @Test
+    fun previewParameterProvidersAreLeftOut() {
+        PREVIEW_PROVIDERS.filterNot(configured::partlyLeftOut).shouldBeEmpty()
+    }
+
     @Test
     fun handWrittenClassesAreCounted() {
         HAND_WRITTEN.filter(configured::partlyLeftOut).shouldBeEmpty()
@@ -75,6 +81,11 @@ class KoverExclusionsTest {
         const val HOLDER =
             "dk.bjarkebjarke.tally.secondfactor.SecondFactorModule_PendingSecondFactorFactory\$InstanceHolder"
 
+        val PREVIEW_PROVIDERS =
+            listOf(
+                "dk.bjarkebjarke.tally.account.DeleteAccountStates",
+                "dk.bjarkebjarke.tally.household.HouseholdStates",
+            )
         val DAGGER_GENERATED =
             listOf(
                 "dk.bjarkebjarke.tally.MainActivity_MembersInjector",
