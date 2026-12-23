@@ -45,12 +45,28 @@ DIFFER = (
     "[e:]",
     "[" * 600 + "]" * 600,  # the Python parser gives up, libyaml does not
     "[" * 1000 + "]" * 1000,
+    # R1-01: a standard tag where the Python parser does not end it, an explicit `?` key, another error than a YAML one from the C path
+    "{x: !!null, y: 1}",
+    "[!!null,]",
+    "{!!null,}",
+    "[!!null, a]",
+    "%TAG ! tag:yaml.org,2002:\n---\n[!null,]",
+    "[!<tag:yaml.org,2002:str>,]",
+    "[?,,]",
+    "[?,,a]",
+    "- [?, , b]",
+    "[a, ?,,]",
+    "[? #c\n,,]",
+    "- !!int >\n- !.! 2",
+    '[!!int 2", !.! x]',
+    "- 2001-99-99\n- !.! 2",
 )
 BROKEN = ("a: [", "a: 'x", "a: 1\n b: 2", "a: *none", "a: !!python/name:os.system", "- a\nb: 1", "a: @x")
 ATOMS = (
     *("a", "b", "1", " ", " ", " ", "\n", "\n", "\n", ":", ": ", "-", "- ", "?", "? ", "[", "]", "{", "}", ",", ", ", "#", " #", "&x", "*x", "!"),
     *("!!str ", "!x ", "|", "|-", ">", "'", '"', "\\", "%", "@", "`", "=", "<<", "~", ".", "...", "---", "  ", "\r", "\t", "\xe9", "\x85"),
     *("\u2028", "\ufeff", "\x07", "\ud800", "\\ud800", "x", "on", "null", "true", "0x", "_", "+", "${{ x }}"),
+    *("!!null", "!!int", "!<tag:yaml.org,2002:str>", "%TAG ! tag:yaml.org,2002:\n---\n", "!.!", ",,", "?,", "2001-99-99"),
 )
 READERS = {"load", "safe_load", "load_all", "safe_load_all", "full_load", "unsafe_load", "compose", "compose_all", "SafeLoader", "CSafeLoader"}
 
@@ -62,6 +78,8 @@ def outcome(load: Callable[[str], Any], text: str) -> tuple[str, ...]:
         return ("error", type(e).__name__, str(e))
     except RecursionError:
         return ("recursion",)
+    except Exception as e:  # a constructor's own error (ValueError, KeyError, ...) must be the same one too
+        return ("raises", type(e).__name__, str(e))
 
 
 def reference(text: str) -> Any:
@@ -143,6 +161,11 @@ class SameResultTest(unittest.TestCase):
         self.same(samples(6000))
 
 
+class Breaks(Spy):
+    def get_single_node(self) -> Any:
+        raise IndexError("the C path fails with no YAML error")
+
+
 # trace: M2-194
 class ParserChoiceTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -169,6 +192,11 @@ class ParserChoiceTest(unittest.TestCase):
 
     def test_what_the_c_parser_refuses_goes_to_the_python_one(self) -> None:
         with mock.patch.object(yaml_load, "C_LOADER", Refuses):
+            self.assertEqual(yaml_load.safe_load("a: 1"), {"a": 1})
+        self.assertEqual(Spy.uses, 1)
+
+    def test_any_error_of_the_c_path_goes_to_the_python_parser(self) -> None:
+        with mock.patch.object(yaml_load, "C_LOADER", Breaks):
             self.assertEqual(yaml_load.safe_load("a: 1"), {"a": 1})
         self.assertEqual(Spy.uses, 1)
 
