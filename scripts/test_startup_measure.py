@@ -6,6 +6,7 @@ No device and no Firebase: a fake adb (a callable over the argument list) and a 
 (a real HTTP server on loopback that speaks the few Auth and Firestore REST calls the script makes).
 """
 
+import http.client
 import io
 import json
 import os
@@ -13,6 +14,7 @@ import stat
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from contextlib import redirect_stderr, redirect_stdout
@@ -97,6 +99,23 @@ class FakeSuite:
     def close(self):
         self.server.shutdown()
         self.server.server_close()
+
+
+class FakeSuiteClose(unittest.TestCase):
+    """M2-195: every test that uses the fake suite stops it, so stopping it must not wait for a slow poll."""
+
+    def test_closing_the_fake_suite_does_not_wait_half_a_second(self):
+        waits = []
+        for _ in range(3):
+            suite = FakeSuite()
+            conn = http.client.HTTPConnection(*suite.server.server_address)
+            conn.request("GET", "/nothing")
+            conn.getresponse().read()  # the server is inside its serve loop now
+            conn.close()
+            started = time.monotonic()
+            suite.close()
+            waits.append(time.monotonic() - started)
+        self.assertLess(min(waits), 0.25, waits)  # serve_forever's default poll is 0.5 s
 
 
 def node(tag, x):

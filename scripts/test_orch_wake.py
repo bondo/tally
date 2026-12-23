@@ -619,6 +619,11 @@ class OfflineDigestTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^PROBLEM: open-prs\.json has the wrong shape")
 
+    def test_a_wake_with_the_checkouts_scripts_starts_no_python(self):  # M2-195: the suite runs them in its own process
+        with mock.patch.object(orch_wake.subprocess, "run", side_effect=AssertionError("a process was started")):
+            code, out, err = self.wake()
+        self.assertEqual((code, err), (0, ""), out)
+
     def test_bad_usage(self):
         self.assertEqual(run_main("--offline", str(self.dir / "nope"))[0], 2)
         for args in (["--offline"], ["--nope"]):  # no arguments at all is the online run
@@ -1140,6 +1145,23 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual((online["repo"], online["base"], online["merge_tree_for"]), (SLUG, merge_ready.BASE, merge_ready.GitMergeTree))
         self.assertIsInstance(online["api"], merge_ready.GhApi)
         self.assertEqual(offline, {})
+
+    def test_an_online_run_asks_the_real_gh_for_nothing(self):  # M2-195: no unit test reads the repository over the network
+        seen, real = [], subprocess.run
+
+        def spy(argv, *args, **kwargs):
+            if argv[0] == "gh":
+                seen.append(argv)
+                return subprocess.CompletedProcess(argv, 1, "", "gh: offline test (HTTP 401)")
+            return real(argv, *args, **kwargs)
+
+        with mock.patch.object(subprocess, "run", spy), \
+                mock.patch.object(orch_wake, "make_runner", return_value=FakeGh()), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            code, out, _ = run_main()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(seen, [])
 
     def test_online_fetch_failure_exits_nonzero_and_says_so(self):
         with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("search/issues",))), \
