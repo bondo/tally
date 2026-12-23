@@ -2846,7 +2846,7 @@ class MetricsDuplicateRowTests(unittest.TestCase):
     """M1-289: a row saved from both the state issue and the metrics issue is one row; differing rows are still an error."""
 
     def test_identical_rows_in_two_blocks_count_once(self):
-        for kind, header, row in (("review", REVIEW_HDR, V1), ("escaped", ESCAPED_HDR, E1),
+        for kind, header, row in (("round", ROUND_HDR, R1), ("review", REVIEW_HDR, V1), ("escaped", ESCAPED_HDR, E1),
                                   ("incident", INCIDENT_HDR, I1), ("usage", ",".join(am.SCHEMA["usage"][0]), usage_row())):
             with self.subTest(kind=kind):
                 rows, errors = run(block(kind, header, row), block(kind, header, row))
@@ -2856,8 +2856,9 @@ class MetricsDuplicateRowTests(unittest.TestCase):
         rows, errors = run(block("incident", INCIDENT_HDR, I1, I1))
         self.assertEqual((len(rows), errors), (2, []))
 
-    def test_differing_rows_with_one_key_and_a_repeated_round_are_still_errors(self):
-        for header, first, second, kind in ((REVIEW_HDR, V1, V1.replace(",1.50,", ",1.60,"), "review"), (ROUND_HDR, R1, R1, "round")):
+    def test_differing_rows_with_one_key_are_still_errors(self):
+        for header, first, second, kind in ((REVIEW_HDR, V1, V1.replace(",1.50,", ",1.60,"), "review"),
+                                            (ROUND_HDR, R1, R1.replace("def5678", "def9999"), "round")):
             with self.subTest(kind=kind):
                 _, errors = run(block(kind, header, first), block(kind, header, second))
                 self.assertTrue(errors)
