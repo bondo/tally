@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 310/348 (89%) | 38 |
+| M2 | Inventory lists | 311/349 (89%) | 38 |
 | M3 | Undo and redo | 7/37 (18%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 310/348 done (89%), 38 open.
+**Progress:** 311/349 done (89%), 38 open.
 
 ### Tasks
 
@@ -742,6 +742,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-173 | The start-time list delete runs again after an offline start (#874) | done | M2-21.2 | implementer |  |
 | M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | ready | M2-173, M2-22 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
+| M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-164 | Tooling&#58; write into the process docs that ordinary full review rounds stay on Sonnet (the trial h… | done | none | implementer |  |
 | M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | ready | M2-161, M2-164 | implementer |  |
 | M2-174 | Tooling&#58; approve_facts.py accepts a compile stub and a test-only dependency in the failing-test co… | done | none | implementer |  |
@@ -812,7 +813,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
-| M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | ready | none | implementer |  |
+| M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | in progress | none | implementer | [#1402](https://github.com/bondo/tally/issues/1402) |
 | M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | blocked | M2-198.1 | implementer |  |
 | M2-168 | Turn on two-step verification with the authenticator app on the same phone | done | M2-49.5 | implementer |  |
 | M2-178 | Crash reports of the release build name the app's own classes and methods (#540) | done | none | implementer |  |
@@ -882,7 +883,7 @@ flowchart LR
     n25["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n27["M2-127.5 Dependency bump left out of M2-127: H… (ready)"]:::ready
-    n28["M2-198.1 The Lists screen can show one type of … (ready)"]:::ready
+    n28["M2-198.1 The Lists screen can show one type of … (in progress)"]:::progress
     n29["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
     n30["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
     n31["M2-138.1 merge_ready.py and the veto check read… (in progress)"]:::progress
@@ -1429,7 +1430,7 @@ flowchart LR
 |---|---|---|
 | Class A | 49 | 22 |
 | Class B | 26 | 6 |
-| Class C | 54 | 69 |
+| Class C | 55 | 69 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 

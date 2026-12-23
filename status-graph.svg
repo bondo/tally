@@ -133,7 +133,7 @@
 <path d="M362 1842 H378" class="edge s5" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah5)"/>
 <path d="M362 1723 H366 V1122 H378" class="edge s1" data-from="MO-O8" data-to="M2-78.1" marker-end="url(#ah1)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 349/352 done, 3 open</text>
-<text x="34" y="272" class="fg h">M2 Inventory lists: 310/348 done, 38 open</text>
+<text x="34" y="272" class="fg h">M2 Inventory lists: 311/349 done, 38 open</text>
 <text x="34" y="1172" class="fg h">M3 Undo and redo: 7/37 done, 30 open</text>
 <text x="34" y="1356" class="fg h">M4 Packing lists and trips: 2/26 done, 24 open</text>
 <text x="34" y="1564" class="fg h">M6 Release: 44/48 done, 4 open</text>
@@ -169,7 +169,7 @@
 <g data-id="M2-127.2" data-state="ready"><title>M2-127.2: Dependency bump left out of M2-127: Compose BOM 2026.12.00 (ready)</title><rect x="34" y="862" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="874" r="4.5" class="ok mk-ready"/><text x="54" y="879" class="fg n">M2-127.2</text></g>
 <g data-id="M2-127.4" data-state="blocked"><title>M2-127.4: Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt (blocked)</title><rect x="379" y="378" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="386" width="8" height="8" class="warn mk-blocked"/><text x="399" y="395" class="fg n">M2-127.4</text></g>
 <g data-id="M2-127.5" data-state="ready"><title>M2-127.5: Dependency bump left out of M2-127: Hilt 2.61 (ready)</title><rect x="34" y="894" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="906" r="4.5" class="ok mk-ready"/><text x="54" y="911" class="fg n">M2-127.5</text></g>
-<g data-id="M2-198.1" data-state="ready"><title>M2-198.1: The Lists screen can show one type of list: domain, device store and view model (ready)</title><rect x="34" y="410" width="328" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="422" r="4.5" class="ok mk-ready"/><text x="54" y="427" class="fg n">M2-198.1</text></g>
+<g data-id="M2-198.1" data-state="review"><title>M2-198.1: The Lists screen can show one type of list: domain, device store and view model (in progress)</title><rect x="34" y="410" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,426 49,426 44,417" class="info mk-progress"/><text x="54" y="427" class="fg n">M2-198.1</text></g>
 <g data-id="M2-198.2" data-state="blocked"><title>M2-198.2: UI: the type filter in the sort menu, its chip, and the empty result (blocked)</title><rect x="379" y="410" width="328" height="24" rx="4" class="nd-blocked"/><rect x="385" y="418" width="8" height="8" class="warn mk-blocked"/><text x="399" y="427" class="fg n">M2-198.2</text></g>
 <g data-id="M2-128.4" data-state="review"><title>M2-128.4: A new list refused once keeps its items and stays open while it is sent again (follow-up of M2… (in progress)</title><rect x="34" y="926" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,942 49,942 44,933" class="info mk-progress"/><text x="54" y="943" class="fg n">M2-128.4</text></g>
 <g data-id="M2-138.1" data-state="review"><title>M2-138.1: merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… (in progress)</title><rect x="34" y="958" width="328" height="24" rx="4" class="nd-review"/><polygon points="39,974 49,974 44,965" class="info mk-progress"/><text x="54" y="975" class="fg n">M2-138.1</text></g>
@@ -271,5 +271,5 @@
 <text x="24" y="2076" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2096" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2116" class="muted s">64 transitive arrows hidden.</text>
-<text x="24" y="2136" class="muted s">Also not drawn: 888 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="2136" class="muted s">Also not drawn: 889 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
