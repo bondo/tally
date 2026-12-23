@@ -992,7 +992,7 @@ Never throttled: review rounds, verification of blockers and majors, the second 
 
 ### 7.8 Repo access and worker-prompt recipes
 
-Working recipes of the orchestrator (owner decisions, #15 comment 7001335975);
+Working recipes of the orchestrator (owner decisions, #15 comment 7001335975).
 
 * **Repo access:** REST only (GraphQL is blocked; paginate with &page=N or `since=`). Mark a PR ready with POST `pulls/N/ccr/ready_for_review`,
   which `scripts/mark-ready.sh N` does (§7.5). Update a branch with PUT `pulls/N/update-branch` with `expected_head_sha` (the head you last saw; a moved head is refused).
