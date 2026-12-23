@@ -766,7 +766,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | in progress | M2-176 | implementer | [#1347](https://github.com/bondo/tally/issues/1347) |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
-| M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | ready | M2-136 | implementer |  |
+| M2-136.1 | Tooling&#58; remove tasks.py drift --check, which lost its only caller with the owner drift gate | in progress | M2-136 | implementer | [#1379](https://github.com/bondo/tally/issues/1379) |
 | M2-156 | A removal notice left open on a second device no longer takes the lists out of sharing after a rej… | done | M2-117 | implementer |  |
 | M2-156.1 | The self-heal's unshare cannot land late, after a rejoin&#58; no page left in the offline queue | ready | M2-156 | implementer |  |
 | M2-116 | Open list&#58; keeps its place after the background, and says why it is empty offline (review U-01, … | done | none | implementer |  |
@@ -854,7 +854,7 @@ flowchart LR
     n27["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
     n28["M2-175.2 Tooling: the SessionEnd metrics hook a… (in progress)"]:::progress
     n29["M2-176.1 A list closed or refused before the ser… (in progress)"]:::progress
-    n30["M2-136.1 Tooling: remove tasks.py drift --check… (ready)"]:::ready
+    n30["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n31["M2-156.1 The self-heal's unshare cannot land lat… (ready)"]:::ready
     n32["M2-127.1 Dependency bump left out of M2-127: K… (ready)"]:::ready
     n33["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
@@ -1432,5 +1432,8 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1301](https://github.com/bondo/tally/issues/1301): M2-164&#58; ordinary full review rounds stay on Sonnet (standing rule)
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
+- **PR to merge** [#1358](https://github.com/bondo/tally/issues/1358): M3-02&#58; history entries, their order, and the Undo and Redo stacks
