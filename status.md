@@ -1467,4 +1467,5 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1395](https://github.com/bondo/tally/issues/1395): M2-211&#58; guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged
 - **PR to merge** [#1396](https://github.com/bondo/tally/issues/1396): M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1&#58; ruff format, chunk 15 (issue 40)
