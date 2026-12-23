@@ -829,7 +829,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
-| M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | ready | M2-138, M2-143 | implementer |  |
+| M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | in progress | M2-138, M2-143 | implementer | [#1399](https://github.com/bondo/tally/issues/1399) |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | blocked | M2-197.2 | implementer |  |
@@ -886,7 +886,7 @@ flowchart LR
     n29["M2-198.1 The Lists screen can show one type of … (ready)"]:::ready
     n30["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
     n31["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
-    n32["M2-138.1 merge_ready.py and the veto check read… (ready)"]:::ready
+    n32["M2-138.1 merge_ready.py and the veto check read… (in progress)"]:::progress
     n33["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n34["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n35["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
