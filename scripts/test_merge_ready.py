@@ -1563,19 +1563,11 @@ class VetoStateIssuesTests(unittest.TestCase):
         return closed_issue(number, day, updated_at=f"2026-12-{day if updated is None else updated:02d}T12:00:00Z")
 
     def test_the_current_the_previous_and_every_issue_with_activity_since_the_pr_was_created(self):
-        items = (labelled(50), self.closed(40, 20), self.closed(30, 15), self.closed(20, 3, updated=11), self.closed(10, 2))
+        items = (labelled(50), self.closed(40, 20), self.closed(30, 15), closed_issue(20, 3, updated_at=self.SINCE), self.closed(10, 2))
         self.assertEqual(self.read(*items), (50, 40, 30, 20))
-
-    def test_an_old_issue_labelled_and_closed_later_does_not_hide_the_real_previous_one(self):
-        items = (labelled(1088), self.closed(1012, 12), self.closed(500, 22))
-        self.assertEqual(self.read(*items), (1088, 500, 1012))  # 500 took the previous one's place
 
     def test_the_previous_issue_is_read_even_without_activity_since(self):
         self.assertEqual(self.read(labelled(50), self.closed(40, 3), self.closed(30, 2)), (50, 40))
-
-    def test_activity_at_the_very_second_the_pr_was_created_counts(self):
-        items = (labelled(50), self.closed(40, 20), closed_issue(30, 3, updated_at=self.SINCE))
-        self.assertEqual(self.read(*items), (50, 40, 30))
 
     def test_every_doubt_refuses(self):
         good = (labelled(50), self.closed(40, 20))

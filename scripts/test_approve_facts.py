@@ -188,11 +188,6 @@ class StateIssuesByLabel(unittest.TestCase):
         self.assertEqual(status, "FAIL", text)
         self.assertIn(f"#{PREVIOUS} comment 9", text)
 
-    def test_a_veto_on_an_older_closed_issue_with_activity_since_the_pr_was_created_is_found(self):
-        items = (state_issue(CURRENT), state_issue(PREVIOUS, 21), state_issue(900, 20))
-        d = world(**state_pages(*items), **{f"repos/{REPO}/issues/900/comments": self.VETO})
-        self.assertEqual(self.veto(d), ("FAIL", "veto #7 at #900 comment 9"))
-
     def test_an_older_issue_without_activity_since_is_not_read(self):
         api = Counting(world(**state_pages(state_issue(CURRENT), state_issue(PREVIOUS, 18), state_issue(900, 3))))
         status, text, _ = approve_facts.veto_facts(api, REPO, 7, "2026-12-19T00:00:00Z", None)

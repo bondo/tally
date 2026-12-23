@@ -63,8 +63,8 @@ SLOW_OK = [{"id": 10 + i, "name": n, "status": "completed", "conclusion": "succe
 
 
 def state_issue(number, closed_at):
-    return {"number": number, "state": "open" if closed_at is None else "closed", "closed_at": closed_at, "updated_at": closed_at,
-            "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+    owned = {"number": number, "user": {"login": "bondo"}, "author_association": "OWNER", "labels": [{"name": "orchestrator-state"}]}
+    return {**owned, "state": "open" if closed_at is None else "closed", "closed_at": closed_at, "updated_at": closed_at}
 
 
 def make_world(comments, labels=()):

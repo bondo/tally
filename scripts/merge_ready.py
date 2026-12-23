@@ -846,7 +846,8 @@ def find_state_issues(api, repo):
 def veto_state_issues(api, repo, since):
     """The state issues a `veto #N` may sit on, `since` being PR N's created_at: find_state_issues' answer and every other closed state issue updated
     at or after it (a new comment updates an issue). `previous` is the newest closed_at, so an old issue labelled and closed later takes the real
-    previous one's place; this way its vetoes are still read. Raises StateIssueError as find_state_issues does, and on a time it cannot read."""
+    previous one's place; this way its vetoes are still read. An issue that lost the label is not.
+    Raises StateIssueError as find_state_issues does, and on a time it cannot read."""
     found = _labelled_state_issues(api, repo)
     issues = _current_and_previous(found)
     times = {"the PR's created_at": since, **{f"the updated_at of issue {n}": u for n, (state, _, u) in found.items() if state == "closed"}}

@@ -302,18 +302,21 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
 def veto_facts(
     api: Api, repo: str, n: int, since: str | None, state_issue: int | None, cache: dict[int, list[Any]] | None = None
 ) -> tuple[str, str, list[Any]]:
-    """(status, text, comments of each searched issue) for PR n, created at `since`. `cache` (a dict kept for the run, #1021) holds each state
-    issue's comments once read. State issues that cannot be told are a problem (StateIssueError), never a verdict."""
+    """(status, text, comments of the current and previous state issue and of `state_issue`) for PR n, created at `since`. `cache` (a dict kept
+    for the run, #1021) holds each state issue's comments once read. State issues that cannot be told are a problem (StateIssueError), never a
+    verdict. The older issues searched besides are read for a veto only: their records must not pass an item."""
     cache = {} if cache is None else cache
     found = merge_ready.veto_state_issues(api, repo, since)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
-    issues = set(found) | ({state_issue} if state_issue else set())
+    given = {state_issue} if state_issue else set()
+    issues, record_issues = set(found) | given, set(found[:2]) | given  # found: current, previous, then older ones
     hits: list[str] = []
     texts: list[Any] = []
     for issue in sorted(issues, reverse=True):
         if issue not in cache:
             cache[issue] = all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"])
         for c in cache[issue]:
-            texts.append(c)
+            if issue in record_issues:
+                texts.append(c)
             if (m := VETO_RE.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")
     where = ", ".join(f"#{i}" for i in sorted(issues, reverse=True))
