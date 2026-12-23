@@ -6199,6 +6199,17 @@ notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle;
 
 
 [[task]]
+id = "M2-121"
+title = "Tooling: the `ui` job skips the emulator on a PR that cannot affect it (review T-04)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Finding T-04 of the tests and CI review on #1207: 147 of 364 finished ui runs on PRs since 2026-12-18 (about 24 minutes each) were for PRs that touch only docs, scripts, prompts and the like. Decided inside the job, as selftests does with scripts/ci_scope.py, so the required check still reports: `ci_scope.py emulator` answers `skip` only when every changed path is in a short list of safe places and none is a file the ui job or the build names (a test keeps that set equal to what they name, the lesson of #1004). Unknown paths, an empty or unreadable file list and every push run the emulator; the job summary says when and why it was skipped. Tooling env (ci.yml). About 250 changed lines"
+
+[[task]]
 id = "M2-161"
 title = "End the Opus check of the Sonnet review trial (OPUS_CHECK = False, ORCHESTRATION 7.2.4 End)"
 milestone = "M2"

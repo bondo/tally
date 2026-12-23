@@ -570,7 +570,8 @@ enforce the rules rather than goodwill.
    * `ui`: Compose UI tests and the Kotlin data-layer integration tests (`connectedDebugAndroidTest` of `:app` and
      `:core:data` inside `firebase emulators:exec --only auth,firestore`; M1-02, #254) on an API 34 emulator against the Firebase emulator,
      with accessibility checks turned on (`enableAccessibilityChecks`: touch target
-     size, contrast, content descriptions).
+     size, contrast, content descriptions). On a PR that cannot affect these tests (every changed path on the safe list of
+     `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121)
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
      `screenshot-diffs` artifact. Its own job because the artifact step needs `if: failure()`, which the required jobs
