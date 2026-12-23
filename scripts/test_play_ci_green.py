@@ -195,16 +195,18 @@ class Waiting(unittest.TestCase):
         code, out, polls, _ = self.go([bad])
         self.assertEqual((code, polls), (1, g.MAX_FAILED_READS), out)
         self.assertIn("HTTP 502", out)
+        code, out, _, _ = self.go([page(ci_run("in_progress", None))] * 5 + [bad])  # failing at the deadline is no "not finished"
+        self.assertEqual((code, self.output), (1, ""), out)
         # the count is of reads in a row: a good read in between starts it again
         mixed = ([bad] * (g.MAX_FAILED_READS - 1) + [page()]) * 2 + [GREEN]
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self):
         bad = {"GITHUB_SHA": ("", "main", SHA + "\n"), "GITHUB_REPOSITORY": ("", "o/r/../x"), "GITHUB_REF": ("refs/heads/dev", "refs/tags/main")}
-        bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x")
+        bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x", None)  # None: not set
         for name, value in ((n, v) for n, values in bad.items() for v in values):
             with self.subTest(name, value=value):
-                code, out, polls, _ = self.go([page(ci_run())], {**ENV, name: value})
+                code, out, polls, _ = self.go([page(ci_run())], {k: v for k, v in {**ENV, name: value}.items() if v is not None})
                 self.assertEqual((code, polls), (1, 0), out)
                 self.assertIn(name, out)
 
@@ -312,7 +314,7 @@ class AtMostOnce(unittest.TestCase):
     """Every awaited run that ends wakes the workflow: one of them builds the commit, and testers never go back to an older one."""
 
     go = Waiting.go
-    MAIN = page(ci_run(head_sha=NEWER, run_number=9), ci_run(), ci_run(head_sha=OTHER, run_number=5))
+    MAIN = page(ci_run(head_sha=NEWER, run_number=9), ci_run(), ci_run(head_sha=OTHER, run_number=5), ci_run(head_sha=OTHER, run_number=11, event="pull_request"))
 
     def nothing(self, word, *args, **kw):
         code, out, _, _ = self.go(*args, **kw)
@@ -322,7 +324,7 @@ class AtMostOnce(unittest.TestCase):
 
     def test_a_commit_an_earlier_run_took_is_not_built_again(self):
         self.nothing("took", [GREEN], taken=claims(SHA))
-        want = [f"workflows/ci.yml/runs?branch=main&event=push&per_page={g.PUSHES}", f"artifacts?name=play-commit-{SHA}&per_page=100"]
+        want = [f"workflows/ci.yml/runs?branch=main&event=push&per_page=100", f"artifacts?name=play-commit-{SHA}&per_page=100"]
         self.assertEqual(self.claim_paths, [f"repos/o/r/actions/{w}" for w in want])
 
     def test_a_commit_older_than_one_that_was_taken_is_not_built(self):  # a re-run turned the old one green after the newer upload
@@ -335,6 +337,8 @@ class AtMostOnce(unittest.TestCase):
             with self.subTest(source):
                 self.assertEqual(self.go([GREEN], taken=claims(SHA, **source))[0], 0)
                 self.assertIn("tested=true", self.output)
+        self.assertEqual(self.go([GREEN], taken={f"play-commit-{SHA}": claims(OTHER)[f"play-commit-{OTHER}"]})[0], 0)  # another name
+        self.assertIn("tested=true", self.output)
         unknown = json.dumps({"total_count": 1, "artifacts": [{"name": f"play-commit-{SHA}", "workflow_run": None}]})
         self.nothing("took", [GREEN], taken={f"play-commit-{SHA}": unknown})
 
