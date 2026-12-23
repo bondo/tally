@@ -21,8 +21,8 @@ def read(*parts):
 
 
 def ci_job(name):
-    """Text of one top-level job of ci.yml (jobs are indented two spaces under `jobs:`)."""
-    text = read(".github", "workflows", "ci.yml")
+    """Text of one top-level job of ci.yml, or of guards.yml for `guards` (7956734919); jobs are indented two spaces under `jobs:`."""
+    text = read(".github", "workflows", "guards.yml" if name == "guards" else "ci.yml")
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     if not m:
         raise AssertionError(f"job {name} not found in ci.yml")

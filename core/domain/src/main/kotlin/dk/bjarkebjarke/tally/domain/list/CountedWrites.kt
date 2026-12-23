@@ -67,10 +67,14 @@ sealed interface ServerView {
     /** The list is gone, being deleted (L4) or no longer readable (stop sharing, removal, household deleted). */
     data object Unreadable : ServerView
 
-    /** The list's stored [itemCount] and the item's `have`, null when the item does not exist. */
+    /**
+     * The list's stored [itemCount] and the item's `have`, null when the item does not exist. Not [editable]: the
+     * list's `schemaVersion` is newer than this app knows (LIST-01.8, [ListSchema.editable]), so nothing more is sent.
+     */
     data class Readable(
         val itemCount: Int,
         val have: Boolean?,
+        val editable: Boolean = true,
     ) : ServerView
 }
 
@@ -91,7 +95,8 @@ enum class DeniedWrite {
 
     /**
      * A delete counted a have the server no longer holds (another phone ticked or unticked the item since): plan it
-     * again on the server state ([CountedWrites.batch]) and send it.
+     * again on the server state ([CountedWrites.batch]) and send it. Never on a list read-only for this app, where it
+     * is [Rejected].
      */
     Stale,
 
@@ -99,7 +104,8 @@ enum class DeniedWrite {
      * The counts do not explain the denial (an Undo naming an adder the rules no longer accept, L5; a state that
      * changed back before the read; a rules change deployed while it was queued, M2-79). Plan it once more on the
      * server state and send it, an Undo with `createdBy` null (L5); if that is denied again, drop it and tell the user
-     * (V4 of docs/TESTING.md section 10): the listener shows the server's state.
+     * (V4 of docs/TESTING.md section 10): the listener shows the server's state. On a list read-only for this app
+     * ([ServerView.Readable.editable], #1137) also a delete that would be [Stale]; it is dropped and told of at once.
      */
     Rejected,
 
@@ -230,17 +236,19 @@ object CountedWrites {
     /**
      * What follows a denial classified as [kind] of a batch sent [sends] times (M2.md L2): [Benign] and [Superseded]
      * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
-     * [Rejected] one resend, after its first send only, then a message that the change was dropped (M2-79, V4).
+     * [Rejected] one resend, after its first send only, then a message that the change was dropped (M2-79, V4). On a
+     * list not [editable] by this app ([ServerView.Readable.editable]) nothing is resent (LIST-01.8, #1137).
      */
     fun after(
         kind: DeniedWrite,
         sends: Int,
+        editable: Boolean,
     ): AfterDenial =
         when (kind) {
             Benign, Superseded -> AfterDenial.Drop
             ItemRemoved, ListFull, AccessLost -> AfterDenial.Show
-            Stale -> if (sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
-            Rejected -> if (sends == 1) AfterDenial.Resend else AfterDenial.Show
+            Stale -> if (editable && sends < MAX_SENDS) AfterDenial.Resend else AfterDenial.Drop
+            Rejected -> if (editable && sends == 1) AfterDenial.Resend else AfterDenial.Show
         }
 
     /** The add item UI says the list is full instead of adding (L8). */
@@ -338,12 +346,13 @@ object CountedWrites {
     ): DeniedWrite {
         val change = batch.change
         val have = server.have
+        val counted = if (have == true) -1 else 0 // what a delete of the server's item counts
         return when {
             change is ItemChange.Create && have != null -> Benign
             change is ItemChange.Create -> if (isFull(server.itemCount)) ListFull else Rejected
             have == null -> if (change is ItemChange.Delete) Benign else ItemRemoved
             change is ItemChange.SetHave && change.have == have -> Benign
-            change is ItemChange.Delete && batch.haveCountDelta != if (have == true) -1 else 0 -> Stale
+            change is ItemChange.Delete && batch.haveCountDelta != counted && server.editable -> Stale
             else -> Rejected
         }
     }

@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.start
 
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import kotlinx.coroutines.CoroutineScope
@@ -10,7 +11,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * PLAN 3.1 Delete list's resume at each signed-in start (M2-21.2): [Lists.finishDeletes] once per process and sign-in,
+ * The lists' work at each signed-in start: PLAN 3.1 Delete list's resume (M2-21.2), [Lists.finishDeletes], and beside
+ * it the pruning of the last-opened times (L18, M2-175), [LastOpenedPrune]. Each once per process and sign-in,
  * launched in the application [scope] once the root drew the home or a household notice over it (the signed-in gates
  * have passed; StartViewModel.shown). So the resume never holds the start or its first frame (#713), and offline,
  * where its wait does not answer, it just waits. A value back at sign-in (signed out) ends a resume still running and
@@ -26,6 +28,7 @@ class StartListDeletes
     @Inject
     constructor(
         private val lists: Lists,
+        private val prune: LastOpenedPrune,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val lock = Any()
@@ -37,7 +40,13 @@ class StartListDeletes
             synchronized(lock) {
                 when (route) {
                     StartStep.Home, is StartStep.Notice -> {
-                        if (resume == null) resume = scope.launch { lists.finishDeletes() }
+                        if (resume == null) {
+                            resume =
+                                scope.launch {
+                                    launch { prune.run() } // beside the resume: neither waits for the other
+                                    lists.finishDeletes()
+                                }
+                        }
                     }
 
                     StartStep.SignIn -> {
