@@ -1,15 +1,16 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -94,9 +95,8 @@ internal fun SnackbarHosts(
 private fun NoticeSnackbarPreview() {
     TallyTheme {
         Surface {
-            val notices = remember { SnackbarHostState() }
-            SnackbarHosts(remember { SnackbarHostState() }, notices)
-            NoticeSnackbar(notices, OpenListNotice.ItemRemoved, onUndo = {}, onDismiss = {})
+            // The message itself: [NoticeSnackbar] shows it from an effect, after the one frame a preview draws.
+            Snackbar { Text(stringResource(R.string.open_list_item_gone)) }
         }
     }
 }

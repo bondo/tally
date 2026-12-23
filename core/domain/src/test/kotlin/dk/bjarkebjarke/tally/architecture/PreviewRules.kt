@@ -117,10 +117,18 @@ object PreviewRules {
         val called =
             composeUi.findAll(code).any { import ->
                 val (name, alias) = import.destructured
-                name !in drawsNothing &&
-                    Regex("""(?<![\w.])${alias.ifEmpty { name }}\s*[({]""").containsMatchIn(body)
+                name !in drawsNothing && callOf(name, alias.ifEmpty { name }).containsMatchIn(body)
             }
         return called || qualifiedCall.containsMatchIn(body)
+    }
+
+    // A call of [written], also with type arguments; of a `...Defaults` object, a composable member such as DragHandle.
+    private fun callOf(
+        name: String,
+        written: String,
+    ): Regex {
+        val member = if (name.endsWith("Defaults")) """(?:\.[A-Z]\w*)?""" else ""
+        return Regex("""(?<![\w.])$written$member\s*(?:<[^<>(){}\n]*>)?\s*[({]""")
     }
 
     private fun previews(code: String): List<MatchResult> =

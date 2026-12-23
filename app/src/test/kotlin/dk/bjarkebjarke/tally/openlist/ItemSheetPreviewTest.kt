@@ -45,7 +45,7 @@ class ItemSheetPreviewTest {
     }
 
     private companion object {
-        // The height of the screen in [Config]; the sheet's window fills it, its handle is near the sheet's top.
-        val SCREEN_HEIGHT = 600.dp
+        // The height of the screen in [Config], which the sheet's window fills.
+        val SCREEN_HEIGHT = 640.dp
     }
 }
