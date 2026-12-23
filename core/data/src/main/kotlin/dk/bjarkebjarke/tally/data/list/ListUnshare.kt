@@ -28,7 +28,10 @@ internal suspend fun unshareListsOf(
     uid: String,
     householdId: String,
 ) = unsharePages(db, uid, householdId) { page ->
-    db.batch().apply { page.forEach { update(it, unshared()) } }.commit()
+    db
+        .batch()
+        .apply { page.forEach { update(it, ListPayloads.sharedWith(null).toFirestore()) } }
+        .commit()
 }
 
 /**
@@ -43,10 +46,10 @@ internal suspend fun unshareListsUnqueued(
     uid: String,
     householdId: String,
 ) = unsharePages(db, uid, householdId) { page ->
-    db.runTransaction(ONE_ATTEMPT) { transaction -> page.forEach { transaction.update(it, unshared()) } }
+    db.runTransaction(ONE_ATTEMPT) { transaction ->
+        page.forEach { transaction.update(it, ListPayloads.sharedWith(null).toFirestore()) }
+    }
 }
-
-private fun unshared() = ListPayloads.sharedWith(null).toFirestore()
 
 /** The lists of [unshareListsOf] listed, then [send] for each page of up to [UNSHARE_PAGE], one after the other. */
 private suspend fun unsharePages(
