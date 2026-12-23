@@ -44,6 +44,7 @@ PROTECTED = (
     "scripts/test_merge_ready.py",
     "scripts/repo_slug.py",  # merge_ready.py imports it (M1-85)
     "scripts/test_repo_slug.py",
+    "scripts/test_process_docs.py",  # the document checks that left scripts/hooks/ (M2-207)
     "scripts/mark-ready.sh",  # the project allow rules approve these paths; see PINNED_WRAPPERS below
     "scripts/update-branch.sh",
     "scripts/hooks/",

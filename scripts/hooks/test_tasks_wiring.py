@@ -196,6 +196,7 @@ class CiRunsCoverageModel(unittest.TestCase):
 PROCESS_DOC_TESTS = "python3 -I scripts/test_process_docs.py"
 
 
+# trace: M2-207
 class ProcessDocChecksRun(unittest.TestCase):
     """M2-207: the document checks left the hook suite; verify.sh (also with --fast) and the CI tasks job run them."""
 

@@ -6,6 +6,7 @@ owner request on issue #399, 2026-11-25), and a documented-semantics model of ru
 spaces and slashes; compound commands need every part allowed). The wrappers (test_mark_ready.py,
 test_update_branch.py) validate their arguments; no rule may allow `gh api` directly. How the real matcher
 or the classifier behaves is NOT tested (see the residual risks in docs/ORCHESTRATION.md section 7.5).
+What ORCHESTRATION says about these rules is checked in scripts/test_process_docs.py (M2-207).
 Owner-only change (CODEOWNERS covers /.claude/ and /scripts/). Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import json
@@ -217,52 +218,6 @@ class WrapperRule(unittest.TestCase):
         self.assertRegex(text, r"(?m)^/\.claude/\s+@bondo\b")
         self.assertRegex(text, r"(?m)^/scripts/\s+@bondo\b")
 
-    def test_orchestration_documents_the_wrapper_and_who_merges(self):
-        text = read("docs", "ORCHESTRATION.md")
-        m = re.search(r"\* \*\*Marking a PR ready:\*\*.*?(?=\n\* \*\*|\n\n)", text, re.S)
-        self.assertIsNotNone(m, "ORCHESTRATION must have a 'Marking a PR ready' bullet")
-        bullet = m.group(0)
-        self.assertIn("scripts/mark-ready.sh", bullet)
-        self.assertIn(WRAPPER_RULE, bullet)
-        self.assertRegex(bullet, r"(?i)merg\w* stays with the (orchestrator and the owner|owner)")
-        self.assertRegex(bullet, r"(?i)orchestrator")
-        self.assertIn("SHA-256", bullet)  # R3-01: the guard pins the wrapper's content
-        self.assertRegex(bullet, r"first word")  # R3-02: say what the run check really covers
-        self.assertNotIn("any command that runs", bullet)
-        for stale in ("any agent session", "no wildcard on the repo", "gh api"):
-            self.assertNotIn(stale, bullet, stale)
-
-
-class WrapperResidualRisksAreDocumented(unittest.TestCase):
-    """R1-03 of #237: the owner accepts the wrappers' residual risks by merging, so the list names them all."""
-
-    def bullet(self, title):
-        m = re.search(r"\* \*\*" + title + r".*?(?=\n\* \*\*|\n\n)", read("docs", "ORCHESTRATION.md"), re.S)
-        self.assertIsNotNone(m, title)
-        return m.group(0)
-
-    def test_both_wrapper_bullets_name_the_planted_gh_and_the_injected_environment(self):
-        marking, updating = self.bullet("Marking a PR ready:"), self.bullet("Updating a branch")
-        for needle in ("fixed directories", "root session", "LD_PRELOAD", "shell snapshot",
-                       "function named `scripts/mark-ready.sh` or `scripts/update-branch.sh`"):
-            self.assertIn(needle, marking, needle)
-        self.assertRegex(updating, r"residual risks are those of `mark-ready\.sh`")
-        self.assertIn("GH_HOST/GH_REPO cannot redirect the call", updating)
-        self.assertNotIn("no environment redirect", updating)
-
-    def test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits(self):
-        bullet = self.bullet(r"Merge call \(issue 136\):")
-        for needle in (MERGE_RULE, "whole command", "project root", "SHA-256", "`scripts/repo_slug.py`", "standard library", "`PATH`",
-                       "`-I`", "classifier", "not a guarantee", "pin", "`refs/remotes/origin/main`", "`git status --porcelain`",
-                       "7412178313 item 1"):
-            self.assertIn(needle, bullet, needle)
-
-    def test_add_repo_bullet_names_the_rule_and_its_limits(self):
-        bullet = self.bullet(r"Attaching the repository")
-        for needle in (ADD_REPO_RULE, "orchestrator", "bondo/tally", "push", "every session", "classifier", "not a guarantee", "argument"):
-            self.assertIn(needle, bullet, needle)
-
-
 class RuleMatching(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -310,17 +265,6 @@ class RuleMatching(unittest.TestCase):
         self.assertFalse(command_allowed([], ".tools/bin/shellcheck a"))
         self.assertFalse(command_allowed(["Bash(.tools/bin/shellcheck *)"], ""))
         self.assertTrue(command_allowed(["Bash(*)"], "gh pr merge 5"), "a wildcard rule would allow anything: the pin test must forbid it")
-
-
-class ResidualRisksAreDocumented(unittest.TestCase):
-    def test_orchestration_names_the_rules_and_their_limits(self):
-        text = read("docs", "ORCHESTRATION.md")
-        m = re.search(r"^\* \*\*Linter permission\b.*?(?=^\* \*\*|^### )", text, re.S | re.M)
-        self.assertIsNotNone(m, "section 7.5 needs a 'Linter permission' bullet")
-        bullet = m.group(0).lower()
-        for needle in ("shellcheck", "actionlint", "zizmor --offline", ".tools/bin", "install_linters.sh", "sha256", "compound",
-                       "planted", "classifier", "owner-only", "`cd`", "-shellcheck", "-pyflakes", "pretooluse_guard", "--fix", "wrapper"):
-            self.assertIn(needle, bullet, needle)
 
 
 if __name__ == "__main__":

@@ -485,7 +485,7 @@ class HookSuiteInputs(unittest.TestCase):
 
     def test_the_parse_finds_the_known_reads(self):
         paths, _, _ = hook_code_reads(hook_sources())
-        for p in ("docs/PLAN.md", "docs/ORCHESTRATION.md", "scripts/verify.sh", ".claude/settings.json", ".githooks/pre-push",
+        for p in ("scripts/verify.sh", ".claude/settings.json", ".githooks/pre-push",
                   "scripts/statusline.sh", "scripts/guards.sh", "core/X/build.gradle.kts", ".claude/agents/X.md", "REVIEW.md", ".gitignore",
                   "scripts/X", "agents/prompts/reviewer.md", "CLAUDE.md", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt"):
             self.assertIn(p, paths)
@@ -648,7 +648,8 @@ class PathsMode(unittest.TestCase):
         self.assertEqual(self.scope("refs/heads/b 1 refs/heads/b 2\n"), "android")  # a pre-push line is not a docs path
 
 
-# M2-207: almost every PR edits these, so the hook suite must not read them; scripts/test_process_docs.py checks them.
+# trace: M2-207
+# Almost every PR edits these, so the hook suite must not read them; scripts/test_process_docs.py checks them.
 SHARED_DOCS = ("docs/tasks.toml", "docs/PLAN.md", "docs/ORCHESTRATION.md")
 
 
