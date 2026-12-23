@@ -6920,6 +6920,18 @@ depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
 # slot 1
+
+[[task]]
+id = "M2-211"
+title = "Tooling: guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Needed by M2-206 (proposal 4 of comment 7973387338 on #1207). The removed check setting rule accepts a line removed from ci.yml only when the same diff adds it, byte for byte and copy for copy, to ci-slow.yml. Loosens a gate: approver. Tooling env. Test first"
+
 [[task]]
 id = "M2-201"
 title = "The Recents picture never holds the two-step setup's QR code and key (#1312)"
