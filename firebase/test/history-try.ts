@@ -6,8 +6,8 @@ import "firebase/compat/firestore";
 // the throwaway project of M3-O8, whose rules are history-try.rules. It makes up two accounts and a list, and
 // asks what the emulator already answered: may a query's range on `at` start at a time the rule reads with get()?
 //   cd firebase && node test/history-try.ts <project id> <web API key>
-// Needs Node 22.18 or later. One line per check; exit 1 if one fails. Use the key of the same project: the
-// accounts are made in the project of the key. history.test.ts runs tryHistory on the emulator.
+// Needs Node 22.18 or later. One line per check; exit 1 if one fails. history.test.ts runs tryHistory on
+// the emulator.
 type Query = firebase.firestore.Query;
 type Doc = firebase.firestore.QueryDocumentSnapshot;
 type Time = firebase.firestore.Timestamp;
@@ -129,12 +129,19 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
     return results;
 }
 
-export function account(_user: User, _projectId: string): Promise<string> {
-    return Promise.reject(new Error("not written yet"));
+// The new account's uid. Its token names the project the key belongs to: any other is not the one to try.
+export async function account(user: User, projectId: string): Promise<string> {
+    const { aud } = (await user.getIdTokenResult()).claims;
+    if (aud === projectId) return user.uid;
+    await user.delete();
+    throw new Error(`the key is of project ${String(aud)}, not ${projectId}`);
 }
 
-export function report(_results: Result[]): { lines: string[]; exitCode: number } {
-    throw new Error("not written yet");
+export function report(results: Result[]): { lines: string[]; exitCode: number } {
+    const lines = results.map(({ check, expected, got }) =>
+        got === expected ? `ok   ${check}` : `FAIL ${check}: expected ${expected}, got ${got}`,
+    );
+    return { lines, exitCode: results.every((r) => r.got === r.expected) ? 0 : 1 };
 }
 
 async function person(config: ReturnType<typeof target>, name: string): Promise<Person> {
@@ -144,18 +151,24 @@ async function person(config: ReturnType<typeof target>, name: string): Promise<
         .auth()
         .createUserWithEmailAndPassword(`${secret()}@example.com`, secret());
     if (made.user === null) throw new Error("no account");
-    return { uid: made.user.uid, db: app.firestore() };
+    return { uid: await account(made.user, config.projectId), db: app.firestore() };
 }
 
 async function main(): Promise<void> {
     const config = target(process.argv.slice(2));
-    const results = await tryHistory(await person(config, "alice"), await person(config, "bob"));
-    const failed = results.filter((r) => r.got !== r.expected);
-    for (const r of results) {
-        const why = failed.includes(r) ? `: expected ${r.expected}, got ${r.got}` : "";
-        console.log(`${why === "" ? "ok  " : "FAIL"} ${r.check}${why}`);
+    try {
+        const results = await tryHistory(
+            await person(config, "alice"),
+            await person(config, "bob"),
+        );
+        const { lines, exitCode } = report(results);
+        console.log(lines.join("\n"));
+        process.exit(exitCode);
+    } catch (e) {
+        // tryHistory notes a refused query as a result, so this is not the answer of a query.
+        console.error("FAIL the setup, before any check:", e);
+        process.exit(1);
     }
-    process.exit(failed.length === 0 ? 0 : 1);
 }
 
 if (process.argv[1]?.endsWith("history-try.ts") === true) void main();

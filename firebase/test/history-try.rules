@@ -47,7 +47,7 @@ service cloud.firestore {
         && (list.sharedWith == null || !exists(memberDoc(list.sharedWith, uid)));
     }
 
-    // Only here: the two made-up accounts write their own household, list and items freely.
+    // Only here, and why this file is for a throwaway project: any account writes any household, list and item.
     match /households/{hid} {
       allow write: if signedIn();
       match /members/{uid} {
