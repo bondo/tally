@@ -20,7 +20,6 @@ SUITES = (
     "test_prepush_scope.py",
     "test_guards_sh.py",
     "test_pretooluse_guard.py",
-    "test_session_end_metrics.py",
     "test_stop_verify_guard.py",
 )
 

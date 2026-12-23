@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The start-up self-heal's reads and its writes, the unshare of the own lists, P6's delete and the clear (PLAN 3.1
@@ -189,6 +190,9 @@ private suspend fun HouseholdStart.write(
         (!step.clear || clear(uid))
 }
 
+/** Whether two reads' steps give the same notice, or none, of the same household. */
+private fun SelfHealStep.agrees(other: SelfHealStep) = notice == other.notice && unshareIn == other.unshareIn
+
 /** The checks run so far, for [SelfHealNotices.recheck]. */
 private class Checked {
     var uid: String? = null // the user whose start's own check ran
@@ -199,7 +203,9 @@ private class Checked {
 }
 
 /**
- * [HouseholdNotices] from the start-up self-heal (M1-102): the first collection for a signed-in user reads [start] and
+ * [HouseholdNotices] from the start-up self-heal (M1-102): the first collection for a signed-in user begins the start's
+ * own check ([startCheck]) in [scope], the application's, and gets its first value at once, so the start waits for no
+ * read (#713, M2-46). The check reads [start] and
  * does [selfHealStep], whose notice takes the copy's name as it is then (P8). The notice comes first and the writes at
  * [acknowledge], by a new read and only while the notice still holds (#1240): the unshare of the own lists, the delete
  * of the own invites of the tombstone (#281), then P6's delete of the own member doc, when the step has one, then the
@@ -211,9 +217,9 @@ private class Checked {
  * [acknowledge] or [forget], for the user it was raised for. A start's read that failed or ran over [timeoutMs] raises
  * nothing and runs again at the next collection; a finished one (no notice, or one acknowledged) is not run again for
  * that user by a collection ([recheck], review D-01, looks again) unless another user's ran since. The delete of
- * the owner's leftover removed markers (each removed member's lists unshared first, M2-23) runs in [scope], the
- * application's, after the first value (#574), within [timeoutMs]; one that failed or ran over runs again at the next
- * collection. The tombstone owner's cleanup runs within the collection, before its first value, then the unshare, the
+ * the owner's leftover removed markers (each removed member's lists unshared first, M2-23) runs in [scope] after the
+ * check (#574), within [timeoutMs]; one that failed or ran over runs again at the next
+ * collection. The tombstone owner's cleanup runs within the check, then the unshare, the
  * clear and the copy's deletion, with no notice: one that failed or took longer keeps `householdId` and the copy, and
  * the next collection resumes it. A self-heal that reads no household deletes the copy (#542): a clear the server
  * applied after [timeoutMs] kept it, as no write here can know it landed.
@@ -235,6 +241,7 @@ class SelfHealNotices(
     private val held = MutableStateFlow<Held?>(null)
 
     private var healed: String? = null // the user whose self-heal finished; read and written under lock
+    private val checking = AtomicReference<Job?>() // the last start's check a collection began
     private var markerJob: Job? = null // the owner's running marker delete; read and written under lock
     private val checked = Checked() // read and written under lock
     private val refused = AtomicInteger() // the refused rechecks so far, counted as they come, before the lock
@@ -242,9 +249,19 @@ class SelfHealNotices(
     override fun pending(): Flow<HouseholdNotice?> =
         flow {
             val uid = start.signedInUid()
-            if (uid != null) lock.withLock { heal(uid) }
+            // one at a time: a check still running, offline say, ends for the new one, which does what it had left
+            checking.getAndSet(scope.launch { startCheck() })?.cancel()
             emitAll(held.map { it?.takeIf { held -> held.uid == uid }?.notice })
         }
+
+    /** The start's own check, once per process and user when it finishes; the notice pending after it, if any. */
+    suspend fun startCheck(): HouseholdNotice? {
+        val uid = start.signedInUid() ?: return null
+        return lock.withLock {
+            if (healed != uid && held.value?.uid != uid) heal(uid)
+            held.value?.takeIf { it.uid == uid }?.notice
+        }
+    }
 
     /**
      * Never before the start's own check. To the front also only once that check finished (a failed one is [pending]'s
@@ -268,8 +285,8 @@ class SelfHealNotices(
             val copy = names.copy()
             val step = selfHealStep(uid, facts, copy)
             val again = if (step.notice == null) step else selfHealStep(uid, read(uid) ?: return@withLock, copy)
-            val same = again.notice == step.notice && again.unshareIn == step.unshareIn // the notice of one household
-            if (!same) return@withLock // a waiting refusal or the next return to the front asks again (S2-01)
+            // a waiting refusal or the next return to the front asks again (S2-01)
+            if (!again.agrees(step)) return@withLock
             checked.refusals = before
             checked.answeredAt = now()
             if (again.notice != null) held.value = Held(uid, again.notice, again.unshareIn)
@@ -315,13 +332,14 @@ class SelfHealNotices(
 
     /**
      * For the sign-out (M1-186): drops the notice without the clear, deletes the household-name copy, and lets the next
-     * collection read again; false when the copy could not be deleted. It cancels a marker delete still running and
-     * waits for a self-heal, a recheck or an acknowledgement still running (each read and a cleanup bounded by
-     * [timeoutMs] on the server, as are an acknowledgement's writes after its read), so a copy their reads save goes
-     * too (R1-01).
+     * collection read again; false when the copy could not be deleted. It cancels a start's check and a marker delete
+     * still running (the home is in use while they run, M2-46) and waits for that check's end, a recheck or an
+     * acknowledgement (each read bounded by [timeoutMs] on the server, as are an acknowledgement's writes after its
+     * read), so a copy their reads save goes too (R1-01).
      */
-    suspend fun forget(): Boolean =
-        lock.withLock {
+    suspend fun forget(): Boolean {
+        checking.getAndSet(null)?.cancel()
+        return lock.withLock {
             markerJob?.cancel() // the next start deletes the markers
             markerJob = null
             held.value = null
@@ -329,25 +347,35 @@ class SelfHealNotices(
             checked.uid = null
             names.delete()
         }
+    }
 
+    /**
+     * The home is in use while this reads (M2-46), so, as at [recheck], a notice needs a second read that gives it too:
+     * this phone's own Leave between a read's docs looks like a removal. Reads that disagree raise nothing and run
+     * again at the next collection.
+     */
     private suspend fun heal(uid: String) {
-        if (healed == uid || held.value?.uid == uid) return
         checked.uid = uid
+        val before = names.copy()
         val facts = read(uid) ?: return
-        checked.answeredAt = now()
         val copy = names.copy()
-        // #542: a clear whose answer came after the time limit left the copy, and nothing else ends it.
-        if (facts == HouseholdFacts.NoHousehold && copy != null) names.delete()
-        val step = selfHealStep(uid, facts, copy)
+        // #542: a clear whose answer came after the time limit left the copy, and nothing else ends it. A copy saved
+        // since the read began is of a household joined meanwhile.
+        if (facts == HouseholdFacts.NoHousehold && copy != null && copy == before) names.delete()
+        val first = selfHealStep(uid, facts, copy)
+        val step = if (first.notice == null) first else read(uid)?.let { selfHealStep(uid, it, copy) }
+        if (step?.agrees(first) != true) return
+        checked.answeredAt = now()
         held.value = step.notice?.let { Held(uid, it, step.unshareIn) }
-        healed = if (step.notice == null && writtenAtOnce(uid, step)) uid else null
+        val tombstone = step.cleanUpIn // the owner's, resumed at once; a live household's markers go after the check
+        healed = if (step.notice == null && (tombstone == null || cleanedUp(uid, tombstone, step))) uid else null
         val markers = step.deleteMarkersIn
-        if (markers != null) markerJob = scope.launch { deleteMarkers(uid, markers) } // after the first value
+        if (markers != null) markerJob = scope.launch { deleteMarkers(uid, markers) } // not under the lock
     }
 
     /**
      * The owner's delete of the leftover removed markers in [householdId] (each removed member's lists unshared first
-     * by [start]), within [timeoutMs], not under the lock, so a collection meanwhile gets its value at once; one that
+     * by [start]), within [timeoutMs], not under the lock, so a sign-out or an OK does not wait for it; one that
      * failed or took longer lets the next collection run it again, unless a sign-out or another user's self-heal ran
      * since. A sign-out cancels it ([forget]).
      */
@@ -357,19 +385,6 @@ class SelfHealNotices(
     ) {
         if (bounded { start.deleteRemovedMarkers(uid, householdId) }) return
         lock.withLock { if (healed == uid) healed = null }
-    }
-
-    /**
-     * The owner's writes with no notice, at once: the tombstone's cleanup, then the unshare and the clear, then the
-     * copy's deletion; false when one failed or hung. A live household's markers are deleted after the first value
-     * instead ([deleteMarkers]), so this finishes that self-heal as done.
-     */
-    private suspend fun writtenAtOnce(
-        uid: String,
-        step: SelfHealStep,
-    ): Boolean {
-        val tombstone = step.cleanUpIn
-        return tombstone == null || cleanedUp(uid, tombstone, step)
     }
 
     /**
@@ -397,7 +412,7 @@ class SelfHealNotices(
 
     companion object {
         /**
-         * How long a start waits for the self-heal's read and again for the owner's marker delete or cleanup, unshare
+         * How long the start's check waits for each read and again for the owner's marker delete or cleanup, unshare
          * and clear, and an acknowledgement for its read and again for its writes.
          */
         const val TIMEOUT_MS = 5_000L

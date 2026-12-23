@@ -11,7 +11,8 @@ import kotlin.concurrent.thread
 
 /**
  * A TCP forwarder on this device's loopback to [host]:[port] that hands every byte from the server on [delayMs] late,
- * in order: a link with a slow answer (M2-166). Bytes to the server are not held.
+ * in order: a link with a slow answer (M2-166). Bytes to the server are not held. Between [cut] and [restore] it is a
+ * lost connection (M2-176.1).
  */
 class SlowLink(
     private val host: String,
@@ -21,6 +22,8 @@ class SlowLink(
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val sockets = CopyOnWriteArrayList<Socket>()
 
+    @Volatile private var down = false
+
     /** The loopback port to point a client at. */
     val localPort: Int = server.localPort
 
@@ -29,8 +32,7 @@ class SlowLink(
             untilClosed {
                 while (true) {
                     val client = server.accept().also { sockets += it }
-                    val upstream = Socket(host, port).also { sockets += it }
-                    forward(client, upstream)
+                    if (down) client.close() else forward(client, Socket(host, port).also { sockets += it })
                 }
             }
         }
@@ -71,6 +73,16 @@ class SlowLink(
         } catch (expected: IOException) {
             return
         }
+    }
+
+    /** Closes every connection, and each new one at once, till [restore]. */
+    fun cut() {
+        down = true
+        sockets.forEach { it.close() }
+    }
+
+    fun restore() {
+        down = false
     }
 
     override fun close() {

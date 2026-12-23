@@ -128,7 +128,7 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   a removal, or under a tombstone once the user's own member doc is gone: P6 deletes it first or in the same batch,
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
-  While the app runs it checks again when it comes to the front or a household read is refused, and shows the notice after two server reads that both give it (M2-117).
+  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it.
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
@@ -379,7 +379,8 @@ single region only once billing exists. What is billed[^price]:
 
 Rules of thumb:
 * One snapshot listener per open list, detached when the screen closes, so items
-  are served from the local cache when you go back. Sorting and filtering run
+  are served from the local cache when you go back. One the server has not answered stays until the answer, 60 s at
+  most, so a list closed offline is read once if the connection returns by then (M2-176.1). Sorting and filtering run
   on the client over that listener's data. Lists are capped at 2,000 items: the counted item create is denied past
   `itemCount <= 2000` (section 3.1, Items; M2-10) and the add-item UI says the list is full.
 * Estimate (redone for C4): 10 users, each opening a 300-item list 10 times a day, more than 30 minutes
@@ -581,7 +582,7 @@ enforce the rules rather than goodwill.
      `screenshot-diffs` artifact. Its own job because the artifact step needs `if: failure()`, which the required jobs
      that `scripts/test_ci_scope.py` guards may not have
    * `guards` (`scripts/guards.sh`) fails on:
-     * `@Ignore`, `@Disabled`, `xit`, `.only`
+     * `@Ignore`, `@Disabled`, `xit`, `.only` (not Compose's `.only(WindowInsetsSides.…)` call in `app/src/main` Kotlin, M2-200)
      * `@Suppress`, `tools:ignore`, `ktlint-disable`, `detekt:` suppressions, or
        `lint.disable` / `.editorconfig` rule-offs, unless the line carries
        `// justified: <reason>` of at least 3 words of letters (the reviewer checks the content)
@@ -788,9 +789,7 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 Each metric must have a data source proven in M0; a metric whose source can't be
 proven is dropped, not guessed. The sources are the orchestrator's CSV comments on the state issue
 (`docs/ORCHESTRATION.md` §6), filled from `get_session` → `external_metadata.usage` (cost and tokens per
-session; confirmed to work on 2026-11-10) and from the reviewer's findings. The SessionEnd hook writes to the
-gitignored `metrics/sessions/` inside ephemeral containers, so it is not a source for cloud sessions (it stays
-for local runs).
+session; confirmed to work on 2026-11-10) and from the reviewer's findings.
 
 `scripts/agent_metrics.py` parses those comments, saved under `docs/metrics/`, with no network access, and
 writes `docs/agent-metrics.csv` (a row per session, review round and incident):

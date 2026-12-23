@@ -150,6 +150,9 @@ def go(api, sha=SHA, kind="working-draft-docs", resolver=None, flags=(), **kwarg
     return code, out.getvalue() + err.getvalue()
 
 
+PLAN_MD = "docs/PLAN.md"
+PLAN = "# Plan\n\nfirst\n\nb\n\nc\n\nd\n\nlast\n"
+STORIES = "# Stories\n\n## 1. Start\n\n**LIST-01 Story.**\n\n"
 TASKS_BASE = ('milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[task]]\nid = "M1-01"\ntitle = "A"\nstatus = "todo"\n'
               'assignee = "implementer"\nrisk_class = "B"\ndepends_on = []\nnotes = """\nfirst\nsecond\n"""\n\n'
               '[[task]]\nid = "M1-02"\ntitle = "C"\nstatus = "done"\nassignee = "implementer"\nrisk_class = "B"\n'
@@ -2040,10 +2043,10 @@ class TasksTomlRaceTests(unittest.TestCase):
         api.data[f"repos/{REPO}/compare/{MB}...{tip}"] = {"files": main_files}  # main as of its tip
         return api
 
-    def tasks_merge(self, result=(), calls=None):
-        def merge(head, tip):
+    def docs_merge(self, result=(), calls=None):
+        def merge(head, tip, documents):
             if calls is not None:
-                calls.append((head, tip))
+                calls.append((head, tip, documents))
             if isinstance(result, Exception):
                 raise result
             return list(result)
@@ -2051,7 +2054,7 @@ class TasksTomlRaceTests(unittest.TestCase):
 
     def attempt(self, api, result=()):
         calls = []
-        code, text = go_batch(api, tasks_merge=self.tasks_merge(result, calls))
+        code, text = go_batch(api, docs_merge=self.docs_merge(result, calls))
         return code, text, calls
 
     def refused(self, api, *regexes, result=(), called=True):
@@ -2067,7 +2070,7 @@ class TasksTomlRaceTests(unittest.TestCase):
     def test_a_clean_valid_tasks_toml_change_on_main_merges_with_the_old_approval(self):
         api = self.api([file_entry(TASKS)])
         code, text, calls = self.attempt(api)
-        self.assertEqual((code, len(api.merged), calls), (0, 1, [(SHA, TIP)]), text)
+        self.assertEqual((code, len(api.merged), calls), (0, 1, [(SHA, TIP, [TASKS])]), text)
 
     def test_a_conflicting_tasks_toml_change_refuses(self):
         self.refused(self.api([file_entry(TASKS)]), r"docs/tasks\.toml.*conflict", r"merge main into the PR and let CI run",
@@ -2096,7 +2099,7 @@ class TasksTomlRaceTests(unittest.TestCase):
                 self.refused(self.api(main_files, pr_files), r"main changed since this PR's base " + MB[:7], r"docs/tasks\.toml", called=False)
 
     def test_an_unreadable_merge_tree_answer_refuses_with_a_reason(self):
-        self.refused(self.api([file_entry(TASKS)]), r"cannot check the merge of docs/tasks\.toml.*unreadable output",
+        self.refused(self.api([file_entry(TASKS)]), r"cannot check the merge of docs/tasks\.toml with main.*unreadable output",
                      result=merge_ready.MergeCheckError("git merge-tree: unreadable output"))
 
     def test_an_unreadable_tip_of_main_refuses(self):
@@ -2118,7 +2121,7 @@ class TasksTomlRaceTests(unittest.TestCase):
             def __init__(self, n):
                 built.append(n)
 
-            def tasks_toml_problems(self, head, tip):
+            def document_problems(self, head, tip, documents):
                 return []
 
         api = self.api([file_entry(TASKS)])
@@ -2136,19 +2139,21 @@ class TasksTomlRaceTests(unittest.TestCase):
 
     def test_only_a_plain_edit_counts_as_one(self):
         edit = lambda **kw: [file_entry(TASKS, **kw)]  # noqa: E731  # justified: one-line test helper
-        self.assertTrue(merge_ready.tasks_toml_only(edit()) and merge_ready.tasks_toml_only(edit(status="changed")))
-        self.assertTrue(merge_ready.tasks_toml_only([file_entry("docs/x.md")]), "an entry that does not name the file is not about it")
+        only = lambda entries: merge_ready.plain_edits(entries, [TASKS])  # noqa: E731  # justified: one-line test helper
+        self.assertTrue(only(edit()) and only(edit(status="changed")))
+        self.assertTrue(only([file_entry("docs/x.md")]), "an entry that does not name the file is not about it")
         for kw in ({"status": "added"}, {"status": "copied", "previous": "docs/old.toml"}, {"status": "removed"},
                    {"status": "renamed", "previous": "docs/old.toml"}):
             with self.subTest(kw):
-                self.assertFalse(merge_ready.tasks_toml_only(edit(**kw)))
-        self.assertFalse(merge_ready.tasks_toml_only([file_entry("docs/copy.toml", status="copied", previous=TASKS)]))
+                self.assertFalse(only(edit(**kw)))
+        self.assertFalse(only([file_entry("docs/copy.toml", status="copied", previous=TASKS)]))
+        self.assertFalse(only([{"filename": TASKS}]), "an entry without a status is unreadable")
 
     def test_waiting_is_not_for_a_tasks_toml_refusal(self):
         api = self.api([file_entry(TASKS)])
         wait = FakeWait(api)
         code, text = go_batch(api, flags=("--wait", "--approval", str(CID)), sleep=wait.sleep, clock=wait.clock,
-                              tasks_merge=self.tasks_merge(["docs/tasks.toml conflicts"]))
+                              docs_merge=self.docs_merge(["docs/tasks.toml conflicts"]))
         self.assertEqual((code, wait.sleeps, api.merged), (1, [], []), text)
 
 
@@ -2173,8 +2178,13 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         self.git(self.work, "remote", "add", "origin", str(self.origin))
         (self.work / "docs").mkdir()
         (self.work / "scripts").mkdir()
-        self.validator = Path(merge_ready.TASKS_PY).read_text(encoding="utf-8")  # the validator the merge agent's checkout has
+        (self.work / "docs" / "product").mkdir()
+        self.validator = (ROOT / "scripts" / "tasks.py").read_text(encoding="utf-8")  # the validator the merge agent's checkout has
         self.write("scripts/tasks.py", self.validator)
+        for name in ("docs_check.py", "trace_check.py"):
+            self.write(f"scripts/{name}", (ROOT / "scripts" / name).read_text(encoding="utf-8"))
+        self.write("docs/product/stories.md", STORIES)
+        self.write("docs/PLAN.md", PLAN)
         self.tasks = lambda *rows: self.write("docs/tasks.toml", self.HEAD + "".join(rows))
         self.tasks(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"))
         self.base2 = self.commit_all("tasks base")
@@ -2202,7 +2212,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         return merge_ready.GitMergeTree(N, cwd=self.agent)
 
     def problems(self, head, tip):
-        return self.publish_pair(head, tip).tasks_toml_problems(head, tip)
+        return self.publish_pair(head, tip).document_problems(head, tip, [TASKS])
 
     def test_a_clean_valid_merge_has_no_problems(self):
         head = self.pr_branch(self.row("M0-01", title="changed"), self.row("M0-02"), self.row("M0-FU"))
@@ -2218,7 +2228,7 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         head = self.pr_branch(self.row("M0-01"), self.row("M0-FU"))  # drops M0-02
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03", deps=["M0-02"]))
         text = "\n".join(self.problems(head, tip))
-        self.assertRegex(text, r"validate")
+        self.assertRegex(text, r"scripts/tasks\.py fails on the merged tree")
         self.assertIn("M0-03", text)
 
     def test_a_validator_that_cannot_run_is_an_error(self):
@@ -2232,15 +2242,15 @@ class TasksTomlMergeGitTests(unittest.TestCase):
                 raise OSError("no python")
             return real(args, **kw)
 
-        with mock.patch.object(merge_ready.subprocess, "run", run_), self.assertRaisesRegex(merge_ready.MergeCheckError, r"validate failed to run"):
-            tree.tasks_toml_problems(head, tip)
+        with mock.patch.object(merge_ready.subprocess, "run", run_), self.assertRaisesRegex(merge_ready.MergeCheckError, r"scripts/tasks\.py failed to run"):
+            tree.document_problems(head, tip, [TASKS])
 
     def test_danish_text_in_the_merged_file_validates(self):  # the validator reads UTF-8 whatever the locale
         head = self.pr_branch(self.row("M0-01", title="æøå"), self.row("M0-02"), self.row("M0-FU"))
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
         tree = self.publish_pair(head, tip)
         with mock.patch.dict(os.environ, {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}):
-            self.assertEqual(tree.tasks_toml_problems(head, tip), [])
+            self.assertEqual(tree.document_problems(head, tip, [TASKS]), [])
 
     # R1-01 of #848: the validator that runs must be the one main will have after the merge, never the PR's own
     def three(self):
@@ -2272,19 +2282,241 @@ class TasksTomlMergeGitTests(unittest.TestCase):
         tip = self.main_branch(self.row("M0-01"), self.row("M0-02"), self.row("M0-FU"), self.row("M0-03"))
         tree = self.publish_pair(head, tip)
         with self.assertRaises(merge_ready.MergeCheckError):
-            tree.tasks_toml_problems(head, "f" * 40)
+            tree.document_problems(head, "f" * 40, [TASKS])
+
+
+# trace: M2-205
+class DocumentOverlapTests(unittest.TestCase):
+    """M2-205 (owner decision 7985666043): when every file that both the PR and main since the merge base changed is a document, the PR merges without an
+    update, provided the document checks pass on the combined text; everything else refuses as before."""
+
+    api, docs_merge, attempt, refused = TasksTomlRaceTests.api, TasksTomlRaceTests.docs_merge, TasksTomlRaceTests.attempt, TasksTomlRaceTests.refused
+
+    def shared(self, *names, **kwargs):
+        return self.api([file_entry(n) for n in names], pr_files=[file_entry(n) for n in names], **kwargs)
+
+    def test_the_document_list_is_closed(self):
+        self.assertEqual(merge_ready.DOCUMENTS, ("docs/tasks.toml", "docs/PLAN.md"))
+        self.assertEqual([name for name, _ in merge_ready.DOCUMENT_CHECKS], ["tasks.py", "docs_check.py", "trace_check.py"])
+
+    def test_shared_documents_merge_when_the_checks_pass(self):
+        for names in ((PLAN_MD,), (TASKS, PLAN_MD)):
+            with self.subTest(names=names):
+                api = self.shared(*names)
+                code, text, calls = self.attempt(api)
+                self.assertEqual((code, len(api.merged), calls), (0, 1, [(SHA, TIP, sorted(names))]), text)
+
+    def test_the_other_kinds_get_the_same_rule(self):
+        api = make_api(files=[file_entry(PLAN_MD)])
+        api.data[f"repos/{REPO}/compare/main...{SHA}"] = {"merge_base_commit": {"sha": MB}, "base_commit": {"sha": TIP}}
+        api.data[f"repos/{REPO}/compare/{MB}...{TIP}"] = {"files": [file_entry(PLAN_MD)]}
+        calls = []
+        code, text = go(api, docs_merge=self.docs_merge((), calls))
+        self.assertEqual((code, len(api.merged), calls), (0, 1, [(SHA, TIP, [PLAN_MD])]), text)
+
+    def test_a_mixed_overlap_refuses_and_runs_no_check(self):
+        for other in ("scripts/ci_scope.py", "docs/ORCHESTRATION.md", "app/src/main/res/values/strings.xml"):
+            with self.subTest(other=other):
+                self.refused(self.shared(PLAN_MD, TASKS, other), r"main changed since this PR's base " + MB[:7], re.escape(other), called=False)
+
+    def test_what_is_not_on_the_list_is_not_a_document(self):
+        for name in ("docs/plan.md", "docs/PLAN.md.bak", "docs/Tasks.toml", "docs/TESTING.md", "docs/milestones/M2.md", "docs/product/stories.md",
+                     "REVIEW.md", "README.md", "handoff/m2-x.md", "scripts/docs_check_allowlist.txt"):
+            with self.subTest(name=name):
+                self.refused(self.shared(name), r"main changed since this PR's base " + MB[:7], re.escape(name), called=False)
+
+    def test_a_rename_delete_or_add_of_a_shared_document_refuses(self):
+        for kw in ({"status": "removed"}, {"status": "added"}, {"status": "renamed", "previous": "docs/old.md"}, {"status": None}):
+            for side in ("main", "pr"):
+                odd, plain = [file_entry(PLAN_MD, **kw)], [file_entry(PLAN_MD)]
+                with self.subTest(kw=kw, side=side):
+                    self.refused(self.api(odd if side == "main" else plain, odd if side == "pr" else plain), r"main changed since this PR's base",
+                                 r"docs/PLAN\.md", called=False)
+
+    def test_a_failing_document_check_refuses_with_every_reason(self):
+        text = self.refused(self.shared(PLAN_MD), r"broken link", r"second reason", r"merge main into the PR and let CI run",
+                            result=["docs/PLAN.md merged with main: broken link", "second reason"])
+        self.assertEqual(text.count("merge main into the PR and let CI run"), 2)
+
+    def test_an_unreadable_document_check_refuses(self):
+        self.refused(self.shared(PLAN_MD, TASKS), r"cannot check the merge of docs/PLAN\.md, docs/tasks\.toml with main.*timed out",
+                     r"merge main into the PR and let CI run", result=merge_ready.MergeCheckError("timed out"))
+
+    def test_an_unreadable_tip_of_main_refuses_shared_documents(self):
+        api = self.shared(PLAN_MD, tip=None)
+        self.refused(api, r"tip of main cannot be read.*docs/PLAN\.md", called=False)
+
+
+# trace: M2-205
+class DocumentMergeGitTests(unittest.TestCase):
+    """M2-205 with real git and the real check scripts on the merge of the PR head with main's tip."""
+
+    ENV, git, write, commit_all = MergeTreeGitTests.ENV, MergeTreeGitTests.git, MergeTreeGitTests.write, MergeTreeGitTests.commit_all
+    setUp, row, HEAD, publish_pair = (TasksTomlMergeGitTests.setUp, TasksTomlMergeGitTests.row, TasksTomlMergeGitTests.HEAD,
+                                      TasksTomlMergeGitTests.publish_pair)
+
+    def side(self, name, files):
+        """A commit on a new branch off the base that writes these files (None deletes)."""
+        self.git(self.work, "switch", "-q", "-c", name, self.base2)
+        for path, text in files.items():
+            if text is None:
+                (self.work / path).unlink()
+            else:
+                (self.work / path).parent.mkdir(parents=True, exist_ok=True)
+                self.write(path, text)
+        return self.commit_all(name)
+
+    def pair(self, pr, main):
+        return self.side("pr", pr), self.side("mainx", main)
+
+    def problems(self, head, tip, documents=(PLAN_MD,)):
+        return self.publish_pair(head, tip).document_problems(head, tip, list(documents))
+
+    TOP = PLAN.replace("first", "first, by the PR")
+    BOTTOM = PLAN.replace("last", "last, by main")
+
+    def test_clean_edits_on_both_sides_pass(self):
+        self.assertEqual(self.problems(*self.pair({PLAN_MD: self.TOP}, {PLAN_MD: self.BOTTOM})), [])
+
+    def test_a_text_conflict_refuses(self):
+        text = "\n".join(self.problems(*self.pair({PLAN_MD: self.TOP}, {PLAN_MD: PLAN.replace("first", "first, by main")})))
+        self.assertRegex(text, r"conflicts in git")
+
+    def test_a_combined_text_that_fails_the_link_check_refuses(self):  # each side is fine alone: the PR links a file that main removes
+        self.write("docs/extra.md", "x\n")
+        self.base2 = self.commit_all("extra")
+        head, tip = self.pair({PLAN_MD: PLAN.replace("first", "[x](extra.md)")}, {PLAN_MD: self.BOTTOM, "docs/extra.md": None})
+        self.assertRegex("\n".join(self.problems(head, tip)), r"docs_check\.py.*broken-link extra\.md")
+
+    def test_a_combined_tree_that_fails_the_trace_check_refuses(self):  # the PR closes the milestone, main adds a line that no test names
+        closed = "".join(self.row(i).replace('"todo"', '"done"') for i in ("M0-01", "M0-02", "M0-FU"))
+        line = "* Given a, when b, then c. <!-- ac: LIST-01.1 M0 -->\n"
+        head, tip = self.pair({TASKS: self.HEAD + closed}, {"docs/product/stories.md": STORIES + line})
+        self.assertRegex("\n".join(self.problems(head, tip, [TASKS])), r"trace_check\.py.*LIST-01\.1")
+
+    def marker(self):
+        """A file that code of the PR would create, in a directory that outlives the setUp of a subtest; and that code."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "ran"
+        return path, f"import pathlib\npathlib.Path({str(path)!r}).write_text('x')\n"
+
+    def test_a_changed_check_script_refuses_and_the_prs_copy_never_runs(self):
+        marker, evil = self.marker()
+        for name, _ in merge_ready.DOCUMENT_CHECKS:
+            for who in ("pr", "main"):
+                with self.subTest(name=name, who=who):
+                    self.setUp()
+                    changed, plain = {PLAN_MD: self.TOP, f"scripts/{name}": evil}, {PLAN_MD: self.BOTTOM}
+                    head, tip = self.pair(*((changed, plain) if who == "pr" else ({PLAN_MD: self.TOP}, {**plain, f"scripts/{name}": evil})))
+                    self.assertRegex("\n".join(self.problems(head, tip)), rf"scripts/{re.escape(name)}.*not the one this checkout")
+                    self.assertFalse(marker.exists())
+
+    def looks_like_a_repository(self, config=""):
+        """Top-level files that make git take a directory without .git for a bare repository and obey its config."""
+        return {"HEAD": "ref: refs/heads/main\n", "objects/x": "x\n", "refs/x": "x\n",
+                "config": f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n{config}"}
+
+    def test_a_tree_that_looks_like_a_repository_runs_nothing(self):  # self-review: a fsmonitor command in the PR's `config` ran
+        marker, _ = self.marker()
+        planted = self.looks_like_a_repository(f'\tfsmonitor = "touch {marker}; false"\n')
+        head, tip = self.pair({PLAN_MD: self.TOP, **planted}, {PLAN_MD: self.BOTTOM})
+        self.assertEqual(self.problems(head, tip), [])
+        self.assertFalse(marker.exists())
+
+    def test_a_tree_that_looks_like_a_repository_hides_no_file_from_a_check(self):  # self-review: its info/exclude hid every .md file
+        planted = {**self.looks_like_a_repository(), "info/exclude": "*.md\n"}
+        head, tip = self.pair({PLAN_MD: PLAN.replace("first", "[x](gone.md)"), **planted}, {PLAN_MD: self.BOTTOM})
+        self.assertRegex("\n".join(self.problems(head, tip)), r"docs_check\.py.*broken-link gone\.md")
+
+    def test_a_link_that_leaves_the_tree_refuses_as_it_would_in_ci(self):
+        outside = self.work.parent / "outside.md"
+        outside.write_text("x\n", encoding="utf-8")
+        link = os.path.join("..", "..", "..", "..", "..", "..", "..", "etc", "hostname")
+        self.assertRegex("\n".join(self.problems(*self.pair({PLAN_MD: PLAN.replace("first", f"[x]({link})")}, {PLAN_MD: self.BOTTOM}))),
+                         r"docs_check\.py.*broken-link")
+
+    def test_code_in_the_merged_tree_is_never_imported(self):
+        marker = self.work.parent / "ran"
+        evil = f"import pathlib\npathlib.Path({str(marker)!r}).write_text('x')\n"
+        planted = {f"{d}{m}.py": evil for d in ("", "scripts/", "docs/") for m in ("tomllib", "argparse", "sitecustomize")}
+        head, tip = self.pair({PLAN_MD: self.TOP, **planted}, {PLAN_MD: self.BOTTOM})
+        self.assertEqual(self.problems(head, tip), [])
+        self.assertFalse(marker.exists())
+
+    def test_a_shared_document_that_is_not_a_regular_file_refuses(self):
+        self.git(self.work, "switch", "-q", "-c", "pr", self.base2)
+        (self.work / PLAN_MD).unlink()
+        (self.work / PLAN_MD).symlink_to("product/stories.md")
+        head = self.commit_all("link")
+        tip = self.side("mainx", {"docs/other.md": "x\n"})
+        self.assertRegex("\n".join(self.problems(head, tip)), r"docs/PLAN\.md.*regular file")
+
+    def test_a_symlink_in_the_merged_tree_is_not_followed(self):  # its target's text would fail the link check
+        outside = self.work.parent / "outside.md"
+        outside.write_text("`docs/nope/x.md`\n", encoding="utf-8")
+        self.git(self.work, "switch", "-q", "-c", "pr", self.base2)
+        (self.work / "docs" / "linked.md").symlink_to(outside)
+        head = self.commit_all("link")
+        self.assertEqual(self.problems(head, self.side("mainx", {PLAN_MD: self.BOTTOM})), [])
+
+    def test_a_merged_tree_without_a_check_script_is_an_error(self):
+        head, tip = self.pair({PLAN_MD: self.TOP, "scripts/docs_check.py": None}, {PLAN_MD: self.BOTTOM})
+        with self.assertRaises(merge_ready.MergeCheckError):
+            self.problems(head, tip)
+
+    def test_a_check_that_cannot_run_or_times_out_is_an_error(self):
+        head, tip = self.pair({PLAN_MD: self.TOP}, {PLAN_MD: self.BOTTOM})
+        tree = self.publish_pair(head, tip)
+        real = subprocess.run
+        for name, error in (("tasks.py", OSError("no python")), ("docs_check.py", subprocess.TimeoutExpired("x", 1)), ("trace_check.py", OSError("x"))):
+            def run_(args, name=name, error=error, **kw):
+                if any(str(a).endswith(name) for a in args) and args[0] != "git":
+                    raise error
+                return real(args, **kw)
+
+            raised = self.assertRaisesRegex(merge_ready.MergeCheckError, rf"{re.escape(name)} failed to run")
+            with self.subTest(name=name), mock.patch.object(merge_ready.subprocess, "run", run_), raised:
+                tree.document_problems(head, tip, [PLAN_MD])
+
+    def test_a_tree_that_cannot_be_written_out_is_an_error(self):
+        head, tip = self.pair({PLAN_MD: self.TOP}, {PLAN_MD: self.BOTTOM})
+        tree = self.publish_pair(head, tip)
+        real = subprocess.run
+
+        def run_(args, **kw):
+            if "checkout-index" in args:
+                return subprocess.CompletedProcess(args, 128, "", "disk full")
+            return real(args, **kw)
+
+        with mock.patch.object(merge_ready.subprocess, "run", run_), self.assertRaisesRegex(merge_ready.MergeCheckError, r"disk full"):
+            tree.document_problems(head, tip, [PLAN_MD])
+
+    def test_the_checkout_of_the_merge_agent_stays_clean(self):  # the guard refuses the call from a changed checkout
+        head, tip = self.pair({PLAN_MD: self.TOP}, {PLAN_MD: self.BOTTOM})
+        self.assertEqual(self.problems(head, tip), [])
+        self.assertEqual(self.git(self.agent, "status", "--porcelain"), "")
 
 
 class DocsTasksTomlRaceTests(unittest.TestCase):
-    def test_the_race_check_text_names_the_tasks_toml_exception(self):  # M1-241
-        doc = re.sub(r"\s+", " ", (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8"))
-        self.assertRegex(doc, r"`docs/tasks\.toml` change on `main` since the merge base[^.]*merges cleanly[^.]*`scripts/tasks\.py validate`")
-        self.assertIn("merge main into the PR and let CI run", doc)
+    def text(self, rel):
+        return re.sub(r"\s+", " ", (ROOT / rel).read_text(encoding="utf-8"))
 
-    def test_the_text_states_the_validator_rule_and_the_limit(self):  # R1-01 and R1-02 of #848
-        doc = re.sub(r"\s+", " ", (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8"))
-        self.assertRegex(doc, r"`scripts/tasks\.py` of the merged tree is not the one this checkout validates with[^.]*refuses")
-        self.assertRegex(doc, r"other checks that read `docs/tasks\.toml`[^.]*`scripts/trace_check\.py`[^.]*are not run on the merge")
+    def test_the_race_check_text_states_the_document_rule(self):  # M2-205, owner decision 7985666043
+        doc = self.text("docs/ORCHESTRATION.md")
+        self.assertRegex(doc, r"7985666043[^.]*every file that both the PR and `main`[^.]*is a document[^.]*merges without an update")
+        for name in merge_ready.DOCUMENTS:
+            self.assertRegex(doc, rf"The documents are[^.]*(?:`[^`]*`[^.`]*)*`{re.escape(name)}`")
+        for script, _ in merge_ready.DOCUMENT_CHECKS:
+            self.assertIn(f"`scripts/{script}", doc)
+        self.assertIn("merge main into the PR and let CI run", doc)
+        self.assertIn("7985666043", self.text("docs/BRANCH-PROTECTION.md"))
+
+    def test_the_text_states_the_script_rule_and_the_limit(self):  # R1-01 and R1-02 of #848
+        doc = self.text("docs/ORCHESTRATION.md")
+        self.assertRegex(doc, r"check script of the merged tree is not the one this checkout runs[^.]*refuses")
+        self.assertRegex(doc, r"tests that read a document[^.]*are not run on the merge")
+
 
 class TasksSyncContentTests(unittest.TestCase):
     """R8-02 (#275): kind tasks-sync gets the same docs/tasks.toml content check as `general` (tasks_problems), not just the path."""
@@ -2337,7 +2569,7 @@ class TasksSyncContentTests(unittest.TestCase):
         for kind in ("tasks-sync", "general"):
             with self.subTest(kind=kind):
                 api = self.moved_api(head)
-                code, text = go(api, kind=kind, tasks_merge=lambda h, t: [])
+                code, text = go(api, kind=kind, docs_merge=lambda h, t, d: [])
                 self.assertEqual((code, len(api.merged)), (0, 1), text)
 
     def test_the_merge_base_still_catches_an_owner_flip_that_main_already_made(self):  # the same row done on main does not excuse the PR's own change
