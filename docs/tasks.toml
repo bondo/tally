@@ -6098,6 +6098,17 @@ depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
 # slot 1
+[[task]]
+id = "M2-141"
+title = "Typed text survives process death on the sign-in, reset, your-name and rename screens (#866)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle; passwords, codes and secrets never do. Sign-out or a finished form empties the kept text; a sent reset link keeps its address and message until a sign-in."
+
 
 [[task]]
 id = "M2-151"
