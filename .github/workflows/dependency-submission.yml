@@ -1,0 +1,49 @@
+name: Dependency submission
+
+# M2-203 (owner decision 7990252998 on #1088): submits the Gradle dependency graph, which Dependabot alerts read, on pushes to main that change a
+# Gradle input, and by hand. It replaces GitHub's automatic submission, which ran on every push to every branch; the owner turns that off in the
+# repository settings. Frozen by scripts/check_dependency_submission.py (its PATHS is the list below, held against the repository by its test).
+# GitHub keeps only the latest snapshot of each pair of job correlator and detector name, so both are the automatic submission's: our snapshot
+# replaces its last one, which would otherwise stay in the graph for ever once it is off, and two snapshots never stand side by side.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - '**/gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'build-logic/**'
+      - '.github/workflows/dependency-submission.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+# Per ref, so a run by hand on another branch (which submits nothing) never drops a run that waits on main.
+concurrency:
+  group: dependency-submission-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: submit the Gradle dependency graph
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the Dependency Submission API
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        env:
+          GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR: dynamicdependency-graphauto-submission-submit-gradle
+          GITHUB_DEPENDENCY_GRAPH_DETECTOR_NAME: Automatic Dependency Submission
+        with:
+          cache-disabled: true # a few runs a day: no cache to restore or to fill the repository's quota with

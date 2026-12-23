@@ -18,6 +18,10 @@ Origin: owner decision on issue 187 (also logged on issue 15). Version-update PR
 5. **Bump first.** Prefer the smallest bump that reaches the fixed version. A dismissal is for an alert that cannot or
    should not be bumped (no fixed version, the vulnerable code is not used, bumping breaks the build).
 
+**Where the Gradle list comes from.** `.github/workflows/dependency-submission.yml` submits it from `main` when a
+Gradle input changes (M2-203). After a failed run the alerts show the last list that was submitted; "Run workflow" on
+the Actions tab submits it again. PR branches are not listed.
+
 ## 2. How to bump
 
 * **npm** (`firebase/`): update `package.json` (`overrides` for a transitive package) and `package-lock.json`, then run
