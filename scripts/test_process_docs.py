@@ -185,7 +185,8 @@ BROKEN = {
         (ORCHESTRATION, in_lines("| **Merge agent**", "Merge agent", "Merger")), (PLAN, in_lines("| **Implementer", "Sonnet", "x"))],
     "test_the_merge_agent_rows_follow_7007421567": [
         (ORCHESTRATION, drop("except for update-branch merge commits of main")), (PLAN, drop("`batch approval:` record"))],
-    "test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception": [(PLAN, drop("or an owner decision"))],
+    "test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception": [
+        (PLAN, drop("or an owner decision")), ("agents/roles.yaml", drop("7032210967"))],
     "test_plan_no_longer_says_the_owner_merges_every_pr": [(PLAN, add("the owner squash-merges")), (PLAN, add("you squash-merge"))],
     "test_plan_agrees_with_review_md_on_deferred_findings": [
         (PLAN, drop("deferred findings do not count")), (PLAN, drop("only nits or deferred findings remain")), (PLAN, add("deferred minors"))],
