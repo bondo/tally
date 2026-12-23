@@ -301,8 +301,28 @@ else
 fi
 step build gradle :app:assembleDebug :app:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest :processdeath:assembleBenchmark
 # M1-167: the steps launched after guards report here, in the order they were launched.
+rules_ran="${step_pid_firebase_rules:-}"  # empty when skipped; step_join clears it. A skipped step leaves an earlier run's log.
 step_join hook-tests
 step_join firebase-rules
+# M2-183.1: a passing step hides the fuzz mutants' case numbers that are out of date (time only; firebase/test/fuzz-known.ts), so
+# show them. The three mutant files print a report each: one head line, at most 12 numbers of them all, one renew command.
+if [ -n "$rules_ran" ] && verify_run grep -q "^These mutants' numbers " "$LOG_DIR/firebase-rules.log" 2>/dev/null; then
+  stale_in=0 stale_n=0 stale_renew=
+  while IFS= read -r stale_line; do
+    case "$stale_line" in
+      "These mutants' numbers "*) [ "$stale_n" != 0 ] || echo "      $stale_line"; stale_in=1 ;;
+      "Renew them with: "*) stale_renew="$stale_line"; stale_in=0 ;;
+      "  "*)
+        if [ "$stale_in" = 1 ]; then
+          stale_n=$((stale_n + 1))
+          [ "$stale_n" -gt 12 ] || echo "      $stale_line"
+        fi ;;
+      *) stale_in=0 ;;
+    esac
+  done <"$LOG_DIR/firebase-rules.log"
+  [ "$stale_n" -le 12 ] || echo "        ... $((stale_n - 12)) more in $LOG_DIR/firebase-rules.log"
+  [ -z "$stale_renew" ] || echo "      $stale_renew"
+fi
 
 summary="verify: all steps passed"
 [ "$SKIPPED" = 1 ] && summary="$summary (some skipped)"
