@@ -224,7 +224,7 @@ fun TallyAppNoOps(
 
 // The action bundles have no no-op defaults either (M2-89.1): tests that do not look at them pass these.
 
-fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
 val NoOpExportActions = ExportActions({}, {}, {}, {})

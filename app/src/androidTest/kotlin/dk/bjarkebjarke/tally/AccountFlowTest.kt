@@ -143,6 +143,7 @@ class AccountFlowTest {
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { savedNames() == Pair(NEW_NAME, NEW_NAME) }
     }
 
+    // trace: M2-191 AUTH-04.4
     @Test
     fun cancelKeepsTheAccountAndDeleteRemovesItAndReturnsToSignIn() {
         account.signUpVerified(email, PASSWORD, NAME)
