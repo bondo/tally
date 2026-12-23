@@ -104,6 +104,10 @@
     <string name="account_password_changed">Password changed</string>
     <!-- Under the last row in Account; %1$s is the app's version number. -->
     <string name="account_version"><xliff:g id="app_name">Tally</xliff:g> <xliff:g id="version" example="1.0.42">%1$s</xliff:g></string>
+    <!-- Title of the row in Account that opens the Household screen. -->
+    <string name="account_household">Household</string>
+    <!-- Value on the Account row "Household" when the user is in no household. -->
+    <string name="account_household_none">None</string>
     <string name="account_sign_out">Sign out</string>
     <!-- Second line of the Sign out row. -->
     <string name="account_sign_out_body">Removes your lists from this phone</string>

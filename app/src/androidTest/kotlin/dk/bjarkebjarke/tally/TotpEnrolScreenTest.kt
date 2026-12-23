@@ -66,7 +66,7 @@ class TotpEnrolScreenTest {
                 account = { onBack, _, onTurnOnTwoStep, _ ->
                     AccountScreen(
                         AccountUiState(AccountProfile("Ann", "ann@example.com", true)),
-                        AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, onTurnOnTwoStep, {}, {}),
+                        AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, onTurnOnTwoStep, {}, {}, {}),
                         YourNameUiState(),
                         YourNameActions({}, {}, {}, {}),
                         DeleteAccountActions({}, {}, {}, {}, {}, {}),

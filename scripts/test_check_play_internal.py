@@ -86,6 +86,19 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["build"].update({"if": "always() && " + w["jobs"]["build"]["if"]}), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["upload"].update({"if": "always()"}), "JOBS['upload']")
 
+    # trace: M2-193
+    def test_a_commit_that_a_newer_one_replaced_is_not_built(self):
+        # M2-193 (owner decision 7985426907): the green job ends green for it too, so the build reads its answer, and only a plain yes builds.
+        w = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+        self.assertEqual(w["jobs"]["green"]["outputs"], {"tested": "${{ steps.wait.outputs.tested }}"})
+        self.assertEqual(step(w, "green", "play_ci_green")["id"], "wait")
+        self.assertEqual(w["jobs"]["build"]["if"], c.MAIN_ONLY + " && needs.green.outputs.tested == 'true'")
+        self.flagged(lambda w: w["jobs"]["green"].pop("outputs"), "JOBS['green']")
+        self.flagged(lambda w: w["jobs"]["green"]["outputs"].update(tested="true"), "JOBS['green']")
+        self.flagged(lambda w: step(w, "green", "play_ci_green").pop("id"), "JOBS['green']")
+        self.flagged(lambda w: w["jobs"]["build"].update({"if": c.MAIN_ONLY}), "JOBS['build']")
+        self.flagged(lambda w: w["jobs"]["build"].update({"if": c.MAIN_ONLY + " && needs.green.outputs.tested != 'false'"}), "JOBS['build']")
+
     def test_the_tested_commit_is_the_one_that_is_built(self):
         # No checkout names a ref, so each takes github.sha: the commit whose CI the green job asked for, never main's newer head.
         for job in ("green", "build", "upload"):

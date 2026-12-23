@@ -62,18 +62,17 @@ roles:
     session: fresh, one per review round
     prompt: agents/prompts/reviewer.md
     use_when:
-      - plan review, the full rounds of a PR labelled area:security-rules, area:sync-merge or area:release, and the Opus check of a trial PR (owner decision 7928611659 on #1088)
+      - plan review, the full rounds of a PR labelled area:security-rules, area:sync-merge or area:release (owner decision 7956655498 on #1088, which ended the trial of 7928611659)
     max_effort_when:
       - the first reviewer of a PR labelled area:security-rules or area:sync-merge (owner decisions #134 and 7153510972; R7 in docs/reviews/README.md): the first reviewer (the primary reviewer, not the second reviewer) in every round (owner decision 7158603054 item 1); every other reviewer runs at high
-  # Sonnet review trial (owner decision 7928611659 on #1088; ORCHESTRATION 7.2.4; MT2): the same reviewer on Sonnet. To revert, delete this
-  # profile and the `use_when` of `reviewer`.
+  # The same reviewer on Sonnet, for ordinary full rounds, for good (owner decision 7956655498 on #1088; ORCHESTRATION 7.2.4).
   reviewer-sonnet:
     model: sonnet
     effort: high
     session: fresh, one per review round
     prompt: agents/prompts/reviewer.md
     use_when:
-      - every ordinary full review round, that is every PR outside the three areas of `reviewer` (owner decision 7928611659 on #1088); the session tag stays role:reviewer
+      - every ordinary full review round, that is every PR outside the three areas of `reviewer` that is not a plan review (owner decision 7956655498 on #1088, which ended the trial of 7928611659); the session tag stays role:reviewer
   # The delta review of a small fix-only or docs-only commit (ORCHESTRATION 7.2.3): the reviewer prompt, focused on the findings it is given.
   # A re-check restates every REVIEW.md field of each finding and names its own session id (scripts/review_block.py check, M1-245).
   # Every delta re-check round after such a commit uses this role (owner decision 7457791636 item 3); first and full rounds keep `reviewer` or `reviewer-sonnet`.
