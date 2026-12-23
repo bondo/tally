@@ -204,6 +204,8 @@ class Outgoing(unittest.TestCase):
         out = handover_check.outgoing(100, [self.HAND, comment(102, "golden-update: #4 abc R1")], [], STATE, METRICS, notes)
         self.assertIn("golden-update: 102, 201", out)
         self.assertIn("big-pr: 202\n", out)
+        self.assertNotIn("not read", out)
+        self.assertIn("notes on PRs: not read", outgoing(comments=[self.HAND]))  # never a silent `none`
 
     def test_triggers_from_the_body(self):
         out = outgoing(comments=[self.HAND])

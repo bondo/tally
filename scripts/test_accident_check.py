@@ -448,6 +448,28 @@ class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the r
                 self.assert_hit(comments=comments)
         self.assert_hit(comments=[pr_note(f"golden-update on #12, head {NOTED[:7]}, round 1")], where="state-comments")
 
+    def test_a_merged_pr_needs_the_note_at_its_head(self):
+        """The re-check and the new note are owed before the merge: the allowance is for an open PR only."""
+        over = {"merged-prs": [merged(12, "bondo", labels=["golden-update"], sha=M1)], "open-prs": [],
+                "pr-notes": {"12": [pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")]}}
+        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])]
+        hits, _ = accident_check.check(inputs(**over, **{"pr-commits": {"12": chain}}), SINCE, api=PushApi(), repo="bondo/tally", base="main",
+                                       merge_tree=merge_tree_of({}))
+        self.assertEqual(len(hits), 1, hits)
+
+    def test_only_the_newest_golden_note_allows_a_push(self):
+        """A later note (the re-check) ends the allowance of the earlier one, whichever thread either is on."""
+        first = pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
+        later = {**pr_note("golden-update: #12 at abcdef0, round 2"), "id": 10}
+        self.assert_hit(comments=[first, later])
+        self.assert_hit(comments=[later, first])
+
+    def test_an_unreadable_parent_is_a_hit_never_a_crash(self):
+        for parents in (["x"], [None], [{}]):
+            with self.subTest(parents=parents):
+                tip = {**api_commit(M1, [NOTED]), "parents": parents}
+                self.assert_hit(commits=[api_commit(NOTED, ["9" * 40]), tip])
+
     def test_a_cut_off_file_list_is_a_problem_never_a_pass(self):
         many = [f"app/src/main/K{i}.kt" for i in range(accident_check.merge_ready.COMPARE_FILES_CAP)]
         goldens = [f"app/src/test/screenshots/{i}.png" for i in range(accident_check.merge_ready.COMPARE_FILES_CAP)]
