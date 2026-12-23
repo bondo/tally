@@ -764,6 +764,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
             ...["item.tick", "item.delete"],
         ],
     ],
+    // trace: M2-182
     // At each limit the app allows, a rule narrower by one (#1282).
     [LIMIT, "to names of 49 code points", "{1,50}", "{1,49}", [...USER_NAMES, "household.join"]],
     [LIMIT, "to list names of 79", "{1,80}", "{1,79}", ["list.create", "list.rename"]],

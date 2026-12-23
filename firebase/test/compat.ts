@@ -518,7 +518,8 @@ export const FORMS: Form[] = [
         groups: ["list.unshare"],
         world: { [P.list]: { createdBy: BOB, deleting: true }, [P.bob]: null },
     },
-    // Until the self-heal unshares it, its creator goes on using the list.
+    // The household is deleted and its member docs are cleaned up, but no self-heal has unshared the list yet: its
+    // creator goes on using it.
     {
         name: "by the creator, once the household is deleted",
         groups: [
