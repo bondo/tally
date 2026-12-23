@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 348/351 (99%) | 3 |
 | M2 | Inventory lists | 291/331 (87%) | 40 |
-| M3 | Undo and redo | 5/36 (13%) | 31 |
+| M3 | Undo and redo | 6/37 (16%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 44/48 (91%) | 4 |
@@ -938,7 +938,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, without a step limit; a conflict shows its other side.
 
-**Progress:** 5/36 done (13%), 31 open.
+**Progress:** 6/37 done (16%), 31 open.
 
 ### Tasks
 
@@ -953,9 +953,10 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12, M3-13 | owner |  |
 | M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1 | owner |  |
 | M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06.1 | owner |  |
-| M3-02 | Domain&#58; history entries, their order, and what Undo and Redo do next | in progress | none | implementer | [#1358](https://github.com/bondo/tally/issues/1358) |
+| M3-02 | Domain&#58; history entries, their order, and the Undo and Redo stacks | done | none | implementer |  |
+| M3-02.1 | Domain&#58; what the next Undo or Redo may write, and when it is left alone | ready | M3-02 | implementer |  |
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | ready | M3-O3 | planner |  |
-| M3-04 | Data, step 1&#58; undo and redo of my own changes since the list was opened, in memory | blocked | M3-O3, M3-02, M2-128 | implementer |  |
+| M3-04 | Data, step 1&#58; undo and redo of my own changes since the list was opened, in memory | blocked | M3-O3, M3-02.1, M2-128 | implementer |  |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04, M3-O4 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | in progress | M3-06 | implementer | [#1385](https://github.com/bondo/tally/issues/1385) |
@@ -963,7 +964,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-08 | Rules 1&#58; a person's log, write and read entries | blocked | M3-07 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared, left or deleted | blocked | M3-08 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
-| M3-11 | Domain&#58; the other side of a conflict, and the several-phones simulation with undo and redo | blocked | M3-02 | implementer |  |
+| M3-11 | Domain&#58; the other side of a conflict, and the several-phones simulation with undo and redo | blocked | M3-02.1 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones; comp… | blocked | M3-09 | implementer |  |
 | M3-13 | Data&#58; a person's logs go when they leave, are removed or delete their account | blocked | M3-12, M3-O4 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | blocked | M3-07 | implementer |  |
@@ -979,7 +980,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18 | process |  |
 | M3-22 | R8 milestone quality review for M3 (issue 65 review catalogue) | blocked | M3-14, M3-19.1, M3-20, M3-21, M3-23 | process |  |
 | M3-23 | A monthly look at the stored size (docs) | blocked | M3-15.1 | process |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-03, M3-04, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -992,7 +993,7 @@ flowchart LR
     n2["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n3["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n4["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
-    n5["M3-02 Domain: history entries, their order, … (in progress)"]:::progress
+    n5["M3-02.1 Domain: what the next Undo or Redo m… (ready)"]:::ready
     n6["M3-03 Wireframes and flow for undo, redo a… (ready)"]:::ready
     n7["M3-04 Data, step 1: undo and redo of my own… (blocked)"]:::blocked
     n8["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
@@ -1399,13 +1400,13 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 67 | 1 | 11 | Inventory lists |
-| M3 | 0 | 0 | 23 | Undo and redo |
+| M3 | 5 | 0 | 18 | Undo and redo |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 44 | 21 |
+| Class A | 44 | 22 |
 | Class B | 24 | 5 |
 | Class C | 46 | 67 |
 
@@ -1445,7 +1446,8 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
-- **PR to merge** [#1358](https://github.com/bondo/tally/issues/1358): M3-02&#58; history entries, their order, and the Undo and Redo stacks
+- **PR to merge** [#1366](https://github.com/bondo/tally/issues/1366): M2-196&#58; PLAN records the accepted shared-quota risk and the last counted invite code
 - **PR to merge** [#1373](https://github.com/bondo/tally/issues/1373): M2-163.3&#58; previews for the open-list components and the missing font-scale previews (#869)
 - **PR to merge** [#1374](https://github.com/bondo/tally/issues/1374): M2-203&#58; the Gradle dependency list is submitted on main only, when build files change
+- **PR to merge** [#1376](https://github.com/bondo/tally/issues/1376): M2-205&#58; merge_ready.py merges without an update when only documents overlap with newer main
 - **PR to merge** [#1382](https://github.com/bondo/tally/issues/1382): M1-287&#58; the usage read and the session sweep start cheaper (#1016, #1019)
