@@ -124,6 +124,7 @@ class FullyDrawnTest {
     @Test
     fun theHomeIsFirstDrawnWithTheListsFirstValue() {
         show()
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS) // gates slower than the wait must not use it up
         state = StartUiState.Ready(StartStep.Home)
         compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
         lists = ListsUiState.Loaded(emptyList())
@@ -135,7 +136,7 @@ class FullyDrawnTest {
     fun theHomeDoesNotWaitForListsThatNeverAnswer() {
         show()
         state = StartUiState.Ready(StartStep.Home)
-        compose.waitForIdle() // the wait starts with the home's entry
+        compose.waitForIdle() // the wait starts at the root, with the first home state
         compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS)
         compose.onNodeWithTag(HOME_TAG).assertExists()
         reports shouldBe 0
@@ -162,7 +163,7 @@ class FullyDrawnTest {
         compose.onNodeWithTag(HOME_TAG).assertExists()
     }
 
-    // trace: M2-46 HH-06.10
+    // trace: M2-46
     @Test
     fun okOnANoticeKeepsAHomeStillWithoutItsLists() {
         show()
