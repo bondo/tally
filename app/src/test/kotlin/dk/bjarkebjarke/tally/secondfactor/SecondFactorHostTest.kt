@@ -41,7 +41,10 @@ import org.robolectric.annotation.Config
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
 // trace: M2-163.5.1 AUTH-04.4 AUTH-09.3
 
-/** M2-49.5.6 (AUTH-04.4, AUTH-09.3, class A): the code step over a host's screen, for the hosts that share it. */
+/**
+ * The code step over a host's screen, for the hosts that share it (AUTH-04.4, AUTH-09.3): M2-49.5.6 (class A), and
+ * its back stack as a NavDisplay (M2-163.5.1, class B).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
@@ -263,5 +266,20 @@ class SecondFactorHostTest {
         }
         compose.waitForIdle()
         calls shouldBe listOf("shown")
+    }
+
+    /** The route's own BackHandler takes system Back first: a step without one shows the display's own. */
+    @Test
+    fun systemBackOnACodeStepWithNoHandlerOfItsOwnPopsItFromTheStack() {
+        restoration.setContent {
+            BackHandler { backsPastTheHost++ }
+            SecondFactorHost(needed, { needed = false }, {}, {}, { _, _, _ -> Text("A plain code step") }) {
+                Text("The host's screen")
+            }
+        }
+        needACode()
+        systemBack()
+        compose.onNodeWithText("The host's screen").assertExists()
+        backsPastTheHost shouldBe 0
     }
 }
