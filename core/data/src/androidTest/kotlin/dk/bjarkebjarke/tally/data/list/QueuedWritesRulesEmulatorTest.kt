@@ -280,14 +280,26 @@ class QueuedWritesRulesEmulatorTest {
     fun aTickHeldByAnAddIsNotToldOfWhenTheNewerAppTickedTheItemItself() =
         onSharedList { listId, milk ->
             val add = ResentAdd(listId, milk)
-            add.lands {
-                EmulatorRest.commitAsAdmin(
-                    update("lists/$listId/items/${add.opened.id}", "have" to bool(true)),
-                    update("lists/$listId", "haveCount" to int(1), "schemaVersion" to int(NEWER)),
-                )
-            }
+            add.lands { ticked(listId, add.opened.id, NEWER) }
             classified()
             add.assertNotSent(listOf(ItemDenial(listId, add.opened.id, DeniedWrite.Rejected)), have = true)
+        }
+
+    // Ann's tick and untick changed nothing: the untick does not undo the tick another phone made since.
+    @Test
+    fun anUntickThatChangedNothingDoesNotUndoATickMadeOnAnotherPhoneSince() =
+        onSharedList { listId, milk ->
+            val add = ResentAdd(listId, milk)
+            add.lands(
+                held = { eggs ->
+                    listOf(
+                        true,
+                        false,
+                    ).forEach { assertEquals(ItemTick.Queued, add.phone.setHave(listId, eggs.id, it)) }
+                    assertEquals(ItemSave.Saved, add.phone.save(listId, eggs, ItemFields(RENAMED), false))
+                },
+            ) { ticked(listId, add.opened.id, ListSchema.KNOWN_VERSION) }
+            add.assertGivenBack(RENAMED, updates = 1)
         }
 
     // The check finds the item gone, deleted on another phone: what was held is not dropped unseen (SYNC-02.3).
@@ -393,6 +405,16 @@ class QueuedWritesRulesEmulatorTest {
     private fun unavailable(): Task<ServerView> =
         Tasks.forException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
 
+    /** Another phone, whose app writes [version], ticks the item [id], the only one ticked on the list [listId]. */
+    private fun ticked(
+        listId: String,
+        id: String,
+        version: Int,
+    ) = EmulatorRest.commitAsAdmin(
+        update("lists/$listId/items/$id", "have" to bool(true)),
+        update("lists/$listId", "haveCount" to int(1), "schemaVersion" to int(version)),
+    )
+
     /** A newer app writes the list [listId]. */
     private fun raiseVersion(listId: String) =
         EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(NEWER)))
@@ -490,7 +512,7 @@ class QueuedWritesRulesEmulatorTest {
             withTimeout(WAIT_MS) { open.first { it.shown().any { item -> item.name == name && item.have } } }
             classified()
             assertEquals(emptyList<ItemDenial>(), told.value)
-            assertEquals(List(updates) { ItemWrite.Update }, queued.toList().drop(QUEUED_BEFORE))
+            assertEquals(List(updates) { ItemWrite.Update }, queued.toList().takeLastWhile { it != ItemWrite.Create })
             assertServer(name, have = true)
         }
 
@@ -662,7 +684,6 @@ class QueuedWritesRulesEmulatorTest {
         const val YEAR = 2001
         const val NEWER = ListSchema.KNOWN_VERSION + 1 // a schemaVersion only a newer app writes
         const val RENAMED = "Brown eggs"
-        const val QUEUED_BEFORE = 4 // the add, its rename and tick, and its resend
         val LONG_NAME = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }
