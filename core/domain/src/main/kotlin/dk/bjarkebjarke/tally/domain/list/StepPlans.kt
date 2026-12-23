@@ -45,10 +45,11 @@ sealed interface StepPlan {
 object StepPlans {
     /**
      * What others wrote to the item of [step] since it. [item] is the phone's copy (null: not there), [me] my uid and
-     * [logs] the others' entries of the list from the step on, null when the server has not answered: then the phone's
-     * own notes, [noted], decide. Nobody wrote since when the item's last write is still the step's, or the step is not
-     * confirmed yet. When someone else wrote the item last and no entry has that time (an older app version), they
-     * count as having written all of it.
+     * [logs] the others' entries of the list from the step to [item]'s last write: empty when nobody else has a log on
+     * the list, null when the server has not answered or only an older lookup is there. Then the phone's own notes,
+     * [noted], decide. Nobody wrote since when the item's last write is still the step's, or, without notes, when the
+     * step is not confirmed yet. When someone else wrote the item last and no entry has that time (an older app
+     * version), they count as having written all of it.
      */
     fun othersSince(
         step: HistoryStep,
@@ -59,8 +60,9 @@ object StepPlans {
     ): OthersSince {
         val at = step.last.at
         return when {
+            item != null && item.updatedAt == at && item.updatedBy == me -> OthersSince.NOTHING
             logs == null && noted is OthersSince.Wrote -> noted
-            at == null || (item?.updatedAt == at && item.updatedBy == me) -> OthersSince.NOTHING
+            at == null -> OthersSince.NOTHING
             logs == null -> OthersSince.NotKnown
             else -> written(logs.filter { it.itemId == step.last.itemId }, item, me, at)
         }
@@ -121,15 +123,8 @@ object StepPlans {
             }
 
             is HistoryChange.Add -> {
-                val left = untouched && now == change.item.fields && item.have == change.item.have
-                if (left) {
-                    HistoryChange.Remove(
-                        ItemValues(now, item.have, item.createdAt),
-                        item.createdBy == me,
-                    )
-                } else {
-                    null
-                }
+                if (!untouched || now != change.item.fields || item.have != change.item.have) return null
+                HistoryChange.Remove(change.item.copy(createdAt = item.createdAt), item.createdBy == me)
             }
 
             is HistoryChange.Edit -> {
