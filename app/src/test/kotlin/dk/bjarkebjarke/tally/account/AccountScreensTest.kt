@@ -39,6 +39,7 @@ import dk.bjarkebjarke.tally.totp.TOTP_TURN_OFF_TAG
 import dk.bjarkebjarke.tally.totp.TOTP_TURN_ON_TAG
 import dk.bjarkebjarke.tally.totp.TOTP_WARNING_TAG
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 import io.kotest.matchers.shouldBe
@@ -91,7 +92,7 @@ class AccountScreensTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor) { totpProfile },
+                TotpEnrolViewModel(factor, TotpKeyNote()) { totpProfile },
                 TotpTurnOffViewModel(factor) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
                 SecondFactorViewModel(SecondFactor(connectivity, FakeSecondFactorResolver())),
             ),
