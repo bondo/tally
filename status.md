@@ -1447,4 +1447,5 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **PR to merge** [#1357](https://github.com/bondo/tally/issues/1357): M2-154.1&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads
 - **PR to merge** [#1358](https://github.com/bondo/tally/issues/1358): M3-02&#58; history entries, their order, and the Undo and Redo stacks
 - **PR to merge** [#1373](https://github.com/bondo/tally/issues/1373): M2-163.3&#58; previews for the open-list components and the missing font-scale previews (#869)
+- **PR to merge** [#1374](https://github.com/bondo/tally/issues/1374): M2-203&#58; the Gradle dependency list is submitted on main only, when build files change
 - **PR to merge** [#1382](https://github.com/bondo/tally/issues/1382): M1-287&#58; the usage read and the session sweep start cheaper (#1016, #1019)
