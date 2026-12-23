@@ -154,11 +154,9 @@ class Wiring(unittest.TestCase):
         self.assertTrue(any("-release-unsigned.apk" in r for r in runs), "no step checks the unsigned APK")
 
     def test_no_job_means_no_smoke_build(self):
-        text = (self.root / CI).read_text()
-        start = text.index("  release-smoke:\n")
-        end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
-        (self.root / CI).write_text(text[:start] + text[end + 1 :])
-        self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+        text = (self.root / HOME).read_text()
+        (self.root / HOME).write_text(text.replace(fixture.block(text, "release-smoke"), "", 1))
+        self.assertEqual(c.problems(self.root), ["job release-smoke is in neither ci.yml nor ci-slow.yml: it must be in exactly one", JOB_PROBLEM])
 
     def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):
         """#336: any gradlew needs the python pin (check_ci_hardening.py), so the frozen job carries both steps."""

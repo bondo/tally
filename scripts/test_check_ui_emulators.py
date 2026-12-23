@@ -157,8 +157,9 @@ class Wiring(unittest.TestCase):
         }
         for name, (old, new) in mutations.items():
             with self.subTest(name):
-                shutil.copy(ROOT / CI, self.root / CI)
-                self.assertEqual(self.mutated(HOME, old, new), [c.UI_PROBLEM])
+                shutil.copy(ROOT / HOME, self.root / HOME)
+                placed = ["job ui is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui job" else []
+                self.assertEqual(self.mutated(HOME, old, new), [*placed, c.UI_PROBLEM])
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
