@@ -89,8 +89,8 @@ DOC_FILES = ("docs/PLAN.md", "docs/product/stories.md", "docs/product/flow.md", 
 DRAFT_STATUS = "not owner-approved"
 TASKS_FILES = ("docs/tasks.toml",)
 TASKS_TOML = TASKS_FILES[0]
-# Owner decision 7985666043 (M2-205): the files a PR may share with newer changes on main and still merge without an update. A closed list: a path goes on
-# it only when DOCUMENT_CHECKS read all that could make its combined text wrong. Compared as written; anything else refuses (race_problems).
+# Owner decision 7985666043 (M2-205): the files a PR may share with newer changes on main and still merge without an update. A closed list, compared as
+# written; anything else refuses (race_problems). DOCUMENT_CHECKS do not run the tests that read these files (ORCHESTRATION 7.5 names that limit).
 DOCUMENTS = (TASKS_TOML, "docs/PLAN.md")
 # The checks of documents: (script beside this one, its arguments; {root} is the merged tree). They run from this checkout of main (clean origin/main,
 # which the guard requires), never from the PR's tree, which is only their data.
@@ -744,7 +744,10 @@ class GitMergeTree:
                 return [f"{path} merged with {BASE} is not a regular file"]
         with tempfile.TemporaryDirectory(prefix="merge-ready-") as tmp:
             root = os.path.join(tmp, "tree")
-            index = {"GIT_INDEX_FILE": os.path.join(tmp, "index")}  # its own index: the checkout stays as clean as the guard wants it
+            # A repository of its own, so docs_check sees what git tracks, as in CI, and no file of the tree (a top-level HEAD and config) is taken for
+            # git's own: git would run that config. Its index, never the checkout's, which stays as clean as the guard wants it.
+            self._git("init", "--quiet", root)
+            index = {"GIT_INDEX_FILE": os.path.join(root, ".git", "index")}
             self._git("read-tree", tree, env=index)
             # core.symlinks=false: a link is written as a file that holds its target, so no check reads outside the tree
             self._git("-c", "core.symlinks=false", "checkout-index", "--all", f"--prefix={root}/", what="checkout-index", env=index)
