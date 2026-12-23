@@ -16,19 +16,21 @@ fun activityRecords(
         .toSet()
 
 /**
- * The lines of a `logcat -v brief` dump that name [pkg] or are a crash's message (not its stack frames), joined by
- * " | "; past [max] characters the oldest are cut, so the newest line stays.
+ * The lines of a `logcat -v brief` dump that name [pkg] (not its `.processdeath` test module), then the crash messages
+ * (not their stack frames), joined by " | "; past [max] characters the start is cut, so a crash stays.
  */
 fun summarizeSystemLog(
     log: String,
     pkg: String,
     max: Int,
 ): String {
-    val joined =
+    val named = Regex("""${Regex.escape(pkg)}(?!\.processdeath)""")
+    val (crash, other) =
         log
             .lines()
-            .filter { pkg in it || (it.startsWith("E/AndroidRuntime") && "\tat " !in it) }
-            .joinToString(" | ") { it.trim() }
+            .filter { "\tat " !in it }
+            .partition { it.startsWith("E/AndroidRuntime") }
+    val joined = (other.filter { named.containsMatchIn(it) } + crash).joinToString(" | ") { it.trim() }
     if (joined.isEmpty()) return "nothing about $pkg"
     return if (joined.length <= max) joined else ELLIPSIS + joined.takeLast(max - ELLIPSIS.length)
 }

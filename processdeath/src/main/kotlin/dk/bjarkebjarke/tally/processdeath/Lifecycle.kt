@@ -5,6 +5,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.ReturnState
 import dk.bjarkebjarke.tally.testing.android.activityRecords
+import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.returnFailureMessage
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
@@ -49,6 +50,8 @@ fun AppDriver.returnToTask() {
     check(device.wait(Until.hasObject(By.pkg(AppDriver.PACKAGE).depth(0)), AppDriver.LAUNCH_MS)) {
         failure("not in front within ${AppDriver.LAUNCH_MS} ms")
     }
+    // The window can show before the process does (the system's starting window), with nothing restored yet.
+    checkNotNull(pollUntil(AppDriver.LAUNCH_MS, RealClock, { pid() }) { it != null }) { failure("no new process") }
     val after = records()
     check(after == before) { failure("activity records $before became $after") }
 }

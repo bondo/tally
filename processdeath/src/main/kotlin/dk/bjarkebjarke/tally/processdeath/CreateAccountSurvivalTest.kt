@@ -65,6 +65,7 @@ class CreateAccountSurvivalTest {
         app.rotateAndBack()
         app.killProcess()
         app.returnToTask()
+        app.tag(NAME_TAG) // restored and on the screen before the server is read
         assertEquals(0, AuthEmulator.accounts(email).length())
         app.type(PASSWORD_TAG, PASSWORD)
         app.click(CREATE_ACCOUNT_BUTTON_TAG)

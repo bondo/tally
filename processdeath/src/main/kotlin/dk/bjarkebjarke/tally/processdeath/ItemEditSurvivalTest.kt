@@ -60,6 +60,7 @@ class ItemEditSurvivalTest {
         app.rotateAndBack()
         app.killProcess()
         app.returnToTask()
+        app.text(EDIT_TITLE) // restored and on the screen before the server is read
         assertOriginalOnTheServer()
     }
 
