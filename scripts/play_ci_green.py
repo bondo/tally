@@ -128,7 +128,7 @@ def main(
                 return answer(env, tested=True)
             continue
         if state == REPLACED:
-            say(f"::notice title=No Play upload::{sha} was replaced by a newer commit on main, whose own run builds; {seen}")
+            say(f"::notice title=No Play upload::{sha} was replaced by a newer commit on main, whose own run takes over; {seen}")
             return answer(env, tested=False)
         if state == RED or failed == MAX_FAILED_READS:
             return refuse(seen)

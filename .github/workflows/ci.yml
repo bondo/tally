@@ -186,8 +186,7 @@ jobs:
       - name: rules tests (emulator, no secrets)
         working-directory: firebase
         env:
-          # M2-193: on main the commit itself; a queued run would else compare its floor with a later commit's.
-          GUARD_BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || github.sha }}
+          GUARD_BASE: origin/${{ github.base_ref || 'main' }}
         run: npm test --silent
 
   # M1-213.6: everything the firebase job ran before the rules tests, and the Nix check after them (a required check, see M1-O25).

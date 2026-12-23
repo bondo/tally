@@ -94,7 +94,8 @@ Required checks block a merge until they report. If a check never reports, the P
   (M2-193, owner decision 7985426907): the next merge cancels no running run, but of the runs waiting behind it
   GitHub keeps only the newest, so a commit that a newer one replaced shows `cancelled` and has no run of its own.
   A red `main` then points to the merges since the last tested commit, not to one. Re-running an old run on `main`
-  joins the same queue and cancels the run waiting there: do it only when none is waiting.
+  joins the same queue and cancels the run waiting there: do it only when none is waiting. If it did cancel the
+  run of `main`'s head, re-run that run, then the failed jobs of its `play-internal` run.
 - Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`, and a PR when `main` changed, since the merge base of the PR head and `main`, a file the PR also changes (M1-220, owner decision 7562826131 item 1 on #733): merge main into the PR and let CI run.
 
 ### Escape hatch when checks hang

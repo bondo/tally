@@ -474,6 +474,7 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
         self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
+    # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
@@ -483,14 +484,6 @@ class TriggerShape(unittest.TestCase):
         self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
                                                "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"})  # M2-193, as ci.yml
         self.assertNotEqual(data["concurrency"]["group"], workflow("ci.yml")[0]["concurrency"]["group"])  # it never cancels a full run
-
-    # trace: M2-193
-    def test_a_queued_run_on_main_compares_the_compat_floor_with_its_own_commit(self):
-        # A run on main can wait for the one before it, and main has moved on by then: a later commit that raised the floor must not turn the
-        # older commit red. A pull request still compares with its base branch.
-        data, _on = workflow("ci.yml")
-        steps = [s for s in data["jobs"]["firebase"]["steps"] if "GUARD_BASE" in s.get("env", {})]
-        self.assertEqual([s["env"]["GUARD_BASE"] for s in steps], ["${{ github.base_ref && format('origin/{0}', github.base_ref) || github.sha }}"])
 
     def test_the_guards_job_reads_the_labels_and_runs_the_hook_tests(self):
         body = job_in((ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8"), "guards")
