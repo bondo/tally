@@ -2,7 +2,8 @@ name: play-internal
 
 # M6-03 (owner decision 7436548042 on #582): each merge to main builds the AAB signed with the Play upload key and uploads it to the
 # Play internal track, once main is green on that commit (M2-137, owner decision 7929668571): the green job waits for the CI and the
-# Guards run on github.sha, and the build takes that same commit, never a newer one. The trigger is push, not workflow_run, which would run in main's
+# Guards run on github.sha, and the build takes that same commit, never a newer one. main is tested one run at a time (M2-193), so a commit
+# that a newer one replaced before its run finished ends this run green with nothing built: the newer commit's run builds. The trigger is push, not workflow_run, which would run in main's
 # context, secrets in reach, for pull requests' CI runs too. When either is red the green job fails and nothing is built; when it turned
 # green after a re-run, "Re-run failed jobs" here uploads that commit. Do that only when no newer run of this workflow
 # is running or waiting: a re-run cancels the waiting one, which holds this change too. play_upload.py refuses a code below the track's.
@@ -38,6 +39,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      tested: ${{ steps.wait.outputs.tested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,6 +48,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
       - name: wait for the CI run on this commit (red or no answer fails, and nothing is built)
+        id: wait
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/play_ci_green.py
@@ -52,7 +56,7 @@ jobs:
   build:
     name: build the upload-key-signed AAB
     needs: green
-    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork && needs.green.outputs.tested == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: play-internal

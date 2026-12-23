@@ -90,8 +90,11 @@ Required checks block a merge until they report. If a check never reports, the P
 - Only `guards.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`); it cancels no run of
   `ci.yml`. The jobs `firebase`, `pit`, `release-smoke`, `screenshots` and `ui` are skipped on a draft, which GitHub
   counts as passed; `merge_ready.py` does not (7956734919). A new push to a PR cancels its older run
-  (`cancel-in-progress`), and the check is not green until the new run ends. A run on `main` is never cancelled by
-  the next merge (M2-137): each has its own concurrency group.
+  (`cancel-in-progress`), and the check is not green until the new run ends. `main` is tested one run at a time
+  (M2-193, owner decision 7985426907): the next merge cancels no running run, but of the runs waiting behind it
+  GitHub keeps only the newest, so a commit that a newer one replaced shows `cancelled` and has no run of its own.
+  A red `main` then points to the merges since the last tested commit, not to one. Re-running an old run on `main`
+  joins the same queue and cancels the run waiting there: do it only when none is waiting.
 - Up to date is not required (docs/DECISIONS.md MG4): a merge does not force a re-run for the next open PR; `merge_ready.py` refuses a PR that is not `clean`, and a PR when `main` changed, since the merge base of the PR head and `main`, a file the PR also changes (M1-220, owner decision 7562826131 item 1 on #733): merge main into the PR and let CI run.
 
 ### Escape hatch when checks hang
