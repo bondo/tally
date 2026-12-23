@@ -21,7 +21,7 @@ sealed interface HistoryChange {
         val mine: Boolean,
     ) : HistoryChange
 
-    /** An edit of the [fields] in which [before] and [after] differ. */
+    /** An edit of the [fields] in which [before] and [after] differ; only the values of those mean anything. */
     data class Edit(
         val before: ItemFields,
         val after: ItemFields,
@@ -36,8 +36,9 @@ sealed interface HistoryChange {
 }
 
 /**
- * One entry of a person's log (M3.md H2, H7); `base` and `step` come with M3-11. [at] is the server's time, null only
- * while the server has not confirmed the entry. An Undo or Redo names the change it [undoes] or [redoes].
+ * One entry of a person's log (M3.md H2, H7); `base` and `step` come with M3-11. [id] starts with the phone's running
+ * number at a fixed width, as ids are ordered as text. [at] is the server's time, null only while the server has not
+ * confirmed the entry. An Undo or Redo names the change it [undoes] or [redoes], one of the two ([undoes] if both).
  */
 data class HistoryEntry(
     val id: String,
@@ -61,6 +62,8 @@ data class HistoryStep(
 /**
  * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
  * an Undo or Redo names and that are not among the entries, so older ones must be read before the stacks are right.
+ * From the newest entries of a longer log with nothing unknown, [redo] and the last of [undo] are right, but an empty
+ * [undo] says only that older entries must be read.
  */
 data class HistoryStacks(
     val undo: List<HistoryStep>,
@@ -75,7 +78,8 @@ object History {
      * not confirmed last (H2, H7). A change goes on the undo stack and ends the redo; its Undo moves it to the redo
      * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
-     * as it wrote the item. [dropped]: the steps with nothing left to take back (H4), left out.
+     * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the
+     * steps with nothing left to take back (H4), left out till a newer entry of mine writes the change again.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,
@@ -110,8 +114,8 @@ object History {
         }
         val named = entries.mapNotNull { it.undoes ?: it.redoes }
         return HistoryStacks(
-            undo.values.filter { it.id !in dropped },
-            redo.values.filter { it.id !in dropped },
+            undo.values.filter { it.last.id !in dropped },
+            redo.values.filter { it.last.id !in dropped },
             named.toSet() - entries.map { it.id }.toSet(),
         )
     }
