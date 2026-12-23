@@ -155,15 +155,21 @@ object FirebaseEmulator {
      * would: an item name of at most [SHORT_ITEM_NAME] code points, not 200 (L1). Fails when the rules no longer hold
      * the item name limit it changes.
      */
-    fun loadShortItemNameRules() {
+    fun loadShortItemNameRules() = loadShorter(ITEM_NAME_LIMIT)
+
+    /** M2-128.2: as [loadShortItemNameRules], for a list name: at most [SHORT_ITEM_NAME] code points, not 80 (L1). */
+    fun loadShortListNameRules() = loadShorter(LIST_NAME_LIMIT)
+
+    private fun loadShorter(limit: String) {
         val rules = projectRules()
-        check(ITEM_NAME_LIMIT in rules) { "firestore.rules has no item name limit $ITEM_NAME_LIMIT" }
-        EmulatorRest.putRules(rules.replace(ITEM_NAME_LIMIT, "'(?s).{1,$SHORT_ITEM_NAME}'"))
+        check(limit in rules) { "firestore.rules has no name limit $limit" }
+        EmulatorRest.putRules(rules.replace(limit, "'(?s).{1,$SHORT_ITEM_NAME}'"))
     }
 
     /** The longest item name [loadShortItemNameRules] lets through. */
     const val SHORT_ITEM_NAME = 20
     private const val ITEM_NAME_LIMIT = "'(?s).{1,200}'"
+    private const val LIST_NAME_LIMIT = "'(?s).{1,80}'"
 
     private fun projectRules(): String {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
