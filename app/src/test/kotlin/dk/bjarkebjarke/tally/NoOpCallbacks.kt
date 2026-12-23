@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.account.AccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.ExportActions
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.home.HomeScreen
@@ -57,7 +58,7 @@ fun OpenListScreenNoOps(
     onSetHave: (String, Boolean) -> Unit = { _, _ -> },
     onEditItem: (String) -> Unit = {},
     onAddItem: () -> Unit = {},
-    onShowOnlyMissing: (Boolean) -> Unit = {},
+    onFilter: (ItemFilter) -> Unit = {},
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
     onShare: (ShareKind, String) -> Unit = { _, _ -> },
@@ -72,7 +73,7 @@ fun OpenListScreenNoOps(
     onSetHave,
     onEditItem,
     onAddItem,
-    onShowOnlyMissing,
+    onFilter,
     onRename,
     onDelete,
     onShare,

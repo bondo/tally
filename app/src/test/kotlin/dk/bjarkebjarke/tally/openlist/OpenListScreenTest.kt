@@ -21,6 +21,7 @@ import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -34,6 +35,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 // trace: M2-31.2 ITEM-04.1 ITEM-04.3 ITEM-04.4 ITEM-05.1 ITEM-05.2 ITEM-05.3 ITEM-05.4 ITEM-05.6
+// trace: M2-170 ITEM-05.6
 
 private fun item(
     id: String,
@@ -48,8 +50,8 @@ private fun loaded(
     kind: ListKind = ListKind.COLLECTION,
     sharing: Sharing = Sharing.Shared("Anna"),
     progress: Progress = Progress(rows.count { it.have }, rows.size),
-    onlyMissing: Boolean = false,
-) = OpenListUiState.Loaded("Christmas mobiles", kind, progress, sharing, rows, onlyMissing, rows.isEmpty())
+    filter: ItemFilter = ItemFilter.ALL,
+) = OpenListUiState.Loaded("Christmas mobiles", kind, progress, sharing, rows, filter, rows.isEmpty())
 
 /** M2-31.2 (ITEM-04, ITEM-05; wireframes 05 and 22): what the open list screen shows and does. */
 @RunWith(RobolectricTestRunner::class)
@@ -61,7 +63,7 @@ class OpenListScreenTest {
     private val edits = mutableListOf<String>()
     private var added = 0
     private var backs = 0
-    private val filters = mutableListOf<Boolean>()
+    private val filters = mutableListOf<ItemFilter>()
 
     private fun show(
         state: OpenListUiState,
@@ -74,7 +76,7 @@ class OpenListScreenTest {
                 onSetHave = { id, have -> ticks += id to have },
                 onEditItem = { edits += it },
                 onAddItem = { added++ },
-                onShowOnlyMissing = { filters += it },
+                onFilter = { filters += it },
                 banner = banner,
             )
         }
@@ -231,27 +233,40 @@ class OpenListScreenTest {
         edits shouldBe listOf("c")
     }
 
+    // trace: M2-170 ITEM-05.6
     @Test
     @Config(qualifiers = "en")
-    fun theChipTurnsTheFilterOnWhenItIsOff() {
+    fun eachChipAsksForItsFilterWhenNoneIsOn() {
         show(loaded(rows))
-        compose.onNodeWithText("Show only missing").assertIsNotSelected().performClick()
-        filters shouldBe listOf(true)
+        compose.onNodeWithText("Missing").assertIsNotSelected().performClick()
+        compose.onNodeWithText("Have").assertIsNotSelected().performClick()
+        filters shouldBe listOf(ItemFilter.MISSING, ItemFilter.HAVE)
     }
 
     @Test
     @Config(qualifiers = "en")
-    fun theChipTurnsTheFilterOffWhenItIsOnAndIsSelectedOnlyThen() {
-        show(loaded(rows.filter { !it.have }, onlyMissing = true))
-        compose.onNodeWithText("Show only missing").assertIsSelected().performClick()
-        filters shouldBe listOf(false)
+    fun theActiveChipShowsEverythingAgainAndTheOtherOneSwitchesToItsFilter() {
+        show(loaded(rows.filter { !it.have }, filter = ItemFilter.MISSING))
+        compose.onNodeWithText("Have").assertIsNotSelected().performClick()
+        compose.onNodeWithText("Missing").assertIsSelected().performClick()
+        filters shouldBe listOf(ItemFilter.HAVE, ItemFilter.ALL)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theHaveChipIsSelectedAloneAndTurnsItselfOff() {
+        show(loaded(rows.filter { it.have }, filter = ItemFilter.HAVE))
+        compose.onNodeWithText("Missing").assertIsNotSelected()
+        compose.onNodeWithText("Have").assertIsSelected().performClick()
+        filters shouldBe listOf(ItemFilter.ALL)
     }
 
     @Test
     @Config(qualifiers = "da")
-    fun theChipIsDanish() {
+    fun theChipsAreDanish() {
         show(loaded(rows))
-        compose.onNodeWithText("Vis kun manglende").assertIsDisplayed()
+        compose.onNodeWithText("Mangler").assertIsDisplayed()
+        compose.onNodeWithText("Har").assertIsDisplayed()
     }
 
     @Test
@@ -261,7 +276,8 @@ class OpenListScreenTest {
         show(loaded(many))
         compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToIndex(39)
         compose.onNodeWithText("Item 40").assertIsDisplayed()
-        compose.onNodeWithText("Show only missing").assertIsDisplayed()
+        compose.onNodeWithText("Missing").assertIsDisplayed()
+        compose.onNodeWithText("Have").assertIsDisplayed()
     }
 
     @Test
