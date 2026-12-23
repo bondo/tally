@@ -764,4 +764,15 @@ class DeleteAccountViewModelTest {
         model.closed()
         model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Password, password = PASSWORD)
     }
+
+    @Test
+    fun leavingAccountKeepsAGoogleRunAndItsCodeStep() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        val model = viewModel().also { it.start() }
+        model.confirm()
+        model.secondFactorShown()
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm)
+    }
 }

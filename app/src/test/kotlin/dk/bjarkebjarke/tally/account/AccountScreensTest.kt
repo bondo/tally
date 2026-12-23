@@ -3,6 +3,9 @@ package dk.bjarkebjarke.tally.account
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,10 +17,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
+import dk.bjarkebjarke.tally.domain.session.TotpCode
+import dk.bjarkebjarke.tally.domain.session.TotpMultiFactor
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
 import dk.bjarkebjarke.tally.domain.start.StartStep
@@ -46,6 +53,7 @@ import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
@@ -55,8 +63,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-181.1
+// trace: M2-180.6
 // trace: M2-49.5.5 AUTH-09.1
 // trace: M2-49.5.3 AUTH-09.4
+
+private const val BACK_ANIMATING_MS = 100L
 
 /** M1-22.3 (AUTH-11, wireframes 18, 32): Account and Change password with their view models, as the app hosts them. */
 @RunWith(RobolectricTestRunner::class)
@@ -70,6 +81,27 @@ class AccountScreensTest {
     private val changePassword =
         ChangePasswordViewModel(PasswordAccount(connectivity, passwords, NothingToClear) { 0L })
 
+    /** A test sets one to hold an answer back and completes it when that answer is to come (M2-180.6). */
+    private var heldWrites: CompletableDeferred<Unit>? = null
+    private var heldTurnOn: CompletableDeferred<Unit>? = null
+    private val check = CompletableDeferred<Unit>() // holds every Delete account check of this class
+    private val session = FakeSessionState(signedIn = true)
+    private val userData = FakeLocalUserData()
+    private val slowUserData =
+        object : LocalUserData by userData {
+            override suspend fun awaitPendingWrites(): Boolean {
+                val held = heldWrites ?: return userData.awaitPendingWrites()
+                held.await()
+                return false // not all sent: the answer is the question
+            }
+        }
+    private val deleteAccount =
+        DeleteAccountViewModel(
+            idleDeleteAccount(connectivity, IdleServer(hold = check)),
+            FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
+            FakeSessionState(),
+        )
+
     // R1-01: nobody is signed in when the activity builds the view model; the password sign-in comes later.
     private var totpProfile = AccountProfile(null, null)
     private val authentication = FakeAuthentication()
@@ -79,7 +111,7 @@ class AccountScreensTest {
             FakeCrashReports(),
             SignOut(
                 connectivity,
-                FakeLocalUserData(),
+                slowUserData,
                 authentication,
                 FakeGoogleCredentials(),
                 CoroutineScope(SupervisorJob()),
@@ -89,6 +121,13 @@ class AccountScreensTest {
         )
     private val factor =
         FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "sam@example.com"))
+    private val slowFactor =
+        object : TotpMultiFactor by factor {
+            override suspend fun finishEnrollment(code: TotpCode): TotpAnswer {
+                heldTurnOn?.await()
+                return factor.finishEnrollment(code)
+            }
+        }
     private val screens =
         AccountScreens(
             account,
@@ -96,11 +135,11 @@ class AccountScreensTest {
                 YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
                 HouseholdRowViewModel(householdMember(), FakeHouseholdDetails()),
             ),
-            idleDeleteAccountViewModel(connectivity),
+            deleteAccount,
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { totpProfile },
+                TotpEnrolViewModel(slowFactor, TotpKeyNote(), session) { totpProfile },
                 TotpTurnOffViewModel(factor) { AccountProfile("Sam Jensen", "sam@example.com", hasPassword = true) },
                 SecondFactorViewModel(SecondFactor(connectivity, FakeSecondFactorResolver())),
             ),
@@ -338,5 +377,165 @@ class AccountScreensTest {
         compose.onNodeWithTag(TOTP_SIGN_IN_AGAIN_TAG).performScrollTo().performClick()
         compose.waitForIdle()
         authentication.steps shouldBe listOf("signOut")
+    }
+
+    private fun back() {
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun visitAccount() {
+        compose.onNodeWithContentDescription("Account").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun tap(text: String) {
+        compose.onNodeWithText(text).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun answer(held: CompletableDeferred<Unit>) {
+        compose.runOnUiThread { held.complete(Unit) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aDeleteAccountCheckAnsweredAfterBackOpensNoDialog() {
+        openAccount()
+        tap("Delete account")
+        back()
+        answer(check)
+        visitAccount()
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertDoesNotExist()
+        deleteAccount.uiState.value shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun aDeleteAccountCheckAnsweredAfterTheNextVisitHasBegunOpensNoDialog() {
+        openAccount()
+        tap("Delete account")
+        back()
+        visitAccount()
+        answer(check)
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertDoesNotExist()
+        tap("Delete account") // the button is free and a new check is shown as usual
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
+    }
+
+    @Test
+    fun aDeleteAccountCheckAnsweredOnTheScreenOpensItsDialog() {
+        openAccount()
+        tap("Delete account")
+        answer(check)
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
+    }
+
+    @Test
+    fun aSignOutQuestionAnsweredAfterBackIsNotAskedAtTheNextVisit() {
+        val held = CompletableDeferred<Unit>().also { heldWrites = it }
+        openAccount()
+        tap("Sign out")
+        back()
+        answer(held)
+        visitAccount()
+        compose.onNodeWithTag(SIGN_OUT_QUESTION_TAG).assertDoesNotExist()
+        account.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun aSignOutQuestionAnsweredOnTheScreenIsAsked() {
+        val held = CompletableDeferred<Unit>().also { heldWrites = it }
+        openAccount()
+        tap("Sign out")
+        answer(held)
+        compose.onNodeWithTag(SIGN_OUT_QUESTION_TAG).assertExists()
+    }
+
+    /** Sends a code whose answer is held, and returns what to complete for it. */
+    private fun sendCode(): CompletableDeferred<Unit> {
+        val held = CompletableDeferred<Unit>().also { heldTurnOn = it }
+        openAccount()
+        enrol()
+        return held
+    }
+
+    private fun assertToldOn() {
+        compose.onNodeWithText("Two-step verification is on").assertExists()
+        compose.onNodeWithText("Turn off two-step verification").assertExists()
+        compose.onNodeWithText("Turn on two-step verification").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTurnOnAnsweredAfterBackIsToldOnAccountAndTheRowReadsTurnOff() {
+        val held = sendCode()
+        back()
+        answer(held)
+        assertToldOn()
+    }
+
+    /** The answer comes while the enrol screen is still animating away: it is told all the same. */
+    @Test
+    fun aTurnOnAnsweredWhileBackAnimatesIsToldOnAccount() {
+        val held = sendCode()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.mainClock.advanceTimeBy(BACK_ANIMATING_MS)
+        compose.runOnUiThread { held.complete(Unit) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertToldOn()
+    }
+
+    @Test
+    fun aTurnOnAnsweredAwayFromAccountIsToldAtTheNextVisit() {
+        val held = sendCode()
+        back()
+        back()
+        answer(held)
+        visitAccount()
+        assertToldOn()
+    }
+
+    @Test
+    fun aTurnOnAnsweredAfterASignOutIsNotToldToTheNextAccount() {
+        val held = sendCode()
+        back()
+        back()
+        compose.runOnUiThread { session.signedIn = false }
+        compose.waitForIdle()
+        compose.runOnUiThread { session.signedIn = true }
+        answer(held)
+        visitAccount()
+        compose.onNodeWithText("Two-step verification is on").assertDoesNotExist()
+    }
+
+    /** A rotation is not leaving Account: what answered, or is about to, still shows. */
+    @Test
+    fun aConfigurationChangeDropsNoCheckAndNoQuestion() {
+        val held = CompletableDeferred<Unit>().also { heldWrites = it }
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            if (shown) screens.Account({}, {}, {}, {}, changingConfigurations = { true })
+        }
+        tap("Delete account")
+        tap("Sign out")
+        shown = false
+        compose.waitForIdle()
+        answer(check)
+        answer(held)
+        shown = true
+        compose.waitForIdle()
+        compose.onNodeWithTag(DELETE_ACCOUNT_DIALOG_TAG).assertExists()
+        account.uiState.value.question shouldBe SignOutQuestion.MayNotBeSent
+    }
+
+    @Test
+    fun aRefusedTurnOnAnsweredAfterBackIsNotToldAsOn() {
+        factor.finishAnswer = TotpAnswer.WrongCode
+        val held = sendCode()
+        back()
+        answer(held)
+        compose.onNodeWithText("Two-step verification is on").assertDoesNotExist()
+        compose.onNodeWithText("Turn on two-step verification").assertExists()
     }
 }

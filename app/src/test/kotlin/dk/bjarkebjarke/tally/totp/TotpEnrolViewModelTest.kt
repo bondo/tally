@@ -134,6 +134,21 @@ class TotpEnrolViewModelTest {
         viewModel.state() shouldBe TotpEnrolUiState()
     }
 
+    /** The key of one account answers after the next one signed in: the note stays the first one's. */
+    @Test
+    fun aKeyThatArrivesAfterAnotherSignedInIsNotNotedForThem() {
+        val session = FakeSessionState(signedIn = true)
+        val note = TotpKeyNote()
+        var profile = AccountProfile("Ann", "ann@example.com", hasPassword = true)
+        val viewModel = TotpEnrolViewModel(Gated(factor, startGate, finishGate), note, session) { profile }
+        viewModel.continueFromWarning()
+        session.signedIn = false
+        profile = AccountProfile("Ben", "ben@example.com", hasPassword = true)
+        session.signedIn = true
+        startGate.complete(Unit)
+        note.account shouldBe "ann@example.com"
+    }
+
     @Test
     fun aGoogleAccountIsNotOffered() {
         val viewModel = viewModel(hasPassword = false)
