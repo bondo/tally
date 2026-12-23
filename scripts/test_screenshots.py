@@ -269,13 +269,56 @@ class Selection(unittest.TestCase):
     def problems(self):
         return "\n".join(c.selection_problems(self.root))
 
+    HELPER = "app/src/test/kotlin/dk/bjarkebjarke/tally"
+
+    def test_a_wrapper_in_the_capture_helper_is_reported(self):
+        for extra in ("fun assertGolden(f: String) = captureGolden(f)\n", "fun Node.captureGoldenCase(f: String) = Unit\n", "object Shots\n"):
+            with self.subTest(extra=extra):
+                self.source("GoldenCapture", "fun goldenBitmap() = Unit\n\nfun captureGolden(f: String) = Unit\n" + extra, folder=self.HELPER)
+                self.assertIn("GoldenCapture.kt", self.problems())
+
+    def test_the_repository_capture_helper_is_fine(self):
+        shutil.copytree(ROOT / self.HELPER, self.root / self.HELPER, ignore=lambda _, names: [n for n in names if n != "GoldenCapture.kt"])
+        self.assertEqual(self.problems(), "")
+
+    def test_a_capture_under_another_name_or_form_is_reported(self):
+        for name, body in (
+            ("AliasTest", "import x.captureGolden as shoot\n\n" + self.kotlin_class("AliasTest", 'shoot("B.png")')),
+            ("ReferenceTest", self.kotlin_class("ReferenceTest", 'listOf("B.png").forEach(node::captureGolden)')),
+            ("UrlTest", self.kotlin_class("UrlTest", 'open("https://x"); node.captureGolden("B.png")')),
+        ):
+            with self.subTest(name=name):
+                self.source(name, body)
+                self.assertIn(f"{name}.kt", self.problems())
+                (self.root / self.TESTS / f"{name}.kt").unlink()
+
+    def test_a_shared_class_or_interface_beside_a_screenshot_test_is_reported(self):
+        for extra in ("internal class Shots {\n    fun shot() = Unit\n}\n", "interface Shots {\n    @Test\n    fun shot() = Unit\n}\n"):
+            with self.subTest(extra=extra):
+                self.source("SharingScreenshotTest", self.kotlin_class("SharingScreenshotTest") + extra)
+                self.assertIn("SharingScreenshotTest.kt", self.problems())
+
+    def test_a_private_helper_class_beside_a_screenshot_test_is_fine(self):
+        self.source("OwnScreenshotTest", "private data class Case(val name: String)\n\n" + self.kotlin_class("OwnScreenshotTest"))
+        self.assertEqual(self.problems(), "")
+
+    def test_an_excluded_task_in_the_unit_job_is_reported(self):
+        self.edit(".github/workflows/ci.yml", " -x :core:domain:pitest", " -x :core:domain:pitest --exclude-task testDebugUnitTest")
+        self.assertIn("unit job", self.problems())
+
+    def test_a_filter_in_the_convention_plugins_is_reported(self):
+        for line in ('setExcludes(listOf("**/*ScreenshotTest*"))', 'filter.excludeTestsMatching("*ScreenshotTest")'):
+            with self.subTest(line=line):
+                self.source("Conventions", line, folder="build-logic/convention/src/main/kotlin")
+                self.assertIn("build-logic", self.problems())
+
     def test_the_repository_selects_every_screenshot_test(self):
         self.assertEqual(c.selection_problems(ROOT), [])
 
     def test_matching_screenshot_tests_and_other_tests_are_fine(self):
         self.source("LauncherIconRenderTest", self.kotlin_class("LauncherIconRenderTest", 'bitmap.captureRoboImage("B.png")'))
         self.source("OtherTest", self.kotlin_class("OtherTest", "compose.onRoot().goldenBitmap()\n        captureFreshFrame()"))
-        self.source("NoteTest", self.kotlin_class("NoteTest", "// captureGolden(\"C.png\") is not a call here"))
+        self.source("NoteTest", self.kotlin_class("NoteTest", '// captureGolden("C.png") is not a call here'))
         self.assertEqual(self.problems(), "")
 
     def test_a_screenshot_test_added_under_another_name_is_reported(self):
