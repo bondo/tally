@@ -98,10 +98,10 @@ each assertion failing on the motion it exists to catch. The real soft keyboard 
   compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).
   One exception (M2-216): a file in `app/src/androidTest` that runs against the emulators is at the integration level as well
   as the system level, since no other integration tree can run `app/` classes. It runs against them when its own code
-  (comments and strings aside) has `@HiltAndroidTest`, `FlowHarnessRule(`, a `@Test` and a call that reads or writes the
+  (comments and strings aside) declares exactly one class and has `@HiltAndroidTest`, `FlowHarnessRule(`, a `@Test` and a call that reads or writes the
   emulators (`AdminReads`, `EmulatorAdminReads`, `AuthEmulator`, or a seed, commit or rules call of `EmulatorRest`). A test on
   fakes, or one that only reaches the emulators (`requireRunning`) or drives them through shared step functions alone, stays
-  system only.
+  system only. The marks are read per file; that the tagged test itself asserts against the emulators is reviewed.
 * `trace_check.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
   malformed id, a tag naming an unknown line or task, and, for a closed milestone (every row finished) or with
   `--milestone Mx`, on an acceptance line no test names. `trace_check.py report` prints traced, charter-only and untraced lines

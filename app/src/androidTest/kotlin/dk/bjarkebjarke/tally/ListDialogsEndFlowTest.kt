@@ -1,11 +1,13 @@
 package dk.bjarkebjarke.tally
 
 import android.content.Context
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.auth.FirebaseAuth
@@ -85,6 +87,8 @@ class ListDialogsEndFlowTest {
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
         compose.onNodeWithText(context.getString(entry)).performClick()
         steps.awaitTag(dialog)
+        // Assertions run no accessibility check; only actions do, so run them on the screen with the dialog.
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         val fields = AdminReads.get(path).getJSONObject("fields")
 
         EmulatorRest.commitAsAdmin(JSONObject().put("delete", EmulatorRest.document(path)), idempotent = true)

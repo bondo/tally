@@ -6,8 +6,10 @@ story it sits under, n counting from 1 (gaps allowed, never reused), the milesto
 
 One exception (M2-216, #1367): a file under app/src/androidTest that runs against the emulators is at the integration level as
 well as the system level, since no other integration tree can run app/ classes. It runs against them when its code (comments,
-strings and backtick names left out) has all of EMULATOR_MARKS: a Hilt test, FlowHarnessRule (whose graph points at the
-emulators), a @Test and a call that reads or writes the emulators from the test. Reaching them alone (requireRunning) is not enough.
+strings and backtick names left out) declares exactly one class and has all of EMULATOR_MARKS: a Hilt test, FlowHarnessRule
+(whose graph points at the emulators), a @Test and a call that reads or writes the emulators from the test. Reaching them alone
+(requireRunning) is not enough. The marks are read per file, so a second class may not borrow them; what the tagged test itself
+asserts is the reviewer's to check.
 
 A test names what it covers in a whole-line comment, task id first: `trace:` and then `M2-30 LIST-02.1 LIST-02.3` (`//` in .kt
 and .ts, `#` in .py); a task id alone is valid. Tags go only in the test trees of TESTING.md section 1 (TREES: the level).
@@ -58,6 +60,7 @@ EMULATOR_MARKS = (
     re.compile(r"@Test\b"),
     re.compile(r"\b(?:AdminReads|EmulatorAdminReads|AuthEmulator)\.\w+\(|\bEmulatorRest\.(?:seedFields|seedDocument|commitAsAdmin|putRules)\("),
 )
+CLASS_DECLARATION = re.compile(r"(?<!::)\bclass\s+[A-Za-z_]")  # not `X::class`
 KOTLIN_OPENERS = re.compile(r""" \"{3} | ["'`] | // | /\* """, re.VERBOSE)
 BLOCK_MARKS = re.compile(r"/\*|\*/")
 QUOTED = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`[^`\n]*`?""")
@@ -197,7 +200,7 @@ def levels_of(rel: str, text: str) -> tuple[str, ...]:
         return ()
     if rel.startswith(APP_TESTS) and rel.endswith(".kt"):
         code = kotlin_code(text)
-        if all(mark.search(code) for mark in EMULATOR_MARKS):
+        if len(CLASS_DECLARATION.findall(code)) == 1 and all(mark.search(code) for mark in EMULATOR_MARKS):
             return ("integration", level)
     return (level,)
 
