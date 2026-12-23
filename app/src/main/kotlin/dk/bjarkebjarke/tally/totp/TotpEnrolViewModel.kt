@@ -17,16 +17,16 @@ import javax.inject.Inject
 
 /**
  * Turning two-step verification on (AUTH-09.1, AUTH-09.2, wireframes 29 and 30). It starts on the warning, which asks
- * Firebase nothing; [continueFromWarning] asks for the key and moves to the setup step, [turnOn] sends the code and
- * the factor is on only when Firebase accepts it. A Google account is not [TotpEnrolUiState.offered] (AUTH-09.5) and
- * no call goes out. A code that is not six digits, or a wrong one, is a field error; the other answers are one error
- * of [TotpEnrolError], among them the refusal of an enrollment (owner decision 7626168106 on #808) and a missing
- * recent sign-in, which the screen answers with the sign-in step. This view model's own state (key, URI and code) is
- * cleared on [closed], when the factor is on and when nobody is signed in any more (by an answer or by the session,
- * which also drops an answer still to come); none of it is kept in a saved
- * state. A second key for the same account is a setup that started over ([TotpEnrolUiState.startedOver]), also
- * after Android closed the app in between (M2-168). The singleton adapter keeps the last key until the next start or a
- * successful finish (a `cancelEnrollment()` on the port is a follow-up).
+ * Firebase nothing; [continueFromWarning] asks for the key and moves to the setup step, [turnOn] sends the code and the
+ * factor is on only when Firebase accepts it. A Google account is not [TotpEnrolUiState.offered] (AUTH-09.5) and no
+ * call goes out. A code that is not six digits, or a wrong one, is a field error; the other answers are one error of
+ * [TotpEnrolError], among them the refusal of an enrollment (owner decision 7626168106 on #808) and a missing recent
+ * sign-in, which the screen answers with the sign-in step. This view model's own state (key, URI and code) is cleared
+ * on [closed], when the factor is on and when nobody is signed in any more (by an answer or by the session, which also
+ * drops an answer still to come); none of it is kept in a saved state. A second key for the same account is a setup
+ * that started over ([TotpEnrolUiState.startedOver]), also after Android closed the app in between (M2-168). The
+ * singleton adapter keeps the last key until the next start or a successful finish (a `cancelEnrollment()` on the port
+ * is a follow-up).
  */
 @HiltViewModel
 class TotpEnrolViewModel
@@ -65,11 +65,12 @@ class TotpEnrolViewModel
             if (!state.value.offered || state.value.busy) return
             state.update { it.copy(busy = true, error = null) }
             val asked = signOuts
+            val email = profiles.current().email
             viewModelScope.launch {
                 val start = factor.startEnrollment()
                 val setup = start.setup
                 val startedOver =
-                    start.answer == TotpAnswer.Done && setup != null && keyNote.keyGivenTo(profiles.current().email)
+                    start.answer == TotpAnswer.Done && setup != null && keyNote.keyGivenTo(email)
                 if (asked != signOuts) return@launch
                 state.update {
                     when {
@@ -114,16 +115,21 @@ class TotpEnrolViewModel
             }
             state.update { it.copy(busy = true, codeWrong = false, error = null) }
             val asked = signOuts
+            val email = profiles.current().email
             viewModelScope.launch {
                 val answer = factor.finishEnrollment(code)
-                if (answer == TotpAnswer.Done) keyNote.finished()
+                // Only this account's note: another may have signed in and got a key since.
+                if (answer == TotpAnswer.Done && keyNote.account == email) keyNote.finished()
                 if (asked != signOuts) return@launch
                 state.update { it.finished(answer, submitted, fresh()) }
             }
         }
 
-        /** The screen was left: the key and the code are forgotten, unless a call still runs. */
-        fun closed() = state.update { if (it.busy) it else fresh() }
+        /**
+         * The screen was left: the key and the code are forgotten, unless a call still runs. A factor turned on while
+         * the screen was closing is still to be told ([TotpEnrolUiState.done]).
+         */
+        fun closed() = state.update { if (it.busy || it.done) it else fresh() }
 
         /** Whoever followed [TotpEnrolUiState.done] has said so: the flag is spent. */
         fun doneShown() = state.update { it.copy(done = false) }

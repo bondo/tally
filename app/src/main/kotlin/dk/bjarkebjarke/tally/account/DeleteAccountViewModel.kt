@@ -89,11 +89,12 @@ class DeleteAccountViewModel
 
         /**
          * Account was left, not by a configuration change (#863): a check, still running or answered, is forgotten.
-         * The password prompt and a run that goes on stay.
+         * The password prompt, a code step and a run that goes on stay.
          */
         fun closed() {
             val ui = state.value
-            if (ui.step == DeleteAccountStep.Password || (ui.busy && ui.step == DeleteAccountStep.Confirm)) return
+            val running = ui.busy && ui.step == DeleteAccountStep.Confirm
+            if (ui.step == DeleteAccountStep.Password || steps.awaitingCode || running) return
             closes++
             state.value = DeleteAccountUiState()
         }
