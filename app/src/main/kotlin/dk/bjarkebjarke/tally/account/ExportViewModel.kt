@@ -50,14 +50,11 @@ class ExportViewModel
 
         /** The file the open picker will receive; not in the state, so a new composition cannot reopen it. */
         private var opened: ExportFile? = null
-        val uiState: StateFlow<ExportUiState> = state.asStateFlow()
         private var reading: Job? = null
 
-        /** How often nobody was signed in: a write that started before the latest time says nothing. */
+        /** How often nobody was signed in. From the first time on, an answer for a file no longer held says nothing. */
         private var signOuts = 0
-
-        /** Signed out since the last picker was opened: its answer is dropped without a message. */
-        private var signedOut = false
+        val uiState: StateFlow<ExportUiState> = state.asStateFlow()
 
         init {
             // Nobody signed in, by "Sign out" or by Firebase itself: the view model outlives it in its activity.
@@ -65,10 +62,9 @@ class ExportViewModel
         }
 
         private fun drop() {
-            signedOut = true
+            signOuts++
             opened = null
             reading?.cancel()
-            signOuts++
             state.value = ExportUiState()
         }
 
@@ -106,7 +102,6 @@ class ExportViewModel
         fun pickerOpened() {
             val file = state.value.ready ?: return
             opened = file
-            signedOut = false
             state.update { it.copy(ready = null) }
         }
 
@@ -120,7 +115,7 @@ class ExportViewModel
         fun picked(open: (() -> OutputStream?)?) {
             val file = opened
             opened = null
-            if (open == null || (file == null && signedOut)) return
+            if (open == null || (file == null && signOuts > 0)) return
             if (file == null) {
                 // The picker made an empty document for a file this view model no longer holds: say it was not saved.
                 state.update { it.copy(message = ExportMessage.SaveFailed) }

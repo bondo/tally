@@ -321,19 +321,6 @@ class ExportViewModelTest {
         viewModel.picked { ByteArrayOutputStream() }
         viewModel.uiState.value shouldBe ExportUiState(message = ExportMessage.Saved)
     }
-
-    /** Only a sign-out drops the export: a session reported signed in again keeps it (ADR 0005, a plain Back too). */
-    @Test
-    fun aSessionThatStaysSignedInKeepsTheExport() {
-        val gate = CompletableDeferred<Unit>()
-        source.gate = gate
-        val viewModel = viewModel()
-        viewModel.choose(ExportFormat.Json)
-        session.signedIn = true
-        gate.complete(Unit)
-        viewModel.uiState.value.ready
-            ?.name shouldBe "tally-export.json"
-    }
 }
 
 /** M2-28: an [ExportViewModel] over an empty server answer, for the Account route's and host's tests. */

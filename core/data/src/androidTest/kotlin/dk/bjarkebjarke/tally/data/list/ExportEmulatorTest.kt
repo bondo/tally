@@ -245,7 +245,10 @@ class ExportEmulatorTest {
 
     // trace: M2-180.3
 
-    /** The export view model cancels its read at a sign-out: the read answers nothing and throws only that. */
+    /**
+     * The export view model relies on this when it cancels its read at a sign-out: a source cancelled before its first
+     * server query passes the cancellation on, and does not answer [ExportRead.Failed].
+     */
     @Test
     fun aReadCancelledAtASignOutAnswersNothing() =
         on.emulatorTest {
