@@ -642,13 +642,16 @@ class Config(unittest.TestCase):
             "fuzz-known.ts": (
                 'const WEAKER = "the emulator says allowed, the model denied";',
                 "const params = { seed: 1, endOnFailure: true };",
+                "if (one.failure?.includes(WEAKER)) return { at: known, sent: one.sent };",
                 "const all = await search(rules, { ...params, numRuns: cap });",
+                "if (!all.failure.includes(WEAKER))",
             ),
             "fuzz-known.test.ts": (
                 'test("a missing number runs the full search, one case after the other", () => {',
                 'test("a mutant whose only known case is above the cap is not found", async () => {',
                 'test("a wrong number falls back to the full search and still finds the mutant", async () => {',
                 'test("a mutant that changes nothing fails, with a number and without", async () => {',
+                'test("a mutant that only denies more fails, also at a case that shows it", async () => {',
             ),
         }
         for name, needles in parts.items():
