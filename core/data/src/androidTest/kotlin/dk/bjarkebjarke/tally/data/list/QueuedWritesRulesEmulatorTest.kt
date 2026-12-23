@@ -292,10 +292,7 @@ class QueuedWritesRulesEmulatorTest {
             val add = ResentAdd(listId, milk)
             add.lands(
                 held = { eggs ->
-                    listOf(
-                        true,
-                        false,
-                    ).forEach { assertEquals(ItemTick.Queued, add.phone.setHave(listId, eggs.id, it)) }
+                    add.tickAndUntick()
                     assertEquals(ItemSave.Saved, add.phone.save(listId, eggs, ItemFields(RENAMED), false))
                 },
             ) { ticked(listId, add.opened.id, ListSchema.KNOWN_VERSION) }
@@ -322,14 +319,7 @@ class QueuedWritesRulesEmulatorTest {
     fun theListIsNotCheckedWhenTheGiveBackWouldSendNothing() =
         onSharedList { listId, milk ->
             val add = ResentAdd(listId, milk)
-            add.lands(
-                held = { eggs ->
-                    listOf(
-                        true,
-                        false,
-                    ).forEach { assertEquals(ItemTick.Queued, add.phone.setHave(listId, eggs.id, it)) }
-                },
-            )
+            add.lands(held = { add.tickAndUntick() })
             classified()
             assertFalse(add.checking.isCompleted)
             add.assertNotSent(emptyList())
@@ -487,6 +477,9 @@ class QueuedWritesRulesEmulatorTest {
             meanwhile()
             answer.setResult(Unit)
         }
+
+        suspend fun tickAndUntick() =
+            listOf(true, false).forEach { assertEquals(ItemTick.Queued, phone.setHave(listId, opened.id, it)) }
 
         /** The held rename and tick were not sent, and each was told of. */
         suspend fun assertDropped() {
