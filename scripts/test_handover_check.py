@@ -260,8 +260,15 @@ class Cli(unittest.TestCase):
     # trace: M1-289
     def test_log_is_repeatable_so_a_row_on_the_metrics_issue_counts(self):
         with tempfile.TemporaryDirectory() as d:
-            self.files(d, state=STATE, sweep=sweep(line()), remote=f"{FULL}\trefs/heads/{BRANCH}\n", prs=[comment(11, ACCEPTED)],
-                       metrics=f"# metrics:round\n{ROUND_ROW}\n", log="")
+            self.files(
+                d,
+                state=STATE,
+                sweep=sweep(line()),
+                remote=f"{FULL}\trefs/heads/{BRANCH}\n",
+                prs=[comment(11, ACCEPTED)],
+                metrics=f"# metrics:round\n{ROUND_ROW}\n",
+                log="",
+            )
             args = ["incoming", *[x for name in ("state", "sweep", "prs") for x in (f"--{name}", f"{d}/{name}")], "--ls-remote", f"{d}/remote"]
             for logs in (["metrics", "log"], ["log", "metrics"]):
                 with self.subTest(order=logs):

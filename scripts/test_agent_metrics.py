@@ -2706,7 +2706,8 @@ class MetricsIssueTests(unittest.TestCase):
     """M1-289 (#1026): metrics rows are on the issue labelled orchestrator-metrics; rows on the state issues are still read."""
 
     AT = "2026-11-30T10:00:00Z"
-    PACE = "pacing --state-issue 30 --resets-at 2026-12-05T00:00:00Z --now 2026-12-01T00:00:00Z --budget 1910 --orchestrator-rate 4".split()
+    PACE = ["pacing", "--state-issue", "30", "--resets-at", "2026-12-05T00:00:00Z", "--now", "2026-12-01T00:00:00Z",
+            "--budget", "1910", "--orchestrator-rate", "4"]
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

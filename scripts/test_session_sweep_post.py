@@ -57,7 +57,7 @@ class Fake:
 
     def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None, comments=(), read_fail=False, rows=None,
                  metrics=None, list_fail=False):
-        self.metrics, self.list_fail = {50: ("open", [])} if metrics is None else metrics, list_fail  # metrics: {number: (state, comments)} of the labelled issues
+        self.metrics, self.list_fail = {50: ("open", [])} if metrics is None else metrics, list_fail  # {number: (state, comments)}
         self.calls, self.comment_id, self.row_fail, self.round_fail = [], comment_id, row_fail or {}, round_fail or {}
         self.notes, self.gh_fail, self.state_fail = notes or {}, gh_fail, state_fail or {}
         self.comments, self.read_fail, self.rows = list(comments), read_fail, rows or {}
