@@ -81,6 +81,7 @@ def kind(ok: Callable[[Any], bool], what: str) -> Check:
     def check(v: Any, path: str, errs: list[str]) -> None:
         if not ok(v):
             errs.append(f"{path}: expected {what}, got {json.dumps(v)[:60]}")
+
     return check
 
 
@@ -96,6 +97,7 @@ def nullable(inner: Check) -> Check:
     def check(v: Any, path: str, errs: list[str]) -> None:
         if v is not None:
             inner(v, path, errs)
+
     return check
 
 
@@ -108,6 +110,7 @@ def list_of(inner: Check, lo: int = 0, hi: int | None = None) -> Check:
             errs.append(f"{path}: expected {lo} to {hi if hi is not None else 'any number of'} items, got {len(v)}")
         for i, item in enumerate(v):
             inner(item, f"{path}[{i}]", errs)
+
     return check
 
 
@@ -122,12 +125,15 @@ def obj(fields: dict[str, Check], optional: frozenset[str] = frozenset()) -> Che
         for k, c in fields.items():
             if k in v:
                 c(v[k], f"{path}.{k}" if path else k, errs)
+
     return check
 
 
 TEXT = kind(lambda v: isinstance(v, str) and v.strip() != "" and not set(v) & {"\n", "\r"}, "a non-empty string on one line")
 COUNT = kind(lambda v: type(v) is int and v >= 0, "a whole number >= 0")
 NUMBER = kind(lambda v: type(v) is int and v > 0, "a PR or issue number")
+
+
 def is_time(v: Any) -> bool:
     if not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z", v, re.ASCII):
         return False
@@ -172,30 +178,54 @@ SESSION_DEFAULTS: dict[str, Any] = {"tags": [], "branch": None, "pr": None, "tas
 BRANCH_DEFAULTS: dict[str, Any] = {"holder": None, "pr": None, "in_review": [], "reviewed_through": None, "unreviewed_since": None}
 SESSION_ORDER = ("id", "role", "tags", "branch", "pr", "tasks", "spawned", "expects", "checked", "status", "note")
 BRANCH_ORDER = ("name", "holder", "pr", "in_review", "reviewed_through", "unreviewed_since", "disposition")
-SESSION_ROW = obj({"id": SESSION, "role": ROLE, "tags": list_of(TAG), "branch": nullable(TEXT), "pr": nullable(NUMBER), "tasks": list_of(TASK),
-                   "spawned": TIME, "expects": TEXT, "checked": TIME, "status": one_of(*STATUSES), "note": TEXT},
-                  optional=frozenset({"note", "expects", "checked", *SESSION_DEFAULTS}))  # M1-248: expects needs a branch or a pr; checked is legacy
-BRANCH_ROW = obj({"name": TEXT, "holder": nullable(SESSION), "pr": nullable(NUMBER), "in_review": list_of(TASK),
-                  "reviewed_through": nullable(SHA), "unreviewed_since": nullable(SHA), "disposition": TEXT},
-                 optional=frozenset(BRANCH_DEFAULTS))
-STATE = obj({
-    "schema": kind(lambda v: type(v) is int and v == SCHEMA, str(SCHEMA)),
-    "orchestrator": obj({"session": SESSION, "since": TIME, "predecessor": nullable(SESSION), "depth": COUNT}),
-    "updated": obj({"at": TIME, "after": TEXT}),
-    "inbox_since": TIME,
-    "tasks_ref": TEXT,
-    "usage": obj({"state": USAGE, "read_at": TIME}),
-    "sessions": list_of(SESSION_ROW),
-    "branches": list_of(BRANCH_ROW),
-    "triggers": list_of(obj({"id": pattern(r"trig_[A-Za-z0-9]+", "a trigger id"), "fires_into": SESSION, "purpose": TEXT,
-                             "next_run": nullable(TIME)})),
-    "subscriptions": list_of(NUMBER),
-    "owner_queue": list_of(obj({"kind": one_of("todo", "question", "approval"), "task": nullable(TASK),
-                                "issue": nullable(NUMBER), "text": TEXT, "then": TEXT})),
-    "follow_ups": obj({k: COUNT for k in ("open", "blocker", "major", "minor", "nit")}),
-    "next": list_of(TEXT, 1, 3),
-    "decisions": list_of(obj({"comment": NUMBER, "what": TEXT})),
-})
+SESSION_ROW = obj(
+    {
+        "id": SESSION,
+        "role": ROLE,
+        "tags": list_of(TAG),
+        "branch": nullable(TEXT),
+        "pr": nullable(NUMBER),
+        "tasks": list_of(TASK),
+        "spawned": TIME,
+        "expects": TEXT,
+        "checked": TIME,
+        "status": one_of(*STATUSES),
+        "note": TEXT,
+    },
+    optional=frozenset({"note", "expects", "checked", *SESSION_DEFAULTS}),
+)  # M1-248: expects needs a branch or a pr; checked is legacy
+BRANCH_ROW = obj(
+    {
+        "name": TEXT,
+        "holder": nullable(SESSION),
+        "pr": nullable(NUMBER),
+        "in_review": list_of(TASK),
+        "reviewed_through": nullable(SHA),
+        "unreviewed_since": nullable(SHA),
+        "disposition": TEXT,
+    },
+    optional=frozenset(BRANCH_DEFAULTS),
+)
+STATE = obj(
+    {
+        "schema": kind(lambda v: type(v) is int and v == SCHEMA, str(SCHEMA)),
+        "orchestrator": obj({"session": SESSION, "since": TIME, "predecessor": nullable(SESSION), "depth": COUNT}),
+        "updated": obj({"at": TIME, "after": TEXT}),
+        "inbox_since": TIME,
+        "tasks_ref": TEXT,
+        "usage": obj({"state": USAGE, "read_at": TIME}),
+        "sessions": list_of(SESSION_ROW),
+        "branches": list_of(BRANCH_ROW),
+        "triggers": list_of(obj({"id": pattern(r"trig_[A-Za-z0-9]+", "a trigger id"), "fires_into": SESSION, "purpose": TEXT, "next_run": nullable(TIME)})),
+        "subscriptions": list_of(NUMBER),
+        "owner_queue": list_of(
+            obj({"kind": one_of("todo", "question", "approval"), "task": nullable(TASK), "issue": nullable(NUMBER), "text": TEXT, "then": TEXT})
+        ),
+        "follow_ups": obj({k: COUNT for k in ("open", "blocker", "major", "minor", "nit")}),
+        "next": list_of(TEXT, 1, 3),
+        "decisions": list_of(obj({"comment": NUMBER, "what": TEXT})),
+    }
+)
 
 
 def implementers(data: dict[str, Any], branch: str) -> list[str]:
@@ -282,7 +312,7 @@ def parse(text: str) -> tuple[list[str], int, int, dict[str, Any]]:
     if marks not in ([], [BEGIN, END]):
         raise StateError(["summary markers: need both, once each, in order, or neither"])
     try:
-        data = json.loads("\n".join(lines[start + 1:end]), object_pairs_hook=no_duplicate_keys)
+        data = json.loads("\n".join(lines[start + 1 : end]), object_pairs_hook=no_duplicate_keys)
     except ValueError as e:
         raise StateError([f"malformed JSON in the state block: {e}"]) from None
     if not isinstance(data, dict):
@@ -304,6 +334,7 @@ def load(text: str) -> dict[str, Any]:
 
 def lean(data: dict[str, Any]) -> dict[str, Any]:
     """The canonical lean form: row fields at their default (and a holder the sessions already imply) are left out."""
+
     def row(r: dict[str, Any], order: tuple[str, ...], defaults: dict[str, Any]) -> dict[str, Any]:
         return {k: r[k] for k in order if k in r and k != "checked" and (k not in defaults or r[k] != defaults[k])}
 
@@ -353,24 +384,30 @@ def summary(d: dict[str, Any]) -> str:
         f"**Updated:** {d['updated']['at']}, after {d['updated']['after']}",
         f"**Inbox since:** {d['inbox_since']} · **Tasks ref:** `{d['tasks_ref']}`",
         f"**Usage:** {d['usage']['state']} (read {d['usage']['read_at']})",
-        f"**Follow-ups:** open follow-ups: {fu['open']} (blocker {fu['blocker']}, major {fu['major']}, "
-        f"minor {fu['minor']}, nit {fu['nit']})",
-        "", "**Next**", *(f"{i}. {short(step)}" for i, step in enumerate(d["next"], 1)),
-        "", f"**Owner queue** ({len(d['owner_queue'])})",
+        f"**Follow-ups:** open follow-ups: {fu['open']} (blocker {fu['blocker']}, major {fu['major']}, minor {fu['minor']}, nit {fu['nit']})",
+        "",
+        "**Next**",
+        *(f"{i}. {short(step)}" for i, step in enumerate(d["next"], 1)),
+        "",
+        f"**Owner queue** ({len(d['owner_queue'])})",
     ]
     for q in d["owner_queue"]:
         ref = " ".join(x for x in (q["task"], f"#{q['issue']}" if q["issue"] else None) if x)
         out.append(f"- {q['kind']}{' ' + ref if ref else ''}: {q['text']}; then {q['then']}")
     sessions = d["sessions"]
     roles, states = Counter(s["role"] for s in sessions), Counter(s["status"] for s in sessions)
-    out.append(f"\n**Sessions** ({len(sessions)}): " + (", ".join(f"{n} {r}" for r, n in roles.most_common()) or "none") + "; "
-               + (", ".join(f"{states[st]} {st}" for st in STATUSES if states[st]) or "none"))
+    out.append(
+        f"\n**Sessions** ({len(sessions)}): "
+        + (", ".join(f"{n} {r}" for r, n in roles.most_common()) or "none")
+        + "; "
+        + (", ".join(f"{states[st]} {st}" for st in STATUSES if states[st]) or "none")
+    )
     parked = [b for b in d["branches"] if PARKED_RX.search(b["disposition"])]
     live = [b for b in d["branches"] if b not in parked]
     with_pr = [b for b in live if b["pr"]]
     kinds = [f"{len(with_pr)} with PR", f"{len(live) - len(with_pr)} without PR", f"{len(parked)} parked/superseded"]
     out.append(f"**Branches** ({len(d['branches'])}): " + ", ".join(kinds))
-    out.append("**PRs in flight:** " + (", ".join(f"#{n}" for n in sorted({b['pr'] for b in with_pr})) or "none"))
+    out.append("**PRs in flight:** " + (", ".join(f"#{n}" for n in sorted({b["pr"] for b in with_pr})) or "none"))
     times = [t["next_run"] for t in d["triggers"] if t["next_run"]]
     first = min(times, key=lambda t: t if t.count(":") == 2 else t[:-1] + ":00Z") if times else None  # HH:MMZ and HH:MM:SSZ both occur
     out.append("\n**Scheduled tasks:** " + (f"{len(d['triggers'])}" + (f", next {first}" if first else "") if d["triggers"] else "none"))
@@ -390,12 +427,12 @@ def render(text: str) -> str:
         b, e = stripped.index(BEGIN), stripped.index(END)
         if not b < e < start:
             raise StateError(["summary markers: the summary must sit above the JSON block"])
-        head, middle = lines[:b], lines[e + 1:start]
+        head, middle = lines[:b], lines[e + 1 : start]
         while middle and not middle[0].strip():
             middle = middle[1:]
     else:
         head, middle = lines[:start], []
-    return "\n".join(head + region + middle + block + lines[end + 1:]) + "\n"
+    return "\n".join(head + region + middle + block + lines[end + 1 :]) + "\n"
 
 
 def read(path: str) -> str:
@@ -465,8 +502,12 @@ def merge_rows(rows: Any, patches: Any, field: str) -> list[Any]:
             if (isinstance(v, list) or v is None) and isinstance(row.get(k), list) and not replace:
                 dropped = [x for x in row[k] if x not in (v or [])]
                 if dropped:
-                    raise StateError([f"{field}[{i}]: {k} would drop {', '.join(map(str, dropped))} from {p[key]}; send the whole list "
-                                      "with them kept, or add replace: true to replace it"])
+                    raise StateError(
+                        [
+                            f"{field}[{i}]: {k} would drop {', '.join(map(str, dropped))} from {p[key]}; send the whole list "
+                            "with them kept, or add replace: true to replace it"
+                        ]
+                    )
             if v is None and k not in NULLABLE_ROW_FIELDS:
                 row.pop(k, None)
             else:
@@ -498,13 +539,13 @@ def with_block(text: str, edit: Any) -> str:
         lines.pop()
     start, end = find_block(lines)
     try:
-        raw = json.loads("\n".join(lines[start + 1:end]), object_pairs_hook=no_duplicate_keys)
+        raw = json.loads("\n".join(lines[start + 1 : end]), object_pairs_hook=no_duplicate_keys)
     except ValueError as e:
         raise StateError([f"malformed JSON in the state block: {e}"]) from None
     if not isinstance(raw, dict):
         raise StateError(["the state block must be a JSON object"])
     block = json.dumps(apply_edit(raw, edit), ensure_ascii=False, indent=1)
-    return "\n".join(lines[:start + 1] + [block] + lines[end:]) + "\n"
+    return "\n".join(lines[: start + 1] + [block] + lines[end:]) + "\n"
 
 
 def run_gh(args: list[str], stdin: str | None = None) -> str:
@@ -534,8 +575,7 @@ def report(text: str, comments: int | None) -> list[str]:
     d = load(text)
     claimed = sum(len(s["tasks"]) for s in d["sessions"])
     in_review = sum(len(b["in_review"]) for b in d["branches"])
-    return [f"ok: {len(d['sessions'])} sessions, {len(d['branches'])} branches, {claimed} claimed, {in_review} in review",
-            *rotation(text, comments)]
+    return [f"ok: {len(d['sessions'])} sessions, {len(d['branches'])} branches, {claimed} claimed, {in_review} in review", *rotation(text, comments)]
 
 
 def apply(gh: Gh, repo: str, issue: int, edit: Any, dry_run: bool) -> list[str]:
@@ -589,8 +629,7 @@ def spawned(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) -
     if any(s["id"] == a.session for s in d["sessions"]):
         raise StateError([f"session {a.session} is already in the state (sessions: {sessions_of(d)})"])
     claimable(d, a.task, a.session)
-    row: dict[str, Any] = {"id": a.session, "role": a.role, "spawned": a.at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ"),
-                           "status": "running"}
+    row: dict[str, Any] = {"id": a.session, "role": a.role, "spawned": a.at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ"), "status": "running"}
     row.update({k: v for k, v in (("tags", a.tag), ("branch", a.branch), ("pr", a.pr), ("tasks", a.task), ("expects", a.expects)) if v})
     if "expects" not in row and not covered(d, row):
         raise StateError([f"{a.session}: needs --expects, or a branch row for its --branch or --pr (the row's disposition carries it)"])
@@ -626,8 +665,12 @@ def merged(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], str]) ->
     rest = {**d, "branches": [b for b in d["branches"] if b not in gone]}
     bare = [s["id"] for s in d["sessions"] if "expects" not in s and covered(d, s) and not covered(rest, s)]
     if bare:
-        raise StateError([f"{', '.join(bare)} would have neither 'expects' nor a branch row once PR #{a.pr}'s row is gone; "
-                          "archive it first (`archived`) or give it expects (`apply`)"])
+        raise StateError(
+            [
+                f"{', '.join(bare)} would have neither 'expects' nor a branch row once PR #{a.pr}'s row is gone; "
+                "archive it first (`archived`) or give it expects (`apply`)"
+            ]
+        )
     return {"branches": [{"name": b["name"], "remove": True} for b in gone]}
 
 
@@ -646,12 +689,12 @@ def trigger_drop(d: dict[str, Any], a: argparse.Namespace, _: Callable[[int], st
     return {"triggers": [t for t in d["triggers"] if t["id"] != a.id]}
 
 
-VERBS: dict[str, Verb] = {"claim": claim, "spawned": spawned, "archived": archived, "merged": merged,
-                          "trigger add": trigger_add, "trigger drop": trigger_drop}
+VERBS: dict[str, Verb] = {"claim": claim, "spawned": spawned, "archived": archived, "merged": merged, "trigger add": trigger_add, "trigger drop": trigger_drop}
 
 
 def sweep_comment(gh: Gh, repo: str) -> Callable[[int], str]:
     """The body of an issue comment of `repo`; a missing one is an error, never an empty body."""
+
     def get(cid: int) -> str:
         try:
             body = json.loads(gh(["api", f"repos/{repo}/issues/comments/{cid}"]))["body"]
@@ -660,6 +703,7 @@ def sweep_comment(gh: Gh, repo: str) -> Callable[[int], str]:
         except (ValueError, KeyError, TypeError):
             raise StateError([f"sweep comment {cid}: not a comment reply (body expected)"]) from None
         return body if isinstance(body, str) else ""
+
     return get
 
 

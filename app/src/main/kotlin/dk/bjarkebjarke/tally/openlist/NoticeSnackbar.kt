@@ -16,7 +16,7 @@ import dk.bjarkebjarke.tally.R
 /**
  * [notice] as a snackbar of [snackbar] (wireframe 09, ITEM-03.1, SYNC-02). A removed item stays with its Undo until
  * acted on or dismissed (OQ-39); the other messages go by themselves. [onDismiss] clears the notice once it is over.
- * A [OpenListNotice.ListGone] is shown by the home the screen leaves to, not here.
+ * The home shows its messages with it too ([HomeNotice], M2-128), where [key] tells two equal ones apart.
  */
 @Composable
 internal fun NoticeSnackbar(
@@ -24,6 +24,7 @@ internal fun NoticeSnackbar(
     notice: OpenListNotice?,
     onUndo: () -> Unit,
     onDismiss: () -> Unit,
+    key: Any? = notice,
 ) {
     val text =
         when (notice) {
@@ -43,14 +44,18 @@ internal fun NoticeSnackbar(
                 pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
             }
 
-            OpenListNotice.ListGone, null -> {
+            OpenListNotice.ListGone -> {
+                stringResource(R.string.open_list_gone)
+            }
+
+            null -> {
                 null
             }
         }
     val undo = stringResource(R.string.open_list_undo)
     val undone by rememberUpdatedState(onUndo)
     val dismissed by rememberUpdatedState(onDismiss)
-    LaunchedEffect(notice, text) {
+    LaunchedEffect(key, text) {
         if (text == null) return@LaunchedEffect
         val removed = notice is OpenListNotice.Removed
         val result =

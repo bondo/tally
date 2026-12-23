@@ -17,6 +17,9 @@ import com.google.firebase.auth.MultiFactorSession
 import com.google.firebase.auth.PhoneMultiFactorGenerator
 import com.google.firebase.auth.TotpMultiFactorGenerator
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
+import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpCode
@@ -31,6 +34,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-49.3.2 AUTH-09.3
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
+// trace: M2-134 AUTH-04.4 AUTH-09.3
 
 /**
  * M2-49.3.2: what `signIn` hands over to `resolve`, with a hand-made `MultiFactorResolver` (the Auth emulator does not
@@ -194,6 +198,71 @@ class SecondFactorResolveTest {
 
             assertEquals(PasswordAnswer.NotSignedIn, authentication.reauthenticate(PASSWORD))
             assertEquals(TotpAnswer.NotSignedIn, authentication.resolve(CODE))
+        }
+
+    /** M2-134: Google sign-in over the same waiting place; it throws what [stop] returns, if any. */
+    private fun google(
+        pending: PendingSecondFactor,
+        stop: () -> FirebaseException?,
+    ) = FirebaseAuthentication(auth, pending, signInCall = { _ -> stop()?.let { throw it } })
+
+    private fun secondFactorNeeded(resolver: MultiFactorResolver) =
+        FirebaseAuthMultiFactorException("ERROR_MFA_REQUIRED", "second factor", resolver)
+
+    private fun totpResolver(vararg outcomes: Outcome) =
+        Resolver(listOf(Hint(TotpMultiFactorGenerator.FACTOR_ID)), ArrayDeque(outcomes.toList()))
+
+    @Test
+    fun aGoogleSignInStoppedForTheSecondFactorIsFinishedByTheRightCode() =
+        runBlocking {
+            val pending = PendingSecondFactor()
+            val passwords = FirebasePasswordAuthentication(auth, pending)
+            val resolver = totpResolver(Outcome.WrongCode, Outcome.Accepted)
+            val google = google(pending) { secondFactorNeeded(resolver) }
+
+            assertEquals(GoogleSignInResult.SecondFactorNeeded, google.signInWithGoogle("token"))
+            assertEquals(TotpAnswer.WrongCode, passwords.resolve(CODE))
+            assertEquals(TotpAnswer.Done, passwords.resolve(CODE))
+            assertEquals(TotpAnswer.NotSignedIn, passwords.resolve(CODE))
+        }
+
+    @Test
+    fun theNextGoogleSignInDropsAWaitingOneAndAnotherFailureWaitsForNothing() =
+        runBlocking {
+            val pending = PendingSecondFactor()
+            val passwords = FirebasePasswordAuthentication(auth, pending)
+            var failure: FirebaseException = secondFactorNeeded(totpResolver())
+            val google = google(pending) { failure }
+            google.signInWithGoogle("token")
+            failure = FirebaseException("internal")
+
+            assertEquals(GoogleSignInResult.Failed, google.signInWithGoogle("token"))
+            assertEquals(TotpAnswer.NotSignedIn, passwords.resolve(CODE))
+        }
+
+    @Test
+    fun aGoogleReauthenticationStoppedForTheSecondFactorIsFinishedByTheRightCode() =
+        runBlocking {
+            signedInUser()
+            val pending = PendingSecondFactor()
+            val passwords = FirebasePasswordAuthentication(auth, pending)
+            var failure: FirebaseException = secondFactorNeeded(totpResolver(Outcome.Accepted))
+            val deletion =
+                FirebaseAccountDeletion(
+                    auth,
+                    FirestoreSession { error("not used") },
+                    pending,
+                    reauthenticateCall = { _, _ -> throw failure },
+                )
+
+            assertEquals(DeletionAnswer.SecondFactorRequired, deletion.reauthenticateWithGoogle("token"))
+            assertEquals(TotpAnswer.Done, passwords.resolve(CODE))
+
+            failure = secondFactorNeeded(totpResolver())
+            deletion.reauthenticateWithGoogle("token")
+            failure = FirebaseException("internal")
+            assertEquals(DeletionAnswer.Failed, deletion.reauthenticateWithGoogle("token"))
+            assertEquals(TotpAnswer.NotSignedIn, passwords.resolve(CODE))
         }
 
     private enum class Outcome { Accepted, WrongCode }

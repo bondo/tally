@@ -3,6 +3,8 @@
 Analysis only, for the owner (decision 7506927235 on #663). No code, test, threshold, CI or process file is changed here. Each change below
 would be its own small tooling PR, after the owner's go-ahead.
 
+Later change: M2-135 deleted the prompt rule checker, so (3) and item 3 below are history.
+
 ## Summary
 
 Four things cost most of the time, and none needs a threshold, skip or fuzz-run change. (1) The Gradle gate self-tests and `testLicenseeGate`

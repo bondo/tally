@@ -7,7 +7,9 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
 - Every round, delta reviews included: the whole PR diff (`<base>..<head>`), the PR description, this file, `docs/PLAN.md` for
   the relevant section, and from round 2 the findings JSON of all earlier rounds. Focus on the commits since the last round:
   re-check each open finding, then review the new code and how the fixes interact with the old code.
-- Run whatever proves a finding: any test, the app's JVM screenshots, or a script. CI runs the full suite. Findings come with proof.
+- Run whatever proves a finding: any test, the app's JVM screenshots, or a script. Findings come with proof.
+  On a draft CI skips `firebase`, `pit`, `release-smoke`, `screenshots` and `ui`: run those that bear on the change,
+  and name in the review any you could not run (7956734919).
 - In the security-rules, sync-merge and release areas a second reviewer (`agents/prompts/second-reviewer.md`) reviews the same round
   independently; the orchestrator merges both reports.
 - **Reviewers never edit or push the PR branch.** Report only: severity, file:line, recommendation, and per finding an
@@ -129,4 +131,4 @@ Post one PR comment (or write one file for local reviews) containing a fenced `j
    There is no second escalation, and no commit lands unreviewed: a commit after a round gets a delta review.
 5. Disputes: the reviewer either withdraws or restates with new evidence. If it is still disputed, the escalation reviewer rules with both arguments in front of it
    (this uses the PR's one escalation); taste or scope is decided by it too.
-6. **Token rules** (owner decision, #15 comment 7070278995; the rules are in `docs/ORCHESTRATION.md` §7.2.3): a `ready_nits_only` verdict is final, its nits are accepted with no fix round, no re-review and no follow-up issue; a re-check of a small fix-only or docs-only commit is a Sonnet medium reviewer (`recheck-reviewer`), not a full round; on guard and prompt_rules hardening PRs the second round that reports new bypass forms ends the PR.
+6. **Token rules** (owner decision, #15 comment 7070278995; the rules are in `docs/ORCHESTRATION.md` §7.2.3): a `ready_nits_only` verdict is final, its nits are accepted with no fix round, no re-review and no follow-up issue; a re-check of a small fix-only or docs-only commit is a Sonnet medium reviewer (`recheck-reviewer`), not a full round; on guard hardening PRs the second round that reports new bypass forms ends the PR.

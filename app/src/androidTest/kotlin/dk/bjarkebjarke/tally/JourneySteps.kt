@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.espresso.intent.Intents
@@ -123,7 +124,7 @@ class JourneySteps(
     fun signOutFromAccount() {
         compose.onNodeWithContentDescription(context.getString(R.string.account_open)).performClick()
         awaitText(R.string.account_title)
-        compose.onNodeWithText(context.getString(R.string.account_sign_out)).performClick()
+        compose.onNodeWithText(context.getString(R.string.account_sign_out)).performScrollTo().performClick()
         awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
     }
 

@@ -96,7 +96,7 @@ class DeleteAccountViewModel
         fun secondFactorExpired() {
             if (state.value.busy) return
             awaitingCode = false
-            state.update { it.copy(error = DeleteAccountError.SecondFactorExpired) }
+            state.update { it.failed(DeleteAccountError.SecondFactorExpired) }
         }
 
         /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
@@ -145,8 +145,13 @@ internal fun DeleteAccountUiState.finished(
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
     val ended = ended(run.result, submitted)
-    return if (ended.error != null) ended.copy(finishesAtNextStart = run.resumes) else ended
+    val error = ended.error
+    return if (error != null) ended.failed(error).copy(finishesAtNextStart = run.resumes) else ended
 }
+
+/** Shows [error]; at the password prompt that is also remembered ([DeleteAccountUiState.hasFailed]). */
+internal fun DeleteAccountUiState.failed(error: DeleteAccountError): DeleteAccountUiState =
+    copy(error = error, hasFailed = hasFailed || step == DeleteAccountStep.Password)
 
 private fun DeleteAccountUiState.ended(
     result: DeleteAccountResult,
@@ -186,7 +191,7 @@ private fun DeleteAccountUiState.ended(
             copy(busy = false, error = DeleteAccountError.NeedsConnection)
         }
 
-        // The password was right: the code step follows, and the prompt stays for the run that goes on after it.
+        // The sign-in was right: the code step follows, and the dialog stays for the run that goes on after it.
         DeleteAccountResult.SecondFactorNeeded -> {
             copy(busy = false, secondFactorNeeded = true)
         }
@@ -223,6 +228,8 @@ data class DeleteAccountUiState(
     val passwordShown: Boolean = false,
     /** The start's finish of a deletion (M1-32.8): the dialog cannot be cancelled, its button tries again. */
     val required: Boolean = false,
-    /** The password was right and two-step verification is on: the code step follows (AUTH-04.4, wireframe 31). */
+    /** The sign-in was right and two-step verification is on: the code step follows (AUTH-04.4, wireframe 31). */
     val secondFactorNeeded: Boolean = false,
+    /** An error has shown at the password prompt: its note stays away while the user tries again (#787). */
+    val hasFailed: Boolean = false,
 )

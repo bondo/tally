@@ -207,7 +207,9 @@ const S = {
     resetSent: 'If an account exists for this email, we sent an email with a link.',
     twoStep: 'Two-step verification', off: 'Off', tsQ: 'Turn on two-step verification?',
     tsBody: 'Each time you sign in with your password, you also enter a code from an authenticator app. If you lose your authenticator app, you may lose access to your account.',
-    tsSetup: 'Scan the QR code with your authenticator app, or enter the key. Then enter the 6-digit code it shows.',
+    tsSetup: 'Add Tally to your authenticator app. Then enter the 6-digit code it shows.',
+    openApp: 'Open authenticator app', copyKey: 'Copy key', otherPhone: 'Authenticator app on another phone? Scan this code with it, or type the key.',
+    losePhone: 'If your authenticator app is on this phone, losing the phone loses both Tally and the codes. There are no backup codes.',
     key: 'Key', code: 'Code', turnOn: 'Turn on', codeTitle: 'Enter code', codeBody: 'Open your authenticator app and enter the 6-digit code for Tally.',
     verify: 'Verify', changePw: 'Change password', currentPw: 'Current password', newPw: 'New password',
     changePwNote: 'To keep your account safe, sign in again with your current password first.', iHaveIt: 'I have it',
@@ -289,7 +291,9 @@ const S = {
     resetSent: 'Hvis der findes en konto til denne e-mail, har vi sendt en e-mail med et link.',
     twoStep: 'Totrinsbekræftelse', off: 'Fra', tsQ: 'Slå totrinsbekræftelse til?',
     tsBody: 'Hver gang du logger ind med din adgangskode, skal du også skrive en kode fra en godkendelsesapp. Hvis du mister din godkendelsesapp, kan du miste adgangen til din konto.',
-    tsSetup: 'Scan QR-koden med din godkendelsesapp, eller skriv nøglen. Skriv derefter den 6-cifrede kode, som appen viser.',
+    tsSetup: 'Tilføj Tally i din godkendelsesapp. Skriv derefter den 6-cifrede kode, som appen viser.',
+    openApp: 'Åbn godkendelsesapp', copyKey: 'Kopiér nøgle', otherPhone: 'Er godkendelsesappen på en anden telefon? Scan koden med den, eller skriv nøglen.',
+    losePhone: 'Hvis din godkendelsesapp er på denne telefon, og du mister telefonen, mister du både Tally og koderne. Der er ingen reservekoder.',
     key: 'Nøgle', code: 'Kode', turnOn: 'Slå til', codeTitle: 'Skriv koden', codeBody: 'Åbn din godkendelsesapp, og skriv den 6-cifrede kode til Tally.',
     verify: 'Bekræft', changePw: 'Skift adgangskode', currentPw: 'Nuværende adgangskode', newPw: 'Ny adgangskode',
     changePwNote: 'For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.', iHaveIt: 'Jeg har den',
@@ -357,8 +361,8 @@ const S = {
 /* ---------- Sample data (user data, same in both languages) ---------- */
 const HH = 'Vestergade 12';
 const LISTS = [
-  { name: 'Christmas mobiles', have: 12, total: 30, by: 'Anna' },
-  { name: 'Indkøb', have: 2, total: 11, shared: true },
+  { name: 'Christmas mobiles', have: 12, total: 30, by: 'Anna', type: 'collection' },
+  { name: 'Indkøb', have: 2, total: 11, shared: true, type: 'plain' },
   { name: 'Christmas plates 1970–1999', have: 7, total: 30 },
   { name: 'Board games', have: 0, total: 0, type: 'collection' },
 ];
@@ -406,7 +410,11 @@ const offline = (s, n) => `<div class="offline t-bodySmall">${ic('cloud_off')}<s
 const logo = () => `<div class="logo"><svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true">
   <g stroke="var(--onPrimary)" stroke-width="4" stroke-linecap="round"><path d="M8 6v28M16 6v28M24 6v28M32 6v28"/><path d="M3 30L39 10"/></g></svg></div>`;
 
-const listHead = (s, l, filterOn) => `<div class="head"><div class="meta t-bodyMedium var"><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
+// The list's type, an icon and the word, first in the line under its name (ITEM-05.7).
+const typePart = (s, type) => `<span class="meta" style="gap:4px">${
+  ic(type === 'collection' ? 'collections_bookmark' : 'format_list_bulleted').replace('class="ms ', 'style="font-size:16px" class="ms ')}${
+  type === 'collection' ? s.collection : s.plainList}</span>`;
+const listHead = (s, l, filterOn) => `<div class="head"><div class="meta t-bodyMedium var">${typePart(s, l.type)}<span>·</span><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
   ic('group').replace('class="ms ', 'style="font-size:16px" class="ms ')}${l.by ? s.sharedBy(l.by) : s.shared}</span></div>
   <div class="chipwrap"><span class="chip t-labelLarge ${filterOn ? 'on' : ''}">${filterOn ? ic('check') : ''}${s.showMissing}</span></div></div>`;
 const openList = (s, { items = ITEMS, filterOn = false, extraTop = '', overlay = '', fabOn = true, l = LISTS[0] } = {}) => {
@@ -481,7 +489,7 @@ const SCREENS = [
     f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}</div>${dialog({
       title: s.newList, extra: `<div style="margin-top:var(--sp-s)">${field({ label: s.listName, state: 'err', trail: 'error' })}${support(s.enterName, true)}</div>${typeChoice(s)}`,
       acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${s.create}</span>` })}` },
-  { id: '05', t: 'Open list, collection', refs: 'Collection list. ITEM-04, ITEM-05, VIS-03, OQ-8 (release year, then name), OQ-9 ("12 of 30" at the top). The box is always "I have it" / "Jeg har den" (OQ-7; its accessible label). Ticked items stay in place. Items without a release year come last. Tap the row: edit.',
+  { id: '05', t: 'Open list, collection', refs: 'Collection list. ITEM-04, ITEM-05, VIS-03, OQ-8 (release year, then name), OQ-9 ("12 of 30" at the top), after the type, an icon and the word (ITEM-05.7). The box is always "I have it" / "Jeg har den" (OQ-7; its accessible label). Ticked items stay in place. Items without a release year come last. Tap the row: edit.',
     f: s => openList(s) },
   { id: '06', t: 'Show only missing, offline', refs: 'OQ-8 filter, OQ-14 offline bar with waiting changes, SYNC-01. Ticking works offline; the bar goes away when everything is sent.',
     f: s => openList(s, { items: ITEMS.filter(i => !i.c), filterOn: true, extraTop: offline(s, 3) }) },
@@ -503,9 +511,9 @@ const SCREENS = [
   { id: '12', t: 'Share with household', refs: 'VIS-02, VIS-04. Creator of a private list who is in a household. Sharing and stopping sharing need a connection (33).',
     f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="center"></div>${dialog({ icon: 'group_add', title: s.shareQ(HH), body: s.shareBody,
       acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${s.shareBtn}</span>` })}` },
-  { id: '13', t: 'Open list, empty (collection)', refs: 'ITEM-05, VIS-01. A collection: progress line shows "No items yet" until the first item. A plain list shows only "Add the first item." (no years).',
-    f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="head t-bodyMedium var meta"><span>${s.noItems}</span><span>·</span><span class="meta" style="gap:4px">${
-      ic('lock').replace('class="ms ', 'style="font-size:16px" class="ms ')}${s.private}</span><span>·</span><span>${s.collection}</span></div>
+  { id: '13', t: 'Open list, empty (collection)', refs: 'ITEM-05, VIS-01. A collection: progress line shows "No items yet" until the first item. A plain list shows only "Add the first item." (no years). The line under the name starts with the type (ITEM-05.7).',
+    f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="head t-bodyMedium var meta">${typePart(s, 'collection')}<span>·</span><span>${s.noItems}</span><span>·</span><span class="meta" style="gap:4px">${
+      ic('lock').replace('class="ms ', 'style="font-size:16px" class="ms ')}${s.private}</span></div>
       <div class="center"><div class="bubble">${ic('playlist_add')}</div><div class="t-titleLarge">${s.emptyListTitle}</div>
       <div class="t-bodyMedium var">${LISTS[3].type === 'plain' ? s.emptyPlainBody : s.emptyCollBody}</div></div>${fab(s.addItem)}` },
   { id: '14', t: 'Household, none yet', refs: 'HH-01, HH-03, OQ-1, OQ-22 (creating needs a connection). Empty name: field error.',
@@ -536,7 +544,7 @@ const SCREENS = [
     f: s => `<div class="browser t-bodyMedium"><span class="url">${ic('lock').replace('class="ms ', 'style="font-size:16px" class="ms ')}&lt;host not decided&gt;/join/…</span>${iconBtn('more_vert')}</div>
       <div class="center">${logo()}<div class="t-headlineSmall" style="margin-top:var(--sp-s)">${s.webTitle}</div><div class="t-bodyLarge var">${s.webBody}</div>
       <div class="stack"><span class="btn filled wide t-labelLarge">${ic('shop')}${s.webPlay}</span></div><div class="t-bodySmall var">${s.webSmall}</div></div>` },
-  { id: '22', t: 'Plain list', refs: 'List types (owner, 2026-11-16): a plain list has name and the check only, sorted by name; same progress, filter and offline bar as a collection.',
+  { id: '22', t: 'Plain list', refs: 'List types (owner, 2026-11-16): a plain list has name and the check only, sorted by name; same progress, filter and offline bar as a collection. The line under the name starts with "Plain list" (ITEM-05.7).',
     f: s => openList(s, { l: LISTS[1], items: PLAIN }) },
   { id: '23', t: 'Add item, plain list', refs: 'ITEM-01 for a plain list: the name only; the sheet stays open for the next item. The "I have it" box (unchecked by default) is on this sheet too (ITEM-01.10). Edit (08) is the same without years.',
     f: s => openList(s, { l: LISTS[1], items: PLAIN, fabOn: false, overlay: sheetItem(s, { title: s.addItem, name: 'Kaffeb', focus: 'n', plain: true }) }) },
@@ -561,10 +569,11 @@ const SCREENS = [
   { id: '29', t: 'Turn on two-step verification', refs: 'AUTH-09, OQ-24, OQ-28. Optional, password accounts only; asks for a recent sign-in first. The warning names no administrator.',
     f: s => `${topbar(s.account, { back: true })}${dialog({ icon: 'phonelink_lock', title: s.tsQ, body: s.tsBody,
       acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${s.cont}</span>` })}` },
-  { id: '30', t: 'Two-step verification setup', refs: 'AUTH-09. QR code and key for an authenticator app; it is on only after a correct code.',
-    f: s => auth(s.twoStep, s.tsSetup, `${qr()}<div class="t-bodySmall var" style="text-align:center">${s.key}</div>
+  { id: '30', t: 'Two-step verification setup', refs: 'AUTH-09. Open the authenticator app or copy the key (same phone), then the QR code and key (another phone); it is on only after a correct code. A message says when no app answers the link, and when setup started over with a new key.',
+    f: s => auth(s.twoStep, s.tsSetup, `<span class="btn filled wide t-labelLarge">${s.openApp}</span><span class="btn outlined wide t-labelLarge">${s.copyKey}</span>
+      <div class="t-bodyMedium var">${s.otherPhone}</div>${qr()}<div class="t-bodySmall var" style="text-align:center">${s.key}</div>
       <div class="t-bodyLarge" style="text-align:center;letter-spacing:1px;font-family:monospace">JBSW Y3DP EHPK 3PXP</div>
-      ${field({ label: s.code, value: '4821', state: 'focus', caret: true })}<span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.turnOn}</span>`) },
+      <div class="t-bodyMedium var">${s.losePhone}</div>${field({ label: s.code, value: '4821', state: 'focus', caret: true })}<span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.turnOn}</span>`) },
   { id: '31', t: 'Two-step code at sign-in', refs: 'AUTH-09, AUTH-04. After the password, and when signing in again before deleting the account or changing the password. Wrong code: field error.',
     f: s => auth(s.codeTitle, s.codeBody, `${field({ label: s.code, value: '', ph: '000 000', state: 'focus', caret: true })}
       <span class="btn filled wide t-labelLarge" style="margin-top:var(--sp-s)">${s.verify}</span>`) },

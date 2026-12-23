@@ -4,12 +4,17 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import com.google.firebase.FirebaseApp
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -19,9 +24,15 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.TOTP_KEY_GIVEN_TO
+import dk.bjarkebjarke.tally.account.DeleteAccountModule
+import dk.bjarkebjarke.tally.account.IdleServer
+import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
@@ -29,20 +40,29 @@ import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
+import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.SessionState
+import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
 import dk.bjarkebjarke.tally.join.PendingInvite
+import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_CODE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_TITLE_TAG
+import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
+import dk.bjarkebjarke.tally.signin.ResetPasswordViewModel
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
+import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
@@ -52,39 +72,54 @@ import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.Collections
 import javax.inject.Inject
 
 // trace: M1-60 AUTH-01.1
+// trace: M2-45
 
 /**
  * M1-60: the real activity, its Hilt ViewModel and the root, with a signed-out session, open on sign-in. Fakes replace
  * the Firebase session module and the gates (M1-88, M1-89), so the test needs no Firebase app.
  */
 @HiltAndroidTest
-@UninstallModules(SessionModule::class, GateModule::class, ConnectivityModule::class)
+@UninstallModules(SessionModule::class, GateModule::class, ConnectivityModule::class, DeleteAccountModule::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
 class SignedOutStartTest {
     @get:Rule(order = 0)
     val hilt = HiltAndroidRule(this)
 
+    /**
+     * The activity's household sources ask for FirebaseAuth, so the default FirebaseApp must exist before it starts;
+     * without this the class passed only after another one had initialised it.
+     */
     @get:Rule(order = 1)
+    val firebase =
+        object : ExternalResource() {
+            override fun before() {
+                FirebaseApp.initializeApp(RuntimeEnvironment.getApplication())
+            }
+        }
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val fakeConnectivity = FakeConnectivity(online = true)
@@ -120,12 +155,21 @@ class SignedOutStartTest {
     @JvmField
     val authentication: Authentication = fakeAuthentication
 
-    /** The update gate reads config/app (M1-82) until the test lets it answer; the root is on Loading meanwhile. */
+    /**
+     * The update gate answers from the stored minimum at once (M2-45) and reads config/app (M1-82) until the test lets
+     * that read end.
+     */
     private val gateAnswers = CompletableDeferred<Unit>()
 
     @BindValue
     @JvmField
-    val update: UpdateGate = UpdateGate { flowOf(false).onStart { gateAnswers.await() } }
+    val update: UpdateGate =
+        UpdateGate {
+            flow {
+                emit(false)
+                gateAnswers.await()
+            }
+        }
 
     @BindValue
     @JvmField
@@ -161,6 +205,17 @@ class SignedOutStartTest {
     @JvmField
     val accountProfiles: AccountProfiles = FakeAccountProfiles()
 
+    private val marker = FakeDeletionMarker() // empty: a test saves one before it launches its own activity
+
+    @BindValue
+    @JvmField
+    val deleteAccount: DeleteAccount =
+        idleDeleteAccount(
+            answers = IdleServer(authAnswer = DeletionAnswer.RecentSignInRequired),
+            marker = marker,
+            reauthAnswer = PasswordAnswer.SecondFactorRequired,
+        )
+
     @BindValue
     @JvmField
     val userData: LocalUserData = FakeLocalUserData(steps = steps)
@@ -173,6 +228,9 @@ class SignedOutStartTest {
 
     @Inject
     lateinit var startedActivity: StartedActivity
+
+    @Inject
+    lateinit var totpKeyNote: TotpKeyNote
 
     @Inject
     @ApplicationScope
@@ -214,6 +272,23 @@ class SignedOutStartTest {
     }
 
     /**
+     * M2-141: the view models that empty kept text are built while the sign-in flow shows, not only with their own
+     * screen, so text a process death left is seen by a sign-in or a sign-out.
+     *
+     * trace: M2-141
+     */
+    @Test
+    fun theViewModelsThatEmptyKeptTextAreBuiltWithTheSignInFlow() {
+        gateAnswers.complete(Unit)
+        val useEmail = compose.activity.getString(R.string.signin_email)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(useEmail).fetchSemanticsNodes().isNotEmpty() }
+        val built = compose.activity.viewModelStore.keys()
+        for (model in listOf(ResetPasswordViewModel::class, RenameListViewModel::class)) {
+            built.any { it.endsWith(model.java.canonicalName!!) } shouldBe true
+        }
+    }
+
+    /**
      * M1-16: the graph's GoogleSignIn reaches the fake picker and Firebase. The button is off in v1 (M1-86), so the
      * step is called directly; the button's own wiring is SignInScreenTest's.
      */
@@ -222,6 +297,82 @@ class SignedOutStartTest {
         hilt.inject()
         runBlocking { googleSignIn() }
         fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
+    }
+
+    // trace: M2-134 AUTH-09.3
+
+    /** M2-134: the real activity shows the code screen after Google, and its Back returns to sign-in. */
+    @Test
+    fun aGoogleSignInThatNeedsACodeShowsTheCodeScreenAndBackReturns() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.signin_google)).assertExists()
+    }
+
+    /** M2-134 (AUTH-09.3): a wrong code after Google is the field error, as after a password. */
+    @Test
+    fun aWrongCodeAfterAGoogleSignInStaysOnTheCodeScreen() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        (secondFactorResolver as FakeSecondFactorResolver).answer = TotpAnswer.WrongCode
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.second_factor_code_wrong)).assertExists()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertExists()
+    }
+
+    /** A check still running when Back was pressed must neither leave the next code step busy nor answer it. */
+    @Test
+    fun aNewCodeStepDropsTheCheckThatStillRanWhenTheLastOneWasLeft() {
+        fakeAuthentication.googleResult = GoogleSignInResult.SecondFactorNeeded
+        val resolver = secondFactorResolver as FakeSecondFactorResolver
+        val gate = CompletableDeferred<Unit>()
+        resolver.gate = gate
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("482193")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput("111111")
+        compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).assertIsEnabled()
+    }
+
+    @Test
+    fun aFailedGoogleSignInShowsNoCodeScreen() {
+        fakeAuthentication.googleResult = GoogleSignInResult.Failed
+        continueWithGoogle()
+        compose.onNodeWithTag(SECOND_FACTOR_TITLE_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNewCodeStepAtTheStartsFinishDropsTheCheckThatStillRan() {
+        (secondFactorResolver as FakeSecondFactorResolver).gate = CompletableDeferred()
+        val strings = compose.activity
+        compose.activityRule.scenario.close()
+        marker.saved = "me"
+        gateAnswers.complete(Unit)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun codeAfterConfirm(code: String) {
+                compose.onNodeWithText(strings.getString(R.string.account_delete)).performClick()
+                compose.onNodeWithTag(SECOND_FACTOR_CODE_TAG).performTextInput(code)
+            }
+            codeAfterConfirm("482193")
+            compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).performClick()
+            compose.onNodeWithContentDescription(strings.getString(R.string.account_back)).performClick()
+            codeAfterConfirm("111111")
+            compose.onNodeWithTag(SECOND_FACTOR_VERIFY_TAG).assertIsEnabled()
+        }
+    }
+
+    private fun continueWithGoogle() {
+        gateAnswers.complete(Unit)
+        val button = compose.activity.getString(R.string.signin_google)
+        compose.waitUntil(START_TIMEOUT_MS) { compose.onAllNodesWithText(button).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(button).performClick()
+        compose.waitForIdle()
     }
 
     private fun viewLink(link: String) =
@@ -256,6 +407,21 @@ class SignedOutStartTest {
         pendingInvite.clear()
         Robolectric.buildActivity(MainActivity::class.java, viewLink(InviteLink.of(CODE))).setup(resaved)
         pendingInvite.code.value shouldBe null
+    }
+
+    /**
+     * M2-168: the account a two-step key was given to comes back in a new process, into the one note that the view
+     * model shares with the activity.
+     * trace: M2-168 AUTH-09.9
+     */
+    @Test
+    fun theNoteOfATwoStepKeyComesBackInANewProcess() {
+        hilt.inject()
+        val saved = Bundle().apply { putString(TOTP_KEY_GIVEN_TO, "ann@example.com") }
+        val restored = Robolectric.buildActivity(MainActivity::class.java).setup(saved)
+        val resaved = Bundle().also { restored.saveInstanceState(it) }
+        resaved.getString(TOTP_KEY_GIVEN_TO) shouldBe "ann@example.com"
+        totpKeyNote.account shouldBe "ann@example.com"
     }
 
     /**
@@ -304,16 +470,17 @@ class SignedOutStartTest {
 
     /**
      * M1-89: MainActivity starts the process's one signed-out cleanup once the root is ready, so a signed-out start
-     * deletes a copy that a session left on the phone after the update gate read through the Firestore instance a clear
-     * terminates (R1-01). A recreated MainActivity starts no second watcher.
+     * deletes a copy that a session left on the phone before anyone signs in on it. The root is ready from the stored
+     * minimum (M2-45), and the cleanup does not wait for the config read: sign-in is already on screen then (R1-01 of
+     * PR 1216; the read the clear cuts is made again, #407). A recreated MainActivity starts no second watcher.
      */
     @Test
-    fun theStartedActivityStartsTheOneSignedOutCleanupOnceTheRootIsReady() {
+    fun theSignedOutCleanupRunsBeforeASignInWhileTheConfigReadIsStillRunning() {
         hilt.inject()
-        runCatching { compose.waitUntil(GATE_READ_MS) { steps.isNotEmpty() } } // ends early only if a clear starts
-        steps shouldBe emptyList()
-        gateAnswers.complete(Unit)
         compose.waitUntil(START_TIMEOUT_MS) { "cleared" in steps }
+        fakeAuthentication.googleIdTokens shouldBe emptyList()
+        runBlocking { googleSignIn() }
+        fakeAuthentication.googleIdTokens shouldBe listOf("fake-google-id-token")
         steps shouldBe listOf("clear", "cleared")
         val scope = applicationScope.coroutineContext.job
         val watchers = scope.children.count()
@@ -326,7 +493,6 @@ class SignedOutStartTest {
 
     private companion object {
         const val START_TIMEOUT_MS = 5_000L
-        const val GATE_READ_MS = 500L
     }
 }
 

@@ -14,7 +14,10 @@ import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
 import dk.bjarkebjarke.tally.data.session.FirebasePasswordAuthentication
 import dk.bjarkebjarke.tally.data.session.FirestoreEmulator
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.CrashReports
+import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
@@ -52,7 +55,7 @@ import javax.inject.Singleton
 object SessionModule {
     @Provides
     @Singleton
-    fun firebaseAuthentication(): FirebaseAuthentication = FirebaseAuthentication()
+    fun firebaseAuthentication(pending: PendingSecondFactor): FirebaseAuthentication = FirebaseAuthentication(pending)
 
     @Provides
     fun sessionState(authentication: FirebaseAuthentication): SessionState = authentication
@@ -67,12 +70,13 @@ object SessionModule {
     /** Email and password (M1-121) and the email-verified start gate (M1-129), on the same default app's Auth. */
     @Provides
     @Singleton
-    fun firebasePasswordAuthentication(): FirebasePasswordAuthentication = FirebasePasswordAuthentication()
+    fun firebasePasswordAuthentication(pending: PendingSecondFactor): FirebasePasswordAuthentication =
+        FirebasePasswordAuthentication(pending)
 
     @Provides
     fun passwordAuthentication(authentication: FirebasePasswordAuthentication): PasswordAuthentication = authentication
 
-    /** The code step of a sign-in (M2-49.3.2) completes the sign-in this same instance started. */
+    /** The code step (M2-49.3.2) completes whatever waits in [PendingSecondFactor], which the sign-ins share. */
     @Provides
     fun secondFactorResolver(authentication: FirebasePasswordAuthentication): SecondFactorResolver = authentication
 
@@ -89,7 +93,7 @@ object SessionModule {
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened
-     * times; M1-32.4: then the marker.
+     * times; M1-32.4: then the marker. M2-132: before all of it, "Send crash reports" goes off.
      */
     @Provides
     fun localUserData(
@@ -97,10 +101,14 @@ object SessionModule {
         notices: SelfHealNotices,
         lastOpened: LastOpenedStore,
         marker: DeletionMarker,
+        crashReports: CrashReports,
     ): LocalUserData =
-        DeletionMarkerLocalUserData(
-            LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened),
-            marker,
+        CrashReportsLocalUserData(
+            DeletionMarkerLocalUserData(
+                LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened),
+                marker,
+            ),
+            crashReports,
         )
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */
@@ -155,8 +163,8 @@ object SignInAndSignOutModule {
     ): SignOut = SignOut(connectivity, userData, authentication, credentials, scope)
 
     /**
-     * One per process, in the application scope: MainActivity starts it once its start-up root is ready (after the
-     * update gate's read), and only the first start watches (M1-89). Whatever comes to use Firestore without
+     * One per process, in the application scope: MainActivity starts it once its start-up root is ready, and only
+     * the first start watches (M1-89). Whatever comes to use Firestore without
      * MainActivity (a worker, say) starts it too.
      */
     @Provides

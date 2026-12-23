@@ -162,6 +162,12 @@ class EmulatorRestTimeoutTest {
         assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(EmulatorRest.Caller.commit(idempotent = true)))
     }
 
+    // trace: M2-142
+    @Test
+    fun theCallsThatHoldADocumentRetryA499() {
+        assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(EmulatorRest.Caller.HOLD))
+    }
+
     private companion object {
         const val CLIENT_CLOSED = 499
     }

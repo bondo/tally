@@ -362,6 +362,37 @@ class OfflineDigestTests(unittest.TestCase):
                 self.assertIn("#527: follow-up has no severity:<level> label", out.split("## Drift")[1].split("\n## ")[0])
                 self.assertNotIn("tasks.py drift failed", out)
 
+    # --- M2-136 (review C-02): the wake is the only place a closed owner to-do on a todo row is reported ---
+    # trace: M2-136
+
+    def owner_drift(self, state="closed", reason=None, status="todo", linked_by="title"):
+        """(exit status, digest, Drift section) for one owner row M1-O1 and its [owner] issue #12."""
+        title = "[owner] M1-O1: x" if linked_by == "title" else "Set up the thing"
+        item = {"number": 12, "title": title, "state": state, "state_reason": reason, "labels": [{"name": "owner-todo"}]}
+        row = test_tasks.task("M1-O1", "M1", assignee="owner", status=status, **({"issue": 12} if linked_by == "number" else {}))
+        search = [{"total_count": 1, "incomplete_results": False, "items": [item]}]
+        code, out, _ = self.wake(**{"tasks.toml": TASKS_TOML + "\n" + row, "issues.json": json.dumps(search)})
+        return code, out, out.split("## Drift")[1].split("\n## ")[0]
+
+    def test_a_closed_owner_issue_on_a_todo_row_is_a_drift_line(self):
+        for linked_by in ("title", "number"):
+            with self.subTest(linked_by=linked_by):
+                code, out, drift = self.owner_drift(reason="completed", linked_by=linked_by)
+                self.assertEqual(code, 0, out)
+                self.assertIn("M1-O1: issue closed but status is todo", drift)
+                self.assertNotIn("no drift", drift)
+
+    def test_an_owner_issue_closed_without_completion_is_a_drift_line(self):
+        code, out, drift = self.owner_drift(reason="not_planned")
+        self.assertEqual(code, 0, out)
+        self.assertIn("M1-O1: issue closed without completion", drift)
+
+    def test_no_closed_issue_line_for_an_open_issue_or_a_done_row(self):
+        for case in ({"state": "open"}, {"reason": "completed", "status": "done"}):
+            with self.subTest(case=case):
+                _, out, drift = self.owner_drift(**case)
+                self.assertNotIn("M1-O1: issue closed", drift, out)
+
     # --- M1-271: a follow-up that a merged PR names is still open ---
 
     def merged_naming(self, number, body, at=AFTER):
@@ -763,6 +794,13 @@ class OnlineFetchTests(unittest.TestCase):
             self.assertTrue((self.dir / name).is_file(), name)
         self.assertEqual((self.dir / "comments.txt").read_text().strip(), "2")
         self.assertEqual(json.loads((self.dir / "collaborators.json").read_text())[0]["id"], 7)  # flat, not paged
+
+    # trace: M2-136
+    def test_the_issue_search_reads_closed_issues_too(self):  # a closed owner to-do must reach the Drift section
+        queries = [c for c in self.lines(self.fetch(FakeGh())) if f"q=repo:{SLUG} is:issue -label:follow-up" in c]
+        self.assertTrue(queries)
+        for query in queries:
+            self.assertNotRegex(query, r"is:open|is:closed|state:|label:owner-todo")
 
     def test_check_runs_short_of_total_count_fail_closed(self):
         short = json.dumps([{"total_count": 5, "check_runs": [{"name": "build"}]}])
@@ -1746,13 +1784,48 @@ class TrialFactsTests(unittest.TestCase):
         self.assertEqual(self.facts("trial: opus-check"), (False, False))
 
 
+class SlowJobCiTests(unittest.TestCase):
+    """7956734919 (M2-165): a draft's slow jobs are skipped by design; on a ready PR a skipped one is not green."""
+
+    def runs(self, *ui):
+        ok = ("static", *merge_ready.SLOW_JOBS)
+        rest = [{"name": n, "status": "completed", "conclusion": "success", "id": 1} for n in ok if n != "ui"]
+        return [*rest, *({"name": "ui", "status": s, "conclusion": c, "id": i} for i, (s, c) in enumerate(ui, 2))]
+
+    def test_ci_of_a_draft_and_of_a_ready_pr(self):
+        skipped, ok = ("completed", "skipped"), ("completed", "success")
+        cases = (
+            ("draft with skipped slow jobs", (skipped,), True, "green"),
+            ("ready, never run again", (skipped,), False, "pending"),
+            ("ready, still queued", (skipped, ("queued", None)), False, "pending"),
+            ("ready, skipped then success", (skipped, ok), False, "green"),
+            ("ready, failed", (skipped, ("completed", "failure")), False, "red"),
+            ("ready, a slow job not reported yet", (), False, "pending"),
+            ("failed, then a later run succeeded", (("completed", "failure"), ok), False, "green"),
+            ("cancelled, then a later run succeeded", (("completed", "cancelled"), ok), True, "green"),
+        )
+        for label, ui, draft, want in cases:
+            with self.subTest(label):
+                self.assertEqual(orch_wake._ci(self.runs(*ui), draft), want)
+                self.assertEqual(orch_wake.pr_facts({"number": 12, "head": {"sha": HEAD12}, "draft": draft}, [], {"12": self.runs(*ui)},
+                                                    STATE, [], None)["ci"], want)
+
+    def test_a_skipped_label_run_does_not_hide_an_earlier_startup_failure(self):  # R1-04 on #1304
+        startup = [{"name": "startup", "status": "completed", "conclusion": c, "id": i} for c, i in (("failure", 10), ("skipped", 20))]
+        self.assertEqual(orch_wake._ci([*self.runs(("completed", "success")), *startup]), "red")
+
+
+# 7956734919 (M2-165): a ready PR is green only with every slow job run
+SLOW_OK = tuple({"name": n, "status": "completed", "conclusion": "success"} for n in merge_ready.SLOW_JOBS)
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
 
-    def next(self, comments=(), pr=None, runs=({"status": "completed", "conclusion": "success"},), api=None, state=STATE, state_comments=(), **files):
+    def next(self, comments=(), pr=None, runs=({"status": "completed", "conclusion": "success"}, *SLOW_OK), api=None, state=STATE, state_comments=(), **files):
         pages = [[api_comment(i, "bondo", 1, "OWNER", text, created=f"2026-11-23T06:{i:02d}:00Z", issue=12) for i, text in enumerate(comments, start=10)]]
         write_dir(self.dir, state, **{"inbox-comments.json": json.dumps(pages), "open-prs.json": json.dumps([pr or acc.pr(12, draft=False)]),
                                       "pr-checks.json": json.dumps({"12": list(runs)} if runs is not None else {}),

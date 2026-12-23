@@ -41,7 +41,7 @@ class PreferencesMinVersionStore(
                 dataStore.edit { if (minVersionCode == null) it.remove(KEY) else it[KEY] = minVersionCode }
                 Unit
             } catch (ignored: IOException) {
-                // justified: a failed write leaves the old minimum, which only matters offline
+                // justified: a failed write leaves the old minimum, which answers until the next read ends (M2-45)
             }
         }
 }
