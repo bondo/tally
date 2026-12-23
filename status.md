@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 347/350 (99%) | 3 |
+| M1 | Accounts and households | 348/351 (99%) | 3 |
 | M2 | Inventory lists | 277/319 (86%) | 42 |
 | M3 | Undo and redo | 4/35 (11%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 347/350 done (99%), 3 open.
+**Progress:** 348/351 done (99%), 3 open.
 
 ### Tasks
 
@@ -450,6 +450,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-197 | Field error semantics on CreateAccount, EmailSignIn and ResetPassword (TalkBack says 'Invalid in… | done | M1-139, M1-142, M1-143 | implementer |  |
 | M1-217 | Tooling&#58; drop the debug APK from CI (test-key signing, the tally-debug artifact, check_debug_apk.p… | done | M1-217.1 | implementer |  |
 | M1-217.1 | Tooling&#58; carry the ci.yml secret ban and surface rules of check_debug_apk.py into check_ci_hardeni… | done | none | implementer |  |
+| M1-277 | Tooling&#58; shorter process reads for the approver (#1022) and the orchestrator bootstrap (#1017) | done | none | implementer |  |
 | M1-248 | Tooling&#58; state_body.py renders a slim summary (counts, no per-session or per-branch lines) and a… | done | none | implementer |  |
 | M1-228 | Tooling&#58; accident_check.py (c) accepts a golden-update note whose SHA differs from the head only … | done | none | implementer |  |
 | M1-238 | Tooling&#58; spawn_msg.py oneoff and design, and a --profile line (model, effort, environment, tags) | done | M1-234, M1-235, M1-236 | implementer |  |
@@ -712,14 +713,14 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | in progress | M2-132 | implementer | [#1351](https://github.com/bondo/tally/issues/1351) |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
-| M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | ready | M2-183 | implementer |  |
+| M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | in progress | M2-183 | implementer | [#1368](https://github.com/bondo/tally/issues/1368) |
 | M2-163 | Checklist&#58; correct the lines stale against ADR 0001 and the code, and give each R8-08 deviation a r… | done | none | implementer |  |
 | M2-163.1 | Adaptive layouts&#58; screens follow the window size class (#869, checklist section 10) | ready | none | implementer |  |
 | M2-163.2 | Previews for the household, account, join, home, second-factor and shared components (#869) | done | none | implementer |  |
 | M2-163.3 | Previews for the open-list components and the missing font-scale previews (#869) | ready | M2-163.2 | implementer |  |
 | M2-163.4 | Translator notes&#58; context comments and xliff&#58;g on the string resources (#869) | in progress | none | implementer | [#1330](https://github.com/bondo/tally/issues/1330) |
 | M2-163.5 | Sign-in and second-factor code screens become NavDisplay entries (#869, checklist section 3) | done | none | implementer |  |
-| M2-163.5.1 | Second-factor code screen over its hosts becomes a NavDisplay entry (#869, checklist section 3) | ready | M2-163.5 | implementer |  |
+| M2-163.5.1 | Second-factor code screen over its hosts becomes a NavDisplay entry (#869, checklist section 3) | in progress | M2-163.5 | implementer | [#1370](https://github.com/bondo/tally/issues/1370) |
 | M2-153 | Inject the startup trace sections' tracer and test each section (#759, follow-up of M2-41) | done | M2-41 | implementer |  |
 | M2-123 | Dependency updates&#58; npm tar and org.jsoup&#58;jsoup to patched versions, by the policy in docs/SECURIT… | done | none | implementer |  |
 | M2-103 | Fix the flaky AccountFlowTest Firestore internal-error crash (#1074) | done | none | implementer |  |
@@ -840,11 +841,11 @@ flowchart LR
     n14["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n15["M2-181.1 Account's Household row (wireframe 1… (in progress)"]:::progress
     n16["M2-132.1 Privacy text says the crash-report choi… (in progress)"]:::progress
-    n17["M2-183.1 Tooling: verify.sh shows the mutants'… (ready)"]:::ready
+    n17["M2-183.1 Tooling: verify.sh shows the mutants'… (in progress)"]:::progress
     n18["M2-163.1 Adaptive layouts: screens follow the … (ready)"]:::ready
     n19["M2-163.3 Previews for the open-list components… (ready)"]:::ready
     n20["M2-163.4 Translator notes: context comments an… (in progress)"]:::progress
-    n21["M2-163.5.1 Second-factor code screen over its host… (ready)"]:::ready
+    n21["M2-163.5.1 Second-factor code screen over its host… (in progress)"]:::progress
     n22["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
     n23["M2-154.1 Tooling: pr_next.py and ORCHESTRATION 1… (in progress)"]:::progress
     n24["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
@@ -1397,7 +1398,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 39 | 19 |
-| Class B | 20 | 5 |
+| Class B | 21 | 5 |
 | Class C | 42 | 65 |
 
 Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
@@ -1433,5 +1434,6 @@ Apart, in no slice: 474 done rows without a class, 3 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
+- **PR to merge** [#1276](https://github.com/bondo/tally/issues/1276): M2-149&#58; record Kover and PIT figures per module, measure &#58;core&#58;data
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
