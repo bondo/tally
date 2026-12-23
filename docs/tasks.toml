@@ -8669,12 +8669,12 @@ notes = "Weekly grouped Dependabot worker (ORCHESTRATION 7.5, DECISIONS MG2). In
 id = "M2-127.1"
 title = "Dependency bump left out of M2-127: Kotlin 2.5.0"
 milestone = "M2"
-status = "done"
+status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Fails under -Werror on an unused return value in core/domain SignOutTest.kt (line 177 on the M2-127 branch); other modules may warn once that compiles. Check detekt and KSP with it"
+notes = "Fails under -Werror on an unused return value in core/domain SignOutTest.kt (line 177 on the M2-127 branch); other modules may warn once that compiles. Check detekt and KSP with it. Parked: waits for a CodeQL release that reads Kotlin 2.5.0 in the pinned codeql-action (PR 1381, R1-01)"
 
 [[task]]
 id = "M2-127.2"
