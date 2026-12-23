@@ -9073,14 +9073,14 @@ notes = "Follow-up #1004 (R1-01 of #1000). scripts/ci_scope.py reads the changed
 
 [[task]]
 id = "M2-217.1"
-title = "Tooling: CI runs the release-gate self-test on a change of the main or release manifest"
+title = "Tooling: CI runs the release-gate self-test on a change of a manifest that release or benchmark merges"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-217"]
-notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips app/src/main/AndroidManifest.xml and app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
+notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips the AndroidManifest.xml of module source sets that a release or benchmark build merges: app/src/main, app/src/release and library modules such as core/data/src/main (app/src/benchmark already runs). Also app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
 
 # slot 8
 

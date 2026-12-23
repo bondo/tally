@@ -38,7 +38,7 @@ SELFTESTS = (
 )
 # M2-217 (#1004): the release gate reads the Hilt graph that the release and benchmark builds generate, so a changed source file that
 # names Dagger, Hilt or inject, before or after the change, runs that gate. By content, not by file name: a module or an entry point
-# cannot be declared without such a name (an import or a qualified one; test_ci_scope.py refuses a typealias of one, which would hide it).
+# cannot be declared without such a name (an import or a qualified one; test_ci_scope.py refuses a typealias in a file with one, which could hide it).
 # CI only: local-scope stays by path.
 RELEASE_GATE = "scripts/test_google_services_release_gate.py"
 HILT_NAME = r"(dagger|javax\.inject|jakarta\.inject|androidx\.hilt)\."

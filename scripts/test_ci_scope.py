@@ -1731,9 +1731,10 @@ class EmulatorInputs(unittest.TestCase):
 
 
 def aliased_hilt_names(root):
-    """The Kotlin files under `root` with a typealias that could hide a Hilt name from ci_scope.HILT_NAME in the files that use it."""
-    r = subprocess.run(["git", "grep", "--untracked", "-l", "-E", "-e", "typealias .*" + ci_scope.HILT_NAME, "--", "*.kt"], cwd=root,
-                       capture_output=True, text=True)
+    """The Kotlin files under `root` that hold both a typealias and a Hilt name: such an alias, also of an imported annotation, would
+    hide the name from ci_scope.HILT_NAME in the files that use it."""
+    both = ["--all-match", "-e", r"(^|[[:space:]])typealias[[:space:]]", "-e", ci_scope.HILT_NAME]
+    r = subprocess.run(["git", "grep", "--untracked", "-l", "-E", *both, "--", "*.kt"], cwd=root, capture_output=True, text=True)
     assert r.returncode in (0, 1), r.stderr
     return r.stdout.splitlines()
 
