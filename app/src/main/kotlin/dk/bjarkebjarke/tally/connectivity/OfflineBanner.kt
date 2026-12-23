@@ -17,8 +17,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 
 const val OFFLINE_BANNER_TAG = "offline_banner"
@@ -54,3 +58,13 @@ private fun BannerState.text(): Int =
         BannerState.Waiting -> R.string.offline_banner_waiting
         else -> R.string.offline_banner
     }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun OfflineBannerPreview() {
+    TallyTheme {
+        OfflineBanner(BannerState.Offline)
+    }
+}

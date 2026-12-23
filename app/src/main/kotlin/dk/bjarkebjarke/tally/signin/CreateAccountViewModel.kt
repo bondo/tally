@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignUpResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,8 @@ import javax.inject.Inject
  * Editing a field clears its error. [CreateAccountUiState.checkYourEmail] is set for a new account and for an email
  * that has one alike (AUTH-10), with the form emptied, as the sign-in view model does, because the view model
  * outlives this entry; the "check your email" screen (M1-17) reads it and calls [checkYourEmailShown]. The typed name
- * and email survive process death in [savedState]; the password never does (R1-02).
+ * and email survive process death in [savedState]; the password never does (R1-02). A sign-in by any route empties the
+ * form, and [opened] drops all of it but the email (ADR 0005).
  */
 @HiltViewModel
 class CreateAccountViewModel
@@ -32,6 +34,7 @@ class CreateAccountViewModel
     constructor(
         private val account: PasswordAccount,
         private val profiles: ProfileRepository,
+        session: SessionState,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val state =
@@ -43,8 +46,23 @@ class CreateAccountViewModel
             )
         val uiState: StateFlow<CreateAccountUiState> = state.asStateFlow()
 
+        init {
+            // Signed in by any route, this screen's own sign-up included: the form is done with.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn -> if (signedIn) emptyForm(keptEmail = "") }
+            }
+        }
+
         /** Bumped by [checkYourEmailShown]: a sign-up that answers after it belongs to an earlier screen (#1031). */
         private var screen = 0
+
+        /**
+         * The screen was opened (ADR 0005): the form it was left with goes, but for the typed email. A sign-up that
+         * still runs keeps its state.
+         */
+        fun opened() {
+            if (!state.value.busy) emptyForm(keptEmail = state.value.email)
+        }
 
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name
@@ -97,6 +115,19 @@ class CreateAccountViewModel
             savedState.remove<String>(NAME_KEY)
             savedState.remove<String>(EMAIL_KEY)
             state.update { CreateAccountUiState() }
+        }
+
+        private fun emptyForm(keptEmail: String) {
+            savedState.remove<String>(NAME_KEY)
+            if (keptEmail.isEmpty()) savedState.remove<String>(EMAIL_KEY)
+            state.update {
+                CreateAccountUiState(
+                    email = keptEmail,
+                    busy = it.busy,
+                    checkYourEmail = it.checkYourEmail,
+                    checkedEmail = it.checkedEmail,
+                )
+            }
         }
 
         private companion object {

@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.ExportActions
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
@@ -130,7 +131,7 @@ fun TallyAppNoOps(
     finishSecondFactor: SecondFactorSlot = { _, content -> content() },
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
-    onAcknowledgeNotice: () -> Unit = {},
+    onAcknowledgeNotice: (HouseholdNotice) -> Unit = {},
     finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
@@ -223,7 +224,7 @@ fun TallyAppNoOps(
 
 // The action bundles have no no-op defaults either (M2-89.1): tests that do not look at them pass these.
 
-fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+fun noOpAccountActions(onBack: () -> Unit = {}) = AccountActions(onBack, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 val NoOpDeleteActions = DeleteAccountActions({}, {}, {}, {}, {}, {})
 val NoOpExportActions = ExportActions({}, {}, {}, {})

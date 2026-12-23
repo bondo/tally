@@ -32,10 +32,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.submitOnDone
 
 const val SECOND_FACTOR_TITLE_TAG = "second_factor_title"
@@ -160,3 +164,14 @@ private fun SecondFactorError.text(): Int =
         SecondFactorError.NeedsConnection -> R.string.needs_connection
         SecondFactorError.Failed -> R.string.second_factor_failed
     }
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun SecondFactorScreenPreview() {
+    val state = SecondFactorUiState(code = "123", codeWrong = true)
+    TallyTheme {
+        SecondFactorScreen(state, onBack = {}, onCode = {}, onVerify = {})
+    }
+}

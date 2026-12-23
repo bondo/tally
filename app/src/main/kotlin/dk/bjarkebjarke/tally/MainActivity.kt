@@ -19,6 +19,8 @@ import dk.bjarkebjarke.tally.account.AccountViewModel
 import dk.bjarkebjarke.tally.account.ChangePasswordViewModel
 import dk.bjarkebjarke.tally.account.DeleteAccountViewModel
 import dk.bjarkebjarke.tally.account.ExportViewModel
+import dk.bjarkebjarke.tally.account.HouseholdRowViewModel
+import dk.bjarkebjarke.tally.account.ProfileModels
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.avatarInitialOf
 import dk.bjarkebjarke.tally.connectivity.OfflineBannerViewModel
@@ -68,6 +70,7 @@ import dk.bjarkebjarke.tally.start.NameStepViewModel
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 import dk.bjarkebjarke.tally.transition.isTransitioning
@@ -89,6 +92,7 @@ class MainActivity : ComponentActivity() {
     private val joinModel: JoinViewModel by viewModels()
     private val accountModel: AccountViewModel by viewModels()
     private val yourNameModel: YourNameViewModel by viewModels()
+    private val householdRowModel: HouseholdRowViewModel by viewModels()
     private val changePasswordModel: ChangePasswordViewModel by viewModels()
     private val totpEnrolModel: TotpEnrolViewModel by viewModels()
     private val totpTurnOffModel: TotpTurnOffViewModel by viewModels()
@@ -130,6 +134,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var pendingInvite: PendingInvite
 
+    @Inject
+    lateinit var totpKeyNote: TotpKeyNote
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pendingInvite.offer(intent.dataString)
@@ -143,6 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingInvite.code.value?.let { outState.putString(PENDING_INVITE_LINK, InviteLink.of(it)) }
+        totpKeyNote.account?.let { outState.putString(TOTP_KEY_GIVEN_TO, it) }
     }
 
     private fun cleanUpWhenSignedOut() {
@@ -162,6 +170,7 @@ class MainActivity : ComponentActivity() {
             pendingInvite.offer(intent?.dataString)
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
+            totpKeyNote.restore(savedInstanceState.getString(TOTP_KEY_GIVEN_TO))
         }
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in: at once,
         // since sign-in may be on screen and a copy left behind goes before anyone signs in (#357). The update gate's
@@ -174,7 +183,7 @@ class MainActivity : ComponentActivity() {
         val accountScreens =
             AccountScreens(
                 accountModel,
-                yourNameModel,
+                ProfileModels(yourNameModel, householdRowModel),
                 deleteAccountModel,
                 exportModel,
                 changePasswordModel,
@@ -287,3 +296,4 @@ class MainActivity : ComponentActivity() {
 }
 
 internal const val PENDING_INVITE_LINK = "pendingInviteLink"
+internal const val TOTP_KEY_GIVEN_TO = "totpKeyGivenTo"
