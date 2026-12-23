@@ -4946,7 +4946,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-07"]
-notes = "area:security-rules. Adds the paths to the PLAN 3 data-model block. H7, H8, H10, H15. Allow: historyFrom set to the request time on a list without it; my log document once (a second historyFrom or log document is denied); an entry in my log with its item write (add, edit, tick, remove, undo, redo); reading my whole log, another log from historyFrom, a former member's too, any log as the creator. Deny: a log or entry under another uid, an entry without the log document, with another key, a wrong type or length, at not the request time, a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a member's query of another log, a current or a former member's, that starts earlier. ITEM-06.6. Item writes without an entry still pass"
+notes = "area:security-rules. Adds the paths to the PLAN 3 data-model block. H7, H8, H10, H15. Allow: historyFrom set to the request time on a list without it; my log document once (a second historyFrom or log document is denied); an entry in my log with its item write (add, edit, tick, remove, undo, redo); reading my whole log, another log from historyFrom, a former member's too, any log as the creator. Deny: a log or entry under another uid, an entry without the log document, with another key, a wrong type or length, at not the request time, a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a member's query of another log, a current or a former member's, that starts earlier. ITEM-06.6. Item writes without an entry still pass. Cases: 7978532697 on #1299"
 
 [[task]]
 id = "M3-09"
@@ -4979,7 +4979,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-02"]
-notes = "area:sync-merge. H3 to H5, H4 per field. The conflict of my edit from the last entry of its field before it, after base (base null: from historyFrom), the other side, the two steps of Undo and Redo. SyncSimulationTest gains entries, undo and redo on several phones and people offline: the phones of one person end with the same stacks, counts equal a recount, no undo writes a field someone else wrote after the step, also when the value is the same. SYNC-04.1 to .6. Named tests: two offline renames after an unseen one, Undo shows the other version once (H3); a rename and its Undo both offline after an unseen one, the next Undo shows the other version, then the value before both (H5). Simulation: undoing all shows the other side of every conflict whose field nobody wrote since. Negative: a write without an entry (older version) is not called a conflict"
+notes = "area:sync-merge. H3 to H5, H4 per field. The conflict of my edit from the last entry of its field before it, after base (base null: from historyFrom), the other side, the two steps of Undo and Redo. SyncSimulationTest gains entries, undo and redo on several phones and people offline: the phones of one person end with the same stacks, counts equal a recount, no undo writes a field someone else wrote after the step, also when the value is the same (the other side of a conflict does not count, H4). SYNC-04.1 to .6. Named tests: two offline renames after an unseen one, Undo shows the other version once (H3); after an unseen rename, both offline (H5): a rename and its Undo, the next Undo shows the other version, then the value before both; a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version. Simulation: undoing all shows every name or year of someone else that a write of mine of any kind replaced unseen, unless someone else wrote it since. Negative: a write without an entry (older version) is not called a conflict. Cases: 7978532697 on #1299"
 
 [[task]]
 id = "M3-12"
@@ -5034,7 +5034,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04", "M3-13", "M3-14", "M3-15", "M3-O6"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of one of the first two because it is already there is harmless and silent (H7); base as in H3; ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person: every change and its entry arrive; a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of one of the first two because it is already there is harmless and silent (H7); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person: every change and its entry arrive; a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
 
 [[task]]
 id = "M3-16"
@@ -5045,7 +5045,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-11", "M3-15.1"]
-notes = "area:sync-merge. A listener on my newest 20 entries while the list is open, 20 older ones at a time when Undo needs them; after a saved edit or removal, the other logs between base and it (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's. ITEM-06.2, .5"
+notes = "area:sync-merge. A listener on my newest 20 entries while the list is open, 20 older ones at a time when Undo needs them; after a saved edit or removal, and before the Undo of one this phone has not looked up yet, the other logs between base (historyFrom when that is later) and it (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
 id = "M3-17"
@@ -5056,7 +5056,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05", "M3-16"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04. A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04. A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299"
 
 [[task]]
 id = "M3-17.1"
@@ -5067,7 +5067,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-17"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited it; a late Undo that landed on a newer value; a rename and its Undo both offline (H5). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited or ticked it; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6"
 
 [[task]]
 id = "M3-18"
@@ -5100,7 +5100,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-15.1", "M3-17", "M3-19"]
-notes = "area:sync-merge. Files of open PRs #1309, #1318, #1319, #1330 and #1331 (FirestoreLists, strings). H4, H12: the rename writes its entry (a new compat fixture); Undo and Redo of my rename, dropped when someone else renamed the list since. The message for it, en and da (ITEM-06.1). Emulator tests: undone, redone, renamed by someone else in between, a private and a shared list. ITEM-06.11"
+notes = "area:sync-merge. Files of open PRs #1309, #1318, #1319, #1330 and #1331 (FirestoreLists, strings). H4, H12: the rename writes its entry (a new compat fixture); Undo and Redo of my rename, dropped when someone else renamed the list since. The message for it, en and da (ITEM-06.1). Emulator tests: undone, redone, renamed by someone else in between, a private and a shared list. ITEM-06.11. Cases: 7978532697 on #1299"
 
 [[task]]
 id = "M3-20"
