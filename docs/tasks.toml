@@ -6563,7 +6563,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-170"]
-notes = "Scope #1303. Built and unit-tested in commit 15cee950 of branch m2/missing-have-filter-170, reverted there for size: restore app/ from it (ItemFilterChips.kt, the screen, view model, route, strings en+da, app tests; merge by hand what main changed since). Then: record the goldens (every open list with items, plus OpenListNoneHad_en_light and _da_dark_font200) with scripts/screenshots.sh record, committed last. For the owner: privacy section 2 'On your phone' does not yet mention the remembered filter"
+notes = "Scope #1303. Built and unit-tested in commit 15cee950 of branch m2/missing-have-filter-170, reverted there for size (after a squash merge: git fetch origin refs/pull/<n>/head, n being the M2-170 PR): restore app/ from it (ItemFilterChips.kt, the screen, view model, route, strings en+da, app tests; merge by hand what main changed since). Then: record the goldens (every open list with items, plus OpenListNoneHad_en_light and _da_dark_font200) with scripts/screenshots.sh record, committed last. For the owner: privacy section 2 'On your phone' does not yet mention the remembered filter"
 
 [[task]]
 id = "M2-160"
