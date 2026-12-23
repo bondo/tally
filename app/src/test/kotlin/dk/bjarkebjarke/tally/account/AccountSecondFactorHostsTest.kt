@@ -28,6 +28,7 @@ import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
@@ -35,6 +36,7 @@ import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
+import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 import io.kotest.matchers.shouldBe
@@ -97,12 +99,15 @@ class AccountSecondFactorHostsTest {
                 ),
                 idleDeleteAccount(connectivity),
             ),
-            YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
+            ProfileModels(
+                YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
+                HouseholdRowViewModel(householdMember(), FakeHouseholdDetails()),
+            ),
             deleteAccount,
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor) { profile },
+                TotpEnrolViewModel(factor, TotpKeyNote()) { profile },
                 TotpTurnOffViewModel(factor) { profile },
                 code,
             ),

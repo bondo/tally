@@ -33,7 +33,9 @@ import dk.bjarkebjarke.tally.testing.FakeExportSource
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
@@ -77,7 +79,9 @@ class ExportPickerRouteTest {
             ),
             idleDeleteAccount(connectivity),
         )
-    private val export = idleExportViewModel(connectivity, FakeExportSource(ExportRead.Lists(read)))
+    private val source = FakeExportSource(ExportRead.Lists(read))
+    private val session = FakeSessionState(signedIn = true)
+    private val export = idleExportViewModel(connectivity, source, session)
     private var shown by mutableStateOf(true)
     private val uri = Uri.parse("content://tally.test/export")
 
@@ -175,6 +179,40 @@ class ExportPickerRouteTest {
         shown = true
         compose.waitForIdle()
         shadowOf(compose.activity).nextStartedActivityForResult shouldBe null
+    }
+
+    // trace: M2-180.3
+
+    /** M2-180.3: after a sign-out during the read, the next sign-in gets no picker and no message. */
+    @Test
+    fun aReadThatEndsAfterASignOutOpensNoPickerAndSaysNothing() {
+        val gate = CompletableDeferred<Unit>()
+        source.gate = gate
+        chooseCsv()
+        session.signedIn = false
+        shown = false
+        compose.waitForIdle()
+        session.signedIn = true
+        gate.complete(Unit)
+        shown = true
+        compose.waitForIdle()
+        shadowOf(compose.activity).nextStartedActivityForResult shouldBe null
+        compose.onNodeWithText("Lists exported").assertDoesNotExist()
+        compose.onNodeWithText("Could not save the file").assertDoesNotExist()
+    }
+
+    /** M2-180.3 (ADR 0005): leaving Account without a sign-out keeps the export; the next visit gets the picker. */
+    @Test
+    fun aReadThatEndsWhileAccountIsLeftOpensThePickerAtTheNextVisit() {
+        val gate = CompletableDeferred<Unit>()
+        source.gate = gate
+        chooseCsv()
+        shown = false
+        compose.waitForIdle()
+        gate.complete(Unit)
+        shown = true
+        compose.waitForIdle()
+        picker().action shouldBe Intent.ACTION_CREATE_DOCUMENT
     }
 
     /** R1-02: no app handles CREATE_DOCUMENT: the screen stays and says the file could not be saved. */

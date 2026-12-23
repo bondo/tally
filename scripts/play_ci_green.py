@@ -2,10 +2,14 @@
 
 The first job of .github/workflows/play-internal.yml runs this with no arguments; the build and the upload need that job, so testers
 get only a commit whose own CI run on main passed. It asks for the runs of ci.yml for a push to main on GITHUB_SHA, the commit the same
-workflow run then builds, and never for another commit's. Exit 0 only when the newest such run is completed with the conclusion
-success. A run that is not done, or not there yet, is asked for again every INTERVAL seconds. Any other conclusion, DEADLINE seconds
-without an answer, MAX_FAILED_READS failed reads in a row and a bad environment all exit 1 with one ::error:: line.
-Then the same must hold for guards.yml, a required check outside ci.yml (M2-165).
+workflow run then builds, and never for another commit's. It writes `tested=true` to GITHUB_OUTPUT, the one answer the build job builds
+on, only when the newest such run is completed with the conclusion success. A run that is not done, or not there yet, is asked for
+again every INTERVAL seconds. Then the same must hold for guards.yml, a required check outside ci.yml (M2-165).
+M2-193 (owner decision 7985426907): main is tested one run at a time, and GitHub cancels a waiting run when a newer one arrives; it
+never cancels a running one. A run that was still waiting for its turn has no jobs. So a cancelled run without jobs while main is at a
+newer commit was replaced: exit 0 with `tested=false`, nothing is built, and the newer commit's own play-internal run takes over. A
+cancelled run with jobs (by hand, a job timeout) or with main still at GITHUB_SHA is red. Any other conclusion, DEADLINE seconds without an answer,
+MAX_FAILED_READS failed reads in a row and a bad environment all exit 1 with one ::error:: line.
 It reads the API through `gh` with GH_TOKEN, the job's own token (actions: read), and reaches no secret. Standard library only.
 Run: python3 -I scripts/play_ci_green.py   Tests: scripts/test_play_ci_green.py."""
 
@@ -20,36 +24,65 @@ from typing import Any
 
 CI_PATH = ".github/workflows/ci.yml"
 GUARDS_PATH = ".github/workflows/guards.yml"  # M2-165: a required check outside ci.yml, so main is green only with it
-GREEN, RED, WAIT = "green", "red", "wait"
+GREEN, RED, WAIT, CANCELLED, REPLACED = "green", "red", "wait", "cancelled", "replaced"
 INTERVAL = 60
-DEADLINE = 170 * 60  # CI takes about 30 minutes; several merges close together queue for runners. The job's timeout is 180 minutes.
+# CI takes about 30 minutes; a commit can wait for the run before its own, and for runners. The job's timeout is 180 minutes.
+DEADLINE = 170 * 60
 MAX_FAILED_READS = 10
 READ_TIMEOUT = 60
+COMMIT = re.compile(r"[0-9a-f]{40}")
 ENV_RULES = (
-    ("GITHUB_SHA", re.compile(r"[0-9a-f]{40}")),
+    ("GITHUB_SHA", COMMIT),
     ("GITHUB_REPOSITORY", re.compile(r"[\w.-]+/[\w.-]+", re.ASCII)),
     ("GITHUB_REF", re.compile(r"refs/heads/main")),
+    ("GITHUB_OUTPUT", re.compile(r".+")),
 )
 
 
 class AnswerError(Exception):
-    """A read that failed or gave something else than a list of runs."""
+    """A read that failed or gave something else than what was asked for."""
 
 
-def verdict(answer: Any, sha: str, workflow: str = CI_PATH) -> tuple[str, str]:
-    """(GREEN, RED or WAIT, what was seen) from one answer of the runs API. A run of another commit, event, branch or workflow never counts."""
+def verdict(answer: Any, sha: str, workflow: str = CI_PATH) -> tuple[str, str, dict[str, Any]]:
+    """(GREEN, RED, WAIT or CANCELLED, what was seen, the run it was seen on) from one answer of the runs API. A run of another commit, event,
+    branch or workflow never counts."""
     runs = answer.get("workflow_runs") if isinstance(answer, dict) else None
     if not isinstance(runs, list) or not all(isinstance(r, dict) and type(r.get("run_number")) is int for r in runs):
         raise AnswerError("the answer is not a list of workflow runs")
     want = {"event": "push", "head_branch": "main", "head_sha": sha, "path": workflow}
     ours = [r for r in runs if all(r.get(k) == v for k, v in want.items())]
     if not ours:
-        return WAIT, "no CI run on this commit yet"
+        return WAIT, "no CI run on this commit yet", {}
     newest = max(ours, key=lambda r: int(r["run_number"]))
     if newest.get("status") != "completed":
-        return WAIT, f"the CI run is {newest.get('status')}"
+        return WAIT, f"the CI run is {newest.get('status')}", newest
     seen = f"the CI run ended with {newest.get('conclusion')}: {newest.get('html_url')}"
-    return (GREEN if newest.get("conclusion") == "success" else RED), seen
+    return {"success": GREEN, "cancelled": CANCELLED}.get(str(newest.get("conclusion")), RED), seen, newest
+
+
+def jobs_path(repo: str, run: Mapping[str, Any]) -> str:
+    """The API path of the jobs of this attempt of the run."""
+    run_id, attempt = run.get("id"), run.get("run_attempt")
+    if not (type(run_id) is int and type(attempt) is int and run_id > 0 and attempt > 0):
+        raise AnswerError("the cancelled run names no id and attempt")
+    return f"repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=1"
+
+
+def job_count(answer: Any) -> int:
+    """How many jobs the run has, from one answer of the jobs API."""
+    total, listed = (answer.get("total_count"), answer.get("jobs")) if isinstance(answer, dict) else (None, None)
+    if type(total) is not int or total < 0 or not isinstance(listed, list) or (total == 0 and listed):
+        raise AnswerError("the answer is not a list of jobs")
+    return total
+
+
+def main_head(answer: Any) -> str:
+    """The commit main is at, from one answer of the git refs API."""
+    obj = answer.get("object") if isinstance(answer, dict) else None
+    sha = obj.get("sha") if isinstance(obj, dict) and obj.get("type") == "commit" else None
+    if not isinstance(sha, str) or not COMMIT.fullmatch(sha):
+        raise AnswerError("the answer is not the head of main")
+    return sha
 
 
 def gh_api(path: str) -> str:
@@ -71,6 +104,15 @@ def refuse(why: str) -> int:
     return 1
 
 
+def answer(env: Mapping[str, str], tested: bool) -> int:
+    try:
+        with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"tested={str(tested).lower()}\n")
+    except OSError:
+        return refuse("GITHUB_OUTPUT cannot be written")
+    return 0
+
+
 def main(
     argv: list[str],
     env: Mapping[str, str] = os.environ,
@@ -89,7 +131,13 @@ def main(
     while True:
         path = f"repos/{env['GITHUB_REPOSITORY']}/actions/workflows/{todo[0].rsplit('/', 1)[1]}/runs?branch=main&event=push&head_sha={sha}&per_page=100"
         try:
-            state, seen = verdict(json.loads(fetch(path)), sha, todo[0])
+            state, seen, run = verdict(json.loads(fetch(path)), sha, todo[0])
+            if state == CANCELLED:
+                state, repo = RED, env["GITHUB_REPOSITORY"]
+                if job_count(json.loads(fetch(jobs_path(repo, run)))):
+                    seen = f"{seen}; it has jobs, so it was not waiting for its turn and no newer commit replaced it"
+                elif main_head(json.loads(fetch(f"repos/{repo}/git/ref/heads/main"))) != sha:
+                    state = REPLACED
             failed = 0
         except (AnswerError, ValueError) as e:
             failed += 1
@@ -97,8 +145,11 @@ def main(
         if state == GREEN:
             say(f"CI on {sha} is green ({todo.pop(0)}); {seen}")
             if not todo:
-                return 0
+                return answer(env, tested=True)
             continue
+        if state == REPLACED:
+            say(f"::notice title=No Play upload::{sha} was replaced by a newer commit on main, whose own run takes over; {seen}")
+            return answer(env, tested=False)
         if state == RED or failed == MAX_FAILED_READS:
             return refuse(seen)
         if clock() + INTERVAL > end:

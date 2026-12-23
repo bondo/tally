@@ -117,6 +117,15 @@ From M1 on (M1-48, M2-39), the R8 worker checks these and puts the report in its
 | E6 | from M2 (M1 had no R10): the owner ran the charters picked for the milestone and filed their notes | the R10 issue |
 | E7 | from M2: Firestore reads per action within the PLAN 3.3 budget | R8 item 5 |
 
+**Figures (E4, M2-149).** `docs/metrics/coverage.csv` holds the Kover line and branch counts per module and PIT's detected and
+total mutants on `core/domain`; the trend is read from it. At each milestone R8 takes new figures on `main`
+(a clean checkout, `./gradlew koverXmlReport :core:domain:pitest`, then at once
+`python3 -I scripts/coverage_impact.py --figures`; `scripts/test_coverage_impact.py` checks the file) and reports the drop or rise
+against the previous milestone's rows. M1 was never measured, so the first baseline is the rows of `main` at `b464d36` (during M2),
+which M2's R8 compares with. The new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
+80 % floor. `core/data` is in no floor: the figure counts its JVM tests only, and its Firestore and Auth layer is tested on the
+emulator, which Kover does not measure yet (row M2-149.1).
+
 A criterion not met is a finding. Trace gaps (E1) and coverage gaps (E2) become test-only rows **in the same milestone**,
 so its burn-down row, and with it the milestone, waits for them; other findings follow R8's usual target. The report, at most
 20 lines, in the R8 comment:
@@ -207,8 +216,8 @@ section is the write side.
 **Backward-compatibility tests:** the write shapes of each shipped shape set (`compat-1` is main's shapes when M2-76 merges)
 are checked-in fixtures. From M2-77.3, every fixture at or above the floor runs against the current rules as the right actor (allow) and
 as the wrong actors (deny: a non-member, and an unverified token). A fixture holds field types only, so `FORMS` in
-`firebase/test/compat.ts` lists other forms the app sends a write in (a `PLAIN` list, an untick, a private list), each an
-allowed row too (M2-150); a new form gets an entry there and a narrowed rule that fails it. The floor is
+`firebase/test/compat.ts` lists other forms the app sends a write in (a `PLAIN` list, an untick, a private list, fewer or more fields, a
+name, count or year at its limit), each an allowed row too (M2-150, M2-182); a new form gets an entry there and a narrowed rule that fails it. The floor is
 `firebase/test/compat/floor.json` (`shapeSet` and `versionCode`, null until the owner records the first Play build that wrote the shape set, row MO-O21). A floor lower than main's, or a raise of the
 shape set that keeps main's version code, is refused by a test that reads main's file (locally; in CI from M2-77.1). The app's current writes must equal the newest fixture, so a shape change without a new fixture fails (M2-76).
 The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in

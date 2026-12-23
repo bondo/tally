@@ -13,16 +13,16 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
-import dk.bjarkebjarke.tally.data.shape.ListPayloads
-import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
+import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
-import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -45,7 +45,7 @@ import java.time.Instant
  * (PLAN 3.2), and each listener reports its snapshot's `hasPendingWrites` to the session (M2.md L19).
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
- * L4); a write the rules deny shows as the listener dropping or reverting it. Delete queues its flag the same way, so
+ * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
  * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
  * every flagged list (at each signed-in start from M2-21.2); share and stop sharing await their write (SYNC-03).
  */
@@ -53,18 +53,21 @@ class FirestoreLists internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val membership: CurrentMembership,
+    classified: (DeniedWrite) -> Unit = {}, // the tests' seam
     private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
     constructor(
         session: FirestoreSession,
         auth: FirebaseAuth,
         membership: CurrentMembership,
-    ) : this(session, auth, membership, {})
+    ) : this(session, auth, membership, afterStep = {})
 
     /** The app's lists: on the default Firebase app's Auth and the session's household doc. */
     constructor(
         session: FirestoreSession,
     ) : this(session, FirebaseAuth.getInstance(), FirestoreCurrentMembership(session))
+
+    private val commits = ListCommits(session, auth, classified) // numbers this phone's changes: one instance per app
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun overview(): Flow<List<TallyList>?> =
@@ -115,7 +118,7 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        document.set(ListPayloads.list(kind.name, name, uid, ListSchema.KNOWN_VERSION).toFirestore())
+        commits.commit(document.id, ListChange(ListValidation.normalizedListName(name), kind), uid)
         return ListCreation.Created(document.id)
     }
 
@@ -124,8 +127,8 @@ class FirestoreLists internal constructor(
         name: String,
     ): ListRename {
         val invalid = ListValidation.listName(name)
-        val snapshot = if (invalid == null) auth.currentUser?.let { visible(listId) } else null
-        val document = snapshot?.reference
+        val uid = auth.currentUser?.uid
+        val snapshot = if (invalid == null && uid != null) visible(listId) else null
         return when {
             invalid != null -> {
                 ListRename.InvalidName(invalid)
@@ -135,12 +138,12 @@ class FirestoreLists internal constructor(
                 ListRename.ReadOnly // M2-80: nothing queued
             }
 
-            document == null -> {
+            snapshot == null || uid == null -> {
                 ListRename.Failed
             }
 
             else -> {
-                document.update(ListPayloads.listName(name).toFirestore())
+                commits.commit(listId, ListChange(ListValidation.normalizedListName(name)), uid)
                 ListRename.Renamed
             }
         }
@@ -177,12 +180,12 @@ class FirestoreLists internal constructor(
         return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
             ListDeletion.ReadOnly // M2-80: nothing queued
         } else {
+            if (snapshot != null) commits.deleted(listId)
             ListWrites.flagged(snapshot?.reference, afterStep)
         }
     }
 
-    override suspend fun finishDeletes(): Map<String, ListDeletion> =
-        ListDeleteResume(session, auth, membership, afterStep).run()
+    override suspend fun finishDeletes(): FinishedDeletes = ListDeleteResume(session, auth, membership, afterStep).run()
 
     /**
      * [listId]'s doc when the phone's copy holds it and it is not being deleted (the overview's listeners put every

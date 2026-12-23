@@ -3,11 +3,26 @@ name: CodeQL
 # Advanced CodeQL setup (M1-73, issue 189 item 7, owner decision Q6 A). Default setup must be off before the first upload (M1-O9):
 # GitHub rejects advanced uploads while default setup is on. Rules: scripts/check_ci_hardening.py.
 #  * java-kotlin builds with Gradle and runs weekly and on pushes to main only (the build is slow, so never on a pull request),
-#  * actions, javascript-typescript and python keep the pull_request trigger of the old default setup and need no build.
+#  * actions, javascript-typescript and python keep the pull_request trigger of the old default setup and need no build. A pull request
+#    that changes only the kinds of file in paths-ignore, which none of the three reads, starts no job (M2-202). Pushes to main and the
+#    weekly run scan everything. The list is CODEQL_PR_IGNORE in scripts/check_ci_hardening.py. GitHub filters only the first 300 files of
+#    a diff, so a larger pull request can skip the scan although it changes a script; the push to main scans it.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore:
+      - '**/*.kt'
+      - '**/*.kts'
+      - '**/*.md'
+      - '**/*.png'
+      - '**/*.xml'
+      - '**/*.toml'
+      - '**/*.txt'
+      - '**/*.sh'
+      - '**/*.properties'
+      - '**/*.pro'
+      - '**/*.rules'
   push:
     branches: [main]
   schedule:
@@ -33,11 +48,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
 
@@ -55,17 +70,17 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
       - name: PyYAML for the gate scripts (setup-python has none; M1-44)
         run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: java-kotlin
           build-mode: manual
       - name: build the app for CodeQL (debug variant, no tests, no build cache so every compile is traced)
         run: ./gradlew --no-build-cache -q --console=plain :app:assembleDebug
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:java-kotlin

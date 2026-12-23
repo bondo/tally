@@ -186,6 +186,17 @@ STRICT_MODULES = [
     "test_guards_yaml_fold",
     "collab_inbox",
     "test_check_action_pins",
+    "test_guard_pathname",
+    "test_guard_hardening",
+    "test_check_gradle_wrapper",
+    "test_orch_delegation",
+    "test_orchestrator_skill",
+    "test_guard_forms",
+    "approver_rules",
+    "test_approver_rules",
+    "findings",
+    "test_check_prompt_labels",
+    "approve_facts",
 ]
 
 
