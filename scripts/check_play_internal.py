@@ -4,8 +4,8 @@ upload key on each merge to main, once CI on that commit is green, and uploads i
   * triggers: a push to main and workflow_dispatch only (no pull_request, schedule or tags); workflow permissions `{}`; concurrency
     group play-internal without cancelling a running upload; every job that builds or uploads runs in the environment play-internal
     (main only, MO-O10);
-  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI run on github.sha is
-    green; build needs it and upload needs build, with no status function in an `if:`, and no checkout names a ref, so what is built is
+  * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which waits until the CI and the Guards run on
+    github.sha are green; build needs it and upload needs build, with no status function in an `if:`, and no checkout names a ref, so what is built is
     the tested commit. The green job has actions: read, no environment and no secret. The trigger stays push, never workflow_run: that
     one runs in main's context for pull requests' runs too, so the environment's branch rule would not keep them out;
   * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);

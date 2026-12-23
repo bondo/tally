@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordSignInResult
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,16 +18,35 @@ import javax.inject.Inject
  * The email sign-in screen's state (AUTH-07): [signIn] runs [PasswordAccount.signIn] and leaves the one error the user
  * must hear about. A signed-in session needs no state here: the start gates leave sign-in (AUTH-02) or show the verify
  * screen (AUTH-06). Editing a field clears the error, so the user can try again after "too many attempts" and the
- * server decides whether they may.
+ * server decides whether they may. The typed email survives process death in the saved state;
+ * the password never does (#866).
  */
 @HiltViewModel
 class EmailSignInViewModel
     @Inject
     constructor(
         private val account: PasswordAccount,
+        session: SessionState,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
-        private val state = MutableStateFlow(EmailSignInUiState())
+        private val state = MutableStateFlow(EmailSignInUiState(email = savedState[EMAIL_KEY] ?: ""))
         val uiState: StateFlow<EmailSignInUiState> = state.asStateFlow()
+
+        init {
+            viewModelScope.launch {
+                state.collect {
+                    if (it.email.isEmpty()) savedState.remove<String>(EMAIL_KEY) else savedState[EMAIL_KEY] = it.email
+                }
+            }
+            // Signed in by any route: the form is done with, so a later sign-out finds it empty.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn ->
+                    if (signedIn) {
+                        state.update { it.copy(email = "", password = "", passwordVisible = false, error = null) }
+                    }
+                }
+            }
+        }
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
@@ -59,6 +80,10 @@ class EmailSignInViewModel
                     state.update { it.copy(busy = false, error = error) }
                 }
             }
+        }
+
+        private companion object {
+            const val EMAIL_KEY = "email"
         }
     }
 

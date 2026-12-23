@@ -4986,12 +4986,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1 (chunk 11): re-rank the wh
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1"
 title = "ruff format, chunk 13: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 (chunk 12): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1"
+title = "ruff format, chunk 14: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 (chunk 13): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -5235,7 +5246,7 @@ notes = "Tooling env (mypy.ini is owner-controlled), owner merge. test_pit_task 
 id = "M6-05.1.2.2.4"
 title = "mypy --strict: play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; about 27 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5887,6 +5898,17 @@ depends_on = []
 notes = "Issue #896 (R2-01 on #891): OpenListRouteTest injects the value and TotpEnrolRecreationTest sees the flag only through the view model. ConfigurationChangeTest (Robolectric): a recreate for a configuration change reads true; leaving the screen and finishing the activity read false; OpenListRoute with its default keeps the list and sheet through one. Test only, no app code change"
 
 [[task]]
+id = "M2-150"
+title = "The compat suite also sends the writes in the other forms installed apps send (#1210)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-77.3"]
+notes = "Finding R4-01 of PR #1201 (follow-up #1210). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test). FORMS in firebase/test/compat.ts: a group, who sends, a world patch, values and the token, each an allowed row of runCompat next to the one as its actor. The nine forms of #1210, and of the same kind: on a PLAIN list the list writes, an Undo, a tick, a delete and both anonymises; on a private list the list and item writes; the list updates and an Undo, a tick and a delete once the list has a countedItem; a member's flag and delete of a shared list, share of their own list, anonymise of their own uid and rename of themselves; the creator's unshare after a removal and their unshare and invite delete under a tombstone; the users doc cleared under a tombstone and deleted when already gone; the owner's invites. Test first, on copies of the rules: each narrows one rule for one form and wants exactly that form's rows to fail. Not here: a form whose fields differ from the fixture's (an add or an edit on a PLAIN list writes no years, a delete or an Undo of an item not had no haveCount), since a fixture's fields are sent as they are; the PR's review round 1 deferred these and the forms at a limit (R1-02, S1-03)"
+
+[[task]]
 id = "M2-140"
 title = "Goldens for the screens and dialogs that have none (#788, #1195)"
 milestone = "M2"
@@ -6076,6 +6098,17 @@ depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
 # slot 1
+[[task]]
+id = "M2-141"
+title = "Typed text survives process death on the sign-in, reset, your-name and rename screens (#866)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #866 (R8-05). Typed email and names go into SavedStateHandle; passwords, codes and secrets never do. Sign-out or a finished form empties the kept text; a sent reset link keeps its address and message until a sign-in."
+
 
 [[task]]
 id = "M2-151"
@@ -6103,7 +6136,7 @@ notes = "Finding U-07 (comment 7929277952) on #1207 and follow-up #784. JoinScre
 id = "M2-131.1"
 title = "The invite web page says bliv medlem in Danish, not deltage (site/)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6114,7 +6147,7 @@ notes = "Found by M2-131's self-review: the Danish text of site/invite/index.htm
 id = "M2-131.2"
 title = "The Danish export text says ting, and a test holds the decided Danish words (U-07)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6263,7 +6296,28 @@ risk_class = "C"
 depends_on = []
 notes = "Issue #1196 (MG8). Run 50797494814: B's addItem in ExportListsTest timed out; the report shows the open list empty and no add sheet. Cause is a hypothesis, unconfirmed: the keyboard moves the sheet after the test read the Add button's bounds, the click lands on the scrim and closes the sheet. Fix: JourneySteps.clickWhenSettled clicks once the bounds were the same for 3 polls; addItem uses it. Test first in JourneyStepsSettledClickTest, with a never-settling negative case. Issue stays open (Refs, not Closes). Logcat capture in the CI artifact is a possible new task."
 
+[[task]]
+id = "M2-171"
+title = "Tooling: the guard no longer takes a Kotlin error argument in app code for a check setting (#1310)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Bug #1310: scripts/guards.sh took `copy(error = ...)` in app code for a removed lint or detekt setting, which blocked the fix round of PR 1297. A removed or changed `error =` / `error +=` line passes only in a `.kt` file under app/src or core/<module>/src (old and new path both); every other file and every other check word, on the same line too, counts as before. Tooling env. Tests first in scripts/hooks/test_guards_mentions.py"
+
 # slot 2
+[[task]]
+id = "M2-172"
+title = "Screenshot goldens for check your email, reset password, the sign-out question and the sign-in messages (#788)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #788. Tests and goldens only. M2-140 and M2-133 had added all but the sign-out question with and without a known unsent change (wireframes 39, 45), which this adds on GoldenCases.online."
 
 [[task]]
 id = "M2-142"
@@ -6452,6 +6506,40 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Review findings P-01 and P-05, comment 7929242114 on #1207. docs/privacy en and da: section 5 says what goes out while crash reports are on and nothing has crashed, section 2 names the membership data and the removed note, section 7 replaces the #281 mark. docs/milestones/M1.md R3 and site/delete-account: an email request is acted on only after a one-time code comes back. The owner approves the text. P-02 is not decided here"
+
+[[task]]
+id = "M2-152"
+title = "A refused lists read says so with a retry, not \"no lists yet\" (#862)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+issue = 862
+notes = "R8-01 of the M1 milestone review. A failed overview listener gives null; with no row to show, Lists says the lists could not be read (existing strings) and offers Try again. Rows the other query has still show. Goldens of the state come with the PR"
+
+[[task]]
+id = "M2-132"
+title = "The crash-report choice ends at sign-out and account deletion (review P-02)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Review finding P-02 (#1207); owner decision 7929668571 item 1 (#1088). CrashReportsLocalUserData turns Send crash reports off first in the session's clear (sign-out, account deletion, signed-out start), which also stops Crashlytics' collection. Class A (docs/TESTING.md section 3, review R1-01): impact High (a privacy hole: crash reports sent without consent) and likelihood high (auth state: the sign-out and signed-out transitions)."
+
+[[task]]
+id = "M2-132.1"
+title = "Privacy text says the crash-report choice ends when you are signed out (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-132"]
+notes = "Review finding R1-02 on PR 1260. The owner approves the text. In section 5 of docs/privacy/privacy-en.md and privacy-da.md, after 'You can turn them off again at any time.' add, en: 'They are also turned off when you are signed out of the app, for example when you sign out or delete your account, so each person who signs in on this phone decides for themselves.' da: 'De slås også fra, når du bliver logget ud af appen, for eksempel når du logger ud eller sletter din konto, så hver person, der logger ind på telefonen, selv bestemmer.'"
 
 # slot 3
 [[task]]
@@ -7078,6 +7166,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 # slot 5
 
 [[task]]
+id = "M2-165"
+title = "CI: the slow jobs run once a PR is ready; a label change re-runs only guards"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Owner decision 7956734919 (on #1088). The slow jobs are skipped on a draft; merge_ready.py (SLOW_JOBS) requires them; guards.yml alone runs on labels. Release area (second reviewer): it changes the Play gate of M2-137, scripts/play_ci_green.py, which now waits for a green guards.yml run on main as well as ci.yml's."
+
+[[task]]
 id = "M2-155"
 title = "Tests: the Undo-after-delete resend race (#1237); the no-members-read branch is covered (#849)"
 milestone = "M2"
@@ -7500,7 +7599,30 @@ risk_class = "C"
 depends_on = []
 notes = "Follow-up batch. #885 was mostly fixed by M1-246 and M1-251; left: a primary reviewer who posts a round twice is read from the first comment. #1158: findings.batch_round falls back to the PR round when only an earlier round carries a batch: line. #1157: not decidable without the old ruling, so only a note in pr_next.py (the guess is in orch_wake.py, changed by open PRs). Normal env"
 
+[[task]]
+id = "M2-166"
+title = "Fix the cause of the flaky ReregisteredUntilFirstTest (#1293)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
+
 # slot 7
+
+[[task]]
+id = "M2-167"
+title = "An app test leaves a real Firestore open, whose failure hits a random later test (#1295)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1295. Cause: the test JVM keeps one default FirebaseApp with the first test's database file, and AppGraphTest called terminate() without waiting, so the next client found the database locked and Firestore panicked with 'Internal error in Cloud Firestore' on the main looper of whichever test then ran; HomeAvatarWiringTest and theUpdateGatePassesWithNoMinimumRead left a client running. Fix in app tests only: FirebaseRule starts Firebase and ends the instance, waiting. The CI run had no stack trace, so that it was this throwable there is inferred"
+
 [[task]]
 id = "M2-137"
 title = "Testers get a build only after main is green (review T-06)"
@@ -7667,6 +7789,17 @@ depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
 
 # slot 8
+[[task]]
+id = "M2-178"
+title = "Crash reports of the release build name the app's own classes and methods (#540)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "Issue #540, batch C of the follow-up triage on #1207 (comment 7964442408). area:release, normal env. -dontobfuscate in app/proguard-rules.pro (the repository is public, so hiding names protects nothing); shrinking and optimization stay on. Test first: scripts/test_google_services_release_gate.py ReleaseNames reads R8's mapping and the shipped dex. ADR 0004 says what this fixes and what it does not (exact line numbers, and the class of code R8 moved into another one): those need the Crashlytics plugin with its mapping upload, a later step taken only if names turn out not to be enough. No plugin, credential or workflow change"
+
 [[task]]
 id = "M2-158"
 title = "A slow round in ListDeleteEmulatorTest names its step and the SDK's connection (#1279)"
@@ -7857,6 +7990,17 @@ notes = "Issues #1238, #1133 and #1134. #1238: HomeAvatarWiringTest starts Fireb
 
 # slot 9
 [[task]]
+id = "M2-179"
+title = "Tooling: Dependabot no longer updates the licence gate's test data (#1180)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1180, batch E of the triage comment 7964442408 on #1207. The version strings in testLicenseeGate (build.gradle.kts) are test input, so .github/dependabot.yml ignores the names among them that the build declares no version for (firebase-auth included: the catalog declares it without one, the BoM versions it); googleid has its own version in the catalog and is not ignored. scripts/check_gradle_repos.py keeps the list and the test data in step (tests in scripts/test_check_gradle_repos.py, already in verify.sh and CI). Tooling env"
+
+[[task]]
 id = "M2-129"
 title = "Sort long lists off the main thread (review U-04)"
 milestone = "M2"
@@ -8032,3 +8176,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Finding T-02 of the tests-and-CI review on #1207 (comment 7929341938). Two SettleCachedAbsenceTest functions returned a value, so JUnit skipped them with a warning and Gradle stayed green. Fix: runBlocking<Unit> in both, and the convention plugin sets junit.platform.discovery.issue.severity.critical to WARNING on every Test task; checkTestSettings requires it. Tests in scripts/test_test_settings_gate.py: the setting lowered or removed is refused, and a probe test that returns a value fails the build (one that returns nothing passes)"
+
+[[task]]
+id = "M2-169"
+title = "An open list shows its type: icon and word first in the summary line"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Owner request #1088 comment 7959857734, decision comment 7959970721; brief in #1300. Every open list, with or without items: icon and Collection or Plain list first in the line under the name. The Lists screen does not change. Records goldens"
