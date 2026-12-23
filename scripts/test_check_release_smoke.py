@@ -39,7 +39,9 @@ def step_named(fragment):
 def emulator_step(steps):
     return next(s for s in steps if str(s.get("uses", "")).startswith("reactivecircus/android-emulator-runner@"))
 
+
 DRAFT_IF_LINE = "    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n"
+
 
 class LaunchStep(unittest.TestCase):
     """M2-54 (M2.md section 7 F7): the job installs and launches a signed copy of the R8 APK on the emulator."""
