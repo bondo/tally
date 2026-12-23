@@ -25,7 +25,8 @@ Status: accepted for the emulator (M3-06, 2026-12-23); open until M3-07 has trie
 **A, reached through B as a small first step** (M3.md section 2). B and C cannot give "all my changes" on a new phone, nor the other side of a conflict; D keeps a person's changes harder to find and to delete. A member reads another log by a query with `at >= historyFrom`, a time the rule reads from the list; the list's creator reads all of it.
 
 ## Results
-`firebase/test/history.test.ts` puts the block `firebase/test/history.rules` on top of `firestore.rules`; it was never deployed.
+`firebase/test/history.test.ts` puts the history block of `firebase/test/history-try.rules` on top of `firestore.rules`; it was never deployed.
+The whole file is what M3-O8 pastes into the throwaway project, and `firebase/test/history-try.ts` asks that project the main ones of the queries below, a queue of 20 offline and a delete of 21 own entries with their list gone (M3-07); `history.test.ts` runs the script on the emulator too.
 
 | Question | Result in the emulator |
 |---|---|
