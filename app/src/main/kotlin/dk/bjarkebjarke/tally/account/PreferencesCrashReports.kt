@@ -1,7 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
+import android.annotation.SuppressLint
 import android.content.Context
-import androidx.core.content.edit
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 
 private const val FILE = "crash_reports"
@@ -24,10 +24,12 @@ class PreferencesCrashReports(
 
     override fun isSending(): Boolean = prefs.getBoolean(SENDING, false)
 
-    override fun setSending(on: Boolean) {
-        prefs.edit(commit = true) { putBoolean(SENDING, on) }
+    @SuppressLint("UseKtx") // justified: the KTX edit drops the commit result the clear needs
+    override fun setSending(on: Boolean): Boolean {
+        val saved = prefs.edit().putBoolean(SENDING, on).commit()
         collection(on)
         if (!on) deleteUnsent()
+        return saved
     }
 
     /** At start-up, before anything can crash: Crashlytics follows the stored choice. */

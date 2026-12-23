@@ -35,8 +35,9 @@ fun HomeScreenNoOps(
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
     onListNotice: (() -> Unit)? = null,
+    onRetry: () -> Unit = {},
 ) = HomeScreen(
-    ListsActions(onCreateList, onSort),
+    ListsActions(onCreateList, onSort, onRetry),
     onOpenList,
     onHousehold,
     modifier,
@@ -140,7 +141,7 @@ fun TallyAppNoOps(
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
-    listsActions = ListsActions(onCreateList, {}),
+    listsActions = ListsActions(onCreateList, {}, {}),
     modifier = modifier,
     darkTheme = darkTheme,
     signIn = signIn,
@@ -202,7 +203,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
-    listsActions = ListsActions({}, {}),
+    listsActions = ListsActions({}, {}, {}),
     modifier = modifier,
     signIn = signIn,
     enterName = enterName,

@@ -278,6 +278,165 @@ export const SELF_SERVICE = new Set([
 ]);
 const groupOf = (w: Write): string => w.batch ?? w.id;
 
+// Other forms installed apps send these writes in (#1210), each an allowed row of its groups next to the one as their
+// actor: who sends it (`as`), a world laid over the scenario's (fields over a document's own, undefined drops a field,
+// null the document) and values over OVERRIDES. A form with values skips an alternative it has none for: that is its
+// first form again. The fields are the fixture's, so a form with other fields is not here: an add or an edit on a PLAIN
+// list (no years), a delete or an Undo of an item not had (no haveCount). compat-run.test.ts narrows a rule for each.
+export interface Form {
+    name: string;
+    groups: string[];
+    as?: string;
+    verified?: boolean;
+    world?: Record<string, Fields | null>;
+    values?: Record<string, Fields>;
+}
+const CLEANED = { [P.home]: TOMB, [`households/${HOME}/members/${BOB}`]: null };
+export const FORMS: Form[] = [
+    {
+        name: "a PLAIN list, the default kind",
+        groups: ["list.create"],
+        values: { "list.create": { kind: "PLAIN" } },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: [
+            ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
+            ...["list.flagDeleting", "item.undo"],
+        ],
+        world: { [P.list]: { kind: "PLAIN" } },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: [
+            ...["list.delete.items", "list.delete", "item.tick", "item.delete"],
+            "item.anonymise.former",
+        ],
+        world: { [P.list]: { kind: "PLAIN" }, [P.item]: { releaseYear: undefined } },
+    },
+    {
+        name: "on a PLAIN list",
+        groups: ["item.anonymise.account"],
+        as: BOB,
+        world: {
+            [P.list]: { kind: "PLAIN" },
+            [P.item]: { createdBy: BOB, updatedBy: BOB, releaseYear: undefined },
+        },
+    },
+    // Every counted item write leaves one, so every list but a new one has it.
+    {
+        name: "on a list with a countedItem",
+        groups: [
+            ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
+            ...["list.flagDeleting", "item.undo", "item.tick", "item.delete"],
+        ],
+        world: { [P.list]: { countedItem: ITEM } },
+    },
+    // The app saves a name before the email is verified as user.create; PLAN 3.1 allows the update too.
+    {
+        name: "before the email is verified",
+        groups: ["user.create", "user.saveName"],
+        verified: false,
+    },
+    {
+        name: "by the creator on a private list",
+        groups: [
+            ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
+            ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
+            ...["item.tick", "item.delete", "item.anonymise.former"],
+        ],
+        as: ALICE,
+        world: { [P.list]: { sharedWith: null } },
+    },
+    {
+        name: "by a member, not the creator",
+        groups: ["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
+        as: BOB,
+    },
+    {
+        name: "by a member, not the creator",
+        groups: ["item.anonymise.account"],
+        as: BOB,
+        world: { [P.item]: { createdBy: BOB, updatedBy: BOB } },
+    },
+    {
+        name: "of an item the list's creator added",
+        groups: ["item.undo"],
+        values: { "item.undo": { createdBy: ALICE } },
+    },
+    {
+        name: "of an item another member added",
+        groups: ["item.undo"],
+        as: ALICE,
+        values: { "item.undo": { createdBy: BOB } },
+    },
+    {
+        name: "an untick",
+        groups: ["item.tick"],
+        world: { [P.item]: { have: true }, [P.list]: { haveCount: 1 } },
+        values: {
+            "item.tick": { have: false },
+            "item.tick.list": { haveCount: FV.increment(-1) },
+        },
+    },
+    {
+        name: "after a full window has ended",
+        groups: ["invite.create.window"],
+        world: {
+            [P.home]: {
+                inviteWindow: new Date(Date.now() - 2 * 86_400_000),
+                invitesInWindow: 20,
+                countedInvite: "0".repeat(64),
+            },
+        },
+    },
+    {
+        name: "over a leftover marker",
+        groups: ["member.remove"],
+        world: { [P.marker]: { removedAt: T0 } },
+    },
+    {
+        name: "by the owner, of a removed member's list",
+        groups: ["list.unshare"],
+        world: {
+            [P.list]: { createdBy: BOB },
+            [P.marker]: { removedAt: T0 },
+            [`households/${HOME}/members/${BOB}`]: null,
+        },
+    },
+    {
+        name: "by its creator, once the household is deleted and cleaned up",
+        groups: ["list.unshare"],
+        as: BOB,
+        world: { ...CLEANED, [P.list]: { createdBy: BOB } },
+    },
+    {
+        name: "by its creator, once the household is deleted and cleaned up",
+        groups: ["invite.revoke"],
+        world: CLEANED,
+    },
+    {
+        name: "by its creator, removed from the household",
+        groups: ["list.unshare"],
+        as: BOB,
+        world: { [P.list]: { createdBy: BOB }, [`households/${HOME}/members/${BOB}`]: null },
+    },
+    { name: "under a tombstone", groups: ["user.clearHousehold"], world: { [P.home]: TOMB } },
+    { name: "of a doc already gone", groups: ["user.delete"], world: { [P.alice]: null } },
+    { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
+    {
+        name: "by a member, not the owner",
+        groups: ["list.share"],
+        as: BOB,
+        world: { [P.list]: { createdBy: BOB } },
+    },
+    {
+        name: "by the owner",
+        groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],
+        as: ALICE,
+    },
+];
+
 // The writes, as "compat-N write.id", whose group has no scenario.
 export const uncovered = (sets: ShapeSet[]): string[] =>
     sets.flatMap((s) =>
@@ -341,9 +500,15 @@ function typeOf(v: unknown): string {
     return typeof v === "boolean" ? "bool" : typeof v === "number" ? "int" : typeof v;
 }
 
-function valueOf(w: Write, field: string, type: string, ids: Record<string, string>): unknown {
-    const override = OVERRIDES[w.id];
-    if (override !== undefined && field in override) {
+function valueOf(
+    w: Write,
+    field: string,
+    type: string,
+    ids: Record<string, string>,
+    form?: Form,
+): unknown {
+    const override = { ...OVERRIDES[w.id], ...form?.values?.[w.id] };
+    if (field in override) {
         const value = override[field];
         // Refused, not skipped: a fixture that retypes the field must not be sent the old type.
         if (typeOf(value) !== type)
@@ -428,21 +593,32 @@ export async function runCompat(
                 const usersOnly = g.writes.every((w) => w.path.startsWith("users/"));
                 // [label, caller, verified, allowed, the caller's own uid in paths and fields]. The non-member
                 // row on its own uid is what catches a dropped membership check; a stranger may do these
-                // for itself (its users doc, a new household or list, a delete of no member doc under a tombstone).
-                const callers: [string, string, boolean, boolean, boolean][] = [
+                // for itself (its users doc, a new household or list, a join with the code, a delete of no member doc
+                // under a tombstone). Then a row per other form of the group (FORMS), on the caller's own uid.
+                const callers: [string, string, boolean, boolean, boolean, Form?][] = [
                     ["as its actor", UIDS[actor], true, true, false],
                     ["as a non-member on the actor's documents", ZED, true, false, false],
                     ["as a non-member on its own uid", ZED, true, false, true],
                     ["as an unverified token", UIDS[actor], false, false, false],
                 ];
-                for (const [label, uid, verified, allowed, own] of callers) {
-                    if (!verified && usersOnly) continue;
-                    if (own && (usersOnly || SELF_SERVICE.has(g.key))) continue;
+                for (const f of FORMS) {
+                    if (!f.groups.includes(g.key)) continue;
+                    if (f.values && !g.writes.some((w) => f.values?.[w.id])) continue;
+                    callers.push([f.name, f.as ?? UIDS[actor], f.verified ?? true, true, true, f]);
+                }
+                for (const [label, uid, verified, allowed, own, form] of callers) {
+                    if (!allowed && !verified && usersOnly) continue;
+                    if (!allowed && own && (usersOnly || SELF_SERVICE.has(g.key))) continue;
                     await env.clearFirestore();
-                    const world = {
-                        ...BASE,
-                        ...Object.fromEntries(Object.entries(SCENARIOS[g.key] ?? {})),
-                    };
+                    const world: Record<string, Fields | null> = { ...BASE, ...SCENARIOS[g.key] };
+                    for (const [p, over] of Object.entries(form?.world ?? {}))
+                        world[p] =
+                            over &&
+                            Object.fromEntries(
+                                Object.entries({ ...world[p], ...over }).filter(
+                                    ([, v]) => v !== undefined,
+                                ),
+                            );
                     await env.withSecurityRulesDisabled(async (admin) => {
                         const db = admin.firestore();
                         for (const [p, data] of Object.entries(world))
@@ -464,7 +640,7 @@ export async function runCompat(
                             const data = Object.fromEntries(
                                 Object.entries(w.fields).map(([f, t]) => [
                                     f,
-                                    valueOf(w, f, t, ids),
+                                    valueOf(w, f, t, ids, form),
                                 ]),
                             );
                             if (w.method === "delete") batch.delete(ref);

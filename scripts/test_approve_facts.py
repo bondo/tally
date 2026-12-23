@@ -61,6 +61,12 @@ def findings_comment(cid, rnd, rng, found=(), verdict="ready_nits_only", role="r
             "body": "```json\n" + json.dumps(data) + f"\n```\nWORKER-RESULT\nstatus: done\nrole: {role}\nsession: session_r\n"}
 
 
+def slow_runs(**conclusions):
+    """One finished run of each slow job (7956734919), a success unless named otherwise."""
+    return [{"id": 10 + i, "name": n, "status": "completed", "conclusion": conclusions.get(n, "success"), "app": {"id": 15368}}
+            for i, n in enumerate(merge_ready.SLOW_JOBS)]
+
+
 def world(**over):
     """A PR 7 that passes every mechanical item; keyword arguments replace entries."""
     pr = {"head": {"sha": HEAD}, "base": {"ref": "main", "sha": BASE}, "title": "M1-1: a thing", "body": "see issue 5", "author_association": "OWNER"}
@@ -78,7 +84,7 @@ def world(**over):
         f"repos/{REPO}/issues/{merge_ready.STATE_ISSUE}/comments": [],
         f"repos/{REPO}/issues/{merge_ready.PREVIOUS_STATE_ISSUE}/comments": [],
         f"repos/{REPO}/rules/branches/main": [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "unit"}]}}],
-        f"repos/{REPO}/commits/{HEAD}/check-runs": [{"id": 1, "name": "unit", "status": "completed", "conclusion": "success", "app": {"id": 1}}],
+        f"repos/{REPO}/commits/{HEAD}/check-runs": [{"id": 1, "name": "unit", "status": "completed", "conclusion": "success", "app": {"id": 1}}, *slow_runs()],
     }
     d.update(over)
     return d
@@ -250,6 +256,12 @@ class Items(unittest.TestCase):
         merge = {"sha": "f" * 40, "parents": [{"sha": C1}, {"sha": BASE}], "commit": {"message": "Merge branch 'main'"}}
         commits = [world()[f"repos/{REPO}/pulls/7/commits"][0], merge, world()[f"repos/{REPO}/pulls/7/commits"][1]]
         self.assertEqual(next(f[2] for f in facts(world(**{f"repos/{REPO}/pulls/7/commits": commits})) if f[1] == "test-first"), "PASS")
+
+    def test_a_skipped_slow_job_fails_the_checks_item(self):  # 7956734919 (M2-165): a draft's skipped job is no pass
+        key = f"repos/{REPO}/commits/{HEAD}/check-runs"
+        status, text = fact(facts(world(**{key: [*world()[key][:1], *slow_runs(ui="skipped")]})), "5", "checks")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("ui: skipped", text)
 
     def test_checks(self):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]

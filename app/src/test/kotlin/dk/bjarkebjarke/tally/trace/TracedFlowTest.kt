@@ -15,31 +15,10 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
-private class RecordingTracer : SectionTracer {
-    val events = mutableListOf<String>()
-
-    /** The events without their cookies. */
-    val names get() = events.map { it.substringBeforeLast(' ') }
-
-    override fun begin(
-        name: String,
-        cookie: Int,
-    ) {
-        events += "begin $name $cookie"
-    }
-
-    override fun end(
-        name: String,
-        cookie: Int,
-    ) {
-        events += "end $name $cookie"
-    }
-}
-
 /** M2-41: a gate's trace section runs from the subscription to the first value, and never stays open. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TracedFlowTest {
-    private val tracer = RecordingTracer()
+    private val tracer = RecordingSectionTracer()
 
     @Test
     fun endsOnTheFirstValueAndOnlyOnce() =
