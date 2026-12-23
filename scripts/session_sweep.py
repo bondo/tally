@@ -23,7 +23,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
                                         --previous-issue also reads a rotation's old issue (kept in the spec, so `post` reads it too for
                                         re-archives, #1160); a `takeover` naming the session as dead (§5.3) leaves the three figures out
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (own id, at most 20 minutes old), the check, one state issue comment;
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (own id, at most 20 minutes old), the check, one metrics issue comment;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
@@ -432,10 +432,11 @@ def metrics_open_and_all(repo, run, then):
         raise SweepError(f"{e}; {then}") from None
 
 
-def row_comments(repo, previous, issue, run, then):
-    """Where posted rows are (M1-289): the state issues' comments, then those of every metrics issue, open or closed."""
+def row_comments(repo, previous, issue, run, then, metrics=None):
+    """Where posted rows are (M1-289): the state issues' comments, then those of every metrics issue, open or closed
+    (`metrics`: their numbers, when the caller has listed them)."""
     found = both_issues(repo, previous, issue, run, then)
-    for n in metrics_open_and_all(repo, run, then)[1]:
+    for n in metrics_open_and_all(repo, run, then)[1] if metrics is None else metrics:
         found += issue_comments(repo, n, run, then, "metrics issue")
     return found
 
@@ -631,14 +632,14 @@ def post_main(args, run):
     if not rows:
         return report
     then = "post nothing, archive nothing"
-    opened = metrics_open_and_all(repo, run, then)[0]
+    opened, numbers = metrics_open_and_all(repo, run, then)
     if len(opened) > 1:
         raise SweepError(f"{agent_metrics.metrics_note(opened)}; {then}")
     target = opened[0] if opened else spec["issue"]
     if note := agent_metrics.metrics_note(opened):
         report = f"{note}\n{report}"
     comments = out_dir / "posted-comments.json"
-    found = row_comments(repo, spec.get("previous_issue"), spec["issue"], run, then)
+    found = row_comments(repo, spec.get("previous_issue"), spec["issue"], run, then, numbers)
     comments.write_text(json.dumps(found), encoding="utf-8")
     report += re_archives("comment", "\n".join(out for _, out in rows), [str(comments)])  # M1-268.1: a lower row refuses the post
     path = out_dir / "comment.md"

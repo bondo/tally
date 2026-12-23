@@ -132,7 +132,7 @@ added by M0.5-24). Columns:
 `date, review_id, run_ref, findings, acted_on, ignored, disputed, deferred, cost_usd, window_end`
 
 * `review_id` is `R1`..`R12`; `run_ref` is the PR number, the ISO week (`2026-W47`) or the milestone (`M1`).
-* The orchestrator posts the row (a `# metrics:review` block in a #15 comment, like the other row types, ORCHESTRATION 6) **at
+* The orchestrator posts the row (a `# metrics:review` block in a metrics issue comment (ORCHESTRATION §6), like the other row types, ORCHESTRATION 6) **at
   `window_end`**, when the counts are final; until then the run is listed in #15 as open with its `window_end`. Unknown cost stays empty, never estimated.
 * **Acted on:** the finding led to a merged PR, a closed issue or a recorded decision before `window_end`.
   **Disputed:** withdrawn, or rejected by the owner. **Deferred:** a follow-up issue still open (counted as acted on once closed).

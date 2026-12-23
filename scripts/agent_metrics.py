@@ -329,9 +329,8 @@ def build(texts, names=None, only=None):
                 if only is not None and kind not in only:
                     continue
                 replaces = None
-                # M1-289: the same row in another block was saved from both the state issue and the metrics issue (a session row has
-                # its own rule below; a repeated round stays an error, as before)
-                if kind not in ("session", "round") and copies.setdefault((kind, *sorted(row.items())), block_at) != block_at:
+                # M1-289: the same row in another block was saved from both issues (a session row has its own rule below)
+                if kind != "session" and copies.setdefault((kind, *sorted(row.items())), block_at) != block_at:
                     continue
                 if kind == "session" and row["session_id"]:
                     prev = sessions.get(row["session_id"])
@@ -398,7 +397,7 @@ DEFAULT_WORKER_RATE = "4"  # r, dollars per worker-hour, when none is given (own
 PACING_HELP = """Recompute the daily pacing cap (ORCHESTRATION section 7.1 (Cap and slots); owner decisions 7140524328 and 7159312200;
 docs/DECISIONS.md PC1: 7541568913 item 1 and 7541376561, 100 % of the weekly budget at the next reset, the cap rounded up).
 
-With no file it reads the state-issue chain itself (gh api): from --state-issue (default the open issue labelled orchestrator-state) back
+With no file it reads the metrics issues and the state-issue chain itself (gh api): from --state-issue (default the open issue labelled orchestrator-state) back
 through each body's 'replaces #N' line until an issue whose comments are all older than min(week start, now - 24 h); an
 unreadable issue or a dangling or looping chain is an error naming the issue. A session_id twice with the same figures counts once.
 A re-archived session (M1-268: archived, unarchived for more work, archived again) has several rows: the row of the latest comment
@@ -891,7 +890,7 @@ def ledger_sources(path):
     return ([(str(path), comments)] if not errors else []), errors
 
 
-LEDGER_ADD_HELP = """Append the metrics:session rows of saved state-issue comments to the cost ledger (M1-226).
+LEDGER_ADD_HELP = """Append the metrics:session rows of saved (or, with no file, fetched) state and metrics issue comments to the cost ledger (M1-226).
 
 COMMENTS_JSON are saved `gh api` comment lists (as for `pacing`; a `--paginate --slurp` list of pages is fine). Each comment
 with a metrics:session block adds one group to the end of the ledger (default docs/ledger/cost-ledger.txt) with the comment's
@@ -1054,7 +1053,7 @@ def pacing_main(argv):
         chain = []
         if not args.comments:
             chain, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue,
-                                                min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
+                                              min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
                 return 1
@@ -1368,7 +1367,7 @@ def calibrate_main(argv):
         sources = [(path, _load_comments(path)) for path in args.comments]
         if not args.comments:
             sources, chain_errors = row_sources(_state_issue() if args.state_issue is None else args.state_issue,
-                                                  resets - datetime.timedelta(days=7))
+                                                resets - datetime.timedelta(days=7))
             if chain_errors:
                 raise ValueError("\n".join(chain_errors))
         readings, errors = calibrate_readings(sources, resets)
@@ -1391,7 +1390,7 @@ listed. An idle or completed (also archived or failed) session whose id is in no
 each, in the order given, the cost as reported; no line when every session has its row, and no row is read when there is no reply.
 
 Rows are read as `pacing` reads them: the ledger files (--ledger, default docs/metrics/*.txt) and either the saved gh api comment
-lists of --comments or, with none, the state-issue chain (from --state-issue, default the open issue labelled orchestrator-state, back
+lists of --comments or, with none, the metrics issues and the state-issue chain (from --state-issue, default the open issue labelled orchestrator-state, back
 through each 'replaces #N' line until an issue whose comments are all older than --since, default 7 days before --now, which
 defaults to the current time). A row with no cost_usd still counts as the session's row. Malformed JSON, an input that is no reply,
 an unknown status, a cost that is not a non-negative number or an unreadable row source is an error naming the file (exit 1, nothing

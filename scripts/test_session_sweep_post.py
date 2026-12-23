@@ -390,7 +390,6 @@ class PreviousIssuePostTests(Case):
                 self.assertIn("previous_issue", err)
 
 
-# trace: M1-275
 # trace: M1-289
 class MetricsIssuePostTests(Case):
     """#1026: the rows go to the issue labelled orchestrator-metrics; with none yet, to the state issue as before."""
@@ -444,6 +443,7 @@ class MetricsIssuePostTests(Case):
         self.assertEqual([x for x in out.splitlines() if x.startswith("re-archive")], ["re-archive: session_a identical to 3"])
 
 
+# trace: M1-275
 class OldReplyPostTests(Case):
     """#1020: `plan` checks the age when it copies; `post` can run later, so it checks too."""
 
