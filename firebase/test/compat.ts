@@ -516,6 +516,12 @@ export const FORMS: Form[] = [
         groups: ["invite.create.window", "invite.create.counted", "invite.revoke"],
         as: ALICE,
     },
+    // The rules keep the name of a users doc optional.
+    {
+        name: "by someone without a saved name",
+        groups: ["user.delete", "household.create", "household.join"],
+        world: { [P.alice]: { name: undefined }, [`users/${CAROL}`]: { name: undefined } },
+    },
     // Someone alone in a household may never have invited anyone.
     {
         name: "of a household that made no invite",
