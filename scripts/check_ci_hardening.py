@@ -362,10 +362,8 @@ def slow_problems(root):
         problems.append(f"ci-slow.yml trigger must be exactly {SLOW_ON}: a push to main comes through ci.yml's call")
     if slow.get("concurrency") != SLOW_CONCURRENCY or any("concurrency" in job for job in jobs):
         problems.append(f"ci-slow.yml concurrency must be exactly {SLOW_CONCURRENCY}, with none on a job")
-    if slow.get("permissions") != {"contents": "read"}:
-        problems.append("ci-slow.yml must keep the workflow `permissions: contents: read`")
-    if any("permissions" in job for job in jobs):
-        problems.append("ci-slow.yml: no job may have permissions of its own")
+    if slow.get("permissions") != {"contents": "read"} or any("permissions" in job for job in jobs):
+        problems.append("ci-slow.yml must keep the workflow `permissions: contents: read`, with none on a job")
     if slow.get("env") != ci.get("env"):
         problems.append("ci-slow.yml `env` must equal ci.yml's: a called workflow does not get its caller's")
     return problems

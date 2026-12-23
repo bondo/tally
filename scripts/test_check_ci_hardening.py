@@ -920,9 +920,6 @@ class SlowWorkflow(unittest.TestCase):
         self.assertEqual(ci_jobs.duplicates(files), ["b"])
         self.assertEqual(sorted(ci_jobs.read(ROOT)), sorted(p.name for p in (ROOT / WORKFLOW_DIR).glob("ci*.yml")))
 
-    def test_the_two_file_layout_is_clean(self):
-        self.assertEqual(self.moved(), [])
-
     def test_every_rule_of_ci_yml_holds_in_the_slow_workflow(self):
         pit = "  pit:\n    name: pit\n"
         step = "      - name: mutation tests"
@@ -931,7 +928,7 @@ class SlowWorkflow(unittest.TestCase):
             ("uses: actions/setup-python@", "uses: actions/cache@", "ci-slow.yml job pit", "setup-python"),
             (pit, pit + "    env:\n      T: ${{ secrets.T }}\n", "ci-slow.yml names a secret"),
             (pit, pit + "    env:\n      T: tally-debug\n", "ci-slow.yml: names tally-debug"),
-            (pit, pit + "    permissions:\n      contents: write\n", "no job may have permissions"),
+            (pit, pit + "    permissions:\n      contents: write\n", "ci-slow.yml", "with none on a job"),
             (pit, pit + "    concurrency: x\n", "ci-slow.yml concurrency"),
             ("  contents: read\n", "  contents: write\n", "ci-slow.yml", "permissions: contents: read"),
             ("group: ci-slow-", "group: ci-", "ci-slow.yml concurrency"),
@@ -943,6 +940,7 @@ class SlowWorkflow(unittest.TestCase):
             ("daemon=false", "daemon=true", "ci-slow.yml `env`"),
             (step, "      - uses: actions/upload-artifact@v7\n" + step, "ci-slow.yml: artifact upload"),
         )
+        self.assertEqual(self.moved(), [])
         for old, new, *words in cases:
             with self.subTest(new=new or old, words=words):
                 self.flagged(self.moved(old, new), *words)
@@ -961,10 +959,12 @@ class SlowWorkflow(unittest.TestCase):
             with self.subTest(new=new):
                 self.flagged(self.moved(old, new, fixture.CI), "ci.yml must call ci-slow.yml")
 
-    def test_no_other_job_may_call_a_workflow_and_the_call_needs_the_file(self):
+    def test_no_job_in_both_no_other_call_and_the_call_needs_the_file(self):
         again = fixture.CALLER + fixture.CALLER.replace("  slow:", "  again:")
         self.flagged(self.moved(fixture.CALLER, again, fixture.CI), "ci.yml job again", "timeout")
         self.moved()
+        fixture.copy_job(self.root, "pit")
+        self.flagged(c.problems(self.root), "job pit is in both")
         (self.root / fixture.SLOW).unlink()
         self.flagged(c.problems(self.root), "ci.yml job slow", "timeout-minutes")
 
@@ -977,11 +977,6 @@ class SlowWorkflow(unittest.TestCase):
         for old, new in (("jobs:\n", extra), ("    name: pit\n", "    name: static\n")):  # a stand-in for a required check
             with self.subTest(new=new):
                 self.flagged(self.moved(old, new), words)
-
-    def test_a_job_in_both_workflows_is_refused(self):
-        self.moved()
-        fixture.copy_job(self.root, "pit")
-        self.flagged(c.problems(self.root), "job pit is in both")
 
 
 class Cli(unittest.TestCase):

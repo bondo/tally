@@ -1,5 +1,4 @@
-"""Test helper (M2-206), not a test file: the repository's CI jobs as one ci.yml (`single`, where every checker's mutation tests start, whether
-or not ci-slow.yml exists) or in the two-file layout check_ci_hardening.py asks for (`move`). Job blocks move byte for byte."""
+"""Test helper (M2-206): the repository's CI jobs as one ci.yml (`single`, the start of the mutation tests) or in two files (`move`)."""
 
 import re
 from pathlib import Path

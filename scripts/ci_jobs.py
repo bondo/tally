@@ -1,8 +1,5 @@
-"""M2-206: where a job of CI is. ci.yml holds it, or ci-slow.yml (the workflow for the jobs a draft PR skips), in exactly one of them.
-
-ci-slow.yml need not exist. Where it does, check_ci_hardening.py holds its layout: a ready PR starts it by itself, and ci.yml calls it
-(CALLER) on a push to main, so main keeps one run and one queue. The checkers of single jobs ask `find` which file to read.
-Tests: scripts/test_check_ci_hardening.py, and the tests of each checker that uses it."""
+"""M2-206: a job of CI is in ci.yml or in ci-slow.yml (the jobs a draft PR skips), in exactly one. The checkers of single jobs ask `find`.
+ci-slow.yml need not exist; where it does, check_ci_hardening.py holds its layout. Tests: scripts/test_check_ci_hardening.py."""
 
 from collections.abc import Mapping
 from pathlib import Path
