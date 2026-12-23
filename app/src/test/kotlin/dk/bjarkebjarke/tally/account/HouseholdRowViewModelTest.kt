@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,8 +31,10 @@ class HouseholdRowViewModelTest {
     private val details = FakeHouseholdDetails()
     private lateinit var shown: Job
 
+    private val main = UnconfinedTestDispatcher()
+
     @BeforeEach
-    fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun setMain() = Dispatchers.setMain(main)
 
     @AfterEach
     fun resetMain() = Dispatchers.resetMain()
@@ -50,7 +53,7 @@ class HouseholdRowViewModelTest {
 
     @Test
     fun `a member sees the household's name, also after a rename`() =
-        runTest(UnconfinedTestDispatcher()) {
+        runTest(main) {
             me.user = CurrentUser("sam", "h1")
             val model = shownRow()
             of(model) shouldBe HouseholdRow.Named("Vestergade 12")
@@ -60,23 +63,34 @@ class HouseholdRowViewModelTest {
 
     @Test
     fun `no household is none and reads no household`() =
-        runTest(UnconfinedTestDispatcher()) {
+        runTest(main) {
             of(shownRow()) shouldBe HouseholdRow.None
             details.listens shouldBe 0
         }
 
+    /** A create or join names the household before its commit, so the read is refused (#724): that is not "None". */
     @Test
-    fun `a gone household is none`() =
-        runTest(UnconfinedTestDispatcher()) {
+    fun `a gone household is not called none`() =
+        runTest(main) {
             me.user = CurrentUser("sam", "h1")
             val model = shownRow()
             details.household.value = HouseholdState.Gone
-            of(model) shouldBe HouseholdRow.None
+            of(model) shouldBe HouseholdRow.Unread
+        }
+
+    @Test
+    fun `another household's name is dropped while the new one is read`() =
+        runTest(main) {
+            me.user = CurrentUser("sam", "h1")
+            val model = shownRow()
+            details.scripted += MutableSharedFlow<HouseholdState>()
+            me.user = CurrentUser("sam", "h2")
+            of(model) shouldBe HouseholdRow.Unread
         }
 
     @Test
     fun `a failed read is not called none`() =
-        runTest(UnconfinedTestDispatcher()) {
+        runTest(main) {
             me.user = CurrentUser("sam", "h1")
             val model = shownRow()
             details.household.value = HouseholdState.Failed
@@ -85,7 +99,7 @@ class HouseholdRowViewModelTest {
 
     @Test
     fun `signing out, another account and leaving drop the name`() =
-        runTest(UnconfinedTestDispatcher()) {
+        runTest(main) {
             me.user = CurrentUser("sam", "h1")
             val model = shownRow()
             me.user = null
@@ -96,13 +110,16 @@ class HouseholdRowViewModelTest {
             of(model) shouldBe HouseholdRow.None
         }
 
+    /** A rotation or the export's file picker stops the screen briefly: the name stays. After that it is dropped. */
     @Test
-    fun `the name is not kept once the row is gone`() =
-        runTest(UnconfinedTestDispatcher()) {
+    fun `the name is kept through a short stop and not after it`() =
+        runTest(main) {
             me.user = CurrentUser("sam", "h1")
             val model = shownRow()
-            of(model) shouldBe HouseholdRow.Named("Vestergade 12")
             shown.cancel()
+            testScheduler.advanceTimeBy(4_999)
+            of(model) shouldBe HouseholdRow.Named("Vestergade 12")
+            testScheduler.advanceTimeBy(2)
             of(model) shouldBe HouseholdRow.Unread
         }
 
