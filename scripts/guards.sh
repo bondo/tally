@@ -1416,12 +1416,13 @@ if [ "$STAGED" = 0 ]; then
       # (`copy(error = ...)`), not lint or detekt settings. Only that word is set aside; every other one on the line still counts.
       function appkt(p) { return p ~ /^[ab]\/(app|core\/[^\/]+)\/src\/.*\.kt$/ }
       # M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes when this diff adds the same line, byte for byte and
-      # copy for copy, to ci-slow.yml. The copies are the added lines of ci-slow.yml less its removed ones, so a line it already had
-      # does not count. A pair of exact paths: a rename, any other file and the other direction keep the line rules. Text only: it does
-      # not see which job or step holds the line, or whether that runs (docs/guards-known-gaps.md).
+      # copy for copy, to ci-slow.yml. The copies are the added lines of ci-slow.yml less its removed ones, counted twice: by the exact
+      # text, and under the key of the line rules (trimmed, numbers blanked), so reindenting or renumbering a line it already had is no
+      # new copy. A pair of exact paths: a rename git detects, any other file and the other direction keep the line rules. Text only: it
+      # does not see which job or step holds the line, or whether that runs (docs/guards-known-gaps.md).
       function toslow(k,   r, n) {  # every ci.yml line removed under key k is covered
-        for (r in cirm) if (cikey[r] == k) { if (slow[r] < cirm[r]) return 0; n++ }
-        return n > 0
+        for (r in cirm) if (cikey[r] == k) { if (slow[r] < cirm[r]) return 0; n += cirm[r] }
+        return n > 0 && slowkey[k] >= n
       }
       /^diff --git/ {
         file = $3
@@ -1434,7 +1435,10 @@ if [ "$STAGED" = 0 ]; then
       }
       /^@@/ { hk++ }
       /^(---|\+\+\+)/ { next }
-      isslow && /^[-+]/ { slow[substr($0, 2)] += substr($0, 1, 1) == "+" ? 1 : -1 }
+      isslow && /^[-+]/ {
+        sg = substr($0, 1, 1) == "+" ? 1 : -1; slow[substr($0, 2)] += sg
+        l = norm($0); gsub(/[0-9]+/, "N", l); slowkey["a/.github/workflows/ci.yml|" l] += sg
+      }
       {
         # A test function NAME is not a check setting (owner decision, #15). Only in test files, the declared name
         # of `def test...(` / `fun test...(` / fun `name`( is dropped from the line. The keyword scan ignores the

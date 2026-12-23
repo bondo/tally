@@ -304,10 +304,13 @@ or as a folded block with the reason on each line.
 ## Check 4: a check setting moved from ci.yml to ci-slow.yml (task M2-211)
 
 A removed check-setting line of `.github/workflows/ci.yml` passes when the same diff adds it, byte for byte and copy for copy, to
-`.github/workflows/ci-slow.yml`. The copies are the added lines of `ci-slow.yml` less its removed ones. Every other removal is refused.
+`ci-slow.yml` beside it. The copies are the added lines of `ci-slow.yml` less its removed ones, so editing or reindenting a line it
+already had adds none. Every other removal keeps the rules it had. A rename into `ci-slow.yml` adds no copy.
 
 **Not seen.** The match is by line text, not by YAML meaning: whether `ci-slow.yml` or the job holding the line ever runs (its
-triggers, `if:`, `needs:`); which job, step or key the line lands in, also a comment block or the text of a block scalar; whether the
-job it left is still there, so a flag can leave a command that stays in `ci.yml`; and lines without a check setting, which are never
-compared. The checkers of the workflow jobs (`scripts/check_ci_hardening.py` and its siblings, `scripts/test_ci_scope.py`) hold only
-what each names, and read `ci-slow.yml` from M2-206 on. `.github/` is owner-only, so an approver reads every such diff.
+triggers, `if:`, `needs:`); which job, step or key the line lands in, also the text of a block scalar; whether the job it left is
+still there, so a flag can leave a command that stays in `ci.yml`; and lines without a check setting, which are never compared. The
+checkers of the workflow jobs (`scripts/check_ci_hardening.py` and its siblings, `scripts/test_ci_scope.py`) hold only what each
+names, in the files each reads. Those that read every workflow (action pins, secret names, actionlint, zizmor) read a new
+`ci-slow.yml` too; the job rules (timeouts, triggers, steps) do not before task M2-206, which creates it and has to extend them.
+`.github/` is owner-only, so an approver reads every such diff.
