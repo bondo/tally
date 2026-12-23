@@ -1,33 +1,90 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import java.util.TreeMap
+
 /** What follows the denial of an item change after [DeniedLists.changeDenied]. */
-enum class ListDenial { Classify, Held, Dropped }
+enum class ListDenial {
+    /** Followed as any denied item change: [DeniedCreates], [CountedWrites.classify], [CountedWrites.after]. */
+    Classify,
 
-/** M2-128.4: the item changes denied behind this client's own create of their list. No behaviour yet: a stub. */
+    /** Held till its list's denied create is answered ([DeniedLists.back], [DeniedLists.gone]). */
+    Held,
+
+    /** Not followed and not told of: its list's own create was lost, whose message says it. */
+    Dropped,
+}
+
+/**
+ * M2-128.4: the item changes denied behind this client's own create of their list. While that create is denied the
+ * list is missing, so every change queued on it is denied too and would read as [DeniedWrite.AccessLost], also when
+ * the create sent again lands. They are held, as [DeniedCreates] holds the ticks and edits of an item, but whatever
+ * the change (an add, a tick, an edit, a delete, an Undo).
+ *
+ * Writes are answered in the order made, and the create is sent again behind the changes that were denied with it. So
+ * once it lands, or its read-back finds the list, each held change was denied for the missing list, or can be read
+ * back like any other: [back] gives them in the order made and each is followed as if denied now, an add before the
+ * ticks that [DeniedCreates] then holds for it. A create told of as lost, or of a list deleted here since, is [gone]
+ * and drops them. One whose read-back says nothing (no connection) gives [back] too, so that the loss of the list is
+ * still told of. Only while the process lives.
+ */
 class DeniedLists<T : Any> {
-    private val held = ArrayList<T>()
-    private var last = "" to 0L
+    private val lists = HashMap<String, Create<T>>()
+    private var latest = 0L
 
+    /** A denied create of a list: what it holds by [ChangeRecord] number, and the last change made when it was lost. */
+    private class Create<T> {
+        val held = TreeMap<Long, T>()
+        var lostAt: Long? = null
+    }
+
+    /** The item change numbered [number] ([ChangeRecord.note]) was queued, on any list. */
+    @Synchronized
     fun changed(number: Long) {
-        last = last.first to number
+        latest = maxOf(latest, number)
     }
 
+    /** This client's create of [listId] was denied, the first time or a resend: item changes denied now are held. */
+    @Synchronized
     fun createDenied(listId: String) {
-        last = listId to last.second
+        lists.getOrPut(listId) { Create() }
     }
 
+    /**
+     * The item change numbered [number] on [listId] was denied: [ListDenial.Held], kept with [payload], while the
+     * list's create is denied; [ListDenial.Dropped] once that is lost, for a change made before the loss; else
+     * [ListDenial.Classify].
+     */
+    @Synchronized
     fun changeDenied(
         listId: String,
         number: Long,
         payload: T,
     ): ListDenial {
-        last = listId to number
-        return if (held.contains(payload)) ListDenial.Held else ListDenial.Classify
+        val create = lists[listId] ?: return ListDenial.Classify
+        val lostAt = create.lostAt
+        return when {
+            lostAt == null -> ListDenial.Held.also { create.held[number] = payload }
+            number <= lostAt -> ListDenial.Dropped
+            else -> ListDenial.Classify
+        }
     }
 
-    fun back(listId: String): List<T> = held.also { last = listId to last.second }
+    /**
+     * [listId] is on the server, or nothing is known of it: what its denied create held, in the order made, given back
+     * once; none for a lost create.
+     */
+    @Synchronized
+    fun back(listId: String): List<T> {
+        val create = lists[listId]?.takeIf { it.lostAt == null } ?: return emptyList()
+        lists -= listId
+        return create.held.values.toList()
+    }
 
+    /** The denied create of [listId] will not be sent again: what it held is dropped. */
+    @Synchronized
     fun gone(listId: String) {
-        last = listId to last.second
+        val create = lists[listId]?.takeIf { it.lostAt == null } ?: return
+        create.lostAt = latest
+        create.held.clear()
     }
 }
