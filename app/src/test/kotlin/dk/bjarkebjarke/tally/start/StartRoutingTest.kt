@@ -94,7 +94,7 @@ class StartRoutingTest {
                 LaterGates(email, name, notices, AndroidSectionTracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), applicationScope),
+                StartListDeletes(FakeLists("me"), noPrune(), applicationScope),
             )
         compose.setContent { TallyAppNoOps(viewModel) }
         return viewModel

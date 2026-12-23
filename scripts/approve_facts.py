@@ -3,7 +3,7 @@
 docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, posts or edits anything.
 
 `big-pr` with its owner record lets the size pass in either mode (7710221310); a compile stub in the failing-test commit counts as
-test-first (7688187519 item 1);
+test-first (7688187519 item 1), as does a test-only dependency added with its first test (7804682580);
 a deferral matches only a follow-up whose `**Source:** PR #N` line names this PR (M1-247).
 
 Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6
@@ -54,6 +54,20 @@ SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guar
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
+BUILD_FILE, CATALOG, METADATA = "build.gradle.kts", "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
+# 7804682580 (DECISIONS RA5): the only lines an added test-only dependency brings, each matched whole.
+TEST_DEPENDENCY_RE = re.compile(
+    r"\s*(testImplementation|androidTestImplementation)"
+    r'\((?:libs\.([\w.]+)|platform\(libs\.([\w.]+)\)|project\("[\w:-]+"\)|testFixtures\(project\("[\w:-]+"\)\))\)\s*(?://.*)?'
+)
+LIBRARY_RE = re.compile(
+    r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
+    r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
+)
+VERSION_RE = re.compile(r'([\w-]+)\s*=\s*"[\w.+-]+"\s*(?:#.*)?')
+CHECKSUM_RE = re.compile(
+    r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*'
+)
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 WORKERS = 8  # concurrent commit lookups of one PR
@@ -90,6 +104,59 @@ def kind_of(path):
     if path.startswith(("docs/", "handoff/")) or name.endswith(".md") or path == "docs/tasks.toml" or path.startswith(WIRING):
         return "doc"  # docs and the wiring of a test are neither the test nor the code
     return "code"
+
+
+def diff_lines(f, sign):
+    """The added (`+`) or removed (`-`) lines of a file's patch as the API gives it (hunks only, no file header). A diff line ends at `\\n`
+    only: str.splitlines would cut at more, and drop what follows from every check."""
+    return [x[1:] for x in (f.get("patch") or "").split("\n") if x.startswith(sign)]
+
+
+def dependency_file(name):
+    return name in (CATALOG, METADATA) or name.rsplit("/", 1)[-1] == BUILD_FILE
+
+
+def test_only_dependencies(changed):
+    """The dependency files among `changed` (one commit's, or the PR's) when together they only add test-only dependencies (7804682580),
+    else an empty set. Each added build.gradle.kts line declares a testImplementation or androidTestImplementation dependency, with a test
+    of that module and source set in `changed`; each added catalog line is an entry such a line uses; each added verification-metadata line
+    is a component or checksum. A removed line, a new file, a patch the API left out or an unprintable character is none of these.
+    Not checked: that the test uses the library, and which components the checksums are (transitive ones cannot be told apart).
+    build-logic Kotlin and settings.gradle.kts are no dependency files here."""
+    deps = [f for f in changed if dependency_file(f["filename"])]
+    if any(f.get("status") != "modified" or not f.get("patch") or diff_lines(f, "-") for f in deps):
+        return set()
+    raw = {f["filename"]: diff_lines(f, "+") for f in deps}
+    if not all(x.replace("\t", " ").isprintable() for lines in raw.values() for x in lines):  # a `\r` or form feed hides text from a match
+        return set()
+    added = {name: [x.strip() for x in lines if x.strip()] for name, lines in raw.items()}
+    tests = [f["filename"] for f in changed if f.get("status") != "removed" and f["filename"].endswith((".kt", ".java"))]
+    aliases, declared = set(), False
+    for name, lines in added.items():
+        if name in (CATALOG, METADATA):
+            continue
+        for line in lines:
+            if line.startswith("//"):
+                continue
+            m = TEST_DEPENDENCY_RE.fullmatch(line)
+            if not m:
+                return set()
+            source = name.removesuffix(BUILD_FILE) + ("src/test/" if m.group(1) == "testImplementation" else "src/androidTest/")
+            if not any(t.startswith(source) for t in tests):
+                return set()
+            declared = True
+            aliases.add(m.group(2) or m.group(3))
+    versions, referenced = set(), set()
+    for line in (x for x in added.get(CATALOG, []) if not x.startswith("#")):
+        if (m := LIBRARY_RE.fullmatch(line)) and re.sub(r"[-_]", ".", m.group(1)) in aliases:
+            referenced |= {m.group(3)} if m.group(2) else set()
+        elif m := VERSION_RE.fullmatch(line):
+            versions.add(m.group(1))
+        else:
+            return set()
+    if not declared or versions - referenced or not all(CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
+        return set()
+    return set(added)
 
 
 def task_rows(api, repo, base, sha):
@@ -183,12 +250,16 @@ def low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments):
 def test_first(api, repo, commits, files):
     """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
-    changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails."""
+    changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
+    Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
+    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception)."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
     own = [c for c in commits if len(c.get("parents", [])) <= 1]
     with ThreadPoolExecutor(max_workers=min(WORKERS, len(own) or 1)) as pool:  # #1021: one GET per commit, side by side, in commit order
-        names = list(pool.map(lambda c: [f["filename"] for f in api.get(f"repos/{repo}/commits/{c['sha']}").get("files", [])], own))
+        changes = list(pool.map(lambda c: api.get(f"repos/{repo}/commits/{c['sha']}").get("files", []), own))
+    test_only = [test_only_dependencies(fs) for fs in changes]
+    names = [[f["filename"] for f in fs if f["filename"] not in t] for fs, t in zip(changes, test_only, strict=True)]
     kinds = [{kind_of(n) for n in ns} for ns in names]
     seen_test = False
     for i, c in enumerate(own):
@@ -197,12 +268,19 @@ def test_first(api, repo, commits, files):
             if seen_test:
                 return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}"
             if "test" in kinds[i] and any("code" in k for k in kinds[i + 1 :]):
+                if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
+                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub (7804682580)"
                 return "PASS", (
                     f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
                     "(7688187519 item 1: read it as a stub)"
                 )
             return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test"
         seen_test = seen_test or "test" in kinds[i]
+    pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
+    if any(test_only):
+        if other := [f["filename"] for f in files if kind_of(f["filename"]) == "code" and f["filename"] not in pr_level]:
+            return "FAIL", f"the PR's change of {other[0]} is more than a test-only dependency and in no commit's own files (a merge commit's?)"
+        return "PASS", "besides tests and docs the PR only adds a test-only dependency (7804682580; that the test uses it is not checked)"
     return "FAIL", "no commit changes code or tests the files list shows"
 
 

@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdActions
 import dk.bjarkebjarke.tally.household.ManageActions
+import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
@@ -35,7 +36,7 @@ fun HomeScreenNoOps(
     onHousehold: () -> Unit = {},
     avatarInitial: String = "",
     onAccount: (() -> Unit)? = null,
-    onListNotice: (() -> Unit)? = null,
+    notice: HomeNotice? = null,
     onRetry: () -> Unit = {},
 ) = HomeScreen(
     ListsActions(onCreateList, onSort, onRetry),
@@ -45,7 +46,7 @@ fun HomeScreenNoOps(
     state,
     avatarInitial,
     onAccount,
-    onListNotice,
+    notice,
 )
 
 @Composable

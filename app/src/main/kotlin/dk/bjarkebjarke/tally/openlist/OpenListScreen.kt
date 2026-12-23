@@ -106,7 +106,8 @@ fun OpenListScreen(
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
     val notices = remember { SnackbarHostState() }
-    NoticeSnackbar(notices, notice, onUndo, onDismissNotice)
+    // The home the screen leaves to says that the list is gone
+    NoticeSnackbar(notices, notice.takeIf { it != OpenListNotice.ListGone }, onUndo, onDismissNotice)
     Scaffold(
         modifier,
         topBar = {

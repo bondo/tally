@@ -3,7 +3,7 @@
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
   * ci.yml `ui` job: the parsed job equals one frozen mapping (EXPECTED_UI), which runs the `:app`, `:core:data` and `:processdeath` (M2-64)
     connected tests inside
-    `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every run (M2-120.2).
+    `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every emulator run (M2-120.2).
     Any other key, step, flag, `if`, `needs` or fallback fails,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
   * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
@@ -30,13 +30,14 @@ VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHE
 # The whole ui job, frozen (R1-01, R2-01, R2-02, R3-01): an allowlist fails closed where a deny list (--dry-run, -x, `; true`, pipes,
 # other actions, extra steps, a quoted `"if": false`, `needs`) can always be bypassed. Changing the ui job changes this mapping, in the
 # same PR. The fallback after gradle names every failing instrumented testcase of :app and :core:data (M2-84, failing_tests.py).
+# M2-121: the emulator step and the retry report skip only on ci_scope.py's own `skip`, so a missing answer runs both and the check reports.
 EXPECTED_UI = {
     "name": "ui",
     "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [
-        {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"persist-credentials": False}},
+        {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"fetch-depth": 2, "persist-credentials": False}},
         {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": 21}},
         {"uses": "gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c"},
         {"uses": "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "with": {"python-version": "3.13"}},
@@ -56,7 +57,13 @@ EXPECTED_UI = {
             "sudo udevadm control --reload-rules\nsudo udevadm trigger --name-match=kvm\n",
         },
         {
+            "name": "does this change need the emulator? (M2-121)",
+            "id": "scope",
+            "run": 'python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"',
+        },
+        {
             "uses": "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d",
+            "if": "steps.scope.outputs.emulator != 'skip'",
             "with": {
                 "api-level": 34,
                 "arch": "x86_64",
@@ -70,7 +77,7 @@ EXPECTED_UI = {
         },
         {
             "name": "emulator connect retries (M2-120.2, every run, also a passing one)",
-            "if": "always()",
+            "if": "always() && steps.scope.outputs.emulator != 'skip'",
             "run": 'python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" '
             "app/build/outputs core/data/build/outputs processdeath/build/outputs",
         },

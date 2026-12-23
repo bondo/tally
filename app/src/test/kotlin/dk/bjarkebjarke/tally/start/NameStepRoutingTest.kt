@@ -80,7 +80,7 @@ class NameStepRoutingTest {
                 LaterGates(FakeEmailVerification(), name, FakeHouseholdNotices(), AndroidSectionTracer),
                 applicationScope,
                 ResumeDeletion(idleDeleteAccount(), FakeAccountProfiles()),
-                StartListDeletes(FakeLists("me"), applicationScope),
+                StartListDeletes(FakeLists("me"), noPrune(), applicationScope),
             )
         compose.setContent {
             TallyAppNoOps(
