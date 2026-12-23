@@ -187,6 +187,8 @@ const INVITE_READS: m.Request[] = [
     ).map((where) => ({ op: "list" as const, path: "invites", where })),
 ];
 
+// A change to what the cases are (the templates here, the tweaks, `cases` below) makes numbers in
+// fuzz-cases.json old and the mutant tests slow again: run `npm run renew-fuzz-cases` (M2-183).
 export const TEMPLATES: Record<string, (n: number) => Draft> = {
     // A read by any user of any document.
     read: (n) => ({ ...draft(UIDS[n % 4] ?? ALICE, SEEN), read: READS[(n >> 2) % READS.length] }),

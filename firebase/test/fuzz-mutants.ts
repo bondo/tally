@@ -50,6 +50,7 @@ export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); 
 // Three item mutants need more cases than before it: two items with one count 5148, 1980, 537 (10,
 // 1877, 482); a name of 201 code points 4915, 1389, 527 (522, 1388, 239); the 2,001st item 2866,
 // 2295, 1571 (98, 1200, 126).
+// A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
