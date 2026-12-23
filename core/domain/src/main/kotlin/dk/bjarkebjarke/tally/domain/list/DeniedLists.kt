@@ -23,9 +23,9 @@ enum class ListDenial {
  * Writes are answered in the order made, and the create is sent again behind the changes that were denied with it. So
  * once it lands, or its read-back finds the list, each held change was denied for the missing list, or can be read
  * back like any other: [back] gives them in the order made and each is followed as if denied now, an add before the
- * ticks that [DeniedCreates] then holds for it. A create told of as lost, or of a list deleted here since, is [gone]
- * and drops them. One whose read-back says nothing (no connection) gives [back] too, so that the loss of the list is
- * still told of. Only while the process lives.
+ * ticks that [DeniedCreates] then holds for it. A create told of as lost, or whose list is deleted here, also while
+ * it is sent again, is [gone] and drops them. One whose read-back says nothing (no connection) gives [back] too: the
+ * read-backs of the changes may still tell of the loss. Only while the process lives.
  */
 class DeniedLists<T : Any> {
     private val lists = HashMap<String, Create<T>>()
@@ -43,7 +43,10 @@ class DeniedLists<T : Any> {
         latest = maxOf(latest, number)
     }
 
-    /** This client's create of [listId] was denied, the first time or a resend: item changes denied now are held. */
+    /**
+     * This client's create of [listId] was denied, the first time or a resend: item changes denied now are held, but
+     * for a list [gone], which stays lost.
+     */
     @Synchronized
     fun createDenied(listId: String) {
         lists.getOrPut(listId) { Create() }
@@ -80,7 +83,7 @@ class DeniedLists<T : Any> {
         return create.held.values.toList()
     }
 
-    /** The denied create of [listId] will not be sent again: what it held is dropped. */
+    /** The denied create of [listId] is not sent again, or its list no longer wanted: what it held is dropped. */
     @Synchronized
     fun gone(listId: String) {
         val create = lists[listId]?.takeIf { it.lostAt == null } ?: return

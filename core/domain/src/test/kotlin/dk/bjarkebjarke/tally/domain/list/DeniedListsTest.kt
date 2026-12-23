@@ -14,7 +14,7 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
 
-// trace: M2-128.4 SYNC-02.5 SYNC-02.6
+// trace: M2-128.4 SYNC-02.6
 
 private const val RUNS = 2000
 
@@ -108,7 +108,7 @@ class DeniedListsTest :
             creates.back("l", "x", sent[0].first) shouldBe listOf(tick to tick)
         }
 
-        // Property: against the rule read off the steps so far, with no state kept: a list's create counts as denied
+        // Property: against the rule read off the steps so far, not off its state: a list's create counts as denied
         // from its denial to its give-back, lost for good from a loss while denied; what was held since that denial
         // comes back, each change once, in the order made. Another list's steps never matter.
         test("holds, gives back and drops as the steps of that list alone say") {
