@@ -7052,6 +7052,17 @@ notes = "Review finding R1-02 on PR 1260. The owner approves the text. In sectio
 
 # slot 3
 [[task]]
+id = "M2-203"
+title = "CI: the Gradle dependency list is submitted on main only, when build files change"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Proposal 8 of comment 7973387338 on #1207, started by owner decision 7990252998 on #1088. Our own workflow (.github/workflows/dependency-submission.yml, frozen by scripts/check_dependency_submission.py) submits on pushes to main that change a Gradle input, and by hand, under the job correlator and detector name of GitHub's automatic submission, so its snapshot replaces the automatic one. The owner turns the automatic submission off in the repository settings once the workflow is on main."
+
+[[task]]
 id = "M2-183"
 title = "Rules tests: try each mutant's known case first"
 milestone = "M2"

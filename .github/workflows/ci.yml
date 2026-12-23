@@ -552,6 +552,10 @@ jobs:
         run: python3 -I scripts/test_check_ci_hardening.py
       - name: CI hardening (job timeouts, pinned python and node, npm ci --ignore-scripts, gitleaks download, hashed pip lock; M1-44)
         run: python3 -I scripts/check_ci_hardening.py
+      - name: dependency submission check tests (M2-203)
+        run: python3 -I scripts/test_check_dependency_submission.py
+      - name: dependency submission runs on main only, when a Gradle input changes, with contents write on that job only (M2-203)
+        run: python3 -I scripts/check_dependency_submission.py
       - name: Nix dev shell check tests (M1-96)
         run: python3 -I scripts/test_check_nix_shell.py
       - name: Nix dev shell files (flake.nix, shell.nix, flake.lock) match package-lock.json and verify.sh and CI are wired (M1-96; static, no network)
