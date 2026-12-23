@@ -967,31 +967,41 @@ class PacingChainTests(unittest.TestCase):
             code, f, err = pacing.run_pacing(*lists)
             self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "0.00", "0"), err)
 
-    def test_without_state_issue_the_chain_starts_at_the_pointer_of_the_pointer_file(self):
-        asked = []
+    def chain_commands(self):
+        """The three subcommands that read the state-issue chain, without --state-issue (unrowed only reads it for an idle session)."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        idle = Path(tmp.name, "idle.json")
+        idle.write_text(json.dumps(reply("session_a")), encoding="utf-8")
+        return (["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910", "--orchestrator-rate", "4", "--worker-rate", "2"],
+                ["calibrate", "--resets-at", self.RESETS, "--budget", "1910"], ["unrowed", "--now", self.NOW, str(idle)])
 
-        def fetch(n):
-            asked.append(n)
-            return "", []
-        with tempfile.TemporaryDirectory() as d:
-            pointer = Path(d, "merge_ready.py")
-            pointer.write_text("STATE_ISSUE = 778\nPREVIOUS_STATE_ISSUE = 733\n", encoding="utf-8")
-            with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "POINTER_FILE", pointer), \
-                    redirect_stdout(io.StringIO()):
-                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
-                                "--orchestrator-rate", "4", "--worker-rate", "2"])
-        self.assertEqual((code, asked), (0, [778]))
+    # trace: M2-138
+    def test_without_state_issue_the_chain_starts_at_the_labelled_issue(self):
+        for argv in self.chain_commands():
+            asked = []
 
-    def test_a_missing_pointer_is_an_error_naming_the_option(self):
-        with tempfile.TemporaryDirectory() as d:
-            pointer = Path(d, "merge_ready.py")
-            pointer.write_text("no pointer here\n", encoding="utf-8")
-            err = io.StringIO()
-            with mock.patch.object(am, "POINTER_FILE", pointer), redirect_stderr(err):
-                code = am.main(["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
-                                "--orchestrator-rate", "4", "--worker-rate", "2"])
-        self.assertEqual(code, 1)
-        self.assertIn("--state-issue", err.getvalue())
+            def fetch(n, asked=asked):
+                asked.append(n)
+                return "", []
+            with self.subTest(command=argv[0]), mock.patch.object(am, "fetch_issue", fetch), \
+                    mock.patch.object(am.merge_ready, "find_state_issues", return_value=(778, 733)), \
+                    mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                am.main(argv)
+                self.assertEqual(asked, [778])
+
+    # trace: M2-138
+    def test_a_state_issue_that_cannot_be_told_is_an_error_naming_the_option(self):
+        for target, name, error in ((am.merge_ready, "find_state_issues", am.merge_ready.StateIssueError("found 0")),
+                                    (am.repo_slug, "resolve", am.repo_slug.RepoSlugError("no origin remote"))):
+            for argv in self.chain_commands():
+                err = io.StringIO()
+                with self.subTest(name=name, command=argv[0]), mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"), \
+                        mock.patch.object(target, name, side_effect=error), mock.patch.object(am, "fetch_issue") as fetch, \
+                        redirect_stdout(io.StringIO()), redirect_stderr(err):
+                    code = am.main(argv)
+                    self.assertEqual((code, fetch.called), (1, False))
+                    self.assertIn("--state-issue", err.getvalue())
 
     def test_state_issue_zero_is_not_the_pointer(self):
         asked = []

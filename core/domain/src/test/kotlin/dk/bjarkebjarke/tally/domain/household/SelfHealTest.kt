@@ -142,6 +142,11 @@ private class FakeNames(
     }
 }
 
+/** OK on the notice shown, if any. */
+private suspend fun SelfHealNotices.acknowledge() {
+    pending().first()?.let { acknowledge(it) }
+}
+
 private fun removed(ownMemberDoc: Boolean = false) =
     HouseholdFacts.InHousehold(HOME, ownMemberDoc, HouseholdDoc.Refused)
 
@@ -356,11 +361,12 @@ class SelfHealTest :
                 SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe
                     HouseholdNotice.Removed("Home")
                 notices.acknowledge()
-                start.calls shouldBe listOf("read $ME", "read $ME", "unshare $ME $HOME", "clear $ME")
+                // the third read is the acknowledgement's own (#1240)
+                start.calls shouldBe listOf("read $ME", "read $ME", "read $ME", "unshare $ME $HOME", "clear $ME")
                 names.saved shouldBe null
                 notices.pending().first() shouldBe null
-                notices.acknowledge() // nothing pending: nothing written
-                start.calls.size shouldBe 4
+                notices.acknowledge(HouseholdNotice.Removed("Home")) // nothing pending: nothing read or written
+                start.calls.size shouldBe 5
             }
         }
 
@@ -393,7 +399,7 @@ class SelfHealTest :
                     val p6 = if (left) listOf("delete $ME $HOME") else emptyList()
                     // the invites go before the member doc, and also when it is already gone (#281)
                     start.calls shouldBe
-                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME") + p6 + "clear $ME"
+                        listOf("read $ME", "read $ME", "unshare $ME $HOME", "invites $ME $HOME") + p6 + "clear $ME"
                     start.facts shouldBe HouseholdFacts.NoHousehold
                     names.saved shouldBe null
                     notices.pending().first() shouldBe null
@@ -407,6 +413,7 @@ class SelfHealTest :
                 val names = FakeNames()
                 val notices = SelfHealNotices(start, names, backgroundScope)
                 notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                start.calls.clear()
                 notices.acknowledge()
                 start.calls shouldBe
                     listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
@@ -415,9 +422,10 @@ class SelfHealTest :
                 start.clears = true
                 val next = SelfHealNotices(start, names, backgroundScope)
                 next.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home") // the name is still there
+                start.calls.clear()
                 next.acknowledge()
                 // the delete is done: the unshare (of lists shared since, if any) and the clear
-                start.calls.drop(5) shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
+                start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
                 start.facts shouldBe HouseholdFacts.NoHousehold
                 names.saved shouldBe null
             }
@@ -438,7 +446,7 @@ class SelfHealTest :
                     notices.acknowledge()
                     // M1-08 would refuse the clear
                     start.calls shouldBe
-                        listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME")
+                        listOf("read $ME", "read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME")
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
                     SelfHealNotices(start, names, backgroundScope).pending().first() shouldBe
                         HouseholdNotice.HouseholdDeleted("Home")
@@ -457,6 +465,7 @@ class SelfHealTest :
                     val names = FakeNames()
                     val notices = SelfHealNotices(start, names, backgroundScope)
                     notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    start.calls.clear()
                     notices.acknowledge()
                     start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME") // no P6, no clear
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
@@ -464,8 +473,9 @@ class SelfHealTest :
                     start.deletesInvites = true
                     val next = SelfHealNotices(start, names, backgroundScope)
                     next.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                    start.calls.clear()
                     next.acknowledge()
-                    start.calls.drop(3) shouldBe
+                    start.calls shouldBe
                         listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
                     start.facts shouldBe HouseholdFacts.NoHousehold
                 }
@@ -483,6 +493,7 @@ class SelfHealTest :
                         val names = FakeNames()
                         val notices = SelfHealNotices(start, names, backgroundScope)
                         val notice = checkNotNull(notices.pending().first())
+                        start.calls.clear()
                         notices.acknowledge()
                         start.calls shouldBe listOf("read $ME", "unshare $ME $HOME") // no shared list left behind
                         names.saved shouldBe HouseholdNameCopy(HOME, "Home")
@@ -490,8 +501,9 @@ class SelfHealTest :
                         start.unshares = true
                         val next = SelfHealNotices(start, names, backgroundScope)
                         next.pending().first() shouldBe notice
+                        start.calls.clear()
                         next.acknowledge()
-                        start.calls.drop(2).take(2) shouldBe listOf("read $ME", "unshare $ME $HOME")
+                        start.calls.take(2) shouldBe listOf("read $ME", "unshare $ME $HOME")
                         start.calls.last() shouldBe "clear $ME"
                         start.facts shouldBe HouseholdFacts.NoHousehold
                         names.saved shouldBe null
@@ -576,7 +588,7 @@ class SelfHealTest :
                 collection.await() shouldBe HouseholdNotice.Removed("Home")
                 acknowledgement.await()
                 seen.pending().first() shouldBe null
-                again.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "clear $ME")
+                again.calls shouldBe listOf("read $ME", "read $ME", "unshare $ME $HOME", "clear $ME")
             }
         }
 
@@ -649,8 +661,9 @@ class SelfHealRecheckTest :
                     shown shouldBe listOf(null, notice) // the running start's collection gets it
                     start.calls shouldBe listOf("read $ME", "read $ME") // read twice, nothing written
                     names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                    start.calls.clear()
                     notices.acknowledge()
-                    start.calls.drop(2).first() shouldBe "unshare $ME $HOME"
+                    start.calls.take(2) shouldBe listOf("read $ME", "unshare $ME $HOME")
                     start.calls.last() shouldBe "clear $ME"
                     start.facts shouldBe HouseholdFacts.NoHousehold
                     names.saved shouldBe null
@@ -724,8 +737,9 @@ class SelfHealRecheckTest :
                 start.facts = tombstone(ownMemberDoc = false)
                 notices.recheck(householdRefused = true)
                 notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
-                notices.acknowledge() // by the second read: no delete of a member doc that is gone
-                start.calls.drop(2) shouldBe listOf("unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
+                start.calls.clear()
+                notices.acknowledge() // no delete of a member doc that is gone
+                start.calls shouldBe listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "clear $ME")
             }
         }
 
@@ -855,6 +869,166 @@ class SelfHealRecheckTest :
                 notices.recheck(householdRefused = true)
                 notices.pending().first() shouldBe null
                 start.facts shouldBe HouseholdFacts.NoHousehold
+            }
+        }
+    })
+
+/** The server's states that raise a notice about [HOME]: removed, or another owner's tombstone. */
+private val noticed =
+    Arb.element(removed(), tombstone(ownMemberDoc = false), tombstone(ownMemberDoc = true))
+
+// trace: M2-156 HH-06.1 HH-06.6 HH-06.7
+
+/** M2-156 (#1240): a notice left open while the membership changed, on another phone or by the owner. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SelfHealStaleNoticeTest :
+    FunSpec({
+        test("two phones show the removal; OK and a rejoin on one: OK on the other writes nothing (#1240)") {
+            runTest {
+                for (whileRunning in listOf(false, true)) { // the tablet's notice came at a start, or at a recheck
+                    val server = FakeStart(if (whileRunning) member() else removed())
+                    val names = FakeNames()
+                    val tablet = running(server, names)
+                    server.facts = removed()
+                    if (whileRunning) tablet.recheck()
+                    tablet.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    val phone = SelfHealNotices(server, FakeNames(), backgroundScope)
+                    phone.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                    phone.acknowledge()
+                    server.facts shouldBe HouseholdFacts.NoHousehold
+                    server.facts = member() // a new invite, and the list shared again
+                    server.calls.clear()
+                    tablet.acknowledge()
+                    server.calls shouldBe listOf("read $ME") // no unshare, no clear
+                    server.facts shouldBe member()
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home") // the live household's copy stays
+                    tablet.pending().first() shouldBe null // the dialog is gone
+                }
+            }
+        }
+
+        test("OK writes only while the server still gives the same notice of the same household; another is raised") {
+            checkAll(noticed, anyFacts.orNull(), copies) { then, now, copy ->
+                runTest {
+                    val start = FakeStart(then)
+                    val names = FakeNames(copy)
+                    val notices = SelfHealNotices(start, names, backgroundScope)
+                    (notices.pending().first() != null) shouldBe true
+                    start.facts = now
+                    start.calls.clear()
+                    notices.acknowledge()
+                    val wasRemoved = then.household == HouseholdDoc.Refused
+                    val same = (now as? HouseholdFacts.InHousehold)?.takeIf { it.householdId == HOME }
+                    val gone = wasRemoved && same?.household == HouseholdDoc.Refused && !same.ownMemberDoc
+                    val deleted = !wasRemoved && same?.household == HouseholdDoc.Tombstone("owner")
+                    val invites = listOf("invites $ME $HOME").filter { deleted }
+                    val p6 = listOf("delete $ME $HOME").filter { deleted && same.ownMemberDoc }
+                    val writes = listOf("unshare $ME $HOME") + invites + p6 + "clear $ME"
+                    val cleared = gone || deleted || now == HouseholdFacts.NoHousehold
+                    // a tombstone is for good: a removal after it is the other phone's clear between the read's docs
+                    val clearing = !wasRemoved && same?.household == HouseholdDoc.Refused
+                    val other = now?.let { selfHealStep(ME, it, copy).notice }.takeIf { !cleared && !clearing }
+                    val again = listOf("read $ME").filter { other != null } // another notice needs two reads
+                    start.calls shouldBe listOf("read $ME") + again + if (gone || deleted) writes else emptyList()
+                    // the copy goes exactly when householdId did, here or on another phone (HH-06 name)
+                    names.saved shouldBe copy.takeIf { !cleared }
+                    notices.pending().first() shouldBe other
+                    notices.acknowledge() // the raised one is of its own household: its OK clears, nothing comes back
+                    if (other != null) start.calls.last() shouldBe "clear $ME"
+                }
+            }
+        }
+
+        test("a removal's OK after a rejoin and the household's deletion raises HH-06, whose OK cleans up (HH-06.7)") {
+            runTest {
+                val start = FakeStart(removed())
+                val names = FakeNames()
+                val notices = SelfHealNotices(start, names, backgroundScope)
+                notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                start.facts = tombstone(ownMemberDoc = true) // rejoined on the phone, then the owner deleted it
+                start.calls.clear()
+                notices.acknowledge()
+                start.calls shouldBe listOf("read $ME", "read $ME") // no write before the user saw the deletion
+                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                notices.acknowledge()
+                start.calls.drop(2) shouldBe
+                    listOf("read $ME", "unshare $ME $HOME", "invites $ME $HOME", "delete $ME $HOME", "clear $ME")
+                names.saved shouldBe null
+                notices.pending().first() shouldBe null
+            }
+        }
+
+        test("another notice at OK needs a second read that gives it too: a change can be in between") {
+            runTest {
+                val away = removed().copy(householdId = "away")
+                for (second in listOf(HouseholdFacts.NoHousehold, member(), removed(), null)) {
+                    val start = FakeStart(member())
+                    val notices = running(start, FakeNames(null)) // no name tells the two households apart
+                    start.facts = tombstone(ownMemberDoc = false)
+                    notices.recheck()
+                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted(null)
+                    start.calls.clear()
+                    start.answers += away // joined and left on the other phone, the leave after this read's users doc
+                    start.answers += second
+                    notices.acknowledge()
+                    start.calls shouldBe listOf("read $ME", "read $ME")
+                    notices.pending().first() shouldBe null
+                    testScheduler.advanceTimeBy(PAST_INTERVAL)
+                    notices.recheck() // still deleted after all: offered again
+                    notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted(null)
+                }
+            }
+        }
+
+        test("a second OK on the old notice, during its check or after it, does not end the notice the check raised") {
+            runTest {
+                val gate = CompletableDeferred<Unit>()
+                val start = FakeStart(removed())
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
+                val old = checkNotNull(notices.pending().first())
+                start.facts = tombstone(ownMemberDoc = true)
+                start.calls.clear()
+                start.readGate = gate
+                val taps = List(2) { async { notices.acknowledge(old) } }
+                runCurrent() // the first is in its read, the second waits for it
+                gate.complete(Unit)
+                taps.awaitAll()
+                notices.acknowledge(old) // the old dialog is still fading out
+                notices.pending().first() shouldBe HouseholdNotice.HouseholdDeleted("Home")
+                start.calls shouldBe listOf("read $ME", "read $ME") // nothing written
+            }
+        }
+
+        test("a check at OK that fails or hangs writes nothing and keeps the copy; the cleanup is offered again") {
+            runTest {
+                for (hangs in listOf(false, true)) {
+                    for (offeredBy in listOf("the front", "a refusal", "a start")) {
+                        val start = FakeStart(member())
+                        val names = FakeNames()
+                        val notices = running(start, names)
+                        start.facts = removed()
+                        notices.recheck()
+                        notices.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                        start.calls.clear()
+                        if (hangs) start.hangs = setOf("read") else start.answers += null as HouseholdFacts?
+                        val before = currentTime
+                        notices.acknowledge()
+                        currentTime - before shouldBe if (hangs) SelfHealNotices.TIMEOUT_MS else 0L
+                        start.calls shouldBe listOf("read $ME")
+                        names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                        notices.pending().first() shouldBe null // seen
+                        start.hangs = emptySet() // online again
+                        testScheduler.advanceTimeBy(PAST_INTERVAL)
+                        val next =
+                            if (offeredBy == "a start") SelfHealNotices(start, names, backgroundScope) else notices
+                        if (offeredBy != "a start") next.recheck(householdRefused = offeredBy == "a refusal")
+                        next.pending().first() shouldBe HouseholdNotice.Removed("Home")
+                        next.acknowledge()
+                        start.calls.takeLast(2) shouldBe listOf("unshare $ME $HOME", "clear $ME")
+                        start.facts shouldBe HouseholdFacts.NoHousehold
+                        names.saved shouldBe null
+                    }
+                }
             }
         }
     })
