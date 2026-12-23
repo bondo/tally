@@ -58,6 +58,7 @@ class Script(unittest.TestCase):
     def test_script_is_executable_in_the_repository(self):
         self.assertTrue(os.access(ROOT / "scripts" / "screenshots.sh", os.X_OK))
 
+    # trace: M2-209
     def test_verify_compares_and_runs_only_the_screenshot_tests(self):
         # M2-209: verifyRoborazziDebug takes no test filter, so the test task itself runs, in verify mode.
         got = self.run_script("verify")
@@ -236,6 +237,7 @@ class Wiring(unittest.TestCase):
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
+# trace: M2-209
 class Selection(unittest.TestCase):
     """M2-209: every screenshot test is run by the screenshots job, every app test by the unit job (check_screenshots.selection_problems)."""
 
@@ -348,6 +350,46 @@ class Selection(unittest.TestCase):
                 self.source(name, body)
                 self.assertIn(f"{name}.kt", self.problems())
                 (self.root / self.TESTS / f"{name}.kt").unlink()
+
+    def test_a_shared_property_or_object_beside_a_screenshot_test_is_reported(self):
+        capture = 'node.captureGolden("B.png")'
+        for extra in (
+            f"internal val shoot: (Node) -> Unit = {{ {capture} }}\n",
+            f"internal data object Shots {{\n    private fun shot() = {capture}\n}}\n",
+            f"var shoot = {{ {capture} }}\n",
+            "public const val NAME = 1\n",
+            "typealias Shot = () -> Unit\n",
+        ):
+            with self.subTest(extra=extra):
+                self.source("SharingScreenshotTest", self.kotlin_class("SharingScreenshotTest") + extra)
+                self.assertIn("SharingScreenshotTest.kt", self.problems())
+
+    def test_a_shared_member_of_a_screenshot_test_is_reported(self):
+        capture = 'node.captureGolden("B.png")'
+        for member in (
+            f"    fun shot() {{\n        {capture}\n    }}\n",
+            "    internal fun shot() = capture()\n",
+            f"    val shoot = {{\n        {capture}\n    }}\n",
+            f"    companion object {{\n        fun shot() = {capture}\n    }}\n",
+            f"    companion object {{\n        val shoot = {{ {capture} }}\n    }}\n",
+            f"    object Shots {{\n        private fun shot() = {capture}\n    }}\n",
+        ):
+            with self.subTest(member=member):
+                body = self.kotlin_class("SharingScreenshotTest").removesuffix("}\n") + member + "}\n"
+                self.source("SharingScreenshotTest", body)
+                self.assertIn("SharingScreenshotTest.kt", self.problems())
+
+    def test_members_no_other_class_can_capture_through_are_fine(self):
+        body = self.kotlin_class("OwnScreenshotTest").removesuffix("}\n") + (
+            "    @get:Rule\n    val compose = createComposeRule()\n"
+            '    private val shoot = { node.captureGolden("B.png") }\n'
+            '    private fun shot() = node.captureGolden("C.png")\n'
+            "    @Test fun b() = shot()\n"
+            "    companion object {\n        const val WIDTH = 1\n        @JvmStatic\n        @Parameters(name = \"{0}\")\n"
+            "        fun cases() = listOf(WIDTH)\n    }\n}\n"
+        )
+        self.source("OwnScreenshotTest", body)
+        self.assertEqual(self.problems(), "")
 
     def test_a_screenshot_test_in_another_test_source_set_is_seen(self):
         self.source("BannerTest", self.kotlin_class("BannerTest"), folder="app/src/testDebug/kotlin/x")
