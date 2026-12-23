@@ -51,7 +51,7 @@ def listing(*names):
 
 CLOSED = f"state=closed -f sort=updated -f direction=desc repos/{SLUG}/pulls"  # the call that lists the closed PRs
 INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "collaborators.json")
-ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
+ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-notes.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
             "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT
 
@@ -113,7 +113,7 @@ def write_dir(root, state=STATE, **override):
         "comments.txt": "12",
         "state-issues.json": json.dumps([merge_ready.STATE_ISSUE]),
         "open-prs.json": "[]", "merged-prs.json": "[]", "closed-issues.json": "[]", "state-comments.json": "[]",
-        "pr-checks.json": "{}", "pr-commits.json": "{}", "pr-branches.json": "{}",
+        "pr-notes.json": "{}", "pr-checks.json": "{}", "pr-commits.json": "{}", "pr-branches.json": "{}",
     }
     files.update(override)
     for name, text in files.items():
@@ -1052,6 +1052,13 @@ class OnlineFetchTests(unittest.TestCase):
         self.assertEqual([c["sha"] for c in read("pr-commits.json")["319"]], [acc.AGENT["sha"]])
         self.assertEqual([c["body"] for c in read("state-comments.json")],
                          ["big-pr on #1", "hello", "big-pr on #2, recorded before the rotation"])  # the current state issue, then the previous one
+
+    def test_the_comments_of_labelled_prs_are_fetched_for_their_label_notes(self):  # trace: M1-291 (#1027)
+        note = {"id": 5, "user": {"login": "bondo"}, "body": "big-pr: #319, one concern"}
+        gh = self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(acc.pr(319, "claude/a", acc.SHA, labels=["big-pr"])),
+                                f"repos/{SLUG}/issues/319/comments": json.dumps([note])}))
+        self.assertEqual(json.loads((self.dir / "pr-notes.json").read_text()), {"319": [note]})
+        self.assertFalse([c for c in self.lines(gh) if "issues/331/comments" in c or "issues/300/comments" in c])
 
     def test_only_prs_merged_since_the_cursor_are_fetched_one_by_one(self):
         gh = self.fetch(FakeGh())
