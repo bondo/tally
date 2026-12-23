@@ -9067,7 +9067,7 @@ notes = "Issue #1147 (flaky tests first, outside the caps). ItemCapListTest.seed
 id = "M2-128"
 title = "Say so when a change is lost: an edit to a removed item, a refused new list or rename (review U-03, D-04)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -9089,12 +9089,23 @@ notes = "area:sync-merge. LostElsewhere keeps the SYNC-02 messages for the Lists
 id = "M2-128.2"
 title = "Data: a refused new list or rename is sent once more, then dropped and told of (part 2 of M2-128: D-04)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.1"]
-notes = "area:sync-merge. Written and green (unit tests; the emulator tests compile and have not run) at commit 9ee6932d5231aeb10178dda7e9d8eba4a6dcd925 of the branch of M2-128.1 (git fetch origin pull/1256/head): take ListChanges, ListCommits, their tests and the changes of FirestoreLists, FirebaseEmulator, ListModule, ListTestModule and ItemDenial (itemId null for the write of a list) from there; the red commit is f07af86. ListChanges classifies a denied create or rename, CountedWrites.after says what follows, ItemDenial goes on the flow of the session, so the message needs no app change. Lists becomes a singleton. Open point: items added offline to a new list whose first send is refused are dropped, also when the second one lands. 506 to 508 changed lines at that commit; trim it below 500"
+notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4"
+
+[[task]]
+id = "M2-128.2.1"
+title = "Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.2"]
+notes = "area:sync-merge. ListCommits follows a denial only when the read-back worked or was itself denied, the same user is signed in and no sign-out ended the instance; nothing tests that there. Put the three conditions in one function that ItemCommits calls too: CountedRacesEmulatorTest then covers them (about 18 counted lines, tried in the review). An emulator test of its own for createAnswered after a read-back that found the list: its create landed, the answer was lost, and the list is deleted elsewhere later, so a rename of it is told of"
 
 [[task]]
 id = "M2-128.3"
@@ -9106,6 +9117,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-79", "M2-33"]
 notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merge. Split from PR #1256 for its size (its comment 7951455412); that PR has the other parts. A Save answered Removed is told of on Items.denials (This item was removed), whose flow FirestoreSession now holds for every repository. A route test, a test of the fake, an emulator test of the Save"
+
+[[task]]
+id = "M2-128.4"
+title = "A new list refused once keeps its items and stays open while it is sent again (follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.2"]
+notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. The app opens a list as it is made, so its listener can be denied before the second send: the user leaves with the same message, and may get the dropped-change one too. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name.. Split before coding: the domain half (hold and give back, as DeniedCreates) first, then the data layer and the open list"
 
 [[task]]
 id = "M2-118"

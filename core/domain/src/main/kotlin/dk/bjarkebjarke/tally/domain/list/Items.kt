@@ -161,11 +161,12 @@ enum class ItemUndo {
  * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
  * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
  * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
- * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId].
+ * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId], or of the
+ * list itself, a new list or a rename, when [itemId] is null (M2-128.2).
  */
 data class ItemDenial(
     val listId: String,
-    val itemId: String,
+    val itemId: String?,
     val kind: DeniedWrite,
 ) {
     companion object {
@@ -210,7 +211,8 @@ interface Items {
      * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
      * and a [save] answered [ItemSave.Removed] (M2-128.3); hot, so a denial while nobody collects is not kept. One per
      * denied batch, so several queued writes on one list tell of several: the open list shows one message per kind
-     * (M2-33), the home one per kind for all other lists (M2-128.1).
+     * (M2-33), the home one per kind for all other lists (M2-128.1). The new lists and renames of [Lists] denied too
+     * come here (M2-128.2).
      */
     val denials: Flow<ItemDenial>
 
