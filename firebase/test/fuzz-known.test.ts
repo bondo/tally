@@ -121,30 +121,30 @@ describe("after a mutant file's tests", () => {
     const NAMES = ["One", "Two"];
     let dir: string;
     let file: string;
-    let warn: jest.SpyInstance;
+    let print: jest.SpyInstance;
 
     beforeEach(() => {
         dir = fs.mkdtempSync(path.join(os.tmpdir(), "fuzz-cases-"));
         file = path.join(dir, "fuzz-cases.json");
         fs.writeFileSync(file, STORED);
-        warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+        print = jest.spyOn(process.stderr, "write").mockReturnValue(true);
     });
     afterEach(() => {
-        warn.mockRestore();
+        print.mockRestore();
         fs.rmSync(dir, { recursive: true });
     });
 
     // trace: M2-183
     test("no number out of date: nothing printed, nothing written", () => {
         settle([], NAMES, true, file);
-        expect(warn).not.toHaveBeenCalled();
+        expect(print).not.toHaveBeenCalled();
         expect(fs.readFileSync(file, "utf8")).toBe(STORED);
     });
 
     // trace: M2-183
     test("a number out of date is printed, and written only when renewing", () => {
         settle(STALE, NAMES, false, file);
-        expect(warn).toHaveBeenCalledWith(staleReport(STALE));
+        expect(print).toHaveBeenCalledWith(`${staleReport(STALE)}\n`);
         expect(fs.readFileSync(file, "utf8")).toBe(STORED);
         settle(STALE, NAMES, true, file);
         expect(readCases(file)).toEqual({ One: 340, Two: 5 });
