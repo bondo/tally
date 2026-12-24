@@ -27,6 +27,8 @@ import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path inse
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (R1-03)
+import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import test_approve_facts as approve_world  # noqa: E402  # justified: its passing low-risk PR ties the parser to the real output
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "merge_ready.py"
@@ -1170,7 +1172,28 @@ def batch_api(listed=None, commits=None, parent_status="behind", comment=None, e
     return api
 
 
+def facts_output(sha, n=N, **over):
+    """What approve_facts.py --low-risk prints, as (exit status, stdout, stderr): every fact PASS unless `over` (label with _ for blanks) says."""
+    rows = {"1 head": "PASS", "3 size": "PASS", "3 test-first": "PASS", "5 checks": "PASS", "6 veto": "PASS", "2 low-risk scope": "PASS",
+            "2 low-risk labels": "PASS", "2 goldens": "PASS", "2 task rows": "PASS", "4 round": "PASS"}
+    for key, status in over.items():
+        label = key.replace("_", " ").replace("test first", "test-first").replace("low risk", "low-risk")
+        rows[next((k for k in rows if k.split(" ", 1)[1] == label), f"4 {label}")] = status
+    text = "".join(f"  {k}: {v} why {k.split(' ', 1)[1]}\n" for k, v in rows.items())
+    return int("FAIL" in rows.values()), f"PR #{n} @ {sha}\n{text}", ""
+
+
+def fake_facts(calls=None, result=None, **over):
+    """Stands in for the approve_facts.py run at merge."""
+    def run_facts(n, sha):
+        if calls is not None:
+            calls.append((n, sha))
+        return result if result is not None else facts_output(sha, n, **over)
+    return run_facts
+
+
 def go_batch(api, sha=M2, flags=("--approval", str(CID)), merge_tree=None, **kwargs):
+    kwargs.setdefault("facts_run", fake_facts())
     return go(api, sha=sha, kind="owner-batch", flags=flags, merge_tree=merge_tree or fake_merge_tree(), **kwargs)
 
 
@@ -1361,6 +1384,84 @@ class OwnerBatchTests(unittest.TestCase):
 
 
 # trace: M2-138.1
+class LowRiskFactsTests(unittest.TestCase):
+    """M2-297 (#897): the orchestrator's own record is re-checked at merge by approve_facts.py --low-risk on the approved commit, so that a typed note
+    does not merge without the round, golden-note and task-row facts. trace: M2-297"""
+
+    def api(self, note=OwnerBatchTests.LR_OK):
+        api = batch_api(listed=f"#{N}@{C1[:7]} {note}")
+        api.data[f"repos/{REPO}/pulls/{N}/files"] = [OwnerBatchTests.FAKE]
+        api.data[f"repos/{REPO}/pulls/{N}"].update(changed_files=1)
+        return api
+
+    def refused(self, run_facts, reason):
+        api = self.api()
+        code, text = go_batch(api, facts_run=run_facts)
+        self.assertEqual((code, api.merged), (1, []), text)
+        self.assertRegex(text, reason)
+
+    def test_the_run_is_for_the_approved_commit_and_a_passing_one_merges(self):
+        calls, api = [], self.api()
+        code, text = go_batch(api, facts_run=fake_facts(calls))
+        self.assertEqual((code, calls, len(api.merged)), (0, [(N, C1)], 1), text)
+
+    def test_every_failed_fact_refuses(self):
+        for label in ("round", "goldens", "task_rows", "veto", "size", "test_first", "deferral_R1-01", "low_risk_scope", "low_risk_labels"):
+            with self.subTest(label):
+                self.refused(fake_facts(**{label: "FAIL"}), "low-risk record: .*why " + label.replace("_", ".").replace("test.first", "test-first"))
+
+    def test_head_and_checks_are_left_to_merge_ready_itself(self):  # an update-branch head is not the approved sha; --wait waits for the checks
+        code, text = go_batch(self.api(), facts_run=fake_facts(head="FAIL", checks="FAIL"))
+        self.assertEqual(code, 0, text)
+
+    def test_a_run_that_does_not_answer_refuses(self):
+        ok = facts_output(C1)[1]
+        cases = {"API problem": (2, "", "PROBLEM: ApiError: nope"), "crash": (1, "", "Traceback"), "no output": (0, "", ""),
+                 "another commit": facts_output(M2), "another PR": facts_output(C1, 7), "exit 0 with a FAIL line": (0, facts_output(C1, round="FAIL")[1], ""),
+                 "unknown exit status": (-9, ok, "")}
+        cases.update({f"no {label} line": (0, re.sub(rf"(?m)^  . {label}: .*\n", "", ok), "") for label in ("round", "goldens", "task rows", "veto")})
+        for name, result in cases.items():
+            with self.subTest(name):
+                self.refused(fake_facts(result=result), "low-risk record: ")
+
+    def test_a_run_that_cannot_start_refuses(self):
+        def boom(n, sha):
+            raise merge_ready.MergeCheckError("scripts/approve_facts.py failed to run: TimeoutExpired")
+        self.refused(boom, "low-risk record: .*TimeoutExpired")
+
+    def test_the_other_records_do_not_run_it(self):
+        bump = "(orchestrator session session_x, low-risk approval, 7412178313 item 2)"
+        for note, files in (("(approver session session_x)", [OwnerBatchTests.FAKE]), (bump, [file_entry("gradle/libs.versions.toml")])):
+            calls, api = [], self.api(note)
+            api.data[f"repos/{REPO}/pulls/{N}/files"] = files
+            code, text = go_batch(api, facts_run=fake_facts(calls))
+            self.assertEqual((code, calls), (0, []), text)
+
+    def test_the_default_run_is_this_checkouts_script_isolated(self):
+        done = subprocess.CompletedProcess([], 0, "out", "err")
+        with mock.patch.object(merge_ready.subprocess, "run", return_value=done) as call:
+            self.assertEqual(merge_ready.approve_facts_run(N, C1), (0, "out", "err"))
+        argv = call.call_args.args[0]
+        self.assertEqual(argv, [sys.executable, "-I", "-X", "utf8", str(ROOT / "scripts" / "approve_facts.py"), "--low-risk", "--pr", str(N), "--sha", C1])
+        self.assertIn("timeout", call.call_args.kwargs)
+        for error in (OSError("x"), subprocess.TimeoutExpired("x", 1)):
+            with mock.patch.object(merge_ready.subprocess, "run", side_effect=error), self.assertRaises(merge_ready.MergeCheckError):
+                merge_ready.approve_facts_run(N, C1)
+
+    def test_the_output_of_the_real_script_is_read(self):  # ties the parser to approve_facts.py's own lines
+        golden = [approve_world.entry("app/src/test/screenshots/A_en_light.png")]
+        for name, data, want in (("clean", approve_world.lr_world(), None), ("golden without note", approve_world.lr_world(golden), "goldens")):
+            with self.subTest(name):
+                out, err = io.StringIO(), io.StringIO()
+                argv = ["--low-risk", "--pr", "7", "--sha", approve_world.HEAD]
+                code = approve_facts.main(argv, api=approve_world.FakeApi(data), repo=approve_world.REPO, env_session="", out=out, err=err)
+                got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, lambda n, sha: (code, out.getvalue(), err.getvalue()))
+                if want is None:
+                    self.assertEqual(got, [])
+                else:
+                    self.assertRegex("\n".join(got), want)
+
+
 class StateIssueRotationTests(unittest.TestCase):
     """M1-78, owner decision #15 7076313976: after a rotation an approval on the current or the previous state issue counts, nothing else; the owner,
     unedited and anchored-line checks still hold on both. M2-138.1: both are found by their label (owner decision 7929668571 item 6)."""
