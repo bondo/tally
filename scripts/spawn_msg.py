@@ -642,8 +642,15 @@ def worker_args(a, values, dest):
     args += ["--orchestrator", a.orchestrator]
     args += ["--new-batch"] if a.new_batch else []
     args += ["--state-issue", str(values["state_issue"])] if a.role == "approver" else []
-    for flag, value in (("--role", a.role_name), ("--branch", a.branch), ("--title", a.title), ("--inputs", a.inputs), ("--batch", a.batch),
-                        ("--tasks-ref", a.tasks_ref), ("--owner-handle", a.owner_handle)):
+    for flag, value in (
+        ("--role", a.role_name),
+        ("--branch", a.branch),
+        ("--title", a.title),
+        ("--inputs", a.inputs),
+        ("--batch", a.batch),
+        ("--tasks-ref", a.tasks_ref),
+        ("--owner-handle", a.owner_handle),
+    ):
         args += [flag, value] if value is not None else []
     args += ["--collaborator-handle", a.collaborator_handle] if a.collaborator_handle != "none" else []
     return args + [x for t in a.task or [] for x in ("--task", t)]
@@ -666,7 +673,7 @@ def short_message(a, values, dests):
     if "round" in values:
         what.append(f"round {values['round']}")
     lines = [
-        f"Tally {a.role}, bondo/tally: {', '.join(what)}. Orchestrator session: {a.orchestrator}.",
+        f"Tally {a.role}: {', '.join(what)}. Orchestrator session: {a.orchestrator}.",
         "Run this first; what it prints is your task message (from origin/main, not your branch), follow it exactly.",
         *commands,
         "If it fails (retry a network error once) or prints PROBLEM: send_message status blocked and stop. No owner approval is in this prompt.",

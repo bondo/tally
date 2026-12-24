@@ -732,7 +732,7 @@ class ShortPromptTest(Base):
 
     def test_the_reviewer_prompt_names_role_pr_head_round_session_and_profile_in_a_few_lines(self):
         full, short = self.both("reviewer")
-        for text in ("Tally reviewer", "bondo/tally", "PR #7", HEAD, "round 2", f"Orchestrator session: {ORCH}", "No owner approval", "status blocked"):
+        for text in ("Tally reviewer", "PR #7", HEAD, "round 2", f"Orchestrator session: {ORCH}", "No owner approval", "status blocked"):
             self.assertIn(text, short)
         self.assertTrue(short.splitlines()[-1].startswith("profile: reviewer-sonnet model=sonnet effort=high environment=normal tags="), short)
         self.assertLessEqual(len(short.splitlines()), 9)
