@@ -844,6 +844,27 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
 
+    def test_a_golden_note_on_the_pr_counts(self):  # trace: M1-291 (#1027)
+        golden = [entry("app/src/test/screenshots/A_en_light.png")]
+        note = {"id": 6, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
+        clean = findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}")
+        for name, extra, want in (("on the PR", note, "PASS"), ("another account", dict(note, author_association="NONE"), "FAIL"),
+                                  ("edited", dict(note, created_at="a", updated_at="b"), "FAIL")):
+            with self.subTest(name):
+                self.assertEqual(fact(lr(lr_world(golden, labels=("golden-update",), comments=[clean, extra])), "2", "goldens")[0], want)
+
+    def test_a_big_pr_record_on_the_pr_or_the_state_issue_counts(self):  # trace: M1-291 (#1027)
+        big = [{"filename": "scripts/y.py", "additions": 900, "deletions": 0}]
+        note = {"id": 6, "author_association": "OWNER", "body": "big-pr: #7, one concern"}
+        clean = findings_comment(1, 1, f"{BASE[:7]}..{HEAD[:7]}")
+        for name, on_pr, on_state, want in (
+            ("on the PR", [note], [], "PASS"), ("on the state issue", [], [dict(note, body="big-pr on #7")], "PASS"), ("none", [], [], "FAIL"),
+            ("another account", [dict(note, author_association="NONE")], [], "FAIL"), ("edited", [dict(note, created_at="a", updated_at="b")], [], "FAIL"),
+            ("only a mention", [dict(note, body="R1-01: the big-pr label on #7")], [], "FAIL")):
+            with self.subTest(name):
+                data = lr_world(big, labels=("big-pr",), comments=[clean, *on_pr], state=on_state)
+                self.assertEqual(fact(lr(data), "3", "size")[0], want)
+
     def goldens(self, *bodies, **fields):
         state = [{"id": 10 + i, "author_association": "OWNER", "body": b, **fields} for i, b in enumerate(bodies)]
         return fact(lr(lr_world([entry("app/src/test/screenshots/A_en_light.png")], labels=("golden-update",), state=state)), "2", "goldens")

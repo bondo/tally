@@ -1,15 +1,18 @@
 package dk.bjarkebjarke.tally.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import dk.bjarkebjarke.tally.rememberConfigurationChange
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorStep
@@ -26,8 +29,9 @@ class ProfileModels(
 )
 
 /**
- * Account and Change password as the app hosts them (M1-22.3): a change, also one answered after Back, is told on
- * Account; once Account is on top (RESUMED, not drawn under a back swipe) the form is emptied unless a change runs.
+ * Account and Change password as the app hosts them (M1-22.3): a change or a two-step turn-on (#863), also one
+ * answered after Back, is told on Account; leaving Account drops what would open a dialog; once Account is on top
+ * (RESUMED, not drawn under a back swipe) the form is emptied unless a change runs.
  */
 class AccountScreens(
     private val account: AccountViewModel,
@@ -55,7 +59,10 @@ class AccountScreens(
         onChangePassword: () -> Unit,
         onTurnOnTwoStep: () -> Unit,
         onGoToHousehold: () -> Unit,
+        changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     ) {
+        // Here and not in the route: the code step takes the route's place without Account being left.
+        DropOnLeave(changingConfigurations)
         val form = changePassword.uiState.collectAsStateWithLifecycle().value
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val onTop = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
@@ -63,6 +70,7 @@ class AccountScreens(
             if (form.changed) changed()
             if (onTop) changePassword.closed()
         }
+        TellTurnedOn(onTop)
         val turnOff = totpTurnOff.uiState.collectAsStateWithLifecycle().value
         var confirming by rememberSaveable { mutableStateOf(false) }
         SideEffect(Unit) { totpTurnOff.opened() }
@@ -109,6 +117,39 @@ class AccountScreens(
                         account.signOut()
                     },
                 )
+            }
+        }
+    }
+
+    /** Account left, not by a configuration change (#863): no question or check of this visit opens a dialog later. */
+    @Composable
+    private fun DropOnLeave(changingConfigurations: () -> Boolean) {
+        val changing by rememberUpdatedState(changingConfigurations)
+        DisposableEffect(Unit) {
+            onDispose {
+                if (!changing()) {
+                    account.cancelSignOut()
+                    deleteAccount.closed()
+                }
+            }
+        }
+    }
+
+    /**
+     * A turn-on answered after Back: the enrol screen is gone, so Account tells it. On top only: under a back swipe
+     * the enrol screen is still there and follows it itself.
+     */
+    @Composable
+    private fun TellTurnedOn(onTop: Boolean) {
+        val enrolled =
+            totpEnrol.uiState
+                .collectAsStateWithLifecycle()
+                .value.done
+        SideEffect(enrolled, onTop) {
+            if (enrolled && onTop) {
+                totpEnrol.doneShown()
+                account.twoStepChanged(true)
+                totpTurnOff.opened()
             }
         }
     }
