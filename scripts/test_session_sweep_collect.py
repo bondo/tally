@@ -11,7 +11,6 @@ import os
 import random
 import sys
 import tempfile
-import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
@@ -129,7 +128,9 @@ class CollectTests(Base):
         self.assertEqual(int((self.out / "session_a.json").stat().st_mtime), NOW - 900)
 
     def test_a_result_as_a_plain_string_is_read(self):
-        self.main_file(use("t1", "session_a"), {**result("t1", "x"), "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": bare("session_a")}]}})
+        line = result("t1", "x")
+        line["message"]["content"][0]["content"] = bare("session_a")
+        self.main_file(use("t1", "session_a"), line)
         self.assertEqual(self.collect("session_a")[0], 0)
         self.assertEqual(self.saved("session_a"), bare("session_a"))
 
@@ -183,8 +184,31 @@ class RefusalTests(Base):
         self.refused("session_a", "older than 20 minutes")
 
     def test_a_reply_from_the_future_is_not_believed(self):
-        self.main_file(*pair("t1", "session_a", ago=-60))
+        self.main_file(*pair("t1", "session_a", ago=-ss.CLOCK_SLACK))
+        self.assertEqual(self.collect("session_a")[0], 0)
+        self.main_file(*pair("t1", "session_a", ago=-ss.CLOCK_SLACK - 1))
         self.refused("session_a", "time")
+
+    def test_two_newest_calls_of_the_same_instant_are_no_guess(self):
+        for first, second in (("t1", "t2"), ("t2", "t1")):
+            with self.subTest(order=first):
+                self.main_file(*pair(first, "session_a"), *pair(second, "session_a", text=bare("session_a", title="other")))
+                self.refused("session_a", "same time")
+
+    def test_a_refusal_leaves_no_earlier_file_that_would_stand_in(self):
+        self.main_file(*pair("t1", "session_a", ago=500))
+        self.assertEqual(self.collect("session_a")[0], 0)
+        self.main_file(*pair("t1", "session_a", ago=500), *pair("t2", "session_a", ago=10, error=True))
+        self.refused("session_a", "error")
+        (self.out / "session_a.json").write_text("an older reply", encoding="utf-8")
+        self.agent_file("no json")
+        self.refused("session_a", "not a JSON object")
+
+    def test_a_reply_nested_too_deep_to_read_is_named(self):
+        self.main_file(*pair("t1", "session_a", text="[" * 200_000), *pair("t2", "session_b"))
+        self.assertEqual(self.refused("session_a", "reply", "session_a", "session_b"), "session_b | saved\n")
+        self.agent_file("[" * 200_000)
+        self.refused("session_b", "not a JSON object")
 
     def test_a_reply_of_another_id(self):
         self.main_file(*pair("t1", "session_a", text=bare("session_b")))
