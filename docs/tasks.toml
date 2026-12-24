@@ -11009,11 +11009,23 @@ notes = "A deleted Kotlin test goes only with the code it tests. Start from comm
 
 [[task]]
 id = "M2-219.2"
-title = "Tooling: approve_facts.py proves test-first kind 2 and closes the gaps of kind 1"
+title = "Tooling: approve_facts.py proves test-first kind 2"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.1.1"]
-notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"
+notes = "A strict stub proof: beside a new library's lines, tests and documents, only new source files of types and functions with empty bodies, whose top-level names no other file mentions (ce63b1c passed behaviour added to an existing file). The kind 1 gaps moved to M2-219.2.1 (size). Tooling env"
+
+[[task]]
+id = "M2-219.2.1"
+title = "Tooling: approve_facts.py closes the gaps of test-first kind 1"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219.2"]
+notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of this task's PR (git fetch origin pull/N/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
+
