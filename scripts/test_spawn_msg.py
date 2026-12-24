@@ -1054,6 +1054,7 @@ class EnvironmentTest(unittest.TestCase):
                      "app/src/main/kotlin/A.kt"):
             self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
 
+    # trace: M2-207.2
     def test_every_protected_path_of_the_guard_picks_tooling(self):
         for entry in pretooluse_guard.PROTECTED:
             path = entry + "x.py" if entry.endswith("/") else entry
@@ -1274,6 +1275,7 @@ notes = "No data impact, release area (second reviewer)."
 '''
 
 
+# trace: M2-207.2
 class AreaProfileTest(Base):
     """M2-207.2: a risk:high task in the security-rules, sync-merge or release area gets the `implementer` profile (roles.yaml use_when)."""
 
