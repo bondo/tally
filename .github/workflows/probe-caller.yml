@@ -1,0 +1,13 @@
+name: Probe caller
+
+# M2-206.1: throwaway, removed in the next commit. Does GitHub accept the self-repository form for a job that calls a workflow?
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  slow:
+    name: slow
+    uses: $/.github/workflows/probe-called.yml
