@@ -385,6 +385,10 @@ jobs:
         run: pip install --require-hashes -r scripts/requirements-ci.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
+      # Alone, before the list: in this depth-1 checkout it fetches the base and then reads .git/FETCH_HEAD, which the `git fetch`
+      # of scripts/test_merge_ready.py rewrites (M2-224).
+      - name: docs/tasks.toml validates
+        run: python3 -I scripts/tasks.py validate
       # M2-224 (CI speed review, proposal 6): the list runs four at a time; each command's output is one block of the log, and one
       # that fails, is killed, hangs, cannot start or was never started fails the job. The checks of this job's commands
       # (scripts/ci_jobs.py `expand`) read the step only in exactly this form. Commands that share a file, a port or a fixed path
@@ -451,7 +455,6 @@ jobs:
           python3 -I scripts/check_pages_deploy.py
           python3 -I scripts/test_check_prompt_labels.py
           python3 -I scripts/check_prompt_labels.py
-          python3 -I scripts/tasks.py validate
           python3 -I scripts/test_process_docs.py
           python3 -I scripts/test_docs_check.py
           python3 -I scripts/docs_check.py
