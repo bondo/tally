@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.household
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -184,40 +185,54 @@ class FirestoreHouseholds(
      * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no longer
      * in, which no HH-06 state shows (their `householdId` is null). Then the leaver's lists are unshared once more
      * ([unshareLateShares]); the outcome stays [Leaving.Left] when that fails.
+     *
+     * The unshares and the batch are of the membership read first ([notJoinedAgain], M2-156.1.1): a phone that lost the
+     * connection, or waited for it, takes nobody out of the household who left and joined again on another device. It
+     * ends [Leaving.Failed], as does a Leave whose batch landed but whose answer was lost: the users-doc listener shows
+     * that one.
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
-        val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId) }
-        if (outcome == Leaving.Left) {
-            names.delete()
-            unshareLateShares(session.firestore(), uid, householdId)
+        val db = session.firestore()
+        return try {
+            val member = started { db.document(memberPath(householdId, uid)).get(Source.SERVER) }.await()
+            val meant = notJoinedAgain(member)
+            val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId, meant) }
+            if (outcome == Leaving.Left) {
+                names.delete()
+                unshareLateShares(db, uid, householdId, meant)
+            }
+            outcome
+        } catch (expected: FirebaseFirestoreException) {
+            Leaving.Failed
         }
-        return outcome
     }
 
     /**
      * One try, as [leaveRefusal] allows it; null when a write was denied, to be tried again. The caller's invites
      * to [householdId] (the plain member's query, PLAN 3.1 Query invites), those beyond [LEAVE_BATCH_INVITES]
-     * deleted first in pages, then one batch (ADR 0002 (e)): the own member doc, the rest of the invites and the
-     * users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). The leaver's lists
-     * are unshared before all that ([unshareListsOf]), so an interrupted Leave never leaves shared lists behind.
+     * deleted first in pages, then one batch (ADR 0002 (e)), sent as a transaction that is never queued
+     * ([sendIfStillMeant]): the own member doc, the rest of the invites and the users-doc clear, which the rules allow
+     * once the member doc is gone after the batch (M1-08). The leaver's lists are unshared before all that
+     * ([unshareListsOf]), so an interrupted Leave leaves no list shared but one being deleted, which stays so until its
+     * delete ends (M2-173.1).
      */
     private suspend fun leaveOnce(
         uid: String,
         householdId: String,
+        meant: StillMeant,
     ): Leaving? =
         leaveRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             val db = session.firestore()
-            unshareListsOf(db, uid, householdId)
+            unshareListsOf(db, uid, householdId, meant)
             val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
-            started {
-                db
-                    .batch()
-                    .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
-                    .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
-                    .update(db.document("users/$uid"), UserPayloads.userHousehold(null).toFirestore())
-                    .commit()
-            }.await()
+            val user = db.document("users/$uid")
+            val deleted = inBatch.map { db.document("$INVITES/$it") } + db.document(meant.path)
+            sendIfStillMeant(db, meant) { transaction ->
+                deleted.forEach(transaction::delete)
+                transaction.update(user, UserPayloads.userHousehold(null).toFirestore())
+            }
+            cacheFromServer(user)
             Leaving.Left
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Leaving.Failed
@@ -276,10 +291,15 @@ internal suspend fun <T> serverTransaction(
     val user = db.document("users/$uid")
     started { user.get(Source.SERVER) }.await()
     val result = started { db.runTransaction(body) }.await()
+    cacheFromServer(user)
+    return result
+}
+
+/** [doc] read from the server into the phone's cache, after a transaction that wrote it. */
+internal suspend fun cacheFromServer(doc: DocumentReference) {
     try {
-        started { user.get(Source.SERVER) }.await()
+        started { doc.get(Source.SERVER) }.await()
     } catch (expected: FirebaseFirestoreException) {
         // committed; the listener brings the cache up to date once the server answers
     }
-    return result
 }

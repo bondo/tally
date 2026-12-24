@@ -75,7 +75,8 @@ interface HouseholdStart {
 
     /**
      * Sets `sharedWith = null` on every list [uid] created that is shared with [householdId], listed from the server,
-     * in pages (PLAN 3.1 users/{uid}, self-heal order); false when [uid] is not signed in, the rules refused it or it
+     * in pages (PLAN 3.1 users/{uid}, self-heal order), except one the server holds as being deleted, which stays
+     * shared until its delete ends (M2-173.1); false when [uid] is not signed in, the rules refused it or it
      * failed (the pages already unshared stay unshared, and a run again unshares the rest).
      */
     suspend fun unshareOwnLists(
@@ -212,8 +213,8 @@ private class Checked {
  * clear, then the copy's deletion (PLAN 3.1 self-heal order, HH-06 household name). So a process that ends before the
  * user saw the notice, or between two writes, leaves `householdId` and the copy for the next start, which raises the
  * same notice with the same name. A write that fails, or the writes together taking longer than [timeoutMs], keeps the
- * copy too (a failed write skips the ones after it: no clear while a list stays shared, and none the rules would refuse
- * before P6); the next start tries again. The notice stays across collections until
+ * copy too (a failed write skips the ones after it: no clear while a list but one being deleted stays shared, and none
+ * the rules would refuse before P6); the next start tries again. The notice stays across collections until
  * [acknowledge] or [forget], for the user it was raised for. A start's read that failed or ran over [timeoutMs] raises
  * nothing and runs again at the next collection; a finished one (no notice, or one acknowledged) is not run again for
  * that user by a collection ([recheck], review D-01, looks again) unless another user's ran since. The delete of

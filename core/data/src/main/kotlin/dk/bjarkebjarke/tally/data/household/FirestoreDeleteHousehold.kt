@@ -65,7 +65,9 @@ internal class FirestoreDeleteHousehold(
 
     /**
      * The cleanup, then the unshare of the owner's own lists ([unshareListsInTries], PLAN 3.1 Delete household), then
-     * the owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed.
+     * the owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed. The
+     * unshare and the clear are never queued ([sendIfStillMeant], M2-156.1.1): the owner's other device can finish all
+     * this while the connection is lost, and share the same lists with a new household.
      */
     private suspend fun cleanedUpAndCleared(
         uid: String,
@@ -75,7 +77,11 @@ internal class FirestoreDeleteHousehold(
             val db = session.firestore()
             cleanUpTombstone(db, householdId)
             unshareListsInTries(db, uid, householdId)
-            started { db.document("users/$uid").update(UserPayloads.userHousehold(null).toFirestore()) }.await()
+            val user = db.document("users/$uid")
+            sendIfStillMeant(db, inNoOtherHousehold(uid, householdId)) {
+                it.update(user, UserPayloads.userHousehold(null).toFirestore())
+            }
+            cacheFromServer(user)
             true
         } catch (expected: FirebaseFirestoreException) {
             false

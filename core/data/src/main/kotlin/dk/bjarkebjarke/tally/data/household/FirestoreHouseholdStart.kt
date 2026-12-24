@@ -8,7 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
-import dk.bjarkebjarke.tally.data.list.unshareListsUnqueued
+import dk.bjarkebjarke.tally.data.list.unshareListsInTries
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -121,7 +121,7 @@ class FirestoreHouseholdStart(
     override suspend fun unshareOwnLists(
         uid: String,
         householdId: String,
-    ): Boolean = writesAs(uid) { db -> unshareListsUnqueued(db, uid, householdId) }
+    ): Boolean = writesAs(uid) { db -> unshareListsInTries(db, uid, householdId) }
 
     /** [writes] for the signed-in [uid] only; false when one failed. */
     private suspend fun writesAs(
@@ -141,7 +141,7 @@ class FirestoreHouseholdStart(
      * [change] to the doc at [path] as a write-only transaction with one attempt, for the signed-in [uid] only, not as
      * a plain write: Firestore queues a write offline and sends it later, after the caller timed out and kept the
      * household-name copy, which then outlives the clear (or a delete lands after the self-heal gave up). A transaction
-     * fails offline instead, and no retry outlives the call.
+     * fails offline instead and is not run again; a call still on its way can arrive after the self-heal gave up.
      */
     private suspend fun write(
         uid: String,
