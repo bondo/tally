@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -35,10 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,7 +46,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +63,7 @@ import dk.bjarkebjarke.tally.connectivity.OfflineBanner
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.openlist.HomeNotice
@@ -82,7 +77,8 @@ const val HOME_TAG = "home"
  * The Lists screen (LIST-01; wireframes 02 and 03, M2-29): the lists in [state] (nothing drawn while it loads), the
  * empty state of wireframe 02 when there are none (an error with a retry when they could not be read, M2-152), and
  * "Create list" ([actions]) either way; a tap on a row is
- * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
+ * [onOpenList] with its id. The sort and filter icon offers the order (LIST-01.6) and the type to show (LIST-07), with
+ * a chip above the lists while one type is shown, through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
  * button. While [state] has a banner, the bar shows above the lists (SYNC-01). A [notice] is a snackbar (SYNC-02).
@@ -109,7 +105,13 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
                 actions = {
-                    SortMenu((state as? ListsUiState.Loaded)?.sort ?: ListSort.LAST_OPENED, actions.onSort)
+                    val loaded = state as? ListsUiState.Loaded
+                    SortMenu(
+                        loaded?.sort ?: ListSort.LAST_OPENED,
+                        actions.onSort,
+                        loaded?.type ?: ListTypeFilter.ALL,
+                        actions.onShowType,
+                    )
                     IconButton(onHousehold) {
                         Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home_household))
                     }
@@ -139,56 +141,44 @@ fun HomeScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            (state as? ListsUiState.Loaded)?.banner?.takeIf { it != BannerState.None }?.let { OfflineBanner(it) }
-            Box(Modifier.weight(1f)) {
-                when (state) {
-                    ListsUiState.Loading -> {
-                        Box(Modifier.fillMaxSize())
-                    }
-
-                    is ListsUiState.Loaded -> {
-                        when {
-                            state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
-                            state.failed -> UnreadLists(actions.onRetry)
-                            else -> EmptyLists()
-                        }
-                    }
-                }
-            }
-        }
+        ListsBody(state, actions, onOpenList, Modifier.fillMaxSize().padding(padding))
     }
 }
 
-/** The sort icon and its menu (LIST-01.6): Last opened and Name, the current one marked and selected. */
+/**
+ * Under the top bar: the offline bar (SYNC-01), the chip while a filter is on over lists (LIST-07.1), so not on first
+ * use or a failed read, and then the rows or what stands in for them.
+ */
 @Composable
-private fun SortMenu(
-    current: ListSort,
-    onSort: (ListSort) -> Unit,
+private fun ListsBody(
+    state: ListsUiState,
+    actions: ListsActions,
+    onOpenList: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var open by remember { mutableStateOf(false) }
-    IconButton({ open = true }) {
-        Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.lists_sort))
-    }
-    DropdownMenu(open, { open = false }) {
-        ListSort.entries.forEach { sort ->
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(
-                            if (sort == ListSort.NAME) R.string.lists_sort_name else R.string.lists_sort_last_opened,
-                        ),
-                    )
-                },
-                onClick = {
-                    open = false
-                    onSort(sort)
-                },
-                modifier = Modifier.semantics { selected = sort == current },
-                trailingIcon = {
-                    if (sort == current) Icon(painterResource(R.drawable.ic_check), null)
-                },
-            )
+    val showAll = { actions.onShowType(ListTypeFilter.ALL) }
+    Column(modifier) {
+        if (state is ListsUiState.Loaded) {
+            if (state.banner != BannerState.None) OfflineBanner(state.banner)
+            if (state.type != ListTypeFilter.ALL && (state.rows.isNotEmpty() || state.allHidden)) {
+                ListTypeChip(state.type, showAll)
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            when (state) {
+                ListsUiState.Loading -> {
+                    Box(Modifier.fillMaxSize())
+                }
+
+                is ListsUiState.Loaded -> {
+                    when {
+                        state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
+                        state.failed -> UnreadLists(actions.onRetry)
+                        state.allHidden -> NoListOfType(state.type, showAll)
+                        else -> EmptyLists()
+                    }
+                }
+            }
         }
     }
 }
@@ -334,7 +324,7 @@ private fun UnreadLists(onRetry: () -> Unit) {
 
 /** The centred column of the screen's states without rows: it scrolls, clear of the Create list button. */
 @Composable
-private fun CentredMessage(
+internal fun CentredMessage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
