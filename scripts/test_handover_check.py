@@ -602,8 +602,10 @@ class Start(unittest.TestCase):
         test_orch_wake.write_dir(self.dir, **{"inbox-comments.json": json.dumps([[test_orch_wake.api_comment(55, "bondo", 1, "OWNER", ACCEPTED)]])})
         heads = mock.Mock(stdout=f"{'f' * 40}\trefs/heads/{BRANCH}\n")
         for posted, missing in (([("#1", [{"body": ACCEPTED}])], False), ([], True)):
-            with self.subTest(missing=missing), mock.patch.object(handover_check.subprocess, "run", return_value=heads), mock.patch.object(
-                handover_check.agent_metrics, "metrics_sources", return_value=posted
+            with (
+                self.subTest(missing=missing),
+                mock.patch.object(handover_check.subprocess, "run", return_value=heads),
+                mock.patch.object(handover_check.agent_metrics, "metrics_sources", return_value=posted),
             ):
                 found, problem = handover_check._mismatches(self.dir, test_state_body.STATE, offline=False)
                 self.assertEqual(problem, "")
@@ -620,8 +622,9 @@ class Start(unittest.TestCase):
         self.assertNotIn("not in the sweep", out)
 
     def test_a_lost_lock_and_an_invalid_body_keep_their_exit_codes(self):
-        code, out, _ = self.start(me="session_01Nobody", **comments_file(
-            state_comment(100, HANDOVER_TEXT), state_comment(120, "handover-ack: `session_01Other`")))
+        code, out, _ = self.start(
+            me="session_01Nobody", **comments_file(state_comment(100, HANDOVER_TEXT), state_comment(120, "handover-ack: `session_01Other`"))
+        )
         self.assertEqual(code, 4, out)
         self.assertIn("LOCK: lost to session_01Other", out)
         code, out, _ = self.start(**{"state.md": "no block here"})
