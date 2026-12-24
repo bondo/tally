@@ -9355,11 +9355,11 @@ notes = "Follow-up #1341; wording by owner decision 8038508439 item 3 on #1430. 
 id = "MO-O26"
 title = "Approve the screen and texts of the notice that some lists could not be loaded (M2-269)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-269"]
-notes = "Wireframes 54 to 56, LIST-01.9 to .15, flow.md section 8 and the texts in en and da, or say what to change. Owner decision 8038508439 item 4 on #1430: approved before it is built (M2-269.1)"
+notes = "Wireframes 54 to 56, LIST-01.9 to .15, flow.md section 8 and the texts in en and da, or say what to change. Owner decision 8038508439 item 4 on #1430: approved before it is built (M2-269.1). Owner answer: comment 8046638565 on #1430, approved as drawn"
 
 [[task]]
 id = "M2-216"
