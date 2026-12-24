@@ -561,8 +561,7 @@ class OpenHistoryTest :
             phone.mine(MILK, Remove(added, mine = true))
             phone.mine(MILK, Add(added))
             phone.anna(MILK, rename(MILK, OAT))
-            List(3) { phone.tap() }.toSet() shouldBe setOf(StepPlan.ChangedSince)
-            phone.tap() shouldBe StepPlan.ChangedSince
+            List(4) { phone.tap() } shouldBe List(4) { StepPlan.ChangedSince } // the last one: the old tick
             phone.items.getValue(MILK).have shouldBe true
         }
 
@@ -576,6 +575,35 @@ class OpenHistoryTest :
             phone.mine(MILK, Add(milk))
             repeat(3) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
             phone.items.getValue(MILK).have shouldBe false
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before a removal stays, also when my other phone put the item back before I removed it") {
+            val phone = OpenPhone()
+            val history = phone.history
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val ticked = phone.items.getValue(MILK)
+            val removal = history.note(MILK, ticked, Remove(ticked.values, mine = false))
+            listOf(null, ticked.copy(updatedAt = time(9)), null).forEach { now -> history.seen { listOfNotNull(now) } }
+            history.settled(removal)
+            val (tick, removed) = phone.undo()
+            val back = history.plan(removed, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
+            history.settled(history.note(MILK, null, back.change, undoes = removed.id))
+            history.plan(tick, ticked, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a denied add sent again counts as changed since, also when the denial came before it was settled") {
+            val phone = OpenPhone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val milk = phone.items.getValue(MILK)
+            val add = phone.history.note(MILK, null, Add(milk.values))
+            phone.history.denied(add)
+            phone.history.settled(add)
+            phone.history.resent(add)
+            phone.history.plan(phone.undo().last(), milk, null, 1) shouldBe StepPlan.ChangedSince
         }
 
         // OpenPhone.tap checks each write against the record of hers.
