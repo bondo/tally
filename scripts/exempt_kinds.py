@@ -68,7 +68,7 @@ def without_versions(path: str, text: str) -> Any:
 
 
 def from_registry(before: str, after: str) -> None:
-    """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum (the same while the version is)."""
+    """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum, one per version."""
     old = json.loads(before)["packages"]
     for key, entry in json.loads(after)["packages"].items():
         name = old.get(key, {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
