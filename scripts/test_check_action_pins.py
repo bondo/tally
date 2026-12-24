@@ -110,7 +110,7 @@ class Pins(unittest.TestCase):
 
     def test_every_workflow_file_is_checked_and_local_actions_are_skipped(self) -> None:
         sha = self.remote("actions/checkout", tags=["v7.0.1"])["v7.0.1"]
-        self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1", "uses: ./.github/actions/local")
+        self.workflow("ci.yml", f"uses: actions/checkout@{sha} # v7.0.1", "uses: ./.github/actions/local", "uses: $/.github/workflows/ci-slow.yml")
         self.workflow("other.yaml", f"uses: actions/checkout@{'4' * 40} # v7.0.1")
         found = self.found()
         self.assertEqual(len(found), 1, found)
