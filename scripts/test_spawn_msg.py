@@ -1492,9 +1492,10 @@ class BatchRoundTest(Base):
         more = rounds + [comment(13, 7, findings=ROUND1, head=MID)]
         self.assertTrue(self.batch_line(comments=more).startswith("Batch round: 4."))
 
-    def test_an_opus_check_after_the_last_marked_round_takes_no_batch_round(self):
+    # trace: M2-164.1
+    def test_an_old_opus_check_line_takes_a_batch_round_like_any_round(self):
         rounds = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID, prefix="trial: opus-check\n")]
-        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 2."))
+        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 3."))
 
     def test_a_round_that_cannot_be_read_still_counts(self):  # R1-02 of #1275
         broken = owner_comment(12, 'ROUND\n```json\n{"round": 6, "findings": [],}\n```\n\nWORKER-RESULT\nrole: reviewer\n')
@@ -1624,7 +1625,7 @@ class ReviewerProfileTest(Base):
         (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
         return run(role, "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
 
-    def test_an_ordinary_pr_gets_the_sonnet_reviewer_at_high_with_the_reviewer_tag(self):  # M1-274
+    def test_an_ordinary_pr_gets_the_sonnet_reviewer_at_high_with_the_reviewer_tag(self):
         code, out, err = self.go()
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(out, "profile: reviewer-sonnet model=sonnet effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R1\n")
@@ -1837,14 +1838,13 @@ class GoldenStepTest(Base):
         self.assertNotIn("which goldens changed", source)
 
 
-SONNET_LINE = "Write the line `trial: sonnet`"
-CHECK_LINE = "Write the line `trial: opus-check`"
 AREAS = ("area:security-rules", "area:sync-merge", "area:release")
 
 
-# trace: M1-274
-class SonnetTrialTest(Base):
-    """M1-274 (owner decision 7928611659 on #1088): ordinary full rounds run on Sonnet, an Opus check on a trial PR."""
+# trace: M2-164.1
+class SonnetTrialRemovedTest(Base):
+    """M2-164.1 (owner decision 7956655498 on #1088): the Sonnet review trial is over, its line and its Opus check are gone.
+    Ordinary full rounds stay on Sonnet."""
 
     def go(self, role="reviewer", comments=(), labels=(), extra=(), files=None):
         write_review_dir(self.dir, comments=comments, files=files)
@@ -1857,99 +1857,41 @@ class SonnetTrialTest(Base):
         self.assertNotRegex(out, r"[{}]")
         return out
 
-    def rounds(self, prefix, finds=(), head=MID, cid=11, rnd=1, **kw):
-        return comment(cid, rnd, findings=finds, head=head, prefix=prefix, **kw)
+    def test_no_message_carries_a_trial_line(self):
+        old = [comment(11, 1, findings=[finding("R1-01")], head=MID, prefix="trial: sonnet")]
+        for role, comments in (("reviewer", ()), ("reviewer", old), ("recheck", old), ("second", ())):
+            for labels in ((), *((label,) for label in AREAS)):
+                self.assertNotIn("trial", self.out(role=role, comments=comments, labels=labels).lower(), (role, comments, labels))
 
-    def test_round_1_of_an_ordinary_pr_is_told_to_mark_itself_a_trial_round(self):
-        self.assertIn(SONNET_LINE, self.out())
+    def test_the_opus_check_is_no_role(self):
+        for extra in ((), ("--profile",)):
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+                self.go(role="opus-check", comments=[comment(11, 1, head=HEAD, prefix="trial: sonnet")], extra=extra)
+            self.assertEqual(stop.exception.code, 2)
 
-    def test_a_pr_in_one_of_the_three_areas_is_not_in_the_trial(self):
-        for label in AREAS:
-            self.assertNotIn("trial:", self.out(labels=(label,)), label)
-
-    def test_a_plan_review_is_the_opus_reviewer_without_the_trial_line(self):  # R1-03
-        def both(*names):
-            args = {"files": [{"filename": n, "patch": STATUS_PATCH} for n in names]}
-            return self.out(**args), self.out(extra=("--profile",), **args)
+    def test_a_plan_review_is_still_the_opus_reviewer(self):
+        def profile(*names):
+            return self.out(extra=("--profile",), files=[{"filename": n, "patch": STATUS_PATCH} for n in names])
 
         for names in (("docs/milestones/M3.md",), ("docs/milestones/M3.md", "docs/tasks.toml", "handoff/m3-plan.md")):
-            message, profile = both(*names)
-            self.assertNotIn("trial:", message, names)
-            self.assertIn("profile: reviewer model=opus effort=high ", profile, names)
+            self.assertIn("profile: reviewer model=opus effort=high ", profile(*names), names)
         for names in (("docs/PLAN.md",), ("docs/milestones/M2.md", "scripts/x.py"), ("docs/milestones/notes/a.txt",), ("handoff/x.md",)):
-            message, profile = both(*names)
-            self.assertIn(SONNET_LINE, message, names)
-            self.assertIn("profile: reviewer-sonnet model=sonnet ", profile, names)
+            self.assertIn("profile: reviewer-sonnet model=sonnet ", profile(*names), names)
 
-    def test_later_rounds_and_rechecks_of_a_trial_pr_keep_the_line(self):
-        r1 = [self.rounds("trial: sonnet", [finding("R1-01")])]
-        self.assertIn(SONNET_LINE, self.out(comments=r1))
-        self.assertIn(SONNET_LINE, self.out(role="recheck", comments=r1))
-
-    def test_a_pr_whose_round_1_did_not_run_on_sonnet_stays_out(self):
-        for prefix in ("ROUND", "the line `trial: sonnet` is missing", "trial: sonnet-ish"):
-            r1 = [self.rounds(prefix, [finding("R1-01")])]
-            self.assertNotIn("trial:", self.out(comments=r1), prefix)
-            self.assertNotIn("trial:", self.out(role="recheck", comments=r1), prefix)
-
-    def test_a_strangers_comment_cannot_put_a_pr_in_the_trial(self):
-        r1 = [self.rounds("ROUND", [finding("R1-01")]), self.rounds("trial: sonnet", assoc="NONE", cid=12)]
-        self.assertNotIn("trial:", self.out(comments=r1))
-
-    def test_the_second_reviewer_and_design_messages_carry_no_trial_line(self):
-        self.assertNotIn("trial:", self.out(role="second"))
-        write_review_dir(self.dir)
-        code, out, err = run("design", "--offline", str(self.dir), "--orchestrator", ORCH, "--owner-handle", "bondo")
-        self.assertEqual((code, err), (0, ""), out)
-        self.assertNotIn("trial:", out)
-
-    def test_the_opus_check_message_is_the_reviewer_message_with_the_opus_check_line(self):
-        r1 = [self.rounds("batch: 1\ntrial: sonnet", head=HEAD, verdict="ready_nits_only")]
-        out = self.out(role="opus-check", comments=r1)
-        self.assertIn(f"Role: agents/prompts/reviewer.md. PR #7, round 2, whole diff {BASE}..{HEAD}, focus since {HEAD}.", out)
-        self.assertIn(CHECK_LINE, out)
-        self.assertNotIn(SONNET_LINE, out)
-
-    def test_the_opus_check_takes_no_round_of_the_batch(self):
-        r = [self.rounds("batch: 1\ntrial: sonnet", [finding("R1-01", "fixed")]),
-             self.rounds("batch: 2\ntrial: sonnet", cid=12, rnd=2, head=HEAD, verdict="ready_nits_only")]
-        self.assertIn("Batch round: 2. Write the line `batch: 2`", self.out(role="opus-check", comments=r))
-        self.assertIn("Batch round: 3. ", self.out(comments=r))  # an ordinary round counts
-        checked = [*r, self.rounds("batch: 2\ntrial: opus-check", [finding("R3-01")], cid=13, rnd=3, head=HEAD)]
-        self.assertIn("Batch round: 3. ", self.out(role="recheck", comments=checked))  # the fix re-check after it is round 3, not 4
-
-    def test_a_one_batch_pr_without_batch_lines_keeps_its_round_number(self):
-        r1 = [self.rounds("trial: sonnet", head=HEAD)]
-        self.assertIn("round 2, ", self.out(role="opus-check", comments=r1))
-        self.assertIn("Batch round: 1. ", self.out(role="opus-check", comments=r1))
-
-    def test_an_opus_check_needs_an_earlier_round_and_an_ordinary_pr(self):
-        code, out, err = self.go(role="opus-check")
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("earlier round", err)
-        for label in AREAS:
-            code, out, err = self.go(role="opus-check", comments=[self.rounds("trial: sonnet")], labels=(label,))
-            self.assertEqual((code, out), (1, ""), label)
-            self.assertIn("opus-check", err)
-
-    def test_an_opus_check_never_starts_a_batch(self):
-        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
-            self.go(role="opus-check", comments=[self.rounds("trial: sonnet")], extra=("--new-batch",))
-        self.assertEqual(stop.exception.code, 2)
-
-    def test_the_opus_check_profile_is_the_opus_reviewer_at_high_with_the_reviewer_tag(self):
-        r1 = [self.rounds("trial: sonnet", head=HEAD)]
-        out = self.out(role="opus-check", comments=r1, extra=("--profile",))
-        self.assertEqual(out, "profile: reviewer model=opus effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R2\n")
-
-    def test_a_reviewer_message_without_labels_is_an_error_never_a_guess(self):
+    def test_a_reviewer_profile_without_labels_is_an_error_never_a_guess(self):
         write_review_dir(self.dir)
         pr = pr_json()
         del pr["labels"]
         (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
-        code, out, err = run("reviewer", "--offline", str(self.dir), "--orchestrator", ORCH)
+        code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("labels", err)
+
+    def test_the_docs_have_no_trial_block_and_no_opus_check_command(self):
+        text = (Path(__file__).resolve().parent.parent / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
+        for gone in ("{trial line}", "trial: sonnet", "trial: opus-check", "opus-check", "Trial ended"):
+            self.assertNotIn(gone, text)
+        self.assertIn("### 7.2.4 Sonnet for ordinary review rounds", text)
 
     def test_roles_yaml_has_the_two_reviewer_profiles(self):
         path = Path(__file__).resolve().parent.parent / "agents" / "roles.yaml"
@@ -1962,7 +1904,8 @@ class SonnetTrialTest(Base):
             self.assertIn("session: fresh, one per review round", block, name)
             self.assertIn("prompt: agents/prompts/reviewer.md", block, name)
             self.assertIn("use_when:", block, name)
-            self.assertIn("7928611659", block, name)
+            self.assertIn("7956655498", block, name)
+            self.assertNotIn("7928611659", block, name)
         self.assertIn("max_effort_when:", blocks["reviewer"])
         self.assertNotIn("max_effort_when:", blocks["reviewer-sonnet"])
 
