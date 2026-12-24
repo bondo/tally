@@ -629,6 +629,15 @@ class DeviceCoverage(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertNotEqual(ci.figure_problems(text), [])
 
+    def test_the_floor_is_at_or_below_a_recorded_figure(self):
+        """A floor comes from a measurement that docs/metrics/coverage.csv holds: at or below the merged row's percent."""
+        lines = (ROOT / "docs/metrics/coverage.csv").read_text(encoding="utf-8").splitlines()
+        rows = [c for c in (ln.split(",") for ln in lines) if len(c) == 9 and c[2] == ci.DEVICE_SCOPE]
+        self.assertTrue(rows, f"no {ci.DEVICE_SCOPE} row")
+        floors = ci.parse_floor((ROOT / ci.DEVICE_FLOOR).read_text(encoding="utf-8"))
+        for key, covered, total in (("coverageThreshold.line", 3, 4), ("coverageThreshold.branch", 5, 6)):
+            self.assertLessEqual(floors[key], max(100 * int(c[covered]) // int(c[total]) for c in rows), key)
+
     def test_the_repository_wires_it(self):
         build = (ROOT / "core/data/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("\n    alias(libs.plugins.tally.device.coverage)\n", build)
