@@ -13,4 +13,4 @@ Re-render it (lossless, truecolour, no palette quantisation; the file must stay 
 3. Optional: lossless recompression only (maximum zlib level); never reduce colours.
 
 The per-screen PNGs (`01-...` to `52-...`) come from the same page with `?screen=05&theme=dark` and similar, 816 CSS px
-wide at device scale factor 2. 46 to 52 are drafts for M3 until the owner approves them (M3-O4).
+wide at device scale factor 2. 46 to 52 are for M3 (owner-approved 2026-12-24, 8029096135).
