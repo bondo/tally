@@ -272,16 +272,9 @@ class Items(unittest.TestCase):
         with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
             facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
 
-    def test_size_leaves_out_only_the_whole_deletion_of_the_named_files(self):  # M2-144, as pr_size.count does
+    def test_size_counts_a_whole_file_deletion(self):  # M2-135.3: no path is exempt, as in pr_size.count
         gone = {"filename": "scripts/prompt_rules.py", "status": "removed", "additions": 0, "deletions": 900}
-        rest = {"filename": "a.kt", "status": "modified", "additions": 3, "deletions": 1}
-        self.assertEqual(approve_facts.counted_lines([gone, dict(gone, filename="scripts/test_prompt_rules.py"), rest]), 4)
-        for name, files, n in (("edited", [dict(gone, status="modified")], 900), ("moved", [dict(gone, status="renamed", filename="scripts/x.py",
-                                previous_filename="scripts/prompt_rules.py")], 900), ("no status", [{**gone, "status": None}], 900),
-                               ("other folder", [dict(gone, filename="tools/prompt_rules.py")], 900),
-                               ("a directory in its place", [gone, dict(rest, filename="scripts/prompt_rules.py/x.py", status="added")], 904)):
-            with self.subTest(name=name):
-                self.assertEqual(approve_facts.counted_lines(files), n)
+        self.assertEqual(approve_facts.counted_lines([gone, dict(gone, filename="scripts/test_prompt_rules.py")]), 1800)
 
     def test_size_excludes_are_pr_sizes(self):  # the one pathspec (M1-237): pr_size.py, which guards.sh runs
         self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)

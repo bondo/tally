@@ -1044,14 +1044,14 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_a_process_file_path_forces_tooling_over_the_notes(self):
         for path in ("agents/prompts/x.md", ".claude/settings.json", ".github/workflows/ci.yml", ".githooks/pre-commit", "scripts/guards.sh",
-                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md", "scripts/test_process_docs.py"):
+                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md", "scripts/test_process_docs.py", "scripts/pr_size.py", "scripts/test_pr_size.py"):
             env, why = spawn_msg.pick_environment(["Environment: normal"], ["app/Main.kt", path])
             self.assertEqual(env, "tooling", path)
             self.assertIn(path, why)
 
     def test_other_paths_do_not(self):
         for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "scripts/test_process_docs_x.py",
-                     "app/src/main/kotlin/A.kt"):
+                     "scripts/pr_size_x.py", "app/src/main/kotlin/A.kt"):
             self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
 
     # trace: M2-207.2
