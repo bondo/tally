@@ -44,16 +44,16 @@ internal object Conflicts {
                 else -> null
             } ?: return null
         val unseen = unseen(write, log)
-        val now = unseen.fold(seen) { item, (_, entry) -> item.after(entry.change) }
-        val writers = unseen.flatMap { (uid, entry) -> entry.change.written().map { it to uid } }.toMap()
+        val late = write.undoes != null || write.redoes != null
+        val (now, writers) = replay(seen, unseen, late)
 
         val wrote = change.written().filterNotNull().filter { it in writers }
         val differ = wrote.filter { now.fields[it] != seen.fields[it] }.toSet()
         val theirs = wrote.filter { writers[it] != null }
         // An item comes back as a whole. What I have been shown, or took back, may be as I saw it at first.
-        val whole = change is HistoryChange.Remove && differ.any { it in theirs }
-        val all = whole || unseen.any { it.first == GONE } || write.undoes != null || write.redoes != null
-        val found = if (all) differ + theirs else differ
+        val all = late || (change is HistoryChange.Remove && differ.any { it in theirs })
+        val shown = unseen.filter { it.first == GONE }.map { seen.after(it.second.change) }
+        val found = differ + theirs.filter { field -> all || shown.any { it[field] != seen[field] } }
         val changed = found.filter { change !is HistoryChange.Edit || now.fields[it] != change.after[it] }.toSet()
         val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
         val mine = differ.filter { writers[it] == null }.toSet()
@@ -63,18 +63,51 @@ internal object Conflicts {
     }
 
     /**
-     * The entries of [log] that landed before [write] and that my phone had not seen when I made it. First, so that
-     * what is left of their logs says more, my Undo that showed their version, as written by [GONE].
+     * The item I had [seen] after [unseen], and who wrote each field and the check last. My Undo ([GONE]) wrote only
+     * what it changes here: the rest has its writer. Without one it was theirs only if my write, a [late] Undo or
+     * Redo, may have replaced the value that it took back.
+     */
+    private fun replay(
+        seen: ItemValues,
+        unseen: List<Pair<String?, HistoryEntry>>,
+        late: Boolean,
+    ): Pair<ItemValues, Map<ItemField?, String?>> {
+        val writers = mutableMapOf<ItemField?, String?>()
+        val now =
+            unseen.fold(seen) { item, (uid, entry) ->
+                val next = item.after(entry.change)
+                val same = late && (entry.change is HistoryChange.Edit || writers.isEmpty())
+                val wrote =
+                    entry.change.written().filter { uid != GONE || next[it] != item[it] || (same && it !in writers) }
+                writers += wrote.associateWith { uid }
+                next
+            }
+        return now to writers
+    }
+
+    /**
+     * The entries of [log] that landed before [write] and that my phone had not seen when I made it, and as written by
+     * [GONE] each Undo of mine that showed their version, right after those of them that its phone had seen by then: it
+     * tells what was there last also when that log is gone, and what landed later still counts over it.
      */
     private fun unseen(
         write: HistoryEntry,
         log: List<Pair<String?, HistoryEntry>>,
     ): List<Pair<String?, HistoryEntry>> {
-        val shown = log.find { (_, entry) -> entry.undoes == write.id && entry.half == ConflictHalf.Other }
-        val before = log.takeWhile { (uid, entry) -> uid != null || entry.id != write.id }
-        return listOfNotNull(shown?.copy(first = GONE)) +
-            before.filterNot { (_, entry) -> entry.at != null && write.base != null && entry.at <= write.base }
+        val landed = log.takeWhile { (uid, entry) -> uid != null || entry.id != write.id }
+        val unseen = landed.filterNot { (_, entry) -> write.saw(entry) }.toMutableList()
+        val showed =
+            log.filter { (uid, entry) ->
+                uid == null && entry.undoes == write.id && entry.half == ConflictHalf.Other
+            }
+        for ((_, undo) in showed.asReversed()) {
+            unseen.add(unseen.indexOfLast { (uid, entry) -> uid != GONE && undo.saw(entry) } + 1, GONE to undo)
+        }
+        return unseen
     }
+
+    /** My phone had seen [entry] on the server when I made this one. */
+    private fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
 
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
     private const val GONE = ""
@@ -87,6 +120,9 @@ internal fun HistoryChange.written(): Set<ItemField?> =
         is HistoryChange.SetHave -> setOf(null)
         is HistoryChange.Add, is HistoryChange.Remove -> ItemField.entries.toSet() + null
     }
+
+/** The value of [field]; null is the check. */
+private operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
 
 /** This item after [change]; after a removal as it was removed. */
 private fun ItemValues.after(change: HistoryChange): ItemValues =
