@@ -375,6 +375,14 @@ class Fits(unittest.TestCase):
         for path in g.AWAITED:  # no path filter: every main commit gets a run
             self.assertEqual(yaml_load.safe_load((ROOT / path).read_text())[True]["push"], {"branches": ["main"]}, path)
 
+    # trace: M2-206
+    def test_the_slow_jobs_are_waited_for_as_part_of_the_ci_run(self):
+        """ci-slow.yml has no run of its own on main: in AWAITED it would stop every upload."""
+        self.assertNotIn(".github/workflows/ci-slow.yml", g.AWAITED)
+        jobs = yaml_load.safe_load((ROOT / g.CI_PATH).read_text())["jobs"]
+        self.assertIn("ci-slow.yml", jobs["slow"]["uses"])
+        self.assertIn("slow", jobs["play-wake"]["needs"])
+
 
 if __name__ == "__main__":
     unittest.main()
