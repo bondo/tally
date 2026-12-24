@@ -12,11 +12,19 @@ part 1 is merged.
   (#1485: `git fetch origin pull/1485/head` still has it after the squash merge).
 
 ## Next (in order)
-1. New branch from `main`. Failing tests first:
-   `git checkout d201d150 -- scripts/ci_jobs_fixture.py scripts/test_check_ci_hardening.py scripts/test_check_release_smoke.py scripts/test_check_startup_workflow.py scripts/test_check_ui_emulators.py scripts/test_ci_scope.py scripts/test_firebase_ts.py`, commit.
+1. New branch from `main`. Failing tests first. Never check a file out whole from `d201d150`: `main` has changed 4 of the 7 test files since
+   (#1463, #1467, #1471), and the old files would drop about 20 of its tests without a failure. Take the change over with a three-way merge:
+   `git diff 4588f209 d201d150 -- <files> | git apply --3way`, for `scripts/ci_jobs_fixture.py scripts/test_check_ci_hardening.py
+   scripts/test_check_release_smoke.py scripts/test_check_startup_workflow.py scripts/test_check_ui_emulators.py scripts/test_ci_scope.py
+   scripts/test_firebase_ts.py`, commit. `4588f209` is the commit of `main` that `d201d150` builds on.
 2. The change, the same way: `.github/workflows/ci-slow.yml .github/workflows/ci.yml docs/BRANCH-PROTECTION.md docs/PLAN.md docs/TESTING.md
    scripts/check_ci_hardening.py scripts/check_release_smoke.py scripts/check_startup_workflow.py scripts/check_ui_emulators.py
-   scripts/ci_jobs.py scripts/ci_scope.py`. Where `main` changed one of these files, merge by hand instead of checking it out.
+   scripts/ci_jobs.py scripts/ci_scope.py`. Tried with `git merge-file` against `main` at 0e2b1ffd: conflicts only in `scripts/test_ci_scope.py`,
+   `.github/workflows/ci-slow.yml`, `scripts/check_ui_emulators.py` and `scripts/ci_scope.py`.
+   New since then, tests first: #1467 put the coverage report and floor of `:core:data` into `ui`. Its description has the steps ("With the `ui`
+   split"): both halves run with `-Ptally.deviceCoverage=true` and upload `core/data/build/outputs/code_coverage/`; the final `ui` job downloads
+   each by name, so that a missing half fails there, then runs `:core:data:deviceCoverageReport` and `coverage_impact.py --device`. `shard()` in
+   `scripts/ui_halves.py` refuses that flag today: let it accept exactly that one. Untried: JaCoCo data merged from two runners.
 3. `docs/tasks.toml`: M2-260 `done`. Full `scripts/verify.sh`, push, draft PR.
 4. A draft skips the job: ask the orchestrator to mark the PR ready, then read both `ui_halves:` lines (196 and 200 of 396 tests when
    `main` was last merged in; the figures follow the sources) and take the MT1 figures.
