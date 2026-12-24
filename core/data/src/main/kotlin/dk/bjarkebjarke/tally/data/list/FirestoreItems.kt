@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
@@ -21,6 +20,7 @@ import dk.bjarkebjarke.tally.data.shape.Sentinel
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
@@ -28,13 +28,17 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
+import dk.bjarkebjarke.tally.domain.list.ItemSteps
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
+import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import dk.bjarkebjarke.tally.domain.list.fields
+import dk.bjarkebjarke.tally.domain.list.kept
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -65,7 +69,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
  * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
- * no longer there is told of there too (M2-128.3).
+ * no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps], M3-04.1).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -83,7 +87,9 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified, seams)
+    private val made = FirestoreItemSteps(session, auth, ItemCommits(session, auth, classified, seams))
+
+    override val steps: ItemSteps = made
 
     override val denials: Flow<ItemDenial> = session.told.asSharedFlow()
 
@@ -101,7 +107,16 @@ class FirestoreItems internal constructor(
                 val all = session.items(listId)
                 // the copy's limit, which no list reaches, makes it a query of its own, as [listenTo]'s
                 val query = if (source == ListenSource.CACHE) all.limit(Int.MAX_VALUE.toLong()) else all
-                query.addSnapshotListener(listenOptions(source), listener)
+                query.addSnapshotListener(listenOptions(source)) { snap, error ->
+                    // before it is conflated; only the items asked for are read (M2-129)
+                    val history = session.histories.of(auth.currentUser?.uid, listId)
+                    snap?.let { now ->
+                        history?.seen { ids ->
+                            if (ids.isEmpty()) emptyList() else now.filter { it.id in ids }.mapNotNull(::item)
+                        }
+                    }
+                    listener.onEvent(snap, error)
+                }
             }
         val anonymised = AtomicBoolean() // once per open, also across a retry
         // A denied listen is unreadable (SYNC-02) unless the list listener saw a write unsent: a create can land after
@@ -110,6 +125,7 @@ class FirestoreItems internal constructor(
         // screen and never awaited: it ends with the collector, and a page it sent stays queued
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
         return channelFlow {
+            auth.currentUser?.uid?.let { session.histories.begin(it, listId) }
             combine(list, items, ::Pair).collect { (doc, snap) ->
                 val state = openState(doc, snap)
                 val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
@@ -190,11 +206,13 @@ class FirestoreItems internal constructor(
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
-            commits.commit(
+            val stored = fields.copy(name = ListValidation.normalizedItemName(fields.name))
+            made.commit(
                 listId,
                 checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null)),
                 created,
                 uid,
+                Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
             )
             ItemAdd.Added(item.id)
         } catch (expected: IllegalStateException) {
@@ -238,7 +256,7 @@ class FirestoreItems internal constructor(
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
+            else -> send(listId, item, edit(opened, fields), ItemSavePlan.of(opened, fields, have).flip, uid)
         }
     }
 
@@ -255,34 +273,38 @@ class FirestoreItems internal constructor(
         return ItemSave.Removed
     }
 
+    /** What [ItemSavePlan] finds changed from [opened], the item as the sheet opened it, with the values stored. */
+    private fun edit(
+        opened: ListItem,
+        fields: ItemFields,
+    ) = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
+
     /**
-     * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
-     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
+     * [edit] as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then [flip] as M2-06's counted batch of its own,
      * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
      * Both queued, not awaited.
      */
     private fun send(
         listId: String,
-        plan: ItemSavePlan,
         item: ListItem,
-        fields: ItemFields,
+        edit: HistoryChange.Edit,
+        flip: ItemChange.SetHave?,
         uid: String,
     ): ItemSave =
         try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
-            val edit =
-                CountedWrites
-                    .batch(
-                        ItemChange.Edit(item.id, plan.changed),
-                        item.have,
-                    ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid) }
-            plan.flip?.let { flip ->
-                CountedWrites
-                    .batch(
-                        flip,
-                        item.have,
-                    )?.let { commits.commit(listId, it, ItemPayloads.have(flip.have), uid) }
+            CountedWrites
+                .batch(
+                    ItemChange.Edit(item.id, edit.fields),
+                    item.have,
+                ).takeIf { edit.fields.isNotEmpty() }
+                ?.let {
+                    made.commit(listId, it, ItemPayloads.edit(edit.fields, edit.after), uid, Made(item, edit))
+                }
+            flip?.let { CountedWrites.batch(it, item.have) }?.let {
+                val ticked = Made(item, HistoryChange.SetHave(flip.have))
+                made.commit(listId, it, ItemPayloads.have(flip.have), uid, ticked)
             }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
@@ -320,7 +342,10 @@ class FirestoreItems internal constructor(
                 queued(
                     ItemTick.Queued,
                     ItemTick.Failed,
-                ) { commits.commit(listId, batch, ItemPayloads.have(have), uid) }
+                ) {
+                    val ticked = Made(item, HistoryChange.SetHave(have))
+                    made.commit(listId, batch, ItemPayloads.have(have), uid, ticked)
+                }
             }
         }
     }
@@ -350,9 +375,11 @@ class FirestoreItems internal constructor(
 
             else -> {
                 queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
-                    commits.commit(listId, batch, emptyMap(), uid)
+                    val addedAt = addedAt(doc)
+                    val removed = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
+                    made.commit(listId, batch, emptyMap(), uid, Made(item, removed))
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
-                    if (doc.getTimestamp(CREATED_AT, NONE) == null) estimated += key else estimated -= key
+                    if (addedAt == null) estimated += key else estimated -= key
                 }
             }
         }
@@ -368,12 +395,30 @@ class FirestoreItems internal constructor(
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
+        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: the list was opened since
         return when {
-            uid == null || list == null || created == null -> ItemUndo.Failed
-            !list.editable -> ItemUndo.ReadOnly
-            back -> ItemUndo.Queued
-            CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
-            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commits.commit(listId, batch, created, uid) }
+            uid == null || list == null || created == null -> {
+                ItemUndo.Failed
+            }
+
+            !list.editable -> {
+                ItemUndo.ReadOnly
+            }
+
+            back || removal?.last?.undoes != null -> {
+                ItemUndo.Queued
+            }
+
+            CountedWrites.isFull(list.itemCount) -> {
+                ItemUndo.ListFull
+            }
+
+            else -> {
+                queued(ItemUndo.Queued, ItemUndo.Failed) {
+                    val restored = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
+                    made.commit(listId, batch, created, uid, Made(null, restored, undoes = removal?.id))
+                }
+            }
         }
     }
 }
@@ -390,7 +435,7 @@ internal fun FirestoreSession.list(listId: String) =
 internal fun FirestoreSession.items(listId: String) = list(listId).collection("items")
 
 /** The open list in the phone's copy, which its listener keeps; null when it is not there or being deleted. */
-private suspend fun FirestoreSession.cachedList(listId: String): TallyList? =
+internal suspend fun FirestoreSession.cachedList(listId: String): TallyList? =
     cached { list(listId) }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
 
 /** [itemId] in the phone's copy of the open list; null when the copy does not hold it. */
@@ -403,7 +448,7 @@ private suspend fun FirestoreSession.cachedItem(
  * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated. Nothing in [write]
  * suspends, so the IllegalStateException is never a CancellationException.
  */
-private inline fun <R> queued(
+internal inline fun <R> queued(
     ok: R,
     failed: R,
     write: () -> Unit,
@@ -438,7 +483,7 @@ private fun undone(
     )
 
 private const val NAME = "name"
-private const val CREATED_AT = "createdAt"
+internal const val CREATED_AT = "createdAt"
 internal const val HAVE = "have"
 private const val RELEASE = "releaseYear"
 private const val RE_RELEASE = "reReleaseYear"
