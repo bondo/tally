@@ -7274,6 +7274,17 @@ depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
+
+[[task]]
+id = "M2-222"
+title = "M2-FU batch: the lowered-threshold check compares the threshold's own number (#1411)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "#1411. guards.sh read the first number of a line. It now also refuses any other lowered number on a check-setting line, so what cannot be told from the threshold is refused (docs/guards-known-gaps.md). Tooling env"
 [[task]]
 id = "M2-192"
 title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
