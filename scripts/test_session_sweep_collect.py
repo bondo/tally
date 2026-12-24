@@ -1,9 +1,5 @@
-"""Tests for `session_sweep.py collect` (M2-290). Run: python3 -I scripts/test_session_sweep_collect.py
-
-`collect` takes the get_session replies from the transcript files of this session and its subagents, so nobody retypes them.
-The transcripts here are made up in the shape a real Claude Code 2.1 run wrote: an `assistant` line with a `tool_use` block and a
-`user` line with the `tool_result` block of the same id. trace: M2-290
-"""
+"""Tests for `session_sweep.py collect` (M2-290), with made-up transcripts in the shape of a real Claude Code 2.1 run: an `assistant`
+line with a `tool_use` block and a `user` line with the `tool_result` block of its id. Run: python3 -I scripts/test_session_sweep_collect.py"""
 
 import io
 import json
@@ -105,6 +101,7 @@ class Base(unittest.TestCase):
         return out
 
 
+# trace: M2-290
 class CollectTests(Base):
     def test_a_bare_reply_is_written_unchanged(self):
         self.main_file(*pair("t1", "session_a"))
@@ -176,18 +173,14 @@ class RefusalTests(Base):
         self.main_file(*pair("t1", "session_a", ago=500), use("t2", "session_a", ago=10))
         self.refused("session_a", "no reply")
 
-    def test_the_age_limit_is_that_of_post(self):
-        self.main_file(*pair("t1", "session_a", ago=ss.POST_SECONDS))
-        self.assertEqual(self.collect("session_a")[0], 0)
-        (self.out / "session_a.json").unlink()
-        self.main_file(*pair("t1", "session_a", ago=ss.POST_SECONDS + 1))
-        self.refused("session_a", "older than 20 minutes")
-
-    def test_a_reply_from_the_future_is_not_believed(self):
-        self.main_file(*pair("t1", "session_a", ago=-ss.CLOCK_SLACK))
-        self.assertEqual(self.collect("session_a")[0], 0)
-        self.main_file(*pair("t1", "session_a", ago=-ss.CLOCK_SLACK - 1))
-        self.refused("session_a", "time")
+    def test_the_age_limit_is_that_of_post_and_a_time_ahead_of_the_clock_is_not_believed(self):
+        cases = ((ss.POST_SECONDS, ""), (ss.POST_SECONDS + 1, "older than 20 minutes"), (-ss.CLOCK_SLACK, ""), (-ss.CLOCK_SLACK - 1, "ahead of"))
+        for ago, reason in cases:
+            with self.subTest(ago=ago):
+                self.main_file(*pair("t1", "session_a", ago=ago))
+                code, _, err = self.collect("session_a")
+                self.assertEqual((code, (self.out / "session_a.json").exists()), (int(bool(reason)), not reason), err)
+                self.assertIn(reason, err)
 
     def test_two_newest_calls_of_the_same_instant_are_no_guess(self):
         for first, second in (("t1", "t2"), ("t2", "t1")):

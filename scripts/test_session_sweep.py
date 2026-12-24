@@ -410,6 +410,7 @@ class WakeStartTests(unittest.TestCase):
         self.assertNotRegex(s73, r"Own session only \(§7\.7\.1,")
 
 
+# trace: M2-290
 class CollectWordingTests(unittest.TestCase):
     """M2-290: the sweep takes the replies from the transcript with `collect`; saving by hand is only the fallback."""
 

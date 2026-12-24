@@ -2,10 +2,9 @@
 
 The MCP session tools cannot be called from a script, so the sweep subagent makes the calls and runs:
   session_sweep.py collect --dir DIR ID...  the newest get_session reply for each ID in the transcript files of this session and its subagents,
-                                        written unchanged to DIR/<id>.json with the time of the reply (M2-290); prints `ID | saved`. The
-                                        transcript format is not documented by Claude Code, so anything unexpected prints `ID | reason`
-                                        and exits 1 (the other ids are still saved), leaving no DIR/<id>.json of a refused one; the subagent then
-                                        saves those replies by hand
+                                        written unchanged to DIR/<id>.json with the time of the reply (M2-290); prints `ID | saved`. Anything
+                                        unexpected (the transcript format is not documented) prints `ID | reason`, leaves no DIR/<id>.json of that
+                                        id and exits 1 (the others are still saved); the subagent saves those replies by hand
   session_sweep.py ids --state BODY     the default sweep (#1010): the id of every session row of the saved state issue body, one per line
   session_sweep.py ids PAGE_JSON...     only with no usable state (ORCHESTRATION §5.3): the ids to fetch from the saved list_sessions
                                         pages: rows tagged tally:* or listicles:* whose bucket is not completed, one per line, each once
@@ -67,6 +66,7 @@ REUSE_SECONDS = 600  # #1020: a reply a sweep saved this recently is used again,
 POST_SECONDS = 2 * REUSE_SECONDS  # `post` refuses an older one: the reuse limit plus the time of the run itself
 GET_SESSION = "mcp__claude-code-remote__get_session"
 CLOCK_SLACK = 5  # seconds a transcript time may be ahead of time.time()
+COLLECT_USAGE = "collect: usage: collect --dir DIR ID..."
 
 
 class SweepError(Exception):
@@ -292,9 +292,6 @@ def newest_reply(sid, calls, results):
     if age < -CLOCK_SLACK:
         raise SweepError("the time of the newest reply is ahead of the clock")
     return content, at
-
-
-COLLECT_USAGE = "collect: usage: collect --dir DIR ID..."
 
 
 def collect_main(args):
