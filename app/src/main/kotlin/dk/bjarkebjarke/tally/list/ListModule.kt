@@ -87,7 +87,8 @@ object LastOpenedPruneModule {
 
 /**
  * The last-opened DataStore over [file], one way for the app and its tests. A corrupt file is replaced by an empty one
- * (R1-01): the times only order the lists, and a file that can never be cleared would fail every sign-out.
+ * (R1-01): the times only order the lists and a lost filter shows everything, and a file that can never be cleared
+ * would fail every sign-out.
  */
 fun lastOpenedDataStore(
     scope: CoroutineScope,

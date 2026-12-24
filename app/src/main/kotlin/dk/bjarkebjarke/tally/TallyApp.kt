@@ -2,8 +2,6 @@ package dk.bjarkebjarke.tally
 
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,8 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -163,8 +159,7 @@ fun TallyApp(
     val ready = isFullyDrawn(state, lists)
     ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
-        // M2-42: uiautomator sees test tags as resource ids, so the startup script (M2-43) drives the real screens.
-        Surface(modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+        AppSurface(modifier) {
             if (state is StartUiState.FinishDeletion) FinishDeletion(state.ui, finishActions, finishSecondFactor)
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
