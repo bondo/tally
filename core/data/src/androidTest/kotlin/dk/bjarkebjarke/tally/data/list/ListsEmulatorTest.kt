@@ -81,6 +81,10 @@ class ListsEmulatorTest {
                     created.haveCount,
                 ),
             )
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await() // until then createdAt, a server timestamp, can read as null
             val before = on.read("lists/$id")
             assertEquals(ListSchema.KNOWN_VERSION.toLong(), before.getLong("schemaVersion"))
 
@@ -215,7 +219,11 @@ class ListsEmulatorTest {
             val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
             val kept = (lists.create(ListKind.PLAIN, "Kept") as ListCreation.Created).id
             val gone = (lists.create(ListKind.PLAIN, "Gone") as ListCreation.Created).id
-            overview { it.size == 2 }
+            overview { it.size == 2 } // the phone's copy already has them
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await() // the server has the lists: a share that overtakes a create is refused
             assertEquals(listOf(ListSharing.Done, ListSharing.Done), listOf(kept, gone).map { lists.share(it) })
             on.signIn("Bob")
             on.households.join(code)
@@ -345,6 +353,10 @@ class ListsEmulatorTest {
         fixture {
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await() // the server has the list: a share that overtakes a create is refused
             assertEquals(ListSharing.NoHousehold, lists.share(id))
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))

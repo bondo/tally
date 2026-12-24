@@ -6599,6 +6599,17 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-220"
+title = "Flaky test: sharing a new list no longer races its own create in ListsEmulatorTest (#1434)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1434. Test only: ListsEmulatorTest waits for the server to have a new list before it shares it, in the two tests that did not"
+
+[[task]]
 id = "M2-170"
 title = "Missing and Have, part 1: wireframes, docs, the filter and its per-list store"
 milestone = "M2"
