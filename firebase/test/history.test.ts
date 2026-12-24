@@ -13,7 +13,8 @@ import { account, report, run, target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
 // history-try.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
-// trace: M3-06 M3-24.9
+// trace: M3-06
+// trace: M3-24.9
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
