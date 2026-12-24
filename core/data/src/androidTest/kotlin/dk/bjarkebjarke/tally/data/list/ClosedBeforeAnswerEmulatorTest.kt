@@ -32,7 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-// trace: M2-176.1 M2-225 SYNC-02.1 SYNC-02.4
+// trace: M2-176.1 SYNC-02.1 SYNC-02.4
 
 /**
  * M2-176.1 (#1264) against the Auth and Firestore emulators (`ui` job) with the project's rules: a server listen of the
@@ -166,7 +166,9 @@ class ClosedBeforeAnswerEmulatorTest {
             assertOpens(phone, listId)
         }
 
-    /** M2-225: Ann's removal from the household ends the list; the denials of its own listeners are on their way. */
+    // trace: M2-225 SYNC-02.4
+
+    /** Ann's removal from the household ends the list; the denials of its own listeners are on their way. */
     @Test
     fun aListLostWithItsHouseholdOpensOnceItsMemberIsBack() =
         onSlowPhone(SLOW_MS) { phone ->

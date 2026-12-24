@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
-// trace: M2-176.1 M2-225
+// trace: M2-176.1
 
 /** M2-176.1 (#1264): a listener removed before the server's answer stays with the client until it, or the limit. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,6 +88,7 @@ class UnansweredListensTest {
         listens.on("1.items") shouldBe false
     }
 
+    // trace: M2-225
     @Test
     fun aListLostWithItsHouseholdMakesBothItsListenersWaitForTheirDenials() {
         val clients =
