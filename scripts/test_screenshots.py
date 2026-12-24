@@ -178,6 +178,7 @@ class Wiring(unittest.TestCase):
         for what, old, new in (
             ("a missing answer would skip", gate + skip, gate + "        if: steps.scope.outputs.documents == 'run'\n"),
             ("another condition", gate + skip, gate + "        if: false\n"),
+            ("a folded line adds to the condition", gate + skip, gate + skip + "          && false\n"),
             ("no answer step", answer, ""),
             ("another command", "ci_scope.py documents >>", "ci_scope.py emulator >>"),
             ("the answer may fail", answer, answer + "        continue-on-error: true\n"),

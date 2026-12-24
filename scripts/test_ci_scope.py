@@ -1841,6 +1841,11 @@ def places_in_plain(source):
     return places_in_values("\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#")))
 
 
+def scripts_run(start, read):
+    """The scripts that `start` leads to."""
+    return set(start)
+
+
 # trace: M2-278
 class DocumentsInputs(unittest.TestCase):
     """No document may be an input of the two jobs: the build, the app's tests and sources, the jobs and their scripts name none."""
@@ -1848,7 +1853,7 @@ class DocumentsInputs(unittest.TestCase):
     def test_an_unquoted_path_in_a_shell_line_is_seen(self):
         self.assertEqual(places_in_plain("# see docs/a.md\ncp docs/tasks.toml build/"), {"docs/tasks.toml"})
 
-    def test_no_document_is_named_by_what_the_two_jobs_run(self):
+    def document_reads(self, jobs):
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
         sources = re.compile(r"\.gradle(\.kts)?$|\.(pro|properties)$|^build-logic/src/|^app/src/(main|test|debug|release)/|^core/[\w-]+/src/main/|"
                              r"^scripts/(screenshots\.sh|(release_launch|failing_tests|check_test_results|check_java_api_level)\.py)$")
@@ -1860,9 +1865,23 @@ class DocumentsInputs(unittest.TestCase):
         self.assertTrue([p for p in files if p.startswith("app/src/test/") and p.endswith("ScreenshotTest.kt")])
         scan = {p: places_in_plain if p.endswith(plain) else places_in for p in files}
         found = {(p, m) for p in files for m in scan[p]((ROOT / p).read_text(encoding="utf-8")) if is_document(m)}
-        jobs = yaml_load.safe_load(ci_text())["jobs"]
         found |= {(name, m) for name in DOCUMENTS_JOBS for m in places_in_job(jobs[name]) if is_document(m)}
-        self.assertEqual(found - IN_A_MESSAGE, set())
+        return found - IN_A_MESSAGE
+
+    def test_no_document_is_named_by_what_the_two_jobs_run(self):
+        self.assertEqual(self.document_reads(yaml_load.safe_load(ci_text())["jobs"]), set())
+
+    def test_a_script_that_only_a_job_step_names_is_scanned(self):
+        for name in DOCUMENTS_JOBS:
+            with self.subTest(name):
+                jobs = yaml_load.safe_load(ci_text())["jobs"]
+                jobs[name]["steps"].append({"run": "python3 -I scripts/tasks.py validate"})  # it reads docs/tasks.toml
+                self.assertIn(("scripts/tasks.py", "docs/tasks.toml"), self.document_reads(jobs))
+
+    def test_a_script_named_or_imported_by_a_run_script_is_run_too(self):
+        texts = {"scripts/a.sh": "python3 -I scripts/b.py", "scripts/b.py": "import os\nimport c\n", "scripts/c.py": "from d import x\n",
+                 "scripts/d.py": "", "scripts/unused.py": ""}
+        self.assertEqual(scripts_run({"scripts/a.sh"}, texts.get), {"scripts/a.sh", "scripts/b.py", "scripts/c.py", "scripts/d.py"})
 
 
 # trace: M2-278
