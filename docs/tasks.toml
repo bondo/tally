@@ -41,8 +41,8 @@ purpose = "Private and shared lists, plain and collection items, real-time sync 
 
 [[milestone]]
 id = "M3"
-title = "Undo and redo"
-purpose = "Undo and redo of my own changes in each list, without a step limit; a conflict shows its other side."
+title = "Undo, redo and a log of changes"
+purpose = "Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what."
 
 [[milestone]]
 id = "M4"
@@ -5120,7 +5120,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-08"]
-notes = "M3.md section 1: about 0.75 KB a change instead of 3.9 KB. Firebase console, Firestore, Indexes, single-field exemptions for the collection changes: every field but at. The orchestrator writes the steps in the issue. Can also be done later; it then shrinks what is stored"
+notes = "M3.md section 1: about 0.77 KB a change instead of up to 4.4 KB. Firebase console, Firestore, Indexes, single-field exemptions for the collection changes: every field but at. The orchestrator writes the steps in the issue. Can also be done later; it then shrinks what is stored"
 
 [[task]]
 id = "M3-O6"
@@ -5139,8 +5139,8 @@ milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M3-18", "M3-19.1"]
-notes = "As M2-O2. Suggested charter: two phones, airplane mode, both rename one item, then Undo and Redo on each; Undo on a new phone"
+depends_on = ["M3-18", "M3-19.1", "M3-24.7"]
+notes = "As M2-O2. Suggested charter: two phones, airplane mode, both rename one item, then Undo and Redo on each; Undo on a new phone; the log of changes on both phones after that (LIST-08)"
 
 [[task]]
 id = "M3-O8"
@@ -5281,7 +5281,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-O3", "M3-O8"]
-notes = "area:security-rules. First step: run the script of M3-06.1 (firebase/test/history-try.ts) against the project of M3-O8 (never tally-c1a15) with two made-up accounts: another log from historyFrom on is allowed, an earlier start or none denied, my own newest first, a window and a next page allowed; the result goes into ADR 0006. If production refuses it, stop: a path per sharing period changes H7, H10 and the rows after this one. Open PRs #1263, #1289, #1318 and #1323 change docs/PLAN.md: start after they merge. M3.md H2 to H4, H7 to H13, H15 and H16 into PLAN 3 (lists/{lid}/history/{uid} and its changes/{cid}, historyFrom, historyPrivate, historyCleared), 3.1 rows with allow and deny tests, 3.2, 3.3 (reads per open, reads of a change as in M3.md section 2, which 3.3 leaves out today, and deletes with their budget). The paths are described in text only: M3-08 adds them to the data-model block of PLAN 3 together with their rules, because the default-deny harness reads that block"
+notes = "area:security-rules. First step: run the script of M3-06.1 (firebase/test/history-try.ts) against the project of M3-O8 (never tally-c1a15) with two made-up accounts: another log from historyFrom on is allowed, an earlier start or none denied, my own newest first, a window and a next page allowed; the result goes into ADR 0006. If production refuses it, stop: a path per sharing period changes H7, H10 and the rows after this one. Open PRs #1263, #1289, #1318 and #1323 change docs/PLAN.md: start after they merge. M3.md H2 to H4, H7 to H13, H15, H16 and H18 to H20 into PLAN 3 (lists/{lid}/history/{uid} and its changes/{cid}, historyFrom, historyPrivate, historyCleared), 3.1 rows with allow and deny tests, 3.2, 3.3 (reads per open, reads of a change as in M3.md section 2, which 3.3 leaves out today, reads of the log of changes, and deletes with their budget). The paths are described in text only: M3-08 adds them to the data-model block of PLAN 3 together with their rules, because the default-deny harness reads that block"
 
 [[task]]
 id = "M3-08"
@@ -5292,7 +5292,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-07"]
-notes = "area:security-rules. Adds the paths to the PLAN 3 data-model block. H7, H8, H10, H15. Allow: historyFrom set to the request time on a list without it; my log document once (a second historyFrom or log document is denied); an entry in my log with its item write (add, edit, tick, remove, undo, redo); reading my whole log, another log from historyFrom, a former member's too, any log as the creator. Deny: a log or entry under another uid, an entry without the log document, with another key, a wrong type or length, at not the request time, a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a member's query of another log, a current or a former member's, that starts earlier; from ADR 0006: a log document or an entry on a list without historyFrom, an edit whose before has a key that after lacks but the item still has (a cleared year), an Undo or Redo that names no entry of my log (one call more, tried in M3-06). Decide whether an entry needs its item to change in the batch. Decide what undoes and redoes name, as stored entries are never edited: the entry they reverse, which refuses a Redo after a refused Undo and an Undo after a refused Redo (deny cases then; changes H2 of M3.md, so also M3-15 and the stacks), or the change as in H2, with that overwrite as an accepted limit under H4. ITEM-06.6. Item writes without an entry still pass. Cases: 7978532697 on #1299"
+notes = "area:security-rules. Adds the paths to the PLAN 3 data-model block. H7, H8, H10, H15. Allow: historyFrom set to the request time on a list without it; my log document once (a second historyFrom or log document is denied); an entry in my log with its item write (add, edit, tick, remove, undo, redo); reading my whole log, another log from historyFrom, a former member's too, any log as the creator. Deny: a log or entry under another uid, an entry without the log document, with another key, a wrong type or length, at not the request time, a step other than other or before or on an entry without undoes or redoes, mine other than true or not on a removal, a base that is not a time or null, after not equal to the item, an update of an entry, an entry on a deleting list, a non-member, a tombstone member, an unverified token, a member's query of another log, a current or a former member's, that starts earlier; from ADR 0006: a log document or an entry on a list without historyFrom, an edit whose before has a key that after lacks but the item still has (a cleared year), an Undo or Redo that names no entry of my log (one call more, tried in M3-06). The item's name (H18, no call): allow it on a tick and on an edit without a name in after, also when the item has another name after the batch (an offline tick after an unseen rename); deny such an entry without it, blank, too long or no text, and any other entry with it (an add, a removal, an edit with a name in after). Decide whether an entry needs its item to change in the batch. Decide what undoes and redoes name, as stored entries are never edited: the entry they reverse, which refuses a Redo after a refused Undo and an Undo after a refused Redo (deny cases then; changes H2 of M3.md, so also M3-15 and the stacks), or the change as in H2, with that overwrite as an accepted limit under H4. ITEM-06.6. Item writes without an entry still pass. Cases: 7978532697 on #1299"
 
 [[task]]
 id = "M3-09"
@@ -5314,7 +5314,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-09"]
-notes = "area:security-rules. File of open PR #1328. model.ts and fuzz.ts: logs, entries, historyFrom, historyPrivate, historyCleared; the model and the rules agree on random batches, and no entry before historyFrom reaches another member. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
+notes = "area:security-rules. File of open PR #1328. model.ts and fuzz.ts: logs, entries with their name (H18), historyFrom, historyPrivate, historyCleared; the model and the rules agree on random batches, and no entry before historyFrom reaches another member. compat-run: every compat-1 item write passes on a list with history; its share and its list delete are denied there (H13) and pass without history"
 
 [[task]]
 id = "M3-11"
@@ -5391,7 +5391,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M3-07"]
-notes = "docs/privacy sections 2, 3 and 7: each change is stored with the account id of who made it; removed items and old names stay in it until the list is deleted; every household member, also one who joins later, can read who changed what since the list was shared, though the app shows a name only in a conflict; nobody but the creator can read what is older (H10); when a log goes, what can remain, and that a long history takes days to delete (H9, H16); the export leaves it out. Approver; merged before M3-15.1"
+notes = "docs/privacy sections 2, 3 and 7: each change is stored with the account id of who made it; removed items and old names stay in it until the list is deleted; every household member, also one who joins later, can read who changed what since the list was shared, and the app shows it to them in the list's log of changes with the person's name, the date and the time (H17; also that it shows a name in a conflict): what someone added, renamed with the old name, checked, unchecked and removed, so also when they did it; it cannot be turned off, and a single line cannot be deleted; nobody but the creator can read what is older than the share (H10); someone who leaves is gone from the log at once, their stored changes later (H19, H9); when a log goes, what can remain, and that a long history takes days to delete (H9, H16); the export leaves it out. The text for the log is in from the start, as the changes can be read from the first build that stores them. Approver; merged before M3-15.1"
 
 [[task]]
 id = "M3-15"
@@ -5402,7 +5402,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-10", "M3-12"]
-notes = "area:sync-merge. File of open PR #1328. H7, H8, H13. Builders in Payloads and WriteShapes for the log document, historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step), the compat-3 fixture, or the next free number (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
+notes = "area:sync-merge. File of open PR #1328. H7, H8, H13, H18. Builders in Payloads and WriteShapes for the log document, historyFrom and every kind of entry (add, edit, tick, remove, undo, redo with step; the item's name on a tick and on an edit that leaves the name alone, H18), the compat-3 fixture, or the next free number (the older ones unchanged), OldShape for a list without historyFrom, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes a history"
 
 [[task]]
 id = "M3-15.1"
@@ -5413,7 +5413,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-15", "M3-O6"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of one of the first two because it is already there is harmless and silent (H7); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person: every change and its entry arrive; a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of one of the first two because it is already there is harmless and silent (H7); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person: every change and its entry arrive; a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
 
 [[task]]
 id = "M3-16"
@@ -5499,7 +5499,7 @@ milestone = "M3"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M3-05", "M3-18"]
+depends_on = ["M3-05", "M3-18", "M3-24.7"]
 notes = "As M2-38"
 
 [[task]]
@@ -5509,7 +5509,7 @@ milestone = "M3"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23"]
+depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7"]
 notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too), and the stored size of the history against M3.md section 1"
 
 [[task]]
@@ -5521,6 +5521,111 @@ assignee = "process"
 risk = "normal"
 depends_on = ["M3-15.1"]
 notes = "M3.md section 1: a full free database refuses every user's new data. Adds a monthly review to docs/reviews/README.md: the orchestrator asks the owner for the stored size in the Firebase console (Firestore, Usage); at 512 MiB the owner chooses to drop the oldest changes or to pay. First checks whether the free plan has an alert that could replace it"
+
+[[task]]
+id = "M3-O9"
+title = "Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08"
+milestone = "M3"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M3-24.1"]
+notes = "Design sign-off, as M3-O4: the screens, the texts in both languages, where the log is opened from and what it is called. LIST-08 is a draft in docs/product/stories.md until then. Does not wait for M3-O8"
+
+
+[[task]]
+id = "M3-24"
+title = "Plan: a screen with the log of changes of a list (docs)"
+milestone = "M3"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = ["M3-01"]
+notes = "Owner request and answers: 8038637539 on #1430, items 3 and 4. M3.md H17 to H22, LIST-08, rows M3-24.1 to M3-24.7 and M3-O9; changes the entry (H18, the item's name) in the rows of M3-08, M3-10, M3-15 and M3-15.1 before any of them starts. No implementer starts M3-24.x before a fresh review of this plan is clean"
+
+
+[[task]]
+id = "M3-24.1"
+title = "Wireframes, flow and texts for the log of changes (docs)"
+milestone = "M3"
+status = "todo"
+assignee = "planner"
+risk = "normal"
+depends_on = ["M3-24"]
+notes = "Needs neither M3-O8 nor any rule. Files of open PRs #1447 and #1454 (wireframes.html, flow.md, stories.md) and of M2-270's plan: start after they merge and take the next free screen numbers. M3.md H17 to H22, LIST-08. Screens, light and dark, en and da: a shared list's log with every kind of line and a day heading; many checks in one line, folded and unfolded; the end of the log in its three forms (since the share, since the first record, the creator's divider) with the sentence about what is missing; Show older; offline with gaps and offline with nothing; no changes yet; a collection list with a year changed. The first one also in Danish at 200 % font: wireframes.html draws only the default size, so it gets a size parameter. Where the log is opened from: recommended the open list's menu, called Changes (Danish: Ændringer), also on a read-only list. flow.md: a new section 5.2 with the text table, one whole string per case and language, plurals for the counts, an Undo and a Redo marked, a name for a change of an unknown kind; the entry in section 4's diagram; sections 8 and 9; and the sentence under 5.1's table, which says a name is shown only in a conflict, is about those messages only. Design review, then M3-O9"
+
+
+[[task]]
+id = "M3-24.2"
+title = "Domain: the changes of several people in one order, a page at a time"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H19, H20. Pure Kotlin in core/domain, a new file: a logged change (account id, HistoryEntry, the item's name); the merge by at, account id, entry id, unconfirmed first; from what is read of each log and whether it has more, the changes that may be shown and the log to read next; from which time each log counts (historyFrom, a later joinedAt, my own as in H9 and H10). LIST-08.3, .6, .7. Property tests: for random logs and page sizes the n-th page is exactly the 20 n newest of a plain sort of everything, whatever the split; no line ever moves or appears above one already shown when more is read; the entries read are at most those shown plus 10 a log. Boundaries: 0, 19, 20 and 21 changes, equal times in two logs, an empty log, one log only. Can start at once: it needs no screen, rule or stored entry"
+
+
+[[task]]
+id = "M3-24.3"
+title = "Domain: the lines of the log: kinds, days, many checks in a row, where it starts"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.2", "M3-O9"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind; days in a given time zone; runs of three or more of one kind by one person; the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the last line. Boundaries: runs of 2 and 3, a run over midnight and over the summer time change, a run cut by someone else's change, by an Undo and by the end of what is loaded"
+
+
+[[task]]
+id = "M3-24.4"
+title = "Data: read the log of changes, its port and its fake"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-16", "M3-24.3"]
+notes = "Not in the security-rules, sync-merge or release area: it writes nothing, and the rules of M3-08 decide what a member can read. M3.md H19, H20, H22. A port in core/domain with open, older and the offline answers, its fake in core/testing with contract tests, and Firestore: my log from what M3-16 loaded, then older ones; every other current member's from historyFrom or a later joinedAt (HouseholdMember gets it) in one-time reads of 10, no listener; from the phone's copy without a connection; historyFrom read again once when a read is denied. The PLAN 3.3 row and ReadEstimate: per open and per tap. An entry that cannot be read becomes an unknown kind, never a crash. Emulator tests: two members' changes in one order; a member gets nothing from before the share and the creator does; a removed item's name; a member who left is not in it, one who came back only from then on; a list's rename (seeded, as M3-19.1 may come later); offline before and after a first read; shared again while the log is open; no history yet; a tap reads one page (count the documents). LIST-08.1 to .3, .6 to .11. Split point, above 400 lines: first the port, the fake and the contract tests"
+
+
+[[task]]
+id = "M3-24.5"
+title = "UI: the screen of the log of changes"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.4", "M3-O9"]
+notes = "As the approved wireframes: the view model and the screen on the port of M3-24.4, not yet reachable in the app. Every line's text en and da with plurals, one whole string per case; days and times in the app's language and the phone's time zone; folded and unfolded runs with their state for TalkBack; Show older; the end, the divider, offline, nothing on the phone, empty, loading; the list lost while the log is open closes it as the open list does. LIST-08.1 to .11. Accessibility checks as on the other screens. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Split point, above 400 lines without goldens: first the view model and the texts"
+
+
+[[task]]
+id = "M3-24.6"
+title = "UI: the Lists screen stops listening while a list is open"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-16"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md section 2: 6 of the 32 reads of a change, about 3,000 a day in its example, which pays for the reads of the log of changes. MainActivity collects ListsViewModel's state also while a list is open, so the overview's listeners stay on. Collect it only while the Lists screen shows; back within 30 minutes only what changed is read. Keep what else hangs on it: the shown rows on the way back (no Loading, no jump), the message for a list that is gone, the unsent changes on sign-out, and the member names the open list and the log use. Tests: no overview listener while a list is open, on again after Back, a list renamed meanwhile is right on return. ReadEstimate and the PLAN 3.3 row"
+
+
+[[task]]
+id = "M3-24.7"
+title = "UI: open the log of changes from a list, with a test on two phones"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.5", "M3-24.6"]
+notes = "The entry where the approved wireframe has it, the way back, also on a read-only list and offline; from here on people can open the log, so M3-14's text is out before (through M3-15.1). LIST-08.1, .3, .9, .11. System level on the M2-36 harness (a second FirebaseApp): one member adds and renames, the other checks and removes, and each phone's log shows all four, newest first, with You and the other's name; then a private list that is shared shows the second member nothing older. Goldens of the changed menu recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+
 
 [[task]]
 id = "M3-FU"

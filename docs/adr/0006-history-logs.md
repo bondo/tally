@@ -18,7 +18,7 @@ Status: accepted for the emulator (M3-06, 2026-12-23); open until M3-07 has trie
 | Writes per change (20,000 a day, all users) | +1 (tick 2 to 3, edit 1 to 2) | 0 | 0 | +1 |
 | Reads (50,000 a day, all users) | about +30 per list open; up to 8 per change (M3.md section 2); 4 per other member after my edit or removal, and per Undo of an item written again since | 0 | 0 | +23 per open, +1 per change on each open phone |
 | Deletes (20,000 a day, all users) | 1 per entry when the list, the membership or the account goes. Needs a daily cap (H16) | 0 | 0 | As A, after a search for the person's entries |
-| Privacy | Who changed what is stored, and household members can read it from the share on; the app shows a name only in a conflict | Stays on the phone | One old value per item | As A |
+| Privacy | Who changed what is stored, and household members can read it from the share on; the app shows names in a conflict and in the log of changes (M3.md H17) | Stays on the phone | One old value per item | As A |
 | Complexity | Medium | Low | Medium | Medium, more with the index |
 
 ## Decision
@@ -50,6 +50,7 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 | A page of entries while the list is deleting (M3-09, not in the block; `deleting` tested first) | each: the same 3; 5 a page = 15, 20 with the margin | 5 a page |
 
 ## Needs care
+* An entry of a tick, or of an edit that leaves the name alone, also holds the item's `name` as its writer saw it, for the log of changes (M3.md H18, decided after the spike). The rules check its type and length only: compared with the item after the batch, an offline tick after an unseen rename would be denied.
 * **Not shown: production.** The rules guide has no query with a range against a value from `get()`. M3-07 tries it with the script of M3-06.1. If it is refused: a path per sharing period (`history/{uid}/periods/{pid}/changes`, the current `pid` on the list), so the rule compares a path and no range.
 * A log needs `historyFrom` on its list: the block denies a log document or an entry without it, or a version that knows no history could delete the list and leave the log behind (H13).
 * A cleared year is not in `after`, and the block checks only the keys that are there. M3-08 also checks that a key of `before` that `after` lacks is gone from the item.

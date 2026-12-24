@@ -342,6 +342,27 @@ lists stay tidy.
 * Given a filter is on, when I create a list of another type, then the filter is off and the new list is on the Lists
   screen. <!-- ac: LIST-07.5 M2 -->
 
+**LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
+so that I know why something is there, gone or checked (owner, 8038637539).
+* Given a list I can see, when I open its log of changes, then I see its changes, newest first, each with who made it, what it was and when: an item added,
+  renamed (with the old and the new name), changed in a year, checked, unchecked or removed, and the list renamed. <!-- ac: LIST-08.1 M3 -->
+* Given an item was renamed or removed later, then each earlier change still names it as it was called for the person who made that change. <!-- ac: LIST-08.2 M3 -->
+* Given a shared list, then my own changes say "You" and the others' the name my household sees; two people's changes are in one order, by time. <!-- ac: LIST-08.3 M3 -->
+* Given someone used "Undo" or "Redo", then that is a line of its own, marked as one, and the change it took back stays in the log; the log itself has no "Undo" and
+  changes nothing. <!-- ac: LIST-08.4 M3 -->
+* Given one person checked three or more items in a row on one day, with no other change shown between them, then one line says how many and names the first three, and a tap shows
+  them all; the same for unchecking, adding and removing. <!-- ac: LIST-08.5 M3 -->
+* Given more than 20 changes, when I tap "Show older", then the next 20 are added, down to the first one; below that the log says from which date it starts and that
+  nothing older was recorded. <!-- ac: LIST-08.6 M3 -->
+* Given a list was shared, then the other members see only changes since then, and the log says so with the date; its creator also sees their own earlier ones, below a
+  line that says only they can see those. <!-- ac: LIST-08.7 M3 -->
+* Given someone has left the household, was removed or deleted their account, then their changes are no longer in the log, and the log says that changes by people who have left,
+  or made in an older version of Tally, are missing. <!-- ac: LIST-08.8 M3 -->
+* Given there is no network, then I see the changes my phone holds, my own unsent ones too, and that some may be missing; when it holds none, the log says that it needs a
+  connection. <!-- ac: LIST-08.9 M3 -->
+* Given a list without recorded changes, then the log says so. <!-- ac: LIST-08.10 M3 -->
+* Given a list that is read-only for this app version (LIST-01.8), then I can still open its log. <!-- ac: LIST-08.11 M3 -->
+
 ## 4. Items
 
 **ITEM-01 Add an item.** As a user, I want to add an item with a name (and its years in a collection list), so that
