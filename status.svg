@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3310" viewBox="0 0 880 3310" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 370/401; M3 Undo and redo 13/44; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 48/52; MO Owner backlog 18/32), 9 PRs waiting, 27 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3310" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3310" viewBox="0 0 880 3310" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 371/404; M3 Undo and redo 13/44; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 48/52; MO Owner backlog 18/32), 10 PRs waiting, 29 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3310" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-24 18:01 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-24 18:22 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 15. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,13 +38,13 @@
 <text x="262" y="458" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="482" width="832" height="428" rx="6" class="card"/>
 <text x="40" y="506" class="fg h">M2 Inventory lists</text>
-<text x="840" y="506" class="fg" text-anchor="end">92%  370/401</text>
+<text x="840" y="506" class="fg" text-anchor="end">91%  371/404</text>
 <text x="840" y="524" class="info s" text-anchor="end">current</text>
 <text x="40" y="524" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="536" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="536" width="590" height="8" rx="3" class="bar"/>
+<rect x="40" y="536" width="587" height="8" rx="3" class="bar"/>
 <polyline points="40,564 43,567 48,560" class="tick mk-done"/>
-<text x="60" y="568" class="ok">370 done</text>
+<text x="60" y="568" class="ok">371 done</text>
 <polygon points="39,584 44,579 49,584 44,589" class="bad mk-owner"/>
 <text x="60" y="588" class="bad">owner to-do</text>
 <text x="180" y="588" class="fg h">M2-O2</text>
@@ -77,7 +77,7 @@
 <text x="60" y="764" class="warn">blocked</text>
 <text x="180" y="764" class="fg h">M2-FU</text>
 <text x="262" y="764" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +25</text>
+<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +27</text>
 <circle cx="44" cy="794" r="4.5" class="ok mk-ready"/>
 <text x="60" y="798" class="ok">ready</text>
 <text x="180" y="798" class="fg h">M2-120.1</text>
@@ -98,7 +98,7 @@
 <text x="60" y="878" class="ok">ready</text>
 <text x="180" y="878" class="fg h">M2-224</text>
 <text x="262" y="878" class="fg">Tooling: the `tasks` CI job runs its script tests four at a time (CI speed rev…</text>
-<text x="60" y="898" class="muted">+19 more open tasks</text>
+<text x="60" y="898" class="muted">+21 more open tasks</text>
 <rect x="24" y="922" width="832" height="498" rx="6" class="card"/>
 <text x="40" y="946" class="fg h">M3 Undo and redo</text>
 <text x="840" y="946" class="fg" text-anchor="end">29%  13/44</text>
@@ -255,8 +255,8 @@
 <text x="60" y="2174" class="muted">parked</text>
 <text x="180" y="2174" class="fg h">M6-05.1.…</text>
 <text x="262" y="2174" class="fg">ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflo…</text>
-<circle cx="44" cy="2190" r="4.5" class="ok mk-ready"/>
-<text x="60" y="2194" class="ok">ready</text>
+<polygon points="39,2194 49,2194 44,2185" class="info mk-progress"/>
+<text x="60" y="2194" class="info">in progress #1492</text>
 <text x="180" y="2194" class="fg h">M6-05.1.6</text>
 <text x="262" y="2194" class="fg">mypy --strict, step 2q: the next five modules, one per-module section each (…</text>
 <rect x="40" y="2206" width="8" height="8" class="warn mk-blocked"/>
@@ -351,10 +351,10 @@
 <text x="856" y="2864" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2886" class="fg h">#1469</text>
 <text x="80" y="2886" class="fg">M2-213.3: SYNC-02.7 and the privacy text for the record of…</text>
-<text x="856" y="2886" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2908" class="muted">+1 more</text>
+<text x="856" y="2886" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2908" class="muted">+2 more</text>
 <text x="24" y="2942" class="fg h">BLOCKERS</text>
-<text x="856" y="2942" class="muted s" text-anchor="end">27 open</text>
+<text x="856" y="2942" class="muted s" text-anchor="end">29 open</text>
 <line x1="24" y1="2950" x2="856" y2="2950" class="rule"/>
 <text x="24" y="2974" class="bad">owner to-do</text>
 <text x="120" y="2974" class="fg h">#688</text>
@@ -411,5 +411,5 @@
 <text x="24" y="3260" class="info">PR to merge</text>
 <text x="120" y="3260" class="fg h">#1334</text>
 <text x="190" y="3260" class="fg">Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.2026121…</text>
-<text x="24" y="3282" class="muted">+13 more</text>
+<text x="24" y="3282" class="muted">+15 more</text>
 </svg>
