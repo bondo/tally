@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.TreeMap
 
 /** What follows the denial of an item change after [DeniedLists.changeDenied]. */
@@ -34,6 +37,13 @@ enum class ListDenial {
 class DeniedLists<T : Any> {
     private val lists = HashMap<String, Create<T>>()
     private var latest = 0L
+    private val denied = MutableStateFlow<Map<String, ListDenial>>(emptyMap())
+
+    /**
+     * M2-128.4.2: the lists whose create was denied, for the screen of one that is open: [ListDenial.Held] until that
+     * create is answered for good, then [ListDenial.Lost] or [ListDenial.Dropped]. One given [back] is not in it.
+     */
+    val creates: StateFlow<Map<String, ListDenial>> = denied.asStateFlow()
 
     /**
      * A denied create of a list: what it holds by [ChangeRecord] number; once it is [lost] or [gone], the last change

@@ -56,6 +56,12 @@ sealed interface OpenList {
      * household or that was deleted (M2-225): the screen leaves it.
      */
     data object AccessLost : OpenList
+
+    /**
+     * The list was made on this phone and the server refused it for good, so nobody else ever had it (M2-128.4.2): the
+     * screen leaves it, and [Items.denials] tells of it and its items as changes that were not saved (SYNC-02.6).
+     */
+    data object NeverSaved : OpenList
 }
 
 sealed interface ItemAdd {

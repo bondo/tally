@@ -24,6 +24,16 @@ internal fun openState(
     }
 }
 
+/**
+ * M2-128.4.2: what an open list shows while the server refused its create and it is sent again: [now], the phone's
+ * copy, with the items of [before] that were refused with the list and so left that copy; [before], the list as last
+ * shown, while the copy has no list either.
+ */
+internal fun whileRefused(
+    before: OpenList.Open?,
+    now: OpenList,
+): OpenList = before ?: now
+
 /** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */
 internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =
     snapshot.documents.filterNot { it.metadata.hasPendingWrites() }.mapNotNull(::item)

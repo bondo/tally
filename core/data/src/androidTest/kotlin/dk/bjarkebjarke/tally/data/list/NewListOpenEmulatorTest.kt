@@ -1,0 +1,118 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.TaskCompletionSource
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.OpenList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+// trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
+
+/**
+ * M2-128.4.2 on the emulators, with the steps of [NewListItemsEmulatorTest]: the new list the server refuses is open,
+ * as the app opens a list when it is made. It stays open till its create is answered for good. What it shows ends with
+ * a loss, so a list that follows the server afterwards was open all along.
+ */
+@RunWith(AndroidJUnit4::class)
+class NewListOpenEmulatorTest {
+    private val new = NewListItemsEmulatorTest()
+    private val screen = OpenListAccessEmulatorTest()
+
+    @Before
+    fun setUp() = new.setUp()
+
+    @After
+    fun tearDown() = new.tearDown()
+
+    @Test
+    fun anOpenNewListRefusedOnceStaysOpenShowsItsItemAndFollowsTheServer() =
+        madeOffline { id, shown ->
+            new.add(id, "Milk")
+            shown.untilItems("Milk")
+            assertEquals(ListRename.Renamed, new.lists.rename(id, "Films"))
+            new.online()
+            new.assertThere(id, listOf("Milk"), have = 0)
+            with(screen) { shown.assertFollowsTheServer(id) }
+            shown.untilItems("Milk", "Another")
+        }
+
+    @Test // one message, "4 changes could not be saved": the list and its items
+    fun anOpenNewListRefusedTwiceClosesAsNeverSavedWithEachChangeToldOf() =
+        madeOffline { id, shown ->
+            val added = listOf("Milk", "Eggs", "Bread").map { new.add(id, it) }
+            shown.untilItems("Milk", "Eggs", "Bread")
+            new.online()
+            with(screen) { shown.until("the end") { it !is OpenList.Open } }
+            assertEquals(OpenList.NeverSaved, shown.value)
+            assertEquals((listOf(null) + added).map { ItemDenial(id, it, DeniedWrite.Rejected) }, new.told)
+        }
+
+    @Test
+    fun anOpenNewListWhoseListensAreDeniedStaysOpenTillItsCreateIsAnswered() = staysOpen(listens = false)
+
+    @Test // the rules let a list that is not there be read: it is gone from the copy, with no denied listen
+    fun anOpenNewListGoneFromTheCopyStaysOpenTillItsCreateIsAnswered() = staysOpen(listens = true)
+
+    private fun staysOpen(listens: Boolean) =
+        openWhileRefused(listens) { id, shown, answer ->
+            answer.setResult(Unit)
+            new.settled()
+            new.assertThere(id, listOf("Milk"), have = 0)
+            with(screen) { shown.assertFollowsTheServer(id) }
+            shown.untilItems("Milk", "Another")
+        }
+
+    @Test
+    fun anOpenNewListWhoseReadBackFailsIsAccessLost() =
+        openWhileRefused { _, shown, answer ->
+            answer.setException(NewListItemsEmulatorTest.OFFLINE)
+            with(screen) { shown.until("access lost") { it == OpenList.AccessLost } }
+        }
+
+    @Test
+    fun anOpenNewListDeletedHereWhileItIsRefusedIsAccessLostAndNotToldOf() =
+        openWhileRefused { id, shown, _ ->
+            new.refusing.deleted(id)
+            with(screen) { shown.until("access lost") { it == OpenList.AccessLost } }
+            assertEquals(emptyList<ItemDenial>(), new.told)
+        }
+
+    /** A new list made offline and opened, for [block]. */
+    private fun madeOffline(block: suspend (String, MutableStateFlow<OpenList>) -> Unit) =
+        new.offline {
+            val id = new.create()
+            coroutineScope { with(screen) { opened(id, new.items) { block(id, it) } } }
+        }
+
+    /** A new list with the item Milk, open and refused, for [block]; its read-back waits for the answer. */
+    private fun openWhileRefused(
+        listens: Boolean = false,
+        block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
+    ) = new.refusedTillReadBack { id, answer ->
+        coroutineScope {
+            val shown = MutableStateFlow<OpenList>(OpenList.Loading)
+            lateinit var opened: Job
+            new.refused(id, listens = listens) {
+                opened = launch { new.items.open(id).collect { shown.value = it } }
+                shown.untilItems("Milk")
+            }
+            new.settled() // both denials reached the phone's code
+            shown.untilItems("Milk")
+            block(id, shown, answer)
+            opened.cancel()
+        }
+    }
+
+    private suspend fun MutableStateFlow<OpenList>.untilItems(vararg names: String) =
+        with(screen) { untilItems(*names) }
+}

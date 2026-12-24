@@ -48,12 +48,12 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 @RunWith(AndroidJUnit4::class)
 class NewListItemsEmulatorTest {
-    private val on = HouseholdsEmulatorTest()
+    internal val on = HouseholdsEmulatorTest()
     private val db get() = on.session.firestore()
     private val uid get() = checkNotNull(on.auth.currentUser).uid
     private val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
-    private val told = CopyOnWriteArrayList<ItemDenial>()
-    private val lists by lazy {
+    internal val told = CopyOnWriteArrayList<ItemDenial>()
+    internal val lists by lazy {
         FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), { kinds.trySend(it) }) {}
     }
 
@@ -62,7 +62,7 @@ class NewListItemsEmulatorTest {
     private var holding = false
 
     @Volatile private var readBacks = 0 // of items
-    private val items by lazy {
+    internal val items by lazy {
         val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
         val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
@@ -213,10 +213,10 @@ class NewListItemsEmulatorTest {
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
-    private lateinit var refusing: ListCommits
+    internal lateinit var refusing: ListCommits
 
     /** [block] with a new list's id; the read-back of [refusing] waits for the answer it is given. */
-    private fun refusedTillReadBack(block: suspend (String, TaskCompletionSource<Unit>) -> Unit) =
+    internal fun refusedTillReadBack(block: suspend (String, TaskCompletionSource<Unit>) -> Unit) =
         signedIn {
             val answer = TaskCompletionSource<Unit>()
             refusing =
@@ -226,17 +226,24 @@ class NewListItemsEmulatorTest {
             block(newId(), answer)
         }
 
-    /** The new list [id] and its item Milk, whose id it is, both denied, the list [deleted] here before that. */
-    private suspend fun refused(
+    /**
+     * The new list [id] and its item Milk, whose id it is, both denied once [queued], the list [deleted] before. With
+     * [listens] a list that is not there can be read; without, only the list's name is refused, as in [online].
+     */
+    internal suspend fun refused(
         id: String,
         deleted: Boolean = false,
+        listens: Boolean = true,
+        queued: suspend () -> Unit = {},
     ): String {
-        FirebaseEmulator.loadWritesDeniedRules()
+        if (listens) FirebaseEmulator.loadWritesDeniedRules() else FirebaseEmulator.loadShortListNameRules()
         try {
             db.disableNetwork().await()
-            refusing.commit(id, FILMS, uid)
+            refusing.commit(id, if (listens) FILMS else FILMS.copy(name = LONG), uid)
+            if (!listens) refusing.commit(id, ListChange("Films"), uid)
             val milk = add(id, "Milk")
             if (deleted) refusing.deleted(id)
+            queued()
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
             return milk
@@ -245,15 +252,15 @@ class NewListItemsEmulatorTest {
         }
     }
 
-    private suspend fun create() = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
+    internal suspend fun create() = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
 
-    private suspend fun add(
+    internal suspend fun add(
         id: String,
         name: String,
     ) = (items.add(id, ItemFields(name)) as ItemAdd.Added).id
 
     /** The list [id] holds the items [names] on the server, [have] of them ticked, and nothing was told of. */
-    private suspend fun assertThere(
+    internal suspend fun assertThere(
         id: String,
         names: List<String>,
         have: Long,
@@ -279,14 +286,14 @@ class NewListItemsEmulatorTest {
         telling.cancel()
     }
 
-    private fun offline(block: suspend () -> Unit) =
+    internal fun offline(block: suspend () -> Unit) =
         signedIn {
             db.disableNetwork().await()
             block()
         }
 
     /** Back online under the stricter rules, till all is [settled]. */
-    private suspend fun online() {
+    internal suspend fun online() {
         FirebaseEmulator.loadShortListNameRules()
         try {
             db.enableNetwork().await()
@@ -298,7 +305,7 @@ class NewListItemsEmulatorTest {
     }
 
     /** Every write is answered and no denial was classified for [QUIET_MS], long enough for another read-back. */
-    private suspend fun settled() {
+    internal suspend fun settled() {
         do {
             db.waitForPendingWrites().await()
         } while (withTimeoutOrNull(QUIET_MS) { kinds.receive() } != null)
@@ -306,13 +313,13 @@ class NewListItemsEmulatorTest {
 
     private fun newId() = db.collection("lists").document().id
 
-    private companion object {
-        const val WAIT_MS = 10_000L
-        const val QUIET_MS = 3_000L
-        const val YEAR = 2026
-        const val MANY = 80
-        val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
-        val FILMS = ListChange("Films", ListKind.PLAIN)
+    internal companion object {
+        private const val WAIT_MS = 10_000L
+        private const val QUIET_MS = 3_000L
+        private const val YEAR = 2026
+        private const val MANY = 80
+        private val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
+        private val FILMS = ListChange("Films", ListKind.PLAIN)
         val OFFLINE = FirebaseFirestoreException("offline", Code.UNAVAILABLE)
     }
 }
