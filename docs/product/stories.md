@@ -347,17 +347,17 @@ so that I know why something is there, gone or checked (owner, 8038637539).
 * Given a list I can see, when I open its log of changes, then I see its changes, newest first, each with who made it, what it was and when: an item added,
   renamed (with the old and the new name), changed in a year, checked, unchecked or removed, and the list renamed. An item moved in "My order" is not in the log. <!-- ac: LIST-08.1 M3 -->
 * Given an item was renamed or removed later, then each earlier change still names it as it was called for the person who made that change. <!-- ac: LIST-08.2 M3 -->
-* Given a shared list, then my own changes say "You" and the others' the name my household sees; two people's changes are in one order, by time. <!-- ac: LIST-08.3 M3 -->
+* Given a shared list, then my own changes say "You" and the others' the name my household sees, except those of LIST-08.8; two people's changes are in one order, by time. <!-- ac: LIST-08.3 M3 -->
 * Given someone used "Undo" or "Redo", then that is a line of its own, marked as one, and the change it took back stays in the log; the log itself has no "Undo" and
   changes nothing. <!-- ac: LIST-08.4 M3 -->
 * Given one person checked three or more items in a row on one day, with no other change shown between them, then one line names the first three and says how many, once all of them are loaded, and a tap shows
   them all; the same for unchecking, adding and removing. <!-- ac: LIST-08.5 M3 -->
-* Given more than 20 changes, when I tap "Show older", then the next ones are added, 20 at a time, down to the first one; below that the log says from which date it starts and that
-  nothing older was recorded. <!-- ac: LIST-08.6 M3 -->
-* Given a list was shared, then the other members see only changes since then, and the log says so with the date; its creator also sees their own earlier ones, below a
-  line that says only they can see those. <!-- ac: LIST-08.7 M3 -->
+* Given more than 20 changes, when I tap "Show older", then the next ones are added, 20 at a time, down to the first one; below that the log says from which date it starts, that
+  nothing older was recorded, and that changes made in an older version of Tally can be missing. <!-- ac: LIST-08.6 M3 -->
+* Given a list was shared, then the other members see only changes since then, and the log says so with the date; its creator also sees the earlier ones, their own and
+  from an earlier sharing the others' without a name, below a line that says only they can see those. <!-- ac: LIST-08.7 M3 -->
 * Given someone has left the household, was removed or deleted their account, or the list stopped being shared or its household was deleted, then the changes of that person, or of everyone but
-  the creator, are no longer in the log, also after the list is shared again, and the log says that such changes, and those made in an older version of Tally, are missing. <!-- ac: LIST-08.8 M3 -->
+  the creator, stay in the log without a name, from that moment on, also after they come back or the list is shared again; many checks in a row (LIST-08.5) are one line there too (owner, 8046639211). <!-- ac: LIST-08.8 M3 -->
 * Given there is no network, then I see the changes my phone holds, my own unsent ones too, and that some may be missing; when it holds none, the log says that it needs a
   connection. <!-- ac: LIST-08.9 M3 -->
 * Given a list without recorded changes, then the log says so. <!-- ac: LIST-08.10 M3 -->
@@ -441,8 +441,8 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
 * Given a list is deleted, then its history is deleted too, and the deletion itself cannot be undone (LIST-04). <!-- ac: ITEM-06.10 M3 -->
 * Given I renamed a list, when I tap "Undo", then it has its old name again. Sharing and stopping a share are never undone this
   way. <!-- ac: ITEM-06.11 M3 -->
-* Given I leave the household, am removed, delete my account, or a list stops being shared with me, then my history in that list is
-  deleted, at the latest when someone next opens the list; if I come back, it starts again. <!-- ac: ITEM-06.12 M3 -->
+* Given I leave the household, am removed, delete my account, or a list stops being shared with me, then I can no longer undo what I did in that list, and my account id is taken off my
+  changes there, at the latest when someone next opens the list; the changes stay without a name (owner, 8046639211). If I come back, my history starts again. <!-- ac: ITEM-06.12 M3 -->
 
 **ITEM-07 Redo** *(M3, owner-approved 2026-12-24, 8029096135)*. As a user, I want to put back what I undid, so that I can go too far without worry.
 * Given I undid a change, when I tap "Redo", then the change is back, and a message says what was redone. <!-- ac: ITEM-07.1 M3 -->
