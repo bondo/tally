@@ -95,8 +95,7 @@ class LostAfterRestartEmulatorTest {
     private fun deletedElsewhere(listId: String) =
         EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
 
-    // S1-05 of #1404: at the second edit or rename the phone's copy has only an estimate of the time before it.
-    @Test
+    @Test // S1-05 of #1404: at the second edit or rename the copy has only an estimate of the time before it
     fun editsTheRulesNoLongerTakeAreToldOf() =
         restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
             repeat(2) { assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields("$LONG$it"), false)) }
@@ -164,8 +163,7 @@ class LostAfterRestartEmulatorTest {
         if (lost) withTimeout(WAIT_MS) { repeat(unanswered) { reads.receive() } } else forgotten()
     }
 
-    // The add's read-back gets no answer, so its loss is told by nobody, nor is that of the tick denied after it.
-    @Test
+    @Test // the add's loss is told by nobody, nor is that of the tick denied after it
     fun aTickedAddWhoseReadBackFailedIsToldOf() =
         restarted(lost = true, FirebaseEmulator::restoreProjectRules) { listId, _ ->
             val failed = TaskCompletionSource<Unit>()
@@ -269,10 +267,8 @@ class LostAfterRestartEmulatorTest {
         changes: suspend Process.(listId: String, milk: ListItem) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
-        on.session
-            .firestore()
-            .run { terminate() }
-            .await() // it holds the files
+        val fixture = on.session.firestore() // it holds the files
+        fixture.terminate().await()
         val first = Process(kept)
         val listId = (first.lists.create(ListKind.PLAIN, "Food") as ListCreation.Created).id
         val add = first.items.add(listId, ItemFields("Milk")) as ItemAdd.Added
