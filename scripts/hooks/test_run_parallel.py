@@ -1,4 +1,4 @@
-"""M2-224: scripts/hooks/run_parallel.py runs the commands of the CI `tasks` job side by side and fails when any of them did not pass.
+"""M2-224: scripts/hooks/run_parallel.py runs a list of commands side by side and fails when any of them did not pass.
 Run: python3 -I -m unittest discover -s scripts/hooks
 
 trace: M2-224
