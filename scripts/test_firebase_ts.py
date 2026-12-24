@@ -781,8 +781,7 @@ class VerifyAndCiWiring(unittest.TestCase):
     def test_every_ci_job_is_a_required_check(self):
         text = "".join(t.split("\njobs:\n", 1)[1] for t in (CI_YML, read(".github", "workflows", "guards.yml")))
         jobs = re.findall(r"(?m)^  ([A-Za-z][\w-]*):\n", text)
-        self.assertEqual(sorted(jobs), sorted([*REQUIRED_CHECKS, "play-wake", "play-wake", "ui-part"]))
-        # M2-208: play-wake is once in each file, on main only. M2-260: ui-part is no check to require: `ui` waits for it.
+        self.assertEqual(sorted(jobs), sorted([*REQUIRED_CHECKS, "play-wake", "play-wake"]))  # M2-208: one in each file, on main only
 
     def test_docs_list_exactly_the_required_checks(self):
         for parts in (("docs", "BRANCH-PROTECTION.md"), ("docs", "PLAN.md")):

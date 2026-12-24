@@ -16,7 +16,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 | System integration | The real Firebase project and Play: rules deploy and read-back, the internal-track upload | `scripts/rules_readback.py`, `scripts/play_upload.py` (their tests are component level) | the checker steps only | `.github/workflows/rules-deploy.yml`, `.github/workflows/play-internal.yml` |
 | Acceptance | The stories' Given/When/Then lines (ATDD), on top of the levels above; the owner's device notes and charters | traced from any level (section 5); R10 issue | `trace` (M2-66) | `tasks` (M2-66) |
 
-`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner (its parts, the job `ui-part`, M2-260), so a PR that adds one reads its result there.
+`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner, so a PR that adds one reads its result there.
 
 ## 2. Test types by quality characteristic (ISO/IEC 25010:2023)
 

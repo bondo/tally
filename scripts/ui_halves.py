@@ -9,6 +9,8 @@ The test runner splits them itself (`numShards`, `shardIndex`), so a new test cl
   * the command, after each half: its result files hold exactly the tests its arguments give it. So the halves together ran every test,
     also when the runner changes its rule.
 
+The job and the call in check_ui_emulators.py come with M2-260; until then only the tests of this script run it (M2-260.2).
+
 Usage: TASKS=<the Gradle arguments> python3 -I scripts/ui_halves.py <build-outputs-dir>
 Exits 0 when the tests are the expected ones, 1 when not, 2 for a usage error. Standard library only (ci_scope.EMULATOR_READS)."""
 

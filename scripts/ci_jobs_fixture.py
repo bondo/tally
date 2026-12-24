@@ -5,7 +5,7 @@ from pathlib import Path
 
 CI = ".github/workflows/ci.yml"
 SLOW = ".github/workflows/ci-slow.yml"
-SLOW_JOBS = ("pit", "firebase", "ui-part", "ui", "screenshots", "release-smoke")  # in ci.yml's order
+SLOW_JOBS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # in ci.yml's order
 CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: $/.github/workflows/ci-slow.yml\n"
 HEAD = """name: CI slow
 on:

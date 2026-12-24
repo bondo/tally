@@ -5,7 +5,7 @@
     `-Ptally.allowStandInRelease=true` (no google-services.json in CI, so the demo-tally stand-in; M1-30), then checks that R8 wrote its
     mapping file and that the APK is unsigned. It then signs a copy under app/build/release-smoke with a throwaway key made in the job
     (keytool, a random password that stays in the environment; the build output stays unsigned), enables KVM and, in the emulator runner
-    pinned and configured as in the `ui-part` job, runs scripts/release_launch.py (install, launch, the sign-in screen shows, no crash).
+    pinned and configured as in the `ui` job, runs scripts/release_launch.py (install, launch, the sign-in screen shows, no crash).
     No secret, no signing key from outside the job, no upload. Any other key, step, flag, `if` or `needs` fails,
   * the opt-in flag appears in no other ci.yml or ci-slow.yml job, no workflow-level key of either (env reaches every job), no other workflow, no local
     composite action (.github/actions), no shell script under scripts/ (verify.sh, screenshots.sh, ...) and not in the root
@@ -40,7 +40,7 @@ FLAG = "allowStandInRelease"
 JOB = "release-smoke"
 # The whole job, frozen like the `ui` job in check_ui_emulators.py: an allowlist fails closed where a deny list (--dry-run, -x, `; true`,
 # an upload, a signing secret, a quoted `"if": false`) can always be bypassed. Changing the job changes this mapping, in the same PR.
-# The emulator step and the KVM step equal the `ui-part` job's (a test compares them with check_ui_emulators.EXPECTED_PART); 45 minutes as there.
+# The emulator step and the KVM step equal the `ui` job's (a test compares them with check_ui_emulators.EXPECTED_UI); 45 minutes as there.
 SIGN_RUN = (
     "set -eu\n"
     'tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)\n'

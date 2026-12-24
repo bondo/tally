@@ -37,9 +37,6 @@ REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "u
                  "python-lint", "workflow-lint", "firebase-tooling")
 # 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
 DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
-# M2-260: `ui` waits for the job `ui-part` and must run when a part failed: GitHub counts a skipped required check as passed.
-SLOW_IFS = dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF) | {"ui": f"always() && ({DRAFT_IF})"}
-NEEDS = {"ui": "[ui-part]"}
 # The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
 CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
@@ -259,9 +256,9 @@ def uncommented(body):
     return "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
 
 
-def without_draft_if(body, name=""):
+def without_draft_if(body):
     """The job without the one job-level `if` a slow job carries."""
-    return body.replace(f"    if: {SLOW_IFS.get(name, DRAFT_IF)}\n", "", 1)
+    return body.replace(f"    if: {DRAFT_IF}\n", "", 1)
 
 
 def pit_job_problems(text):
@@ -348,12 +345,12 @@ def wiring_problems(text):
         if not re.search(rf"^    name: {re.escape(name)}$", body, re.M):
             problems.append(f"{name}: check name changed")
         if name in merge_ready.SLOW_JOBS:
-            if body.count(f"    if: {SLOW_IFS[name]}\n") != 1:
+            if body.count(f"    if: {DRAFT_IF}\n") != 1:
                 problems.append(f"{name}: not skipped on a draft only")
-            body = without_draft_if(body, name)
+            body = without_draft_if(body)
         if re.search(r"^    if:", body, re.M):
             problems.append(f"{name}: job-level if")
-        if re.findall(r"(?m)^    needs: *(.*)$", body) != ([NEEDS[name]] if name in NEEDS else []):
+        if re.search(r"^    needs:", body, re.M):
             problems.append(f"{name}: needs")
     static = job_in(text, "static") or ""
     selftests = job_in(text, "selftests") or ""
@@ -486,7 +483,7 @@ class TriggerShape(unittest.TestCase):
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, SLOW_IFS | {"ui-part": DRAFT_IF})
+        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
@@ -531,10 +528,7 @@ class CiWiring(unittest.TestCase):
         cases = [
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
-            *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {SLOW_IFS[n]}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            ("ui: not skipped on a draft only", f"    if: {SLOW_IFS['ui']}\n", f"    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
-            ("ui: needs", "    needs: [ui-part]\n", ""),
-            ("ui: needs", "    needs: [ui-part]\n", "    needs: [pit]\n"),
+            *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
             *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
@@ -1696,14 +1690,14 @@ def places_in_values(node):
 
 
 def places_in_job(job):
-    """The places the parsed `ui-part` job names; the names of the job and its steps are prose."""
+    """The places the parsed `ui` job names; the names of the job and its steps are prose."""
     unnamed = [{k: v for k, v in node.items() if k not in ("name", "steps")} for node in (job, *job.get("steps", []))]
     return places_in_values(unnamed)
 
 
 # trace: M2-121
 class EmulatorInputs(unittest.TestCase):
-    """The exceptions to the safe places are exactly the files there that the `ui-part` job or the build names (the lesson of #1004)."""
+    """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
 
     def build_files(self):
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
@@ -1712,7 +1706,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui-part"])
+        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()

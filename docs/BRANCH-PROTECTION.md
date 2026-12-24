@@ -59,7 +59,7 @@ Tick these rules:
 | - Status checks that are required | the 15 checks below, each with its source set to **GitHub Actions** |
 
 Required checks (15): `wrapper`, `static`, `selftests`, `unit`, `pit`, `firebase`, `ui`, `screenshots`, `release-smoke`, `guards`, `secrets`,
-`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml`, `ci-slow.yml` and `guards.yml` but `slow` and `play-wake`, which run on `main` only, and `ui-part`, which `ui` waits for; `scripts/test_firebase_ts.py` fails when the
+`tasks`, `python-lint`, `workflow-lint`, `firebase-tooling`. These are all the jobs in `ci.yml`, `ci-slow.yml` and `guards.yml` but `slow` and `play-wake`, which run on `main` only; `scripts/test_firebase_ts.py` fails when the
 jobs, this list and the list in `docs/PLAN.md` differ.
 
 For each check, set the source (the "Integration" / app dropdown, **[unverified]** label) to **GitHub
@@ -81,12 +81,10 @@ The repo hooks also block agent pushes to `main`, but the server-side rule is th
 
 ## 4. What NOT to require (and the stuck-run lesson)
 Required checks block a merge until they report. If a check never reports, the PR hangs forever.
-- Only the jobs listed above (every job in `ci.yml` and `ci-slow.yml` but `slow` and `play-wake`, which run on `main` only, and `ui-part`), plus `guards` (in `guards.yml`). Do **not** require the `CI` or `CI slow` workflow name, `Dependabot`, or any check
+- Only the jobs listed above (every job in `ci.yml` and `ci-slow.yml` but `slow` and `play-wake`, which run on `main` only), plus `guards` (in `guards.yml`). Do **not** require the `CI` or `CI slow` workflow name, `Dependabot`, or any check
   that only runs on some PRs.
-- `ui` is the riskiest: its three parts (job `ui-part`, M2-260) each boot an Android emulator on a GitHub runner (45 min
-  timeout) and can stall or queue when runners are busy. If one is stuck, see the escape hatch below rather than removing it.
-  GitHub lists `ui` only when the parts have ended. So on a PR just marked ready the draft's skipped `ui`, which GitHub counts
-  as passed, stays the latest one until then: merge with `merge_ready.py`, which waits for the real one, never with the button or auto-merge.
+- `ui` is the riskiest: it boots an Android emulator on a GitHub runner (45 min timeout) and can stall
+  or queue when runners are busy. If it is stuck, see the escape hatch below rather than removing it.
 - Do not require checks from path-filtered workflows: a skipped workflow never reports and the PR waits.
   `ci.yml` and `ci-slow.yml` have no path filters today; keep it that way.
 - Only `guards.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`); it cancels no run of

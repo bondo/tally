@@ -336,9 +336,9 @@ jobs:
         run: python3 -I scripts/check_screenshots.py
       - name: ui emulators wiring tests (M1-02)
         run: python3 -I scripts/test_check_ui_emulators.py
-      - name: the ui parts run the data-layer tests inside the Auth and Firestore emulators, and ui waits for them (M1-02, M2-260)
+      - name: ui job runs the data-layer tests inside the Auth and Firestore emulators (M1-02)
         run: python3 -I scripts/check_ui_emulators.py
-      - name: the two halves of the data-layer tests run every test once (M2-260)
+      - name: the two halves of the data-layer tests run every test once (M2-260.2)
         run: python3 -I scripts/test_ui_halves.py
       - name: startup measurement script tests (M2-43)
         run: python3 -I scripts/test_startup_measure.py
@@ -354,7 +354,7 @@ jobs:
         run: python3 -I scripts/test_frame_budget.py
       - name: startup workflow check tests (M2-44)
         run: python3 -I scripts/test_check_startup_workflow.py
-      - name: startup workflow stays read-only, secret-free, label-gated and on the ui-part job's emulator (M2-44)
+      - name: startup workflow stays read-only, secret-free, label-gated and on the ui job's emulator (M2-44)
         run: python3 -I scripts/check_startup_workflow.py
       - name: release launch script tests (M2-54)
         run: python3 -I scripts/test_release_launch.py

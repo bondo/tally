@@ -6679,12 +6679,23 @@ notes = "docs/FOLLOW-UPS.md section 8"
 id = "M2-260"
 title = "Tooling: the `ui` job runs as three parallel jobs behind a final `ui` job"
 milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206.1", "M2-260.2"]
+notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. The switch itself, split from M2-260.2 for size (712 counted lines together). It is written: commit d201d150 in the history of the M2-260.2 PR; the steps are in handoff/m2-ui-job-split-260.md of that branch. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
+
+[[task]]
+id = "M2-260.2"
+title = "Tooling: prove that the two halves of the :core:data tests run every test, and wait for a `ui` behind its parts"
+milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-206.1"]
-notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. The test runner splits the halves itself (numShards, shardIndex); scripts/ui_halves.py proves from the sources that each test is in exactly one, and after each half that it ran exactly its tests. merge_ready.py waits while a newer run has not reported `ui` yet. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: see the PR."
+notes = "First part of M2-260 (owner decision 8031249234 on #1430); no job changes. scripts/ui_halves.py computes the split of the test runner (numShards, shardIndex) from the sources: each test is in exactly one half, and after a half its results hold exactly its tests. merge_ready.py, and orch_wake.py and status_fetch.py through latest_runs, count a finished `ui` as pending while one of its parts (ui-part) is newer, because GitHub lists a job with needs only when those jobs have ended."
 
 [[task]]
 id = "M2-260.1"

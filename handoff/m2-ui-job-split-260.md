@@ -1,0 +1,37 @@
+# Handoff: M2-260, the switch of the `ui` job (part 2)
+
+Delete this file in the final commit of the part 1 PR; it stays readable in that PR's history.
+
+## Goal
+`ui` runs as three parallel parts behind a final `ui` job (owner decision 8031249234 on #1430). Part 1 (M2-260.2, branch
+`m2/ui-job-split-260`) has the proof of the halves and the merge tool. Part 2 is the workflow switch, on a new branch from `main` once
+part 1 is merged.
+
+## Done
+- The whole change is written and its targeted tests pass at commit `d201d1503639be54b10b4a4a339bfdd5225e350a`, in the history of the part 1 PR
+  (`git fetch origin pull/<part 1 PR>/head` still has it after the squash merge).
+
+## Next (in order)
+1. New branch from `main`. Failing tests first:
+   `git checkout d201d150 -- scripts/ci_jobs_fixture.py scripts/test_check_ci_hardening.py scripts/test_check_release_smoke.py scripts/test_check_startup_workflow.py scripts/test_check_ui_emulators.py scripts/test_ci_scope.py scripts/test_firebase_ts.py`, commit.
+2. The change, the same way: `.github/workflows/ci-slow.yml .github/workflows/ci.yml docs/BRANCH-PROTECTION.md docs/PLAN.md docs/TESTING.md
+   scripts/check_ci_hardening.py scripts/check_release_smoke.py scripts/check_startup_workflow.py scripts/check_ui_emulators.py
+   scripts/ci_jobs.py scripts/ci_scope.py`. Where `main` changed one of these files, merge by hand instead of checking it out.
+3. `docs/tasks.toml`: M2-260 `done`. Full `scripts/verify.sh`, push, draft PR.
+4. A draft skips the job: ask the orchestrator to mark the PR ready, then read both `ui_halves:` lines (195 and 197 of 392 tests when
+   written) and take the MT1 figures.
+
+## Decisions made
+- The test runner splits by hash, no class list: a new class needs no edit, and `ui_halves.py` proves it (implementer).
+- One matrix job, `fail-fast: false`; `ui` has `always()`, because GitHub counts a skipped required check as passed (implementer).
+- Split into two PRs for size: 712 counted lines together (ORCHESTRATION 7.1).
+
+## Facts that save time
+- Check on the first real run: the names GitHub gives the three legs (three alike would hide one in `latest_runs`), and that AGP passes
+  `numShards` and `shardIndex` on. A mismatch fails the leg in the step "the half ran exactly its own tests".
+- For the PR text: after READY, GitHub counts the draft's skipped `ui` as passed until the parts end, so the button or auto-merge could merge
+  early; `merge_ready.py` waits (`docs/BRANCH-PROTECTION.md` says so).
+- `scripts/test_firebase_ts.py` needs `npm ci --ignore-scripts` in `firebase/`.
+
+## Waiting on the owner
+- none

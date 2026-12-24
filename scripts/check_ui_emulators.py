@@ -1,13 +1,12 @@
-"""Checks that the Auth and Firestore emulators sit behind the `ui-part` job, and that job behind the required `ui` job (M1-02, #254, M2-260).
+"""Checks that the Auth and Firestore emulators sit behind the `ui` job (M1-02, #254).
 
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
-  * the `ui-part` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping (EXPECTED_PART), which
-    runs the `:app`, `:core:data` and `:processdeath` (M2-64) connected tests in three parallel parts (M2-260), each inside
+  * the `ui` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping (EXPECTED_UI), which
+    runs the `:app`, `:core:data` and `:processdeath` (M2-64)
+    connected tests inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every emulator run (M2-120.2).
     Its emulator step alone loads firebase/emulator-keepalive.cjs and checks the timeout the Auth emulator announces (M2-190.1).
     Any other key, step, flag, `if`, `needs` or fallback fails,
-  * M2-260: the two :core:data halves together run every test, each once (scripts/ui_halves.py), and the `ui` job, frozen too (EXPECTED_UI),
-    runs also after a failed part and passes only when every part succeeded,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
   * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
     the same emulators:exec and is compiled by verify.sh,
@@ -26,7 +25,6 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
-import ui_halves  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 # M2-50: the ports and the project live in :core:testing-android; FirebaseEmulator.kt aliases them.
@@ -34,32 +32,14 @@ HELPER = "core/testing-android/src/main/kotlin/dk/bjarkebjarke/tally/testing/and
 SMOKE = "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/EmulatorSmokeTest.kt"
 TESTS_CMD = "python3 -I scripts/test_check_ui_emulators.py"
 CHECK_CMD = "python3 -I scripts/check_ui_emulators.py"
-HALVES_CMD = "python3 -I scripts/test_ui_halves.py"
-VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHECK_CMD}", f"step ui-halves-tests {HALVES_CMD}")
-# The whole ui-part job, frozen (R1-01, R2-01, R2-02, R3-01): an allowlist fails closed where a deny list (--dry-run, -x, `; true`, pipes,
-# other actions, extra steps, a quoted `"if": false`, `needs`) can always be bypassed. Changing the ui-part job changes this mapping, in the
+VERIFY_STEPS = (f"step ui-emulators-tests {TESTS_CMD}", f"step ui-emulators {CHECK_CMD}")
+# The whole ui job, frozen (R1-01, R2-01, R2-02, R3-01): an allowlist fails closed where a deny list (--dry-run, -x, `; true`, pipes,
+# other actions, extra steps, a quoted `"if": false`, `needs`) can always be bypassed. Changing the ui job changes this mapping, in the
 # same PR. The fallback after gradle names every failing instrumented testcase of :app and :core:data (M2-84, failing_tests.py).
 # M2-121: the emulator step and the retry report skip only on ci_scope.py's own `skip`, so a missing answer runs both and the check reports.
-NOT_A_DRAFT = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
-SHARD = f"{ui_halves.TASK} {ui_halves.ARG}numShards=2 {ui_halves.ARG}shardIndex="
-EXPECTED_PART = {
-    "name": "ui-part",
-    "if": NOT_A_DRAFT,
-    "strategy": {
-        "fail-fast": False,
-        "matrix": {
-            "part": ["data-1", "data-2", "app"],
-            "include": [
-                {"part": "data-1", "tasks": f"{SHARD}0", "outputs": "core/data/build/outputs"},
-                {"part": "data-2", "tasks": f"{SHARD}1", "outputs": "core/data/build/outputs"},
-                {
-                    "part": "app",
-                    "tasks": ":app:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest",
-                    "outputs": "app/build/outputs processdeath/build/outputs",
-                },
-            ],
-        },
-    },
+EXPECTED_UI = {
+    "name": "ui",
+    "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [
@@ -100,27 +80,24 @@ EXPECTED_PART = {
                 # M2-190.1: the answer's headers go to the log, and the step fails unless the Auth emulator announces the preload's timeout.
                 '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
                 "&& grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers "
-                "&& ./gradlew --console=plain ${{ matrix.tasks }} "
-                '|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"',
+                "&& ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest "
+                ":processdeath:connectedBenchmarkAndroidTest "
+                "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs "
+                'processdeath/build/outputs ; false)"',
             },
         },
         {
             "name": "emulator connect retries (M2-120.2, every run, also a passing one)",
             "if": "always() && steps.scope.outputs.emulator != 'skip'",
-            "run": 'python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" ${{ matrix.outputs }}',
-        },
-        {
-            "name": "the half ran exactly its own tests (M2-260)",
-            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'",
-            "env": {"TASKS": "${{ matrix.tasks }}"},
-            "run": "python3 -I scripts/ui_halves.py ${{ matrix.outputs }}",
+            "run": 'python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" '
+            "app/build/outputs core/data/build/outputs processdeath/build/outputs",
         },
         {
             "name": "connected test reports",
             "if": "failure()",
             "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             "with": {
-                "name": "connected-test-reports-${{ matrix.part }}",
+                "name": "connected-test-reports",
                 "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\nprocessdeath/build/reports/androidTests\n",
                 "if-no-files-found": "ignore",
                 "retention-days": 14,
@@ -128,22 +105,6 @@ EXPECTED_PART = {
         },
     ],
 }
-# M2-260: the required check. `always()`: GitHub counts a skipped required check as passed, so it must run and fail after a failed part.
-EXPECTED_UI = {
-    "name": "ui",
-    "if": f"always() && ({NOT_A_DRAFT})",
-    "needs": ["ui-part"],
-    "runs-on": "ubuntu-latest",
-    "timeout-minutes": 5,
-    "steps": [
-        {
-            "name": "every part passed (M2-260)",
-            "env": {"PARTS": "${{ needs.ui-part.result }}"},
-            "run": 'echo "ui-part: $PARTS"\ntest "$PARTS" = success\n',
-        },
-    ],
-}
-PART_PROBLEM = "the ui-part job (parsed) is not equal to EXPECTED_PART in check_ui_emulators.py"
 UI_PROBLEM = "the ui job (parsed) is not equal to EXPECTED_UI in check_ui_emulators.py"
 DATA_COMPILE = ":core:data:assembleDebugAndroidTest"
 # M2-64: the process-death test module (F13) runs in the same emulators:exec and is compiled by verify.sh's build step.
@@ -199,15 +160,9 @@ def firebase_problems(root: Path) -> list[str]:
 
 
 def ui_problems(root: Path) -> list[str]:
-    problems: list[str] = []
-    for name, want, problem in (("ui-part", EXPECTED_PART, PART_PROBLEM), ("ui", EXPECTED_UI, UI_PROBLEM)):
-        _name, text, placed = ci_jobs.find(ci_jobs.read(root), name)
-        job = ((yaml_load.safe_load(text) or {}).get("jobs") or {}).get(name)
-        problems += placed + ([] if job == want else [problem])
-        if name == "ui-part" and isinstance(job, dict):
-            include = ((job.get("strategy") or {}).get("matrix") or {}).get("include")
-            problems += ui_halves.problems(root, include if isinstance(include, list) else [])
-    return problems
+    _name, text, placed = ci_jobs.find(ci_jobs.read(root), "ui")
+    job = ((yaml_load.safe_load(text) or {}).get("jobs") or {}).get("ui")
+    return placed + ([] if job == EXPECTED_UI else [UI_PROBLEM])
 
 
 def wiring_problems(root: Path) -> list[str]:
@@ -218,7 +173,7 @@ def wiring_problems(root: Path) -> list[str]:
     if not any(ln.startswith("step build ") and PD_COMPILE in ln.split() for ln in verify):
         problems.append(f"verify.sh build step does not compile {PD_COMPILE}")
     tasks = _steps(_job((root / ".github/workflows/ci.yml").read_text(), "tasks"))
-    for cmd in (TESTS_CMD, CHECK_CMD, HALVES_CMD):
+    for cmd in (TESTS_CMD, CHECK_CMD):
         if not any(ln.removeprefix("- ") == f"run: {cmd}" for s in tasks for ln in _active_lines(s)):
             problems.append(f"ci.yml tasks job has no step running: {cmd}")
     return problems

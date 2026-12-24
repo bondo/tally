@@ -31,7 +31,7 @@
     triggers pull_request and push to main only, has the CONCURRENCY that tests main one run at a time (M2-193),
     uploads an artifact only as the unit job's one failure-only test report (the frozen
     EXPECTED_REPORTS, after the step that runs testDebugUnitTest), the screenshots job's one
-    and the ui-part job's one (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
+    and the ui job's one (M2-97), and the unit job's only conditional step is that upload; guards.yml uploads none,
   * verify.sh and the CI `tasks` job run this check and its tests, and docs/adr/0003-gradle-dependency-verification.md records that
     Gradle dependency verification is checksum-only (issue 189 item 6).
 Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem).
@@ -357,8 +357,8 @@ def slow_problems(root):
     problems = [f"job {name} is in both ci.yml and ci-slow.yml: it must be in exactly one" for name in ci_jobs.duplicates(ci_jobs.read(root))]
     if (ci.get("jobs") or {}).get(ci_jobs.CALLER_ID) != ci_jobs.CALLER:
         problems.append(f"ci.yml must call ci-slow.yml in exactly the job `{ci_jobs.CALLER_ID}`: {ci_jobs.CALLER}")
-    if {k: (v or {}).get("name") for k, v in (slow.get("jobs") or {}).items()} != {k: k for k in (*merge_ready.SLOW_JOBS, *ci_jobs.PARTS)}:
-        problems.append(f"ci-slow.yml must hold exactly the jobs a draft skips, each named as its id: {', '.join((*merge_ready.SLOW_JOBS, *ci_jobs.PARTS))}")
+    if {k: (v or {}).get("name") for k, v in (slow.get("jobs") or {}).items()} != {k: k for k in merge_ready.SLOW_JOBS}:
+        problems.append(f"ci-slow.yml must hold exactly the jobs a draft skips, each named as its id: {', '.join(merge_ready.SLOW_JOBS)}")
     if slow.get("on", slow.get(True)) != SLOW_ON:
         problems.append(f"ci-slow.yml trigger must be exactly {SLOW_ON}: a push to main comes through ci.yml's call")
     if slow.get("concurrency") != SLOW_CONCURRENCY or any("concurrency" in job for job in jobs):
@@ -392,9 +392,9 @@ def ci_surface_problems(root):
         for name, job in (_load(root, path).get("jobs") or {}).items():
             if "defaults" in (job or {}):
                 problems.append(f"{path.rsplit('/', 1)[1]} job {name}: `defaults` is not allowed (it could make every step do nothing)")
-            if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui-part": 1}.get(name, 0):
+            if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
                 problems.append(
-                    f"{path.rsplit('/', 1)[1]}: artifact upload outside the unit test reports, the screenshots diffs and the ui-part job's "
+                    f"{path.rsplit('/', 1)[1]}: artifact upload outside the unit test reports, the screenshots diffs and the ui job's "
                     "connected test reports (once each; never an APK)"
                 )
     if any(_is_upload(s) for job in (_load(root, GUARDS_NAME).get("jobs") or {}).values() for s in _steps(job)):
