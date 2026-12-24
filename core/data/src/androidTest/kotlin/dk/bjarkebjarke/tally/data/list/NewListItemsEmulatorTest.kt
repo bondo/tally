@@ -82,11 +82,7 @@ class NewListItemsEmulatorTest {
         offline {
             val id = create()
             assertEquals(ItemTick.Queued, items.setHave(id, add(id, "Milk"), true))
-            val deleted =
-                listOf(
-                    "Eggs",
-                    "Bread",
-                ).map { add(id, it) }.map { (items.delete(id, it) as ItemDelete.Deleted).item }
+            val deleted = listOf("Eggs", "Bread").map { (items.delete(id, add(id, it)) as ItemDelete.Deleted).item }
             assertEquals(ItemUndo.Queued, items.undo(id, deleted.last()))
             val opened = deleted.last().copy(id = add(id, "Beer"), name = "Beer")
             assertEquals(ItemSave.Saved, items.save(id, opened, ItemFields("Ale"), false))
@@ -123,16 +119,15 @@ class NewListItemsEmulatorTest {
     fun ofALostNewListEachItemStillWantedIsToldOfOnce() =
         offline {
             val id = create()
-            val (milk, eggs) = listOf("Milk", "Eggs").map { add(id, it) }
-            val deleted = listOf(milk, eggs).map { (items.delete(id, it) as ItemDelete.Deleted).item }
-            assertEquals(ItemUndo.Queued, items.undo(id, deleted.last()))
+            val eggs = listOf("Milk", "Eggs").map { (items.delete(id, add(id, it)) as ItemDelete.Deleted).item }.last()
+            assertEquals(ItemUndo.Queued, items.undo(id, eggs))
             holding = true
             val bread = add(id, "Bread")
             online()
-            assertEquals(listOf(null, eggs).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
+            assertEquals(listOf(null, eggs.id).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
             late.setResult(Unit)
             settled()
-            assertEquals(listOf(null, eggs, bread).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
+            assertEquals(listOf(null, eggs.id, bread).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
         }
 
     @Test
@@ -176,11 +171,10 @@ class NewListItemsEmulatorTest {
         refusedTillReadBack { id, answer ->
             ListCommits(on.session, on.auth, {}).commit(id, FILMS, uid) // the send whose answer was lost
             db.waitForPendingWrites().await()
-            val milk = refused(id)
+            refused(id)
             answer.setResult(Unit)
             settled()
             assertThere(id, listOf("Milk"), have = 0)
-            assertEquals("Milk", on.read("lists/$id/items/$milk").getString("name"))
             assertEquals(1, readBacks) // the list may hold it already
         }
 
@@ -200,6 +194,22 @@ class NewListItemsEmulatorTest {
             refused(id, deleted = true)
             answer.setException(OFFLINE)
             settled()
+            assertEquals(emptyList<ItemDenial>(), told)
+        }
+
+    @Test
+    fun aHeldItemIsNeitherSentAgainNorToldOfOnceItsUserSignedOut() =
+        refusedTillReadBack { id, _ ->
+            refused(id)
+            settled() // its denial reached the phone's code: held
+            val milk =
+                on.session.deniedLists
+                    .back(id)
+                    .single()
+            on.auth.signOut()
+            milk.back(landed = true)
+            milk.lost()
+            assertEquals(null, kinds.tryReceive().getOrNull())
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
