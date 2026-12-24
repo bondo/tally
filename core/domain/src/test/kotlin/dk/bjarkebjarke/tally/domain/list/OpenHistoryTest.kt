@@ -28,7 +28,7 @@ private fun time(n: Int) = Instant.ofEpochMilli(n.toLong())
  * An open list on my phone: [items] is its copy, and each write of it queues what the phone's main thread gets, in
  * order: the snapshot and, for a write of mine, that it is settled. [hers]: when Anna last wrote what, by the clock.
  */
-private class Phone(
+private class OpenPhone(
     vararg names: String = arrayOf(MILK),
 ) {
     val history = OpenHistory(ME)
@@ -132,7 +132,7 @@ private fun rename(
 class OpenHistoryTest :
     FunSpec({
         test("each kind of change is taken back and put on again, newest first, till the buttons are off") {
-            val phone = Phone(MILK, "Bread")
+            val phone = OpenPhone(MILK, "Bread")
             val states = mutableListOf(phone.state())
             phone.tap() shouldBe null
             listOf(
@@ -163,12 +163,12 @@ class OpenHistoryTest :
 
         // M3.md H4 (a) and (b)
         test("her tick stays when my rename goes back, also when she ticked as I had") {
-            val phone = Phone()
+            val phone = OpenPhone()
             phone.mine(MILK, rename(MILK, OAT))
             phone.anna(MILK, SetHave(true))
             phone.tap().shouldBeInstanceOf<StepPlan.Write>()
             phone.items.getValue(MILK).let { it.name to it.have } shouldBe (MILK to true)
-            val second = Phone()
+            val second = OpenPhone()
             second.mine(MILK, SetHave(true))
             second.anna(MILK, SetHave(false))
             second.anna(MILK, SetHave(true))
@@ -180,7 +180,7 @@ class OpenHistoryTest :
         }
 
         test("only the time of her write moved: the whole item counts as changed") {
-            val phone = Phone()
+            val phone = OpenPhone()
             phone.mine(MILK, rename(MILK, OAT))
             phone.deliver()
             val item = phone.items.getValue(MILK)
@@ -197,7 +197,7 @@ class OpenHistoryTest :
             for (late in listOf(true, false)) {
                 val history = OpenHistory(ME)
                 val seen = { now: ListItem -> history.seen { ids -> listOf(now).also { ids shouldBe setOf(MILK) } } }
-                val before = Phone().items.getValue(MILK).copy(updatedBy = ME)
+                val before = OpenPhone().items.getValue(MILK).copy(updatedBy = ME)
                 val mine = before.copy(name = OAT, updatedAt = time(5))
                 val both = mine.copy(have = true)
                 val first = history.note(MILK, before, rename(MILK, OAT))
@@ -213,7 +213,7 @@ class OpenHistoryTest :
         }
 
         test("what she wrote before my change does not count, also when its snapshot comes after I made mine") {
-            val phone = Phone()
+            val phone = OpenPhone()
             phone.mine(MILK, SetHave(true))
             phone.deliver()
             phone.anna(MILK, rename(MILK, OAT))
@@ -222,7 +222,7 @@ class OpenHistoryTest :
         }
 
         test("her changes below a write of mine that the server has not confirmed count as hers") {
-            val phone = Phone()
+            val phone = OpenPhone()
             phone.mine(MILK, SetHave(true))
             phone.deliver()
             val ticked = phone.items.getValue(MILK)
@@ -236,7 +236,7 @@ class OpenHistoryTest :
         }
 
         test("a snapshot that waits for a write of mine counts, also when another follows") {
-            val phone = Phone()
+            val phone = OpenPhone()
             val milk = phone.items.getValue(MILK)
             phone.mine(MILK, SetHave(true))
             phone.deliver()
@@ -250,7 +250,7 @@ class OpenHistoryTest :
         }
 
         test("an item she removed and put back is not mine to change, nor does mine come back over hers") {
-            val phone = Phone(MILK, "Bread")
+            val phone = OpenPhone(MILK, "Bread")
             val milk = phone.items.getValue(MILK).values
             phone.mine(MILK, SetHave(true))
             phone.deliver()
@@ -268,7 +268,7 @@ class OpenHistoryTest :
 
         // trace: M3-04 ITEM-06.7 ITEM-06.8
         test("on a full list a removal stays on the stack until there is room") {
-            val phone = Phone()
+            val phone = OpenPhone()
             val milk = phone.items.getValue(MILK).values
             phone.mine(MILK, Remove(milk, mine = true))
             phone.deliver()
@@ -279,12 +279,12 @@ class OpenHistoryTest :
             back.change to back.createdBy shouldBe (Add(milk) to ME)
         }
 
-        // Phone.tap checks each write against the record of hers.
+        // OpenPhone.tap checks each write against the record of hers.
         test("random changes of two people, snapshots late: no step writes what she wrote since") {
             val plans = mutableListOf<StepPlan?>()
             checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
-                val phone = Phone("A", "B", "C")
+                val phone = OpenPhone("A", "B", "C")
                 repeat(30) {
                     when (rnd.nextInt(6)) {
                         0, 1 -> phone.random(ME, rnd)
@@ -301,7 +301,7 @@ class OpenHistoryTest :
         test("undoing all gives back the items she left alone, and redoing all the last state") {
             checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
-                val phone = Phone("A", "B", "C")
+                val phone = OpenPhone("A", "B", "C")
                 val first = phone.state()
                 repeat(12) {
                     phone.deliver() // my phone reads its copy before each write of mine, after the snapshots before it
