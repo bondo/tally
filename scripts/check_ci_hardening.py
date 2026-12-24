@@ -135,7 +135,7 @@ def _needs_node(code):
 
 
 def _load(root, name):
-    return yaml_load.safe_load((root / name).read_text()) or {}
+    return yaml_load.safe_load(ci_jobs.expand((root / name).read_text())) or {}
 
 
 def _ci_names(root):
