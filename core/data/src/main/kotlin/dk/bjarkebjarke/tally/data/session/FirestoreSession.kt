@@ -122,6 +122,7 @@ class FirestoreSession(
                 instance.terminate().await()
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
+                histories.clear()
                 instance.clearPersistence().await()
                 queued?.clear() ?: true
             }
