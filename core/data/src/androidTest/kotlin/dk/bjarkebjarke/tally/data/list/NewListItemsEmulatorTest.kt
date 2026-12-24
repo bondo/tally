@@ -294,6 +294,15 @@ class NewListItemsEmulatorTest {
         assertEquals(emptyList<ItemDenial>(), told)
     }
 
+    /** The one thing told of is that a change of [itemId] on [id] was not saved; forgotten then. */
+    internal fun assertToldOfAsNotSaved(
+        id: String,
+        itemId: String,
+    ) {
+        assertEquals(listOf(ItemDenial(id, itemId, DeniedWrite.Rejected)), told)
+        told.clear()
+    }
+
     /**
      * [block] with Ann signed in and what is told of collected into [told], on [dispatcher], Unconfined for the reason
      * of `collectToldOf` in [CountedRacesEmulatorTest] (#928).

@@ -79,8 +79,22 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Milk", "Another")
         }
 
+    // R1-02 of #1502: neither the list nor its item is in the phone's copy. A Save that changes nothing loses nothing.
+    @Test
+    fun aSaveOfAnItemOfARefusedListIsToldOfAsNotSaved() =
+        openWhileRefused { id, shown, answer ->
+            val milk = (shown.value as OpenList.Open).items.single()
+            assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Milk"), false))
+            assertEquals(emptyList<ItemDenial>(), new.told)
+            assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Milk"), true))
+            new.assertToldOfAsNotSaved(id, milk.id)
+            answer.setResult(Unit)
+            new.settled()
+            new.assertThere(id, listOf("Milk"), have = 0)
+        }
+
     @Test // offline before it is sent again: the copy has the list again, not yet its item
-    fun aSaveOfAnItemOfAListSentAgainIsNotToldOfAsRemoved() =
+    fun aSaveOfAnItemOfAListSentAgainIsToldOfAsNotSavedNotAsRemoved() =
         openWhileRefused { id, shown, answer ->
             val milk = (shown.value as OpenList.Open).items.single()
             val db = new.on.session.firestore()
@@ -89,9 +103,10 @@ class NewListOpenEmulatorTest {
             withTimeout(WAIT_MS) { while (new.items.add(id, ItemFields("Eggs")) !is ItemAdd.Added) delay(POLL_MS) }
             shown.untilItems("Eggs")
             assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Oat milk"), false))
+            new.assertToldOfAsNotSaved(id, milk.id)
             db.enableNetwork().await()
             new.settled()
-            new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing told of
+            new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing more told of
             shown.untilItems("Milk", "Eggs")
         }
 
