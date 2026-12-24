@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -18,7 +19,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
-import dk.bjarkebjarke.tally.domain.list.onlyMissing
+import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
@@ -369,7 +370,7 @@ class OpenListViewModel(
                     kind = read.list.kind,
                     progress = progress(read.items),
                     sharing = ListRows.sharingOf(read.list, myUid, names),
-                    rows = if (only) onlyMissing(sorted) else sorted,
+                    rows = filterItems(sorted, if (only) ItemFilter.MISSING else ItemFilter.ALL),
                     onlyMissing = only,
                     empty = read.items.isEmpty(),
                     items = read.items,

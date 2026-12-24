@@ -2,6 +2,9 @@ package dk.bjarkebjarke.tally.list
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
@@ -127,6 +130,56 @@ class DataStoreLastOpenedStoreTest {
             store.retain(emptySet()) shouldBe false
             store.clear() shouldBe false
             store.all() shouldBe mapOf("a" to 1L)
+        }
+
+    // trace: M2-170 ITEM-05.6
+    @Test
+    fun everyFilterSurvivesARestartPerList() =
+        runBlocking<Unit> {
+            val first = newScope()
+            val written = store(dataStore(first, "filters"))
+            written.filter("a") shouldBe ItemFilter.ALL
+            written.saveFilter("a", ItemFilter.MISSING) shouldBe true
+            written.saveFilter("b", ItemFilter.HAVE) shouldBe true
+            written.saveFilter("c", ItemFilter.MISSING) shouldBe true
+            written.saveFilter("c", ItemFilter.ALL) shouldBe true
+            first.cancel()
+            val read = store(dataStore(name = "filters"))
+            listOf("a", "b", "c").map { read.filter(it) } shouldBe
+                listOf(ItemFilter.MISSING, ItemFilter.HAVE, ItemFilter.ALL)
+        }
+
+    @Test
+    fun aFilterIsNotATimeAndRetainAndClearTakeItWithItsList() =
+        runBlocking<Unit> {
+            val store = store()
+            store.save("a", 1)
+            store.saveFilter("a", ItemFilter.HAVE)
+            store.saveFilter("gone", ItemFilter.MISSING)
+            store.all() shouldBe mapOf("a" to 1L)
+
+            store.retain(setOf("a")) shouldBe true
+            store.filter("a") shouldBe ItemFilter.HAVE
+            store.filter("gone") shouldBe ItemFilter.ALL
+            store.all() shouldBe mapOf("a" to 1L)
+
+            store.clear() shouldBe true
+            store.filter("a") shouldBe ItemFilter.ALL
+        }
+
+    @Test
+    fun anUnknownStoredFilterAndAFailedReadOrWriteMeanAll() =
+        runBlocking<Unit> {
+            val real = dataStore()
+            real.edit { it[stringPreferencesKey("filter/a")] = "SOMETHING_NEWER" }
+            store(real).filter("a") shouldBe ItemFilter.ALL
+            failingReads(IOException("unreadable")).filter("a") shouldBe ItemFilter.ALL
+            val failing =
+                object : DataStore<Preferences> by real {
+                    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                        throw IOException("disk full")
+                }
+            store(failing).saveFilter("a", ItemFilter.HAVE) shouldBe false
         }
 
     private fun failingReads(error: Throwable): DataStoreLastOpenedStore {

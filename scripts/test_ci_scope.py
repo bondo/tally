@@ -480,13 +480,13 @@ class TriggerShape(unittest.TestCase):
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
+        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
-        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
+        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards", "play-wake"], {"contents": "read"}))  # M2-208: the wake job is frozen elsewhere
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
         self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
@@ -687,7 +687,7 @@ class CiWiring(unittest.TestCase):
     def test_the_unit_job_carries_no_push_to_main_condition_any_more(self):
         # M1-217: the debug APK steps (keys, signed build, upload, cleanup) are gone, so no unit step may run on a push to main only.
         text = ci_text()
-        self.assertNotIn(DEBUG_APK_IF, text)
+        self.assertNotIn(DEBUG_APK_IF, text.replace(job_in(text, "play-wake"), ""))  # M2-208: that job alone, frozen by check_play_internal.py
         self.assertEqual(wiring_problems(text), [])
         before = "      - name: coverage impact tests (M1-07)"
         for condition in (DEBUG_APK_IF, CLEANUP_IF):
