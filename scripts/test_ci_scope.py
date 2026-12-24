@@ -1882,5 +1882,87 @@ class HiltGraph(unittest.TestCase):
                 self.assertEqual(aliased_hilt_names(d), ["app/src/main/kotlin/Alias.kt"] if reported else [])
 
 
+# trace: M2-217.1
+class ReleaseGateFiles(unittest.TestCase):
+    """The release gate also asserts on the release and benchmark merged manifests: a manifest that such a build may merge, and any other
+    file of app/src/release, runs that self-test by its path alone, and only that one."""
+
+    pr = HiltGraph.pr
+    ran = HiltGraph.ran
+    MODULE = HiltGraph.MODULE  # what `pr` leaves untouched beside the change
+    XML = "<manifest />\n"
+    CHANGED = "<manifest>\n    <application />\n</manifest>\n"
+    NAME = "/AndroidManifest.xml"
+
+    def test_a_merged_manifest_or_a_release_file_runs_the_release_gate_only(self):
+        main, release = "app/src/main" + self.NAME, "app/src/release" + self.NAME
+        cases = [  # (what, path, before, after)
+            ("the app's main manifest", main, self.XML, self.CHANGED),
+            ("a new one", main, None, self.XML),
+            ("a deleted one", main, self.XML, None),
+            ("the app's release manifest", release, None, self.XML),
+            ("a library's manifest", "core/data/src/main" + self.NAME, self.XML, self.CHANGED),
+            ("a library's release manifest", "core/data/src/release" + self.NAME, None, self.XML),
+            ("a library's benchmark manifest", "core/data/src/benchmark" + self.NAME, None, self.XML),
+            ("a new library module", "core/sync/src/main" + self.NAME, None, self.XML),
+            ("a new top-level module", "widgets/src/main" + self.NAME, None, self.XML),
+            ("an unknown source set", "app/src/shared" + self.NAME, None, self.XML),
+            ("a release resource", "app/src/release/res/xml/network.xml", None, "<network-security-config />\n"),
+            ("a release string", "app/src/release/res/values/strings.xml", self.XML, self.CHANGED),
+            ("a deleted release resource", "app/src/release/res/raw/a.txt", "a\n", None),
+            ("a release asset", "app/src/release/assets/a.json", None, "{}\n"),
+            ("a release Java resource", "app/src/release/resources/META-INF/services/a.B", None, "a.C\n"),
+        ]
+        for what, path, before, after in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, before, after)), ["gate"])
+
+    def test_another_file_or_a_source_set_that_neither_build_merges_runs_nothing(self):
+        cases = [  # (what, path)
+            ("a library's debug manifest", "core/data/src/debug" + self.NAME),
+            ("a library's instrumented tests", "core/data/src/androidTest" + self.NAME),
+            ("the app's instrumented tests", "app/src/androidTest" + self.NAME),
+            ("the app's unit tests", "app/src/test" + self.NAME),
+            ("a main resource", "app/src/main/res/values/strings.xml"),
+            ("a look-alike name", "app/src/main/res/xml/AndroidManifest.xml.txt"),
+            ("another suffix", "app/src/main/OldAndroidManifest.xml"),
+            ("a document", "docs" + self.NAME),
+            ("release Kotlin with no Hilt name", "app/src/release/kotlin/A.kt"),
+            ("release Java with no Hilt name", "app/src/release/java/A.java"),
+        ]
+        for what, path in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, None, self.XML)), [])
+
+    def test_beside_another_change_the_scope_is_the_wider_one(self):
+        repo = self.pr("app/src/main" + self.NAME, None, self.XML)
+        self.assertEqual(self.ran(repo, event="push"), ["gate", "other"])
+        for paths, answer in ((["docs/a.md", "app/src/main" + self.NAME], "release-gate"),
+                              (["app/src/main/kotlin/A.kt", "app/src/release/res/raw/a.txt"], "release-gate"),
+                              (["app/src/main" + self.NAME, "build.gradle.kts"], "run"),
+                              (["app/src/debug" + self.NAME], "run")):  # M2-50.2: the gate reads it, and it runs every self-test
+            with self.subTest(paths=paths), mock.patch.object(ci_scope, "changed_paths", return_value=paths):
+                with mock.patch.object(ci_scope, "hilt_in", return_value=False):
+                    self.assertEqual(ci_scope.scope(), answer)
+
+    def test_the_static_job_still_drops_the_licensee_self_test(self):
+        self.assertEqual(run_cli(self.pr("app/src/main" + self.NAME, None, self.XML), "gradle-exclude"), (0, "-x testLicenseeGate"))
+
+    def test_the_manifests_of_every_real_module_are_covered(self):
+        settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
+        modules = [m.strip(":").replace(":", "/") for line in re.findall(r"(?m)^include\((.*)\)$", settings)
+                   for m in re.findall(r'"([^"]+)"', line)]
+        self.assertIn("app", modules)
+        self.assertIn("core/data", modules)
+        tracked = subprocess.run(["git", "ls-files", "-z", "*AndroidManifest.xml"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split("\0")
+        planned = [f"{m}/src/{s}{self.NAME}" for m in modules for s in ("main", "release", "benchmark")]
+        real = [p for p in tracked if p and p.split("/")[-2] not in ("debug", "test", "androidTest")]
+        self.assertIn("app/src/main" + self.NAME, real)
+        for p in planned + real:
+            with self.subTest(p), mock.patch.object(ci_scope, "changed_paths", return_value=[p]):
+                self.assertIn(ci_scope.scope(), ("release-gate", "run"))
+
+
 if __name__ == "__main__":
     unittest.main()
