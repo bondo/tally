@@ -18,8 +18,8 @@ part 1 is merged.
    scripts/check_ci_hardening.py scripts/check_release_smoke.py scripts/check_startup_workflow.py scripts/check_ui_emulators.py
    scripts/ci_jobs.py scripts/ci_scope.py`. Where `main` changed one of these files, merge by hand instead of checking it out.
 3. `docs/tasks.toml`: M2-260 `done`. Full `scripts/verify.sh`, push, draft PR.
-4. A draft skips the job: ask the orchestrator to mark the PR ready, then read both `ui_halves:` lines (195 and 197 of 392 tests when
-   written) and take the MT1 figures.
+4. A draft skips the job: ask the orchestrator to mark the PR ready, then read both `ui_halves:` lines (196 and 200 of 396 tests when
+   `main` was last merged in; the figures follow the sources) and take the MT1 figures.
 
 ## Decisions made
 - The test runner splits by hash, no class list: a new class needs no edit, and `ui_halves.py` proves it (implementer).
@@ -27,6 +27,7 @@ part 1 is merged.
 - Split into two PRs for size: 712 counted lines together (ORCHESTRATION 7.1).
 
 ## Facts that save time
+- The pin of `merge_ready.py` is a line of `scripts/hooks/guard.pins` since #1477, not in the guard. Part 2 does not change either file.
 - Check on the first real run: the names GitHub gives the three legs (three alike would hide one in `latest_runs`), and that AGP passes
   `numShards` and `shardIndex` on. A mismatch fails the leg in the step "the half ran exactly its own tests".
 - For the PR text: after READY, GitHub counts the draft's skipped `ui` as passed until the parts end, so the button or auto-merge could merge
