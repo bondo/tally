@@ -253,7 +253,7 @@ class Rules(unittest.TestCase):
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("firebase", "firebase-tooling", "ui", "tasks"):
+        for job in ("firebase", "firebase-tooling", "ui-part", "tasks"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -412,14 +412,14 @@ class Rules(unittest.TestCase):
         """R1-03: :app:testDebugUnitTest is finalized by an Exec of python3 (checkUnitTestResults), so the screenshots job needs it."""
         self.flagged(self.edit_yaml(CI, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
 
-    def test_the_ui_job_runs_failing_tests_py_so_it_needs_setup_python(self):
-        """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
+    def test_the_ui_part_job_runs_failing_tests_py_so_it_needs_setup_python(self):
+        """M2-84: the ui-part job's failure fallback runs scripts/failing_tests.py."""
+        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui-part", "actions/setup-python@")), "ui-part", "setup-python")
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
+        for job in ("release-smoke", "ui-part", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
@@ -795,13 +795,15 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
 
-    def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
+    def test_only_the_unit_the_screenshots_and_the_ui_part_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        # M2-97: the ui job has its one failure-only report upload; a second one is flagged.
+        # M2-97: the ui-part job has its one failure-only report upload; a second one, and one on the ui job behind it (M2-260), is flagged.
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui-part"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
@@ -989,6 +991,10 @@ class SlowWorkflow(unittest.TestCase):
         for old, new in (("jobs:\n", extra), ("    name: pit\n", "    name: static\n")):  # a stand-in for a required check
             with self.subTest(new=new):
                 self.flagged(self.moved(old, new), words)
+        with self.subTest("no ui-part"):  # M2-260: `ui` waits for it
+            self.setUp()
+            fixture.move(self.root, *(j for j in fixture.SLOW_JOBS if j != "ui-part"))
+            self.flagged(c.problems(self.root), words)
 
 
 class Cli(unittest.TestCase):

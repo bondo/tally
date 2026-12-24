@@ -1749,6 +1749,27 @@ class ReplacedRunTests(unittest.TestCase):
         runs = [job("x", 101, 10, app=999), job("x", 100, 20, app=999)]
         self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [20])
 
+    # trace: M2-260
+    def test_a_drafts_skip_is_pending_while_a_newer_run_of_the_slow_jobs_has_not_reported_the_check(self):
+        """GitHub creates the check run of a job with `needs` (`ui`) only when those jobs end, so after READY the draft's skip is the only one."""
+        skip = job("ui", 100, 10, conclusion="skipped")
+        cases = {
+            "a newer run of a slow job": ([job("pit", 101, 20, status="in_progress", conclusion=None)], "pending"),
+            "a newer run that already ended for the others": ([job("pit", 101, 20)], "pending"),
+            "the same run": ([job("pit", 100, 20)], "skipped"),
+            "an older run": ([job("pit", 99, 20)], "skipped"),
+            "a newer run of a check that is no slow job": ([job("pit", 100, 20), job("static", 101, 30)], "skipped"),
+            "a newer run that names no workflow run": ([job("pit", None, 20)], "skipped"),
+            "the newer run skipped it too": ([job("pit", 101, 20), job("ui", 101, 21, conclusion="skipped")], "skipped"),
+        }
+        for label, (newer, want) in cases.items():
+            with self.subTest(label):
+                others = [c for c in self.checks("ui", skip) if c["name"] not in {r["name"] for r in newer} - {"ui"}]
+                api = make_api(checks=[*others, *newer], slow=False)
+                code, text = go(api)
+                self.assertEqual((code, api.merged), (1, []), text)
+                self.assertRegex(text, rf"required check ui: {want}")
+
     def test_latest_runs_and_slow_unrun_follow_the_workflow_run(self):  # status_fetch.py and orch_wake.py read them
         runs = [job("ui", 101, 10), job("ui", 100, 20, conclusion="skipped")]
         self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [10])

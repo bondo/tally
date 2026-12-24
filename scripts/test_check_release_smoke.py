@@ -48,20 +48,20 @@ class LaunchStep(unittest.TestCase):
     """M2-54 (M2.md section 7 F7): the job installs and launches a signed copy of the R8 APK on the emulator."""
 
     def test_the_emulator_runner_is_pinned_and_configured_as_in_the_ui_job(self):
-        mine, theirs = emulator_step(job_steps()), emulator_step(ui.EXPECTED_UI["steps"])
+        mine, theirs = emulator_step(job_steps()), emulator_step(ui.EXPECTED_PART["steps"])
         self.assertEqual(mine["uses"], theirs["uses"])
         for key in ("api-level", "arch", "target"):
             self.assertEqual(mine["with"][key], theirs["with"][key], key)
 
     def test_kvm_is_enabled_as_in_the_ui_job_and_before_the_emulator(self):
-        kvm = next(s for s in ui.EXPECTED_UI["steps"] if s.get("name") == "enable KVM")
+        kvm = next(s for s in ui.EXPECTED_PART["steps"] if s.get("name") == "enable KVM")
         self.assertIn(kvm, job_steps())
         self.assertLess(job_steps().index(kvm), job_steps().index(emulator_step(job_steps())))
 
     def test_python_comes_from_setup_python_with_the_hash_locked_pyyaml_before_the_launch(self):
         # check_ci_hardening.py requires both of any job that runs python3 (M1-44); the launch script itself needs only the standard library.
         steps = job_steps()
-        want = [s for s in ui.EXPECTED_UI["steps"] if str(s.get("uses", "")).startswith("actions/setup-python@") or "requirements-ci.txt" in s.get("run", "")]
+        want = [s for s in ui.EXPECTED_PART["steps"] if str(s.get("uses", "")).startswith("actions/setup-python@") or "requirements-ci.txt" in s.get("run", "")]
         self.assertEqual(len(want), 2)
         launch = steps.index(emulator_step(steps))
         for step in want:

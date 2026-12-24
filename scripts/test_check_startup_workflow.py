@@ -48,12 +48,12 @@ class Freeze(unittest.TestCase):
     def test_the_repository_workflow_is_the_frozen_one(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_the_ui_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
-        fixture.move(self.root, "ui")
+    def test_the_ui_part_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
+        fixture.move(self.root, "ui-part")
         self.assertEqual(c.problems(self.root), [])
         self.assertReported(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), "must equal the ui job's")
-        fixture.copy_job(self.root, "ui")
-        self.assertReported(c.problems(self.root), "job ui is in both")
+        fixture.copy_job(self.root, "ui-part")
+        self.assertReported(c.problems(self.root), "job ui-part is in both")
 
     def test_a_missing_workflow_is_reported(self) -> None:
         (self.root / WORKFLOW).unlink()

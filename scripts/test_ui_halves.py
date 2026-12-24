@@ -1,0 +1,176 @@
+"""Tests for scripts/ui_halves.py: the two `ui-part` data halves together run every :core:data emulator test, each once (M2-260).
+
+Run: python3 -I scripts/test_ui_halves.py"""
+
+import contextlib
+import io
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ui_halves as h  # noqa: E402  # justified: must follow the sys.path insert above
+
+ROOT = Path(__file__).resolve().parent.parent
+HEAD = "package a.b\n\nimport org.junit.Test\n\n@RunWith(AndroidJUnit4::class)\n"
+RESULTS = "core/data/build/outputs/androidTest-results/connected/debug/TEST-emulator.xml"
+
+
+def part(name: str, index: int | str, count: int | str = 2, more: str = "") -> dict[str, str]:
+    return {"part": name, "tasks": f"{h.TASK} {h.ARG}numShards={count} {h.ARG}shardIndex={index}{more}", "outputs": "core/data/build/outputs"}
+
+
+HALVES = [part("data-1", 0), part("data-2", 1), {"part": "app", "tasks": ":app:connectedDebugAndroidTest", "outputs": "app/build/outputs"}]
+
+
+class Tree(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.source("One", "class One {\n    @Test\n    fun a() = check()\n\n    @Test // why\n    fun b() {\n    }\n}\n")
+        self.source("Two", "class Two {\n    @Test(timeout = 10_000)\n    fun c() = check()\n\n    @Test\n    fun d() = check()\n}\n")
+
+    def source(self, name: str, body: str) -> None:
+        path = self.root / h.SOURCES / f"{name}.kt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(HEAD + body)
+
+
+# trace: M2-260
+class Sources(Tree):
+    def test_every_test_is_named_as_the_runner_names_it(self) -> None:
+        self.assertEqual(h.tests(self.root), ["a(a.b.One)", "b(a.b.One)", "c(a.b.Two)", "d(a.b.Two)"])
+
+    def test_a_test_in_a_comment_is_none_and_a_second_annotation_hides_none(self) -> None:
+        self.source("Two", "/** Has no @Test. */\nclass Two {\n    // @Test\n    // fun c() = check()\n    @Test\n    @LargeTest\n    fun d() = check()\n}\n")
+        self.assertEqual(h.tests(self.root), ["a(a.b.One)", "b(a.b.One)", "d(a.b.Two)"])
+
+    def test_a_test_it_cannot_name_is_an_error_not_a_missing_line(self) -> None:
+        for label, body in (
+            ("inherited by its subclasses", "open class Two {\n    @Test\n    fun c() = check()\n}\n"),
+            ("inherited by its subclasses", "abstract class Two {\n    @Test\n    fun c() = check()\n}\n"),
+            ("nested class", "class Two {\n    class In {\n        @Test\n        fun c() = check()\n    }\n}\n"),
+            ("no class", "    @Test\n    fun c() = check()\n"),
+            ("no function", "class Two {\n    @Test\n    val c = 1\n}\n"),
+        ):
+            with self.subTest(label, body=body):
+                self.source("Two", body)
+                with self.assertRaisesRegex(ValueError, r"Two\.kt"):
+                    h.tests(self.root)
+
+    def test_the_repository_is_split_about_in_half(self) -> None:
+        tests = h.tests(ROOT)
+        self.assertEqual(len(tests), len(set(tests)))
+        first = sum(h.runs(t, 2, 0) for t in tests)
+        self.assertGreater(first, 0.4 * len(tests))
+        self.assertLess(first, 0.6 * len(tests))
+
+
+# trace: M2-260
+class Split(Tree):
+    def test_the_hash_is_javas(self) -> None:
+        for text, want in (("", 0), ("hello", 99162322), ("polygenelubricants", -(2**31)), ("\U0001f600", 1772899)):
+            self.assertEqual(h.java_hash(text), want, text)
+
+    def test_each_test_is_in_exactly_one_half(self) -> None:
+        self.assertEqual(h.problems(self.root, HALVES), [])
+        self.assertEqual(h.problems(ROOT, HALVES), [])
+        for t in h.tests(ROOT):
+            self.assertEqual(h.runs(t, 2, 0) + h.runs(t, 2, 1), 1, t)
+
+    def test_a_new_test_class_is_in_one_half_with_no_list_to_edit(self) -> None:
+        for name in ("Three", "Four", "Five"):
+            self.source(name, f"class {name} {{\n    @Test\n    fun e() = check()\n}}\n")
+        self.assertEqual(h.problems(self.root, HALVES), [])
+
+    def test_a_test_in_no_half_or_in_both_is_named(self) -> None:
+        no_half, both = "is in no half", "is in more than one half"
+        cases: tuple[tuple[str, list[dict[str, str]], tuple[str, ...]], ...] = (
+            ("the first half is gone", HALVES[1:], (no_half,)),
+            ("the second half is gone", [HALVES[0], HALVES[2]], (no_half,)),
+            ("no half", HALVES[2:], (no_half,)),
+            ("the same half twice", [HALVES[0], part("data-2", 0)], (no_half, both)),
+            ("a third that nobody runs", [part("data-1", 0, 3), part("data-2", 1, 3)], (no_half,)),
+            ("halves and all", [*HALVES, {"part": "all", "tasks": f"{h.TASK} {h.ARG}numShards=1 {h.ARG}shardIndex=0"}], (both,)),
+        )
+        for label, parts, words in cases:
+            with self.subTest(label):
+                got = h.problems(ROOT, parts)
+                self.assertEqual(len(got), len(words), got)
+                for line, word in zip(got, words, strict=True):
+                    self.assertRegex(line, rf"\w+\(dk\.bjarkebjarke\.tally\.data\.[\w.]+\) .*{word}")
+
+    def test_arguments_it_does_not_know_are_refused(self) -> None:
+        cases = (
+            ("no arguments", {"part": "data-1", "tasks": h.TASK}),
+            ("another filter", part("data-1", 0, more=f" {h.ARG}notClass=a.b.One")),
+            ("another option", part("data-1", 0, more=" --dry-run")),
+            ("an index twice", part("data-1", 0, more=f" {h.ARG}shardIndex=1")),
+            ("an index past the end", part("data-1", 2)),
+            ("no number", part("data-1", "x")),
+            ("no shards", part("data-1", 0, 0)),
+            ("another task before it", {"part": "data-1", "tasks": f":app:lint {part('x', 0)['tasks']}"}),
+        )
+        for label, first in cases:
+            with self.subTest(label):
+                self.assertTrue(any("data-1" in p and "numShards" in p for p in h.problems(self.root, [first, HALVES[1]])))
+
+
+# trace: M2-260
+class Ran(Tree):
+    """After a half: its result files hold exactly the tests that the arguments give it."""
+
+    def ran(self, names: list[str] | None, tasks: str = HALVES[0]["tasks"]) -> tuple[int, str]:
+        path = self.root / RESULTS
+        path.unlink(missing_ok=True)
+        if names is not None:
+            cases = "".join('<testcase name="{}" classname="{}" />'.format(*n.rstrip(")").split("(")) for n in names)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f'<?xml version="1.0"?><testsuites><testsuite name="s">{cases}</testsuite></testsuites>')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = h.ran(self.root, tasks, self.root / "core/data/build/outputs")
+        return code, out.getvalue()
+
+    def share(self, index: int) -> list[str]:
+        return [t for t in h.tests(self.root) if h.runs(t, 2, index)]
+
+    def test_exactly_its_share_passes(self) -> None:
+        for index in (0, 1):
+            self.assertTrue(self.share(index), "update the test: this half is empty")
+            code, out = self.ran(self.share(index), HALVES[index]["tasks"])
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"{len(self.share(index))} of 4", out)
+
+    def test_a_test_that_did_not_run_or_belongs_to_the_other_half_fails(self) -> None:
+        mine, other = self.share(0), self.share(1)
+        for label, names, word in (("missing", mine[1:], mine[0]), ("the other half's", [*mine, other[0]], other[0]), ("unknown", [*mine, "x(a.b.New)"], "x(a.b.New)")):
+            with self.subTest(label):
+                code, out = self.ran(names)
+                self.assertEqual(code, 1, out)
+                self.assertIn(word, out)
+
+    def test_no_results_an_unreadable_file_and_unknown_arguments_fail(self) -> None:
+        self.assertEqual(self.ran(None)[0], 1)
+        self.assertEqual(self.ran([])[0], 1)
+        self.assertEqual(self.ran(self.share(0), h.TASK)[0], 1)
+        (self.root / RESULTS).write_text("<testsuites>")
+        self.assertEqual(h.ran(self.root, HALVES[0]["tasks"], self.root / "core/data/build/outputs"), 1)
+
+    def test_a_tree_without_tests_never_passes(self) -> None:
+        for f in (self.root / h.SOURCES).glob("*.kt"):
+            f.unlink()
+        self.assertEqual(self.ran([])[0], 1)
+
+    def test_the_command_line_takes_the_tasks_from_the_environment(self) -> None:
+        for args, env in (((), {"TASKS": h.TASK}), (("x",), {}), (("x", "y"), {"TASKS": h.TASK})):
+            with self.subTest(args):
+                done = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/ui_halves.py"), *args], env=env, capture_output=True, text=True, check=False)
+                self.assertEqual(done.returncode, 2, done.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
