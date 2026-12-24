@@ -193,6 +193,10 @@ flowchart TD
     open["Open list"] -- "Rename (creator or shared with me)" --> rn{"New name empty?"}
     rn -- "yes" --> rnerr["Old name kept, field error<br>LIST-03"]
     rn -- "no" --> renamed["New name shown everywhere, also to members<br>LIST-03, OQ-3"]
+    open -- "Pin list (also a read-only list)" --> pinfull{"500 lists pinned already?"}
+    pinfull -- "yes" --> pinmax["Message that no more can be pinned, nothing changes<br>LIST-05"] --> open
+    pinfull -- "no" --> pinned["Pin on its row, before the unpinned lists; only I see it, also offline<br>LIST-05"]
+    open -- "Unpin list" --> unpinned["Back in its usual place<br>LIST-05"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
     del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
@@ -327,6 +331,11 @@ flowchart LR
     end
 ```
 
+"This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
+dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
+delete-account dialogs (from Account and at the start) show it this way. This rule does not cover sharing from a list
+(wireframe 33), export or verify email (27), which keep their snackbar.
+
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
 
@@ -339,7 +348,7 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, ITEM-05, VIS-03 |
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
-| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, VIS-01, VIS-02, VIS-03, VIS-04 |
+| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, VIS-01, VIS-02, VIS-03, VIS-04 |
 | 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05 |
 | 6. Offline and sync | SYNC-01, SYNC-02, SYNC-03 |
 | 7. Language | LANG-01, LANG-02 |

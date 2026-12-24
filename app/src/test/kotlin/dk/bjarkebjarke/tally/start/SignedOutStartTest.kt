@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,6 +26,7 @@ import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.MainActivity
 import dk.bjarkebjarke.tally.PENDING_INVITE_LINK
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.SPLASH_CEILING_MS
 import dk.bjarkebjarke.tally.TOTP_KEY_GIVEN_TO
 import dk.bjarkebjarke.tally.account.DeleteAccountModule
 import dk.bjarkebjarke.tally.account.IdleServer
@@ -73,6 +76,7 @@ import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.totp.TotpKeyNote
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
@@ -161,11 +165,15 @@ class SignedOutStartTest {
      */
     private val gateAnswers = CompletableDeferred<Unit>()
 
+    /** The stored minimum, read at once unless a test holds it back to keep the start Loading (M2-47). */
+    private var storedMinimum = CompletableDeferred(Unit)
+
     @BindValue
     @JvmField
     val update: UpdateGate =
         UpdateGate {
             flow {
+                storedMinimum.await()
                 emit(false)
                 gateAnswers.await()
             }
@@ -244,6 +252,23 @@ class SignedOutStartTest {
         }
         compose.onNodeWithText(compose.activity.getString(R.string.app_tag)).assertExists()
         compose.onNodeWithText(compose.activity.getString(R.string.lists_empty_title)).assertDoesNotExist()
+    }
+
+    // trace: M2-47
+
+    /** M2-47: the real activity keeps the system splash while the start is Loading, and drops it on the first step. */
+    @Test
+    fun theSplashStaysOverTheLoadingStartOfTheRealActivity() {
+        storedMinimum = CompletableDeferred()
+        val started = SystemClock.uptimeMillis()
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val content = controller.get().findViewById<View>(android.R.id.content)
+            content.viewTreeObserver.dispatchOnPreDraw() shouldBe true
+            storedMinimum.complete(Unit)
+            compose.waitUntil(START_TIMEOUT_MS) { !content.viewTreeObserver.dispatchOnPreDraw() }
+            // released by the Ready state, not by the ceiling
+            (SystemClock.uptimeMillis() - started) shouldBeLessThan SPLASH_CEILING_MS
+        }
     }
 
     /** M1-139: "Use email and password" opens the email screen in the real activity, and its Back returns. */
@@ -352,6 +377,7 @@ class SignedOutStartTest {
         (secondFactorResolver as FakeSecondFactorResolver).gate = CompletableDeferred()
         val strings = compose.activity
         compose.activityRule.scenario.close()
+        (session as FakeSessionState).signedIn = true // a deletion is finished for a signed-in user only (M2-180.7)
         marker.saved = "me"
         gateAnswers.complete(Unit)
         ActivityScenario.launch(MainActivity::class.java).use {

@@ -106,8 +106,7 @@ class LeaveListsEmulatorTest {
             val home = withBob(bobShares = 1)
             val late = List(2) { created("Late $it") } // on one page, which the deleted one denies as a whole
             val lists2 = secondPhonesLists()
-            val delete = JSONObject().put("delete", EmulatorRest.document("lists/${late.first()}"))
-            val deleted = duringTheUnshareOf(late.first()) { EmulatorRest.commitAsAdmin(delete, idempotent = true) }
+            val deleted = duringTheUnshareOf(late.first()) { deleteAsTheResume(late.first()) }
             val shared =
                 duringTheUnshareOf(home.bobs.single()) {
                     late.forEach { assertEquals(ListSharing.Done, lists2.share(it)) }
@@ -231,6 +230,20 @@ class LeaveListsEmulatorTest {
             assertEquals(listOf(null), sharedWith(again)) // after the cleanup, before the clear
             assertEquals(away, read("users/$ann")["householdId"])
             assertNull(SelfHealNotices(start, names, on.appScope).startCheck()) // the next start: the clear
+            assertNull(read("users/$ann")["householdId"])
+        }
+
+    // trace: M2-173.1 HH-06.6
+    @Test
+    fun aListDeletedDuringTheOwnersUnshareDoesNotStopTheClearAfterADeleteHousehold() =
+        fixture {
+            val ann = signIn("Ann")
+            val home = member(households.create("Home"))
+            val anns = shared(2)
+            val deleted = duringTheUnshareOf(anns.first()) { deleteAsTheResume(anns.first()) }
+            assertEquals(Deletion.Deleted, households.deleteHousehold(home))
+            deleted.await()
+            assertEquals(listOf(null), sharedWith(anns.drop(1)))
             assertNull(read("users/$ann")["householdId"])
         }
 

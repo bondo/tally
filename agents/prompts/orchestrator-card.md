@@ -9,7 +9,7 @@ are read the same way (the part you need).
 
 A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is
 §8.1): verify the state, recreate the reminders, post `handover-ack`, and take the lock only on the `handover-released` that
-names it (`scripts/handover_check.py incoming` prints only the mismatches of §5.2 step 2). With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
+names it (`scripts/handover_check.py incoming` prints only the mismatches of §5.2 step 2; give `--log` twice, the second for `agent_metrics.py metrics-issue comments | jq -r '.[].body'`). With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
 predecessor). Then the routine below. The standing owner rules are in `docs/DECISIONS.md` (read it with the state body).
 
 ## Wake routine
@@ -67,7 +67,7 @@ you do not remember.
     sync-merge or release PR keeps its own), else, for the owner-retained list only, the owner's own batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
     check-in (7457791636 item 1, narrowing 7289078829 item 1).
-12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`; after a state-issue rotation give it the previous state issue number too; never mark `archive` a session you have messaged or that has had a turn since the last sweep);
+12. Archive and metrics (§7.4, §6.1, §6.2; rows go on the `orchestrator-metrics` issue, §6): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`; after a state-issue rotation give it the previous state issue number too; never mark `archive` a session you have messaged or that has had a turn since the last sweep);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
 13. Write the state (§3, §3.3): one intent verb per change, `--dry-run` first: `scripts/state_body.py claim|spawned|archived|merged|trigger add|trigger drop --issue N` (`archived` needs `--sweep-comment ID`, the comment with

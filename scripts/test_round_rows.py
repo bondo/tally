@@ -642,7 +642,9 @@ class OneRoundTest(Base):
         texts = [self.run_cli(three_rounds(), "--batch", "M1-9", "--round", str(n))[1] for n in (1, 2, 3)]
         _, problems = agent_metrics.build(texts, ["a", "b", "c"])
         self.assertEqual(problems, [])
-        self.assertTrue(agent_metrics.build([ROWS_OF_THREE, texts[0]], ["a", "b"])[1])  # a repeated round is a duplicate
+        # M1-289: the same row saved from two issues counts once; the same round with other figures is still a duplicate
+        self.assertEqual(agent_metrics.build([texts[0], texts[0]], ["a", "b"])[1], [])
+        self.assertTrue(agent_metrics.build([ROWS_OF_THREE, texts[0].replace("session_r1", "session_x")], ["a", "b"])[1])
 
     def test_a_round_that_does_not_exist_is_a_problem(self):
         code, out, err = self.run_cli(three_rounds(), "--round", "9")

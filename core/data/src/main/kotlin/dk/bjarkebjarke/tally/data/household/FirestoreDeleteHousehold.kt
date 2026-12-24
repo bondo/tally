@@ -5,7 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.list.unshareListsOf
+import dk.bjarkebjarke.tally.data.list.unshareListsInTries
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
@@ -64,8 +64,8 @@ internal class FirestoreDeleteHousehold(
         }
 
     /**
-     * The cleanup, then the unshare of the owner's own lists ([unshareListsOf], PLAN 3.1 Delete household), then the
-     * owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed.
+     * The cleanup, then the unshare of the owner's own lists ([unshareListsInTries], PLAN 3.1 Delete household), then
+     * the owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed.
      */
     private suspend fun cleanedUpAndCleared(
         uid: String,
@@ -74,7 +74,7 @@ internal class FirestoreDeleteHousehold(
         try {
             val db = session.firestore()
             cleanUpTombstone(db, householdId)
-            unshareListsOf(db, uid, householdId)
+            unshareListsInTries(db, uid, householdId)
             started { db.document("users/$uid").update(UserPayloads.userHousehold(null).toFirestore()) }.await()
             true
         } catch (expected: FirebaseFirestoreException) {
