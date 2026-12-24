@@ -3,3 +3,8 @@ date,commit,scope,line_covered,line_total,branch_covered,branch_total,mutants_de
 2026-12-22,b464d36a0873,app,3111,3201,1236,1404,,
 2026-12-22,b464d36a0873,core/domain,1312,1329,1002,1029,1238,1410
 2026-12-22,b464d36a0873,core/data,376,1717,74,1001,,
+2026-12-24,a8fae2fb3e1c,overall,5198,5286,2909,3079,,
+2026-12-24,a8fae2fb3e1c,app,3476,3561,1490,1629,,
+2026-12-24,a8fae2fb3e1c,core/domain,1707,1725,1419,1450,1639,1860
+2026-12-24,a8fae2fb3e1c,core/data,209,1753,97,1176,,
+2026-12-24,a8fae2fb3e1c,core/data+emulator,1956,2078,1139,1296,,
