@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs shellcheck (-S warning) on shell files, actionlint and zizmor (--offline) on workflows, using the linters pinned in
 # scripts/linters.pins. Anything missing or at another version is (re)installed by scripts/install_linters.sh, which
-# checks the sha256 of every archive first. No config files, no thresholds, no ignores: a finding fails the run.
+# checks the sha256 of every archive first. No config files, no thresholds: a finding fails the run.
+# One ignore (M2-206.1; owner, 8026746539 on #1430): actionlint does not know `$/`, GitHub's form for a file of this repository at the running
+# commit, which zizmor asks for. Only that message about ci-slow.yml. Take it out when an actionlint release reads `$/`.
 # Usage: scripts/lint_workflows.sh                    all tracked shell files (*.sh, .githooks/*) and .github/workflows
 #        scripts/lint_workflows.sh shell FILE...      shellcheck only
 #        scripts/lint_workflows.sh workflows DIR      actionlint and zizmor on DIR (the tests use a temp directory)
@@ -36,7 +38,7 @@ run_workflows() {
   shopt -u nullglob
   [ "${#files[@]}" -gt 0 ] || { echo "lint_workflows: no workflow files in $dir" >&2; return 1; }
   local rc=0
-  "$bin/actionlint" "${files[@]}" || rc=1
+  "$bin/actionlint" -ignore '^reusable workflow call "\$/\.github/workflows/ci-slow\.yml" at "uses" is not following the format ' "${files[@]}" || rc=1 # justified: actionlint does not know the self-repository form yet (M2-206.1)
   "$bin/zizmor" --offline --no-ignores --strict-collection --no-progress "$dir" || rc=1
   return "$rc"
 }

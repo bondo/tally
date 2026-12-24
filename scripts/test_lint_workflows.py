@@ -2,7 +2,8 @@
 scripts/lint_workflows.sh from verify.sh and CI. Behaviour tests run the real script on deliberate violations (an unpinned
 action, a missing persist-credentials, a shellcheck warning, an actionlint error) and expect a failure that names the rule,
 and on clean input and expect a pass. Wiring tests check verify.sh, CI, the SHA pins with their version comments, and that
-nothing weakens the check (no config, no ignore comment, no threshold flag, no `-ignore` but the one of M2-206.1). Run: python3 -I scripts/test_lint_workflows.py"""
+nothing weakens the check (no config, no ignore comment, no threshold flag, one `-ignore` only).
+Run: python3 -I scripts/test_lint_workflows.py"""
 
 import glob
 import os
@@ -172,7 +173,7 @@ class Behaviour(unittest.TestCase):
         cases = {  # another path or form of the call, then another message about the same call
             "$/.github/workflows/guards.yml": caller("$/.github/workflows/guards.yml"),
             "$/.github/workflows/ci-slow.yaml": caller("$/.github/workflows/ci-slow.yaml"),
-            "$/.github/workflows/ci-slow.yml@main": caller("$/.github/workflows/ci-slow.yml@main"),
+            "can't specify `@<ref>`": caller("$/.github/workflows/ci-slow.yml@main"),
             "$/x/.github/workflows/ci-slow.yml": caller("$/x/.github/workflows/ci-slow.yml"),
             "self-repository": caller("./.github/workflows/ci-slow.yml"),
             "timeout-minutes": caller(more="    timeout-minutes: 5\n"),
@@ -256,7 +257,7 @@ class Wiring(unittest.TestCase):
         script = read("scripts", "lint_workflows.sh")
         self.assertRegex(script, r"shellcheck\b.*-S warning")
         self.assertRegex(script, r"zizmor\b.*--offline.*--no-ignores")
-        self.assertIn(f'"$bin/actionlint" {IGNORE} "${{files[@]}}" || rc=1\n', script)
+        self.assertIn(f'"$bin/actionlint" {IGNORE} "${{files[@]}}" || rc=1 # justified: ', script)
         self.assertEqual(weakenings(script), [])
 
     # trace: M2-206
