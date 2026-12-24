@@ -330,10 +330,14 @@ The `lowered threshold` check used to read the first number of a line, so `pytho
 number is the 3). It still refuses a lowered first number, and it now also compares all numbers of the old and the new line by
 position, as decimals. It does not try to find which number is the threshold: any lower one is refused. Set aside only: a number glued
 to a name (`python3`, `v4`), three or more dotted parts (`7.6.1`), a dotted pin (`coverage==7.9`, `tool@29.7`) and the value of
-`maxIssues`. A number that changes into a word, or the reverse, is refused too.
+`maxIssues`. A name that is itself a check setting (`threshold80`, `thresholds.lines==80.5`) sets nothing aside. A number that changes
+into a word, or the reverse, is refused too.
 
 - **A refusal that is not a lowered threshold.** A lowered timeout, date or issue number on the same line as a check setting is
-  refused. Put the other change on its own line.
-- **A name that ends in its value** (`p95` to `p50`) is read as a name, unless it is the line's first number.
+  refused, and so is a version raised from 3.9 to 3.10 where no name or pin is glued to it (`python:3.9`, `>=7.9`, `--python 3.9`):
+  as decimals it went down. Put the other change on its own line.
+- **Read as a name or a version, so passes unless it is the line's first number:** a name that ends in its value (`p95` to `p50`), a
+  pin on another name (`cov==80.5`), and three or more dotted parts (`80.70.60`).
+- **Expressions are not worked out.** `minBound(100 - 20)` to `minBound(100 - 90)` lowers the threshold by raising a number.
 - **Lines that differ only in their numbers.** Removed and added lines are paired by file and text with the numbers blanked, one pair
   per text: when a diff changes two such lines, only the last removed and the last added one are compared (older than this task).

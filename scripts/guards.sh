@@ -1397,14 +1397,16 @@ if [ "$STAGED" = 0 ]; then
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
       # M2-222 (#1411): num() reads the first number only (the 3 of `python3 ... --fail-under=80`). So the numbers of the old and the
       # new line are also compared by position, as decimals: the line rules cannot tell which one is the threshold, so any lower one
-      # refuses. Set aside as surely no threshold: a number glued to a name (python3, v4; not -t80 or 0x50), three or more dotted
-      # parts, a dotted pin (name==7.9, name@29.7; not threshold==80.5) and the value of maxIssues (lower is stricter there).
+      # refuses. Set aside as surely no threshold: a number glued to a name (python3, v4), three or more dotted parts, a dotted pin
+      # (coverage==7.9, tool@29.7) and the value of maxIssues (lower is stricter there). A name that is itself a check setting
+      # (threshold80, thresholds.lines==80.5) sets nothing aside, and neither does -t80, 0xA9 or 1e2.
       function noth(p, t,   w) {  # p: the line before the number t
         if (p ~ /maxIssues["\047]?[ \t]*([:=(]|\.set\()[ \t]*$/ || t ~ /\..*\./) return 1
-        if (p ~ /(\\|(^|[^A-Za-z0-9_])0|(^|[ \t"\047])-)[A-Za-z]$/) return 0  # an escape, hex and kin, a short option
-        if (p ~ /[A-Za-z]$/) return 1
-        if (t !~ /\./ || p !~ /[]A-Za-z0-9_-](==|@)$/) return 0
-        w = substr(p, 1, length(p) - (p ~ /==$/ ? 2 : 1)); sub(/^.*[^A-Za-z0-9_-]/, "", w)
+        if (p ~ /(\\|(^|[ \t"\047=])-)[A-Za-z]$|(^|[^A-Za-z0-9_])[0-9][0-9_.]*[A-Za-z]+$/) return 0  # an escape, a short option, hex, an exponent
+        w = p
+        if (p ~ /[A-Za-z]$/) { sub(/^.*[ \t"\047=]/, "", w); return !chk(w) }
+        if (t !~ /\./ || p !~ /[A-Za-z0-9_.-](\[[A-Za-z0-9_,.-]*\])?(==|@)$/) return 0
+        sub(/^.*[ \t]/, "", w)
         return !chk(w)
       }
       function nums(s, v, x,   c, p, t) {  # v: the numbers of s, x: which are surely no threshold
