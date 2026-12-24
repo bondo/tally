@@ -6,7 +6,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.MetadataChanges
@@ -241,11 +240,11 @@ internal object ListDocs {
     fun instant(
         doc: DocumentSnapshot,
         field: String,
-    ): Instant = instant(doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now())
+    ): Instant =
+        (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).let {
+            Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong())
+        } // toDate() drops the microseconds an Undo restores (OQ-37)
 
     /** The server's `updatedAt` of [doc]; null while a write of it is unsent, as the copy has only an estimate then. */
-    fun written(doc: DocumentSnapshot): Instant? = doc.getTimestamp(UPDATED_AT, NONE)?.let(::instant)
-
-    /** Not by toDate(), which drops the microseconds an Undo restores (OQ-37). */
-    private fun instant(time: Timestamp) = Instant.ofEpochSecond(time.seconds, time.nanoseconds.toLong())
+    fun written(doc: DocumentSnapshot): Instant? = doc.getTimestamp(UPDATED_AT)?.let { instant(doc, UPDATED_AT) }
 }

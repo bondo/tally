@@ -68,4 +68,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(project(":core:testing-android"))
+    androidTestImplementation(project(":core:testing"))
 }

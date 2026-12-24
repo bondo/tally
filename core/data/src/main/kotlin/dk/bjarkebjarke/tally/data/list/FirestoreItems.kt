@@ -259,7 +259,7 @@ class FirestoreItems internal constructor(
     /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
      * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
-     * counted on the have of [doc], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
+     * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
      * Both queued, not awaited.
      */
     private fun send(
@@ -270,28 +270,21 @@ class FirestoreItems internal constructor(
         uid: String,
     ): ItemSave =
         try {
-            val have = doc.getBoolean(HAVE) ?: false
+            val item = checkNotNull(item(doc))
+            val was = ListDocs.written(doc)
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val edit =
                 CountedWrites
                     .batch(
-                        ItemChange.Edit(doc.id, plan.changed),
-                        have,
+                        ItemChange.Edit(item.id, plan.changed),
+                        item.have,
                     ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let {
-                commits.commit(
-                    listId,
-                    it,
-                    ItemPayloads.edit(plan.changed, fields),
-                    uid,
-                    ListDocs.written(doc),
-                )
-            }
+            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid, was) }
             plan.flip?.let { flip ->
                 CountedWrites
                     .batch(
                         flip,
-                        have,
+                        item.have,
                     )?.let { commits.commit(listId, it, ItemPayloads.have(flip.have), uid) }
             }
             ItemSave.Saved

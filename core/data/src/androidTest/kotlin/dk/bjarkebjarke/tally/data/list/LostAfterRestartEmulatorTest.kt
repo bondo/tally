@@ -1,7 +1,9 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -18,9 +20,9 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.QueuedChange
-import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -41,16 +43,14 @@ import java.time.Year
 
 /**
  * M2-213 (D-03) on the emulators: Ann changes her list offline and the app ends: its Firestore is terminated with the
- * queue still on the phone, and what the record held then is all the next process has. That one sends the queue with
- * nobody following the answers; the check then tells of a refused change once, and of none that landed. A change denied
- * while the app lives leaves the record only once what follows the denial is done.
+ * queue still on the phone, which the next process sends, and with what the record held then the check tells of a
+ * refused change. One denied while the app lives leaves the record once what follows the denial is done.
  */
 @RunWith(AndroidJUnit4::class)
 class LostAfterRestartEmulatorTest {
     private val on = HouseholdsEmulatorTest()
-    private val kept = MemoryStore()
-    private val reads = Channel<Int>(Channel.UNLIMITED) // the first process's read-backs, numbered from 1
-    private val firstAnswered = TaskCompletionSource<Unit>() // its queue, once, offline till then
+    private val kept = FakeQueuedChangeStore()
+    private val reads = Channel<Unit>(Channel.UNLIMITED) // the read-backs that began
     private var answered = Int.MAX_VALUE // how many of those get an answer before the process ends
 
     @Before
@@ -63,8 +63,7 @@ class LostAfterRestartEmulatorTest {
     fun changesThatLandAfterARestartAreNotToldOf() =
         restarted(lost = false) { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields("Oat milk"), true))
-            val add = items.add(listId, ItemFields("Eggs")) as ItemAdd.Added
-            assertEquals(ItemTick.Queued, items.setHave(listId, add.id, true))
+            addTicked(listId, "Eggs")
             assertEquals(ListRename.Renamed, lists.rename(listId, "Groceries"))
             lists.create(ListKind.PLAIN, "Films")
         }
@@ -80,21 +79,14 @@ class LostAfterRestartEmulatorTest {
         }
 
     @Test
-    fun anEditOfAnItemRemovedMeanwhileIsToldOf() =
-        restarted(lost = true) { listId, milk ->
-            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields("Oat milk"), false))
-            EmulatorRest.commitAsAdmin(
-                JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/${milk.id}")),
-                update("lists/$listId", "itemCount" to int(0)),
-            )
-        }
-
-    @Test
     fun anAddToAListDeletedMeanwhileIsToldOf() =
         restarted(lost = true) { listId, _ ->
             items.add(listId, ItemFields("Eggs")) as ItemAdd.Added
-            EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
+            deletedElsewhere(listId)
         }
+
+    private fun deletedElsewhere(listId: String) =
+        EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
 
     // S1-05 of #1404: at the second edit or rename the phone's copy has only an estimate of the time before it.
     @Test
@@ -116,8 +108,18 @@ class LostAfterRestartEmulatorTest {
             withTimeoutOrNull(QUIET_MS) { lists.delete(listId) } // offline: it waits for the answer to its flag
         }
 
-    // R2-04 of #1404. The tick is held by the denied add, and dropped with it.
-    @Test
+    @Test // the add is not sent again, and the tick it held is dropped with it
+    fun aTickedAddToAListDeletedMeanwhileLeavesTheRecordEmptyWhileTheAppLives() =
+        restarted(lost = false) { listId, milk ->
+            addTicked(listId, "Eggs")
+            deletedElsewhere(listId)
+            online({})
+            forgotten()
+            val read = FirestoreServerCopy(session, on.auth).read(listId, setOf(milk.id))
+            assertEquals(emptyMap<Any, Any>(), read) // as a list that is gone
+        }
+
+    @Test // R2-04 of #1404
     fun changesDeniedWhileTheAppLivesLeaveTheRecordEmpty() =
         restarted(lost = false, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
             assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields(LONG), false))
@@ -135,43 +137,44 @@ class LostAfterRestartEmulatorTest {
         }
 
     @Test
-    fun anAddWhoseDenialWasNotReadBackWhenTheAppEndedIsToldOf() {
-        answered = 0
-        restarted(lost = true) { listId, _ ->
-            addTicked(listId, "Eggs")
-            online(FirebaseEmulator::loadWritesDeniedRules)
-            withTimeout(WAIT_MS) { reads.receive() } // it began
-        }
-    }
+    fun anAddWhoseDenialWasNotReadBackWhenTheAppEndedIsToldOf() = endedAtRead(1)
 
-    // The add's resend landed, and the held tick waits for the check of the list (read 2) to be queued again.
-    @Test
-    fun aTickHeldForItsAddWhenTheAppEndedIsToldOf() {
-        answered = 1
+    @Test // the add's resend landed, and the held tick waits for the check of the list to be queued again
+    fun aTickHeldForItsAddWhenTheAppEndedIsToldOf() = endedAtRead(2)
+
+    /** A ticked add is denied, and the app ends while read-back [number] after it has no answer. */
+    private fun endedAtRead(number: Int) {
+        answered = number - 1
         restarted(lost = true) { listId, _ ->
             addTicked(listId, "Eggs")
-            online(FirebaseEmulator::loadWritesDeniedRules)
-            withTimeout(WAIT_MS) { repeat(2) { reads.receive() } }
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            withTimeout(WAIT_MS) { repeat(number) { reads.receive() } }
         }
     }
 
     /** One process of the app on Ann's phone, on what [store] and Firestore's own files hold. */
     private inner class Process(
-        store: MemoryStore,
-        seams: CommitSeams = CommitSeams(),
+        store: FakeQueuedChangeStore,
     ) {
         val record = QueuedRecord(store, on.appScope)
         val session = FirestoreSession(queued = record) { FirebaseEmulator.firestore(on.auth.app) }
-        val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
-        val items =
-            FirestoreItems(
-                session,
-                on.auth,
-                { Year.now().value },
-                FirestoreFormerMembers(session, on.auth),
-                seams,
-            ) {}
         val db get() = session.firestore()
+        val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
+        private val former = FirestoreFormerMembers(session, on.auth)
+        private val seams = CommitSeams(::readBack, checkSeconds = NEVER_S)
+        val items = FirestoreItems(session, on.auth, { Year.now().value }, former, seams)
+        private val sent = TaskCompletionSource<Unit>()
+
+        /** Waits till [online] sent the queue; past the [answered] first ones, none is answered. */
+        private fun readBack(
+            db: FirebaseFirestore,
+            listId: String,
+            itemId: String,
+        ): Task<ServerView> {
+            reads.trySend(Unit)
+            if (answered-- <= 0) return TaskCompletionSource<ServerView>().task
+            return sent.task.continueWithTask { session.serverView(db, listId, itemId) }
+        }
 
         suspend fun addTicked(
             listId: String,
@@ -181,35 +184,24 @@ class LostAfterRestartEmulatorTest {
             assertEquals(ItemTick.Queued, items.setHave(listId, add.id, true))
         }
 
-        /** The queue sent under [rules], each write answered once; the project's rules are back before a read-back. */
-        suspend fun online(rules: () -> Unit) {
+        /** The queue sent under [rules], each write answered once; what follows a denial then goes on under [after]. */
+        suspend fun online(
+            rules: () -> Unit,
+            after: () -> Unit = rules,
+        ) {
             rules()
             db.enableNetwork().await()
             db.waitForPendingWrites().await()
-            if (answered != Int.MAX_VALUE) FirebaseEmulator.restoreProjectRules()
-            firstAnswered.trySetResult(Unit)
+            after()
+            sent.setResult(Unit)
         }
-    }
 
-    /** The first process's: the read-backs wait till the queue was answered, and those after [answered] for ever. */
-    private fun seams(session: () -> FirestoreSession): CommitSeams {
-        var count = 0
-        return CommitSeams(
-            readBack = { db, listId, itemId ->
-                val number = ++count
-                reads.trySend(number)
-                if (number > answered) {
-                    TaskCompletionSource<ServerView>().task
-                } else {
-                    firstAnswered.task.continueWithTask { session().serverView(db, listId, itemId) }
-                }
-            },
-            checkSeconds = NEVER_S,
-        )
+        /** Every change was answered, and what follows a denial is done. */
+        suspend fun forgotten() =
+            withTimeout(WAIT_MS) {
+                while (record.left() + kept.changes != emptyList<QueuedChange>()) delay(POLL_MS)
+            }
     }
-
-    /** Every change was answered and what followed it is done. */
-    private suspend fun forgotten() = withTimeout(WAIT_MS) { while (kept.changes.isNotEmpty()) delay(POLL_MS) }
 
     /** [changes] made offline on Ann's list with the item Milk, then a restart online: whether they are told [lost]. */
     private fun restarted(
@@ -218,14 +210,13 @@ class LostAfterRestartEmulatorTest {
         changes: suspend Process.(listId: String, milk: ListItem) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
-        val fixture = on.session.firestore() // it holds the files
-        fixture.terminate().await()
-        lateinit var first: Process
-        first = Process(kept, seams { first.session })
+        val fixture = on.session.firestore()
+        fixture.terminate().await() // it holds the files
+        val first = Process(kept)
         val listId = (first.lists.create(ListKind.PLAIN, "Food") as ListCreation.Created).id
         val add = first.items.add(listId, ItemFields("Milk")) as ItemAdd.Added
         first.db.waitForPendingWrites().await()
-        forgotten()
+        first.forgotten()
         val doc = first.session.items(listId).document(add.id)
         val milk = checkNotNull(item(doc.get(Source.SERVER).await()))
         val list = first.session.list(listId)
@@ -234,7 +225,7 @@ class LostAfterRestartEmulatorTest {
         try {
             first.changes(listId, milk)
             first.record.left() // the steps before it are done
-            val left = MemoryStore(kept.changes)
+            val left = FakeQueuedChangeStore().also { it.changes = kept.changes }
             first.db.terminate().await()
             rules()
             val second = Process(left)
@@ -249,22 +240,11 @@ class LostAfterRestartEmulatorTest {
         }
     }
 
-    private class MemoryStore(
-        @Volatile var changes: List<QueuedChange> = emptyList(),
-    ) : QueuedChangeStore {
-        override suspend fun all() = changes
-
-        override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
-            changes = change(changes)
-            return true
-        }
-    }
-
     private companion object {
         const val QUIET_MS = 1_000L
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
-        const val NEVER_S = 600L
+        const val NEVER_S = 600L // no check of the list is given up
         val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }

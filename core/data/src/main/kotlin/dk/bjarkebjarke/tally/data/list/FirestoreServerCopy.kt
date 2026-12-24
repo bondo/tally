@@ -8,10 +8,9 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.Held
 import dk.bjarkebjarke.tally.domain.list.ServerCopy
-import dk.bjarkebjarke.tally.domain.list.Wanted
 import kotlinx.coroutines.tasks.await
 
-/** The items of a list one transaction reads at most: one after the other, so a long list does not outlast it. */
+/** Read by one transaction at most, as another member's change of any of them meanwhile makes it start again. */
 private const val ITEMS = 100
 
 /**
@@ -22,9 +21,6 @@ class FirestoreServerCopy(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
 ) : ServerCopy {
-    /** The app's: on the default Firebase app's Auth. */
-    constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
-
     override suspend fun sent(): Boolean = session.awaitPendingWrites()
 
     override suspend fun read(
@@ -81,13 +77,6 @@ internal suspend fun inParts(
     return all
 }
 
-/** What a write just queued wants of [itemId], or of the list itself, noted in the record: the entry's id. */
-internal fun FirestoreSession.noted(
-    listId: String,
-    itemId: String?,
-    wanted: Wanted,
-): String? = queued?.queued(listId, itemId, wanted)
-
-/** The writes noted as [entries] landed, or what follows their denial is done: they are forgotten. */
+/** The writes noted as [entries] in the record landed, or what follows their denial is done: they are forgotten. */
 internal fun FirestoreSession.followed(entries: List<String?>) =
     entries.filterNotNull().forEach { queued?.answered(it) }

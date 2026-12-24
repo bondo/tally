@@ -13,34 +13,34 @@ class FirestoreServerCopyTest {
     private val held = Held(false, Instant.EPOCH)
     private val reads = mutableListOf<List<String>>()
 
-    /** What [ids], in parts of two, are read as when part [at] is answered with [odd], the others with all they ask. */
+    /** [items] ids read in parts of two, the second answered with [second], if any, else with all it asks for. */
     private suspend fun read(
-        ids: Set<String>,
-        at: Int = 0,
-        odd: Map<String?, Held>? = null,
-    ) = inParts(ids, 2) { part ->
+        items: Int,
+        second: () -> Map<String?, Held>?,
+    ) = inParts(List(items) { "i$it" }.toSet(), 2) { part ->
         reads += part
-        if (reads.size == at) odd else part.associateWith<String?, Held> { held } + (null to held)
+        if (reads.size == 2) second() else held(part)
     }
+
+    private fun held(part: List<String>) = (part + null).associateWith { held }
 
     @Test
     fun `each item is asked for once, and all parts are one answer`() =
         runTest {
             listOf(0 to 1, 1 to 1, 2 to 1, 3 to 2, 5 to 3).forEach { (items, parts) ->
                 reads.clear()
-                val ids = List(items) { "i$it" }.toSet()
-                read(ids) shouldBe (ids + null).associateWith { held }
-                reads.size shouldBe parts // the list alone is read too
-                reads.flatten() shouldBe ids.toList()
+                read(items) { held(reads.last()) } shouldBe held(List(items) { "i$it" })
+                reads.flatten() to reads.size shouldBe (List(items) { "i$it" } to parts) // for none, the list alone
             }
         }
 
     @Test
-    fun `a part not answered leaves the whole list unanswered, one that found the list gone says so`() =
-        runTest {
-            read(setOf("a", "b", "c", "d", "e"), at = 2, odd = null) shouldBe null
-            reads.clear()
-            read(setOf("a", "b", "c", "d", "e"), at = 2, odd = emptyMap()) shouldBe emptyMap()
-            reads.size shouldBe 2 // the rest is not read
+    fun `a part not answered leaves all unanswered, and one that finds the list gone ends the reading`() =
+        listOf(null, emptyMap<String?, Held>()).forEach { second ->
+            runTest {
+                reads.clear()
+                read(5) { second } shouldBe second
+                reads.size shouldBe 2
+            }
         }
 }

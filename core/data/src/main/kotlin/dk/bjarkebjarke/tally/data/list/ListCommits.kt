@@ -25,8 +25,7 @@ internal typealias ListReadBack = (FirebaseFirestore, String) -> Task<TallyList?
  * The new lists and renames of [FirestoreLists] and what follows a denial (M2-128.2, SYNC-02.6), as [ItemCommits] does
  * for items: the list read back, [ListChanges.classify], then a drop, one resend (none on a list read-only for this
  * app, LIST-01.8) or an [ItemDenial] of the list itself on the session's denials ([CountedWrites.after]). Only while
- * the process lives, as there; the next start checks the rest ([noted], M2-213). [classified], [readBack]: the tests'
- * seams.
+ * the process lives, as there; the next start checks the rest (M2-213). [classified], [readBack]: the tests' seams.
  */
 internal class ListCommits(
     private val session: FirestoreSession,
@@ -36,10 +35,7 @@ internal class ListCommits(
 ) {
     private val changes = ListChanges()
 
-    /**
-     * [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. [was]: the server's
-     * `updatedAt` of a renamed list, null while a write of it is unsent.
-     */
+    /** [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. [was]: as [Wanted.was]. */
     fun commit(
         listId: String,
         change: ListChange,
@@ -70,7 +66,7 @@ internal class ListCommits(
             } catch (expected: IllegalStateException) {
                 return false
             }
-        val entry = session.noted(listId, null, Wanted(was = sent.was))
+        val entry = session.queued?.queued(listId, null, Wanted(was = sent.was))
         write.addOnCompleteListener { done ->
             val denied = done.exception.isDenial()
             if (kind != null) changes.createAnswered(listId, denied)
