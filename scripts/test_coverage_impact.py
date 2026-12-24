@@ -501,11 +501,11 @@ class Figures(unittest.TestCase):
 
 FLOOR = "coverageThreshold.line=60\ncoverageThreshold.branch=40\n"
 EXEC = "core/data/build/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
-EC = [f"core/data/build/outputs/code_coverage/{half}/debugAndroidTest/connected/test(AVD) - 14/coverage.ec" for half in ("data-1", "data-2")]
+EC = "core/data/build/outputs/code_coverage/debugAndroidTest/connected/test(AVD) - 14/coverage.ec"
 
 
-def merged(sessions=3, **counts):
-    """A totals() report made from `sessions` JaCoCo sessions (one of the JVM tests, at least one of each half of the emulator tests)."""
+def merged(sessions=2, **counts):
+    """A totals() report made from `sessions` JaCoCo sessions (one of the JVM tests, at least one of the device)."""
     info = "".join(f'<sessioninfo id="s{n}" start="1" dump="2"/>' for n in range(sessions))
     return totals(**counts).replace('<report name="Kover">', '<report name="Kover">' + info)
 
@@ -526,8 +526,7 @@ class DeviceCoverage(unittest.TestCase):
         self.write(".gitignore", "build/\n")
         self.write(ci.DEVICE_REPORT, merged(line=(40, 60), branch=(60, 40)))
         self.write(EXEC, "x")
-        for path in EC:
-            self.write(path, "x")
+        self.write(EC, "x")
 
     write = Figures.write
 
@@ -557,7 +556,7 @@ class DeviceCoverage(unittest.TestCase):
 
     def test_a_report_without_the_data_of_both_test_kinds_is_refused(self):
         """A report made from the JVM tests alone would pass a low floor and be recorded as the merged figure."""
-        for path, what in [(EXEC, "JVM tests"), (EC[0], "first half"), (EC[1], "second half")]:  # M2-260: the halves come from two jobs
+        for path, what in [(EXEC, "JVM tests"), (EC, "emulator tests")]:
             with self.subTest(path=path):
                 (self.repo / path).unlink()
                 self.assert_unusable(what)
@@ -565,9 +564,17 @@ class DeviceCoverage(unittest.TestCase):
                 self.assert_unusable(what)
                 self.write(path, "x")
 
-    def test_a_report_without_a_session_of_each_is_refused(self):
-        """An .ec with no session in it, or one that arrived after the report, leaves the sessions of the others alone."""
-        for sessions in (0, 1, 2):
+    def test_the_coverage_files_of_several_jobs_are_accepted(self):
+        """The emulator tests may be split over jobs: each job's file sits in its own folder, and the report merges them."""
+        (self.repo / EC).unlink()
+        for job in ("data-1", "data-2"):
+            self.write(f"core/data/build/outputs/code_coverage/{job}/coverage.ec", "x")
+        r = self.run_device()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_report_of_one_session_is_refused(self):
+        """An .ec with no session in it, or one that arrived after the report, leaves the JVM tests' session alone."""
+        for sessions in (0, 1):
             with self.subTest(sessions=sessions):
                 self.write(ci.DEVICE_REPORT, merged(sessions, line=(0, 100), branch=(0, 100)))
                 self.assert_unusable("session")

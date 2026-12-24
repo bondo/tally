@@ -1733,7 +1733,7 @@ def places_in_job(job, named=NAMED):
 
 # trace: M2-121
 class EmulatorInputs(unittest.TestCase):
-    """The exceptions to the safe places are exactly the files there that the jobs `ui-part` and `ui` or the build name (the lesson of #1004)."""
+    """The exceptions to the safe places are exactly the files there that the `ui-part` job or the build names (the lesson of #1004)."""
 
     def build_files(self):
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
@@ -1742,8 +1742,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        jobs = yaml_load.safe_load(ci_text())["jobs"]
-        return found | places_in_job(jobs["ui-part"]) | places_in_job(jobs["ui"])  # M2-260: `ui` checks the coverage floor
+        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui-part"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()
