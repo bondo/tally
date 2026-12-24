@@ -902,6 +902,95 @@ def drop(workflow, job, prefix):
     workflow["jobs"][job]["steps"] = [s for s in workflow["jobs"][job]["steps"] if not is_use(s, prefix)]
 
 
+def runner_job(*lines, header=None, after="", before="", run="run: |"):
+    """A job whose one step is the runner step of M2-224, with `lines` as its list."""
+    body = "".join(f"          {ln}\n" for ln in (header or ci_jobs.RUNNER, *lines, "EOF"))
+    return f"jobs:\n  tasks:\n    steps:\n      - name: script tests\n{before}        {run}\n{body}{after}  next:\n    steps: []\n"
+
+
+def runs(text):
+    return [s.get("run") for s in yaml_load.safe_load(text)["jobs"]["tasks"]["steps"]]
+
+
+# Every checker that asks for a command of the `tasks` job, and the test file whose command it asks for.
+TASKS_CHECKERS = {
+    "check_ci_hardening": "test_check_ci_hardening",
+    "check_nix_shell": "test_check_nix_shell",
+    "check_pages_deploy": "test_pages_deploy",
+    "check_pit_config": "test_check_pit_config",
+    "check_play_internal": "test_check_play_internal",
+    "check_release_smoke": "test_check_release_smoke",
+    "check_rules_deploy": "test_rules_deploy",
+    "check_screenshots": "test_screenshots",
+    "check_startup_workflow": "test_check_startup_workflow",
+    "check_ui_emulators": "test_check_ui_emulators",
+}
+
+
+class RunnerList(unittest.TestCase):
+    """The `tasks` job may list its commands in one step, which the checks read as one `run:` step per command. trace: M2-224"""
+
+    def test_the_runner_step_reads_as_one_step_per_command(self):
+        text = runner_job("python3 -I scripts/a.py", "# a comment", "", "python3 -I scripts/b.py --check")
+        self.assertEqual(runs(ci_jobs.expand(text)), ["python3 -I scripts/a.py", "python3 -I scripts/b.py --check"])
+        self.assertEqual(ci_jobs.expand(ci_jobs.expand(text)), ci_jobs.expand(text))
+        followed = runner_job("python3 -I scripts/a.py", after="\n      # next\n      - run: echo done\n")
+        self.assertEqual(runs(ci_jobs.expand(followed)), ["python3 -I scripts/a.py", "echo done"])
+
+    def test_any_other_form_of_the_step_is_left_as_it_is(self):
+        line = "python3 -I scripts/a.py"
+        forms = {
+            "if after": runner_job(line, after="        if: false\n"),
+            "if after a blank line": runner_job(line, after="\n        if: false\n"),
+            "if after a line with a tab": runner_job(line, after="\t\n        if: false\n"),
+            "if before": runner_job(line, before="        if: false\n"),
+            "continue-on-error": runner_job(line, after="        continue-on-error: true\n"),
+            "shell": runner_job(line, after="        shell: cat {0}\n"),
+            "env": runner_job(line, after="        env:\n          X: 1\n"),
+            "a command after the list": runner_job(line, after="          true\n"),
+            "one at a time": runner_job(line, header=ci_jobs.RUNNER.replace("--jobs 4", "--jobs 1")),
+            "softened": runner_job(line, header=ci_jobs.RUNNER + " || true"),
+            "another program": runner_job(line, header=ci_jobs.RUNNER.replace("python3", "echo")),
+            "folded": runner_job(line, run="run: >"),
+            "no end": runner_job(line).replace("          EOF\n", ""),
+            "ended early, then exit": runner_job(line, "EOF", "exit 0", "python3 -I scripts/b.py"),
+            "ended early, then a command": runner_job(line, "EOF", "true"),
+            "ended early twice": runner_job("EOF", line),
+            # A list line that is not a plain script command: a check could then read another command than the runner runs.
+            "an install beside the tests": runner_job("pip install -r scripts/requirements-ci.txt", line),
+            "another interpreter": runner_job("node scripts/a.mjs"),
+            "a comment after a command": runner_job(f"{line} # off"),
+            "a yaml mapping": runner_job(f"{line} a: b"),
+        }
+        for name, text in forms.items():
+            with self.subTest(name):
+                self.assertEqual(ci_jobs.expand(text), text)
+
+    def test_every_checker_of_the_tasks_job_reads_the_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for entry in ROOT.iterdir():
+                if entry.name in ("scripts", ".github"):
+                    shutil.copytree(entry, root / entry.name)
+                else:
+                    (root / entry.name).symlink_to(entry)
+            listed = fixture.listed((ROOT / CI).read_text())
+            for checker, test in TASKS_CHECKERS.items():
+                line = f"          python3 -I scripts/{test}.py\n"
+                self.assertEqual(listed.count(line), 1, line)
+                for dropped in (False, True):
+                    with self.subTest(checker, dropped=dropped):
+                        (root / CI).write_text(listed.replace(line, "") if dropped else listed)
+                        script = str(root / f"scripts/{checker}.py")
+                        done = subprocess.run([sys.executable, "-I", script], cwd=root, capture_output=True, text=True, check=False)
+                        out = done.stdout + done.stderr
+                        if dropped:
+                            self.assertEqual(done.returncode, 1, out)
+                            self.assertIn(f"scripts/{test}.py", out)
+                        else:
+                            self.assertEqual(done.returncode, 0, out)
+
+
 class SlowWorkflow(unittest.TestCase):
     """ci-slow.yml, the workflow ci.yml calls on a push to main and a ready PR starts by itself. trace: M2-206"""
 
