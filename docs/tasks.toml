@@ -7299,7 +7299,7 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 [[task]]
 id = "M2-222"
-title = "M2-FU batch: the lowered-threshold check compares the threshold's own number (#1411)"
+title = "M2-FU batch: the lowered-threshold check compares every number of a line, not the first one only (#1411)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
