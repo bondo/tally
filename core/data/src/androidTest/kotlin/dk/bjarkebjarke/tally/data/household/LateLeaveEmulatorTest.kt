@@ -97,26 +97,38 @@ class LateLeaveEmulatorTest {
     fun aLeavesBatchStalledOnItsWayIsRefusedAfterARejoinAndAShare() =
         lateLeave(SlowLink::stall) { "/invites/${it.bobsInvite}" }
 
+    /** The old household's member doc is gone then, as before a rejoin. */
+    @Test
+    fun aReadStalledBeforeTheLeavesPageSendsNoPageAfterAShareWithANewHousehold() =
+        lateLeave(SlowLink::stall, afterTheHouseholdRead = true, intoANewOne = true) { "/members/${it.bob}" }
+
     private fun lateLeave(
         interrupt: SlowLink.() -> Unit,
         afterTheHouseholdRead: Boolean = false,
+        intoANewOne: Boolean = false,
         text: (Home) -> String,
     ) = onBobsPhone { phone, home ->
+        var next = home.id
         val leaving =
             phone.interrupted(interrupt, text(home), { households.leave(home.id) }, afterTheHouseholdRead) {
                 assertEquals(Leaving.Left, on.households.leave(home.id))
-                rejoinAndShare(home)
+                if (intoANewOne) next = on.member(on.households.create("Next")) else rejoin(home)
+                assertEquals(ListSharing.Done, lists.share(home.list))
             }
-        assertStillIn(home)
+        assertStillIn(next, home)
         assertEquals(Leaving.Failed, leaving)
     }
 
     @Test
     fun aRejoinAndAShareRightAfterTheLeavesBatchOutliveItsLastUnshare() =
         onBobsPhone { phone, home ->
-            phone.names.onDelete = { rejoinAndShare(home) } // after the batch, before the last unshare's query
+            phone.names.onDelete = {
+                // after the batch, before the last unshare's query
+                rejoin(home)
+                assertEquals(ListSharing.Done, lists.share(home.list))
+            }
             assertEquals(Leaving.Left, phone.households.leave(home.id))
-            assertStillIn(home)
+            assertStillIn(home.id, home)
         }
 
     @Test
@@ -185,15 +197,16 @@ class LateLeaveEmulatorTest {
             written.await()
         }
 
-    private suspend fun rejoinAndShare(home: Home) {
+    private suspend fun rejoin(home: Home) =
         assertEquals(Membership.Member(home.id), on.households.join(home.nextInvite))
-        assertEquals(ListSharing.Done, lists.share(home.list))
-    }
 
-    private suspend fun assertStillIn(home: Home) {
-        assertEquals(listOf(home.id), on.fields("lists/${home.list}", "sharedWith"))
-        assertEquals(listOf(home.id), on.fields("users/${home.bob}", "householdId"))
-        assertTrue(on.read("households/${home.id}/members/${home.bob}").exists())
+    private suspend fun assertStillIn(
+        householdId: String,
+        home: Home,
+    ) {
+        assertEquals(listOf(householdId), on.fields("lists/${home.list}", "sharedWith"))
+        assertEquals(listOf(householdId), on.fields("users/${home.bob}", "householdId"))
+        assertTrue(on.read("households/$householdId/members/${home.bob}").exists())
     }
 
     /** A new list of the signed-in user, shared with their household. */
