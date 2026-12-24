@@ -25,7 +25,7 @@
 <path d="M394 928 H411" class="edge s0" data-from="M2-199.2" data-to="M2-199" marker-end="url(#ah0)"/>
 <path d="M1524 899 H1536 V646 H1546" class="edge s1" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M394 585 H398 V600 H1537 V626 H1546" class="edge s0" data-from="M2-206.1.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M394 677 H398 V660 H1529 V632 H1546" class="edge s4" data-from="M2-207.1" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M394 677 H398 V660 H1529 V632 H1546" class="edge s4" data-from="M2-207.3" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M394 489 H398 V504 H1534 V620 H1546" class="edge s4" data-from="M2-213" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M394 521 H398 V536 H1535 V622 H1546" class="edge s5" data-from="M2-214.1" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M394 868 H411" class="edge s1" data-from="M2-219.1" data-to="M2-219.2" marker-end="url(#ah1)"/>
@@ -126,7 +126,7 @@
 <path d="M2656 1143 H2662 V1110 H2671" class="edge s1 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac1)"/>
 <path d="M394 1032 H411" class="edge s1 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac1)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 375/409 done, 34 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 376/410 done, 34 open</text>
 <text x="34" y="1006" class="fg h">M3 Undo and redo: 14/44 done, 30 open</text>
 <text x="34" y="1188" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1400" class="fg h">M6 Release: 48/52 done, 4 open</text>
@@ -150,7 +150,7 @@
 <g data-id="M2-156.1.1" data-state="review"><title>M2-156.1.1: The unshare of Delete household and of the Leave cannot land late, after a new share on another de… (in progress)</title><rect x="34" y="604" width="360" height="48" rx="4" class="nd-review"/><polygon points="39,632 49,632 44,623" class="info mk-progress"/><text x="54" y="633" class="fg n">M2-156.1.1</text></g>
 <g data-id="M2-237" data-state="blocked"><title>M2-237: Tooling: the orchestrator's context fills more slowly (blocked)</title><rect x="412" y="316" width="360" height="24" rx="4" class="nd-blocked"/><rect x="418" y="324" width="8" height="8" class="warn mk-blocked"/><text x="432" y="333" class="fg n">M2-237</text></g>
 <g data-id="M2-237.2" data-state="review"><title>M2-237.2: Tooling: a one-page start-up summary for a new orchestrator (in progress)</title><rect x="34" y="316" width="360" height="24" rx="4" class="nd-review"/><polygon points="39,332 49,332 44,323" class="info mk-progress"/><text x="54" y="333" class="fg n">M2-237.2</text></g>
-<g data-id="M2-207.1" data-state="review"><title>M2-207.1: Tooling: a PR skips `pit` and the hook tests when it changes nothing they read (CI speed review, … (in progress)</title><rect x="34" y="664" width="360" height="24" rx="4" class="nd-review"/><polygon points="39,680 49,680 44,671" class="info mk-progress"/><text x="54" y="681" class="fg n">M2-207.1</text></g>
+<g data-id="M2-207.3" data-state="ready"><title>M2-207.3: Tooling: a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… (ready)</title><rect x="34" y="664" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="676" r="4.5" class="ok mk-ready"/><text x="54" y="681" class="fg n">M2-207.3</text></g>
 <g data-id="M2-197.1" data-state="blocked"><title>M2-197.1: Data: pin and unpin a list; pinned lists come first in both orders (blocked)</title><rect x="412" y="886" width="360" height="24" rx="4" class="nd-blocked"/><rect x="418" y="894" width="8" height="8" class="warn mk-blocked"/><text x="432" y="903" class="fg n">M2-197.1</text></g>
 <g data-id="M2-197.1.2" data-state="review"><title>M2-197.1.2: Data: the pins in my users doc, read and written, and the Lists screen's order from them (in progress)</title><rect x="34" y="886" width="360" height="24" rx="4" class="nd-review"/><polygon points="39,902 49,902 44,893" class="info mk-progress"/><text x="54" y="903" class="fg n">M2-197.1.2</text></g>
 <g data-id="M2-197.3" data-state="blocked"><title>M2-197.3: UI: Pin and Unpin in the list's menu, and the pin on the row (blocked)</title><rect x="789" y="886" width="360" height="24" rx="4" class="nd-blocked"/><rect x="795" y="894" width="8" height="8" class="warn mk-blocked"/><text x="809" y="903" class="fg n">M2-197.3</text></g>
@@ -262,5 +262,5 @@
 <text x="24" y="1934" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1954" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1974" class="muted s">63 transitive arrows hidden.</text>
-<text x="24" y="1994" class="muted s">Also not drawn: 642 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="1994" class="muted s">Also not drawn: 643 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

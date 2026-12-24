@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 375/409 (91%) | 34 |
+| M2 | Inventory lists | 376/410 (91%) | 34 |
 | M3 | Undo and redo | 14/44 (31%) | 30 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 375/409 done (91%), 34 open.
+**Progress:** 376/410 done (91%), 34 open.
 
 ### Tasks
 
@@ -837,8 +837,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
 | M2-237.2 | Tooling&#58; a one-page start-up summary for a new orchestrator | in progress | M2-237.1 | implementer | [#1499](https://github.com/bondo/tally/issues/1499) |
 | M2-207 | Tooling&#58; the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI s… | done | M2-193 | implementer |  |
-| M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | in progress | M2-207 | implementer | [#1463](https://github.com/bondo/tally/issues/1463) |
+| M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | done | M2-207 | implementer |  |
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
+| M2-207.3 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… | ready | M2-207.1 | implementer |  |
 | M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | done | M2-197.2 | implementer |  |
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | blocked | M2-197, M2-197.1.1, M2-197.1.2 | implementer |  |
 | M2-197.1.1 | Domain&#58; pinned lists come first in both orders | done | M2-197 | implementer |  |
@@ -934,7 +935,7 @@ flowchart LR
     n14["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
     n15["M2-237 Tooling: the orchestrator's context fil… (blocked)"]:::blocked
     n16["M2-237.2 Tooling: a one-page start-up summary … (in progress)"]:::progress
-    n17["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
+    n17["M2-207.3 Tooling: a PR that changes only mypy.i… (ready)"]:::ready
     n18["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
     n19["M2-197.1.2 Data: the pins in my users doc, read a… (in progress)"]:::progress
     n20["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
@@ -1494,7 +1495,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 70 | 26 |
+| Class A | 71 | 26 |
 | Class B | 41 | 8 |
 | Class C | 70 | 87 |
 
@@ -1534,6 +1535,7 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1447](https://github.com/bondo/tally/issues/1447): M2-198.2&#58; the type filter in the sort menu, its chip and the empty result
 - **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
