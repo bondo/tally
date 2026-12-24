@@ -8034,6 +8034,16 @@ depends_on = ["M2-137", "M2-165"]
 notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
 
 # slot 4
+[[task]]
+id = "MO-O24"
+title = "Approve the pinned-list line of the privacy text (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-197.2"]
+notes = "Section 2 of docs/privacy, the line on pinned lists, or say what to change. M2.md 8.3 N8: in before the first build that offers Pin, so M2-197.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
+
 
 [[task]]
 id = "M2-194"
@@ -9087,7 +9097,7 @@ notes = "M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the depl
 id = "M2-197.2"
 title = "Stories, flow, wireframes and privacy text for pinned lists (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9102,7 +9112,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-197.1", "M2-197.2"]
+depends_on = ["M2-197.1", "M2-197.2", "MO-O24"]
 notes = "M2.md 8, wireframes 03 and 10. The menu entry of the open list, a short message for pinned, unpinned and the limit of 500, the pin icon on the row with a TalkBack text, en and da; a read-only list has Pin or Unpin alone (N14). Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. An androidTest step on the M2-57 harness: pin the last list, it is first in both orders, also after a restart. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]

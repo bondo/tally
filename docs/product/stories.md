@@ -284,18 +284,20 @@ ownership or delete the household, so that the household stays under control.
   someone else also shows the creator's display name. <!-- ac: LIST-01.2 M2 -->
 * Given I have no lists, then I see an empty state that explains lists and offers "Create list". <!-- ac: LIST-01.3 M2 -->
 * Given my lists, then the most recently used is first ("used" = last opened by me, kept on the device only; lists never opened on this device follow their last change: OQ-35), and each shows its progress as
-  small text under its name, for example "12 of 30" (OQ-8, OQ-9). There is no search in v1. <!-- ac: LIST-01.4 M2 -->
+  small text under its name, for example "12 of 30" (OQ-8, OQ-9). Pinned lists come before this order (LIST-05.1). There is no search in v1. <!-- ac: LIST-01.4 M2 -->
 * Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->
 * Given the Lists screen, then its top bar has a sort menu with two choices, "Last opened" (the default, LIST-01.4) and
   "Name"; the current choice is marked. <!-- ac: LIST-01.6 M2 -->
 * Given I choose "Name", then the lists are sorted by name with the item-name rule of ITEM-05.1 (case ignored, æ, ø
   and å after z, in that order: OQ-33); lists whose names are equal under that rule keep a fixed order. Opening a list
   does not move it. My choice is kept on this device only (not synced, not in the household), survives a restart, and
-  is not deleted at sign-out; with no choice stored the order is "Last opened" (OQ-8, issue #966). <!-- ac: LIST-01.7 M2 -->
+  is not deleted at sign-out; with no choice stored the order is "Last opened" (OQ-8, issue #966). Pinned lists come
+  first also when sorted by name (LIST-05.1). <!-- ac: LIST-01.7 M2 -->
 * Given a list whose stored schemaVersion is newer than this app knows, then it opens read-only: every edit control is
   hidden or disabled, the screen says "Update the app to edit this list" with the Play link, the Lists screen marks it
   read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
-  known, an older or no version keeps every control (owner decision 7578582042). <!-- ac: LIST-01.8 M2 -->
+  known, an older or no version keeps every control (owner decision 7578582042). A read-only list can still be pinned
+  and unpinned, as that writes nothing to the list (LIST-05). <!-- ac: LIST-01.8 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
@@ -316,6 +318,19 @@ lists stay tidy.
   the list's name and its number of items (OQ-10); when I confirm, the list and all its items are gone, also for
   members if it was shared. <!-- ac: LIST-04.1 M2 -->
 * Given I cancel, then nothing changes. <!-- ac: LIST-04.2 M2 -->
+
+**LIST-05 Pin a list.** As a user, I want the lists I use most at the top, so that I find them at once.
+* Given a list I can see, when I choose "Pin list" in its menu, then its row has a pin and comes before every list that is
+  not pinned, in both sort orders; pinned lists are in the chosen order among themselves. <!-- ac: LIST-05.1 M2 -->
+* Given a pinned list, when I choose "Unpin list", then it is back in its usual place. <!-- ac: LIST-05.2 M2 -->
+* Given I pin a shared list, then nothing changes for the others, and the server refuses to show or change my pins for
+  anyone but me. <!-- ac: LIST-05.3 M2 -->
+* Given I sign in on another phone, then my pins are there. <!-- ac: LIST-05.4 M2 -->
+* Given no network, when I pin or unpin, then it shows at once and is sent later. <!-- ac: LIST-05.5 M2 -->
+* Given a pinned list that is no longer shared with me, then it is gone from my lists; shared again, it is pinned
+  again. <!-- ac: LIST-05.6 M2 -->
+* Given 500 pinned lists, when I pin one more, then a message says that no more can be pinned and nothing changes.
+  <!-- ac: LIST-05.7 M2 -->
 
 **LIST-07 Show one type of list.** As a user with many lists, I want to see only one type, so that I find a list quickly.
 * Given the sort menu, when I choose "Plain lists" or "Collections", then only lists of that type are shown, in the
@@ -583,7 +598,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
-| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. | LIST-01, LIST-07, ITEM-05 |
+| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). | LIST-01, LIST-05, LIST-07, ITEM-05 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |
@@ -611,7 +626,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-34(a), non-Gmail | **Decided (2026-11-17, texts 2026-11-19):** Google is trusted only for `@gmail.com`. A non-Gmail Google account whose email has a password account fails with "This email already has an account. Sign in with your email and password." / "Der findes allerede en konto med denne e-mail. Log ind med din e-mail og adgangskode." | AUTH-10 |
 | Name | **Decided (2026-11-19, issue #191):** a required "Your name" at create account, and on the first Google sign-in (filled in from Google); editable in Account; members never see emails. | AUTH-05, AUTH-12, HH-04 |
 | OQ-34(d) | **Decided (2026-11-18, issue #15 comment 6991970000):** accept for v1 that Firebase sign-up reveals an existing email to direct API callers; the app shows the same screen either way (AUTH-10); App Check (M1-26) makes scripted calls harder. Parts (a) to (c) are in M1. | AUTH-10 |
-| OQ-35 | **Decided (2026-11-18, issue #15 comment 6991995012):** "most recently used" (LIST-01) = last opened by me, kept on the device only (no Firestore writes or reads); lists never opened on this device follow `updatedAt`. | LIST-01 |
+| OQ-35 | **Decided (2026-11-18, issue #15 comment 6991995012):** "most recently used" (LIST-01) = last opened by me, kept on the device only (no Firestore writes or reads); lists never opened on this device follow `updatedAt`. Pinned lists come first (owner decision 7986242120); "last opened" stays on the device. | LIST-01, LIST-05 |
 | OQ-38 | **Decided (2026-11-18, issue #15 comment 6992014550):** no Blaze backups; an in-app export of every list I can see (my own lists and lists shared with me; scope decided 2026-11-19, #15 comment 7000534815) to a JSON or CSV file through the system file picker, in M2, before the first external tester (also covers data portability). | none yet (M2) |
 | OQ-39 | **Decided (2026-11-18, issue #15 comment 6992067725):** follow Material 3: the Undo snackbar stays until the user acts, dismisses it or leaves the list (the delete is already written); the 10 s in the wireframes is dropped. Replaces the 10 seconds in OQ-10. | ITEM-03 |
 | T1 | **Decided (2026-11-17, issue #15 comment 6956773225):** the app palette is Petrol (a teal leaning blue, with an amber offline bar), light and dark, in `design/tokens.json`. After v1 users may pick a theme themselves (THEME-01); tokens stay theme-swappable. | THEME-01 |
