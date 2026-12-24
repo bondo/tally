@@ -42,7 +42,7 @@ import java.time.Instant
 // trace: M2-96 LIST-01.7
 // trace: M2-152 LIST-01.3
 // trace: M2-198.1 LIST-07.1 LIST-07.2 LIST-07.3 LIST-07.5
-// trace: M2-233 LIST-01.1 AUTH-06.2 AUTH-06.6
+// trace: M2-233 LIST-01.1 AUTH-06.2
 
 private fun list(
     id: String,
@@ -463,4 +463,23 @@ class ListsViewModelTest {
             states(viewModel(counted, failing)).distinct() shouldBe listOf(ListsUiState.Loading)
             reads shouldBe 0
         }
+
+    @Test
+    fun aSecondSignUpReadsNoListsUntilItsEmailIsVerified() =
+        runTest {
+            lists.seed(list("a", "sam"))
+            val seen = states(viewModel(counted))
+            seedSecondSignUp()
+            seen.last() shouldBe ListsUiState.Loading
+            reads shouldBe 1
+            verify()
+            ids(seen.last()) shouldBe listOf("a")
+            reads shouldBe 2
+        }
+
+    /** The first account signed out and a new one is signed in, unverified, on the same view model. */
+    private fun seedSecondSignUp() {
+        email.isVerified = false
+        lists.unreadable = true
+    }
 }
