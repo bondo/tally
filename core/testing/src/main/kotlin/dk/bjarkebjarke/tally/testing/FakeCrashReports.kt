@@ -5,7 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 
 /**
  * A [CrashReports] that keeps the choice in memory, off at first. While [saveFails], setSending answers false. While
- * [saveGate] is not completed, setSending waits for it, with the choice not yet taken.
+ * [saveGate] is not completed, setSending waits for it: the choice is answered already, but [saved] is the old one.
  */
 class FakeCrashReports(
     private var sending: Boolean = false,
@@ -13,11 +13,16 @@ class FakeCrashReports(
 ) : CrashReports {
     var saveGate: CompletableDeferred<Unit>? = null
 
+    /** The choice whose save ended last. */
+    var saved: Boolean = sending
+        private set
+
     override suspend fun isSending(): Boolean = sending
 
     override suspend fun setSending(on: Boolean): Boolean {
-        saveGate?.await()
         sending = on
+        saveGate?.await()
+        saved = on
         return !saveFails
     }
 }

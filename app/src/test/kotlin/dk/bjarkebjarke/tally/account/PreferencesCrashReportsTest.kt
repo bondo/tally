@@ -33,160 +33,135 @@ class PreferencesCrashReportsTest {
     /** Runs what is dispatched to it at once. */
     private val now = UnconfinedTestDispatcher()
 
-    private fun crashReports() =
-        PreferencesCrashReports(context, {
-            collection += it
-        }, { deletedUnsent++ }, now)
+    private fun PreferencesCrashReports.send(on: Boolean) = runBlocking { setSending(on) }
+
+    private fun PreferencesCrashReports.sending() = runBlocking { isSending() }
+
+    private fun crashReports() = PreferencesCrashReports(context, { collection += it }, { deletedUnsent++ }, now)
 
     @Test
-    fun offUntilTheUserTurnsItOn(): Unit =
-        runBlocking {
-            crashReports().isSending() shouldBe false
-            collection shouldBe emptyList()
-        }
+    fun offUntilTheUserTurnsItOn() {
+        crashReports().sending() shouldBe false
+        collection shouldBe emptyList()
+    }
 
     @Test
-    fun turningItOnTellsCrashlyticsAndSurvivesANewInstance(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            collection shouldBe listOf(true)
-            crashReports().isSending() shouldBe true
-        }
+    fun turningItOnTellsCrashlyticsAndSurvivesANewInstance() {
+        crashReports().send(true)
+        collection shouldBe listOf(true)
+        crashReports().sending() shouldBe true
+    }
 
     @Test
-    fun turningItOffAgainTellsCrashlyticsAndSurvivesANewInstance(): Unit =
-        runBlocking {
-            val crashReports = crashReports()
-            crashReports.setSending(true)
-            crashReports.setSending(false)
-            collection shouldBe listOf(true, false)
-            crashReports().isSending() shouldBe false
-        }
+    fun turningItOffAgainTellsCrashlyticsAndSurvivesANewInstance() {
+        val crashReports = crashReports()
+        crashReports.send(true)
+        crashReports.send(false)
+        collection shouldBe listOf(true, false)
+        crashReports().sending() shouldBe false
+    }
 
     @Test
-    fun startingTheAppAppliesTheStoredChoice(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            collection.clear()
-            crashReports().applyStored()
-            collection shouldBe listOf(true)
-        }
+    fun startingTheAppAppliesTheStoredChoice() {
+        crashReports().send(true)
+        collection.clear()
+        crashReports().applyStored()
+        collection shouldBe listOf(true)
+    }
 
     @Test
-    fun startingTheAppWithNoChoiceStoredKeepsCollectionOff(): Unit =
-        runBlocking {
-            crashReports().applyStored()
-            collection shouldBe listOf(false)
-        }
+    fun startingTheAppWithNoChoiceStoredKeepsCollectionOff() {
+        crashReports().applyStored()
+        collection shouldBe listOf(false)
+    }
 
     @Test
-    fun theChoiceIsNotKeptInTheHouseholdFilesThatSignOutClears(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            context.getSharedPreferences("household_name", Context.MODE_PRIVATE).all shouldBe emptyMap()
-        }
+    fun theChoiceIsNotKeptInTheHouseholdFilesThatSignOutClears() {
+        crashReports().send(true)
+        context.getSharedPreferences("household_name", Context.MODE_PRIVATE).all shouldBe emptyMap()
+    }
 
     @Test
-    fun startingTheAppWithNoChoiceStoredDeletesReportsRecordedWhileItWasOff(): Unit =
-        runBlocking {
-            crashReports().applyStored()
-            deletedUnsent shouldBe 1
-        }
+    fun startingTheAppWithNoChoiceStoredDeletesReportsRecordedWhileItWasOff() {
+        crashReports().applyStored()
+        deletedUnsent shouldBe 1
+    }
 
     @Test
-    fun startingTheAppWithTheChoiceOffDeletesUnsentReports(): Unit =
-        runBlocking {
-            val crashReports = crashReports()
-            crashReports.setSending(true)
-            crashReports.setSending(false)
-            deletedUnsent = 0
-            crashReports().applyStored()
-            deletedUnsent shouldBe 1
-        }
+    fun startingTheAppWithTheChoiceOffDeletesUnsentReports() {
+        val crashReports = crashReports()
+        crashReports.send(true)
+        crashReports.send(false)
+        deletedUnsent = 0
+        crashReports().applyStored()
+        deletedUnsent shouldBe 1
+    }
 
     @Test
-    fun startingTheAppWithTheChoiceOnKeepsUnsentReports(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            crashReports().applyStored()
-            deletedUnsent shouldBe 0
-        }
+    fun startingTheAppWithTheChoiceOnKeepsUnsentReports() {
+        crashReports().send(true)
+        crashReports().applyStored()
+        deletedUnsent shouldBe 0
+    }
 
     @Test
-    fun turningItOffDeletesUnsentReportsAndTurningItOnDoesNot(): Unit =
-        runBlocking {
-            val crashReports = crashReports()
-            crashReports.setSending(true)
-            deletedUnsent shouldBe 0
-            crashReports.setSending(false)
-            deletedUnsent shouldBe 1
-        }
+    fun turningItOffDeletesUnsentReportsAndTurningItOnDoesNot() {
+        val crashReports = crashReports()
+        crashReports.send(true)
+        deletedUnsent shouldBe 0
+        crashReports.send(false)
+        deletedUnsent shouldBe 1
+    }
 
     @Test
-    fun theUnsentReportsAreDeletedBeforeCollectionIsSwitchedOnOrOff(): Unit =
-        runBlocking {
-            val order = mutableListOf<String>()
-            val crashReports =
-                PreferencesCrashReports(
-                    context,
-                    { order += "collection:$it" },
-                    { order += "delete" },
-                    now,
-                )
-            crashReports.setSending(false)
-            order shouldBe listOf("collection:false", "delete")
-        }
+    fun theUnsentReportsAreDeletedBeforeCollectionIsSwitchedOnOrOff() {
+        val order = mutableListOf<String>()
+        val crashReports = PreferencesCrashReports(context, { order += "collection:$it" }, { order += "delete" }, now)
+        crashReports.send(false)
+        order shouldBe listOf("collection:false", "delete")
+    }
 
     /** M2-132: the stored choice is still on when a process ended before its clear; the next start's clear stops it. */
     @Test
-    fun aSignedOutStartStopsWhatTheStartUpTookFromTheStoredChoice(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            collection.clear()
-            val started = crashReports()
+    fun aSignedOutStartStopsWhatTheStartUpTookFromTheStoredChoice() {
+        crashReports().send(true)
+        collection.clear()
+        val started = crashReports()
 
-            started.applyStored()
-            CrashReportsLocalUserData(FakeLocalUserData(), started).clear()
+        started.applyStored()
+        runBlocking { CrashReportsLocalUserData(FakeLocalUserData(), started).clear() }
 
-            collection shouldBe listOf(true, false)
-            crashReports().isSending() shouldBe false
-        }
+        collection shouldBe listOf(true, false)
+        crashReports().sending() shouldBe false
+    }
 
     /** M2-132: a choice the store did not take is not reported as saved, so the clear fails and runs again. */
     @Test
-    fun aChoiceThatCannotBeSavedAnswersFalseAndStillStopsCollection(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            collection.clear()
-            val failing =
-                PreferencesCrashReports(
-                    FailingCommits(context),
-                    { collection += it },
-                    { deletedUnsent++ },
-                    now,
-                )
+    fun aChoiceThatCannotBeSavedAnswersFalseAndStillStopsCollection() {
+        crashReports().send(true)
+        collection.clear()
+        val failing = PreferencesCrashReports(FailingCommits(context), { collection += it }, { deletedUnsent++ }, now)
 
-            failing.setSending(false) shouldBe false
+        failing.send(false) shouldBe false
 
-            collection shouldBe listOf(false)
-            crashReports().setSending(false) shouldBe true
-        }
+        collection shouldBe listOf(false)
+        crashReports().send(false) shouldBe true
+    }
 
     /** M2-132: the session's clear stops Crashlytics' collection too, not only the stored setting. */
     @Test
-    fun theSessionsClearStopsCollectionAndTheNextStartKeepsItStopped(): Unit =
-        runBlocking {
-            crashReports().setSending(true)
-            collection.clear()
+    fun theSessionsClearStopsCollectionAndTheNextStartKeepsItStopped() {
+        crashReports().send(true)
+        collection.clear()
 
-            CrashReportsLocalUserData(FakeLocalUserData(), crashReports()).clear()
+        runBlocking { CrashReportsLocalUserData(FakeLocalUserData(), crashReports()).clear() }
 
-            collection shouldBe listOf(false)
-            deletedUnsent shouldBe 1
-            crashReports().applyStored()
-            collection shouldBe listOf(false, false)
-            crashReports().isSending() shouldBe false
-        }
+        collection shouldBe listOf(false)
+        deletedUnsent shouldBe 1
+        crashReports().applyStored()
+        collection shouldBe listOf(false, false)
+        crashReports().sending() shouldBe false
+    }
 
     private val io = QueuedDispatcher()
 
@@ -257,7 +232,7 @@ class PreferencesCrashReportsTest {
 
     @Test
     fun theFirstReadOfTheStoredChoiceRunsOnTheIoDispatcher() {
-        runBlocking { crashReports().setSending(true) }
+        crashReports().send(true)
         val crashReports = queued()
         var answer: Boolean? = null
         caller().launch { answer = crashReports.isSending() }
@@ -270,7 +245,7 @@ class PreferencesCrashReportsTest {
     /** M2-221: the screen opens with the switch as it is, not off first. */
     @Test
     fun afterTheStartUpTheStoredChoiceIsAnsweredAtOnce() {
-        runBlocking { crashReports().setSending(true) }
+        crashReports().send(true)
         val crashReports = queued()
         crashReports.applyStored()
 

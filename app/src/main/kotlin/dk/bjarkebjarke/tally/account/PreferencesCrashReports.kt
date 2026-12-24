@@ -20,9 +20,9 @@ private const val SENDING = "sending"
  * switched-off period is never sent (privacy text section 5: reports go only when the switch is on). Nothing here sets
  * a user id or custom keys (privacy Q13).
  *
- * Reads and writes run on [io] (#867), except [applyStored]. Choices are saved and applied one at a time, in the order
- * made, also when the caller is gone before the save ends. Once read or set, the latest choice is answered from memory
- * without suspending, so a screen that opens shows it at once.
+ * Reads and writes run on [io] (#867), except [applyStored]. Choices are saved and applied one at a time, in the
+ * order made on one thread, also when the caller is gone before the save ends. Once read or set, the latest choice is
+ * answered from memory without suspending, so a screen that opens shows it at once.
  */
 class PreferencesCrashReports(
     context: Context,

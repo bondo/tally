@@ -189,9 +189,9 @@ class AccountViewModelTest {
         viewModel.setCrashReports(true)
 
         viewModel.uiState.value.sendCrashReports shouldBe true
-        runBlocking { crashReports.isSending() shouldBe false }
+        crashReports.saved shouldBe false
         gate.complete(Unit)
-        runBlocking { crashReports.isSending() shouldBe true }
+        crashReports.saved shouldBe true
     }
 
     /** M2-132: the clear turns the choice off before it can fail, and a failed sign-out stays on this screen. */
