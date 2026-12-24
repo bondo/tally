@@ -137,7 +137,7 @@
 <path d="M2656 1376 H2670" class="edge s0 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac0)"/>
 <path d="M394 1270 H411" class="edge s5 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac5)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 380/423 done, 43 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 381/424 done, 43 open</text>
 <text x="34" y="1244" class="fg h">M3 Undo, redo and a log of changes: 15/54 done, 39 open</text>
 <text x="34" y="1502" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1714" class="fg h">M6 Release: 48/52 done, 4 open</text>
@@ -178,7 +178,7 @@
 <g data-id="M2-288" data-state="parked"><title>M2-288: Tooling: from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… (parked)</title><rect x="34" y="1124" width="360" height="24" rx="4" class="nd-parked"/><rect x="39" y="1135" width="10" height="3" class="muted mk-parked"/><text x="54" y="1141" class="fg n">M2-288</text></g>
 <g data-id="M2-228" data-state="ready"><title>M2-228: Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) (ready)</title><rect x="34" y="906" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="918" r="4.5" class="ok mk-ready"/><text x="54" y="923" class="fg n">M2-228</text></g>
 <g data-id="M2-198.2" data-state="review"><title>M2-198.2: UI: the type filter in the sort menu, its chip, and the empty result (in progress)</title><rect x="34" y="938" width="360" height="24" rx="4" class="nd-review"/><polygon points="39,954 49,954 44,945" class="info mk-progress"/><text x="54" y="955" class="fg n">M2-198.2</text></g>
-<g data-id="M2-128.4.2" data-state="ready"><title>M2-128.4.2: Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… (ready)</title><rect x="34" y="970" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="982" r="4.5" class="ok mk-ready"/><text x="54" y="987" class="fg n">M2-128.4.2</text></g>
+<g data-id="M2-128.4.2" data-state="review"><title>M2-128.4.2: Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… (in progress)</title><rect x="34" y="970" width="360" height="24" rx="4" class="nd-review"/><polygon points="39,986 49,986 44,977" class="info mk-progress"/><text x="54" y="987" class="fg n">M2-128.4.2</text></g>
 <g data-id="M2-289" data-state="parked"><title>M2-289: Tooling: the orchestrator helpers get agent definitions with only the tools they need (parked)</title><rect x="34" y="1186" width="360" height="24" rx="4" class="nd-parked"/><rect x="39" y="1197" width="10" height="3" class="muted mk-parked"/><text x="54" y="1203" class="fg n">M2-289</text></g>
 <g data-id="M2-199" data-state="blocked"><title>M2-199: Rules: my archived lists, as list ids in my own users doc (blocked)</title><rect x="412" y="1154" width="360" height="24" rx="4" class="nd-blocked"/><rect x="418" y="1162" width="8" height="8" class="warn mk-blocked"/><text x="432" y="1171" class="fg n">M2-199</text></g>
 <g data-id="M2-199.1" data-state="blocked"><title>M2-199.1: Data: archive a list and bring it back (blocked)</title><rect x="789" y="1094" width="360" height="24" rx="4" class="nd-blocked"/><rect x="795" y="1102" width="8" height="8" class="warn mk-blocked"/><text x="809" y="1111" class="fg n">M2-199.1</text></g>
@@ -291,5 +291,5 @@
 <text x="24" y="2248" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2268" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2288" class="muted s">75 transitive arrows hidden.</text>
-<text x="24" y="2308" class="muted s">Also not drawn: 650 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2308" class="muted s">Also not drawn: 651 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

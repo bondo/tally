@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 380/423 (89%) | 43 |
+| M2 | Inventory lists | 381/424 (89%) | 43 |
 | M3 | Undo, redo and a log of changes | 15/54 (27%) | 39 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 380/423 done (89%), 43 open.
+**Progress:** 381/424 done (89%), 43 open.
 
 ### Tasks
 
@@ -892,7 +892,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-128.4 | Domain&#58; what is denied behind a refused new list is held and given back once the list is there (… | done | M2-128.2 | implementer |  |
 | M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
-| M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | ready | M2-128.4.1 | implementer |  |
+| M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | in progress | M2-128.4.1 | implementer | [#1502](https://github.com/bondo/tally/issues/1502) |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
@@ -919,6 +919,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-119 | Two tests that JUnit silently skipped now run, and the build fails on the next one (review T-02) | done | none | implementer |  |
 | M2-149 | Kover figures per module are recorded, and &#58;core&#58;data is measured (issue 865) | done | none | implementer |  |
 | M2-149.1 | &#58;core&#58;data coverage counts its emulator tests and has a floor | done | M2-149 | implementer |  |
+| M2-149.2 | Why the core&#58;data JVM coverage figure fell from 376 to 209 lines (docs) | done | M2-149 | implementer |  |
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
@@ -965,7 +966,7 @@ flowchart LR
     n31["M2-288 Tooling: from review round 2 on, the … (parked)"]:::parked
     n32["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
     n33["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n34["M2-128.4.2 Data: a new list that is open stays op… (ready)"]:::ready
+    n34["M2-128.4.2 Data: a new list that is open stays op… (in progress)"]:::progress
     n35["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
     n36["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n37["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
@@ -1563,7 +1564,7 @@ flowchart LR
 | Class B | 42 | 8 |
 | Class C | 70 | 89 |
 
-Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 8 docs-only rows.
 
 ### System level
 
@@ -1600,8 +1601,8 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1482](https://github.com/bondo/tally/issues/1482): M2-197.1.2&#58; the pins in my users doc, read and written
-- **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
 - **PR to merge** [#1499](https://github.com/bondo/tally/issues/1499): M2-237.2&#58; a one-page start-up summary for a new orchestrator
+- **PR to merge** [#1500](https://github.com/bondo/tally/issues/1500): M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1&#58; ruff format, chunk 17
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
