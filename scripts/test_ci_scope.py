@@ -2029,23 +2029,27 @@ class SkipCommands(unittest.TestCase):
 
 PIT_MODULES = ("core/domain", "core/testing")
 # Ways a test or a helper reads a file; the mutation tests have none, so they read nothing outside their classpath. The architecture tests
-# do and are no mutation tests, so nothing else may use their helpers.
+# do (Konsist among them) and are no mutation tests, so nothing else may use their helpers.
 FILE_READ = re.compile(r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessFile|Path)\s*\(|Path\.of\(|Paths\.get|FileSystems|"
-                       r"get(?:System)?Resource|user\.dir|tally\.architecture\b")
-# Places the PIT build files name that the PIT task does not read: a message, modules that the root build files only include or configure,
-# and the inputs of the domain module's `test` task.
-NAMED_NOT_READ_BY_PIT = {"app", "processdeath", "app/src/**", "core/data/src/**", "core/testing-android/src/**", "processdeath/src/**",
-                         "docs/SECURITY.md"}
+                       r"get(?:System)?Resource|user\.dir|tally\.architecture\b|Konsist")
+# Places the PIT build files name that the PIT task does not read, as (file, place): messages, a package name, modules that the build files only
+# include or configure, and the inputs of the domain module's `test` task.
+NAMED_NOT_READ_BY_PIT = {
+    *((p, "app") for p in ("settings.gradle.kts", "build.gradle.kts", "config/licensee/policy.gradle", "build-logic/src/main/kotlin/ModuleChecks.kt")),
+    *((p, "processdeath") for p in ("settings.gradle.kts", "build.gradle.kts")),
+    *(("core/domain/build.gradle.kts", f"{m}/src/**") for m in ("app", "core/data", "core/testing-android", "processdeath")),
+    ("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md"),
+}
 
-MUTATION_SOURCES = r"^core/domain/src/(test|main)/(kotlin|java)/dk/bjarkebjarke/tally/domain/|^core/testing/src/"
+MUTATION_SOURCES = r"^core/domain/src/(?!test/kotlin/dk/bjarkebjarke/tally/architecture/)|^core/testing/src/"
 PIT_PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
             r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
 PIT_NAMED = re.compile(rf"(?<![\w.$-])({PIT_PLACE})(?![\w-])")
 
 
 def pit_places(path, source):
-    """The places outside PIT's modules that the build file `path` names, less the exceptions."""
-    return places_in(source, PIT_NAMED) - NAMED_NOT_READ_BY_PIT
+    """The places outside PIT's modules that the build file `path` names, less that file's exceptions."""
+    return {m for m in places_in(source, PIT_NAMED) if (path, m) not in NAMED_NOT_READ_BY_PIT}
 
 
 # trace: M2-207.1
@@ -2110,7 +2114,8 @@ class PitInputs(unittest.TestCase):
         job = places_in_job(yaml_load.safe_load(ci_text())["jobs"]["pit"], PIT_NAMED)
         found = {m for p in self.build_files() for m in pit_places(p, self.read(p))}
         self.assertEqual(found | job, set(ci_scope.PIT_READS) - {"firebase/firebase.json"})
-        self.assertLessEqual(NAMED_NOT_READ_BY_PIT, {m for p in self.build_files() for m in places_in(self.read(p), PIT_NAMED)})  # none stale
+        # no stale exception
+        self.assertLessEqual(NAMED_NOT_READ_BY_PIT, {(p, m) for p in self.build_files() for m in places_in(self.read(p), PIT_NAMED)})
         for p in ci_scope.PIT_READS:
             self.assertTrue((ROOT / p).is_file(), p)
             self.assertEqual(ci_scope.pit_scope([p]), "run", p)
