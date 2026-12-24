@@ -436,7 +436,7 @@ delete-account dialogs (from Account and at the start) show it this way. This ru
 (wireframe 33), export or verify email (27), which keep their snackbar.
 
 The Lists screen reads two queries: my own lists and the lists shared with my household. When one fails (refused, or a
-server error) and the other gives lists, a notice stands above them (LIST-01.9 to LIST-01.14, issue #1284):
+server error) and the other gives lists, a notice stands above them (LIST-01.9 to LIST-01.15, issue #1284):
 
 | | English | Danish |
 |---|---|---|
@@ -445,14 +445,19 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 
 * **Place and look:** the first item of the scrolling list, under the offline bar when that shows: a card with the error
   icon, the text and a text button under it at the end, in the error container colours (built like the existing
-  too-many-attempts card, `TooManyAttemptsCard`). With no list of the chosen type (LIST-07.4) it stands above that
+  too-many-attempts card, `TooManyAttemptsCard`, but with the corners of the list rows; the icon is centred on the
+  first line of the text at every font scale). With no list of the chosen type (LIST-07.4) it stands above that
   message, below the type chip. Rows, sort, type filter and Create list work as always.
+* **Removed, or household deleted:** a refused read of the household's lists first checks the membership (HH-06.10).
+  The notice waits for that check and does not show when the answer is the removed or the household-deleted dialog
+  (HH-06.7, HH-06.8). If the check fails or finds nothing, the notice shows.
 * **Offline:** a list the phone holds is not a failed read, however old, so offline alone shows the offline bar and no
   notice. A read that failed stays marked until the server answers a new one; what the phone holds is not enough, as
   it may lack the very lists that failed.
 * **Retrying:** "Try again" starts both reads again. The button is off until the server has answered both or one has
-  failed, and for 10 seconds at most; the notice and the rows stay, so the notice does not blink off and on. Without a
-  network the button works again at once. No spinner, and no new text.
+  failed, for one second at least and 10 seconds at most; the notice and the rows stay, so the notice does not blink off
+  and on. Without a network the button works again after the one second, so that a tap is always seen. No spinner, and
+  no new text.
 * **Going away:** a failed read does not start again on its own, and there is no timer that retries. A new read starts
   on "Try again", on coming back to the app after more than a few seconds away, when the household changes and at the
   next start. When the server answers it, the notice goes, with no message.

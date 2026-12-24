@@ -304,7 +304,7 @@ ownership or delete the household, so that the household stays under control.
 * Given that notice, when I tap "Try again", then the lists are read again and the button cannot be tapped until there is
   an answer, or for 10 seconds at most; if the server answers both reads, the notice goes and all my lists show; if not,
   and there is still a list to show, the notice stays and the button works again (with no list left, LIST-01.13).
-  Without a network the button works again at once. <!-- ac: LIST-01.10 M2 -->
+  The button stays off for at least one second, and without a network it works again after that second. <!-- ac: LIST-01.10 M2 -->
 * Given that notice, when the server answers a later read without my tapping (for example when I come back to the app
   after more than a few seconds away), then the notice goes away by itself. <!-- ac: LIST-01.11 M2 -->
 * Given no read has failed, when there is no network and the lists shown are what the phone holds, then there is no
@@ -313,6 +313,9 @@ ownership or delete the household, so that the household stays under control.
   "Try again" button instead: not the empty state of LIST-01.3, and not the notice. <!-- ac: LIST-01.13 M2 -->
 * Given TalkBack, then the notice is read out when it appears and again when a "Try again" ends without success, and
   "Try again" is announced as a button, unavailable while it retries. <!-- ac: LIST-01.14 M2 -->
+* Given the server refuses to read the household's lists, when I have been removed from the household or it has been
+  deleted, then there is no notice and only the dialog of HH-06.7 or HH-06.8: the notice waits for the membership check
+  of HH-06.10, and shows if that check fails or finds nothing. <!-- ac: LIST-01.15 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.

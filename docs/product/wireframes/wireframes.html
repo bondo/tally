@@ -146,7 +146,7 @@
   .browser { background: var(--surfaceContainerHigh); display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-s) var(--sp-m); flex: none; }
   .browser .url { flex: 1; background: var(--surfaceContainerHighest); border-radius: 20px; height: 36px; display: flex; align-items: center; padding: 0 var(--sp-m); gap: var(--sp-xs); color: var(--onSurfaceVariant); min-width: 0; overflow: hidden; white-space: nowrap; }
   .partial { background: var(--errorContainer); color: var(--onErrorContainer); border-radius: var(--sh-medium); margin: 0 var(--sp-l) var(--sp-s); padding: var(--sp-m) var(--sp-l) var(--sp-xs); }
-  .partial .msg { display: flex; gap: var(--sp-m); align-items: flex-start; } .partial .msg .ms { flex: none; }
+  .partial .msg { display: flex; gap: var(--sp-m); align-items: flex-start; } .partial .msg .ms { flex: none; height: var(--bodyMedium-lh); display: flex; align-items: center; }
   .partial .acts { display: flex; justify-content: flex-end; }
   .partial .btn { color: var(--onErrorContainer); height: auto; min-height: var(--sz-minTouchTarget); } .partial .btn.off { opacity: .38; }
   .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, var(--surface)); }
@@ -676,9 +676,9 @@ const SCREENS = [
     f: s => readOnlyList(s) },
   { id: '52', t: 'Delete account, takes more than one day', refs: 'AUTH-04.5. After "Delete account" (19), when the history is too long for one day. The lists are gone for everyone at once. Each start of Tally goes on with the deletion and shows this again until only the account is left. Then it asks for a new sign-in (AUTH-04.4), deletes the account and shows the sign-in screen. The one button closes the app, so nobody makes a list that is then deleted.',
     f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
-  { id: '54', t: 'Lists, some could not be loaded', draft: true, refs: 'LIST-01.9 to LIST-01.14, issue #1284. One of the two list queries failed and the other gave lists: they show, under a notice that is the first thing in the scrolling list. With no list from either, the full error state shows instead (issue #862). Offline alone never shows it.',
+  { id: '54', t: 'Lists, some could not be loaded', draft: true, refs: 'LIST-01.9 to LIST-01.15, issue #1284. One of the two list queries failed and the other gave lists: they show, under a notice that is the first thing in the scrolling list. With no list from either, the full error state shows instead (issue #862). Offline alone never shows it.',
     f: s => partialLists(s) },
-  { id: '55', t: 'Lists, the notice while it retries', draft: true, refs: 'LIST-01.10. After "Try again": the button is off until both queries have answered, 10 seconds at most; the notice and the lists stay where they are.',
+  { id: '55', t: 'Lists, the notice while it retries', draft: true, refs: 'LIST-01.10. After "Try again": the button is off until the server has answered both queries or one has failed, one second at least and 10 at most; the notice and the lists stay where they are.',
     f: s => partialLists(s, true) },
   { id: '56', t: 'Lists, the notice at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, LIST-01.9. Font scale 200 %: the text wraps, the button stays under it and at least 48 dp high, and the notice scrolls away with the lists.',
     f: s => partialLists(s) },
