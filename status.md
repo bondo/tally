@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 386/429 (89%) | 43 |
+| M2 | Inventory lists | 387/430 (90%) | 43 |
 | M3 | Undo, redo and a log of changes | 16/55 (29%) | 39 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 386/429 done (89%), 43 open.
+**Progress:** 387/430 done (90%), 43 open.
 
 ### Tasks
 
@@ -907,6 +907,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-289 | Tooling&#58; the orchestrator helpers get agent definitions with only the tools they need | parked | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | blocked | M2-269, MO-O26 | implementer |  |
+| M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
@@ -1572,7 +1573,7 @@ flowchart LR
 |---|---|---|
 | Class A | 72 | 27 |
 | Class B | 43 | 8 |
-| Class C | 70 | 92 |
+| Class C | 70 | 93 |
 
 Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 
