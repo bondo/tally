@@ -370,6 +370,9 @@ def slow_problems(root):
     return problems
 
 
+TOP_LEVEL = {"name", "on", True, "permissions", "concurrency", "env", "jobs"}  # YAML 1.1 reads the key `on` as True
+
+
 def ci_surface_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
@@ -384,6 +387,8 @@ def ci_surface_problems(root):
     if ci.get("concurrency") != CONCURRENCY or any("concurrency" in (job or {}) for job in jobs.values()):
         problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: main is tested one run at a time")
     for path in _ci_names(root):
+        for key in sorted(set(_load(root, path)) - TOP_LEVEL, key=str):
+            problems.append(f"{path.rsplit('/', 1)[1]}: top-level key `{key}` is not allowed (`defaults` could make every step do nothing)")
         for name, job in (_load(root, path).get("jobs") or {}).items():
             if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
                 problems.append(
