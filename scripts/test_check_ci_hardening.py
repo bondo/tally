@@ -972,7 +972,16 @@ class RunnerList(unittest.TestCase):
         self.assertGreater(len(commands), 80)
         self.assertEqual(len(commands), len(set(commands)))
         outside = [r for r in runs_of(ci, "tasks") if r and r.startswith("python3 -I scripts/") and "\n" not in r]
-        self.assertEqual(outside, [], "a script test runs outside the list")
+        self.assertEqual(outside, [ALONE], "a script test runs outside the list")
+
+    def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
+        # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
+        # `git fetch` in the same checkout rewrites that file.
+        ci = (ROOT / CI).read_text()
+        steps = runs_of(ci, "tasks")
+        listed = next(i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER))
+        self.assertIn(ALONE, steps[:listed])
+        self.assertNotIn(ALONE, steps[listed].splitlines())
 
     def test_a_command_taken_out_of_the_list_is_reported(self):
         self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
@@ -984,6 +993,9 @@ class RunnerList(unittest.TestCase):
         """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
         shutil.copy(ROOT / CI, self.root / CI)
         return self.edit(CI, old, new)
+
+
+ALONE = "python3 -I scripts/tasks.py validate"
 
 
 def runs_of(text, job):
