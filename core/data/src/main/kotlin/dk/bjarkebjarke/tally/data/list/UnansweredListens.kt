@@ -35,6 +35,15 @@ internal class UnansweredListens(
     fun on(query: String): Boolean = synchronized(listens) { listens.any { it.query == query && !it.answered } }
 
     /**
+     * The household [listId] is read through is lost (M2-225), so the denials of the open list's listeners may be on
+     * their way: what the server told them so far is no answer.
+     */
+    fun suspect(listId: String) = suspectAll(listKey(listId).substringBeforeLast('.'))
+
+    private fun suspectAll(list: String) =
+        synchronized(listens) { listens.filter { it.list == list }.forEach { it.suspect() } }
+
+    /**
      * [listener] on [query] by [start], a registration on the server with metadata changes; [fromCache] says a snapshot
      * is not the server's. After the `remove()` of the registration this gives, [listener] is told nothing.
      */
@@ -62,12 +71,15 @@ internal class UnansweredListens(
     ) : EventListener<S>,
         ListenerRegistration {
         @Volatile var registration: ListenerRegistration? = null
-        private val list = query.substringBeforeLast('.')
+        val list = query.substringBeforeLast('.')
 
         @Volatile private var limit: Job? = null
         private var left = false
 
-        /** The list's other listener was denied, so a denial of this one may be on its way: no snapshot answers it. */
+        /**
+         * The list's other listener was denied, or its household lost, so a denial of this one may be on its way: no
+         * snapshot answers it.
+         */
         private var suspect = false
 
         /** By the latest snapshot: offline, the client goes back to the cache. A shorter drop does not show here. */
@@ -82,7 +94,7 @@ internal class UnansweredListens(
                     answered = value == null || (!fromCache(value) && !suspect)
                     if (value == null) {
                         listens -= this
-                        listens.filter { it.list == list }.forEach { it.suspect() } // R1-01 of #1347
+                        suspectAll(list) // R1-01 of #1347
                     }
                     !left to answered
                 }
@@ -93,7 +105,7 @@ internal class UnansweredListens(
             }
         }
 
-        private fun suspect() {
+        fun suspect() {
             suspect = true
             answered = false
         }

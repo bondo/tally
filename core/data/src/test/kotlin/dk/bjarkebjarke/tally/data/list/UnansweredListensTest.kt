@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
-// trace: M2-176.1
+// trace: M2-176.1 M2-225
 
 /** M2-176.1 (#1264): a listener removed before the server's answer stays with the client until it, or the limit. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,6 +86,25 @@ class UnansweredListensTest {
         itemsClient.onEvent(null, null)
         removed shouldBe 2
         listens.on("1.items") shouldBe false
+    }
+
+    @Test
+    fun aListLostWithItsHouseholdMakesBothItsListenersWaitForTheirDenials() {
+        val clients =
+            listOf(listKey("1"), itemsKey("1"), listKey("2")).map { query ->
+                val registration = register(query)
+                client.onEvent("served", null)
+                registration to client
+            }
+        listens.suspect("1")
+        clients.forEach { (registration, _) -> registration.remove() }
+        removed shouldBe 1 // the other list's
+        listOf(listKey("1"), itemsKey("1"), listKey("2")).map(listens::on) shouldBe listOf(true, true, false)
+        clients.take(2).forEach { (_, client) -> client.onEvent(null, null) }
+        removed shouldBe 3
+        listens.on(listKey("1")) shouldBe false
+        scope.advanceTimeBy(2 * LIMIT_MS) // the limit does not remove them again
+        removed shouldBe 3
     }
 
     @Test

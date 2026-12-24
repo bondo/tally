@@ -42,7 +42,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
@@ -117,28 +116,37 @@ class FirestoreItems internal constructor(
         // screen and never awaited: it ends with the collector, and a page it sent stays queued
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
         // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
-        // list doc names that household: the phone's copy may name one the list has since left.
+        // list doc names that household: the phone's copy may name one the list has since left. The denials of the
+        // list's own listeners may be on their way then, so they wait for them ([UnansweredListens.suspect]). A denial
+        // is caught in here: past the channel, one that comes while the collector takes a state would reach it.
         return channelFlow {
             val uid = auth.currentUser?.uid.orEmpty()
             val household = MutableStateFlow<String?>(null)
             launch {
                 household
                     .flatMapLatest { it?.let { id -> session.lostHousehold(id, uid) } ?: emptyFlow() }
-                    .collect { send(OpenList.AccessLost) }
+                    .collect {
+                        session.unanswered.suspect(listId)
+                        send(OpenList.AccessLost)
+                    }
             }
-            combine(list, items, ::Pair).collect { (doc, snap) ->
-                val state = openState(doc, snap)
-                val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
-                household.value = read?.readThrough(uid)
-                val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
-                if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
-                    // it catches every Firestore failure; anything else is a bug and fails the screen's flow
-                    launch { formerMembers.anonymise(state.list, serverItems(snap)) }
+            try {
+                combine(list, items, ::Pair).collect { (doc, snap) ->
+                    val state = openState(doc, snap)
+                    val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
+                    household.value = read?.readThrough(uid)
+                    val server =
+                        !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
+                    if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
+                        // it catches every Firestore failure; anything else is a bug and fails the screen's flow
+                        launch { formerMembers.anonymise(state.list, serverItems(snap)) }
+                    }
+                    send(state)
                 }
-                send(state)
+            } catch (expected: FirebaseFirestoreException) {
+                send(OpenList.AccessLost)
             }
         }.buffer(Channel.RENDEZVOUS)
-            .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
             .transformWhile {
                 emit(it)
                 it != OpenList.AccessLost
