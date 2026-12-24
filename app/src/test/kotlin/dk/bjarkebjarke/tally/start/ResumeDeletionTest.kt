@@ -604,7 +604,7 @@ class ResumeDeletionTest {
     }
 
     @Test
-    fun aSignOutAtTheCodeStepForgetsTheCodeSoALateAnswerDoesNothing() {
+    fun aSignOutAtTheCodeStepLeavesALateCodeAnswerNothingToDo() {
         server.authAnswer = needsSignIn
         val resume = resume()
         resume.atTheCodeStep()
