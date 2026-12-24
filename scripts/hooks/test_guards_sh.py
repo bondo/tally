@@ -2153,6 +2153,93 @@ class CheckSettingsMovedToCiSlow(DiffCase):
         self.assertPasses()
 
 
+class RemovedExemptionLines(DiffCase):
+    """M2-135.4 (decision 8025959796 item 3 on #1430): #1424 removes the deletion exemption of pr_size.py, and three lines of
+    scripts/test_pr_size.py that only test it. Exactly those three removed lines pass; every other removal stays refused.
+    The class goes with the block in guards.sh once #1424 is on main."""
+    # trace: M2-135.4
+
+    FILE = "scripts/test_pr_size.py"
+    COUNT = '                self.assertEqual(out.count("removed check setting: min_threshold = 80"), 2, out)'
+    LOOP = '        for rel, also in (("gate.toml", "removed check setting: fail_under = 90"), ("big.txt", "")):'
+    CHECK = '        self.check(1, ["fail_under = 90"])'
+    LINES = (COUNT, LOOP, CHECK)
+    REFUSED = "guard: removed check setting: "
+    NOTE = "guard: note: line of the removed deletion exemption: "
+
+    def pr(self, before, after, rel=FILE, to=None):
+        """main holds `before` at rel, the PR leaves `after` there (at `to` when it also moves the file)."""
+        self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "scripts/hooks", self.FILE, "scripts/test_pr_sizes.py", "test_pr_size.py", "scripts/moved.py")
+        self.base(rel, "".join(x + "\n" for x in ("import unittest", *before)))
+        if to:
+            self.repo.git("mv", rel, to)
+        self.change(to or rel, "".join(x + "\n" for x in ("import unittest", *after)))
+
+    def assertRefused(self, line):
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn(self.REFUSED + line.strip(), out)
+        return out
+
+    def test_the_three_lines_removed_together_pass(self):
+        self.pr(self.LINES, ())
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        for line in self.LINES:
+            self.assertIn(self.NOTE + line.strip(), out)
+
+    def test_each_of_the_three_lines_alone_passes(self):
+        for line in self.LINES:
+            with self.subTest(line=line):
+                self.pr((line,), ())
+                self.assertPasses()
+
+    def test_the_same_line_removed_from_another_file_is_refused(self):
+        for rel in ("scripts/test_pr_sizes.py", "test_pr_size.py", "scripts/hooks/test_pr_size.py", "scripts/hooks/scripts/test_pr_size.py"):
+            for line in self.LINES:
+                with self.subTest(rel=rel, line=line):
+                    self.pr((line,), (), rel=rel)
+                    self.assertRefused(line)
+
+    def test_a_move_of_the_file_that_drops_a_line_is_refused(self):
+        kept = tuple(f"x{i} = {i}" for i in range(20))  # enough in common for git to report a rename
+        self.pr((*kept, self.CHECK), kept, to="scripts/moved.py")
+        self.assertRefused(self.CHECK)
+
+    def test_a_changed_copy_of_a_line_is_refused(self):
+        for line in self.LINES:
+            for name, changed in (("more indented", "    " + line), ("less indented", line[4:]), ("trailing space", line + " "),
+                                  ("lower number", line.replace("80", "70").replace("90", "70")), ("other words", line.replace("check", "assert_"))):
+                with self.subTest(name=name, line=line):
+                    self.assertNotEqual(changed, line)
+                    self.pr((changed,), ())
+                    self.assertRefused(changed)
+
+    def test_a_line_that_differs_in_a_number_cannot_go_with_one_of_the_three(self):
+        """The line rules share one key for both, so the last removed line must not speak for the other."""
+        for line in self.LINES:
+            other = line.replace("80", "70").replace("90", "70")
+            for before in ((line, other), (other, line)):
+                with self.subTest(before=before):
+                    self.pr(before, ())
+                    self.assertRefused(before[-1])
+
+    def test_a_second_copy_of_a_line_is_refused(self):
+        for line in self.LINES:
+            with self.subTest(line=line):
+                self.pr((line, "x = 1", line), ("x = 1",))
+                self.assertRefused(line)
+
+    def test_another_setting_removed_from_the_file_is_still_refused(self):
+        for other in ('        self.check(1, ["min_threshold = 80"] * 2)', '        self.check(self.LINES, ["min_threshold = 80"])',
+                      '    BODY = "min_threshold = 80\\n"'):
+            with self.subTest(other=other):
+                self.pr((*self.LINES, other), ())
+                out = self.assertRefused(other)
+                for line in self.LINES:
+                    self.assertNotIn(self.REFUSED + line.strip(), out)
+
+
 class EmbeddedPackageJsonConfig(GuardsCase):
     """#46: eslintConfig, prettier, jest, nyc and c8 inside package.json are not scanned by the config checks, and JSON has no comment
     to hold a justification, so the config has to live in the dedicated file."""
