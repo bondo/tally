@@ -1678,6 +1678,81 @@ class MergeTreeGitTests(unittest.TestCase):
             broken(self.c1, self.main2)
 
 
+def job(name, wf, rid, **kwargs):
+    """A check run of the Actions workflow run <wf> (None: a details_url that names no workflow run)."""
+    url = f"https://github.com/{REPO}/runs/{rid}" if wf is None else f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}"
+    return {**run(name, rid=rid, **kwargs), "details_url": url}
+
+
+class ReplacedRunTests(unittest.TestCase):
+    """#1338: the latest result of a check is that of the newest workflow run, not the check run with the highest id: a cancelled, replaced
+    run can create its skipped or cancelled check runs after the newer run's."""
+
+    def checks(self, name, *given):
+        others = [run(c) for c in REQUIRED if c != name]
+        return [*others, *(r for r in slow_runs() if r["name"] != name), *given]
+
+    def test_a_replaced_run_does_not_hide_the_newer_result(self):
+        for name in ("firebase", "guards"):  # a slow job and a ruleset job
+            for conclusion in ("skipped", "cancelled"):
+                with self.subTest(name=name, conclusion=conclusion):
+                    checks = self.checks(name, job(name, 100, 20, conclusion=conclusion), job(name, 101, 10))
+                    api = make_api(checks=checks, slow=False)
+                    code, text = go(api)
+                    self.assertEqual(code, 0, text)
+
+    def test_a_later_check_run_that_is_not_a_replaced_result_still_counts(self):
+        """R1-01: two workflows may share a job name, so a newer workflow run's pass must not hide a failure or a pending run of another."""
+        cases = {"failure": dict(conclusion="failure"), "timed_out": dict(conclusion="timed_out"), "neutral": dict(conclusion="neutral"),
+                 "pending": dict(status="queued", conclusion=None)}
+        for name in ("firebase", "guards"):
+            for label, later in cases.items():
+                with self.subTest(name=name, label=label):
+                    api = make_api(checks=self.checks(name, job(name, 101, 10), job(name, 100, 20, **later)), slow=False)
+                    code, text = go(api)
+                    self.assertEqual((code, api.merged), (1, []), text)
+                    self.assertRegex(text, rf"required check {name}: {label}")
+
+    def test_the_newest_run_still_refuses_unless_it_succeeded(self):
+        cases = {"skipped": dict(conclusion="skipped"), "cancelled": dict(conclusion="cancelled"), "failure": dict(conclusion="failure"),
+                 "pending": dict(status="queued", conclusion=None)}
+        for name in ("firebase", "guards"):
+            for label, newest in cases.items():
+                for ids in ((10, 20), (20, 10)):  # whichever check run was created first
+                    with self.subTest(name=name, label=label, ids=ids):
+                        checks = self.checks(name, job(name, 100, ids[0]), job(name, 101, ids[1], **newest))
+                        api = make_api(checks=checks, slow=False)
+                        code, text = go(api)
+                        self.assertEqual((code, api.merged), (1, []), text)
+                        self.assertRegex(text, rf"required check {name}: {label}")
+
+    def test_a_re_run_in_the_same_workflow_run_replaces_the_earlier_one(self):
+        checks = self.checks("ui", job("ui", 100, 10), job("ui", 100, 20, conclusion="failure"))
+        self.assertEqual(go(make_api(checks=checks, slow=False))[0], 1)
+
+    def test_a_check_run_without_a_workflow_run_falls_back_to_the_check_run_id(self):
+        for later in (job("ui", None, 20, conclusion="failure"), {**job("ui", 100, 20, conclusion="failure"), "details_url": None}):
+            with self.subTest(url=later["details_url"]):
+                api = make_api(checks=self.checks("ui", job("ui", 101, 10), later), slow=False)
+                self.assertEqual(go(api)[0], 1)
+
+    def test_only_an_actions_url_names_a_workflow_run(self):
+        runs = [job("x", 101, 10, app=999), job("x", 100, 20, app=999)]
+        self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [20])
+
+    def test_latest_runs_and_slow_unrun_follow_the_workflow_run(self):  # status_fetch.py and orch_wake.py read them
+        runs = [job("ui", 101, 10), job("ui", 100, 20, conclusion="skipped")]
+        self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [10])
+        self.assertNotIn("ui", merge_ready.slow_unrun(runs))
+
+    def test_the_codeql_case_reads_the_newest_analyze_run(self):
+        old = job("analyze (python)", 100, 30, conclusion="cancelled")
+        self.assertEqual(go(codeql_api(extra=[old, job("analyze (python)", 101, 21)]))[0], 0)
+        api = codeql_api(extra=[job("analyze (python)", 101, 21, conclusion="cancelled"), job("analyze (python)", 100, 20)])
+        code, text = go(api)
+        self.assertEqual((code, api.merged), (1, []), text)
+
+
 class FakeWait:
     """A fake clock and sleep. After `settle` sleeps the PR is clean and its last check finished (red if `fail`)."""
 
@@ -1725,6 +1800,76 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(api.merged, [])
         self.assertRegex(text, r"static.*pending(.|\n)*timed out")
         self.assertTrue(merge_ready.WAIT_SECONDS <= wait.now <= merge_ready.WAIT_SECONDS + merge_ready.WAIT_POLL)
+
+    def test_the_wait_ends_before_the_foreground_limit(self):
+        """#1023: a foreground call is cut off at 600 s; the script's own refusal has to come first."""
+        self.assertLessEqual(merge_ready.WAIT_SECONDS, 480)  # leaves 2 minutes for the evaluation before a merge
+        api = pending_api()
+        wait = FakeWait(api)
+        code, text = self.go(api, wait)
+        self.assertEqual((code, api.merged, wait.now), (1, [], merge_ready.WAIT_SECONDS), text)
+        self.assertRegex(text, r"timed out")
+
+    def test_the_timeout_refuses_without_another_full_evaluation(self):
+        """#1023: an evaluation is many API calls (and git, for some kinds); none is started once the time is up."""
+        api = pending_api()
+        wait = FakeWait(api)
+        code, text = self.go(api, wait)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(api.requested.count(f"repos/{REPO}/pulls/{N}"), 1)
+        self.assertRegex(text, r"required check static: pending(.|\n)*timed out")
+
+    def test_the_last_sleep_ends_at_the_deadline_when_evaluating_takes_time(self):
+        api = pending_api()
+        wait = FakeWait(api)
+        get = api.get
+
+        def slow_get(path):
+            if path == f"repos/{REPO}/pulls/{N}":
+                wait.now += 100  # the full evaluation takes time, not only the sleeps
+            return get(path)
+
+        api.get = slow_get
+        self.assertEqual(self.go(api, wait)[0], 1)
+        self.assertEqual((wait.sleeps[-1], wait.now), (20, merge_ready.WAIT_SECONDS))
+
+    def test_no_negative_sleep_when_the_deadline_passes_between_two_clock_reads(self):
+        api = pending_api()
+        wait = FakeWait(api)
+        reads = iter([0, merge_ready.WAIT_SECONDS - 0.1, merge_ready.WAIT_SECONDS + 0.1])
+        wait.clock = lambda: next(reads, merge_ready.WAIT_SECONDS + 1)
+        code, text = self.go(api, wait)
+        self.assertEqual((code, wait.sleeps), (1, [0]), text)
+
+    def test_polls_only_the_checks_and_evaluates_in_full_before_the_merge(self):
+        api = pending_api()
+        wait = FakeWait(api, settle=4)
+        seen = []
+        sleep = wait.sleep
+        wait.sleep = lambda s: (seen.append(len(api.requested)), sleep(s))
+        self.assertEqual(self.go(api, wait)[0], 0)
+        checks = [f"repos/{REPO}/rules/branches/main", f"repos/{REPO}/commits/{SHA}/check-runs"]
+        for start, end in zip(seen, seen[1:], strict=False):
+            self.assertEqual(api.requested[start:end], checks)
+        after = api.requested[seen[-1]:]
+        self.assertIn(f"repos/{REPO}/pulls/{N}", after)
+        self.assertIn(f"repos/{REPO}/compare/{MB}...main", after)
+
+    def test_what_changed_while_waiting_still_refuses(self):
+        pulls = f"repos/{REPO}/pulls/{N}"
+        cases = {
+            "head moved": (lambda d: d[pulls].update(head={"sha": OTHER_SHA}), r"head is"),
+            "main moved": (lambda d: d[f"repos/{REPO}/compare/{MB}...main"].update(files=[{"filename": "docs/product/flow.md"}]), r"main changed"),
+        }
+        for name, (change, reason) in cases.items():
+            with self.subTest(name):
+                api = pending_api()
+                wait = FakeWait(api, settle=2)
+                sleep = wait.sleep
+                wait.sleep = lambda s, change=change, api=api, sleep=sleep: (sleep(s), change(api.data))
+                code, text = self.go(api, wait)
+                self.assertEqual((code, api.merged), (1, []), text)
+                self.assertRegex(text, reason)
 
     def test_a_check_that_goes_red_while_waiting_refuses_and_stops_waiting(self):
         api = pending_api()
