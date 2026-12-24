@@ -44,8 +44,17 @@ def metrics_answer(argv, metrics, list_fail=False):
     """gh's answer to a read of the metrics issues ({number: (state, comments)}): the labelled list or one issue's comments; else None."""
     path = argv[2]
     if "labels=orchestrator-metrics" in path:
-        items = [{"number": n, "state": state, "closed_at": None if state == "open" else "2026-11-01T00:00:00Z", "user": {"login": "bondo"},
-                  "labels": [{"name": "orchestrator-metrics"}], "author_association": "OWNER"} for n, (state, _) in metrics.items()]
+        items = [
+            {
+                "number": n,
+                "state": state,
+                "closed_at": None if state == "open" else "2026-11-01T00:00:00Z",
+                "user": {"login": "bondo"},
+                "labels": [{"name": "orchestrator-metrics"}],
+                "author_association": "OWNER",
+            }
+            for n, (state, _) in metrics.items()
+        ]
         return (1, "", "gh: HTTP 500") if list_fail else (0, json.dumps(items if path.endswith("&page=1") else []), "")
     found = [c for n, (_, c) in metrics.items() if f"/issues/{n}/comments" in path and "-F" not in argv]
     return (0, json.dumps(found[0]), "") if found else None
@@ -55,8 +64,20 @@ class Fake:
     """Stands in for every subprocess: a script is recognised by its file name, gh by its first word (a gh without -F reads the
     state issue's comments: `comments`, or `read_fail`)."""
 
-    def __init__(self, comment_id=900, row_fail=None, round_fail=None, notes=None, gh_fail=False, state_fail=None, comments=(), read_fail=False, rows=None,
-                 metrics=None, list_fail=False):
+    def __init__(
+        self,
+        comment_id=900,
+        row_fail=None,
+        round_fail=None,
+        notes=None,
+        gh_fail=False,
+        state_fail=None,
+        comments=(),
+        read_fail=False,
+        rows=None,
+        metrics=None,
+        list_fail=False,
+    ):
         self.metrics, self.list_fail = {50: ("open", [])} if metrics is None else metrics, list_fail  # {number: (state, comments)}
         self.calls, self.comment_id, self.row_fail, self.round_fail = [], comment_id, row_fail or {}, round_fail or {}
         self.notes, self.gh_fail, self.state_fail = notes or {}, gh_fail, state_fail or {}
