@@ -281,7 +281,8 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
     Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
-    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception)."""
+    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception).
+    A commit proven one of ORCHESTRATION §2.0's kinds needs no test and counts as none; nor does a commit that only removes one."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
     own = [c for c in commits if len(c.get("parents", [])) <= 1]
@@ -308,32 +309,25 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     taken: list[str] = []  # "<sha> is kind N (...)" of each exempt commit
     for i, c in enumerate(own):
         wrote_test = any(kind_of(f["filename"]) == "test" and f.get("status") != "removed" for f in changes[i])
-        if "code" not in kinds[i]:
-            seen_test = seen_test or wrote_test
-            continue
-        code = next(n for n in names[i] if kind_of(n) == "code")
-        note = f"; {', '.join(taken)}" if taken else ""
-        if seen_test:
-            return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}{note}"
-        label, why = prove(i)
+        label, why = prove(i) if "code" in kinds[i] and not seen_test else ("", "")
         if label:
             exempt.append(i)
             taken.append(f"{c['sha'][:7]} is {label}")
-            continue
-        if wrote_test and any("code" in kinds[j] and not prove(j)[0] for j in range(i + 1, len(own))):
-            if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
-                return "FAIL", (
-                    f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub (7804682580); "
-                    f"ORCHESTRATION §2.0 kind 2 is not proven yet, so an approver may apply the rule by hand{note}"
+        elif "code" in kinds[i]:
+            code = next(n for n in names[i] if kind_of(n) == "code")
+            if seen_test:
+                return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}{'; '.join(['', *taken])}"
+            if wrote_test and any("code" in kinds[j] and not prove(j)[0] for j in range(i + 1, len(own))):
+                if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
+                    by_hand = "ORCHESTRATION §2.0 kind 2 is not proven yet: an approver may apply the rule by hand"
+                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub; {by_hand}"
+                return "PASS", (
+                    f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
+                    "(7688187519 item 1: read it as a stub)"
                 )
-            return "PASS", (
-                f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
-                f"(7688187519 item 1: read it as a stub){note}"
-            )
-        return "FAIL", (
-            f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test, and is not proven one of the four "
-            f"kinds of ORCHESTRATION §2.0 ({why}; only kind 1 is proven yet); an approver may apply the rule by hand{note}"
-        )
+            by_hand = f"nor proven a kind of ORCHESTRATION §2.0 ({why}): an approver may apply the rule by hand"
+            return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test, {by_hand}"
+        seen_test = seen_test or wrote_test
     pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
     rest = [f for f in files if f["filename"] not in pr_level]
     if exempt:

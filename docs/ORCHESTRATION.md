@@ -128,7 +128,7 @@ Rules that follow from the table:
 
 ### 2.0 Test-first rule (standing owner rule)
 
-Every code change is preceded by a failing test (only purely documentation changes are exempt): write the failing test, see it fail, change the code, see it pass.
+Every code change is preceded by a failing test (documentation changes and the four kinds below are exempt): write the failing test, see it fail, change the code, see it pass.
 Show this in commit order and messages (test commit first, or test and fix in one commit with the red run noted).
 It covers tooling as much as app code: hooks, guards, scripts, CI checks and `tasks.py`. Every tool has automated
 tests that run in `verify.sh` and CI, including **negative cases** (the tool must fail on a bad input). Reviewers flag
@@ -136,7 +136,7 @@ code changes that lack tests (severity per `REVIEW.md`, which owns severities: a
 
 Four kinds of commit need no failing test and no exception (owner decision 8026202868 on #1430):
 
-1. **Dependency updates** that change only version, lock, checksum and licence-list files; a change of a build script's logic, a plugin or a task is not one.
+1. **Dependency updates** that change only version, lock, checksum and licence-list files.
 2. **A new library added in the same commit as the failing tests that need it and an empty stub**; a later commit brings the behaviour.
 3. **Deleting unused code** together with its own tests: nothing that is left uses it, and a test goes only with the code it tests.
 4. **Formatting, comments and descriptive text** that no code reads.
@@ -144,7 +144,7 @@ Four kinds of commit need no failing test and no exception (owner decision 80262
 Everything that changes behaviour stays test-first; any other shape takes an exception (`docs/DECISIONS.md` RA6). Also test-first: a test-only
 dependency (`testImplementation`, `androidTestImplementation`) added with the first test that uses it (7804682580), and a compile stub in the
 failing-test commit when a later commit changes code (7688187519 item 1). `scripts/approve_facts.py` passes only what it can prove from the diff
-and names the kind (kind 1 so far; 2, 3 and 4: M2-219.1); the approver may apply this rule by hand to a FAIL.
+and names the kind (kind 1 so far; 3 and 4: M2-219.1, 2: M2-219.2); the approver may apply this rule by hand to a FAIL.
 
 ### 2.1 Session tags
 

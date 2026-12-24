@@ -1,6 +1,6 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
-Here: kind 1, only version, lock, checksum and licence-list values differ. Kinds 2, 3 and 4 are not proven yet (M2-219.1).
+Here: kind 1, only version, lock, checksum and licence-list values differ. Kinds 3 and 4 come with M2-219.1, kind 2 with M2-219.2.
 """
 
 from __future__ import annotations
@@ -72,7 +72,8 @@ def from_registry(before: str, after: str) -> None:
     old = json.loads(before)["packages"]
     for key, entry in json.loads(after)["packages"].items():
         name = old.get(key, {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
-        url = re.escape(f"https://registry.npmjs.org/{name}/-/{name.rsplit('/', 1)[-1]}-{entry.get('version')}.tgz")
+        version = str(entry.get("version"))  # checked, or it could be a path to another package's tarball
+        url = re.escape(f"https://registry.npmjs.org/{name}/-/{name.rsplit('/', 1)[-1]}-{version}.tgz") if VERSION_RE.fullmatch(version) else "(?!)"
         if key and entry != old.get(key) and not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):
             raise Unproven(f"{NPM_LOCK}: {key} is not the registry's own package")
 

@@ -10110,11 +10110,22 @@ notes = "Owner decision 8026202868 on #1430. The rule is in ORCHESTRATION 2.0; a
 
 [[task]]
 id = "M2-219.1"
-title = "Tooling: approve_facts.py proves test-first kinds 2, 3 and 4"
+title = "Tooling: approve_facts.py proves test-first kinds 3 and 4"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219"]
-notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: kinds 3 and 4, pip requirements locks, and kind 2 with a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Also from #1437's self-review: kind 1 still passes a checksum swapped by a merge commit, a changed lock root or removed entry, `10` or `-SNAPSHOT` as a version. Tooling env"
+notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: unused code deleted with its tests, and formatting and comments. Tooling env"
+
+[[task]]
+id = "M2-219.2"
+title = "Tooling: approve_facts.py proves test-first kind 2 and closes the gaps of kind 1"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219.1"]
+notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"
