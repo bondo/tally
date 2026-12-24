@@ -650,7 +650,7 @@ def worker_args(a, values, dest):
         ("--tasks-ref", a.tasks_ref),
         ("--owner-handle", a.owner_handle),
     ):
-        args += [flag, value] if value is not None else []
+        args += [f"{flag}={value}"] if value is not None else []  # one word, so a value may start with a dash
     args += ["--collaborator-handle", a.collaborator_handle] if a.collaborator_handle != "none" else []
     return args + [x for t in a.task or [] for x in ("--task", t)]
 
