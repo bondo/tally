@@ -35,7 +35,7 @@ DEPENDENCY_FILES = (CATALOG, METADATA, LICENCES, NPM_MANIFEST, NPM_LOCK)
 TEXT_SUFFIXES = (".kt", ".kts", ".py")  # the files whose comments the script can tell from code
 # A comment a tool may read is no descriptive text: `word:` at its start (trace:, type:, justified:, ledger-group:), a TAG-, or a switch.
 DIRECTIVE_RE = re.compile(
-    r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter"
+    r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter|justified:|gitleaks:allow|trace:"
     r"|(?i:\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck|ktlint)\b)"
 )
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that it is never taken for a space or a line break
@@ -166,7 +166,7 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[tuple[str, int, int]]]:
                 depth += {"/*": 1, "*/": -1}.get(part, 0)
             comment(text[start:i], start)
             # Whether such a comment ends the line is not for this script to say, unless a real line break is beside it.
-            if "\n" in comments[-1][0] and code and "\n" not in code[-2:] and not re.compile(r"[ \t\r]*(\n|$)").match(text, i):
+            if "\n" in comments[-1][0] and code and code[-1] != "\n" and not re.compile(r"[ \t\r]*(\n|$)").match(text, i):
                 raise Unproven("a block comment with a line break sits between code on both sides")
             space(" ")
         elif take(r"[ \t\r]+"):
@@ -225,6 +225,8 @@ def comments_read(path: str, text: str) -> tuple[Any, list[tuple[str, int, bool]
 
 
 def text_only(path: str, before: str, after: str) -> None:
+    if before == after:
+        raise Unproven(f"{path} has no change of text: what did change, such as its mode, is not seen")
     (old, old_read), (new, new_read) = comments_read(path, before), comments_read(path, after)
     if old != new:
         raise Unproven(f"{path} changes more than formatting and comments")
