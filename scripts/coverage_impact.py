@@ -13,9 +13,9 @@ Figures (M2-149, issue 865): `python3 -I scripts/coverage_impact.py --figures`, 
 (`./gradlew koverXmlReport :core:domain:pitest`), prints one CSV row per FIGURE_REPORTS scope for docs/metrics/coverage.csv: the
 commit, line and branch counts, and PIT's detected and total mutants on core/domain. A missing or unusable report exits 2.
 
-Device (M2-149.1): `--device`, run at the repository root by CI's ui job, reads the JaCoCo report of :core:data's JVM and emulator
-tests together (tally.device.coverage), prints its CSV row (scope core/data+emulator) and exits 1 if line or branch coverage is below
-DEVICE_FLOOR. A report without the execution data of both kinds, or a missing or malformed report or floor, exits 2.
+Device (M2-149.1): `--device`, run at the repository root by CI's ui job (on the two halves of ui-part, M2-260), reads the JaCoCo report
+of :core:data's JVM and emulator tests together (tally.device.coverage), prints its CSV row (scope core/data+emulator) and exits 1 if
+line or branch coverage is below DEVICE_FLOOR. A report without the execution data of both kinds, or a missing or malformed report or floor, exits 2.
 """
 
 import argparse

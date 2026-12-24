@@ -199,7 +199,8 @@ class Wiring(unittest.TestCase):
         condition = "always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true)"
         success = 'test "$PARTS" = success'
         download = "device-coverage-"
-        floor = "      - name: :core:data coverage floor (M2-149.1)\n"
+        second = f"        with:\n          name: {download}data-2"
+        floor = "      - name: :core:data coverage floor (M2-149.1)\n        if: steps.scope.outputs.emulator "
         mutations = {
             "a part missing from needs": ("    needs: [ui-part]\n", "    needs: []\n"),
             "no needs": ("    needs: [ui-part]\n", ""),
@@ -214,7 +215,7 @@ class Wiring(unittest.TestCase):
             # M2-149.1: `ui` merges the coverage of both halves with the JVM tests' and checks the floor.
             "a half is not merged": (f"{download}data-2\n", f"{download}data-1\n"),
             "both halves in one folder": ("code_coverage/data-2\n", "code_coverage/data-1\n"),
-            "a missing half passes": (f"        with:\n          name: {download}data-2", f"        continue-on-error: true\n        with:\n          name: {download}data-2"),
+            "a missing half passes": (second, "        continue-on-error: true\n" + second),
             "whatever artifact there is": (f"          name: {download}data-1\n", "          pattern: device-coverage-*\n"),
             "no merged report": (" :core:data:deviceCoverageReport", ""),
             "a report without the flag": (" -Ptally.deviceCoverage=true :core:data:deviceCoverageReport", " :core:data:deviceCoverageReport"),
@@ -222,8 +223,8 @@ class Wiring(unittest.TestCase):
             "failed JVM tests are not named": (" core/data/build/test-results", ""),
             "no floor step": ("scripts/coverage_impact.py --device", "scripts/nothing.py"),
             "floor step ignores its result": ("coverage_impact.py --device\n", "coverage_impact.py --device || true\n"),
-            "floor step never runs": (f"{floor}        if: steps.scope.outputs.emulator != 'skip'", f"{floor}        if: false"),
-            "floor step is skipped for a missing answer": (f"{floor}        if: steps.scope.outputs.emulator != 'skip'", f"{floor}        if: steps.scope.outputs.emulator == 'run'"),
+            "floor step never runs": (f"{floor}!= 'skip'", f"{floor}== 'never'"),
+            "floor step is skipped for a missing answer": (f"{floor}!= 'skip'", f"{floor}== 'run'"),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():

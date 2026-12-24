@@ -16,7 +16,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 | System integration | The real Firebase project and Play: rules deploy and read-back, the internal-track upload | `scripts/rules_readback.py`, `scripts/play_upload.py` (their tests are component level) | the checker steps only | `.github/workflows/rules-deploy.yml`, `.github/workflows/play-internal.yml` |
 | Acceptance | The stories' Given/When/Then lines (ATDD), on top of the levels above; the owner's device notes and charters | traced from any level (section 5); R10 issue | `trace` (M2-66) | `tasks` (M2-66) |
 
-`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner, so a PR that adds one reads its result there.
+`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner (its parts, the job `ui-part`, M2-260), so a PR that adds one reads its result there.
 
 ## 2. Test types by quality characteristic (ISO/IEC 25010:2023)
 
@@ -133,12 +133,12 @@ test-only files that left `src/main` since (M2-149.2). The new rows go into the 
 80 % floor. The `core/data` row is in no floor: it counts its JVM tests only, and Kover does not measure the emulator tests
 that cover its Firestore and Auth layer.
 
-**`core/data` with the emulator tests (M2-149.1).** The `ui` job collects JaCoCo coverage of `:core:data`'s JVM and emulator
-tests in one report (`-Ptally.deviceCoverage=true`, plugin `tally.device.coverage`), and
+**`core/data` with the emulator tests (M2-149.1).** The two halves of `:core:data`'s emulator tests (job `ui-part`, M2-260) collect JaCoCo
+coverage and hand it to the `ui` job, which merges it with the JVM tests' in one report (`-Ptally.deviceCoverage=true`, plugin `tally.device.coverage`), and
 `python3 -I scripts/coverage_impact.py --device` fails the job below the floor in `core/data/coverage-floor.properties`
 (whole percent, raise only). The report merges every `*.ec` in the `code_coverage` output of the `:core:data` build,
-in any folder, and needs no connected run in its own build: if the emulator tests are split over jobs, each hands its `.ec` to
-the joining job, which puts them in folders of their own there, runs `deviceCoverageReport` and checks the floor. Its step log prints the row of scope `core/data+emulator`; R8 copies the one of the `main` run it
+in any folder, and needs no connected run in its own build: `ui` downloads each half by name into a folder of its own there, so
+a missing half fails the job. Its step log prints the row of scope `core/data+emulator`; R8 copies the one of the `main` run it
 measures into `docs/metrics/coverage.csv`, beside that commit's four rows. It is counted by JaCoCo, not Kover, so compare it
 with earlier `core/data+emulator` rows only. A PR whose `ui` job skips the emulator (`scripts/ci_scope.py`) does not check it.
 
