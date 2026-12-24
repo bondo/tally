@@ -8906,6 +8906,17 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 
 # slot 6
 [[task]]
+id = "M2-216"
+title = "Tooling: a class A row whose code is in app/ can have an integration-level test (#1367)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-180.4"]
+notes = "Follow-up #1367 (finding R1-01 of PR #1348). scripts/trace_check.py counts an app/src/androidTest file at the integration level too (beside system) when it runs against the emulators: a file with one class, a Hilt test with FlowHarnessRule and a @Test whose own code reads or writes the emulators (docs/TESTING.md section 5). M2-191 is covered by this through AccountFlowTest; ListDialogsEndFlowTest is M2-180.4's new integration test. The other class A rows in app/ without one stay reported as not covered by scripts/coverage_model.py"
+
+[[task]]
 id = "M2-196"
 title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs)"
 milestone = "M2"
