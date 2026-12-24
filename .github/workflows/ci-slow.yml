@@ -88,22 +88,18 @@ jobs:
           GUARD_BASE: origin/${{ github.base_ref || 'main' }}
         run: npm test --silent
 
-  # M2-260 (owner decision 8031249234): the emulator tests in three parallel parts. The test runner itself splits the :core:data tests in two halves
-  # (numShards, shardIndex), so a new test class needs no list; scripts/ui_halves.py proves it before the run and, per half, from its results.
-  # A failed part does not stop the others. `ui` below is the required check; the halves hand it their coverage. Frozen by check_ui_emulators.py.
+  # M2-260 (owner decision 8031249234): the emulator tests in two parallel parts. A failed part does not stop the other. `ui` below is the
+  # required check. Frozen by scripts/check_ui_emulators.py.
   ui-part:
     name: ui-part
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     strategy:
       fail-fast: false
       matrix:
-        part: [data-1, data-2, app]
+        part: [data, app]
         include:
-          - part: data-1
-            tasks: ":core:data:connectedDebugAndroidTest -Ptally.deviceCoverage=true -Pandroid.testInstrumentationRunnerArguments.numShards=2 -Pandroid.testInstrumentationRunnerArguments.shardIndex=0"
-            outputs: core/data/build/outputs
-          - part: data-2
-            tasks: ":core:data:connectedDebugAndroidTest -Ptally.deviceCoverage=true -Pandroid.testInstrumentationRunnerArguments.numShards=2 -Pandroid.testInstrumentationRunnerArguments.shardIndex=1"
+          - part: data
+            tasks: ":core:data:connectedDebugAndroidTest :core:data:deviceCoverageReport -Ptally.deviceCoverage=true"
             outputs: core/data/build/outputs
           - part: app
             tasks: ":app:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest"
@@ -151,25 +147,14 @@ jobs:
           arch: x86_64
           target: google_apis
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain ${{ matrix.tasks }} || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain ${{ matrix.tasks }} || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} core/data/build/test-results ; false)"
+      # M2-149.1: the floor on :core:data's JVM and emulator tests together (the report the build above wrote); prints the row for coverage.csv.
+      - name: :core:data coverage floor (M2-149.1)
+        if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'data'
+        run: python3 -I scripts/coverage_impact.py --device
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
         if: always() && steps.scope.outputs.emulator != 'skip'
         run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" ${{ matrix.outputs }}
-      - name: the half ran exactly its own tests (M2-260)
-        if: steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'
-        env:
-          TASKS: ${{ matrix.tasks }}
-        run: python3 -I scripts/ui_halves.py ${{ matrix.outputs }}
-      # M2-149.1: `ui` merges the two halves. No file fails the half here; `overwrite` lets a re-run of it replace its own.
-      - name: :core:data coverage of this half (M2-260)
-        if: steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: device-coverage-${{ matrix.part }}
-          path: core/data/build/outputs/code_coverage
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 14
       - name: connected test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -183,14 +168,13 @@ jobs:
           retention-days: 14
 
   # M2-260: the required check. It runs also when a part failed or the run was cancelled (`always()`), because GitHub counts a skipped required
-  # check as passed; only on a draft is it skipped, as before. The first step passes only when every part succeeded. Then it checks the floor on
-  # :core:data's JVM and emulator tests together (M2-149.1): each half's coverage is downloaded by name, so one that is missing fails here.
+  # check as passed; only on a draft is it skipped, as before. The result is `success` only when every part succeeded.
   ui:
     name: ui
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true)
     needs: [ui-part]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - name: every part passed (M2-260)
         env:
@@ -198,39 +182,6 @@ jobs:
         run: |
           echo "ui-part: $PARTS"
           test "$PARTS" = success
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - name: did the parts start the emulator? (M2-121, the same answer as theirs)
-        id: scope
-        run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
-      - name: coverage of the first half
-        if: steps.scope.outputs.emulator != 'skip'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: device-coverage-data-1
-          path: core/data/build/outputs/code_coverage/data-1
-      - name: coverage of the second half
-        if: steps.scope.outputs.emulator != 'skip'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: device-coverage-data-2
-          path: core/data/build/outputs/code_coverage/data-2
-      - name: :core:data JVM tests and the merged coverage report (M2-149.1)
-        if: steps.scope.outputs.emulator != 'skip'
-        run: ./gradlew --console=plain -Ptally.deviceCoverage=true :core:data:deviceCoverageReport || (python3 -I scripts/failing_tests.py --summary "$GITHUB_STEP_SUMMARY" core/data/build/test-results ; false)
-      # Prints the row for coverage.csv.
-      - name: :core:data coverage floor (M2-149.1)
-        if: steps.scope.outputs.emulator != 'skip'
-        run: python3 -I scripts/coverage_impact.py --device
 
   screenshots:
     name: screenshots
