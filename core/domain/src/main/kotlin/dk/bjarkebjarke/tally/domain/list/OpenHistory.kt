@@ -7,7 +7,9 @@ import java.time.Instant
  * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
- * write of mine; and a write of mine that the server denied counts as changed by others, also when it is sent again.
+ * write of mine; what only the earlier of two snapshots showed that both waited for a write of mine ([settled]); and a
+ * write of mine that the server denied counts as changed by others only when a snapshot shows its value gone. If I
+ * wrote the item again, or someone else's same value comes at once, it still looks like mine (for M3-04.1).
  * Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
  * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
