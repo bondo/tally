@@ -252,7 +252,7 @@ describe("writing an entry with its change", () => {
     });
 
     test("denied, with its edit: an entry in another's log", async () => {
-        await assertFails(rename(bob.verified, BOB, 5, "Oat milk", {}, ALICE));
+        await assertFails(rename(alice.verified, ALICE, 5, "Oat milk", {}, BOB)); // no time check for the creator
         expect(await stored(item(1))).toMatchObject({ name: "Milk" });
     });
 
