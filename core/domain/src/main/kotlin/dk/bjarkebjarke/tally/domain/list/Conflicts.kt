@@ -28,9 +28,9 @@ internal object Conflicts {
     /**
      * What [write], an entry of mine, replaced unseen, by [log], all known entries of its item in order, each with its
      * writer's uid, null for mine: what the last entries between its base and it left. Null: nothing. A value other
-     * than the one I saw, after an Undo or Redo also the same one if someone else wrote it; never the one [write] left.
-     * A write without an entry (an older app version) is not a conflict. When their log is gone, or a part of it, my
-     * Undo that showed their version says what it was.
+     * than the one I saw, after an Undo or Redo also the same one if someone else wrote it; the one [write] left only
+     * if an Undo of mine wrote over it. A write without an entry (an older app version) is not a conflict. When their
+     * log is gone, or a part of it, my Undo that showed their version says what it was.
      */
     fun otherSide(
         write: HistoryEntry,
@@ -52,9 +52,10 @@ internal object Conflicts {
         val theirs = wrote.filter { writers[it] != null }
         // An item comes back as a whole. What I have been shown, or took back, may be as I saw it at first.
         val all = late || (change is HistoryChange.Remove && differ.any { it in theirs })
-        val shown = unseen.filter { it.first == GONE }.map { seen.after(it.second.change) }
-        val found = differ + theirs.filter { field -> all || shown.any { it[field] != seen[field] } }
-        val changed = found.filter { change !is HistoryChange.Edit || now.fields[it] != change.after[it] }.toSet()
+        val undos = unseen.filter { it.first == GONE }.map { it.second.change }
+        val found = differ + theirs.filter { field -> all || undos.any { seen.after(it)[field] != seen[field] } }
+        val same = wrote.filter { change is HistoryChange.Edit && now.fields[it] == change.after[it] }
+        val changed = found - same.filter { field -> undos.none { field in it.written() } }.toSet()
         val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
         val mine = differ.filter { writers[it] == null }.toSet()
         val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE

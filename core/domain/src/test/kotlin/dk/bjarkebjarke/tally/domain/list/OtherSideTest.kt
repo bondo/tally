@@ -203,7 +203,6 @@ class OtherSideTest :
             find(removed, showed(Add(SAW.item(have = true)))) shouldBe OtherSide(SAW, emptySet(), have = true)
             find(removed, showed(Add(OAT.item()))) shouldBe OtherSide(OAT, NAME)
             find(removed, showed(SetHave(true))) shouldBe OtherSide(SAW, emptySet(), have = true)
-
             // Their logs are there: they count, also when my Undo showed an earlier name that was gone again.
             val (oat, milk) = entry(HER, 1, hers.second) to entry(HER, 2, Edit(OAT, SAW))
             for (write in listOf(edit, removed)) {
