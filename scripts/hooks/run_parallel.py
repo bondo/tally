@@ -10,6 +10,7 @@ itself is cancelled, and when the list is empty. Tests: test_run_parallel.py.
 
 import argparse
 import concurrent.futures
+import contextlib
 import dataclasses
 import os
 import shlex
@@ -61,10 +62,8 @@ class Running:
 
 
 def kill_group(p: subprocess.Popen[bytes]) -> None:
-    try:
+    with contextlib.suppress(ProcessLookupError):
         os.killpg(p.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
 
 
 def run_one(command: str, timeout: int, running: Running) -> Result | None:
