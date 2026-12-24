@@ -101,6 +101,7 @@ class Wiring(unittest.TestCase):
             # M2-149.1: :core:data's coverage of both test kinds is collected in this run and checked against its floor after it.
             "no coverage flag": (" -Ptally.deviceCoverage=true", ""),
             "no merged report": (" :core:data:deviceCoverageReport", ""),
+            "fallback misses the JVM results": (" core/data/build/test-results", ""),
             "no floor step": ("scripts/coverage_impact.py --device", "scripts/nothing.py"),
             "floor step ignores its result": ("coverage_impact.py --device\n", "coverage_impact.py --device || true\n"),
             "floor step never runs": (

@@ -504,6 +504,12 @@ EXEC = "core/data/build/outputs/unit_test_code_coverage/debugUnitTest/testDebugU
 EC = "core/data/build/outputs/code_coverage/debugAndroidTest/connected/test(AVD) - 14/coverage.ec"
 
 
+def merged(sessions=2, **counts):
+    """A totals() report made from `sessions` JaCoCo sessions (one of the JVM tests, at least one of the device)."""
+    info = "".join(f'<sessioninfo id="s{n}" start="1" dump="2"/>' for n in range(sessions))
+    return totals(**counts).replace('<report name="Kover">', '<report name="Kover">' + info)
+
+
 # trace: M2-149.1
 class DeviceCoverage(unittest.TestCase):
     """M2-149.1: :core:data's JVM and emulator tests together (one JaCoCo report) have a floor, and give a row for coverage.csv."""
@@ -518,7 +524,7 @@ class DeviceCoverage(unittest.TestCase):
         git(self.repo, "add", ci.DEVICE_FLOOR)
         git(self.repo, "commit", "-qm", "floor")
         self.write(".gitignore", "build/\n")
-        self.write(ci.DEVICE_REPORT, totals(line=(40, 60), branch=(60, 40)))
+        self.write(ci.DEVICE_REPORT, merged(line=(40, 60), branch=(60, 40)))
         self.write(EXEC, "x")
         self.write(EC, "x")
 
@@ -536,7 +542,7 @@ class DeviceCoverage(unittest.TestCase):
     def test_below_either_floor_fails_and_still_prints_the_row(self):
         for name, line, branch in [("line", (41, 59), (60, 40)), ("branch", (40, 60), (61, 39)), ("line", (401, 599), (60, 40))]:
             with self.subTest(line=line, branch=branch):
-                self.write(ci.DEVICE_REPORT, totals(line=line, branch=branch))
+                self.write(ci.DEVICE_REPORT, merged(line=line, branch=branch))
                 r = self.run_device()
                 self.assertEqual(r.returncode, 1, r.stderr)
                 self.assertIn(f"{name} coverage", r.stderr)
@@ -558,8 +564,15 @@ class DeviceCoverage(unittest.TestCase):
                 self.assert_unusable(what)
                 self.write(path, "x")
 
+    def test_a_report_of_one_session_is_refused(self):
+        """An .ec with no session in it, or one that arrived after the report, leaves the JVM tests' session alone."""
+        for sessions in (0, 1):
+            with self.subTest(sessions=sessions):
+                self.write(ci.DEVICE_REPORT, merged(sessions, line=(0, 100), branch=(0, 100)))
+                self.assert_unusable("session")
+
     def test_a_missing_or_unusable_report_is_refused(self):
-        for text in (None, "<report", totals(line=None), totals(branch=(0, 0))):
+        for text in (None, "<report", merged(line=None), merged(branch=(0, 0))):
             with self.subTest(text=text):
                 if text is None:
                     (self.repo / ci.DEVICE_REPORT).unlink()
@@ -594,14 +607,16 @@ class DeviceCoverage(unittest.TestCase):
 
     def test_the_figures_file_may_hold_the_merged_row_of_a_commit_once(self):
         rows = [f"2026-12-22,abcdef012345,{s},9,10,8,10,{'2,3' if s == 'core/domain' else ','}" for s in ci.FIGURE_REPORTS]
-        merged = "2026-12-22,abcdef012345,core/data+emulator,9,10,8,10,,"
-        good = "\n".join([ci.FIGURES_HEADER, *rows, merged]) + "\n"
+        row = "2026-12-22,abcdef012345,core/data+emulator,9,10,8,10,,"
+        good = "\n".join([ci.FIGURES_HEADER, *rows, row]) + "\n"
         self.assertEqual(ci.figure_problems(good), [])
+        self.assertEqual(len(ci.figure_problems(good + row + "\n")), 1)
+        self.assertIn("more than one core/data+emulator row", ci.figure_problems(good + row + "\n")[0])
         for text in (
-            good + merged + "\n",
-            good.replace(merged, merged.replace("9,10", "11,10")),
-            good.replace(merged, merged + "2,3"),
-            "\n".join([ci.FIGURES_HEADER, merged]) + "\n",  # not instead of the four rows of a commit
+            good + row + "\n",
+            good.replace(row, row.replace("9,10", "11,10")),
+            good.replace(row, row + "2,3"),
+            "\n".join([ci.FIGURES_HEADER, row]) + "\n",  # not instead of the four rows of a commit
         ):
             with self.subTest(text=text):
                 self.assertNotEqual(ci.figure_problems(text), [])
@@ -613,7 +628,19 @@ class DeviceCoverage(unittest.TestCase):
         self.assertTrue(all(floors.values()), floors)
         plugin = (ROOT / "build-logic/src/main/kotlin/DeviceCoveragePlugin.kt").read_text(encoding="utf-8")
         report = ci.DEVICE_REPORT.removeprefix("core/data/build/")
-        for part in (report, 'gradleProperty("tally.deviceCoverage")', "enableAndroidTestCoverage", "enableUnitTestCoverage"):
+        parts = (
+            report,
+            'gradleProperty("tally.deviceCoverage")',
+            "enableAndroidTestCoverage",
+            "enableUnitTestCoverage",
+            'dependsOn("testDebugUnitTest")',
+            # The JVM tests run after the emulator tests: beside them they would share the CPU, before them a failure would stop them.
+            'it.name == "testDebugUnitTest" }.configureEach { mustRunAfter("connectedDebugAndroidTest") }',
+            'mustRunAfter("connectedDebugAndroidTest")\n                    executionData',
+            '"unit_test_code_coverage/debugUnitTest/*.exec"',
+            '"code_coverage/**/*.ec"',
+        )
+        for part in parts:
             self.assertIn(part, plugin)
 
 
