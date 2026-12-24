@@ -170,7 +170,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.passes([file("firebase/package-lock.json", before=before, after=after)], kind=1)
 
     def test_other_hidden_changes_fail(self):
-        no_licence = ("+apply from: 'x'", "-apply from: 'x'", "+# why\rapply from: 'x'", "-# why\rapply from: 'x'", "+a:b", "+a:*:1", '+<sha256 value="ab" origin="x"/>')
+        no_licence = ("+apply from: 'x'", "-apply from: 'x'", "+# why\rapply from: 'x'", "-# why\rapply from: 'x'", "+a:b", "+a:*:1", SHA_LINES[2])
         no_checksum = ("+<verify-metadata>false</verify-metadata>", "-<verify-metadata>true</verify-metadata>", "+a:b:1", "+</trusted-artifacts>",
                        '+<component group="evil"/>', '+<component a="b"><trust group="c">', '+<artifact name="a"><pgp value="b">',
                        '+<sha1 value="ab" origin="x"/>', '+<sha256 value="zz" origin="x"/>', '+<sha256 value="ab" origin="x">',
