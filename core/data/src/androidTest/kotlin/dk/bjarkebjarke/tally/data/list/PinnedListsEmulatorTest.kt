@@ -80,6 +80,18 @@ class PinnedListsEmulatorTest {
         }
 
     @Test
+    fun signedOutThereAreNoPinsAndAPinAndAnUnpinFail() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            assertEquals(Pinning.Sent, pins.pin(one))
+            synced()
+            on.auth.signOut()
+            assertEquals(emptySet<String>(), pins.pinned().first())
+            assertEquals(Pinning.Failed, pins.pin(two))
+            assertEquals(Pinning.Failed, pins.unpin(one))
+        }
+
+    @Test
     fun offlineAPinAndAnUnpinShowAtOnceAndAreSentLater() =
         on.emulatorTest {
             val ann = on.signIn("Ann")
