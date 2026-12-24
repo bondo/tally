@@ -5207,10 +5207,21 @@ depends_on = ["M3-04"]
 notes = "area:sync-merge. Split before review (section 7.1): with the port, FakeItems and Firestore it was about 1,370 counted lines, so not only the snackbar is split off but M3-04.3 and M3-04.4. Pure Kotlin in core/domain. OpenHistory: denied(id), so a write the server refused is no step (S1-01 on #1420: two Undos after a denied tick and an accepted rename leave her tick), a denied Undo gives its step back, and what the write wrote counts as changed by others since, so an older tick of mine does not take hers off either; resent(id), so a denied write that ItemCommits sends again is a step again, still with that mark, as it may have landed on a change of hers that this phone never showed; whether each button is on; whether every write is settled; an item's last name, for the messages; the removal that a snackbar's Undo takes back. OpenHistories: one per open list and user, from begin to end or clear. Its integration level comes with M3-04.4"
 
 [[task]]
+id = "M3-04.1.1"
+title = "Domain, step 1: another person's removal that a later snapshot hides, and the random test that meets it"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.1"]
+notes = "area:sync-merge. Found in round 1 of #1480; on main since #1452. OpenHistoryTest's 'random changes of two people, snapshots late' fails on rare seeds (0 of 256,009 tried in a row, but Random(-5214685618231853231) does), so CI can go red on any PR; Kotest then replays the seed from ~/.kotest/seeds, so that machine stays red. Cause, traced: OpenHistory.look holds one snapshot while a write of mine waits, and a second one that waits too replaces it, the limit its KDoc names. In that seed I tick an item, she removes it, I add it again, she renames that and I remove it: the held snapshot without the item is lost, so the first Undo brings the item back, the second is dropped as changed since, and the third takes off a tick from before her removal. Without her rename it does not show, and with it not for every timing of the snapshots. Test first: that order as a named case. Then either compare a held snapshot that cannot be from my waiting writes before it is replaced, or, if the limit stays, the test's own record of hers leaves out just what no single snapshot showed; no seed is fixed and no check removed. ITEM-06.3"
+
+[[task]]
 id = "M3-04.3"
 title = "Domain and fake, step 1: the ItemSteps port, FakeItems and its contract tests"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5226,7 +5237,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04.3"]
-notes = "area:sync-merge. Split from M3-04.1 for size. About 620 lines as written, so split it before its first review: the two-phone tests and their fixture (about 120) can go to M3-04.2, which needs them, and then the snackbar. Written there: commit 0c076c8 of #1452 (git fetch origin refs/pull/1452/head), taken out again by the next one. It compiles and passes detekt, but its emulator tests never ran, as the ui job skips drafts: run them first. Bring it over with Items.steps, retag its trace comments. FirestoreItemSteps notes each item write of FirestoreItems in the session's OpenHistories, then commits, then at once reads the item from the copy, whose answer on the main thread calls settled; a tap waits till all are settled, reads the copy and plans and queues on the main thread, again when a write or a denial came between; a commit that throws ends the history. Begun by open, gone at FirestoreSession.clear and ItemSteps.close, not when the collector stops; seen from the raw items listener, reading only the items asked for (M2-129). ItemCommits calls denied at every failed commit and resent when it queues the write again, a give-back too. An item back gets me as adder or null (H8), and its createdAt, or the server's time when that was an estimate. An Undo of a removal that the server denies as the list is full there gives its step back, but the next tap says changed since (OpenHistory.denied), not full: keep it for DeniedWrite.ListFull if that is small. #1428 changes ItemCommits.commit and Sent too: with its parameter, commit passes detekt's limit of 5. An edit's before is the item as its sheet opened, so until M3-17.1 an Undo after a conflict gives the value before both (M3.md section 5). Emulator tests, one phone: each kind undone and redone, offline too, a full and a read-only list, the snackbar, a close and a sign-out; two phones: both tick one item offline and mine is also renamed, then two Undos leave her tick; a stale delete, sent again, is not undone. ITEM-06.1, .3 to .5, .7, .8, ITEM-07.1, .2, ITEM-03.1. They are also the integration level of the class A rows M3-02, M3-02.1, M3-04, M3-04.1 and M3-04.3: tag them too"
+notes = "area:sync-merge. Split from M3-04.1 for size. About 620 lines as written, so split it before its first review: the two-phone tests and their fixture (about 120) can go to M3-04.2, which needs them, and then the snackbar. Written there: commit 0c076c8 of #1452 (git fetch origin refs/pull/1452/head), taken out again by the next one. It compiles and passes detekt, but its emulator tests never ran, as the ui job skips drafts: run them first. Bring it over with Items.steps, retag its trace comments. Say in the KDocs of Items.undo and ItemUndo.Queued that nothing is sent either when ItemSteps took the removal back already. FirestoreItemSteps notes each item write of FirestoreItems in the session's OpenHistories, then commits, then at once reads the item from the copy, whose answer on the main thread calls settled; a tap waits till all are settled, reads the copy and plans and queues on the main thread, again when a write or a denial came between; a commit that throws ends the history. Begun by open, gone at FirestoreSession.clear and ItemSteps.close, not when the collector stops; seen from the raw items listener, reading only the items asked for (M2-129). ItemCommits calls denied at every failed commit and resent when it queues the write again, a give-back too. An item back gets me as adder or null (H8), and its createdAt, or the server's time when that was an estimate. An Undo of a removal that the server denies as the list is full there gives its step back, but the next tap says changed since (OpenHistory.denied), not full: keep it for DeniedWrite.ListFull if that is small. #1428, merged since, changed ItemCommits.commit and Sent too, so 0c076c8 conflicts with main there, in FirestoreItems and in FirestoreSession; with its parameter, commit passes detekt's limit of 5. An edit's before is the item as its sheet opened, so until M3-17.1 an Undo after a conflict gives the value before both (M3.md section 5). Emulator tests, one phone: each kind undone and redone, offline too, a full and a read-only list, the snackbar, a close and a sign-out; two phones: both tick one item offline and mine is also renamed, then two Undos leave her tick; a stale delete, sent again, is not undone. ITEM-06.1, .3 to .5, .7, .8, ITEM-07.1, .2, ITEM-03.1. They are also the integration level of the class A rows M3-02, M3-02.1, M3-04, M3-04.1, M3-04.1.1 and M3-04.3: tag them too"
 
 [[task]]
 id = "M3-04.2"
@@ -9320,6 +9331,16 @@ depends_on = ["M2-128.1"]
 notes = "Follow-up #1341; wording by owner decision 8038508439 item 3 on #1430. A removed item is named with its list and a full list by its name, as last seen on this phone, else the text without names; one message per name. The open list keeps its texts"
 
 [[task]]
+id = "MO-O26"
+title = "Approve the screen and texts of the notice that some lists could not be loaded (M2-269)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-269"]
+notes = "Wireframes 54 to 56, LIST-01.9 to .15, flow.md section 8 and the texts in en and da, or say what to change. Owner decision 8038508439 item 4 on #1430: approved before it is built (M2-269.1)"
+
+[[task]]
 id = "M2-216"
 title = "Tooling: a class A row whose code is in app/ can have an integration-level test (#1367)"
 milestone = "M2"
@@ -10567,6 +10588,40 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T3 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). Definitions for the session sweep (Bash, Read, Write, get_session, and list_sessions for the full listing of ORCHESTRATION 5.3), the archive run (Bash, Read, Write, get_session, archive_session) and the read-only lookups (section-lookup, rules-check, ci-red-check: Bash, Read, Grep). agents/roles.yaml and ORCHESTRATION 7.3 and 7.3a name them in place of general-purpose. Test first: each definition has exactly its tools, only the archive one has archive_session, none has send_message, interrupt_session or a trigger tool. Check in one real run that the connector tools load in a definition. Metric (MT1): tokens at the start of a helper, 61,713 for general-purpose and 7,369 for explorer on 2026-12-24. Tooling env"
+[[task]]
+id = "M2-269"
+title = "Story, wireframe and texts: a notice when some lists could not be loaded (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #1284, owner decision 8038508439 item 4 on #1430. LIST-01.9 to .14, flow.md section 8, wireframes 54 to 56 and the texts in en and da. The owner approves the screen and texts before it is built"
+
+[[task]]
+id = "M2-269.1"
+title = "UI: the notice that some lists could not be loaded, with Try again (#1284)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-269", "MO-O26"]
+issue = 1284
+notes = "Waits for the owner's approval of the M2-269 design (MO-O26). LIST-01.9 to .15, flow.md section 8, wireframes 54 to 56. The notice waits for the membership check and does not show when the removed or household-deleted dialog is the answer (LIST-01.15). Domain and data: Lists.overview() must also say that one query failed (ListOverview.readable drops that today), with property tests; FakeLists too; scripts/verify.sh in full. A cached answer never clears the mark of a failed query (the listeners report fromCache); the retry button is off 1 s at least and 10 s at most, without a network 1 s. Card like TooManyAttemptsCard but shapes.large as the rows, icon ic_error centred on the first text line. A failed listener says nothing more, so recovery is a new collection. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
+
+[[task]]
+id = "M2-279"
+title = "Tooling: actions/cache 6 in the workflows, with the pin the tests hold (#1181)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #1181. actions/cache 5.0.5 to 6.1.0, pinned by commit SHA in ci-slow.yml (PIT's history cache, the only use) and in PIT_CACHE_USES of scripts/test_ci_scope.py."
+
 [[task]]
 id = "M2-209"
 title = "Tooling: the screenshots job runs only the screenshot tests (CI speed review, proposal 14)"
