@@ -124,15 +124,12 @@ class LateUnshareEmulatorTest {
     fun aListDeletedAsThePageLeavesThePhoneDoesNotStopTheRestOfTheSelfHeal() =
         onBobsPhone(shares = 3, householdDeleted = true) { phone, bobs ->
             val gone = bobs.lists.first()
-            val deleted = CompletableDeferred<Unit>()
-            phone.link.beforeSending("/lists/$gone") {
-                deleteAsTheResume(gone)
-                deleted.complete(Unit)
-            }
+            val deleted = phone.phone.asItSends("/lists/$gone") { deleteAsTheResume(gone) }
             val notices = phone.notices()
             assertTrue(notices.startCheck() is HouseholdNotice.HouseholdDeleted)
             notices.acknowledge()
             assertTrue(deleted.isCompleted) // after the query, before the page got to the server
+            deleted.await()
             assertEquals(listOf(null, null), bobs.lists.drop(1).map { read("lists/$it")["sharedWith"] })
             assertEquals(true, phone.start.unshared)
             assertFalse(read("households/${bobs.home}/members/${bobs.bob}").exists()) // P6

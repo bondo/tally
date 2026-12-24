@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,14 +17,16 @@ import java.net.Socket
 @RunWith(AndroidJUnit4::class)
 class SlowLinkTest {
     @Test
-    fun aFailureInBeforeSendingDoesNotEndTheLinksThread() =
+    fun aFailureInBeforeSendingIsHandedOnAndTheRequestStillGoesToTheServer() =
         listOf(IllegalStateException("HTTP 499"), IOException("refused")).forEach { failure ->
             linked { link, client, server ->
-                link.beforeSending(REQUEST) { throw failure }
+                val changed = link.beforeSending(REQUEST) { throw failure }
                 client.getOutputStream().write(REQUEST.toByteArray())
                 val received = ByteArray(REQUEST.length)
                 DataInputStream(server.getInputStream()).readFully(received)
                 assertEquals(REQUEST, String(received))
+                val handedOn = runBlocking { runCatching { changed.await() } }.exceptionOrNull()
+                assertEquals(failure.message, handedOn?.message)
             }
         }
 
