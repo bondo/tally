@@ -1,8 +1,8 @@
 {
-  "blockers": 32,
+  "blockers": 33,
   "current_milestone": "M2",
   "followups": 19,
-  "generated_at": "2026-12-24T13:27:41Z",
+  "generated_at": "2026-12-24T13:28:32Z",
   "milestones": [
     {
       "done": 28,

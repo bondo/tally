@@ -1500,6 +1500,7 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1439](https://github.com/bondo/tally/issues/1439): M2-222&#58; the lowered-threshold check compares every number of a line, not the first one only (#1…
 - **PR to merge** [#1455](https://github.com/bondo/tally/issues/1455): Status sync&#58; M3-O4 done
 - **PR to merge** [#1456](https://github.com/bondo/tally/issues/1456): M2-197.1.1&#58; pinned lists come first (domain)
+- **PR to merge** [#1457](https://github.com/bondo/tally/issues/1457): M2-224.1&#58; a runner for a list of commands side by side (part 1 of the faster tasks job)
 - **PR to merge** [#1458](https://github.com/bondo/tally/issues/1458): M2-164.1&#58; remove the unused Sonnet review trial code and lines
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
