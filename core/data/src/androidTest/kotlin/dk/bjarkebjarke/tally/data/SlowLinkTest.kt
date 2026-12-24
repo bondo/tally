@@ -1,8 +1,11 @@
 package dk.bjarkebjarke.tally.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.DataInputStream
@@ -13,7 +16,7 @@ import java.net.Socket
 
 // trace: M2-156.1.1
 
-/** [SlowLink] itself, with a plain server behind it: no emulator. */
+/** [SlowLink] itself, with a plain server behind it, and the app of a link: no emulator. */
 @RunWith(AndroidJUnit4::class)
 class SlowLinkTest {
     @Test
@@ -29,6 +32,17 @@ class SlowLinkTest {
                 assertEquals(failure.message, handedOn?.message)
             }
         }
+
+    @Test
+    fun twoLinksThatGetTheSamePortHaveAnAppEach() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val apps = List(2) { FirebaseEmulator.slowApp(context, PORT) }
+        assertNotSame(apps.first(), apps.last())
+        assertEquals(
+            List(2) { "127.0.0.1:$PORT" },
+            apps.map { FirebaseFirestore.getInstance(it).firestoreSettings.host },
+        )
+    }
 
     /** [block] with a [SlowLink], its client's end and its server's. */
     private fun linked(block: (SlowLink, Socket, Socket) -> Unit) {
@@ -48,6 +62,7 @@ class SlowLinkTest {
 
     private companion object {
         const val REQUEST = "/lists/one"
+        const val PORT = 1
         const val TIMEOUT_MS = 5_000
     }
 }
