@@ -740,6 +740,16 @@ class DeviceStateInFailures(unittest.TestCase):
         for dropped in ("ShellDropTarget", "mWakefulnessChanging", "Task{154566a"):
             self.assertNotIn(dropped, state)
 
+    def test_a_sleeping_device_has_no_top_resumed_line_but_names_the_activity(self):
+        asleep = (
+            "      isSleeping=true\n"
+            "  Resumed activities in task display areas (from top to bottom):\n"
+            "  ResumedActivity: ActivityRecord{154566a u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}\n"
+        )
+        state = self.run_wait([NULL_ROOT], {"dumpsys activity activities": (0, asleep)})[0]
+        self.assertIn("activity: isSleeping=true / ResumedActivity: ActivityRecord{154566a", state)
+        self.assertNotIn("task display areas", state)
+
     def test_the_log_keeps_anr_crash_watchdog_accessibility_and_the_apps_death_only(self):
         outputs = {"logcat -d": STATE_OUTPUT["logcat -d"]}
         with mock.patch.object(sm, "STATE_LOG_LINES", 20):
