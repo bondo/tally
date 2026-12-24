@@ -8,10 +8,10 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 
 ## 1. Test levels (ISTQB) and where they run
 
-| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | CI job (`ci.yml`; `guards` in `guards.yml`) |
+| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | CI job (`ci.yml` and `ci-slow.yml`; `guards` in `guards.yml`) |
 |---|---|---|---|---|
 | Component | Pure Kotlin domain (Kotest, property tests), view models and screens with fakes (Robolectric), screenshot goldens, the scripts and hooks | `core/*/src/test`, `app/src/test`, `scripts/test_*.py`, `scripts/hooks` | `unit-tests`, `coverage`, `mutation`, `screenshots`, `hook-tests`, the `*-tests` steps | `unit`, `pit`, `screenshots`, `tasks`, `guards`, `selftests` |
-| Component integration | Firestore rules against the emulator (allow/deny matrix, fuzzer, mutants); repositories against the Auth and Firestore emulators | `firebase/test`; `core/data/src/androidTest` | `firebase-rules` (rules); none for the emulator androidTests (`build` only assembles them) | `firebase`, `firebase-tooling`; `ui` |
+| Component integration | Firestore rules against the emulator (allow/deny matrix, fuzzer, mutants); repositories against the Auth and Firestore emulators; `app/` classes against them | `firebase/test`; `core/data/src/androidTest`; the emulator tests of `app/src/androidTest` (section 5) | `firebase-rules` (rules); none for the emulator androidTests (`build` only assembles them) | `firebase`, `firebase-tooling`; `ui` |
 | System | The installed app with its real graph on an Android emulator against the emulator suite; the R8 release APK launched | `app/src/androidTest` (flow tests M2-50 to M2-52, M2-36); the `release-smoke` job (M2-54) | none (CI only) | `ui`, `release-smoke` |
 | System integration | The real Firebase project and Play: rules deploy and read-back, the internal-track upload | `scripts/rules_readback.py`, `scripts/play_upload.py` (their tests are component level) | the checker steps only | `.github/workflows/rules-deploy.yml`, `.github/workflows/play-internal.yml` |
 | Acceptance | The stories' Given/When/Then lines (ATDD), on top of the levels above; the owner's device notes and charters | traced from any level (section 5); R10 issue | `trace` (M2-66) | `tasks` (M2-66) |
@@ -96,6 +96,12 @@ each assertion failing on the motion it exists to catch. The real soft keyboard 
 * A test names what it covers in a comment on the test or its class: `trace: M2-30.1 LIST-02.1 LIST-02.3` (task id first,
   then line ids; `//` in Kotlin and TypeScript, `#` in Python). A row whose tests assert no acceptance line (tooling, the
   compat suite) tags its task id alone: `trace: M2-78`. The level comes from the file's directory (section 1).
+  One exception (M2-216): a file in `app/src/androidTest` that runs against the emulators is at the integration level as well
+  as the system level, since no other integration tree can run `app/` classes. It runs against them when its own code
+  (comments and strings aside) declares exactly one class and has `@HiltAndroidTest`, `FlowHarnessRule(`, a `@Test` and a call that reads or writes the
+  emulators (`AdminReads`, `EmulatorAdminReads`, `AuthEmulator`, or a seed, commit or rules call of `EmulatorRest`). A test on
+  fakes, or one that only reaches the emulators (`requireRunning`) or drives them through shared step functions alone, stays
+  system only. The marks are read per file; that the tagged test itself asserts against the emulators is reviewed.
 * `trace_check.py check` (M2-66, M2-67; in `verify.sh` and the `tasks` job) fails on a line without an id, a duplicate or
   malformed id, a tag naming an unknown line or task, and, for a closed milestone (every row finished) or with
   `--milestone Mx`, on an acceptance line no test names. `trace_check.py report` prints traced, charter-only and untraced lines

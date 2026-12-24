@@ -23,12 +23,9 @@ Exit status: 0, 2 for unreadable facts or bad usage.
 FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|null), round (null when no round comment is in the
 window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
-needs_owner (list), trial (a round comment
-carries a `trial:` line, ORCHESTRATION 7.2.4), opus_checked (a comment of the current head carries `trial: opus-check`), check_round (the latest
-round is that check), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
+needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
-cap is per batch, 6.2), batch_start (the PR round the batch began at, its Opus checks counted too, null: round - batch_round + 1),
-escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
+cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
 (null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3).
 `above_nit` counts only findings that are not deferred; disputed counts those of them the author disputed after the reviewed round (REVIEW.md item 5).
@@ -45,7 +42,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 MAX_ROUNDS = 4  # agents/roles.yaml review.max_rounds (a test compares them)
-OPUS_CHECK = False  # the Sonnet review trial's Opus check (ORCHESTRATION 7.2.4): ended after its 10 checked trial PRs
 SMALL_CODE, SMALL_TESTS_DOCS = 30, 150  # ORCHESTRATION 7.2.3 item 2: changed lines of a fix a recheck-reviewer may take
 SENSITIVE = {"area:security-rules", "area:sync-merge", "area:release"}  # a second reviewer pass first (7.2.2)
 KEYS = (
@@ -70,10 +66,6 @@ KEYS = (
     "escalation",
     "accepted",
     "disputed",
-    "trial",
-    "opus_checked",
-    "check_round",
-    "batch_start",
 )
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
@@ -111,11 +103,6 @@ def _delta_step(f):
     return _full(f"reviewed..head is {d['lines']} lines, above the {limit} a recheck-reviewer takes")
 
 
-def _needs_opus_check(f):
-    """The Sonnet review trial (M1-274, ORCHESTRATION 7.2.4): a trial PR outside the three areas whose head has no Opus check yet."""
-    return OPUS_CHECK and f["trial"] and not f["opus_checked"] and not SENSITIVE & set(f["labels"])
-
-
 def _approved(f):
     return next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and f["head"].startswith(a["head"])), None)
 
@@ -141,16 +128,15 @@ def _owner_step(f):
 def _open_step(f):
     """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
-    capped = rnd > MAX_ROUNDS or (rnd == MAX_ROUNDS and not f["check_round"])  # only the Opus check after round 4 itself gets a fix round (7.2.4)
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
-    start = f["batch_start"] or f["round"] - rnd + 1
+    start = f["round"] - rnd + 1
     # #1157: a ruling `?` of an earlier batch is orch_wake.py's guess that one may have run unseen. It also fires when the earlier 4-round batch
     # ended clean without an escalation: that cannot be decided without the old ruling, so it asks the owner early rather than escalate twice.
     if esc is not None and isinstance(esc.get("round"), int) and esc["round"] < start:  # a ruling of an earlier batch: fresh 4 (6.2)
-        if capped:
+        if rnd >= MAX_ROUNDS:
             return owner
     elif esc is None:
-        if capped:  # the cap is per batch (6.2)
+        if rnd >= MAX_ROUNDS:  # the cap is per batch (6.2)
             return f"escalation reviewer: round {rnd} of the batch still has findings above nit (7.2.2)"
     elif esc.get("ruling") == "split":
         return "split: the escalation reviewer ruled split, the work moves to a new PR from main with merge commits (7.2.2)"
@@ -187,15 +173,10 @@ def next_step(f):
     if "changes_requested" in kinds and not accepted:  # nothing open: every finding above nit was deferred, the decider accepts (7.2.1)
         return (
             f"accept: every finding above nit of round {f['round']} is deferred; post `accepted: all findings above nit deferred (#a, #b)` "
-            f"for the reviewed head, then {'the Opus check (7.2.4)' if _needs_opus_check(f) else 'mark ready'}"
+            "for the reviewed head, then mark ready"
         )
     if f["labels"] and SENSITIVE & set(f["labels"]) and not any(v.startswith("S:") for v in f["verdicts"]):
         return "second-reviewer: a security-rules, sync-merge or release PR needs the second pass before ready (7.2.2)"
-    if _needs_opus_check(f) and f["ci"] != "red":  # a red check moves the head first
-        return (
-            f"reviewer (opus check): the Sonnet round is clean and this head has no Opus check; python3 -I scripts/spawn_msg.py opus-check "
-            f"--pr {f['number']} --orchestrator <your session id> (first 10 trial PRs only, 7.2.4)"
-        )
     if f["goldens"] == "intended" and "golden-update" not in f["labels"]:
         note = f"golden-update: #{f['number']} at {f['head'][:7]}, round {f['round']}: goldens intended"
         return f'label golden-update on #{f["number"]} and comment on that PR with the note "{note}"'
@@ -281,7 +262,7 @@ def refusal_steps(text, f):
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
     if "notrun" in tags:
-        redraft = "" if f["draft"] else f"wait for a running ci.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
+        redraft = "" if f["draft"] else f"wait for a running ci-slow.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
         out.append(f"NEXT: the slow jobs have not run on this head: {redraft}scripts/mark-ready.sh {n} (keeps the head and its approval)")
     if "earlier" in tags:
         out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
