@@ -60,8 +60,11 @@ class NewListItemsEmulatorTest {
     /** The answers of the item writes made while [holding] reach the phone's code once [late] is set. */
     private val late = TaskCompletionSource<Unit>()
     private var holding = false
+
+    @Volatile private var readBacks = 0 // of items
     private val items by lazy {
-        val seams = CommitSeams(gate = { late.task.takeIf { holding } })
+        val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
+        val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
             kinds.trySend(it)
         }
@@ -92,7 +95,7 @@ class NewListItemsEmulatorTest {
             assertThere(id, listOf("Milk", "Bread", "Ale"), have = 1)
         }
 
-    // R1-03 of #1393: with a read-back for each item most of them were lost, unseen.
+    // R1-03 of #1393: with a read-back for each item some of them are lost, unseen, in some runs.
     @Test
     fun aLongNewListRefusedOnceKeepsEveryItem() =
         offline {
@@ -102,6 +105,7 @@ class NewListItemsEmulatorTest {
             assertEquals(ListRename.Renamed, lists.rename(id, "Films"))
             online()
             assertThere(id, names, have = 0)
+            assertEquals(0, readBacks)
         }
 
     @Test // one message, "4 changes could not be saved": the list and its items, not the tick
@@ -177,6 +181,7 @@ class NewListItemsEmulatorTest {
             settled()
             assertThere(id, listOf("Milk"), have = 0)
             assertEquals("Milk", on.read("lists/$id/items/$milk").getString("name"))
+            assertEquals(1, readBacks) // the list may hold it already
         }
 
     @Test // the item's own read-back still tells of the loss
