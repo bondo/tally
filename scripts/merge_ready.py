@@ -520,12 +520,18 @@ def workflow_run(r: dict) -> int | None:
     return int(m.group(1)) if m else None
 
 
+QUIET_RESULTS = {"success", "skipped", "cancelled"}  # a later check run of an older workflow run with one of these says nothing new
+
+
 def newest(runs: list) -> dict:
     """The latest of the check runs of one check: of the newest workflow run, and in it the highest id (a queued re-run counts). A cancelled,
     replaced workflow run may create its check runs after the newer one's (#1338), so the check run id alone decides only when one of them names no
-    workflow run. Limit: until the newest workflow run has created a check run of this name, the older run's result stands."""
+    workflow run. Two workflows may share a job name, so a check run with a higher id that is neither success, skipped nor cancelled (pending
+    included) still wins. Limit: until the newest workflow run has created a check run of this name, the older run's result stands."""
     by_run = all(workflow_run(r) is not None for r in runs)
-    return max(runs, key=lambda r: (workflow_run(r) if by_run else 0, r.get("id", 0)))
+    chosen = max(runs, key=lambda r: (workflow_run(r) if by_run else 0, r.get("id", 0)))
+    later = [r for r in runs if r.get("id", 0) > chosen.get("id", 0) and r.get("conclusion") not in QUIET_RESULTS]
+    return max(later, key=lambda r: r["id"]) if later else chosen
 
 
 def latest_runs(runs: list) -> list:
@@ -1052,7 +1058,7 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
             if clock() >= deadline:
                 problems.append(f"timed out after {WAIT_SECONDS}s waiting for the required checks")
                 break
-            sleep(min(WAIT_POLL, deadline - clock()))
+            sleep(max(0, min(WAIT_POLL, deadline - clock())))
             pending = pending_only(api, repo, sha)
             if pending:  # the state reason of the last full evaluation stays with them
                 problems = [p for p in problems if STATE_WAIT_RE.match(p)] + pending
