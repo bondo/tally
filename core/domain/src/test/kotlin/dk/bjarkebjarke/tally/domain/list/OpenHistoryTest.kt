@@ -13,6 +13,7 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -404,6 +405,24 @@ class OpenHistoryTest :
             now().first() shouldBe false
             history.resent(denied)
             now().first() shouldBe true
+        }
+
+        test("quiet once every write is settled, and at that moment the next step can be planned") {
+            runTest {
+                val phone = OpenPhone(MILK, "Bread")
+                val (milk, bread) = phone.items.values.toList()
+                val ids = listOf(milk, bread).map { phone.history.note(it.id, it, SetHave(true)) }
+                var plan: StepPlan? = null
+                // Resumed in place, as on Main.immediate.
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    phone.history.quiet.first { it }
+                    plan = phone.history.plan(phone.undo().last(), bread.copy(have = true, updatedBy = ME), null, 2)
+                }
+                phone.history.settled(ids.first())
+                phone.history.quiet.value shouldBe false
+                phone.history.settled(ids.last())
+                plan.shouldBeInstanceOf<StepPlan.Write>()
+            }
         }
 
         // trace: M3-04.1 ITEM-03.1
