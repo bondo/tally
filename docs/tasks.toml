@@ -4914,7 +4914,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-08.2"]
-notes = "area:sync-merge. Undo and Redo work on both types from here on (M4-08 refused them). M3 H3 to H5: the three fields join the ones decided one by one: Undo of my number leaves another person's name or tick; a clash on a number shows the other side; a removed thing comes back with its numbers. Domain properties and the simulation of M3-11 with the new fields, emulator tests with a second phone. TRIP-02.4"
+notes = "area:sync-merge. Undo and Redo work on both types from here on (M4-08 refused them). M3 H3 to H5: the three fields join the ones decided one by one: Undo of my number leaves another person's name or tick; a clash on a number shows the other side; a removed thing comes back with its numbers. Domain properties and the simulation of M3-11.2 with the new fields, emulator tests with a second phone. TRIP-02.4"
 
 [[task]]
 id = "M4-10"
@@ -5296,14 +5296,47 @@ notes = "area:security-rules. File of open PR #1328. model.ts and fuzz.ts: logs,
 
 [[task]]
 id = "M3-11"
-title = "Domain: the other side of a conflict, and the several-phones simulation with undo and redo"
+title = "Domain: the other side of a conflict"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-02.1"]
+notes = "area:sync-merge. H3 to H5. What an edit, a removal, an Undo or a Redo of mine replaced unseen: per field the last entry before it, after base (base null: from historyFrom), from the others or my other phone, and whose it is; the entry gains base and the half of a conflict (step in H7). Named tests: two offline renames after an unseen one, only the first is the conflict (H3). Negative: a write without an entry (older version) is not called a conflict. Cases: 7978532697 on #1299. Split on size before the first review: the steps are M3-11.1 and M3-11.1.1, the simulation M3-11.2. Integration level: the emulator tests of M3-17.1"
+
+[[task]]
+id = "M3-11.1"
+title = "Domain: the two steps of Undo and Redo through a conflict of an edit"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-02.1"]
-notes = "area:sync-merge. H3 to H5, H4 per field. The conflict of my edit from the last entry of its field before it, after base (base null: from historyFrom), the other side, the two steps of Undo and Redo. SyncSimulationTest gains entries, undo and redo on several phones and people offline: the phones of one person end with the same stacks, counts equal a recount, no undo writes a field someone else wrote after the step, also when the value is the same (the other side of a conflict does not count, H4). SYNC-04.1 to .6. Named tests: two offline renames after an unseen one, Undo shows the other version once (H3); after an unseen rename, both offline (H5): a rename and its Undo, the next Undo shows the other version, then the value before both; a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version. Simulation: undoing all shows every name or year of someone else that a write of mine of any kind replaced unseen, unless someone else wrote it since. Negative: a write without an entry (older version) is not called a conflict. Cases: 7978532697 on #1299"
+depends_on = ["M3-11"]
+notes = "area:sync-merge. H3 to H5, H4 per field, on M3-11's Conflicts.otherSide: History.stacks takes the others' logs (none given, as in M3-04: no conflict is found) and gives the step of the other version above the one from before both. SYNC-04.1 to .3, .5 and .6. Named tests: two offline renames after an unseen one, Undo shows the other version once (H3); after an unseen rename, a rename and its Undo, both offline (H5), the next Undo shows the other version, then the value before both; we both wrote the same name, one Undo gives the value from before both; my other phone's version has only the first step (H5); her log is gone (H9). Negative: a write without an entry (older version) is not called a conflict. Cases: 7978532697 on #1299. Worked-out code and tests for this row and M3-11.1.1, 615 counted lines together, so split; this part about 370: 0845bc97 (git fetch origin refs/pull/1423/head; ConflictsTest, History, StepPlans, Conflicts, but take Conflicts.otherSide from main, as review round 1 of #1423 corrected it)"
+
+[[task]]
+id = "M3-11.1.1"
+title = "Domain: a removal, a late Undo and a late Redo through a conflict"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-11.1"]
+notes = "area:sync-merge. H3 to H5: what is not shown yet stays, whichever write of mine landed on it. SYNC-04.1 to .6. Named tests, all offline after an unseen rename (H5): a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version; an item removed that she renamed and ticked comes back as she left it, also when only the tick was unseen; an Undo that was to show her name lands on a newer one, the next Undo shows that; the fields shown only in part. An Undo of my removal that knew only Bo's tick, which he had taken back: the next Undo takes the tick off again; Conflicts.otherSide gives no check then, so that needs a change too (R2-01 (b) of #1423). Random: undoing all shows her last name that a write of mine replaced unseen (for a plain edit or removal, not when it was the value I had seen: H3); the worked-out test lacks that exception and fails about 1 run in 8. Worked-out code and tests, the rest of M3-11.1's, about 250 lines: 0845bc97 (git fetch origin refs/pull/1423/head; Conflicts.otherSide from main)"
+
+[[task]]
+id = "M3-11.2"
+title = "Domain: the several-phones simulation with undo and redo"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-11.1.1"]
+notes = "area:sync-merge. H1 to H5. SyncSimulationTest gains entries, undo and redo on several phones and people offline: the phones of one person end with the same stacks, counts equal a recount, no undo writes a field someone else wrote after the step, also when the value is the same (the other side of a conflict does not count, H4). Undoing all shows every name or year of someone else that a write of mine of any kind replaced unseen, unless someone else wrote it since (for a plain edit or removal, not when it was the value I had seen: H3). SYNC-04.1 to .6. A draft that ran on the worked-out code of M3-11.1 and M3-11.1.1: handoff/m3-11-2-simulation.kt.txt in 0845bc97 (git fetch origin refs/pull/1423/head); its two known misses in 450,000 runs, for its oracle: a tick by someone else after my removal and its Undo stops the whole item (H4)"
 
 [[task]]
 id = "M3-12"
@@ -5368,7 +5401,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-11", "M3-15.1"]
+depends_on = ["M3-11.2", "M3-15.1"]
 notes = "area:sync-merge. A listener on my newest 20 entries while the list is open, 20 older ones at a time when Undo needs them or HistoryStacks.unknown names a change, till the end of the log and not all of it again at each open (a refused change has no entry, its Undo may have one); after a saved edit or removal, and before the Undo of one this phone has not looked up yet, the other logs between base (historyFrom when that is later) and it (H3); before an Undo or Redo of an item whose updatedAt is not the step's, the other logs from the step on, in pages kept while the list is open (H4); on someone else's list only, my own steps count from joinedAt and historyFrom on (H9), the creator's all count (H10); the PLAN 3.3 rows and ReadEstimate, per open and of a change. Emulator tests: my second phone sees the same next Undo; after a sign-out and sign-in too; offline only what the phone holds; no log yet; access lost; no query when updatedAt is the step's and its window was looked up. ITEM-06.2, .5"
 
 [[task]]
@@ -5391,7 +5424,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-17"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited or ticked it; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited or ticked it; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The base of an Undo that shows the other version covers the entries it read for that (H3; test: after a removal, with no other item changed since). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6. Its emulator tests are also the integration level of the class A rows M3-11, M3-11.1, M3-11.1.1 and M3-11.2, whose conflicts nothing in core/data runs whole before: tag them trace: M3-11, trace: M3-11.1, trace: M3-11.1.1 and trace: M3-11.2 too"
 
 [[task]]
 id = "M3-18"
