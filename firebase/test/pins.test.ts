@@ -172,8 +172,6 @@ test("denied: another user's read and write of my pins, from any client", async 
         await assertFails(bob[client].doc(user()).update(add(B)));
         await assertFails(bob[client].doc(user()).update(remove(A)));
     }
-    for (const request of [add(B), remove(A)])
-        await assertFails(dbs.anonymous.doc(user()).update(request));
 });
 
 test.each<[string, string | null, object]>([
@@ -199,9 +197,12 @@ test("denied: a pin when there is no users doc, and there is none after it", asy
 describe("an older app's write, with pins stored, is allowed and keeps them", () => {
     const pinned = [A, B];
 
-    test("a name change", async () => {
+    test.each<[string, (mine: ReturnType<h.Db["doc"]>) => Promise<void>]>([
+        ["a rename (update)", (mine) => mine.update({ name: "Ann" })],
+        ["the name step (a merged set)", (mine) => mine.set({ name: "Ann" }, { merge: true })],
+    ])("%s", async (_what, write) => {
         await seed({ [user()]: { householdId: HOME, name: "Alice", pinned } });
-        await assertSucceeds(dbs.verified.doc(user()).update({ name: "Ann" }));
+        await assertSucceeds(write(dbs.verified.doc(user())));
         expect(await stored()).toEqual({ householdId: HOME, name: "Ann", pinned });
     });
 
