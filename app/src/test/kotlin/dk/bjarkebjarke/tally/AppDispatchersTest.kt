@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.account.AccountModule
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.household.HouseholdModule
 import dk.bjarkebjarke.tally.start.GateModule
@@ -56,6 +57,15 @@ class AppDispatchersTest {
             store.save(HouseholdNameCopy("home", "Home"))
             store.copy() shouldBe HouseholdNameCopy("home", "Home")
             io.dispatched shouldBe 2
+        }
+
+    @Test
+    fun theCrashReportChoiceRunsOnTheGivenIo() =
+        runTest {
+            val io = Counting()
+            val store = AccountModule.preferencesCrashReports(context, AppDispatchers(io = io))
+            store.isSending() shouldBe false
+            io.dispatched shouldBe 1
         }
 
     @Test

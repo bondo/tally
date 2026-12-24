@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import javax.inject.Singleton
 
@@ -18,11 +19,13 @@ object AccountModule {
     @Singleton
     fun preferencesCrashReports(
         @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
     ): PreferencesCrashReports =
         PreferencesCrashReports(
             context,
             { FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(it) },
             ::deleteUnsentReports,
+            dispatchers.io,
         )
 
     @Provides
