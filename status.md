@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 391/433 (90%) | 42 |
+| M2 | Inventory lists | 392/434 (90%) | 42 |
 | M3 | Undo, redo and a log of changes | 17/57 (29%) | 40 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 391/433 done (90%), 42 open.
+**Progress:** 392/434 done (90%), 42 open.
 
 ### Tasks
 
@@ -776,7 +776,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
-| M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | ready | M2-156.1, M2-214 | implementer |  |
+| M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | in progress | M2-156.1, M2-214 | implementer | [#1520](https://github.com/bondo/tally/issues/1520) |
 | M2-214.2 | The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08) | done | M2-214 | implementer |  |
 | M2-164 | Tooling&#58; write into the process docs that ordinary full review rounds stay on Sonnet (the trial h… | done | none | implementer |  |
 | M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | done | M2-161, M2-164 | implementer |  |
@@ -857,7 +857,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | blocked | M2-197, M2-197.1.1, M2-197.1.2, M2-197.1.3 | implementer |  |
 | M2-197.1.1 | Domain&#58; pinned lists come first in both orders | done | M2-197 | implementer |  |
 | M2-197.1.2 | Data&#58; the pins in my users doc, read and written | done | M2-197.1.1 | implementer |  |
-| M2-197.1.3 | Data&#58; the Lists screen's order from my pins, and a pin does not reload the lists | ready | M2-197.1.2 | implementer |  |
+| M2-197.1.3 | Data&#58; the Lists screen's order from my pins, and a pin does not reload the lists | in progress | M2-197.1.2 | implementer | [#1522](https://github.com/bondo/tally/issues/1522) |
 | M2-197.2 | Stories, flow, wireframes and privacy text for pinned lists (docs) | done | none | implementer |  |
 | M2-197.3 | UI&#58; Pin and Unpin in the list's menu, and the pin on the row | blocked | M2-197.1, M2-197.2, MO-O24 | implementer |  |
 | M2-167 | An app test leaves a real Firestore open, whose failure hits a random later test (#1295) | done | none | implementer |  |
@@ -877,6 +877,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
+| M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | parked | none | implementer | [#1519](https://github.com/bondo/tally/issues/1519) |
 | M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
 | M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | ready | none | implementer |  |
@@ -908,7 +909,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-289 | Tooling&#58; the orchestrator helpers get agent definitions with only the tools they need | parked | none | implementer | [#1517](https://github.com/bondo/tally/issues/1517) |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
-| M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | ready | M2-269, MO-O26 | implementer |  |
+| M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | in progress | M2-269, MO-O26 | implementer | [#1521](https://github.com/bondo/tally/issues/1521) |
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
@@ -959,14 +960,14 @@ flowchart LR
     n15["M2-293 Tooling: one command shows which re… (parked)"]:::parked
     n16["M2-213 One general message at the next start … (in progress)"]:::progress
     n17["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n18["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
+    n18["M2-214.1 One paged unshare: unshareListsOf and u… (in progress)"]:::progress
     n19["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (in progress)"]:::progress
     n20["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
     n21["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
     n22["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
     n23["M2-207.3 Tooling: a PR that changes only mypy.i… (ready)"]:::ready
     n24["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n25["M2-197.1.3 Data: the Lists screen's order from m… (ready)"]:::ready
+    n25["M2-197.1.3 Data: the Lists screen's order from m… (in progress)"]:::progress
     n26["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
     n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n28["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
@@ -975,7 +976,7 @@ flowchart LR
     n31["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
     n32["M2-128.4.2 Data: a new list that is open stays op… (in progress)"]:::progress
     n33["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n34["M2-269.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n34["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
     n35["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n36["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n37["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
@@ -1577,7 +1578,7 @@ flowchart LR
 |---|---|---|
 | Class A | 75 | 27 |
 | Class B | 43 | 8 |
-| Class C | 70 | 96 |
+| Class C | 70 | 97 |
 
 Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 
@@ -1615,6 +1616,8 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1508](https://github.com/bondo/tally/issues/1508): M2-224&#58; the tasks job runs its script tests four at a time
+- **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
