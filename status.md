@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 385/427 (90%) | 42 |
-| M3 | Undo, redo and a log of changes | 15/54 (27%) | 39 |
+| M3 | Undo, redo and a log of changes | 16/55 (29%) | 39 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 49/53 (92%) | 4 |
@@ -926,7 +926,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
-| M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 | ready | M2-219.1 | implementer |  |
+| M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 | in progress | M2-219.1 | implementer | [#1504](https://github.com/bondo/tally/issues/1504) |
 | M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | blocked | M2-219.1.1 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -975,7 +975,7 @@ flowchart LR
     n37["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
     n38["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n40["M2-219.1.1 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n40["M2-219.1.1 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
     n41["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
     n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1037,7 +1037,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 15/54 done (27%), 39 open.
+**Progress:** 16/55 done (29%), 39 open.
 
 ### Tasks
 
@@ -1057,8 +1057,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | done | M3-O3, M2-170, M2-170.1 | planner |  |
 | M3-04 | Domain, step 1&#58; my changes and what others wrote while a list is open, noted in memory | done | M3-O3, M3-02.1, M2-128 | implementer |  |
 | M3-04.1 | Domain, step 1&#58; a history per open list, told of denied and resent writes | done | M3-04 | implementer |  |
-| M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | in progress | M3-04.1 | implementer | [#1480](https://github.com/bondo/tally/issues/1480) |
-| M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | blocked | M3-04.3 | implementer |  |
+| M3-04.1.1 | Domain, step 1&#58; another person's removal that a later snapshot hides, and the random test that … | ready | M3-04.1 | implementer |  |
+| M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | done | M3-04.1 | implementer |  |
+| M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | ready | M3-04.3 | implementer |  |
 | M3-04.2 | Emulator tests, step 1&#58; undo and redo with a second phone, and across a share | blocked | M3-04.4 | implementer |  |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
@@ -1094,9 +1095,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
-| M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | ready | M3-24 | implementer |  |
+| M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | in progress | M3-24 | implementer | [#1505](https://github.com/bondo/tally/issues/1505) |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1108,8 +1109,8 @@ flowchart LR
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
-    n4["M3-04.3 Domain and fake, step 1: the ItemStep… (in progress)"]:::progress
-    n5["M3-04.4 Data, step 1: undo and redo of my own… (blocked)"]:::blocked
+    n4["M3-04.1.1 Domain, step 1: another person's remo… (ready)"]:::ready
+    n5["M3-04.4 Data, step 1: undo and redo of my own… (ready)"]:::ready
     n6["M3-04.2 Emulator tests, step 1: undo and redo … (blocked)"]:::blocked
     n7["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
     n8["M3-07 PLAN amendments from the M3 plan: h… (blocked)"]:::blocked
@@ -1140,7 +1141,7 @@ flowchart LR
     n33["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
     n34["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n35["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
-    n36["M3-24.6 UI: the Lists screen stops listening w… (ready)"]:::ready
+    n36["M3-24.6 UI: the Lists screen stops listening w… (in progress)"]:::progress
     n37["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n38["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n9 --> n0
@@ -1149,7 +1150,6 @@ flowchart LR
     n22 --> n2
     n24 --> n2
     n37 --> n2
-    n4 --> n5
     n5 --> n6
     n6 --> n7
     n3 --> n8
@@ -1562,7 +1562,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 72 | 26 |
+| Class A | 72 | 27 |
 | Class B | 43 | 8 |
 | Class C | 70 | 92 |
 
@@ -1603,6 +1603,7 @@ Apart, in no slice: 474 done rows without a class, 8 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1482](https://github.com/bondo/tally/issues/1482): M2-197.1.2&#58; the pins in my users doc, read and written
+- **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
 - **PR to merge** [#1492](https://github.com/bondo/tally/issues/1492): M6-05.1.6&#58; mypy --strict, step 2q (four modules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
