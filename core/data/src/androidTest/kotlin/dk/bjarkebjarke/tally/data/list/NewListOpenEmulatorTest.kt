@@ -79,18 +79,19 @@ class NewListOpenEmulatorTest {
         }
 
     @Test // offline before it is sent again: the copy has the list again, not yet its item
-    fun anItemStillRefusedStaysOnTheOpenListAndASaveOfItIsNotToldOfAsRemoved() =
+    fun aSaveOfAnItemOfAListSentAgainIsNotToldOfAsRemoved() =
         openWhileRefused { id, shown, answer ->
             val milk = (shown.value as OpenList.Open).items.single()
             val db = new.on.session.firestore()
             db.disableNetwork().await()
             answer.setResult(Unit)
             withTimeout(WAIT_MS) { while (new.items.add(id, ItemFields("Eggs")) !is ItemAdd.Added) delay(POLL_MS) }
-            shown.untilItems("Milk", "Eggs")
+            shown.untilItems("Eggs")
             assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Oat milk"), false))
             db.enableNetwork().await()
             new.settled()
             new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing told of
+            shown.untilItems("Milk", "Eggs")
         }
 
     @Test

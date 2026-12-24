@@ -122,10 +122,9 @@ class FirestoreItems internal constructor(
         // denial is caught in here: past the channel, one that comes while the collector takes a state would reach
         // the collector.
         // A list the server refused when it was made stays open till that create is answered for good (M2-128.4.2),
-        // though its listens are denied and it is gone from the phone's copy ([ShownList], [emitTillCreated]).
+        // though its listens are denied and it is gone from the phone's copy ([shownState], [emitTillCreated]).
         return channelFlow {
             val creates = session.deniedLists.creates
-            val shown = ShownList()
             val uid = auth.currentUser?.uid.orEmpty()
             val household = MutableStateFlow<String?>(null)
             launch {
@@ -148,10 +147,10 @@ class FirestoreItems internal constructor(
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
                     // the create as it stands now: a denial is noted before the snapshots without the list come
-                    send(shown.next(creates.value[listId], state, synced = !snap.metadata.isFromCache))
+                    shownState(creates.value[listId], state)?.let { send(it) }
                 }
             } catch (expected: FirebaseFirestoreException) {
-                send(lostState(creates.value[listId]))
+                send(shownState(creates.value[listId], OpenList.AccessLost) ?: OpenList.AccessLost)
             }
         }.buffer(Channel.RENDEZVOUS)
             .transformWhile {
@@ -281,7 +280,7 @@ class FirestoreItems internal constructor(
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
-     * Nor did a refusal of the list that is sent again, which keeps the item on the screen ([ShownList]).
+     * Nor did a refusal of the list that is sent again (M2-128.4.2): the item is sent again after it.
      */
     private suspend fun removed(
         listId: String,

@@ -27,41 +27,19 @@ internal fun openState(
 }
 
 /**
- * M2-128.4.2: what an open list shows of each state of its copy ([openState]), by how this phone's own create of it
- * stands ([DeniedLists.creates]). What was refused with that create has left the copy but stays on the screen: the
- * items [before] it, or the whole list while the copy has none; once the create is given back, each till the copy has
- * it again, and all till the server's items are read (synced). Opened only then, a list shows its copy alone.
+ * M2-128.4.2: what the screen gets of [state], an open list's ([openState]), by how this phone's own [create] of the
+ * list stands ([DeniedLists.creates]). While the server refused that and it is sent again, the copy may have no list:
+ * then nothing (null), so the list stays as shown. Refused for good, it ends as a list that was never saved.
  */
-internal class ShownList {
-    private var before: OpenList.Open? = null
-    private var refused = false
-
-    fun next(
-        create: ListDenial?,
-        now: OpenList,
-        synced: Boolean = false,
-    ): OpenList {
-        refused = create == ListDenial.Held || (refused && create == null && !synced && now != OpenList.AccessLost)
-        if (!refused) before = now as? OpenList.Open
-        return when {
-            create == ListDenial.Lost -> lostState(create)
-            !refused -> now
-            now is OpenList.Open -> now.withRefused(again = create == null)
-            else -> before ?: OpenList.Loading
-        }
+internal fun shownState(
+    create: ListDenial?,
+    state: OpenList,
+): OpenList? =
+    when {
+        create == ListDenial.Lost -> OpenList.NeverSaved
+        create == ListDenial.Held && state !is OpenList.Open -> null
+        else -> state
     }
-
-    private fun OpenList.Open.withRefused(again: Boolean): OpenList.Open {
-        val there = items.mapTo(HashSet(), ListItem::id)
-        val missing = before?.items.orEmpty().filter { it.id !in there }
-        if (again) before = before?.copy(items = missing)
-        return copy(items = items + missing)
-    }
-}
-
-/** How an open list that cannot be read ends, by how this phone's own create of it stands. */
-internal fun lostState(create: ListDenial?): OpenList =
-    if (create == ListDenial.Lost) OpenList.NeverSaved else OpenList.AccessLost
 
 /** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */
 internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =

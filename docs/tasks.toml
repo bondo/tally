@@ -10101,14 +10101,14 @@ notes = "area:sync-merge. Split from M2-128.4.2 for its size. The system-level h
 
 [[task]]
 id = "M2-128.4.2.2"
-title = "Data: an item of a refused new list can be ticked, edited and removed while the list is sent again, also after the list was opened again (part 5 of the follow-up of M2-128.2)"
+title = "Data: the items of a refused new list stay on the open list, and can be changed, while the list is sent again (part 5 of the follow-up of M2-128.2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2"]
-notes = "area:sync-merge. From the self-review of M2-128.4.2. While the create of a new list is denied and not answered, its items are on the screen (ShownList) but not in the phone's copy, on which every change is planned: a tick and a remove do nothing, a Save closes the sheet and is lost with no message (ItemSave.Failed), and an add fails too till the list is sent again. It lasts a few round trips, or as long as the phone is offline if the connection goes just then. Queue such a change behind the held add in ItemCommits, or show the item as not editable till then. And a list opened again meanwhile (home and back, over 5 s in the background) shows only the copy, without those items, till they land, so the user may add them twice: keep what was last shown on the FirestoreSession, cleared with its instance"
+notes = "area:sync-merge. Split from M2-128.4.2 for its size, and from its self-review. While the create of an open new list is denied and not answered, the list stays open but shows what the phone's copy has: the items refused with the list go one by one, and once it is sent again it shows none of them till it lands. A few round trips, or as long as the phone is offline if the connection goes just then, so the user may add them twice. ShownList in commit b891ad4 of the PR of M2-128.4.2 (fetch refs/pull/N/head) keeps them on the screen, tests included. But every change is planned on the copy: a tick and a remove of such an item do nothing, and a Save closes the sheet and is lost with no message (ItemSave.Failed, as it is today for a sheet opened before). So with it, queue such a change behind the held add in ItemCommits, or show the item as not editable till then; and keep what was last shown on the FirestoreSession, cleared with its instance, for a list opened again meanwhile"
 
 [[task]]
 id = "M2-118"
