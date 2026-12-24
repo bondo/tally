@@ -30,6 +30,9 @@ RUNNER_STEP = re.compile(
     re.M,
 )
 
+# PyYAML also ends a line at these, so a further key of the step could hide behind one from the pattern above.
+YAML_BREAKS = re.compile("[\x85\u2028\u2029]")
+
 
 def expand(text: str) -> str:
     """A workflow with each runner step read as one `run:` step per listed command, which is what the checks of a job's commands
@@ -44,7 +47,7 @@ def expand(text: str) -> str:
             if command and not command.startswith("#")
         )
 
-    return RUNNER_STEP.sub(steps, text)
+    return text if YAML_BREAKS.search(text) else RUNNER_STEP.sub(steps, text)
 
 
 def read(root: str | Path) -> dict[str, str]:

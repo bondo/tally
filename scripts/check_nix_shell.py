@@ -99,7 +99,7 @@ LIVE_JOB = "firebase-tooling"
 def live_job_problems(ci: str, slow: str = "") -> list[str]:
     """M1-213.6 (check-speed item 7): the live check runs in LIVE_JOB and in no other job, so the rules tests of the `firebase` job never
     wait for the Nix install. `slow` is ci-slow.yml (M2-206), whose jobs may not run it either."""
-    jobs = [j for text in (ci, slow) for j in re.split(r"(?m)^  (?=[A-Za-z][\w-]*:\n)", active(text).split("\njobs:\n", 1)[-1])]
+    jobs = [j for text in map(ci_jobs.expand, (ci, slow)) for j in re.split(r"(?m)^  (?=[A-Za-z][\w-]*:\n)", active(text).split("\njobs:\n", 1)[-1])]
     holders = [j.split(":", 1)[0] for j in jobs if re.search(r"(?m)^\s*(?:-\s+)?run:\s+python3 -I scripts/check_nix_shell\.py --live\s*$", j)]
     if holders == [LIVE_JOB]:
         return []
