@@ -4,7 +4,7 @@ import android.os.SystemClock
 import androidx.core.splashscreen.SplashScreen
 import dk.bjarkebjarke.tally.start.StartUiState
 
-/** The splash's ceiling over the Loading state, above the cold start's Fully drawn median (#713, M2-44). */
+/** The splash's ceiling over the Loading state; the cold Fully drawn median was 1376 ms (#713, comment 7883234698). */
 internal const val SPLASH_CEILING_MS = 2_000L
 
 /**
