@@ -58,13 +58,13 @@ næste gang det fornyer dit login på denne telefon (inden for cirka en time, me
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
 Telefonen husker også filteret Mangler eller Har, der er valgt på hver liste; det slettes på samme måde.
 For at appen kan sige til, hvis en ændring ikke kunne gemmes, også efter en genstart, gemmer telefonen en kort
-fortegnelse over de ændringer af dine lister og ting, der endnu ikke er afklaret: et tilfældigt id for ændringen,
-listens og tingens tilfældige id'er, og hvad ændringen skal føre til (at listen eller tingen findes, eller at tingen er
-fjernet, om "Jeg har den" er sat, og, ved et nyt navn eller nye årstal, hvornår den sidst var ændret før det, hvis appen
-ved det). Fortegnelsen indeholder ingen navne, årstal eller konto-id'er, og appen sender den ikke nogen steder hen. Den
-gemmer kun den seneste ændring af hver liste eller ting, indtil appen er færdig med den: som regel når den er gemt, ikke
-længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Hele fortegnelsen slettes på samme måde som de
-øvrige data, når du logger ud.
+fortegnelse over de ændringer af dine ting, nye lister og nye listenavne, der endnu ikke er afklaret: et tilfældigt id for
+ændringen, listens og tingens tilfældige id'er, og hvad ændringen skal føre til (at listen eller tingen findes, eller at
+tingen er fjernet, om "Jeg har den" er sat, og, ved et nyt navn eller nye årstal, hvornår den sidst var ændret før det,
+hvis appen ved det). Fortegnelsen indeholder ingen navne, årstal eller konto-id'er, og appen sender den ikke nogen steder
+hen. Den gemmer kun den seneste ændring af hver liste eller ting, indtil appen er færdig med den: som regel når den er
+gemt, ikke længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Hele fortegnelsen slettes på samme måde
+som de øvrige data, når du logger ud.
 
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).

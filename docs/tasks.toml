@@ -7676,7 +7676,7 @@ notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list co
 
 [[task]]
 id = "M2-213.3"
-title = "Stories line SYNC-02.7 and the privacy text for the record of unsettled changes (docs part of M2-213)"
+title = "Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (docs)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
