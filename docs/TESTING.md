@@ -129,7 +129,9 @@ that cover its Firestore and Auth layer.
 **`core/data` with the emulator tests (M2-149.1).** The `ui` job collects JaCoCo coverage of `:core:data`'s JVM and emulator
 tests in one report (`-Ptally.deviceCoverage=true`, plugin `tally.device.coverage`), and
 `python3 -I scripts/coverage_impact.py --device` fails the job below the floor in `core/data/coverage-floor.properties`
-(whole percent, raise only). Its step log prints the row of scope `core/data+emulator`; R8 copies the one of the `main` run it
+(whole percent, raise only). The report merges every `*.ec` under `core/data/build/outputs/code_coverage/`, in any
+folder, and needs no connected run in its own build: if the emulator tests are split over jobs, each hands its `.ec` to
+the joining job, which puts them in folders of their own there, runs `deviceCoverageReport` and checks the floor. Its step log prints the row of scope `core/data+emulator`; R8 copies the one of the `main` run it
 measures into `docs/metrics/coverage.csv`, beside that commit's four rows. It is counted by JaCoCo, not Kover, so compare it
 with earlier `core/data+emulator` rows only. A PR whose `ui` job skips the emulator (`scripts/ci_scope.py`) does not check it.
 

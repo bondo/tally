@@ -564,6 +564,14 @@ class DeviceCoverage(unittest.TestCase):
                 self.assert_unusable(what)
                 self.write(path, "x")
 
+    def test_the_coverage_files_of_several_jobs_are_accepted(self):
+        """The emulator tests may be split over jobs: each job's file sits in its own folder, and the report merges them."""
+        (self.repo / EC).unlink()
+        for job in ("data-1", "data-2"):
+            self.write(f"core/data/build/outputs/code_coverage/{job}/coverage.ec", "x")
+        r = self.run_device()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_a_report_of_one_session_is_refused(self):
         """An .ec with no session in it, or one that arrived after the report, leaves the JVM tests' session alone."""
         for sessions in (0, 1):
@@ -643,6 +651,8 @@ class DeviceCoverage(unittest.TestCase):
         )
         for part in parts:
             self.assertIn(part, plugin)
+        # The report is made from files: the job that joins split emulator jobs has no connected run of its own.
+        self.assertNotRegex(plugin, r'dependsOn\([^)]*"connected')
 
 
 class Wiring(unittest.TestCase):
