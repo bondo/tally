@@ -34,7 +34,61 @@ internal object Conflicts {
     fun otherSide(
         write: HistoryEntry,
         log: List<Pair<String?, HistoryEntry>>,
-    ): OtherSide? =
-        // A stub, for the failing test: it finds nothing.
-        if (log.any { it.second === write }) null else OtherSide(ItemFields(""), emptySet())
+    ): OtherSide? {
+        val change = write.change
+        val seen =
+            when (change) {
+                is HistoryChange.Edit -> ItemValues(change.before, have = false, createdAt = null)
+                is HistoryChange.Remove -> change.item
+                else -> null
+            } ?: return null
+        val unseen = log.takeWhile { it.second !== write }.filterNot { it.second.seenBy(write) }
+        val now = unseen.fold(seen) { item, (_, entry) -> item.after(entry.change) }
+        val writers = unseen.flatMap { (uid, entry) -> entry.change.written().map { it to uid } }.toMap()
+        val shown = log.map { it.second }.find { it.undoes == write.id && it.half == ConflictHalf.Other }?.change
+
+        val wrote = change.written().filterNotNull().filter { it in writers }
+        val differ = wrote.filter { now.fields[it] != seen.fields[it] }.toSet()
+        val all = write.countsAll(differ.isNotEmpty() || shown != null)
+        val found = differ + wrote.filter { all && writers[it] != null }
+        val changed = found.filter { change !is HistoryChange.Edit || now.fields[it] != change.after[it] }.toSet()
+        val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
+        val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet()
+        val mine = differ.filter { writers[it] == null }.toSet()
+        return if (changed.isNotEmpty() || mine.isNotEmpty() || have != null) {
+            OtherSide(now.fields, changed, have, mine, by)
+        } else {
+            shown?.leaves()?.let { OtherSide(it, shown.written().filterNotNull().toSet()) }
+        }
+    }
+
+    private fun HistoryEntry.seenBy(write: HistoryEntry) = at != null && write.base != null && at <= write.base
+
+    /**
+     * Whether all that others wrote counts, also a value like the one I saw: for an Undo or Redo, and for a removal
+     * once [any] of it counts, as the item comes back as a whole.
+     */
+    private fun HistoryEntry.countsAll(any: Boolean) =
+        undoes != null || redoes != null || (change is HistoryChange.Remove && any)
 }
+
+/** What this change wrote; null is the check. */
+internal fun HistoryChange.written(): Set<ItemField?> =
+    when (this) {
+        is HistoryChange.Edit -> fields
+        is HistoryChange.SetHave -> setOf(null)
+        is HistoryChange.Add, is HistoryChange.Remove -> ItemField.entries.toSet() + null
+    }
+
+/** The name and years this change left, for an edit only those it wrote; null: none. */
+private fun HistoryChange.leaves(): ItemFields? =
+    (this as? HistoryChange.Edit)?.after ?: (this as? HistoryChange.Add)?.item?.fields
+
+/** This item after [change]; after a removal as it was removed. */
+private fun ItemValues.after(change: HistoryChange): ItemValues =
+    when (change) {
+        is HistoryChange.Edit -> copy(fields = fields.with(change.fields, change.after))
+        is HistoryChange.SetHave -> copy(have = change.have)
+        is HistoryChange.Add -> change.item
+        is HistoryChange.Remove -> change.item
+    }
