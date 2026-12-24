@@ -350,7 +350,7 @@ so that I know why something is there, gone or checked (owner, 8038637539).
 * Given a shared list, then my own changes say "You" and the others' the name my household sees; two people's changes are in one order, by time. <!-- ac: LIST-08.3 M3 -->
 * Given someone used "Undo" or "Redo", then that is a line of its own, marked as one, and the change it took back stays in the log; the log itself has no "Undo" and
   changes nothing. <!-- ac: LIST-08.4 M3 -->
-* Given one person checked three or more items in a row on one day, with no other change shown between them, then one line says how many and names the first three, and a tap shows
+* Given one person checked three or more items in a row on one day, with no other change shown between them, then one line names the first three and says how many, once all of them are loaded, and a tap shows
   them all; the same for unchecking, adding and removing. <!-- ac: LIST-08.5 M3 -->
 * Given more than 20 changes, when I tap "Show older", then the next ones are added, 20 at a time, down to the first one; below that the log says from which date it starts and that
   nothing older was recorded. <!-- ac: LIST-08.6 M3 -->
