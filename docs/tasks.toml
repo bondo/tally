@@ -9566,7 +9566,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-218"]
-notes = "Found by M2-218.1's check (R12-03, wireframe 25, which names wrong codes too). These four full screens still show Too many attempts as a plain red line with the main button enabled: SecondFactorScreen, CreateAccountScreen, ResetPasswordScreen and TotpEnrolScreen's setup step. Each shows TooManyAttemptsCard instead and disables its main button and the keyboard's Done while it shows; editing a field already clears the error in all four view models. Left as they are: the delete-account dialogs and the turn-off-two-step dialog (and the two-step warning dialog) keep the inline line, as a dialog has little room at a large font and not every one has a field whose edit would re-enable the button. Compose tests and goldens"
+notes = "Found by M2-218.1's check (R12-03, wireframe 25, which names wrong codes too). These four full screens still show Too many attempts as a plain red line with the main button enabled: SecondFactorScreen, CreateAccountScreen, ResetPasswordScreen and TotpEnrolScreen's setup step. Each shows TooManyAttemptsCard instead and disables its main button and the keyboard's Done while it shows; editing a field already clears the error in all four view models, except Create account's name field (nameChanged clears nameError only): it must clear it too, with a test. Left as they are: the delete-account dialogs and the turn-off-two-step dialog (and the two-step warning dialog) keep the inline line, as a dialog has little room at a large font and not every one has a field whose edit would re-enable the button. Compose tests and goldens"
 
 [[task]]
 id = "M2-218.1.2"
@@ -9575,9 +9575,9 @@ milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
-risk_class = "C"
+risk_class = "B"
 depends_on = ["M2-218.1"]
-notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
+notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
 [[task]]
