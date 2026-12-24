@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 347/381 (91%) | 34 |
+| M2 | Inventory lists | 348/381 (91%) | 33 |
 | M3 | Undo and redo | 11/42 (26%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 347/381 done (91%), 34 open.
+**Progress:** 348/381 done (91%), 33 open.
 
 ### Tasks
 
@@ -784,9 +784,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-135 | Delete the prompt-wording checker (review C-01) | done | none | implementer |  |
 | M2-135.1 | Cut agents/prompts/orchestrator.md to what the card and ORCHESTRATION do not say (review C-01, … | done | M2-135 | implementer |  |
 | M2-135.2 | Delete the shard runner that only the prompt rule tests used | done | M2-135 | implementer |  |
-| M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | in progress | M2-135, M2-135.4 | implementer | [#1424](https://github.com/bondo/tally/issues/1424) |
+| M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | done | M2-135, M2-135.4 | implementer |  |
 | M2-135.4 | Tooling&#58; guards.sh accepts the removal of the three test lines of the removed deletion exemption | done | M2-135 | implementer |  |
-| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | blocked | M2-135.3 | implementer |  |
+| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | ready | M2-135.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
@@ -902,31 +902,30 @@ flowchart LR
     n10["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n11["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
     n12["M2-144.1.1 firebase/ dev dependencies: bump mini… (ready)"]:::ready
-    n13["M2-135.3 Tooling: remove the deletion exemptio… (in progress)"]:::progress
-    n14["M2-135.5 Tooling: take the exemption for the th… (blocked)"]:::blocked
-    n15["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
-    n16["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n17["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
-    n18["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
-    n19["M2-197.1 Data: pin and unpin a list#59; pinned list… (ready)"]:::ready
-    n20["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n22["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n23["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n24["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n25["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
-    n26["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n27["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
-    n28["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n29["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n30["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
-    n31["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n33["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n35["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n13["M2-135.5 Tooling: take the exemption for the th… (ready)"]:::ready
+    n14["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
+    n15["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n16["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
+    n17["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
+    n18["M2-197.1 Data: pin and unpin a list#59; pinned list… (ready)"]:::ready
+    n19["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n20["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n21["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n23["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
+    n24["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
+    n25["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n26["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
+    n27["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n28["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n29["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
+    n30["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n32["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n33 --> n1
     n34 --> n1
-    n35 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -961,18 +960,16 @@ flowchart LR
     n30 --> n6
     n31 --> n6
     n32 --> n6
-    n33 --> n6
     n9 --> n8
-    n13 --> n14
-    n19 --> n20
-    n21 --> n23
-    n25 --> n26
-    n30 --> n28
-    n28 --> n29
-    n19 --> n29
-    n29 --> n31
-    n30 --> n31
-    n20 --> n31
+    n18 --> n19
+    n20 --> n22
+    n24 --> n25
+    n29 --> n27
+    n27 --> n28
+    n18 --> n28
+    n28 --> n30
+    n29 --> n30
+    n19 --> n30
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1462,7 +1459,7 @@ flowchart LR
 |---|---|---|
 | Class A | 61 | 28 |
 | Class B | 35 | 6 |
-| Class C | 62 | 79 |
+| Class C | 62 | 80 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1504,9 +1501,8 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
 - **task** M2-213: waits on M2-213.2
-- **task** M2-135.5: waits on M2-135.3
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
 - **task** M2-128.4.2: waits on M2-128.4.1
