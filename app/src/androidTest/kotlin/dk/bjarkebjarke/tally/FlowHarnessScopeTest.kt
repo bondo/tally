@@ -25,8 +25,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * #1466: when a flow test ends, the harness has waited for everything in its graph's application scope, also work
- * that goes on after the cancel. What runs into the next test asks the process's one Firestore registry for an
- * instance the next graph has started. The rule outside the harness looks right after it returns.
+ * that goes on after the cancel. A clear that runs into the next test can ask the process's one Firestore registry
+ * for an instance that test has started (its graph's, or the one the harness terminates at its start). The rule outside
+ * the harness looks right after it returns. It shows that the harness waits, not the crash itself.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)

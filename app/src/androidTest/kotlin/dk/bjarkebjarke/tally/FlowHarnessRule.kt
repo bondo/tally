@@ -12,6 +12,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.account.PreferencesCrashReports
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
+import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.testing.endAndAwait
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -37,6 +38,8 @@ interface AppSetUpEntryPoint {
     fun applicationScope(): CoroutineScope
 
     fun localUserData(): LocalUserData
+
+    fun signedOutCleanup(): SignedOutCleanup
 }
 
 /**
@@ -102,17 +105,25 @@ class FlowHarnessRule(
      * same SQLite files) while that clear still deleted them: `SQLITE_READONLY_DBMOVED` in the new client's start, an
      * SDK panic that killed the process. So the test's own end clears first and waits: sign out, clear, then cancel
      * the scope and join it. A wait for the cleanup's lock is not enough (#1466): a clear that has not taken it yet is
-     * not waited for, and the join covers every coroutine of the scope.
+     * not waited for, and the join covers every coroutine of the application scope (no other scope, a view model's
+     * say). The lock is still waited for after it: a sign-in's clear runs under it outside that scope.
      */
     private fun endSession(graph: AppSetUpEntryPoint) {
         FirebaseAuth.getInstance().signOut()
         runBlocking {
-            try {
-                bounded { clearLocalData(graph) }
-            } finally {
-                // The graph's watchers (SignedOutCleanup) end with their test.
-                bounded { graph.applicationScope().endAndAwait() }
+            val cleared = runCatching { bounded { clearLocalData(graph) } }
+            // The graph's watchers (SignedOutCleanup) end with their test, also when the clear failed.
+            val ended =
+                runCatching {
+                    bounded { graph.applicationScope().endAndAwait() }
+                    bounded { graph.signedOutCleanup().cleared() }
+                }
+            // The first failure is the one reported; the second rides along.
+            cleared.exceptionOrNull()?.let { first ->
+                ended.exceptionOrNull()?.let(first::addSuppressed)
+                throw first
             }
+            ended.getOrThrow()
         }
     }
 

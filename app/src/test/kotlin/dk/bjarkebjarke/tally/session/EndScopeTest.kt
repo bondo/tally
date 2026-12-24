@@ -21,8 +21,8 @@ import org.junit.Test
 // trace: M2-242
 
 /**
- * #1466: a flow test ends the application scope of its graph, and nothing of that graph may run during the next test:
- * its clear would ask the process's one Firestore registry for an instance the next graph has started.
+ * #1466: a flow test ends the application scope of its graph, and nothing of that scope may run during the next test:
+ * its clear could ask the process's one Firestore registry for an instance that test has started.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EndScopeTest {
