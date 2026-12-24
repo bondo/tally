@@ -444,21 +444,23 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 | Button (the existing string) | Try again | Prøv igen |
 
 * **Place and look:** the first item of the scrolling list, under the offline bar when that shows: a card with the error
-  icon, the text and a text button under it at the end, in the error container colours. It also stands above the message
-  that no list is of the chosen type (LIST-07.4). Rows, sort, type filter and Create list work as always.
+  icon, the text and a text button under it at the end, in the error container colours (built like the existing
+  too-many-attempts card, `TooManyAttemptsCard`). With no list of the chosen type (LIST-07.4) it stands above that
+  message, below the type chip. Rows, sort, type filter and Create list work as always.
 * **Offline:** a list the phone holds is not a failed read, however old, so offline alone shows the offline bar and no
-  notice. A read that failed before the network went stays marked until a new read succeeds.
-* **Retrying:** "Try again" starts both reads again. The button is off until both have answered; the notice and the rows
-  stay. With a network only the server's answer counts, so the notice does not blink off and on; without one, what the
-  phone holds does. No spinner, and no new text.
-* **Going away:** a failed read does not start again on its own, and there is no timer. A new read starts on "Try
-  again", on coming back to the Lists screen after more than a few seconds, when the household changes and at the next
-  start. When one succeeds, the notice goes, with no message.
+  notice. A read that failed stays marked until the server answers a new one; what the phone holds is not enough, as
+  it may lack the very lists that failed.
+* **Retrying:** "Try again" starts both reads again. The button is off until the server has answered both or one has
+  failed, and for 10 seconds at most; the notice and the rows stay, so the notice does not blink off and on. Without a
+  network the button works again at once. No spinner, and no new text.
+* **Going away:** a failed read does not start again on its own, and there is no timer that retries. A new read starts
+  on "Try again", on coming back to the app after more than a few seconds away, when the household changes and at the
+  next start. When the server answers it, the notice goes, with no message.
 * **TalkBack:** the notice text is a polite live region, read when it appears and again when a retry ends without success,
-  not when it is scrolled back into view. The icon is silent. The order is the top bar, the offline bar, the text, "Try
-  again", the lists.
-* **Beside the other states:** with no list to show, the screen is the full error state instead (issue #862), and the
-  empty state (LIST-01.3) never shows after a failed read.
+  not when it is scrolled back into view. The icon is silent. The order is the top bar, the offline bar, the type chip
+  when it shows, the text, "Try again", the lists.
+* **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
+  (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
 
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).

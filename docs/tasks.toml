@@ -8917,6 +8917,16 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 
 # slot 6
 [[task]]
+id = "MO-O26"
+title = "Approve the screen and texts of the notice that some lists could not be loaded (M2-269)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-269"]
+notes = "Wireframes 54 to 56, LIST-01.9 to .14, flow.md section 8 and the texts in en and da, or say what to change. Owner decision 8038508439 item 4 on #1430: approved before it is built (M2-269.1)"
+
+[[task]]
 id = "M2-216"
 title = "Tooling: a class A row whose code is in app/ can have an integration-level test (#1367)"
 milestone = "M2"
@@ -10072,9 +10082,9 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-269"]
+depends_on = ["M2-269", "MO-O26"]
 issue = 1284
-notes = "Waits for the owner's approval of the M2-269 design. LIST-01.9 to .14, flow.md section 8, wireframes 54 to 56. Domain and data: Lists.overview() must also say that one query failed (ListOverview.readable drops that today), with property tests; FakeLists too; scripts/verify.sh in full. While retrying, a cached answer of a query must not clear the mark when there is a network (the listeners report fromCache). A failed listener says nothing more, so recovery is a new collection. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
+notes = "Waits for the owner's approval of the M2-269 design (MO-O26). LIST-01.9 to .14, flow.md section 8, wireframes 54 to 56. Domain and data: Lists.overview() must also say that one query failed (ListOverview.readable drops that today), with property tests; FakeLists too; scripts/verify.sh in full. A cached answer never clears the mark of a failed query (the listeners report fromCache); the retry button is off 10 s at most, and on again at once without a network. Card like TooManyAttemptsCard, icon ic_error. A failed listener says nothing more, so recovery is a new collection. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
 
 [[task]]
 id = "M2-209"

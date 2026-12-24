@@ -678,7 +678,7 @@ const SCREENS = [
     f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
   { id: '54', t: 'Lists, some could not be loaded', draft: true, refs: 'LIST-01.9 to LIST-01.14, issue #1284. One of the two list queries failed and the other gave lists: they show, under a notice that is the first thing in the scrolling list. With no list from either, the full error state shows instead (issue #862). Offline alone never shows it.',
     f: s => partialLists(s) },
-  { id: '55', t: 'Lists, the notice while it retries', draft: true, refs: 'LIST-01.10. After "Try again": the button is off until both queries have answered; the notice and the lists stay where they are.',
+  { id: '55', t: 'Lists, the notice while it retries', draft: true, refs: 'LIST-01.10. After "Try again": the button is off until both queries have answered, 10 seconds at most; the notice and the lists stay where they are.',
     f: s => partialLists(s, true) },
   { id: '56', t: 'Lists, the notice at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, LIST-01.9. Font scale 200 %: the text wraps, the button stays under it and at least 48 dp high, and the notice scrolls away with the lists.',
     f: s => partialLists(s) },
