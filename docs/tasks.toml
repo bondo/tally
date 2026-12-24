@@ -6977,6 +6977,17 @@ notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, Re
 # slot 1
 
 [[task]]
+id = "M2-221"
+title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #867 (R8-06). CrashReports is suspend; PreferencesCrashReports writes, switches Crashlytics and deletes unsent reports on the IO dispatcher, one choice at a time in the order made, and answers the latest choice from memory once read, so the switch does not jump when Account opens. applyStored() at start-up stays on the main thread. Tests: PreferencesCrashReportsTest, AccountViewModelTest."
+
+[[task]]
 id = "M1-291"
 title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
 milestone = "M1"
@@ -7272,17 +7283,6 @@ risk = "high"
 risk_class = "A"
 depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
-
-[[task]]
-id = "M2-221"
-title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "B"
-depends_on = []
-notes = "Follow-up #867 (R8-06). CrashReports is suspend; PreferencesCrashReports writes, switches Crashlytics and deletes unsent reports on the IO dispatcher, one choice at a time in the order made, and answers the latest choice from memory once read, so the switch does not jump when Account opens. applyStored() at start-up stays on the main thread. Tests: PreferencesCrashReportsTest, AccountViewModelTest."
 
 # slot 2
 [[task]]

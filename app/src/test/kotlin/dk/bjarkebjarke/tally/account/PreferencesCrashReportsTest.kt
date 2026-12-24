@@ -17,10 +17,14 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.CyclicBarrier
+import kotlin.concurrent.thread
 import kotlin.coroutines.CoroutineContext
 
 // trace: M2-132
 // trace: M2-221
+
+private const val ROUNDS = 5_000
 
 /** M1-122 (privacy Q3): "Send crash reports" is off until the user turns it on, and the choice survives a restart. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -204,6 +208,43 @@ class PreferencesCrashReportsTest {
         }
     }
 
+    /**
+     * M2-221: a tap comes from the main thread and the session's clear from another. The window is between remembering
+     * a choice and queueing its save, so it takes many rounds to hit.
+     */
+    @Test
+    fun afterChoicesFromTwoThreadsTheAnswerIsWhatIsStored() {
+        val crashReports = PreferencesCrashReports(context, {}, {}, now)
+        val barrier = CyclicBarrier(2)
+        var differed = 0
+
+        repeat(ROUNDS) {
+            val other =
+                thread {
+                    barrier.await()
+                    crashReports.send(false)
+                }
+            barrier.await()
+            crashReports.send(true)
+            other.join()
+            if (crashReports.sending() != stored()) differed++
+        }
+
+        differed shouldBe 0
+    }
+
+    @Test
+    fun aSaveThatEndsDoesNotAnswerOverALaterChoiceStillWaiting() {
+        val crashReports = queued()
+        caller().launch { crashReports.setSending(true) }
+        caller().launch { crashReports.setSending(false) }
+
+        io.runOne()
+
+        stored() shouldBe true
+        crashReports.sending() shouldBe false
+    }
+
     @Test
     fun aChoiceIsAnsweredWhileItIsStillBeingSaved() {
         val crashReports = queued()
@@ -278,6 +319,8 @@ private class QueuedDispatcher : CoroutineDispatcher() {
     ) {
         queue += block
     }
+
+    fun runOne() = queue.removeFirst().run()
 
     fun runNewestFirst() {
         while (queue.isNotEmpty()) queue.removeLast().run()
