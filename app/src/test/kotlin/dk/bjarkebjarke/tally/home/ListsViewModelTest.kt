@@ -18,7 +18,6 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
 import dk.bjarkebjarke.tally.testing.FakeLists
-import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +37,6 @@ import java.time.Instant
 // trace: M2-96 LIST-01.7
 // trace: M2-152 LIST-01.3
 // trace: M2-198.1 LIST-07.1 LIST-07.2 LIST-07.3 LIST-07.5
-// trace: M2-197.1.2 LIST-05.1 LIST-05.2 LIST-05.4 LIST-05.6 LIST-07.1
 
 private fun list(
     id: String,
@@ -57,7 +55,6 @@ class ListsViewModelTest {
     private val connectivity = FakeConnectivity()
     private val banners = DeviceBannerUpdates(connectivity) { lists.unsent.updates }
     private val sortStore = FakeListSortStore()
-    private val pins = FakePinnedLists()
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -65,7 +62,7 @@ class ListsViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = ListsViewModel(lists, ListViewSources(opened, sortStore, pins), me, details, banners)
+    private fun viewModel() = ListsViewModel(lists, opened, me, details, banners, sortStore)
 
     private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()
@@ -127,53 +124,6 @@ class ListsViewModelTest {
                         ListRow("a", "na", Progress(12, 30), Sharing.Private),
                     ),
                 )
-        }
-
-    @Test
-    fun aPinnedListIsFirstInBothOrdersAndUnpinningPutsItBack() =
-        runTest {
-            lists.seed(list("a", "sam", updated = 1))
-            lists.seed(list("b", "sam", updated = 2))
-            lists.seed(list("c", "sam", updated = 3))
-            val model = viewModel()
-            val seen = states(model)
-
-            fun shown() = (seen.last() as ListsUiState.Loaded).rows.map { it.id to it.pinned }
-            shown() shouldBe listOf("c" to false, "b" to false, "a" to false)
-            pins.pin("a")
-            shown() shouldBe listOf("a" to true, "c" to false, "b" to false)
-            model.sortBy(ListSort.NAME)
-            shown() shouldBe listOf("a" to true, "b" to false, "c" to false)
-            pins.pin("c")
-            shown() shouldBe listOf("a" to true, "c" to true, "b" to false)
-            pins.unpin("a")
-            pins.unpin("c")
-            shown() shouldBe listOf("a" to false, "b" to false, "c" to false)
-        }
-
-    @Test
-    fun underATypeFilterThePinnedListsOfThatTypeComeFirst() =
-        runTest {
-            lists.seed(list("a", "sam", updated = 1))
-            lists.seed(list("b", "sam", updated = 2))
-            lists.seed(list("c", "sam", updated = 3).copy(kind = ListKind.COLLECTION))
-            pins.ids = setOf("a", "c")
-            val model = viewModel()
-            val seen = states(model)
-            model.showType(ListTypeFilter.PLAIN)
-
-            val rows = (seen.last() as ListsUiState.Loaded).rows
-            rows.map { it.id to it.pinned } shouldBe listOf("a" to true, "b" to false)
-        }
-
-    @Test
-    fun pinsMadeElsewhereShowAtTheStartAndUnknownIdsShowNothing() =
-        runTest {
-            lists.seed(list("a", "sam", updated = 1))
-            lists.seed(list("b", "sam", updated = 2))
-            pins.ids = setOf("a", "gone")
-            val rows = (states(viewModel()).last() as ListsUiState.Loaded).rows
-            rows.map { it.id to it.pinned } shouldBe listOf("a" to true, "b" to false)
         }
 
     @Test
