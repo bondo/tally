@@ -15,18 +15,46 @@ import dk.bjarkebjarke.tally.domain.household.triesUntilAllowed
 import kotlinx.coroutines.tasks.await
 
 /**
+ * [unshareListsOf] [inTries]: the unshare of the self-heal, of an account deletion and of Delete household, and the
+ * Leave's last. What stays, for a removed user's self-heal ([inNoOtherHousehold]): a rejoin and a share before a page's
+ * own read, in the moment since the self-heal's own read (M2-156), which a denied page makes longer by its new tries.
+ */
+internal suspend fun unshareListsInTries(
+    db: FirebaseFirestore,
+    uid: String,
+    householdId: String,
+    meant: StillMeant = inNoOtherHousehold(uid, householdId),
+) = inTries { unshareListsOf(db, uid, householdId, meant) }
+
+/**
+ * [unshare], which lists and sends its pages, again when one is denied, in [triesUntilAllowed] (M2-173.1, #873): a
+ * list flagged and deleted after the query, by this phone or another, needs no unshare but denies its whole page.
+ * Throws the last try's denial, and any other failure at once; the next start unshares the rest, except after a Leave
+ * ([unshareLateShares]).
+ */
+private suspend fun inTries(unshare: suspend () -> Unit) {
+    val lastDenial =
+        triesUntilAllowed {
+            try {
+                unshare()
+                null
+            } catch (denied: FirebaseFirestoreException) {
+                if (denied.code == PERMISSION_DENIED) denied else throw denied
+            }
+        }
+    if (lastDenial != null) throw lastDenial
+}
+
+/**
  * Update list shape 2 by the creator (PLAN 3.1): `sharedWith = null` and `updatedAt` on every list [uid] created that
- * is shared with [householdId], but one being deleted (below), listed from the server (`createdBy` and `sharedWith`
- * equality filters, M2.md L11) and written in pages of up to [UNSHARE_PAGE], one after the other, each only while it is
- * [meant] and never queued ([sendIfStillMeant]; M2-156.1, M2-156.1.1). The next writes (the Leave's, P6, the clear) are
- * sent once the last page was answered, so their order holds. Throws the first failure; the pages already sent stay
- * unshared, and a run again lists and unshares the rest. A list deleted after the query denies its whole page: the
- * Leave's own tries run this again, the others use [unshareListsInTries].
- *
- * A list the server holds as `deleting` is left out: the start's list delete can delete several of them one after the
- * other, and each could deny one of the tries ([unshareListsInTries]). It stays shared until its delete ends, which its
- * creator's next start finishes too. A flag only queued on this phone does not count (a server query shows it): it can
- * still be lost.
+ * is shared with [householdId], listed from the server (`createdBy` and `sharedWith` equality filters, M2.md L11) and
+ * written in pages of up to [UNSHARE_PAGE], one after the other, each only while it is [meant] and never queued
+ * ([sendIfStillMeant]). The next writes (the Leave's, P6, the clear) are sent once the last page was answered, so their
+ * order holds. Throws the first failure; the pages already sent stay unshared, a run again unshares the rest. A list
+ * deleted after the query denies its whole page: the Leave's own tries run this again, the others use [inTries]. A list
+ * the server holds as `deleting` is left out: the start's list delete can delete several of them one after the other,
+ * and each could deny one of the tries ([inTries]). It stays shared until its delete ends, which its creator's next
+ * start finishes too. A flag only queued on this phone does not count (a server query shows it): it can still be lost.
  */
 internal suspend fun unshareListsOf(
     db: FirebaseFirestore,
@@ -49,33 +77,6 @@ internal suspend fun unshareListsOf(
             page.forEach { transaction.update(it, ListPayloads.sharedWith(null).toFirestore()) }
         }
     }
-}
-
-/**
- * [unshareListsOf] again when a page is denied, in [triesUntilAllowed] (M2-173.1, #873): a list flagged and deleted
- * after the query, by this phone or another, needs no unshare but denies its whole page. For the self-heal, an account
- * deletion's, Delete household and the Leave's last ([unshareLateShares]). Throws the last try's denial, and any other
- * failure at once; the next start unshares the rest, except after a Leave.
- *
- * What stays, for the self-heal of a removed user ([inNoOtherHousehold]): a rejoin and a share before a page's own
- * read, in the moment since the self-heal's own read (M2-156), which a denied page makes longer by its new tries.
- */
-internal suspend fun unshareListsInTries(
-    db: FirebaseFirestore,
-    uid: String,
-    householdId: String,
-    meant: StillMeant = inNoOtherHousehold(uid, householdId),
-) {
-    val lastDenial =
-        triesUntilAllowed {
-            try {
-                unshareListsOf(db, uid, householdId, meant)
-                null
-            } catch (denied: FirebaseFirestoreException) {
-                if (denied.code == PERMISSION_DENIED) denied else throw denied
-            }
-        }
-    if (lastDenial != null) throw lastDenial
 }
 
 /**
