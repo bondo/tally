@@ -107,6 +107,7 @@ def definition_text(name: str) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
+# trace: M2-289
 class DefinitionTests(unittest.TestCase):
     def test_each_helper_definition_has_exactly_its_tools(self) -> None:
         for name in HELPERS:
