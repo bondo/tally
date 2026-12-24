@@ -8817,6 +8817,17 @@ depends_on = ["M2-206.1"]
 notes = "Tooling environment. Start only when an actionlint release newer than 1.7.12 accepts `uses: $/...` for a called workflow (pull request 732 in rhysd/actionlint, open on 2026-12-24). Then: move the pin in scripts/linters.pins, remove the one -ignore from scripts/lint_workflows.sh with its comment, and IGNORE with its cases from scripts/test_lint_workflows.py, so no -ignore is allowed again (owner decision 8026746539 on #1430)."
 
 [[task]]
+id = "M2-206.3"
+title = "Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-206.1"]
+notes = "Read-only, from real runs; no PR unless something is wrong. (1) The first ci.yml run on main starts slow / <job> for all five, and play-wake runs after them. (2) The first red called job on main turns that ci.yml run red and starts no Play upload; until seen, the Play gate relies on GitHub's documented behaviour. (3) A push to a ready PR: the skipped job slow in ci.yml does not cancel the PR's own ci-slow.yml run (same concurrency group name; a cancelled check would only refuse the merge). (4) MT1 after: marking ready starts no quick job; the Gradle cache still hits under the workflow name CI slow."
+
+[[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
 milestone = "M2"
