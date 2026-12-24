@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -101,11 +102,14 @@ class NewListOpenEmulatorTest {
             with(screen) { shown.until("access lost") { it == OpenList.AccessLost } }
         }
 
-    @Test
-    fun anOpenNewListDeletedHereWhileItIsRefusedIsAccessLostAndNotToldOf() =
-        openWhileRefused { id, shown, _ ->
-            new.refusing.deleted(id)
+    @Test // R1-01 of #1502: the phone's copy has no list to delete then
+    fun anOpenNewListDeletedHereWhileItIsRefusedIsAccessLostAndNeitherSentAgainNorToldOf() =
+        openWhileRefused { id, shown, answer ->
+            new.listsOver(new.refusing).delete(id)
             with(screen) { shown.until("access lost") { it == OpenList.AccessLost } }
+            answer.setResult(Unit)
+            new.settled()
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
             assertEquals(emptyList<ItemDenial>(), new.told)
         }
 

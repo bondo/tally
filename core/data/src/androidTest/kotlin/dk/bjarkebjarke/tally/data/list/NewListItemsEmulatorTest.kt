@@ -18,8 +18,11 @@ import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +43,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 // trace: M2-128.4.1 SYNC-02.6
 // trace: M2-128.4
+// trace: M2-128.4.2
 
 /**
  * M2-128.4.1 on the emulators: Ann makes a list offline and adds items to it, and comes back online under rules that
@@ -53,9 +57,11 @@ class NewListItemsEmulatorTest {
     private val uid get() = checkNotNull(on.auth.currentUser).uid
     private val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
     internal val told = CopyOnWriteArrayList<ItemDenial>()
-    internal val lists by lazy {
-        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), { kinds.trySend(it) }) {}
-    }
+    internal val lists by lazy { listsOver(ListCommits(on.session, on.auth, { kinds.trySend(it) })) }
+
+    /** The app's lists, whose creates, renames and deletes go through [commits]. */
+    internal fun listsOver(commits: ListCommits) =
+        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), commits) {}
 
     /** The answers of the item writes made while [holding] reach the phone's code once [late] is set. */
     private val late = TaskCompletionSource<Unit>()
@@ -194,6 +200,22 @@ class NewListItemsEmulatorTest {
             refused(id, deleted = true)
             answer.setException(OFFLINE)
             settled()
+            assertEquals(emptyList<ItemDenial>(), told)
+        }
+
+    // R1-01 of #1502: refused for the reason of the test above; the phone's copy has no list to delete.
+    @Test
+    fun aNewListDeletedWhileItIsRefusedIsDeletedOnTheServerWhereItsReadBackFindsIt() =
+        refusedTillReadBack { id, answer ->
+            val made = listOf("kind" to str("PLAIN"), "name" to str("Films"), "createdBy" to str(uid))
+            val rest = listOf("schemaVersion" to int(1), "itemCount" to int(0), "haveCount" to int(0))
+            EmulatorRest.commitAsAdmin(update("lists/$id", *(made + rest).toTypedArray()))
+            refused(id)
+            settled()
+            assertEquals(ListDeletion.Deleted, listsOver(refusing).delete(id))
+            answer.setResult(Unit)
+            settled()
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
             assertEquals(emptyList<ItemDenial>(), told)
         }
 

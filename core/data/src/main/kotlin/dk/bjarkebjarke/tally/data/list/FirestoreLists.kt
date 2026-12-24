@@ -18,7 +18,6 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -56,7 +55,8 @@ class FirestoreLists internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val membership: CurrentMembership,
-    classified: (DeniedWrite) -> Unit = {}, // the tests' seam
+    // the tests' seam; numbers this phone's changes: one instance per app
+    private val commits: ListCommits = ListCommits(session, auth, {}),
     private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
     constructor(
@@ -69,8 +69,6 @@ class FirestoreLists internal constructor(
     constructor(
         session: FirestoreSession,
     ) : this(session, FirebaseAuth.getInstance(), FirestoreCurrentMembership(session))
-
-    private val commits = ListCommits(session, auth, classified) // numbers this phone's changes: one instance per app
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun overview(): Flow<List<TallyList>?> =
