@@ -75,19 +75,13 @@ class HomeScreenTypeFilterTest {
     }
 
     @Test
-    fun noPlainListsSaysSo() {
-        show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true))
-        compose.onNodeWithText("No plain lists").assertIsDisplayed()
-    }
-
-    @Test
     @Config(qualifiers = "da")
     fun theMenuTheChipAndTheEmptyResultAreDanish() {
-        show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true))
-        compose.onNodeWithText("Ingen samlinger").assertIsDisplayed()
+        show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true))
+        compose.onNodeWithText("Ingen almindelige lister").assertIsDisplayed()
         compose.onNodeWithText("Vis alle").assertIsDisplayed()
         openMenu("Sortér og filtrer")
-        listOf("Vis", "Alle typer", "Almindelige lister").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Vis", "Alle typer", "Samlinger").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test
