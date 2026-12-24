@@ -314,6 +314,20 @@ class OpenListOfflineBannerWiringTest {
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(GONE).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    // trace: M3-24.6
+    @Test
+    fun aListDeletedFromItsOwnScreenAfterALongStayIsNotAmongTheKeptRows() {
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        fakeLists.silent = true // the new listener has not answered yet
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Delete list").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Indkøb").assertDoesNotExist()
+    }
+
     // trace: M2-198.1 LIST-07.5
     @Test
     fun creatingAListOfATypeTheFilterHidesTurnsTheFilterOff() {

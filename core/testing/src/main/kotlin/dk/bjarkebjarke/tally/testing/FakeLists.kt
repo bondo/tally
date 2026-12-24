@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -53,10 +54,24 @@ class FakeLists(
     var listening = 0
         private set
 
+    /** How often [overview] has been collected: each is a new listen. */
+    var attaches = 0
+        private set
+
+    /** While true a new [overview] collector hears nothing, as before the first snapshot. */
+    var silent = false
+
     override fun overview(): Flow<List<TallyList>?> =
-        flow { if (unreadable) emit(null) else emitAll(combine(stored, household, ::visible)) }
-            .onStart { listening++ }
-            .onCompletion { listening-- }
+        flow {
+            when {
+                silent -> awaitCancellation()
+                unreadable -> emit(null)
+                else -> emitAll(combine(stored, household, ::visible))
+            }
+        }.onStart {
+            listening++
+            attaches++
+        }.onCompletion { listening-- }
 
     private fun visible(
         all: List<TallyList> = stored.value,

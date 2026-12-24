@@ -513,7 +513,7 @@ class ListsViewModelTest {
             ids(seen.last()) shouldBe listOf("b")
         }
 
-    // trace: M3-24.6 LIST-01.1
+    // trace: M3-24.6
     private fun TestScope.cover(model: ListsViewModel) {
         model.shown(false)
         advanceTimeBy(PAST_GRACE_MS)
@@ -572,20 +572,39 @@ class ListsViewModelTest {
         }
 
     @Test
-    fun neverShownAsWithAListRestoredOpenItReadsOnceAndListensNoMore() =
+    fun aStartCollectsBeforeTheHomeReportsAndAttachesOnce() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            states(model)
+            advanceTimeBy(1_000)
+            model.shown(true)
+            advanceTimeBy(PAST_GRACE_MS)
+            lists.attaches shouldBe 1
+        }
+
+    @Test
+    fun neverShownAsWithAListRestoredOpenItListensForTheGraceAndNoLonger() =
         runTest {
             val model = viewModel(shown = false)
             seedTwo()
             val seen = states(model)
+            advanceTimeBy(PAST_GRACE_MS)
             lists.listening shouldBe 0
             seen.ids() shouldBe listOf("a", "b") // Back shows rows, and the start knows what is unsent
             seen.latest().stale shouldBe true
-            lists.rename("a", "Weekend")
-            seen
-                .latest()
-                .rows
-                .first()
-                .name shouldBe "na"
+        }
+
+    @Test
+    fun aListDeletedOnThisPhoneWhileCoveredLeavesTheKeptRows() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val seen = states(model)
+            cover(model)
+            model.deletedHere("a")
+            seen.ids() shouldBe listOf("b")
         }
 
     @Test

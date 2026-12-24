@@ -51,7 +51,7 @@ class HeldListRowsTest {
         held.view(loaded(row("b"), row("a")), running = true).names() shouldBe listOf("b", "a")
     }
 
-    // trace: M3-24.6 LIST-01.1
+    // trace: M3-24.6
     @Test
     fun rowsOfAnEarlierReadDoNotSetTheOrderATransitionHolds() {
         val held = HeldListRows()

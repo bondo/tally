@@ -141,6 +141,13 @@ class ListsViewModel
             screens.update { if (shown) it + 1 else it - 1 }
         }
 
+        /** The list [id] was deleted on this phone. */
+        fun deletedHere(id: String) {
+            deleted += id
+        }
+
+        private val deleted = mutableSetOf<String>()
+
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
         fun retry() {
             retries.value++
