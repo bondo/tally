@@ -80,6 +80,71 @@ class ConflictsTest :
             world.name() shouldBe MILK
         }
 
+        // trace: M3-11.1.2 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.5 SYNC-04.6
+        test("H5: two offline renames, undone and redone before my phone saw hers: the next Undo shows her name") {
+            val world = World(MILK, "Bread")
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val bread = world.by(ME, "Bread", rename("Bread", "Rye"), START).id
+            val milk = world.offline(rename(MILK, SKIMMED))
+            world.offline(rename(SKIMMED, MILK), undoes = milk)
+            world.by(ME, "Bread", rename("Rye", "Bread"), START) { it.copy(undoes = bread) }
+            world.by(ME, "Bread", rename("Bread", "Rye"), START) { it.copy(redoes = bread) }
+            world.offline(rename(MILK, SKIMMED), redoes = milk)
+            world.all() shouldBe listOf(OAT, MILK, MILK)
+        }
+
+        // The other version is Anna's, or my other phone's: then nobody else changed anything.
+        test("H5: a name and a year undone before my phone saw the other name: the year goes with the last step") {
+            for (who in listOf(ANNA, ME)) {
+                val world = World()
+                world.by(who, MILK, rename(MILK, OAT))
+                val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980))
+                world.offline(Edit(save.after, save.before), undoes = world.offline(save))
+                world.all() shouldBe listOf(OAT, MILK)
+                world.all(undo = false)
+                world.all()
+                world.values(MILK).fields shouldBe ItemFields(MILK)
+            }
+        }
+
+        test("H4: an early Undo, then both steps are dropped: a Redo that writes the year can be undone") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980))
+            world.offline(Edit(save.after, save.before), undoes = world.offline(save))
+            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
+            world.all() shouldBe List(2) { "${StepPlan.ChangedSince}" }
+            world.tap(undo = false)
+            world.values(MILK).fields shouldBe ItemFields("Soy milk", 1980)
+            world.tap()
+            world.values(MILK).fields shouldBe ItemFields("Soy milk")
+        }
+
+        // What my next change saw there says that the name was no longer what I left.
+        test(
+            "H4: a later name without an entry, which I saw and changed or removed: her earlier one is not put over it",
+        ) {
+            for (next in listOf(rename("Soy milk", "Rye milk"), null)) {
+                val world = World()
+                world.by(ANNA, MILK, rename(MILK, OAT))
+                world.offline(rename(MILK, SKIMMED))
+                world.annas -= world.by(ANNA, MILK, rename(SKIMMED, "Soy milk"))
+                world.by(ME, MILK, next ?: HistoryChange.Remove(world.values(MILK), mine = false))
+                world.tap()
+                world.name() shouldBe "Soy milk"
+                world.all().toSet() shouldBe setOf("${StepPlan.ChangedSince}")
+                world.name() shouldBe "Soy milk"
+            }
+        }
+
+        test("a tick of mine after the edit in conflict leaves its two steps there") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.offline(rename(MILK, SKIMMED))
+            world.by(ME, MILK, HistoryChange.SetHave(true))
+            world.all() shouldBe listOf(SKIMMED, OAT, MILK)
+        }
+
         test("only the other members' entries of that item count, and a new change of mine ends the redo") {
             val world = World(MILK, "Bread")
             world.by(ANNA, MILK, rename(MILK, OAT))
