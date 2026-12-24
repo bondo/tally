@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -77,9 +78,16 @@ class ListsViewModel
 
         private val retries = MutableStateFlow(0)
 
+        // A failing check counts as unverified, as at the start gate: errors become state.
+        private val verified =
+            account.email
+                .verified()
+                .catch { emit(false) }
+                .distinctUntilChanged()
+
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ListsUiState> =
-            combine(retries, account.email.verified().distinctUntilChanged()) { _, verified -> verified }
+            combine(retries, verified) { _, isVerified -> isVerified }
                 .flatMapLatest { verified ->
                     // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
                     if (verified) {

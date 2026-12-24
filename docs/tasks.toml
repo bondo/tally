@@ -10216,4 +10216,5 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
+issue = 1465
 notes = "Bug #1465, found by the ui job of #1447. The overview is not read while the email is unverified (the rules refuse it, and a refused listener stays null); it starts when verification turns true. #1447 and #1454 wait for this"
