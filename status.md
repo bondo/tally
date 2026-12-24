@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 350/353 (99%) | 3 |
-| M2 | Inventory lists | 328/368 (89%) | 40 |
+| M2 | Inventory lists | 331/371 (89%) | 40 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -494,7 +494,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 328/368 done (89%), 40 open.
+**Progress:** 331/371 done (89%), 40 open.
 
 ### Tasks
 
@@ -694,7 +694,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-120.3 | Move the five copies of the emulator REST code to the shared helpers (review T-03) | done | M2-120 | implementer |  |
 | M2-130 | The empty Lists screen, sign-in and update screens scroll at large text (review U-05) | done | none | implementer |  |
 | M2-210 | Flaky test&#58; processdeath's return through Recents fails again (#1061) | done | M2-102.1 | implementer |  |
-| M2-210.1 | Remove the Recents return helpers that no test calls since M2-210 | in progress | M2-210 | implementer | [#1415](https://github.com/bondo/tally/issues/1415) |
+| M2-210.1 | Remove the Recents return helpers that no test calls since M2-210 | done | M2-210 | implementer |  |
 | M2-211 | Tooling&#58; guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged | done | none | implementer |  |
 | M2-201 | The Recents picture never holds the two-step setup's QR code and key (#1312) | done | none | implementer |  |
 | M2-141 | Typed text survives process death on the sign-in, reset, your-name and rename screens (#866) | done | none | implementer |  |
@@ -727,6 +727,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
+| M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | blocked | M2-128, M2-213.1, M2-213.2 | implementer |  |
+| M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
+| M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | ready | M2-213.1 | implementer |  |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | done | M2-183 | implementer |  |
@@ -818,7 +821,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127.2 | Dependency bump left out of M2-127&#58; Compose BOM 2026.12.00 | ready | none | implementer |  |
 | M2-127.3 | Dependency bump left out of M2-127&#58; Firebase BoM 35.3.0 | done | none | implementer |  |
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1 | implementer |  |
-| M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | in progress | none | implementer | [#1413](https://github.com/bondo/tally/issues/1413) |
+| M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | done | none | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
 | M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
 | M2-97 | Accessibility-check failures in the ui job show the failing node and bounds first, and the connect… | done | none | implementer |  |
@@ -886,23 +889,23 @@ flowchart LR
     n8["M2-170.1 Missing and Have, part 2: the two chi… (in progress)"]:::progress
     n9["M2-180.7 The start's deletion prompt and its ty… (in progress)"]:::progress
     n10["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n11["M2-210.1 Remove the Recents return helpers that… (in progress)"]:::progress
-    n12["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n13["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
-    n14["M2-214.2 The last-opened prune's listeners use t… (in progress)"]:::progress
-    n15["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
-    n16["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n17["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n18["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n19["M2-156.1.1 The unshare of Delete household and of … (ready)"]:::ready
-    n20["M2-197 Rules: my pinned lists, as list ids in… (blocked)"]:::blocked
-    n21["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n22["M2-197.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
-    n23["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n25["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n27["M2-127.5 Dependency bump left out of M2-127: H… (in progress)"]:::progress
+    n11["M2-213 One general message at the next start … (blocked)"]:::blocked
+    n12["M2-213.2 Data layer of M2-213: note each queued… (ready)"]:::ready
+    n13["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
+    n14["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
+    n15["M2-214.2 The last-opened prune's listeners use t… (in progress)"]:::progress
+    n16["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
+    n17["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n18["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n19["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n20["M2-156.1.1 The unshare of Delete household and of … (ready)"]:::ready
+    n21["M2-197 Rules: my pinned lists, as list ids in… (blocked)"]:::blocked
+    n22["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n23["M2-197.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
+    n24["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n28["M2-217.1 Tooling: CI runs the release-gate self-… (ready)"]:::ready
     n29["M2-198.1 The Lists screen can show one type of … (in progress)"]:::progress
     n30["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
@@ -961,21 +964,22 @@ flowchart LR
     n37 --> n7
     n38 --> n7
     n39 --> n7
-    n22 --> n20
-    n20 --> n21
-    n21 --> n23
-    n22 --> n23
-    n24 --> n26
+    n12 --> n11
+    n23 --> n21
+    n21 --> n22
+    n22 --> n24
+    n23 --> n24
+    n25 --> n27
     n29 --> n30
     n31 --> n32
-    n20 --> n34
+    n21 --> n34
     n36 --> n34
     n34 --> n35
-    n21 --> n35
-    n22 --> n36
+    n22 --> n35
+    n23 --> n36
     n35 --> n37
     n36 --> n37
-    n23 --> n37
+    n24 --> n37
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1014,7 +1018,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-08 | Rules 1&#58; a person's log, write and read entries | blocked | M3-07 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared, left or deleted | blocked | M3-08 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
-| M3-11 | Domain&#58; the other side of a conflict, and the several-phones simulation with undo and redo | ready | M3-02.1 | implementer |  |
+| M3-11 | Domain&#58; the other side of a conflict, and the several-phones simulation with undo and redo | in progress | M3-02.1 | implementer | [#1423](https://github.com/bondo/tally/issues/1423) |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
 | M3-13 | Data&#58; a person's logs go when they leave, are removed or delete their account | blocked | M3-12, M3-O4 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | blocked | M3-07 | implementer |  |
@@ -1050,7 +1054,7 @@ flowchart LR
     n9["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n10["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
     n11["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
-    n12["M3-11 Domain: the other side of a conflict, … (ready)"]:::ready
+    n12["M3-11 Domain: the other side of a conflict, … (in progress)"]:::progress
     n13["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
     n14["M3-13 Data: a person's logs go when they lea… (blocked)"]:::blocked
     n15["M3-14 Privacy text en and da: the history say… (blocked)"]:::blocked
@@ -1453,9 +1457,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 55 | 25 |
+| Class A | 55 | 26 |
 | Class B | 30 | 6 |
-| Class C | 58 | 73 |
+| Class C | 58 | 75 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 
@@ -1495,5 +1499,5 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
 - **PR to merge** [#1414](https://github.com/bondo/tally/issues/1414): M2-218.1&#58; This needs a connection in forms is the inline line (#786)
-- **PR to merge** [#1415](https://github.com/bondo/tally/issues/1415): M2-210.1&#58; remove the unused Recents return helpers
 - **PR to merge** [#1417](https://github.com/bondo/tally/issues/1417): M6-05.1.4&#58; mypy --strict, step 2o (five modules)
+- **PR to merge** [#1418](https://github.com/bondo/tally/issues/1418): M2-47&#58; keep the system splash over the Loading state, at most 2 s (#713 fix 3)
