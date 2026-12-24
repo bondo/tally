@@ -267,29 +267,47 @@ class FirestoreItems internal constructor(
         val ok = name == null && years == null && list != null
         val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
         val item = doc?.let(::item)
+        val plan = ItemSavePlan.of(opened, fields, have)
         return when {
             name != null -> ItemSave.InvalidName(name)
-            uid == null || list == null -> ItemSave.Failed
+            uid == null -> ItemSave.Failed
+            list == null -> ItemSave.Failed.also { refused(listId, opened, plan) }
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, fields, uid)
+            item == null -> removed(listId, opened, plan)
+            else -> send(listId, plan, doc, fields, uid)
         }
     }
 
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
-     * Nor did a refusal of the list that is sent again (M2-128.4.2): the item is sent again after it.
+     * Nor is an item [refused] here removed.
      */
     private suspend fun removed(
         listId: String,
         opened: ListItem,
+        plan: ItemSavePlan,
     ): ItemSave {
-        val refused = session.deniedLists.creates.value[listId] == ListDenial.Held
-        if (refused || session.cachedList(listId) == null) return ItemSave.Failed
+        if (refused(listId, opened, plan) || session.cachedList(listId) == null) return ItemSave.Failed
         session.told.tryEmit(ItemDenial.gone(listId, opened))
         return ItemSave.Removed
+    }
+
+    /**
+     * Whether [opened] is not in the copy as the server refused its list, which is sent again, the item after it
+     * (M2-128.4.2). Its Save is lost: what [plan] changes is told of as not saved (R1-02 of #1502).
+     */
+    private fun refused(
+        listId: String,
+        opened: ListItem,
+        plan: ItemSavePlan,
+    ): Boolean {
+        val refused = session.deniedLists.creates.value[listId] == ListDenial.Held
+        if (refused && (plan.changed.isNotEmpty() || plan.flip != null)) {
+            session.told.tryEmit(ItemDenial(listId, opened.id, DeniedWrite.Rejected))
+        }
+        return refused
     }
 
     /**

@@ -108,7 +108,8 @@ sealed interface ItemSave {
 
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
-     * sign-out terminated.
+     * sign-out terminated; or the server refused the item, made here, or its new list, and that is not settled yet:
+     * [Items.denials] tells of the change (M2-128.4.2).
      */
     data object Failed : ItemSave
 }
@@ -165,10 +166,10 @@ enum class ItemUndo {
 
 /**
  * A lost change the user is told of (SYNC-02, PLAN 3.2; M2-33 shows it), denied by the server or a Save of an item no
- * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
- * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
- * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId], or of the
- * list itself, a new list or a rename, when [itemId] is null (M2-128.2).
+ * longer there ([gone], M2-128.3) or refused with its list (M2-128.4.2): [kind] is [DeniedWrite.ItemRemoved],
+ * [DeniedWrite.ListFull], [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not
+ * resent as the list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId],
+ * or of the list itself, a new list or a rename, when [itemId] is null (M2-128.2).
  */
 data class ItemDenial(
     val listId: String,
@@ -215,10 +216,10 @@ object UndoAdder {
 interface Items {
     /**
      * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
-     * and a [save] answered [ItemSave.Removed] (M2-128.3); hot, so a denial while nobody collects is not kept. One per
-     * denied batch, so several queued writes on one list tell of several: the open list shows one message per kind
-     * (M2-33), the home one per kind, or per name, for all other lists (M2-128.1, M2-266). The new lists and renames of
-     * [Lists] denied too come here (M2-128.2).
+     * and a [save] answered [ItemSave.Removed] (M2-128.3), or lost as the item was refused (M2-128.4.2); hot, so a
+     * denial while nobody collects is not kept. One per denied batch, so several queued writes on one list tell of
+     * several: the open list shows one message per kind (M2-33), the home one per kind, or per name, for all other
+     * lists (M2-128.1, M2-266). The new lists and renames of [Lists] denied too come here (M2-128.2).
      */
     val denials: Flow<ItemDenial>
 
