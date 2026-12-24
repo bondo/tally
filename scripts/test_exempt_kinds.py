@@ -465,6 +465,10 @@ class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
             "@Test fun b() { val x = subject; assertEquals(typed, x) }",
             "@Test @Config(sdk = [34]) fun c() = runTest { this.subject.go() }",
             "@org.junit.Test fun d() { Old().go() }",
+            "private fun store(files: Int = 1) = Old()",
+            "private val files = 2",
+            "@Test fun e() { val store = store(); store.go() }",
+            "@Test fun f() { listOf(1).map(::store) }",
             "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
         )
         self.passes(old_test(*members, head="@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"), kind=3)
