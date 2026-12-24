@@ -7,9 +7,10 @@ import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
+import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
-import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
@@ -33,7 +34,11 @@ import javax.inject.Singleton
 object ListTestModule {
     @Provides
     @Singleton
-    fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
+    fun lists(
+        session: FirestoreSession,
+        notices: SelfHealNotices,
+        @ApplicationScope scope: CoroutineScope,
+    ): Lists = ListModule.lists(session, notices, scope)
 
     @Provides
     @Singleton
