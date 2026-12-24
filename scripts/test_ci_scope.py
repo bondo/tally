@@ -1741,7 +1741,7 @@ class EmulatorCommand(unittest.TestCase):
 
 
 # A place of the safe list as it can be written in a path; the look-arounds keep "descriptions" and Kotlin's `$docs` out.
-PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md|mypy\.ini|ruff\.toml)"
 # Mentions in a message, not a read: (file, place).
 IN_A_MESSAGE = {("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md")}
 
@@ -2277,7 +2277,7 @@ NAMED_NOT_READ_BY_PIT = {
 
 MUTATION_SOURCES = r"^core/domain/src/(?!test/kotlin/dk/bjarkebjarke/tally/architecture/)|^core/testing/src/"
 PIT_PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
-            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md|mypy\.ini|ruff\.toml)"
 PIT_NAMED = re.compile(rf"(?<![\w.$-])({PIT_PLACE})(?![\w-])")
 
 
