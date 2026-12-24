@@ -67,6 +67,19 @@ class ListChangesTest :
             changes.classify("l2", other, RENAME, null) shouldBe DeniedWrite.AccessLost
         }
 
+        // trace: M2-128.4.1
+        test("a list is deleted here from its delete on, and only that list, also when its create is denied later") {
+            val changes = ListChanges()
+            changes.deleted("l1") shouldBe false // never noted
+            changes.note("l1", CREATE.name)
+            changes.note("l2", CREATE.name)
+            changes.deleted("l1") shouldBe false
+            changes.note("l1", null)
+            changes.createAnswered("l1", denied = true)
+            changes.deleted("l1") shouldBe true
+            changes.deleted("l2") shouldBe false
+        }
+
         // Property: nothing is sent again or told of a list this client deleted afterwards, whatever the server holds,
         // and changes of other lists never matter.
         test("a change of a list deleted afterwards is superseded, whatever was noted of other lists") {

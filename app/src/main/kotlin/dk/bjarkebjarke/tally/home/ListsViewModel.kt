@@ -17,12 +17,15 @@ import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.shownBy
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -32,7 +35,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the Lists screen shows (LIST-01): nothing until the overview's first value, then the rows. */
+/** What the Lists screen shows (LIST-01): nothing until verified and the overview's first value, then the rows. */
 sealed interface ListsUiState {
     data object Loading : ListsUiState
 
@@ -49,6 +52,14 @@ sealed interface ListsUiState {
     ) : ListsUiState
 }
 
+/** Who the lists are read for: who is signed in, and whether their email is verified (AUTH-06). */
+class ListsAccount
+    @Inject
+    constructor(
+        val me: CurrentMembership,
+        val email: EmailVerification,
+    )
+
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */
 @HiltViewModel
 class ListsViewModel
@@ -56,7 +67,7 @@ class ListsViewModel
     constructor(
         lists: Lists,
         lastOpened: LastOpenedStore,
-        me: CurrentMembership,
+        account: ListsAccount,
         details: HouseholdDetails,
         banners: BannerUpdates,
         private val sortStore: ListSortStore,
@@ -67,11 +78,26 @@ class ListsViewModel
 
         private val retries = MutableStateFlow(0)
 
+        // A failing check counts as unverified, as at the start gate: errors become state. The answer is kept, so a
+        // return to the screen does not wait for it again.
+        private val verified =
+            account.email
+                .verified()
+                .catch { emit(false) }
+                .stateIn(viewModelScope, SharingStarted.Lazily, null)
+                .filterNotNull()
+
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ListsUiState> =
-            retries
-                .flatMapLatest {
-                    listsState(lists, me, details, banners.updates(), view(lastOpened, sortStore, chosen, chosenType))
+            combine(retries, verified) { _, isVerified -> isVerified }
+                .flatMapLatest { verified ->
+                    // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
+                    if (verified) {
+                        val view = view(lastOpened, sortStore, chosen, chosenType)
+                        listsState(lists, account.me, details, banners.updates(), view)
+                    } else {
+                        flowOf(ListsUiState.Loading)
+                    }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */

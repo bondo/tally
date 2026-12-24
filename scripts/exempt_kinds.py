@@ -41,6 +41,7 @@ DIRECTIVE_RE = re.compile(
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that it is never taken for a space or a line break
 
 
+
 class Unproven(Exception):
     """The script cannot prove that the commit is one of the kinds."""
 
