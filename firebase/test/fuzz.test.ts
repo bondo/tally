@@ -99,7 +99,7 @@ test.each<[string, number, "allowed" | "denied"]>([
 });
 
 // M2-197's pins, each variant of carol's users doc pinned (fuzz.ts), as the random cases draw each rarely.
-// trace: M2-197 LIST-05.3 LIST-05.7
+// trace: M2-197
 test.each<["allowed" | "denied", number[]]>([
     ["allowed", [0, 1, 2, 3, 5, 12]],
     ["denied", [4, 6, 7, 8, 9, 10, 11]],

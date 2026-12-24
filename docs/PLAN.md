@@ -127,7 +127,8 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   and a regex. The length keeps one entry from holding many ids, past the limit. No `get` or `exists`: whether the list exists is
   not checked. The app sends one id at a time by `update()` with `arrayUnion` or `arrayRemove`, never `set(merge)`, which could
   bring back the document of a deleted account (`docs/milestones/M2.md` N1, N2). Tests: `firebase/test/pins.test.ts`.
-  **One-way (N3):** once someone has a pin, rules from before M2-197 refuse every update of that person's document (a new
+  **One-way (N3):** once someone has pinned a list, also when nothing is pinned any more (the last unpin leaves an empty
+  `pinned`), rules from before M2-197 refuse every update of that person's document (a new
   name, joining or leaving a household), so rules without `pinned` are never deployed again: a problem is fixed forward;
 * set (`null` → `hid`) only together with `existsAfter(/households/hid/members/uid)` **and**
   `getAfter(/households/$(hid)).data.deleted == false` (the create-household and join batches; P5, #210 item 2: a user
