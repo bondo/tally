@@ -1,4 +1,4 @@
-"""Tests for scripts/ui_halves.py: the two `ui-part` data halves together run every :core:data emulator test, each once (M2-260).
+"""Tests for scripts/ui_halves.py: the two `ui-part` data halves together run every :core:data emulator test, each once (M2-260.2).
 
 Run: python3 -I scripts/test_ui_halves.py"""
 
@@ -39,7 +39,7 @@ class Tree(unittest.TestCase):
         path.write_text(HEAD + body)
 
 
-# trace: M2-260
+# trace: M2-260.2
 class Sources(Tree):
     def test_every_test_is_named_as_the_runner_names_it(self) -> None:
         self.assertEqual(h.tests(self.root), ["a(a.b.One)", "b(a.b.One)", "c(a.b.Two)", "d(a.b.Two)"])
@@ -47,6 +47,23 @@ class Sources(Tree):
     def test_a_test_in_a_comment_is_none_and_a_second_annotation_hides_none(self) -> None:
         self.source("Two", "/** Has no @Test. */\nclass Two {\n    // @Test\n    // fun c() = check()\n    @Test\n    @LargeTest\n    fun d() = check()\n}\n")
         self.assertEqual(h.tests(self.root), ["a(a.b.One)", "b(a.b.One)", "d(a.b.Two)"])
+
+    def test_a_comment_sign_in_a_string_hides_no_test(self) -> None:
+        after = "\n\n    @Test\n    fun c() = check()\n\n    /** It's d, \"*/\n    @Test\n    fun d() = check()\n}\n"
+        quotes = ('"lists/*"', '"""a "quoted" /*"""', r'"\"/*"', r'"\\" + "/*"', '"it\'s /*"', '"https://a.b/*"')
+        for value in (*quotes, """'"' + "/*" + '"'""", r"""'\'' + "/*" """):
+            with self.subTest(value):
+                self.source("Two", f"class Two {{\n    val glob = {value}{after}")
+                self.assertEqual(h.tests(self.root), ["a(a.b.One)", "b(a.b.One)", "c(a.b.Two)", "d(a.b.Two)"])
+
+    def test_a_test_inside_a_block_comment_is_an_error_not_a_missing_line(self) -> None:
+        """A `/*` that is none (a string in the template of a string) would hide it the same way."""
+        test = "    @Test\n    fun c() = check()\n"
+        for body in (f"    /*\n{test}    */\n", f'    val glob = "${{if (all) "/*" else "a"}}"\n\n{test}\n    /** Why. */\n'):
+            with self.subTest(body):
+                self.source("Two", f"class Two {{\n{body}    @Test\n    fun d() = check()\n}}\n")
+                with self.assertRaisesRegex(ValueError, r"Two\.kt.*comment"):
+                    h.tests(self.root)
 
     def test_a_test_it_cannot_name_is_an_error_not_a_missing_line(self) -> None:
         for label, body in (
@@ -69,7 +86,7 @@ class Sources(Tree):
         self.assertLess(first, 0.6 * len(tests))
 
 
-# trace: M2-260
+# trace: M2-260.2
 class Split(Tree):
     def test_the_hash_is_javas(self) -> None:
         for text, want in (("", 0), ("hello", 99162322), ("polygenelubricants", -(2**31)), ("\U0001f600", 1772899)):
@@ -119,7 +136,7 @@ class Split(Tree):
                 self.assertTrue(any("data-1" in p and "numShards" in p for p in h.problems(self.root, [first, HALVES[1]])))
 
 
-# trace: M2-260
+# trace: M2-260.2
 class Ran(Tree):
     """After a half: its result files hold exactly the tests that the arguments give it."""
 

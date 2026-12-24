@@ -8,6 +8,7 @@ import base64
 import contextlib
 import copy
 import io
+import itertools
 import os
 import re
 import subprocess
@@ -1687,10 +1688,11 @@ class MergeTreeGitTests(unittest.TestCase):
             broken(self.c1, self.main2)
 
 
-def job(name, wf, rid, **kwargs):
-    """A check run of the Actions workflow run <wf> (None: a details_url that names no workflow run)."""
+def job(name, wf, rid, at=None, **kwargs):
+    """A check run of the Actions workflow run <wf> (None: a details_url that names no workflow run), <at> the minutes it started and ended (None: not yet)."""
     url = f"https://github.com/{REPO}/runs/{rid}" if wf is None else f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}"
-    return {**run(name, rid=rid, **kwargs), "details_url": url}
+    started, completed = (None if m is None else f"2026-12-24T16:{m:02}:00Z" for m in at or (None, None))
+    return {**run(name, rid=rid, **kwargs), "details_url": url, "started_at": started, "completed_at": completed}
 
 
 class ReplacedRunTests(unittest.TestCase):
@@ -1749,25 +1751,33 @@ class ReplacedRunTests(unittest.TestCase):
         runs = [job("x", 101, 10, app=999), job("x", 100, 20, app=999)]
         self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [20])
 
-    # trace: M2-260
+    # trace: M2-260.2
     def test_a_finished_ui_is_pending_while_its_parts_are_newer(self):
-        """GitHub creates the check run of a job with `needs` (`ui`) only when those jobs end, so until then the answer of an earlier run is the latest."""
-        running = dict(status="in_progress", conclusion=None)
-        cases = {  # (the run, id and conclusion of `ui`; its part; what the check is)
-            "ready after a draft": ((100, 10, "skipped"), job("ui-part (data-1)", 101, 20, **running), "pending"),
-            "the parts ended, ui is not there yet": ((100, 10, "skipped"), job("ui-part (data-1)", 101, 20), "pending"),
-            "failed jobs run again": ((100, 10, "failure"), job("ui-part (data-1)", 100, 20, **running), "pending"),
-            "a pass is not merged while the parts run again": ((100, 10, "success"), job("ui-part (data-1)", 101, 20, **running), "pending"),
-            "a part without a suffix": ((100, 10, "failure"), job("ui-part", 100, 20, **running), "pending"),
-            "ui answered after its parts": ((100, 20, "failure"), job("ui-part (data-1)", 100, 10), "failure"),
-            "a skipped part of a draft": ((100, 10, "skipped"), job("ui-part", 100, 20, conclusion="skipped"), "skipped"),
-            "a part of a replaced run": ((101, 10, "failure"), job("ui-part (data-1)", 100, 20, conclusion="cancelled"), "failure"),
-            "another app's part": ((100, 10, "failure"), job("ui-part (data-1)", 101, 20, app=999, **running), "failure"),
-            "another job": ((100, 10, "failure"), job("ui-party", 101, 20, **running), "failure"),
+        """GitHub creates the check run of a job with `needs` (`ui`) only when those jobs end, so until then the answer of an earlier run is the latest.
+        What is newer is read from the times: a re-run of another job copies the jobs of its run to new ids, in no fixed order, with their old times."""
+        running = dict(at=(30, None), status="in_progress", conclusion=None)
+        data = "ui-part (data-1)"
+        cases = {  # `ui`, one of its parts, what the check is
+            "ready after a draft": (job("ui", 100, 10, (9, 9), conclusion="skipped"), job(data, 101, 20, **running), "pending"),
+            "the parts ended, ui is not there yet": (job("ui", 100, 10, (9, 9), conclusion="skipped"), job(data, 101, 20, (11, 25)), "pending"),
+            "failed jobs run again": (job("ui", 100, 10, (20, 21), conclusion="failure"), job(data, 100, 20, **running), "pending"),
+            "a part ran again and ended": (job("ui", 100, 20, (20, 21), conclusion="failure"), job(data, 100, 10, (30, 40)), "pending"),
+            "a pass is not merged while the parts run again": (job("ui", 100, 10, (20, 21)), job(data, 101, 20, **running), "pending"),
+            "a part without a suffix": (job("ui", 100, 10, (20, 21), conclusion="failure"), job("ui-part", 100, 20, **running), "pending"),
+            "a part that names no workflow run": (job("ui", 100, 10, (20, 21)), job(data, None, 20, **running), "pending"),
+            "the replaced run's ui came last": (job("ui", 100, 30, (31, 32), conclusion="failure"), job(data, 101, 20, **running), "pending"),
+            "a part without times": (job("ui", 100, 20, (20, 21)), job(data, 100, 10), "pending"),
+            "ui without times": (job("ui", 100, 20), job(data, 100, 10, (1, 19)), "pending"),
+            "ui answered after its parts": (job("ui", 100, 20, (20, 21), conclusion="failure"), job(data, 100, 10, (1, 19)), "failure"),
+            "in the same second, copied to a higher id": (job("ui", 100, 20, (20, 21), conclusion="failure"), job(data, 100, 30, (1, 20)), "failure"),
+            "a skipped part of a draft": (job("ui", 100, 10, (9, 9), conclusion="skipped"), job("ui-part", 100, 20, (10, 10), conclusion="skipped"), "skipped"),
+            "a part of a replaced run": (job("ui", 101, 10, (20, 21), conclusion="failure"), job(data, 100, 20, (1, 30), conclusion="cancelled"), "failure"),
+            "another app's part": (job("ui", 100, 10, (20, 21), conclusion="failure"), job(data, 101, 20, app=999, **running), "failure"),
+            "another job": (job("ui", 100, 10, (20, 21), conclusion="failure"), job("ui-party", 101, 20, **running), "failure"),
         }
-        for label, ((run_id, rid, conclusion), part, want) in cases.items():
+        for label, (ui, part, want) in cases.items():
             with self.subTest(label):
-                ui = job("ui", run_id, rid, conclusion=conclusion)
+                conclusion = ui["conclusion"]
                 api = make_api(checks=[*self.checks("ui", ui), part], slow=False)
                 code, text = go(api)
                 self.assertEqual((code, api.merged), (1, []), text)
@@ -1776,10 +1786,22 @@ class ReplacedRunTests(unittest.TestCase):
                 self.assertEqual(latest["status"] != "completed", want == "pending")
                 self.assertEqual(ui["conclusion"], conclusion)  # the given run is not changed
 
-    def test_a_ui_newer_than_its_parts_merges(self):  # trace: M2-260
-        parts = [job(f"ui-part ({p})", 101, i) for i, p in enumerate(("data-1", "data-2", "app"), 20)]
-        checks = [*self.checks("ui", job("ui", 100, 10, conclusion="skipped"), job("ui", 101, 30)), job("ui-part", 100, 9, conclusion="skipped"), *parts]
-        self.assertEqual(go(make_api(checks=checks, slow=False))[0], 0)
+    # trace: M2-260.2
+    def test_another_apps_ui_does_not_wait_for_the_parts(self):
+        ui = job("ui", 100, 10, (20, 21), app=999)
+        self.assertIn(ui, merge_ready.latest_runs([ui, job("ui-part (data-1)", 101, 20, (30, None), status="in_progress", conclusion=None)]))
+
+    # trace: M2-260.2
+    def test_a_ui_newer_than_its_parts_merges(self):
+        """Whatever the ids: "Re-run failed jobs" for release-smoke copied ui, firebase and pit to new ids in CI slow run 51621255044."""
+        names = ("ui", "ui-part (data-1)", "ui-part (data-2)", "ui-part (app)")
+        times = ((20, 21), (1, 19), (1, 15), (1, 20))
+        draft = [job(n, 100, i, (0, 0), conclusion="skipped") for n, i in (("ui", 10), ("ui-part", 9))]
+        for ids in itertools.permutations((20, 21, 22, 23)):
+            with self.subTest(ids=ids):
+                ui, *parts = (job(n, 101, i, at) for n, i, at in zip(names, ids, times, strict=True))
+                checks = [*self.checks("ui", ui), *draft, *parts]
+                self.assertEqual(go(make_api(checks=checks, slow=False))[0], 0)
 
     def test_latest_runs_and_slow_unrun_follow_the_workflow_run(self):  # status_fetch.py and orch_wake.py read them
         runs = [job("ui", 101, 10), job("ui", 100, 20, conclusion="skipped")]
