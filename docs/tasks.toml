@@ -8415,6 +8415,28 @@ risk_class = "B"
 depends_on = ["M2-49.5"]
 notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and the Google re-auth before a deletion keep Firebase's second-factor resolver where the password path keeps it, and show the same code screen. Change password re-auths with the password only. The Auth emulator does not exercise TOTP, so the resolver is hand-made in tests; that Firebase joins the two sign-ins into one account is for the owner's try-out M2-O4 (#1211)."
 
+[[task]]
+id = "M2-224"
+title = "Tooling: the `tasks` CI job runs its script tests four at a time (CI speed review, proposal 6)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224.1"]
+notes = "#1207 comment 7973387338, proposal 6. Three PRs from the branch m2/tasks-parallel-224, one at a time: the runner (M2-224.1), how the checks read its list, then the `tasks` job of ci.yml (finishes this row). Tooling env"
+
+[[task]]
+id = "M2-224.1"
+title = "Tooling: scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one did not pass"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartable or never-started command fails the run, each output in its own block. Tooling env"
+
 # slot 5
 [[task]]
 id = "M2-215"
