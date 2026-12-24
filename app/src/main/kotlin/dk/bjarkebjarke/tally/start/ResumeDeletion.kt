@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,7 +40,9 @@ sealed interface ResumeState {
  * or the confirm that opens the Google picker), offline or failed it shows the error with the message that the
  * deletion finishes at the next start and a retry. None of it can be cancelled: going on to the gates would let the
  * name gate (AUTH-12) make a new users doc that the next start deletes again. Transfer first goes on to the gates and
- * shows wireframe 38 ([ResumeState.Done.transferFirst]).
+ * shows wireframe 38 ([ResumeState.Done.transferFirst]). Nobody signed in, by the session, ends all of it with the
+ * typed password (M2-180.7): the signed-out cleanup deletes the marker with the phone's data, so the deletion is not
+ * resumed (signing out cancels it).
  */
 class ResumeDeletion
     @Inject
@@ -51,6 +54,9 @@ class ResumeDeletion
         val current: StateFlow<ResumeState> = state.asStateFlow()
         private var scope: CoroutineScope? = null
 
+        /** How often nobody was signed in: the end of a run asked for before the last time is dropped. */
+        private var signOuts = 0
+
         private val steps =
             DeleteAccountSteps(
                 deleteAccount,
@@ -58,7 +64,7 @@ class ResumeDeletion
                 object : DeleteAccountDialogHost {
                     override val dialog get() = (state.value as? ResumeState.Blocked)?.ui
 
-                    override val signOuts get() = 0 // this prompt does not watch the session yet: M2-180.7
+                    override val signOuts get() = this@ResumeDeletion.signOuts
 
                     override fun edit(change: (DeleteAccountUiState) -> DeleteAccountUiState) {
                         val ui = dialog ?: return
@@ -80,8 +86,19 @@ class ResumeDeletion
             session: SessionState,
         ) {
             this.scope = scope
-            scope.launch { session.signedIn().collect {} }
             steps.run(DeleteAccountUiState(required = true)) { deleteAccount.resume() }
+            // Watched after the run has asked, so a session that is signed out at once still drops its end. A failing
+            // session counts as signed out, as at the start-up root.
+            scope.launch {
+                session.signedIn().catch { emit(false) }.collect { signedIn ->
+                    if (!signedIn) {
+                        // The prompt, the typed password, the code step and wireframe 38 go. A run goes on.
+                        signOuts++
+                        steps.forgetCode()
+                        state.value = ResumeState.Done()
+                    }
+                }
+            }
         }
 
         /** The error dialog's button: try again. Nothing else can be dismissed. */
