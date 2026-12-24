@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -161,7 +162,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // M2-47: before super.onCreate, so the activity gets Theme.Tally (the splash theme's postSplashScreenTheme).
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.holdWhileLoading({ start.uiState.value })
         // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
         // the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
         // pending code survives the process being killed. A code this process offered or cleared is not replaced by an

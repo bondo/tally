@@ -2,5 +2,12 @@
 <resources>
     <!-- Window background before Compose draws; follows the system light/dark setting. -->
     <style name="Theme.Tally" parent="android:Theme.Material.Light.NoActionBar" />
-    <style name="Theme.Tally.Starting" parent="Theme.SplashScreen" />
+    <!-- M2-47: the launcher activity's theme while it starts (SplashHold.kt). The launcher icon on the app's surface colour,
+         so the Loading background follows it without a change of colour. -->
+    <style name="Theme.Tally.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/launcher_ground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Tally</item>
+    </style>
 </resources>
