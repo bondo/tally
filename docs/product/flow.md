@@ -7,6 +7,7 @@ Source: the [v1 user stories](stories.md) and the owner decisions they record (Q
 OQ-23 to OQ-33, the two list types; state issue #15). This document adds no product decision: every step names the story it comes from, and anything still
 open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions). New questions this flow raised are in
 [section 10](#10-new-open-questions).
+Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430).
 
 ## How to read this
 
@@ -99,8 +100,13 @@ flowchart TD
     owner -- "no" --> confirm["Confirm: my lists, private and shared, are deleted<br>AUTH-04, OQ-5"]
     confirm -- "cancel" --> acc
     confirm -- "confirm" --> reauth{"Server wants a<br>recent sign-in?"}
-    reauth -- "yes" --> again["Sign in again with the same method,<br>code if two-step is on, then continue<br>AUTH-04, AUTH-09"] --> gone
-    reauth -- "no" --> gone["Account and my lists deleted; if I was the last member,<br>the household too (OQ-17)<br>AUTH-04"] --> si
+    reauth -- "yes" --> again["Sign in again with the same method,<br>code if two-step is on, then continue<br>AUTH-04, AUTH-09"] --> long
+    reauth -- "no" --> long{"History too long to delete in one day?<br>AUTH-04.5, M3"}
+    long -- "yes" --> days["My lists are gone for everyone; Close Tally is the only way on<br>AUTH-04.5, wireframe 52, M3"]
+    days -. "each later start goes on by itself" .-> rest{"Lists and history all deleted?<br>AUTH-04.5, M3"}
+    rest -- "no" --> days
+    rest -- "yes, and the last sign-in is too old by now" --> reauth
+    long -- "no" --> gone["Account and my lists deleted; if I was the last member,<br>the household too (OQ-17)<br>AUTH-04"] --> si
 ```
 
 ### 2.1 Email and password
@@ -239,10 +245,75 @@ flowchart TD
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
     open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
     filtered -- "Tap the active one" --> open
+    open -- "Undo or Redo" --> steps["My own changes, one at a time: section 5.1<br>ITEM-06, ITEM-07, M3"]
 ```
 
 Item order is set by the list type (ITEM-05; items without a release year last, OQ-33). Duplicate item names (OQ-11: allowed, with a quiet hint)
 are not in this flow; there is no search or manual order in v1 (OQ-8).
+
+### 5.1 Undo and redo
+
+For M3, **owner-approved 2026-12-24** (M3-O4, 8029096135). Wireframes 46 to 51; the rules behind it are H1 to H13 in [M3](../milestones/M3.md). Redo runs through the same
+diagram, with the change put back instead of taken back.
+
+```mermaid
+flowchart TD
+    open["Open list, with Undo and Redo at the end of the chip row<br>ITEM-06, ITEM-07"] --> ro{"Read-only list?"}
+    ro -- "yes" --> none["Neither button is shown<br>ITEM-06.9, wireframe 51"]
+    ro -- "no" --> any{"A change of mine to undo?"}
+    any -- "no" --> off["Undo is shown but off; Redo likewise<br>ITEM-06.4, ITEM-07.4, wireframe 46"]
+    any -- "yes, tap Undo" --> known{"Can the phone tell whether someone else<br>changed the same thing since?"}
+    known -- "no, offline" --> conn["Nothing changes, the step stays: needs a connection<br>ITEM-06.5, wireframe 50"]
+    known -- "yes" --> left{"Anything of my change<br>left to take back?"}
+    left -- "no" --> since["Nothing changes, the step is skipped: someone else changed it<br>ITEM-06.3, wireframe 49"]
+    left -- "yes, but the list is full" --> full["Nothing changes, the step stays: this list is full<br>ITEM-06.8"]
+    left -- "yes" --> conflict{"Did my change replace a version<br>I had not seen?"}
+    conflict -- "no, or it has been shown" --> undone["Taken back at once, also offline; the message says what<br>ITEM-06.1, wireframe 47"]
+    conflict -- "yes" --> other["The other version is shown, with who wrote it<br>SYNC-04.1, SYNC-04.4, wireframe 48"]
+    other -- "Redo" --> mine["My version is back<br>SYNC-04.2"]
+    other -- "Undo again, after an edit" --> undone
+```
+
+* **Where:** two icon buttons at the end of the chip row, labelled "Undo" and "Redo" for TalkBack. In the top bar they would leave room for only a few letters
+  of the list name. An empty list has no chips but keeps the buttons. At a large font they go on a line of their own.
+* **Messages** are snackbars that go by themselves and have no button, as Undo and Redo are always on the screen. The next tap on Undo or Redo replaces the
+  message at once.
+* **The message about the other version of an edit** (wireframe 48) has a button, "Redo", which does the same as the Redo button: it is the way back to my own
+  version. It stays until I act, dismiss it or leave the list, like the one after a removal (owner, 2026-12-24, 8029096135; OQ-39).
+* **The snackbar after a removal** (wireframe 09) stays as it is. Its Undo and the Undo button take back the same removal, once, and either one closes it.
+* **The list does not scroll and the filter stays** when a step changes an item that is out of sight; the message names the item.
+* **Offline, when older changes are not on the phone:** Undo stays on, and a tap says "This needs a connection".
+
+Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
+
+| When | English | Danish |
+|---|---|---|
+| Undo of an added item | Undone: “Heart” added | Fortrudt: »Heart« tilføjet |
+| of a removed item | “Heart” is back | »Heart« er tilbage |
+| of a tick | Undone: “Heart” ticked | Fortrudt: flueben sat ved »Heart« |
+| of an untick | Undone: “Heart” unticked | Fortrudt: flueben fjernet ved »Heart« |
+| of a new name only | Undone: “Milk” renamed to “Oat milk” | Fortrudt: »Mælk« omdøbt til »Havremælk« |
+| of any other edit | Undone: “Heart” changed | Fortrudt: »Heart« ændret |
+| of the list's new name (ITEM-06.11) | Undone: list renamed to “Mobiles” | Fortrudt: listen omdøbt til »Mobiles« |
+| Redo of an added item | Redone: “Heart” added | Gentaget: »Heart« tilføjet |
+| of a removed item | Redone: “Heart” removed | Gentaget: »Heart« fjernet |
+| of any other change | Redone: … (as at Undo) | Gentaget: … (as at Undo) |
+| Conflict, only the name differs, with the button Redo / Gentag | Now showing the version from Anna: “Oat milk” | Nu vises versionen fra Anna: »Havremælk« |
+| Conflict, a year differs, with the same button | Now showing the version of “Heart” from Anna | Nu vises versionen af »Heart« fra Anna |
+| Redo after that, my name is back | Your version is back: “Skimmed milk” | Din version er tilbage: »Skummetmælk« |
+| Redo after that, my year is back | Your version of “Heart” is back | Din version af »Heart« er tilbage |
+| Redo after the second Undo | the conflict message again, with its button | konfliktbeskeden igen, med dens knap |
+| Conflict, I had removed the item | “Oat milk” is back, with the changes from Anna | »Havremælk« er tilbage med ændringerne fra Anna |
+| any conflict message, no name known | … from someone else | … fra en anden |
+| Someone else changed it since | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
+| the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
+| Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
+| the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
+| Cannot tell while offline, Undo or Redo | This needs a connection: someone else may have changed “Dove” | Det kræver internetforbindelse: en anden kan have ændret »Dove« |
+| the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
+| The list is full (as today) | This list is full | Listen er fuld |
+
+A name is shown only in a conflict (M3 H10). Every row is one whole string per language, never put together from parts.
 
 ## 6. Offline and sync
 
@@ -252,7 +323,7 @@ The user does nothing to sync (SYNC-01). A small banner shows the offline and wa
 stateDiagram-v2
     [*] --> Online
     Online --> Offline: network lost
-    Offline --> Offline: create list, add, edit, remove, check (shown at once, SYNC-01)
+    Offline --> Offline: create list, add, edit, remove, check (shown at once, SYNC-01), undo and redo (M3, ITEM-06.5)
     Offline --> Sending: network back
     Sending --> Online: changes saved, members get them (SYNC-01)
     Online --> Online: change from a member appears by itself (SYNC-02)
@@ -285,6 +356,26 @@ sequenceDiagram
     S-->>A: Y, last write wins (SYNC-02)
     S-->>B: Y
 ```
+
+When neither had seen the other's change, the one whose version won can look at the other one (SYNC-04, M3, wireframe 48). Before both, the item was W:
+
+```mermaid
+sequenceDiagram
+    participant A as Member A
+    participant S as Firestore
+    participant B as Member B
+    A->>S: rename W to X, offline until now
+    B->>S: rename W to Y, offline until now, a moment later
+    S-->>A: Y, last write wins (SYNC-02)
+    B->>S: Undo: X, with "the version from A" (SYNC-04.1)
+    alt Redo
+        B->>S: Y again (SYNC-04.2)
+    else Undo again
+        B->>S: W, from before both (SYNC-04.3)
+    end
+```
+
+If A changes the name again before B taps Undo, B's step is skipped with a message: Undo never writes over someone else's later change (ITEM-06.3).
 
 ## 7. Language
 
@@ -328,6 +419,7 @@ flowchart LR
         m8["If an account exists, we sent an email<br>AUTH-08"]
         m9["Email not verified yet<br>AUTH-06"]
         m10["On check your email: if you already have an account,<br>no new email is sent, sign in the way you created it<br>AUTH-06, AUTH-10"]
+        m11["Undo and Redo: what was undone, the other version, changed by someone else,<br>needs a connection: the texts are in section 5.1<br>ITEM-06, ITEM-07, SYNC-04, M3"]
     end
 ```
 
@@ -346,13 +438,13 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | Section | Stories |
 |---|---|
 | 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, ITEM-05, VIS-03 |
-| 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03 |
+| 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
 | 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, VIS-01, VIS-02, VIS-03, VIS-04 |
-| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05 |
-| 6. Offline and sync | SYNC-01, SYNC-02, SYNC-03 |
+| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05; M3: ITEM-06, ITEM-07, SYNC-04 |
+| 6. Offline and sync | SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04 |
 | 7. Language | LANG-01, LANG-02 |
-| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01 |
+| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, SYNC-04 |
 
 The questions that blocked M0.5-03 (OQ-8, OQ-9, OQ-10, OQ-14, OQ-20) are decided and drawn in sections 1 and 4 to 6.
 

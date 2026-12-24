@@ -1084,6 +1084,14 @@ class GeneralKindTests(unittest.TestCase):
         self.assertIn("scripts/test_process_docs.py", merge_ready.OWNER_ONLY_FILES)
         self.assertNotIn("scripts/test_process_docs_x.py", merge_ready.OWNER_ONLY_FILES)
 
+    # trace: M2-144.1
+    def test_the_size_count_is_named_in_the_second_layer_and_a_general_pr_that_changes_it_is_refused(self):  # R1-01 of #1259
+        for name in ("scripts/pr_size.py", "scripts/test_pr_size.py"):
+            with self.subTest(name=name):
+                self.assertIn(name, merge_ready.OWNER_ONLY_FILES)
+                self.refused(make_api(files=[file_entry("README.md"), file_entry(name)]), r"outside kind general.*" + re.escape(name))
+        self.assertNotIn("scripts/pr_size_x.py", merge_ready.OWNER_ONLY_FILES)
+
     def test_approved_product_docs_and_gate_docs_are_owner_only(self):  # R1-04: only the real drafts are not
         for name in ("docs/product/flow.md", "docs/product/stories.md", "docs/product/rubric.md", "docs/product/wireframes/01-sign-in-dark.png",
                      "docs/ANDROID-BEST-PRACTICES.md"):
