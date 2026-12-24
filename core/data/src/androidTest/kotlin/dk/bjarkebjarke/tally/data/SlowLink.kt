@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.data
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.completeWith
 import java.io.Closeable
 import java.io.IOException
 import java.net.InetAddress
@@ -32,8 +35,12 @@ class SlowLink(
 
     private class Awaited(
         val text: String,
-        val run: () -> Unit,
-    )
+        private val change: () -> Unit,
+    ) {
+        val done = CompletableDeferred<Unit>()
+
+        fun run() = done.completeWith(runCatching(change))
+    }
 
     /** The loopback port to point a client at. */
     val localPort: Int = server.localPort
@@ -100,11 +107,13 @@ class SlowLink(
     /**
      * Runs [run] once, when the client next sends [text] (ASCII, at most [KEPT_CHARS] long) and before the server gets
      * the end of it: a document's name is readable in the request that writes it, a [cut] in [run] loses that request.
+     * The answer throws what [run] threw to who awaits it: uncaught on the link's thread, that would end the test
+     * process. One at a time: a second call replaces one that still waits, whose answer then never comes.
      */
     fun beforeSending(
         text: String,
         run: () -> Unit,
-    ) = awaited.set(Awaited(text, run))
+    ): Deferred<Unit> = Awaited(text, run).also(awaited::set).done
 
     /** A socket closed by either end, or by [close], ends its thread. */
     private fun untilClosed(block: () -> Unit) {
