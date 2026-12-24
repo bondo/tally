@@ -216,7 +216,7 @@ CI_STEPS = [
 ]
 
 
-PIT_CACHE_USES = "actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5"
+PIT_CACHE_USES = "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0"
 PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
 PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK}"
@@ -616,7 +616,7 @@ class CiWiring(unittest.TestCase):
         cases = [
             ("pit: 0 actions/cache steps, want 1", step, ""),
             ("pit: cache step is not the pinned actions/cache", PIT_CACHE_USES, "actions/cache@v5"),
-            ("pit: cache step is not the pinned actions/cache", "# v5.0.5", "# v5.0.4"),
+            ("pit: cache step is not the pinned actions/cache", "# v6.1.0", "# v6.0.0"),
             ("pit: cache path is not core/domain/build/pit-history", path, "          path: core/domain/build\n"),
             ("pit: cache path is not core/domain/build/pit-history", path, "          path: build/pit-history\n"),
             ("pit: cache key is not pit-history-${{ github.run_id }}", key, "          key: pit-history\n"),
