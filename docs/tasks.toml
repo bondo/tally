@@ -5968,12 +5968,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.4"
 title = "mypy --strict, step 2o: the next five modules, one per-module section each (issue 40; about 366 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.3"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.3: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guard_mark_ready 72, hooks/test_pretooluse_guard 72, test_wireframes_safety 72, test_lint_workflows 73, test_check_pit_config 77; test_shard_tests 53 if it still exists, pr_next 54 and test_play_ci_green 79 come first once no open PR changes them); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.5"
+title = "mypy --strict, step 2p: the next five modules, one per-module section each (issue 40; about 410 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.4"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.4: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_startup_measure_phone 78, test_startup_upgrade 78, hooks/test_run_hook_tests 85, test_dependency_floors 85, test_min_version_check 85; pr_next 54, hooks/test_pretooluse_guard 72 and test_play_gate 84 come first once no open PR changes them); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-03"
@@ -6745,7 +6756,7 @@ notes = "Part 2 of #863 (ADR 0005). Test first: sign out by the session, not the
 id = "M2-180.6"
 title = "An answer that comes after Back opens no old dialog and is not lost (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6978,7 +6989,7 @@ notes = "Issue #1061 (comment 8004493346), owner decision MG8; ui job 1587973127
 id = "M2-210.1"
 title = "Remove the Recents return helpers that no test calls since M2-210"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -6986,6 +6997,17 @@ depends_on = ["M2-210"]
 notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, RecentsFailureMessage and ActOnFresh and their four test files have had no caller since M2-210 (about 300 lines with the tests). Delete them; nothing else. Normal env"
 
 # slot 1
+
+[[task]]
+id = "M1-291"
+title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1027 (owner decision 7800520301 on #1012) and #886. Tooling env, owner merge. Files: scripts/label_notes.py, accident_check.py, approve_facts.py, handover_check.py, orch_wake.py"
 
 [[task]]
 id = "M2-211"
@@ -7553,6 +7575,39 @@ notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, ar
 
 # slot 3
 [[task]]
+id = "M2-213"
+title = "One general message at the next start when changes were refused after a restart (review D-03)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128", "M2-213.1", "M2-213.2"]
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text)"
+
+[[task]]
+id = "M2-213.1"
+title = "Domain half of M2-213: keep what the server has not answered, and tell at the next start what did not land"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128"]
+notes = "area:sync-merge. QueuedRecord, LostAfterRestart and their fakes in core/domain and core/testing; no app code uses them before M2-213; the emulator tests of M2-213.2 are the integration level of this row too: tag them trace: M2-213.1"
+
+[[task]]
+id = "M2-213.2"
+title = "Data layer of M2-213: note each queued write on the record, and read back what landed"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213.1"]
+notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list commits, the session's clear, LostAfterRestartEmulatorTest; a patch is in comment 8009423512 on #1404, from before #1363 (merged), which also changed ItemCommits.kt. Pass null, not the estimated updatedAt, as the time before an edit of an item or list with an unsent write (S1-05 of #1404). A denial forgets the entry at once, so a process that ends before what follows it is queued again (the read-back, a tick or edit held for its item's create) tells nothing: close that or state it as accepted. Tests to add (R2-04 of #1404): a change denied while the app lives leaves the record empty, and a component test, as class A needs one; tag these two and the emulator tests with M2-213.2 as well"
+
+[[task]]
 id = "M2-203"
 title = "CI: the Gradle dependency list is submitted on main only, when build files change"
 milestone = "M2"
@@ -7987,7 +8042,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-173", "M2-22"]
-notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. Since M2-156.1 the self-heal's pages are transactions (unshareListsUnqueued), which that hook does not see before they land: there use SlowLink.beforeSending as LateUnshareEmulatorTest does; the hook still works for the Leave and Delete household. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
 [[task]]
 id = "M2-193"
@@ -8744,12 +8799,23 @@ notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by th
 id = "M2-156.1"
 title = "The self-heal's unshare cannot land late, after a rejoin: no page left in the offline queue"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-156"]
-notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines"
+notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines. Done: the self-heal's pages are one-attempt transactions (unshareListsUnqueued) that read users/{uid} first, so a page still on its way is refused after a rejoin; the Leave and Delete household keep plain batches (M2-156.1.1). What stays: a rejoin and a share between the self-heal's read and the page's"
+
+[[task]]
+id = "M2-156.1.1"
+title = "The unshare of Delete household and of the Leave cannot land late, after a new share on another device"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156.1"]
+notes = "Found by M2-156.1 and its review (R1-04 of #1409), older than it. area:sync-merge. (1) FirestoreDeleteHousehold.cleanedUpAndCleared sends the owner's unshare as plain batches (unshareListsOf). A page queued as the connection drops waits on the phone; meanwhile the owner's other device can finish the cleanup, create a new household and share the same lists with it, and the page then takes them out of sharing. unshareListsUnqueued and a one-attempt clear avoid it, and the owner's next start already resumes a failed one. (2) The Leave waits with no time limit, also while the app stays open: when the connection drops at its unshare page or at its batch (FirestoreHouseholds.leaveOnce) and the person leaves, rejoins and shares again on another device, the reconnected phone goes on with the old Leave, which takes the lists out of sharing and the person out of the household. So the batch needs the same as the pages (and as unshareLateShares), or a reason why not: a Leave that loses the connection then ends Failed instead of waiting. A test for each of Delete household, the Leave's page and the Leave's batch, as LateUnshareEmulatorTest (SlowLink.beforeSending). The tests that use duringTheUnshareOf for these pages (LeaveListsEmulatorTest) move to SlowLink.beforeSending with it, and M2-173.1's note on that hook changes too. About 200 changed lines"
 
 [[task]]
 id = "M2-116"
@@ -8963,6 +9029,39 @@ notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregiste
 
 # slot 7
 [[task]]
+id = "M2-207"
+title = "Tooling: the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI speed review, proposal 5, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-193"]
+notes = "Owner decision 7985599125 (yes to question 2 of the CI speed review, comment 7973387338 on #1207). Tooling environment. The 15 document checks of the hook suite are in scripts/test_process_docs.py, run by verify.sh, the CI tasks job and pre-push; each fails on a broken copy of its document. scripts/hooks/test_prepush_scope.py fails when a hook file reads one of the three documents again."
+
+[[task]]
+id = "M2-207.1"
+title = "Tooling: a PR skips `pit` and the hook tests when it changes nothing they read (CI speed review, proposal 5, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-207"]
+notes = "Owner decision 7985599125. Tooling environment. A test holds the list of inputs, as in #1225; a missing or unreadable answer runs the tests. main still runs both, and the guards.sh step stays on every PR. Also drop docs/tasks.toml, docs/PLAN.md and docs/ORCHESTRATION.md from HOOK_SUITE_FILES (scripts/hooks/prepush_scope.py): no hook test reads them since M2-207."
+
+[[task]]
+id = "M2-207.2"
+title = "Tooling: spawn_msg.py picks the tooling environment for every PROTECTED path"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-207"]
+notes = "Found in the fix round of M2-207 (R1-01 of #1389). Tooling environment. PROCESS_RE in scripts/spawn_msg.py misses PROTECTED entries of the guard (install-hooks.sh, install_linters.sh, linters.pins, merge_ready.py and repo_slug.py with their tests, mark-ready.sh, update-branch.sh, .tools/), so a worker on such a path, with notes that do not name tooling, gets the normal environment and the guard refuses its edits. Derive the pattern from PROTECTED, or hold the two equal with a test."
+
+[[task]]
 id = "M2-197"
 title = "Rules: my pinned lists, as list ids in my own users doc"
 milestone = "M2"
@@ -9120,7 +9219,7 @@ notes = "compose-rules 0.7.0 pulls detekt-core 2.0.0-alpha.8 (Kotlin 2.5.0), whi
 id = "M2-127.5"
 title = "Dependency bump left out of M2-127: Hilt 2.61"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9318,7 +9417,7 @@ notes = "Owner decisions 7986242120, 7986391877, 7986510698 and 7986563170 on #1
 id = "M2-198.1"
 title = "The Lists screen can show one type of list: domain, device store and view model"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -9660,12 +9759,34 @@ notes = "First half of follow-up #786 (R12-03 of M1-47), wireframe 25. The timer
 id = "M2-218.1"
 title = "One presentation for This needs a connection in forms (#786, second half)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-218"]
 notes = "Second half of follow-up #786. Owner decision 8008704582 on #1088 (2026-12-23): This needs a connection in forms is the inline line, not a snackbar; Change password, Edit your name and the start's delete dialog keep it. Record it in docs/product/flow.md (owner-only, its own docs PR) and bring wireframe 01 in line. Also check whether other screens (code step, create account, reset password, two-step setup, the delete-account dialog and the turn-off-two-step dialog) should show the M2-218 card. Closes #786"
+
+[[task]]
+id = "M2-218.1.1"
+title = "Too-many-attempts card on the code step, create account, reset password and two-step setup"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-218"]
+notes = "Found by M2-218.1's check (R12-03, wireframe 25, which names wrong codes too). These four full screens still show Too many attempts as a plain red line with the main button enabled: SecondFactorScreen, CreateAccountScreen, ResetPasswordScreen and TotpEnrolScreen's setup step. Each shows TooManyAttemptsCard instead and disables its main button and the keyboard's Done while it shows; editing a field already clears the error in all four view models, except Create account's name field (nameChanged clears nameError only): it must clear it too, with a test. Left as they are: the delete-account dialogs and the turn-off-two-step dialog (and the two-step warning dialog) keep the inline line, as a dialog has little room at a large font and not every one has a field whose edit would re-enable the button. Compose tests and goldens"
+
+[[task]]
+id = "M2-218.1.2"
+title = "Sign-in shows This needs a connection as the inline line, not a snackbar"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-218.1"]
+notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
 [[task]]
