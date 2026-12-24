@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.text.input.ImeAction
 import dk.bjarkebjarke.tally.secondfactor.SECOND_FACTOR_VERIFY_TAG
@@ -41,7 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-218.1.1 AUTH-09.3
+// trace: M2-218.1.1
 
 /**
  * Wireframe 25 on the other forms that can get "Too many attempts": the card takes the error line's place, and the main
@@ -111,6 +112,7 @@ class TooManyAttemptsFormsTest {
             TotpEnrolEdits({}, {}, {}, submit),
         )
 
+    // trace: M2-218.1.1 AUTH-09.3
     @Test
     @Config(qualifiers = "en")
     fun theCodeStepShowsTheCardAndWaits() =
@@ -151,7 +153,18 @@ class TooManyAttemptsFormsTest {
     fun twoStepSetupStaysOpenAfterAnotherError() =
         assertOpen(TOTP_TURN_ON_TAG) { TwoStepSetup(TotpEnrolError.NeedsConnection) }
 
+    @Test
+    @Config(qualifiers = "en")
+    fun theTwoStepWarningDialogKeepsItsLine() {
+        show { TotpEnrolScreen(TotpEnrolUiState(error = TotpEnrolError.TooManyAttempts), {}, NO_EDITS) }
+        compose.onNodeWithText(TOO_MANY).assertExists()
+        compose.onAllNodes(politeCard).assertCountEquals(0)
+        compose.onNodeWithText("Continue").assertIsEnabled()
+    }
+
     private companion object {
+        val NO_EDITS = TotpEnrolEdits({}, {}, {}, {})
+
         const val TOO_MANY = "Too many attempts, try again later"
     }
 }
