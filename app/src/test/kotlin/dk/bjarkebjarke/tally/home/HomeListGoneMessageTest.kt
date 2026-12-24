@@ -79,6 +79,21 @@ class HomeListGoneMessageTest {
         compose.onNodeWithText("2 ændringer kunne ikke gemmes").assertIsDisplayed()
     }
 
+    // trace: M2-213 SYNC-02.7
+    @Test
+    @Config(qualifiers = "en")
+    fun changesLostOverARestartAreToldInOneGeneralMessageInEnglish() {
+        show(OpenListNotice.ChangesLost)
+        compose.onNodeWithText("Some changes could not be saved").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun changesLostOverARestartAreToldInOneGeneralMessageInDanish() {
+        show(OpenListNotice.ChangesLost)
+        compose.onNodeWithText("Nogle ændringer kunne ikke gemmes").assertIsDisplayed()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun withoutANoticeThereIsNoMessage() {

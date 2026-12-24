@@ -45,6 +45,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-213.1
 // trace: M2-213.2 SYNC-02.5
+// trace: M2-213 SYNC-02.7
 
 /**
  * M2-213 (D-03): Ann changes her list offline and the app ends: its Firestore is terminated with the queue still on the

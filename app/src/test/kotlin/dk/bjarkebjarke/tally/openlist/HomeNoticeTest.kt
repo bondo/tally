@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,7 +33,11 @@ private fun list() = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Ins
 class HomeNoticeTest {
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model by lazy { OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 5_000L } }
+    private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var told = 0
+    private val work = OpenListWork(lost = lost) { told++ }
+    private val details = FakeHouseholdDetails()
+    private val model by lazy { OpenListViewModel(items, FakeLastOpenedStore(), me, details, work) { 5_000L } }
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -92,6 +97,22 @@ class HomeNoticeTest {
             next() shouldBe null
             denied(DeniedWrite.Rejected)
             home() shouldBe OpenListNotice.ChangesDropped(1)
+        }
+
+    // trace: M2-213 SYNC-02.7
+    @Test
+    fun changesLostOverARestartAreForgottenOnceTheHomeShowedThemAndNotToldToTheNextUser() =
+        runTest {
+            home() shouldBe null
+            lost.tryEmit(Unit)
+            home() shouldBe OpenListNotice.ChangesLost
+            told shouldBe 0
+            next() shouldBe null
+            told shouldBe 1
+            lost.tryEmit(Unit)
+            me.user = null // cut off by a sign-out, whose clear empties the record
+            home() shouldBe null
+            told shouldBe 1
         }
 
     @Test

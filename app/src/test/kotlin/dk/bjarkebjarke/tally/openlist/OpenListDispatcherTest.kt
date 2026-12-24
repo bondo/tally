@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
+import dk.bjarkebjarke.tally.start.noneLost
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
@@ -214,8 +215,8 @@ class OpenListDispatcherTest {
     @Test
     fun theAppsModelWorksOnTheDefaultDispatcher() =
         runTest {
-            val model =
-                OpenListViewModel(items, opened, me, details, UpdateRechecks(), AppDispatchers(default = background))
+            val work = OpenListWork(UpdateRechecks(), AppDispatchers(default = background), noneLost())
+            val model = OpenListViewModel(items, opened, me, details, work)
             val seen = states(model)
             model.open("l1")
             seen.last() shouldBe OpenListUiState.Loading

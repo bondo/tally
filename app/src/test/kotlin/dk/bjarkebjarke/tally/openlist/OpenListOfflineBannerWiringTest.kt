@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -67,6 +68,7 @@ import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
@@ -167,6 +169,9 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val lastOpened: LastOpenedStore = FakeLastOpenedStore()
+
+    @BindValue @JvmField
+    val queuedChanges: QueuedChangeStore = FakeQueuedChangeStore()
 
     @BindValue @JvmField
     val listSort: ListSortStore = sortStore

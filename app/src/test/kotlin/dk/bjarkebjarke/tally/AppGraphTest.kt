@@ -45,6 +45,9 @@ import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -62,9 +65,12 @@ import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
+import dk.bjarkebjarke.tally.list.DataStoreQueuedChangeStore
+import dk.bjarkebjarke.tally.openlist.OpenListWork
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.start.LaterGates
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import dk.bjarkebjarke.tally.trace.SectionTracer
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -161,6 +167,12 @@ class AppGraphTest {
     lateinit var lastOpenedStore: LastOpenedStore
 
     @Inject
+    lateinit var lostAfterRestart: LostAfterRestart
+
+    @Inject
+    lateinit var openListWork: OpenListWork
+
+    @Inject
     lateinit var itemsProvider: Provider<Items>
 
     @Inject
@@ -231,6 +243,7 @@ class AppGraphTest {
             SessionModule.firestoreSession(
                 Optional.of(FirestoreEmulator("10.0.2.2", 8080)),
                 CoroutineScope(SupervisorJob()),
+                QueuedRecord(FakeQueuedChangeStore(), CoroutineScope(SupervisorJob())),
             )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
@@ -395,6 +408,11 @@ class AppGraphTest {
         val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
         field<LocalUserData>(household, "firestore") shouldBeSameInstanceAs firestoreSession
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
+        // M2-213: the record its clear deletes is the one the start checks, and the home shows what that check found
+        openListWork.told shouldBe lostAfterRestart::told
+        val record = field<QueuedRecord>(firestoreSession, "queued")
+        field<QueuedRecord>(lostAfterRestart, "record") shouldBeSameInstanceAs record
+        field<QueuedChangeStore>(record, "store").shouldBeInstanceOf<DataStoreQueuedChangeStore>()
     }
 
     /**

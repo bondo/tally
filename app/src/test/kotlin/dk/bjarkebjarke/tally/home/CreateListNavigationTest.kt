@@ -7,16 +7,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
-import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.StartStep
-import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
+import dk.bjarkebjarke.tally.openlist.OpenListWork
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -53,8 +52,7 @@ class CreateListNavigationTest {
             FakeLastOpenedStore(),
             FakeCurrentMembership().apply { user = CurrentUser("sam", null) },
             FakeHouseholdDetails(),
-            UpdateRechecks(),
-            AppDispatchers(default = UnconfinedTestDispatcher()),
+            OpenListWork(background = UnconfinedTestDispatcher()),
         )
 
     private fun stored() = runBlocking { lists.overview().first()!! }
