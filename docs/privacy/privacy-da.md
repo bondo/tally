@@ -1,10 +1,10 @@
 # Privatliv i Tally
 
 > Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
-> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen ordene om arkiverede lister i afsnit 2, der afventer
-> godkendelse (opgave MO-O25), og afsnit 10, et udkast der afventer godkendelse (opgave MO-04).
-> Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov. Tekst i `[Skal bekræftes ...]`
-> mangler stadig at blive bekræftet.
+> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen ordene om arkiverede lister i afsnit 2 (de gemte
+> id'er og eksporten), der afventer godkendelse (opgave MO-O25), og afsnit 10, et udkast der afventer
+> godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
 ## 1. Hvem står bag
@@ -44,11 +44,11 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - hvilke lister du har fastgjort eller arkiveret: de listers tilfældige id'er. Ingen andre brugere kan læse dem, og de slettes sammen med din
   konto. Id'et på en liste, der er slettet, eller som du ikke længere kan se, kan blive stående indtil da.
 
-**Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted, du
-selv vælger på telefonen. Appen læser dine synlige lister og deres ting én gang for at lave filen (det kræver en
-forbindelse); filen indeholder listernes navne og typer, om en liste er delt, og hver tings navn, "Jeg har den" og
-årstal. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en kopi og sender ikke filen
-nogen steder hen; hvad du gør med den, er op til dig.
+**Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted,
+du selv vælger på telefonen. Appen læser alle de lister, du kan se, også de arkiverede, og deres ting én gang for
+at lave filen (det kræver en forbindelse); filen indeholder listernes navne og typer, om en liste er delt, og hver
+tings navn, "Jeg har den" og årstal. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en
+kopi og sender ikke filen nogen steder hen; hvad du gør med den, er op til dig.
 
 **På din telefon:** en kopi af dine lister, så appen også virker uden net, og navnet på din husstand. Begge dele
 slettes, når du logger ud eller sletter din konto. Telefonen husker også, hvornår du sidst åbnede hver liste på den,
@@ -176,4 +176,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24. Ordene om arkiverede lister i afsnit 2 (opgave MO-O25) og afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24. Ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O25) og afsnit 10 afventer godkendelse._

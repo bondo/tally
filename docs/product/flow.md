@@ -58,7 +58,7 @@ flowchart TD
     lists -- "Archived row, only with archived lists" --> archived["Archived<br>LIST-06"]
     archived -- "tap a list" --> open
     open -- "back, when opened from Archived" --> archived
-    archived -- "back" --> lists
+    archived -- "back, or no archived list left" --> lists
     lists --> household["Household<br>HH-01..06"]
     lists --> account["Account<br>AUTH-03, AUTH-04, AUTH-09, AUTH-11"]
     open -- "back" --> lists
@@ -211,7 +211,7 @@ flowchart TD
     arfull -- "yes" --> armax["Message that no more can be archived, nothing changes<br>LIST-06"] --> open
     arfull -- "no" --> arch["Back on Lists without it, a message says where it is; pin removed; only for me, also offline<br>LIST-06"] --> lists
     lists -- "Archived row" --> arlist["Archived lists<br>LIST-06"] -- "tap a list" --> open
-    open -- "Bring back (archived list, which has no Pin)" --> back["On Lists again, not pinned<br>LIST-06"]
+    open -- "Bring back (archived list, which has no Pin)" --> back["Stays on the list, with a message; on Lists again, not pinned<br>LIST-06"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
     del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists

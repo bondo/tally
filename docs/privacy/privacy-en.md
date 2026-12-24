@@ -2,9 +2,9 @@
 
 > Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22,
 > to section 5 again 2026-12-23 and to section 2 again 2026-12-24), except the words on archived lists in
-> section 2, awaiting approval (task MO-O25), and section 10, a draft awaiting approval (task MO-04).
-> Not legal advice, and not a claim that the app meets any law. Text in `[To confirm ...]` is still to be
-> confirmed. The Danish text is
+> section 2 (the stored ids and the export), awaiting approval (task MO-O25), and section 10, a draft awaiting
+> approval (task MO-04). Not legal advice, and not a claim that the app meets any law. Text in
+> `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
 
 ## 1. Who is responsible
@@ -42,11 +42,11 @@ what data the app collects and is responsible for it. Questions go to the contac
 - which lists you pinned or archived: the random ids of those lists. No other user can read them, and they are deleted
   with your account. The id of a list that is deleted, or that you can no longer see, can stay there until then.
 
-**Export:** in Account you can choose **Export lists** to save your lists as a JSON or CSV file in a place you pick on
-your phone. The app reads your visible lists and their items once to make the file (it needs a connection); the file
-holds list names, list types, whether a list is shared, and each item's name, "I have it" and years. It holds no
-account ids and no email addresses. Tally does not keep a copy and sends the file nowhere; what you do with it is up
-to you.
+**Export:** in Account you can choose **Export lists** to save your lists as a JSON or CSV file in a place you pick
+on your phone. The app reads all lists you can see, archived ones too, and their items once to make the file (it
+needs a connection); the file holds list names, list types, whether a list is shared, and each item's name, "I have
+it" and years. It holds no account ids and no email addresses. Tally does not keep a copy and sends the file
+nowhere; what you do with it is up to you.
 
 **On your phone:** a copy of your lists so the app also works offline, and the name of your household. Both are
 removed when you sign out or delete your account. The phone also keeps when you last opened each list on it, to
@@ -175,4 +175,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24. The words on archived lists in section 2 (task MO-O25) and section 10 await approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24. The words on archived lists in section 2 (the stored ids and the export; task MO-O25) and section 10 await approval._

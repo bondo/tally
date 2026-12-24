@@ -342,8 +342,9 @@ nothing is lost.
   is the only row. <!-- ac: LIST-06.2 M2 -->
 * Given an archived list, when I open it, then I can do everything I can on any list except pin it, and a change by
   someone else leaves it archived. <!-- ac: LIST-06.3 M2 -->
-* Given an archived list, when I choose "Bring back" in its menu, then it is on the Lists screen again, not pinned
-  (archiving removed the pin). <!-- ac: LIST-06.4 M2 -->
+* Given an archived list, when I choose "Bring back" in its menu, then I stay in the open list, a message confirms it,
+  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list left,
+  for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
 * Given I export my lists, then the archived ones are in the file. <!-- ac: LIST-06.5 M2 -->
 * Given I archive or bring back a list, then, as for pins, it is there on another phone (LIST-05.4), works without a
   network and is sent later (LIST-05.5), and past 500 archived lists a message says that no more can be archived and
