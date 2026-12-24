@@ -1353,25 +1353,29 @@ class SlotMergeTest(unittest.TestCase):
                     and all(d in g.by_id and (g.by_id[d].status != "todo" or g.by_id[d].assignee == "owner") for d in t.depends_on))
         self.todo = [t.id for t in g.tasks if can_finish(t)][:2]
         self.assertEqual(len(self.todo), 2)
+        # A closed burn-down refuses a new todo row (M1-FU is done), so the made-up rows go in a milestone whose burn-down is still open.
+        self.open = next(t.milestone for t in g.tasks if tasks.is_burn_down(t) and t.status == "todo")
 
     def row(self, tid, status="done"):
-        return task(tid, milestone="M1", status=status)
+        return task(tid, milestone=self.open, status=status)
 
     def test_parallel_prs_in_different_slots_that_each_finish_a_task_merge_cleanly(self):
         for a, b in ((7, 8), (0, 9), (5, 6), (1, 3)):
-            pr_a = flip(add_row(add_row(self.base, a, self.row(f"M1-90{a}")), a, self.row(f"M1-91{a}", "todo")), self.todo[0])
-            pr_b = flip(add_row(self.base, b, self.row(f"M1-90{b}")), self.todo[1])
+            new_a, new_todo, new_b = f"{self.open}-90{a}", f"{self.open}-91{a}", f"{self.open}-90{b}"
+            pr_a = flip(add_row(add_row(self.base, a, self.row(new_a)), a, self.row(new_todo, "todo")), self.todo[0])
+            pr_b = flip(add_row(self.base, b, self.row(new_b)), self.todo[1])
             clean, merged = merge(self.base, pr_a, pr_b)
             self.assertTrue(clean, (a, b))
             g = tasks.parse(merged)
-            self.assertTrue({f"M1-90{a}", f"M1-91{a}", f"M1-90{b}"} <= set(g.by_id))
+            self.assertTrue({new_a, new_todo, new_b} <= set(g.by_id))
             self.assertEqual([g.by_id[t].status for t in self.todo], ["done", "done"])
 
     def test_a_pr_that_finishes_a_row_in_a_slot_merges_with_a_new_row_in_that_slot(self):
-        base = add_row(self.base, 7, self.row("M1-907", "todo"))
-        clean, merged = merge(base, flip(base, "M1-907"), add_row(base, 7, self.row("M1-917")))
+        first, second = f"{self.open}-907", f"{self.open}-917"
+        base = add_row(self.base, 7, self.row(first, "todo"))
+        clean, merged = merge(base, flip(base, first), add_row(base, 7, self.row(second)))
         self.assertTrue(clean)
-        self.assertEqual(tasks.parse(merged).by_id["M1-907"].status, "done")
+        self.assertEqual(tasks.parse(merged).by_id[first].status, "done")
 
     def test_branches_on_planned_rows_with_one_last_digit_add_derived_rows_without_conflict(self):
         g = tasks.parse(self.base)

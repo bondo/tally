@@ -105,7 +105,7 @@ class ResetPasswordScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun tooManyAttemptsShowsItsLine() =
+    fun tooManyAttemptsShowsItsText() =
         assertError(ResetPasswordError.TooManyAttempts, "Too many attempts, try again later")
 
     @Test

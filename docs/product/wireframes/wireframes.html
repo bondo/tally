@@ -93,6 +93,7 @@
   .chip { display: inline-flex; align-items: center; gap: var(--sp-s); height: 32px; padding: 0 var(--sp-l); border-radius: var(--sh-small); border: 1px solid var(--outline); color: var(--onSurfaceVariant); white-space: nowrap; }
   .chip.on { background: var(--secondaryContainer); color: var(--onSecondaryContainer); border-color: var(--secondaryContainer); padding-left: var(--sp-s); }
   .chip .ms { font-size: 18px; }
+  .steps { display: inline-flex; margin-left: auto; margin-right: calc(-1 * var(--sp-m)); } .icon.off, .cbw.off { opacity: .38; }
   .chipwrap { height: var(--sz-minTouchTarget); display: inline-flex; align-items: center; }
 
   .offline { display: flex; align-items: center; gap: var(--sp-s); min-height: var(--sz-offlineBar); padding: var(--sp-xs) var(--sp-l); background: var(--tertiaryContainer); color: var(--onTertiaryContainer); flex: none; }
@@ -271,6 +272,14 @@ const S = {
     updateBtn: 'Get the update', updateNote: 'Opens Tally on Google Play.',
     webTitle: 'You are invited to a household in Tally', webBody: 'Install the app, then tap the link again.',
     webPlay: 'Open Google Play', webSmall: 'Already installed? Tap the link in your message again.',
+    // Undo and Redo (M3-03): the other texts are in flow.md section 5.1. The buttons are icons; their words are the accessible labels.
+    redo: 'Redo', isBack: n => `“${n}” is back`,
+    otherVersion: (who, n) => `Now showing the version from ${who}: “${n}”`,
+    changedSince: n => `Not undone: someone else changed “${n}”`,
+    undoNeedsConnection: n => `This needs a connection: someone else may have changed “${n}”`,
+    readOnly: 'Update the app to edit this list',
+    deletingTitle: 'Your account is being deleted', closeApp: 'Close Tally',
+    deletingBody: 'Your lists are already gone for everyone. Deleting their history takes more than one day. Open Tally once a day, and it goes on by itself. On the last day you sign in once more, and then your account is deleted.',
   },
   da: {
     appTag: 'Samlinger og lister, delt med din husstand',
@@ -355,6 +364,13 @@ const S = {
     updateBtn: 'Hent opdateringen', updateNote: 'Åbner Tally på Google Play.',
     webTitle: 'Du er inviteret til en husstand i Tally', webBody: 'Installer appen, og tryk så på linket igen.',
     webPlay: 'Åbn Google Play', webSmall: 'Har du allerede appen? Tryk på linket i din besked igen.',
+    redo: 'Gentag', isBack: n => `»${n}« er tilbage`,
+    otherVersion: (who, n) => `Nu vises versionen fra ${who}: »${n}«`,
+    changedSince: n => `Ikke fortrudt: en anden har ændret »${n}«`,
+    undoNeedsConnection: n => `Det kræver internetforbindelse: en anden kan have ændret »${n}«`,
+    readOnly: 'Opdater appen for at redigere denne liste',
+    deletingTitle: 'Din konto bliver slettet', closeApp: 'Luk Tally',
+    deletingBody: 'Dine lister er allerede væk for alle. Det tager mere end én dag at slette deres historik. Åbn Tally en gang om dagen, så fortsætter sletningen af sig selv. Den sidste dag logger du ind én gang til, og så slettes din konto.',
   },
 };
 
@@ -379,6 +395,9 @@ const PLAIN = [
   { n: 'Bananer' }, { n: 'Brød', c: true }, { n: 'Havregryn' }, { n: 'Kaffe' }, { n: 'Mælk', c: true }, { n: 'Ost' },
   { n: 'Rugbrød' }, { n: 'Smør' }, { n: 'Æg' },
 ];
+
+// The same list with the name Anna wrote for "Mælk" (48): sorted by name, still ticked.
+const OTHER_VERSION = PLAIN.flatMap(i => i.n === 'Mælk' ? [] : i.n === 'Havregryn' ? [i, { n: 'Havremælk', c: true }] : [i]);
 
 /* ---------- Building blocks ---------- */
 const ic = (n, cls = '') => `<span class="ms ${cls}">${n}</span>`;
@@ -417,12 +436,21 @@ const typePart = (s, type) => `<span class="meta" style="gap:4px">${
   ic(type === 'collection' ? 'collections_bookmark' : 'format_list_bulleted').replace('class="ms ', 'style="font-size:16px" class="ms ')}${
   type === 'collection' ? s.collection : s.plainList}</span>`;
 const chip = (label, on) => `<span class="chip t-labelLarge ${on ? 'on' : ''}">${on ? ic('check') : ''}${label}</span>`;
-const listHead = (s, l, filter) => `<div class="head"><div class="meta t-bodyMedium var">${typePart(s, l.type)}<span>·</span><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
+// Undo and Redo at the end of the chip row (M3-03): undo = { u, r }, each on or off; null: not drawn.
+const stepBtn = (icon, label, on) => `<span class="icon ${on ? '' : 'off'}" role="img" aria-label="${label}">${ic(icon)}</span>`;
+const undoRedo = (s, undo) => undo ? `<span class="steps">${stepBtn('undo', s.undo, undo.u)}${stepBtn('redo', s.redo, undo.r)}</span>` : '';
+const listHead = (s, l, filter, undo = null) => `<div class="head"><div class="meta t-bodyMedium var">${typePart(s, l.type)}<span>·</span><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
   ic('group').replace('class="ms ', 'style="font-size:16px" class="ms ')}${l.by ? s.sharedBy(l.by) : s.shared}</span></div>
-  <div class="chipwrap" style="display:flex;gap:var(--sp-s)">${chip(s.missing, filter === 'missing')}${chip(s.have, filter === 'have')}</div></div>`;
-const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = '', fabOn = true, l = LISTS[0] } = {}) => {
-  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filter)}
+  <div class="chipwrap" style="display:flex;gap:var(--sp-s)">${chip(s.missing, filter === 'missing')}${chip(s.have, filter === 'have')}${undoRedo(s, undo)}</div></div>`;
+const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = '', fabOn = true, l = LISTS[0], undo = null } = {}) => {
+  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filter, undo)}
   <div class="scroll">${items.map(it => itemRow(s, it)).join('')}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
+};
+const readOnlyList = s => {
+  const rows = ITEMS.map(it => itemRow(s, it)).join('').replaceAll('class="cbw"', 'class="cbw off"');
+  return `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}
+  <div style="padding:var(--sp-s) var(--sp-l);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-s)"><span class="t-bodyLarge var">${s.readOnly}</span><span class="btn outlined t-labelLarge">${s.updateBtn}</span></div>
+  ${listHead(s, LISTS[0], null)}<div class="scroll">${rows}<div class="fade"></div></div>`;
 };
 const sheetItem = (s, { title, name, y, r, yErr = false, rErr = false, focus = '', kbd = false, edit = false, plain = false }) => `<div class="scrim"></div><div class="sheet">
   <div class="handle"></div><div class="t-titleLarge" style="margin-bottom:var(--sp-m)">${title}</div>
@@ -623,6 +651,20 @@ const SCREENS = [
       acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${s.save}</span>` }) },
   { id: '44', t: 'Google sign-in, email already has a password account', refs: 'AUTH-10, OQ-34(a), non-Gmail (decided 2026-11-17, M1.md). A non-Gmail Google account whose email has a password account: no second account, nothing lost. Shown on the sign-in screen.',
     f: s => signInScreen(s, msgCard('error', s.collision)) },
+  { id: '46', t: 'Undo and Redo, nothing to undo', refs: 'ITEM-06.4, ITEM-07.4. Undo and Redo are two icon buttons at the end of the chip row, so the list name keeps its room. Both are shown but off until there is something to undo or redo. An empty list has no chips but keeps the buttons: its last item may just have been removed.',
+    f: s => openList(s, { undo: { u: false, r: false } }) },
+  { id: '47', t: 'Undone, with a message', refs: 'ITEM-06.1, ITEM-06.7, ITEM-07.1. Undo was tapped after "Heart" was removed: the item is back in its place, Redo is on, and the message says so; for other changes it names what was undone. It goes by itself; the next tap replaces it at once. Works the same offline. All texts: flow.md section 5.1.',
+    f: s => openList(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.isBack('Heart')) }) },
+  { id: '48', t: 'Undo after a conflict: the other version', refs: 'SYNC-04.1 to SYNC-04.3. "Mælk" was renamed by two people who had not seen each other\'s change: Anna wrote "Havremælk", I wrote "Skummetmælk" and mine won. Undo shows the version from Anna. The message stays until I act, dismiss it or leave the list, like 09. Redo, here also on the message, brings mine back; Undo again gives "Mælk", with the usual message. A member without a name: "from someone else".',
+    f: s => openList(s, { l: LISTS[1], items: OTHER_VERSION, fabOn: false, undo: { u: true, r: true }, overlay: snack(s.otherVersion('Anna', 'Havremælk'), s.redo) }) },
+  { id: '49', t: 'Undo, but someone else changed it since', refs: 'ITEM-06.3. Nothing of my change is left to take back, so nothing changes in the list. That step is skipped: the next tap on Undo takes the change before it. The message names the item, not the person.',
+    f: s => openList(s, { fabOn: false, undo: { u: true, r: false }, overlay: snack(s.changedSince('Dove')) }) },
+  { id: '50', t: 'Undo, offline, needs a connection', refs: 'ITEM-06.5. Undo and Redo work offline (47). Only when the phone cannot tell whether someone else changed the same thing, nothing changes and the message says why. The step stays: Undo works again when the phone is online.',
+    f: s => openList(s, { fabOn: false, extraTop: offline(s, 2), undo: { u: true, r: false }, overlay: snack(s.undoNeedsConnection('Dove')) }) },
+  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin (10).',
+    f: s => readOnlyList(s) },
+  { id: '52', t: 'Delete account, takes more than one day', refs: 'AUTH-04.5. After "Delete account" (19), when the history is too long for one day. The lists are gone for everyone at once. Each start of Tally goes on with the deletion and shows this again until only the account is left. Then it asks for a new sign-in (AUTH-04.4), deletes the account and shows the sign-in screen. The one button closes the app, so nobody makes a list that is then deleted.',
+    f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
 ];
 
 /* ---------- Token plumbing ---------- */
@@ -695,7 +737,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1). Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>
