@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
@@ -16,11 +17,14 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import dk.bjarkebjarke.tally.domain.list.fields
+import dk.bjarkebjarke.tally.domain.list.kept
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import java.time.Instant
@@ -37,6 +41,8 @@ class FakeItems(
     private val stored = MutableStateFlow<Map<String, OpenList.Open>>(emptyMap())
     private var tick = 0L
 
+    override val steps = FakeItemSteps(uid, ::visible, ::next) { stored.write(it) }
+
     /**
      * The denials of the screens' tests (M2-33): `tryEmit` one to tell the collectors of it. Hot and never failing an
      * emit, as Firestore's: past [DENIALS] not yet collected, the oldest is dropped.
@@ -47,7 +53,10 @@ class FakeItems(
     fun seed(
         list: TallyList,
         items: List<ListItem> = emptyList(),
-    ) = stored.write(OpenList.Open(list, items))
+    ) {
+        stored.write(OpenList.Open(list, items))
+        steps.of(list.id)?.seen { ids -> items.filter { it.id in ids } }
+    }
 
     private fun visible(listId: String) = stored.value[listId]?.takeUnless { it.list.deleting }
 
@@ -59,7 +68,7 @@ class FakeItems(
             .transformWhile {
                 emit(it)
                 it != OpenList.AccessLost
-            }
+            }.onStart { steps.begin(listId) }
 
     override suspend fun add(
         listId: String,
@@ -97,6 +106,7 @@ class FakeItems(
                 open.items + item,
             ),
         )
+        steps.noted(open.list.id, item.id, null, HistoryChange.Add(item.kept(now)))
         return item.id
     }
 
@@ -116,7 +126,7 @@ class FakeItems(
             !open.list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> ItemSave.Removed.also { denials.tryEmit(ItemDenial.gone(listId, opened)) }
-            else -> ItemSave.Saved.also { saved(open, item, ItemSavePlan.of(opened, fields, have), fields) }
+            else -> ItemSave.Saved.also { saved(open, item, opened, fields, ItemSavePlan.of(opened, fields, have)) }
         }
     }
 
@@ -132,6 +142,7 @@ class FakeItems(
         if (writable != null && item != null && item.have != have) {
             val now = next()
             stored.write(counted(writable, itemId, item.copy(have = have, updatedAt = now, updatedBy = uid), now))
+            steps.noted(listId, itemId, item, HistoryChange.SetHave(have))
         }
         return when {
             open == null -> ItemTick.Failed
@@ -148,7 +159,10 @@ class FakeItems(
         val open = visible(listId)
         val item = open?.items?.firstOrNull { it.id == itemId }
         val editable = open?.list?.editable == true
-        if (editable && item != null) stored.write(counted(open, itemId, null, next()))
+        if (editable && item != null) {
+            stored.write(counted(open, itemId, null, next()))
+            steps.noted(listId, itemId, item, HistoryChange.Remove(item.kept(item.createdAt), item.createdBy == uid))
+        }
         return when {
             open == null -> ItemDelete.Failed
             !editable -> ItemDelete.ReadOnly
@@ -163,12 +177,20 @@ class FakeItems(
         val open = visible(listId)?.takeIf { deleted.id.isNotBlank() }
         val back = open?.items?.any { it.id == deleted.id } == true // nothing to send when the copy holds it again
         val full = open != null && CountedWrites.isFull(open.list.itemCount)
-        val writable = open?.takeIf { it.list.editable }
+        val history = steps.of(listId)
+        val writable = open?.takeIf { it.list.editable && history?.removal(deleted.id)?.last?.undoes == null }
         if (writable != null && !back && !full) {
             val now = next()
             val adder = UndoAdder.of(deleted.createdBy, uid, writable.list)
             stored.write(
                 counted(writable, deleted.id, deleted.copy(createdBy = adder, updatedAt = now, updatedBy = uid), now),
+            )
+            steps.noted(
+                listId,
+                deleted.id,
+                null,
+                HistoryChange.Add(deleted.kept(deleted.createdAt)),
+                history?.removal(deleted.id)?.id,
             )
         }
         return when {
@@ -183,8 +205,9 @@ class FakeItems(
     private fun saved(
         open: OpenList.Open,
         item: ListItem,
-        plan: ItemSavePlan,
+        opened: ListItem,
         fields: ItemFields,
+        plan: ItemSavePlan,
     ) {
         val flip = plan.flip?.takeIf { it.have != item.have }
         if (plan.changed.isEmpty() && flip == null) return
@@ -202,6 +225,9 @@ class FakeItems(
         val counted = flip?.let { open.list.haveCount + if (it.have) 1 else -1 }
         val list = counted?.let { open.list.copy(haveCount = it, updatedAt = now) } ?: open.list
         stored.write(OpenList.Open(list, open.items.map { if (it.id == item.id) edited else it }))
+        val edit = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
+        if (changed.isNotEmpty()) steps.noted(list.id, item.id, item, edit)
+        flip?.let { steps.noted(list.id, item.id, item, HistoryChange.SetHave(it.have)) }
     }
 }
 
@@ -220,7 +246,7 @@ private fun years(
  * [open] with its item [id] set to [after] (null: deleted; created, at the end, when [open] does not hold it), counted
  * as the batch counts it (M2.md L2), at [now].
  */
-private fun counted(
+internal fun counted(
     open: OpenList.Open,
     id: String,
     after: ListItem?,
