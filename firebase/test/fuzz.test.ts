@@ -98,6 +98,23 @@ test.each<[string, number, "allowed" | "denied"]>([
     expect(m.decide(world, caller, request)).toBe(want);
 });
 
+// M2-197's pins, each variant of carol's users doc pinned (fuzz.ts), as the random cases draw each rarely.
+// trace: M2-197
+test.each<["allowed" | "denied", number[]]>([
+    ["allowed", [0, 1, 2, 3, 5, 12]],
+    ["denied", [4, 6, 7, 8, 9, 10, 11]],
+])("the model on pins: %s, users doc: name %j", (want, variants) => {
+    for (const n of variants) {
+        const { world, caller, request } = build({
+            template: "users doc: name",
+            n,
+            tweaks: [],
+            background: [],
+        });
+        expect([n, m.decide(world, caller, request)]).toEqual([n, want]);
+    }
+});
+
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
 // not the caller, with no member doc in its sharedWith household; the model allows it.
 test("the Undo template restores a list's creator who is no member, and the model allows it", () => {
