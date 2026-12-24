@@ -16,11 +16,12 @@ CALLER_ID = "slow"
 CALLER = {"name": CALLER_ID, "if": "github.event_name == 'push'", "uses": f"./.github/workflows/{SLOW}"}
 
 # M2-224: the first line of the one step that lists commands for scripts/hooks/run_parallel.py, which runs every one and fails on any.
-RUNNER = "python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'"
-# Exactly that step: a name, `run: |`, the line above, the list and EOF. The lookahead refuses any further key of the step (`if:`,
+RUNNER = "exec python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'"
+# Exactly that step: a name, `run: |`, the line above, the list and EOF. `exec` hands the step's signals to the runner. No list
+# line is EOF itself (bash would end the list there and run the rest, or `exit 0`, on its own). The lookahead refuses any further key of the step (`if:`,
 # `continue-on-error`, `shell:`, `env:`, also after blank or comment lines) and any further command in the block.
 RUNNER_STEP = re.compile(
-    r"^      - name: [^\n]*\n        run: \|\n          " + re.escape(RUNNER) + r"\n((?:          [^\n]*\n| *\n)*?)          EOF\n"
+    r"^      - name: [^\n]*\n        run: \|\n          " + re.escape(RUNNER) + r"\n((?:          (?!EOF\n)[^\n]*\n| *\n)*)          EOF\n"
     r"(?=(?:[ \t]*(?:#[^\n]*)?\n)*(?:      - | {0,5}[^ #\n]|\Z))",
     re.M,
 )

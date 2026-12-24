@@ -164,7 +164,7 @@ class Failing(Fixture):
         # A job that hits its own time limit kills the runner: the log must still say which commands had started.
         command = self.command("a", "say('x')\n")
         out = self.run_list([command])[1]
-        self.assertLess(out.index(f"start {command}"), out.index(f"::group::"), out)
+        self.assertLess(out.index(f"start {command}"), out.index("::group::"), out)
 
     def test_a_signal_without_a_name_is_reported_with_its_number_and_the_output(self):
         number = signal.SIGRTMIN + 1
@@ -213,9 +213,9 @@ class InProcess(unittest.TestCase):
         handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         out = io.StringIO()
         try:
-            with mock.patch.object(run_parallel, "run_one", run_one), mock.patch.object(sys, "stdin", io.StringIO("one\n")):
-                with contextlib.redirect_stdout(out):
-                    rc = run_parallel.main(["run_parallel.py"])
+            stdin = mock.patch.object(sys, "stdin", io.StringIO("one\n"))
+            with mock.patch.object(run_parallel, "run_one", run_one), stdin, contextlib.redirect_stdout(out):
+                rc = run_parallel.main(["run_parallel.py"])
         finally:
             for sig, handler in handlers.items():
                 signal.signal(sig, handler)

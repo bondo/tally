@@ -23,6 +23,7 @@ import time
 from collections.abc import Sequence
 
 END = "---- end of: "  # ends the block of a command that did not pass; a passing one is folded in a GitHub log group
+PRINTING = threading.Lock()  # one print at a time, so a start line never lands inside a block
 
 
 @dataclasses.dataclass
@@ -66,6 +67,18 @@ def kill_group(p: subprocess.Popen[bytes]) -> None:
         os.killpg(p.pid, signal.SIGKILL)
 
 
+def signal_name(number: int) -> str:
+    try:
+        return signal.Signals(number).name
+    except ValueError:  # a real-time signal between SIGRTMIN and SIGRTMAX has no name
+        return f"signal {number}"
+
+
+def say(text: str) -> None:
+    with PRINTING:
+        print(text, flush=True)
+
+
 def run_one(command: str, timeout: int, running: Running) -> Result | None:
     """The result of one command; None when the run was cancelled before it started."""
     start = time.monotonic()
@@ -76,6 +89,7 @@ def run_one(command: str, timeout: int, running: Running) -> Result | None:
             return Result("cannot start", time.monotonic() - start, f"{e}\n".encode())
         if p is None:
             return None
+        say(f"start {command}")  # a job stopped at its time limit kills the runner: the log still names what was running
         problem = None
         try:
             code = p.wait(timeout=timeout)
@@ -87,7 +101,7 @@ def run_one(command: str, timeout: int, running: Running) -> Result | None:
             if running.cancelled and code != 0:
                 problem = f"stopped by {running.cancelled}"
             elif code < 0:
-                problem = f"killed by {signal.Signals(-code).name}"
+                problem = f"killed by {signal_name(-code)}"
             elif code > 0:
                 problem = f"exit {code}"
         finally:
@@ -101,9 +115,9 @@ def report(command: str, result: Result) -> None:
     if text and not text.endswith("\n"):
         text += "\n"
     if result.problem is None:
-        print(f"::group::ok   {result.seconds:6.1f}s  {command}\n{text}::endgroup::", flush=True)
+        say(f"::group::ok   {result.seconds:6.1f}s  {command}\n{text}::endgroup::")
     else:
-        print(f"FAIL {result.seconds:6.1f}s  {command} ({result.problem})\n{text}{END}{command}", flush=True)
+        say(f"FAIL {result.seconds:6.1f}s  {command} ({result.problem})\n{text}{END}{command}")
 
 
 def problems(commands: Sequence[str], results: Sequence[Result | None]) -> list[str]:

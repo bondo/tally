@@ -391,7 +391,7 @@ jobs:
       # must not be in the list.
       - name: script tests and checks, four at a time
         run: |
-          python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'
+          exec python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'
           python3 -I scripts/test_ci_scope.py
           python3 -I scripts/test_dependency_floors.py
           python3 -I scripts/dependency_floors.py
