@@ -861,7 +861,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
 | M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | done | M2-218 | implementer |  |
 | M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | ready | M2-218 | implementer |  |
-| M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | ready | M2-218.1 | implementer |  |
+| M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | in progress | M2-218.1 | implementer | [#1443](https://github.com/bondo/tally/issues/1443) |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
@@ -918,7 +918,7 @@ flowchart LR
     n28["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
     n29["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
     n30["M2-218.1.1 Too-many-attempts card on the code st… (ready)"]:::ready
-    n31["M2-218.1.2 Sign-in shows This needs a connection … (ready)"]:::ready
+    n31["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
     n32["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n33["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n34["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
