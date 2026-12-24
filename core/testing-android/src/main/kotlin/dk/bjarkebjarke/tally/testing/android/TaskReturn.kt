@@ -63,9 +63,15 @@ private fun newest(
 ): String = if (text.length <= max) text else ELLIPSIS + text.takeLast(max - ELLIPSIS.length)
 
 /** The command that reads the system's log from [millis] (the device's clock) on: nothing from before the return. */
-fun logcatSince(millis: Long): String {
+fun logcatSince(millis: Long): String = logcatFrom(millis, "ActivityTaskManager:I ActivityManager:I AndroidRuntime:E")
+
+/** The `logcat` command for the lines of [filter] from [millis] on. */
+internal fun logcatFrom(
+    millis: Long,
+    filter: String,
+): String {
     val since = "${millis / MILLIS}.${(millis % MILLIS).toString().padStart(3, '0')}"
-    return "logcat -d -v brief -T $since ActivityTaskManager:I ActivityManager:I AndroidRuntime:E *:S"
+    return "logcat -d -v brief -T $since $filter *:S"
 }
 
 /** What the device held when the return failed. */

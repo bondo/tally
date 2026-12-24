@@ -1,9 +1,12 @@
 package dk.bjarkebjarke.tally.data.household
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.testing.android.PollClock
 import dk.bjarkebjarke.tally.testing.android.firestoreLogSince
+import dk.bjarkebjarke.tally.testing.android.pollUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,8 +63,9 @@ class CreateReportEmulatorTest {
         since: Long,
         line: String,
     ) {
-        val log = log(since)
-        assertTrue("$line not in: $log", log.contains(line))
+        // logd takes a written line in a moment later.
+        val log = pollUntil(LOG_WAIT_MS, DeviceClock, { log(since) }) { line in it }
+        assertTrue("$line not in the log: ${log(since)}", log != null)
     }
 
     private fun log(since: Long): String {
@@ -69,5 +73,16 @@ class CreateReportEmulatorTest {
         return android.os.ParcelFileDescriptor
             .AutoCloseInputStream(automation.executeShellCommand(firestoreLogSince(since)))
             .use { it.readBytes().decodeToString() }
+    }
+
+    private object DeviceClock : PollClock {
+        override fun now() = SystemClock.elapsedRealtime()
+
+        override fun pause() = SystemClock.sleep(POLL_MS)
+    }
+
+    private companion object {
+        const val LOG_WAIT_MS = 2_000L
+        const val POLL_MS = 100L
     }
 }

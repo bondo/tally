@@ -70,7 +70,7 @@ class FirestoreHouseholds(
     override suspend fun create(name: String): Membership {
         val uid = auth.currentUser?.uid
         if (uid == null) {
-            Log.w(CREATE_LOG_TAG, "create household: nobody is signed in")
+            Log.w(LOG_TAG, "create household: nobody is signed in")
             return Membership.Failed
         }
         val db = session.firestore()
@@ -78,7 +78,7 @@ class FirestoreHouseholds(
             val household = db.collection(HOUSEHOLDS).document()
             userTransaction(db, uid) { tx, user ->
                 val refusal = membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name"))
-                refusal?.also { Log.w(CREATE_LOG_TAG, "create household: refused before writing: $it") } ?: run {
+                refusal?.also { Log.w(LOG_TAG, "create household: refused before writing: $it") } ?: run {
                     val displayName = checkNotNull(user.stringOrNull("name"))
                     tx.set(household, HouseholdPayloads.household(uid, Validation.normalizedName(name)).toFirestore())
                     tx.set(
@@ -90,7 +90,14 @@ class FirestoreHouseholds(
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
-            Log.w(CREATE_LOG_TAG, "create household: ${expected.code}")
+            // The message tells apart what one status covers (a rule's denial, a terminated instance).
+            val message =
+                expected.message
+                    .orEmpty()
+                    .lines()
+                    .joinToString(" ")
+                    .take(MESSAGE_CHARS)
+            Log.w(LOG_TAG, "create household: ${expected.code} $message")
             Membership.Failed
         }
     }
@@ -248,8 +255,7 @@ class FirestoreHouseholds(
         auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
 }
 
-/** The SDK's own tag, so that one log filter shows both. */
-private const val CREATE_LOG_TAG = "Firestore"
+private const val MESSAGE_CHARS = 200
 
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"

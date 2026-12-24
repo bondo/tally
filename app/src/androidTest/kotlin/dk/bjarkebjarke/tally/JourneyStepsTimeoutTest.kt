@@ -80,7 +80,7 @@ class JourneyStepsTimeoutTest {
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
         val facts = steps.createFacts(System.currentTimeMillis())
         assertTrue(facts, facts.startsWith("create log: "))
-        assertTrue(facts, facts.endsWith("server: nobody is signed in"))
+        assertTrue(facts, facts.endsWith("nobody is signed in"))
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 }

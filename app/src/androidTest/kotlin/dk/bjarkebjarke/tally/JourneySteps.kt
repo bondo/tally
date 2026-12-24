@@ -113,15 +113,26 @@ class JourneySteps(
 
     /** M2-228 (#1453): the create's log lines since [since] and the server's users doc. */
     fun createFacts(since: Long): String {
+        // A failed read must not replace the timeout's own report.
         val log =
-            ParcelFileDescriptor
-                .AutoCloseInputStream(
-                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
-                        firestoreLogSince(since),
-                    ),
-                ).use { it.readBytes().decodeToString() }
-        return createFacts(log, serverState())
+            runCatching {
+                ParcelFileDescriptor
+                    .AutoCloseInputStream(
+                        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+                            firestoreLogSince(since),
+                        ),
+                    ).use { it.readBytes().decodeToString() }
+            }.getOrElse { "log not read: ${it.message}" }
+        return createFacts(log, "${shownMessage()}; ${serverState()}")
     }
+
+    /** The household screen's message, as the CI summary cuts the screen's tree. */
+    private fun shownMessage(): String =
+        when {
+            has(R.string.household_create_failed) -> "screen says create failed"
+            has(R.string.needs_connection) -> "screen says needs connection"
+            else -> "screen shows no create message"
+        }
 
     /** Whether the create landed, and what the rules see of the user. A read that fails says so. */
     private fun serverState(): String {
@@ -137,7 +148,7 @@ class JourneySteps(
             runCatching {
                 Tasks.await(user.getIdToken(false), FACT_SECONDS, TimeUnit.SECONDS).claims["email_verified"]
             }.getOrElse { "not read: ${it.message}" }
-        return "$doc; token email_verified: $verified"
+        return "token email_verified now: $verified; $doc"
     }
 
     /**
