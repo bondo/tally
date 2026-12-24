@@ -27,6 +27,7 @@ jobs:
   # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
   # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
+  # M2-207.1: so is the Gradle step's, which a PR that changes no PIT input skips.
   pit:
     name: pit
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
@@ -35,6 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
@@ -43,12 +45,18 @@ jobs:
         with: { python-version: "3.13" }
       - name: PyYAML for the gate scripts (setup-python has none; M1-44)
         run: pip install --require-hashes -r scripts/requirements-ci.txt
+      # M2-207.1 (owner decision 7985599125): decided inside the job, so the required check still reports; anything unknown and every
+      # run on main runs PIT.
+      - name: does this change reach PIT? (M2-207.1)
+        id: scope
+        run: python3 -I scripts/ci_scope.py pit >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: core/domain/build/pit-history
           key: pit-history-${{ github.run_id }}
           restore-keys: pit-history-
       - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)
+        if: steps.scope.outputs.pit != 'skip'
         run: ./gradlew -q --console=plain :core:domain:pitest
 
   # M1-213.6 (check-speed item 7): the rules tests (about 10 min) have this job to themselves; the TypeScript checks and the Nix check run
@@ -126,7 +134,11 @@ jobs:
           arch: x86_64
           target: google_apis
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest :core:data:deviceCoverageReport -Ptally.deviceCoverage=true || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs core/data/build/test-results ; false)"
+      # M2-149.1: the floor on :core:data's JVM and emulator tests together (the report the build above wrote); prints the row for coverage.csv.
+      - name: :core:data coverage floor (M2-149.1)
+        if: steps.scope.outputs.emulator != 'skip'
+        run: python3 -I scripts/coverage_impact.py --device
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
         if: always() && steps.scope.outputs.emulator != 'skip'
         run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
