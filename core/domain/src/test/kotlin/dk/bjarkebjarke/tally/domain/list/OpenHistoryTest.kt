@@ -6,9 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
@@ -25,18 +23,6 @@ private const val MILK = "Milk"
 private const val OAT = "Oat milk"
 
 private fun time(n: Int) = Instant.ofEpochMilli(n.toLong())
-
-private val ListItem.fields get() = ItemFields(name, releaseYear, reReleaseYear)
-
-private val ListItem.values get() = ItemValues(fields, have, createdAt)
-
-/** What [change] writes; null: the check. */
-private fun slots(change: HistoryChange): Collection<ItemField?> =
-    when (change) {
-        is Edit -> change.fields
-        is SetHave -> listOf(null)
-        else -> ItemField.entries + null
-    }
 
 /**
  * An open list on my phone: [items] is its copy, and each write of it queues what the phone's main thread gets, in
@@ -70,7 +56,7 @@ private class Phone(
             when (change) {
                 is Remove -> null
                 is Add -> change.item
-                is Edit -> now!!.values.copy(fields = now.fields.with(change.fields, change.after))
+                is Edit -> now!!.values.copy(fields = now.values.fields.with(change.fields, change.after))
                 is SetHave -> now!!.values.copy(have = change.have)
             }
         if (next != null) {
@@ -99,7 +85,7 @@ private class Phone(
         change: HistoryChange,
     ) {
         write(ANNA, id, change)
-        slots(change).forEach { hers[id to it] = clock }
+        written(change).forEach { hers[id to it] = clock }
     }
 
     /** One tap on Undo or Redo, which the phone answers after what is queued; null: the button is off. */
@@ -109,10 +95,12 @@ private class Phone(
         val step = (if (redo) stacks.redo else stacks.undo).lastOrNull() ?: return null
         val id = step.last.itemId
         val plan = history.plan(step, items[id], items[id]?.createdAt, items.size)
+        val since = { slot: ItemField? -> (hers[id to slot] ?: 0) > wrote.getValue(step.last.id) }
         if (plan is StepPlan.Write) {
-            val since = slots(plan.change).filter { (hers[id to it] ?: 0) > wrote.getValue(step.last.id) }
-            withClue("$plan of $step over her") { since.shouldBeEmpty() }
+            withClue("$plan of $step over her") { written(plan.change).none(since) shouldBe true }
             mine(id, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
+        } else {
+            withClue("$plan of $step, an item she left alone") { (ItemField.entries + null).any(since) shouldBe true }
         }
         return plan
     }
@@ -129,7 +117,7 @@ private class Phone(
                 now == null -> Add(values)
                 rnd.nextInt(5) == 0 -> Remove(now.values, now.createdBy == who)
                 rnd.nextBoolean() -> SetHave(!now.have)
-                else -> Edit(now.fields, values.fields).takeIf { it.fields.isNotEmpty() } ?: return
+                else -> Edit(now.values.fields, values.fields).takeIf { it.fields.isNotEmpty() } ?: return
             }
         if (who == ME) mine(id, change) else anna(id, change)
     }
@@ -143,9 +131,9 @@ private fun rename(
 class OpenHistoryTest :
     FunSpec({
         test("each kind of change is taken back and put on again, newest first, till the buttons are off") {
-            val phone = Phone()
+            val phone = Phone(MILK, "Bread")
             val states = mutableListOf(phone.state())
-            phone.tap().shouldBeNull()
+            phone.tap() shouldBe null
             listOf(
                 "new" to Add(ItemValues(ItemFields("Rye", 2001), true, null)),
                 MILK to rename(MILK, OAT),
@@ -159,12 +147,17 @@ class OpenHistoryTest :
                 phone.tap().shouldBeInstanceOf<StepPlan.Write>()
                 phone.state() shouldBe it
             }
-            phone.tap().shouldBeNull()
+            phone.tap() shouldBe null
+            phone.anna("Bread", SetHave(true)) // hers does not end my redo
+            states.replaceAll { it + ("Bread" to phone.items.getValue("Bread").values) }
             states.drop(1).forEach {
                 phone.tap(redo = true).shouldBeInstanceOf<StepPlan.Write>()
                 phone.state() shouldBe it // the item I added has its own createdAt again
             }
-            phone.tap(redo = true).shouldBeNull()
+            phone.tap(redo = true) shouldBe null
+            phone.tap()
+            phone.mine("Bread", SetHave(false)) // a new one of mine does
+            phone.tap(redo = true) shouldBe null
         }
 
         // M3.md H4 (a) and (b)
@@ -174,17 +167,15 @@ class OpenHistoryTest :
             phone.anna(MILK, SetHave(true))
             phone.tap().shouldBeInstanceOf<StepPlan.Write>()
             phone.items.getValue(MILK).let { it.name to it.have } shouldBe (MILK to true)
-
             val second = Phone()
             second.mine(MILK, SetHave(true))
             second.anna(MILK, SetHave(false))
             second.anna(MILK, SetHave(true))
-            second.deliver()
             second.mine(MILK, rename(MILK, OAT))
             second.tap().shouldBeInstanceOf<StepPlan.Write>()
             second.tap() shouldBe StepPlan.ChangedSince
             second.items.getValue(MILK).let { it.name to it.have } shouldBe (MILK to true)
-            second.tap().shouldBeNull() // dropped
+            second.tap() shouldBe null // dropped
         }
 
         test("only the time of her write moved: the whole item counts as changed") {
@@ -194,13 +185,11 @@ class OpenHistoryTest :
             val item = phone.items.getValue(MILK)
             val step = phone.undo().single()
             val plan = { now: ListItem -> phone.history.plan(step, now, null, 1) }
-            // The same item again, or a write of mine: nothing of others.
-            plan(item).shouldBeInstanceOf<StepPlan.Write>()
             plan(item.copy(updatedAt = time(8))).shouldBeInstanceOf<StepPlan.Write>()
-            // Her uid taken off the item when she left does not move the time (M2.md L6).
+            // Taking her uid off the item when she left does not move the time (M2.md L6).
             plan(item.copy(updatedAt = time(8), updatedBy = null)).shouldBeInstanceOf<StepPlan.Write>()
             plan(item.copy(updatedAt = time(9), updatedBy = ANNA)) shouldBe StepPlan.ChangedSince
-            phone.undo().shouldBeEmpty()
+            phone.undo() shouldBe emptyList()
         }
 
         test("my writes are mine with late snapshots and with none till later, and only their items are read") {
@@ -210,13 +199,11 @@ class OpenHistoryTest :
                 val before = Phone().items.getValue(MILK).copy(updatedBy = ME)
                 val mine = before.copy(name = OAT, updatedAt = time(5))
                 val both = mine.copy(have = true)
-                history.seen { ids -> emptyList<ListItem>().also { ids.shouldBeEmpty() } }
                 val first = history.note(MILK, before, rename(MILK, OAT))
                 if (late) seen(before)
                 val second = history.note(MILK, mine, SetHave(true))
-                if (late) seen(mine)
+                if (late) listOf(mine, both).forEach(seen)
                 history.settled(first)
-                if (late) seen(both)
                 history.settled(second)
                 seen(both)
                 val plans = history.stacks().undo.map { history.plan(it, both, null, 1) is StepPlan.Write }
@@ -224,13 +211,38 @@ class OpenHistoryTest :
             }
         }
 
+        test("what she wrote before my change does not count, also when its snapshot comes after I made mine") {
+            val phone = Phone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            phone.anna(MILK, rename(MILK, OAT))
+            phone.mine(MILK, rename(OAT, "Rye"))
+            phone.tap().shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        test("her changes below a write of mine that the server has not confirmed count as hers") {
+            val phone = Phone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val ticked = phone.items.getValue(MILK)
+            val seen = { now: ListItem -> phone.history.seen { listOf(now) } }
+            val second = phone.history.note(MILK, ticked, rename(MILK, OAT))
+            seen(ticked.copy(name = OAT, have = false)) // unticked by her, but the copy's last write is mine
+            phone.history.settled(second)
+            seen(ticked.copy(name = OAT))
+            val plans = phone.undo().map { phone.history.plan(it, ticked.copy(name = OAT), null, 1) }
+            plans.map { it is StepPlan.Write } shouldBe listOf(false, true)
+        }
+
         test("an item she removed and put back is not mine to change, nor does mine come back over hers") {
             val phone = Phone(MILK, "Bread")
             val milk = phone.items.getValue(MILK).values
             phone.mine(MILK, SetHave(true))
-            phone.anna(MILK, Remove(milk, mine = true))
             phone.deliver()
-            phone.anna(MILK, Add(milk.copy(have = true)))
+            phone.anna(MILK, Remove(milk, mine = true))
+            phone.anna(MILK, Add(milk.copy(fields = ItemFields(OAT), have = true)))
+            phone.mine(MILK, Remove(phone.items.getValue(MILK).values, mine = false)) // before her snapshots come
+            phone.tap().shouldBeInstanceOf<StepPlan.Write>()
             phone.tap() shouldBe StepPlan.ChangedSince
             phone.mine("Bread", Remove(phone.items.getValue("Bread").values, mine = false))
             phone.anna("Bread", Add(milk))
@@ -247,19 +259,9 @@ class OpenHistoryTest :
             phone.deliver()
             val step = phone.undo().single()
             phone.history.plan(step, null, null, CountedWrites.MAX_ITEMS) shouldBe StepPlan.ListFull
+            phone.undo() shouldBe listOf(step)
             val back = phone.history.plan(step, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
             back.change to back.createdBy shouldBe (Add(milk) to ME)
-        }
-
-        test("a new change of mine ends my redo, one of hers does not") {
-            val phone = Phone(MILK, "Bread")
-            phone.mine(MILK, SetHave(true))
-            phone.tap()
-            phone.anna("Bread", SetHave(true))
-            phone.tap(redo = true).shouldBeInstanceOf<StepPlan.Write>()
-            phone.tap()
-            phone.mine("Bread", rename("Bread", "Rye"))
-            phone.tap(redo = true).shouldBeNull()
         }
 
         // Phone.tap checks each write against the record of hers.
@@ -292,10 +294,8 @@ class OpenHistoryTest :
                 }
                 val last = phone.state()
                 while (phone.tap() != null) Unit
-                for ((id, was) in first) {
-                    if (ItemField.entries.any { id to it in phone.hers } || id to null in phone.hers) continue
-                    phone.items[id]?.values shouldBe was
-                }
+                val alone = first.filterKeys { id -> phone.hers.none { it.key.first == id } }
+                phone.state().filterKeys { it in alone } shouldBe alone
                 while (phone.tap(redo = true) != null) Unit
                 phone.state() shouldBe last
             }

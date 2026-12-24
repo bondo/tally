@@ -7,10 +7,12 @@ import java.time.Instant
  * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
- * write of mine. Every entry's `at` is null: one phone's changes are in the order of their ids.
+ * write of mine; and a write of mine that the server denied counts as changed by others, also when it is sent again.
+ * Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
- * The caller passes a write, its snapshot and its [settled] in the order the phone's copy took them, each later than
- * [note]. Thread-safe.
+ * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
+ * passes the snapshots and those answers in the order the copy gave them, and [plan]s once all are settled. When a
+ * write cannot be sent (signed out) the whole history goes. Thread-safe.
  */
 class OpenHistory(
     private val me: String,
@@ -20,8 +22,9 @@ class OpenHistory(
     private val items = HashMap<String, Noted>()
 
     /**
-     * Notes [change] of [itemId], before it is sent; [item]: the phone's copy it was planned on, null when not there.
-     * An Undo or Redo names its step ([HistoryStep.id]) as [undoes] or [redoes]. The entry's id, for [settled].
+     * Notes [change] of [itemId], its values as stored (a trimmed name), before it is sent; [item]: the phone's copy it
+     * was planned on, null when not there. An Undo or Redo names its step ([HistoryStep.id]) as [undoes] or [redoes].
+     * The entry's id, for [settled].
      */
     @Synchronized
     fun note(
@@ -37,24 +40,19 @@ class OpenHistory(
         return entry.id
     }
 
-    /**
-     * The phone's copy holds the write noted as [id], and [seen] got every snapshot from before that. A write made
-     * while no snapshots came is so known as mine when they come again.
-     */
+    /** The phone's copy holds the write noted as [id], and [seen] got the snapshots from before that, if any came. */
     @Synchronized
     fun settled(id: String) {
-        val noted = items.values.firstOrNull { item -> item.unsettled.any { it.id == id } } ?: return
-        val entry = noted.unsettled.first { it.id == id }
+        val entry = entries.first { it.id == id }
+        val noted = items.getValue(entry.itemId)
         noted.unsettled -= entry
         noted.shown = noted.shown.after(entry.change)
-        val held = noted.held
-        if (noted.unsettled.isEmpty() && held != null) noted.compare(held)
+        if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
     }
 
     /** A snapshot of the open list: [read] answers those of the given items, the ones I changed, that it holds. */
     @Synchronized
     fun seen(read: (Set<String>) -> List<ListItem>) {
-        if (items.isEmpty()) return
         val now = read(items.keys.toSet()).associateBy { it.id }
         items.forEach { (id, noted) -> noted.look(now[id]) }
     }
@@ -90,21 +88,20 @@ class OpenHistory(
      * before or after that write, and so may none if I removed it, so it waits; any other is without that write.
      */
     private fun Noted.look(now: ListItem?) {
-        val seen = Shown.of(now)
-        val waits =
-            if (now == null) unsettled.any { it.change is HistoryChange.Remove } else now.updatedBy == me
-        if (waits && unsettled.isNotEmpty()) held = seen else compare(seen)
+        val mine = if (now == null) unsettled.any { it.change is HistoryChange.Remove } else now.updatedBy == me
+        if (mine && unsettled.isNotEmpty()) held = Shown.of(now) else compare(Shown.of(now))
     }
 
     /** Notes what differs in [now] from what was [Noted.shown], which has all my settled writes, as others' writes. */
     private fun Noted.compare(now: Shown) {
         val changed = SLOTS.filter { now[it] != shown[it] }
-        val whole =
-            when {
-                (now.fields == null) != (shown.fields == null) -> true
-                else -> changed.isEmpty() && now.fields != null && now.by != me && now.at != shown.at
-            }
-        (if (whole) SLOTS else changed).forEach { others[it] = id(entries.size) }
+        val gone = now.fields == null
+        val rewritten = changed.isEmpty() && !gone && now.by != me && now.at != shown.at
+        val back = !gone && held?.fields == null && held != null // someone put it back
+        val whole = rewritten || back || gone != (shown.fields == null)
+        // seen while a write of mine waits: from before that write, as it comes without it
+        val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
+        (if (whole) SLOTS else changed).forEach { others[it] = id(last) }
         shown = now
         held = null
     }
@@ -137,12 +134,8 @@ class OpenHistory(
 
         companion object {
             fun of(item: ListItem?): Shown =
-                if (item == null) {
-                    Shown(null)
-                } else {
-                    val fields = ItemFields(item.name, item.releaseYear, item.reReleaseYear)
-                    Shown(fields, item.have, item.updatedAt, item.updatedBy)
-                }
+                item?.run { Shown(ItemFields(name, releaseYear, reReleaseYear), have, updatedAt, updatedBy) }
+                    ?: Shown(null)
         }
     }
 
