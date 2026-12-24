@@ -46,9 +46,10 @@ def crash(package, kind="java"):
 class FakeAdb:
     """`adb` as a callable over the argument list. `screens` is the sequence of dump results (a string, or None for a failed dump); the last
     one repeats. `alive` is the sequence of pidof answers, the last one repeating. `log` is the logcat text, or a list of texts, one per
-    `logcat -d` call, the last one repeating (a crash that lands later)."""
+    `logcat -d` call, the last one repeating (a crash that lands later). `exit_info` answers `dumpsys activity exit-info`."""
 
-    def __init__(self, screens=(), alive=(True,), log="", install=(0, "Success\n"), start=(0, START_OK)):
+    def __init__(self, screens=(), alive=(True,), log="", install=(0, "Success\n"), start=(0, START_OK), exit_info=(0, ""), pidof=None, logcat_rc=0):
+        self.exit_info, self.pidof, self.logcat_rc = exit_info, pidof, logcat_rc
         self.screens, self.alive, self.log, self.install, self.start = list(screens), list(alive), log, install, start
         self.calls = []
         self.dumps = 0
@@ -62,6 +63,8 @@ class FakeAdb:
         if args[:3] == ["shell", "am", "start"]:
             return self.start
         if args[:2] == ["shell", "pidof"]:
+            if self.pidof:
+                return self.pidof
             i = min(self.pidofs, len(self.alive) - 1)
             self.pidofs += 1
             return (0, "1000\n") if self.alive[i] else (1, "")
@@ -70,7 +73,11 @@ class FakeAdb:
             self.dumps += 1
             xml = self.screens[i]
             return (255, "ERROR: could not get idle state.\n") if xml is None else (0, xml)
+        if args[:4] == ["shell", "dumpsys", "activity", "exit-info"]:
+            return self.exit_info
         if args[:3] == ["shell", "logcat", "-d"]:
+            if self.logcat_rc:
+                return self.logcat_rc, "error: device offline\n"
             if isinstance(self.log, str):
                 return 0, self.log
             i = min(self.logcats, len(self.log) - 1)
@@ -247,6 +254,135 @@ class Launch(unittest.TestCase):
     def test_a_wait_of_zero_is_refused_rather_than_passing_or_failing_unlooked(self):
         with self.assertRaises(ValueError):
             run(FakeAdb(screens=[screen(TAG)]), wait=0)
+
+
+# M2-281 (#1481): the process gone with no crash in logcat. The line shapes are Android 14's (API 34, the job's emulator), written here by
+# hand: ActivityManager and Zygote name the process or its pid, lmkd logs as lowmemorykiller.
+DEATH_LOG = (
+    f"12-24 16:09:40.000   500   520 I ActivityManager: Start proc 4321:{PKG}/u0a190 for next-top-activity {{{PKG}/{PKG}.MainActivity}}\n"
+    "12-24 16:09:40.100   500   520 I ActivityManager: Start proc 999:com.android.other/u0a9 for service {com.android.other/.S}\n"
+    f"12-24 16:09:40.500   500   900 I ActivityManager: Killing 4321:{PKG}/u0a190 (adj 0): stop {PKG} due to installPackageLI\n"
+    f"12-24 16:09:40.510   300   300 I lowmemorykiller: Kill '{PKG}' (4321), uid 10190, oom_score_adj 0 to free 1000kB\n"
+    "12-24 16:09:40.520   310   310 I Zygote  : Process 4321 exited due to signal 9 (Killed)\n"
+    "12-24 16:09:40.530   310   310 I Zygote  : Process 43210 exited due to signal 11 (Segmentation fault)\n"
+    f"12-24 16:09:40.540   500   900 I ActivityManager: Process {PKG} (pid 4321) has died: fg  TOP\n"
+    f"12-24 16:09:40.550  4321  4321 D Tally   : {PKG} chatter\n"
+)
+EXIT_INFO = f"""ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-24 16:09:30.000
+  package: {PKG}
+    Historical Process Exit for uid=10190
+        ApplicationExitInfo #0:
+          timestamp=2026-12-24 16:09:40.540 pid=4321 realUid=10190 packageUid=10190 definingUid=10190 user=0
+          process={PKG} reason=10 (USER REQUESTED) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=installPackageLI state=empty trace=null
+"""
+
+
+class Died(unittest.TestCase):
+    def message(self, **kwargs):
+        kwargs.setdefault("screens", [screen("splash")])
+        kwargs.setdefault("alive", [False])
+        with self.assertRaises(rl.LaunchError) as raised:
+            run(FakeAdb(**kwargs))
+        return str(raised.exception)
+
+    def test_the_log_lines_of_the_system_about_the_process_are_in_the_message(self):
+        message = self.message(log=DEATH_LOG)
+        for words in ("died before", "Start proc 4321", "Killing 4321", "lowmemorykiller: Kill", "Process 4321 exited due to signal 9", "has died: fg"):
+            self.assertIn(words, message)
+
+    def test_lines_about_other_processes_and_from_other_tags_are_left_out(self):
+        message = self.message(log=DEATH_LOG)
+        for words in ("com.android.other", "Process 43210", "chatter"):
+            self.assertNotIn(words, message)
+
+    def test_the_exit_reason_is_read_for_the_package_and_shown(self):
+        adb = FakeAdb(screens=[screen("splash")], alive=[False], exit_info=(0, EXIT_INFO))
+        with self.assertRaises(rl.LaunchError) as raised:
+            run(adb)
+        self.assertTrue(adb.ran("shell", "dumpsys", "activity", "exit-info", PKG))
+        self.assertIn("reason=10 (USER REQUESTED)", str(raised.exception))
+        self.assertIn("description=installPackageLI", str(raised.exception))
+
+    def test_the_answer_of_pidof_and_of_am_start_are_shown(self):
+        message = self.message()
+        self.assertIn("pidof: exit 1, no output", message)
+        self.assertIn("LaunchState: COLD", message)
+
+    def test_a_pidof_that_answers_again_is_said_and_the_launch_still_fails(self):
+        adb = FakeAdb(screens=[screen(TAG)], alive=[False, True])
+        with self.assertRaises(rl.LaunchError) as raised:
+            run(adb)
+        self.assertIn("died before", str(raised.exception))
+        self.assertIn("pidof again 1 s later: exit 0, 1000", str(raised.exception))
+        self.assertEqual(adb.dumps, 0)  # no second chance: the wait for the screen does not go on
+
+    def test_a_process_still_gone_is_said_to_be(self):
+        self.assertIn("pidof again 1 s later: exit 1, no output", self.message())
+
+    def test_a_death_after_the_tag_is_explained_too(self):
+        message = self.message(screens=[screen(TAG)], alive=[True, False], log=DEATH_LOG)
+        self.assertIn("right after", message)
+        self.assertIn("Killing 4321", message)
+
+    def test_a_crash_that_lands_after_the_first_read_of_the_log_is_still_the_cause(self):
+        message = self.message(log=["", crash(PKG)])
+        self.assertIn("FATAL EXCEPTION", message)
+        self.assertIn("crashed at launch", message)
+
+    def test_nothing_found_is_said_rather_than_left_blank(self):
+        message = self.message()
+        self.assertIn("system log: no lines", message)
+        self.assertIn("exit-info: no record", message)
+
+    def test_a_command_that_fails_is_said_with_its_output(self):
+        message = self.message(exit_info=(255, "error: device offline\n"))
+        self.assertIn("exit-info: failed (exit 255: error: device offline)", message)
+
+    def test_the_message_is_bounded(self):
+        noisy = "".join(f"12-24 16:09:40.{i:03d} 1 1 I ActivityManager: Killing {i}:{PKG}/u0a1 {'x' * 1000}\n" for i in range(500))
+        records = "".join(f"          process={PKG} reason={i} (OTHER)\n" for i in range(500))
+        message = self.message(log=noisy, exit_info=(0, records))
+        self.assertLessEqual(len(message.splitlines()), 45)
+        self.assertLessEqual(max(map(len, message.splitlines())), 320)
+        self.assertIn("Killing 499:", message)  # the latest of the log
+        self.assertIn("reason=0 (", message)  # exit-info lists the newest first
+
+    def test_a_log_that_cannot_be_read_is_said_to_be_not_empty(self):
+        message = self.message(logcat_rc=255)
+        self.assertIn("system log: failed (exit 255: error: device offline)", message)
+        self.assertNotIn("no lines", message)
+
+    def test_a_pidof_that_fails_is_not_called_a_death_and_still_fails(self):
+        message = self.message(pidof=(255, "error: device offline\n"))
+        self.assertIn("could not be checked before the sign-in screen showed", message)
+        self.assertNotIn("died", message)
+
+    # Each way a line can name the process, without the `Start proc` line that would give the pid away.
+    def test_each_line_that_gives_a_pid_is_enough_to_find_the_lines_that_name_only_it(self):
+        for giver in (f"ActivityManager: Killing 77:{PKG}/u0a1 (adj 0): x", f"ActivityManager: Process {PKG} (pid 77) has died"):
+            log = f"12-24 1 1 I {giver}\n12-24 1 1 I Zygote  : Process 77 exited\n12-24 1 1 I lmkd    : Reaped (77)\n"
+            self.assertEqual(rl.system_lines(log, PKG), log.splitlines(), giver)
+
+    def test_a_longer_package_name_is_not_this_package(self):
+        log = f"1 I ActivityManager: Start proc 5:{PKG}.dev/u0a1 for x\n1 I ActivityManager: Killing 6:x.{PKG}/u0a1\n1 I Zygote: Process 5 exited\n"
+        self.assertEqual(rl.system_lines(log, PKG), [])
+
+    def test_the_activity_task_manager_is_read_too(self):
+        line = f"1 W ActivityTaskManager: Force removing ActivityRecord{{1 u0 {PKG}/.MainActivity}}: app died, no saved state"
+        self.assertEqual(rl.system_lines(line, PKG), [line])
+
+    def test_the_log_is_read_again_only_after_a_second(self):
+        clock = Clock()
+        with self.assertRaises(rl.LaunchError):
+            rl.launch(FakeAdb(alive=[False]), "app.apk", PKG, clock.sleep, clock)
+        self.assertEqual(clock.now, 1)
+
+    def test_a_healthy_launch_reads_no_exit_info(self):
+        adb = FakeAdb(screens=[screen(TAG)])
+        run(adb)
+        self.assertFalse(adb.ran("shell", "dumpsys"))
 
 
 class FindTags(unittest.TestCase):
