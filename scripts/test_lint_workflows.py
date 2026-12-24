@@ -2,8 +2,7 @@
 scripts/lint_workflows.sh from verify.sh and CI. Behaviour tests run the real script on deliberate violations (an unpinned
 action, a missing persist-credentials, a shellcheck warning, an actionlint error) and expect a failure that names the rule,
 and on clean input and expect a pass. Wiring tests check verify.sh, CI, the SHA pins with their version comments, and that
-nothing weakens the check (no config, no ignore comment, no threshold flag, one `-ignore` only).
-Run: python3 -I scripts/test_lint_workflows.py"""
+nothing weakens the check (no config, no ignore comment, no threshold flag). Run: python3 -I scripts/test_lint_workflows.py"""
 
 import glob
 import os

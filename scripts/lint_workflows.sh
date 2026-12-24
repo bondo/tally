@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs shellcheck (-S warning) on shell files, actionlint and zizmor (--offline) on workflows, using the linters pinned in
 # scripts/linters.pins. Anything missing or at another version is (re)installed by scripts/install_linters.sh, which
-# checks the sha256 of every archive first. No config files, no thresholds: a finding fails the run.
-# One ignore (M2-206.1; owner, 8026746539 on #1430): actionlint does not know `$/`, GitHub's form for a file of this repository at the running
+# checks the sha256 of every archive first. No config files, no thresholds, no ignores: a finding fails the run.
+# The one exception (M2-206.1; owner, 8026746539 on #1430): actionlint does not know `$/`, GitHub's form for a file of this repository at the running
 # commit, which zizmor asks for. Only that message about ci-slow.yml. Take it out when an actionlint release reads `$/`.
 # Usage: scripts/lint_workflows.sh                    all tracked shell files (*.sh, .githooks/*) and .github/workflows
 #        scripts/lint_workflows.sh shell FILE...      shellcheck only
