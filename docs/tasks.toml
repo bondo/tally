@@ -9797,12 +9797,23 @@ notes = "Found in the fix round of M2-207 (R1-01 of #1389). Tooling environment.
 id = "M2-207.3"
 title = "Tooling: a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator tests"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-207.1"]
 notes = "From the orchestrator: #1450 changed only scripts/, docs/ and mypy.ini, and its ui job ran the emulator for 32 minutes, because mypy.ini is not in EMULATOR_SAFE_FILES (scripts/ci_scope.py). Add mypy.ini and ruff.toml there; no build script or ci.yml step names either. PIT_SKIPS follow, since the PIT rule uses the same safe files. It widens a skip that owner decision 7985599125 does not cover: check what decides it. Tooling environment. Test first, with a negative case"
+
+[[task]]
+id = "M2-207.4"
+title = "Tooling: a PR that changes only mypy.ini or ruff.toml besides the safe places skips the Gradle gate self-tests"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-207.3"]
+notes = "Found in M2-207.3, which covers the emulator and PIT only. SKIP_FILES of scripts/ci_scope.py lacks mypy.ini and ruff.toml, so the selftests job and testLicenseeGate still run for them. Tooling environment. Test first, with a negative case"
 
 [[task]]
 id = "M2-197"
