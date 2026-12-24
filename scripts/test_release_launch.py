@@ -48,8 +48,8 @@ class FakeAdb:
     one repeats. `alive` is the sequence of pidof answers, the last one repeating. `log` is the logcat text, or a list of texts, one per
     `logcat -d` call, the last one repeating (a crash that lands later). `exit_info` answers `dumpsys activity exit-info`."""
 
-    def __init__(self, screens=(), alive=(True,), log="", install=(0, "Success\n"), start=(0, START_OK), exit_info=(0, "")):
-        self.exit_info = exit_info
+    def __init__(self, screens=(), alive=(True,), log="", install=(0, "Success\n"), start=(0, START_OK), exit_info=(0, ""), pidof=None, logcat_rc=0):
+        self.exit_info, self.pidof, self.logcat_rc = exit_info, pidof, logcat_rc
         self.screens, self.alive, self.log, self.install, self.start = list(screens), list(alive), log, install, start
         self.calls = []
         self.dumps = 0
@@ -63,6 +63,8 @@ class FakeAdb:
         if args[:3] == ["shell", "am", "start"]:
             return self.start
         if args[:2] == ["shell", "pidof"]:
+            if self.pidof:
+                return self.pidof
             i = min(self.pidofs, len(self.alive) - 1)
             self.pidofs += 1
             return (0, "1000\n") if self.alive[i] else (1, "")
@@ -74,6 +76,8 @@ class FakeAdb:
         if args[:4] == ["shell", "dumpsys", "activity", "exit-info"]:
             return self.exit_info
         if args[:3] == ["shell", "logcat", "-d"]:
+            if self.logcat_rc:
+                return self.logcat_rc, "error: device offline\n"
             if isinstance(self.log, str):
                 return 0, self.log
             i = min(self.logcats, len(self.log) - 1)
@@ -344,6 +348,36 @@ class Died(unittest.TestCase):
         self.assertLessEqual(max(map(len, message.splitlines())), 320)
         self.assertIn("Killing 499:", message)  # the latest of the log
         self.assertIn("reason=0 (", message)  # exit-info lists the newest first
+
+    def test_a_log_that_cannot_be_read_is_said_to_be_not_empty(self):
+        message = self.message(logcat_rc=255)
+        self.assertIn("system log: failed (exit 255: error: device offline)", message)
+        self.assertNotIn("no lines", message)
+
+    def test_a_pidof_that_fails_is_not_called_a_death_and_still_fails(self):
+        message = self.message(pidof=(255, "error: device offline\n"))
+        self.assertIn("could not be checked before the sign-in screen showed", message)
+        self.assertNotIn("died", message)
+
+    # Each way a line can name the process, without the `Start proc` line that would give the pid away.
+    def test_each_line_that_gives_a_pid_is_enough_to_find_the_lines_that_name_only_it(self):
+        for giver in (f"ActivityManager: Killing 77:{PKG}/u0a1 (adj 0): x", f"ActivityManager: Process {PKG} (pid 77) has died"):
+            log = f"12-24 1 1 I {giver}\n12-24 1 1 I Zygote  : Process 77 exited\n12-24 1 1 I lmkd    : Reaped (77)\n"
+            self.assertEqual(rl.system_lines(log, PKG), log.splitlines(), giver)
+
+    def test_a_longer_package_name_is_not_this_package(self):
+        log = f"1 I ActivityManager: Start proc 5:{PKG}.dev/u0a1 for x\n1 I ActivityManager: Killing 6:x.{PKG}/u0a1\n1 I Zygote: Process 5 exited\n"
+        self.assertEqual(rl.system_lines(log, PKG), [])
+
+    def test_the_activity_task_manager_is_read_too(self):
+        line = f"1 W ActivityTaskManager: Force removing ActivityRecord{{1 u0 {PKG}/.MainActivity}}: app died, no saved state"
+        self.assertEqual(rl.system_lines(line, PKG), [line])
+
+    def test_the_log_is_read_again_only_after_a_second(self):
+        clock = Clock()
+        with self.assertRaises(rl.LaunchError):
+            rl.launch(FakeAdb(alive=[False]), "app.apk", PKG, clock.sleep, clock)
+        self.assertEqual(clock.now, 1)
 
     def test_a_healthy_launch_reads_no_exit_info(self):
         adb = FakeAdb(screens=[screen(TAG)])
