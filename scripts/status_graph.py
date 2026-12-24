@@ -18,12 +18,10 @@ Every title is untrusted text: stripped of control characters, clipped and escap
 
 import sys
 from pathlib import Path
-from typing import Any
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status_visual  # noqa: E402  # justified: must follow the sys.path insert above
-import tasks  # noqa: E402  # justified: must follow the sys.path insert above
 
 PAD, MIN_WIDTH, MAX_WIDTH = 24, 960, 1290  # 14 px text is 9 px or more at the 830 px README column up to 1291 px
 NODE_H, HEADER, BAND_GAP = 24, 26, 10
@@ -68,16 +66,16 @@ CSS = (
 )
 
 
-def reduce(edges: list[tuple[str, str]]) -> tuple[list[tuple[str, str]], int]:
+def reduce(edges):
     """Transitive reduction of a DAG given as (from, to) pairs: (kept edges in first-seen order, number removed).
     Duplicates collapse without counting. An edge goes when its target is reachable from its source another way."""
     unique = list(dict.fromkeys(edges))
-    succ: dict[str, list[str]] = {}
+    succ = {}
     for a, b in unique:
         succ.setdefault(a, []).append(b)
-    memo: dict[str, set[str]] = {}
+    memo = {}
 
-    def reach(n: str) -> set[str]:
+    def reach(n):
         if n not in memo:
             memo[n] = set()  # also stops a cycle from recursing forever (the task file validator rejects cycles)
             for m in succ.get(n, ()):
@@ -88,14 +86,14 @@ def reduce(edges: list[tuple[str, str]]) -> tuple[list[tuple[str, str]], int]:
     return kept, len(unique) - len(kept)
 
 
-def layers(ids: list[str], edges: list[tuple[str, str]]) -> dict[str, int]:
+def layers(ids, edges):
     """Column of each task: 0 without open dependencies, else one more than its deepest dependency."""
-    preds: dict[str, list[str]] = {i: [] for i in ids}
+    preds = {i: [] for i in ids}
     for a, b in edges:
         preds[b].append(a)
-    out: dict[str, int] = {}
+    out = {}
 
-    def depth(i: str) -> int:
+    def depth(i):
         if i not in out:
             out[i] = 0  # cycle guard
             out[i] = 1 + max((depth(p) for p in preds[i]), default=-1)
@@ -104,15 +102,15 @@ def layers(ids: list[str], edges: list[tuple[str, str]]) -> dict[str, int]:
     return {i: depth(i) for i in ids}
 
 
-def attr(value: str) -> str:
+def attr(value):
     return escape(value, {'"': "&quot;"})
 
 
-def plural(n: int, one: str, many: str) -> str:
+def plural(n, one, many):
     return f"{n} {one if n == 1 else many}"
 
 
-def open_graph(model: dict[str, Any]) -> dict[str, Any]:
+def open_graph(model):
     """The open tasks (model order), the reduced edges and what is left out, from status_visual.build_model()."""
     nodes = [
         {"id": t["id"], "title": t["title"], "state": t["state"], "milestone": m["id"]}
@@ -129,7 +127,7 @@ def open_graph(model: dict[str, Any]) -> dict[str, Any]:
                 continue
             unmet = {u["ref"] for u in t["unmet"]}
             for d in t["deps"]:
-                if d.startswith(tasks.MILESTONE_DEP):
+                if d.startswith(status_visual.tasks.MILESTONE_DEP):
                     outside_milestone += 1
                 elif d in open_ids:
                     if by_state[d] == "parked" and d not in unmet:
@@ -155,20 +153,18 @@ def open_graph(model: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _near(graph: dict[str, Any]) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-    preds: dict[str, list[str]] = {n["id"]: [] for n in graph["nodes"]}
-    succs: dict[str, list[str]] = {n["id"]: [] for n in graph["nodes"]}
+def _near(graph):
+    preds, succs = {n["id"]: [] for n in graph["nodes"]}, {n["id"]: [] for n in graph["nodes"]}
     for a, b in graph["edges"]:
         preds[b].append(a)
         succs[a].append(b)
     return preds, succs
 
 
-def _rows(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, int], list[str]]) -> dict[str, int]:
+def _rows(graph, layer, cells):
     """Row of each task inside its band: a column is filled top down in its order, a task wanting the (rounded down) average row of its
     dependencies in the same band, so a chain stays level; a task never sits above the one before it."""
-    band_of = {n["id"]: n["milestone"] for n in graph["nodes"]}
-    rows: dict[str, int] = {}
+    band_of, rows = {n["id"]: n["milestone"] for n in graph["nodes"]}, {}
     preds = _near(graph)[0]
     for col in range(max(layer.values(), default=0) + 1):
         for b in graph["bands"]:
@@ -180,18 +176,17 @@ def _rows(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, i
     return rows
 
 
-def crossings(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, int], list[str]]) -> int:
+def crossings(graph, layer, cells):
     """Number of pairs of arrows that cross when each is drawn as a straight line from (column, row) to (column, row), the bands
     stacked in order. Arrows sharing an end do not count. The measure the ordering minimises."""
-    rows, top = _rows(graph, layer, cells), 0
-    base: dict[str, int] = {}
+    rows, base, top = _rows(graph, layer, cells), {}, 0
     for b in graph["bands"]:
         base[b["id"]] = top
         top += 1 + max((rows[n["id"]] for n in graph["nodes"] if n["milestone"] == b["id"]), default=0)
     band_of = {n["id"]: n["milestone"] for n in graph["nodes"]}
     point = {i: (layer[i], base[band_of[i]] + rows[i]) for i in rows}
 
-    def side(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> int:
+    def side(a, b, c):
         return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
     lines = [(point[a], point[b]) for a, b in graph["edges"]]
@@ -200,11 +195,11 @@ def crossings(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[st
     )
 
 
-def order_cells(graph: dict[str, Any], layer: dict[str, int], sweeps: int = SWEEPS) -> dict[tuple[str, int], list[str]]:
+def order_cells(graph, layer, sweeps=SWEEPS):
     """Cells (band id, column) -> task ids top to bottom. Starts from the model order; each sweep reorders the columns left to
     right by the average position of the dependencies, then right to left by the dependents (barycentre). The order with the
     fewest crossings seen (counted as in crossings()), the first one on a tie, is kept, so the result never has more crossings than the model order."""
-    cells: dict[tuple[str, int], list[str]] = {}
+    cells = {}
     for n in graph["nodes"]:
         cells.setdefault((n["milestone"], layer[n["id"]]), []).append(n["id"])
     band_no = {b["id"]: k for k, b in enumerate(graph["bands"])}
@@ -212,7 +207,7 @@ def order_cells(graph: dict[str, Any], layer: dict[str, int], sweeps: int = SWEE
     preds, succs = _near(graph)
     last = max(layer.values(), default=0)
 
-    def pos(cur: dict[tuple[str, int], list[str]]) -> dict[str, float]:
+    def pos(cur):
         return {i: band_no[band_of[i]] + (k + 0.5) / len(cell) for (_, _), cell in cur.items() for k, i in enumerate(cell)}
 
     best, best_count = {k: list(v) for k, v in cells.items()}, crossings(graph, layer, cells)
@@ -230,7 +225,7 @@ def order_cells(graph: dict[str, Any], layer: dict[str, int], sweeps: int = SWEE
     return best
 
 
-def critical_path(graph: dict[str, Any], layer: dict[str, int], end: str = CRITICAL_END) -> list[str]:
+def critical_path(graph, layer, end=CRITICAL_END):
     """The longest chain of open tasks ending at `end` (task ids, first to last); without that task, the longest chain overall. Among equally
     long chains the one with the smallest ids from the start wins (task M1-76). Empty for no tasks."""
     if not layer:
@@ -246,23 +241,22 @@ def critical_path(graph: dict[str, Any], layer: dict[str, int], end: str = CRITI
     return chain
 
 
-def source_colours(points: dict[tuple[str, str], list[tuple[int, int]]], colours: int | None = None) -> dict[str, int]:
+def source_colours(points, colours=None):
     """Palette index per source task for {(source, target): polyline}. Two sources are neighbours when some of their arrows come within
     CONFLICT px of each other. Sources go in order of most neighbours, then id; each takes the colour fewest of its already coloured
     neighbours have, then the one used least so far, then the lowest, so a source with fewer neighbours than colours never shares one."""
     colours = colours or len(PALETTE)
-    boxes: dict[str, list[tuple[int, int, int, int]]] = {}
+    boxes = {}
     for (a, _), pts in points.items():
         boxes.setdefault(a, []).extend(
             (min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1])) for p, q in zip(pts, pts[1:], strict=False) if p != q
         )
-    near: dict[str, set[str]] = {a: set() for a in boxes}
+    near = {a: set() for a in boxes}
     for a, b in ((a, b) for a in boxes for b in boxes if a < b):
         if any(p[0] <= q[2] + CONFLICT and q[0] <= p[2] + CONFLICT and p[1] <= q[3] + CONFLICT and q[1] <= p[3] + CONFLICT for p in boxes[a] for q in boxes[b]):
             near[a].add(b)
             near[b].add(a)
-    out: dict[str, int] = {}
-    used = [0] * colours
+    out, used = {}, [0] * colours
     for a in sorted(boxes, key=lambda a: (-len(near[a]), a)):
         taken = [sum(out.get(b) == k for b in near[a]) for k in range(colours)]
         out[a] = min(range(colours), key=lambda k: (taken[k], used[k], k))
@@ -270,10 +264,9 @@ def source_colours(points: dict[tuple[str, str], list[tuple[int, int]]], colours
     return out
 
 
-def _tracks[K: (tuple[str, str], tuple[tuple[str, str], int])](spans: dict[K, tuple[int, int]]) -> tuple[dict[K, int], int]:
+def _tracks(spans):
     """Track number per key for {key: (lo, hi)}: spans that overlap (ends included) never share a track; first fit in a fixed order."""
-    free: list[int] = []
-    out: dict[K, int] = {}
+    free, out = [], {}
     for key, (lo, hi) in sorted(spans.items(), key=lambda kv: (kv[1], kv[0])):
         t = next((k for k, end in enumerate(free) if end < lo), len(free))
         if t == len(free):
@@ -283,19 +276,19 @@ def _tracks[K: (tuple[str, str], tuple[tuple[str, str], int])](spans: dict[K, tu
     return out, len(free)
 
 
-def _reach(count: int) -> int:
+def _reach(count):
     """The largest port offset for count arrows at one side: 8 (eight slots each for leaving and arriving arrows) up to eight
     arrows, then one slot per arrow, so no two arrows at one side share an offset (#341)."""
     return max(8, count + count % 2)
 
 
-def node_height(count: int) -> int:
+def node_height(count):
     """The height of a box with count bent arrows at its busiest side: NODE_H up to eight, then 2 px more per arrow (a port offset
     stays 4 px inside the box on each side: the arrowhead is 8 px long and sits within the box edge)."""
     return max(NODE_H, 2 * (_reach(count) + 4))
 
 
-def _ports(count: int, odd: int) -> list[int]:
+def _ports(count, odd):
     """y offsets from the node centre for count arrows at one side, in the order of their other ends. Arrows leave on odd offsets
     and arrive on even ones, so a leaving and an arriving arrow never run along one line in the gap between two columns. Past eight
     arrows the offsets spread over the taller box of node_height (#341)."""
@@ -304,7 +297,7 @@ def _ports(count: int, odd: int) -> list[int]:
     return [slots[(2 * k + 1) * len(slots) // (2 * count)] for k in range(count)]
 
 
-def _route(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, int], list[str]], width_of: int, top: int) -> dict[str, Any]:
+def _route(graph, layer, cells, width_of, top):
     """Geometry from the final order. Arrows run in the gaps between columns and in the channels between rows. A short arrow (to the
     next column) leaves its source, runs along a track in the gap and arrives; a long one also runs along a track in the channel
     next to its source row, so it never passes behind a node. Arrows sharing a gap or channel get different tracks (TRACK px apart),
@@ -320,7 +313,7 @@ def _route(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, 
     # the bent arrows at each side of a node, in the order of their other ends; a row is as tall as its busiest node needs (#341)
     leaving = {i: sorted((e for e in edges if e[0] == i and e not in flat), key=lambda e: (at[e[1]], e[1])) for i in rows}
     arriving = {i: sorted((e for e in edges if e[1] == i and e not in flat), key=lambda e: (at[e[0]], e[0])) for i in rows}
-    row_h: dict[tuple[str, int], int] = {}
+    row_h = {}
     for i in rows:
         key = (band_of[i], rows[i])
         row_h[key] = max(row_h.get(key, NODE_H), node_height(max(len(leaving[i]), len(arriving[i]))))
@@ -345,8 +338,7 @@ def _route(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, 
         band_h[bid] = y - top
         top = y + BAND_GAP
     # where on a node's side each arrow ends: a flat one at the centre, the others spread, in the order of their other ends
-    out_off: dict[tuple[str, str], int] = {}
-    in_off: dict[tuple[str, str], int] = {}
+    out_off, in_off = {}, {}
     for i in rows:
         for table, mine, odd in ((out_off, leaving[i], 1), (in_off, arriving[i], 0)):
             if mine:
@@ -356,21 +348,20 @@ def _route(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, 
     y_to = {e: centre[e[1]] + in_off.get(e, 0) for e in edges}
     y_run = {e: ch_y[channel[e]] + TRACK * (ch_track[e] + 1) for e in long}
     # vertical pieces in each gap g (between columns g and g + 1): (arrow, 0) near the source, (arrow, 1) near the target
-    verticals: dict[int, dict[tuple[tuple[str, str], int], tuple[int, int]]] = {}
+    verticals = {}
     for e in edges:
         if e in long:
-            verticals.setdefault(layer[e[0]], {})[(e, 0)] = (min(y_from[e], y_run[e]), max(y_from[e], y_run[e]))
-            verticals.setdefault(layer[e[1]] - 1, {})[(e, 1)] = (min(y_run[e], y_to[e]), max(y_run[e], y_to[e]))
+            verticals.setdefault(layer[e[0]], {})[(e, 0)] = tuple(sorted((y_from[e], y_run[e])))
+            verticals.setdefault(layer[e[1]] - 1, {})[(e, 1)] = tuple(sorted((y_run[e], y_to[e])))
         elif e not in flat:
-            verticals.setdefault(layer[e[0]], {})[(e, 0)] = (min(y_from[e], y_to[e]), max(y_from[e], y_to[e]))
-    track: dict[tuple[tuple[str, str], int], tuple[int, int]] = {}
-    gap_count: dict[int, int] = {}
+            verticals.setdefault(layer[e[0]], {})[(e, 0)] = tuple(sorted((y_from[e], y_to[e])))
+    track, gap_count = {}, {}
     for g in sorted(verticals):
         tracks, gap_count[g] = _tracks(verticals[g])
         track.update({k: (g, t) for k, t in tracks.items()})
     columns = max(layer.values(), default=-1) + 1
 
-    def columns_at(step: int) -> list[int]:
+    def columns_at(step):
         xs = [PAD + 10]
         for g in range(columns - 1):
             xs.append(xs[-1] + width_of + LEAD + max(0, gap_count.get(g, 0) - 1) * step + TAIL)
@@ -380,7 +371,7 @@ def _route(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, 
     step = next((t for t in range(TRACK, 1, -1) if columns_at(t)[-1] + width_of + 10 + PAD <= MAX_WIDTH), 1)
     col_x = columns_at(step)
 
-    def lane(key: tuple[tuple[str, str], int]) -> int:
+    def lane(key):
         g, t = track[key]
         return col_x[g] + width_of + LEAD + t * step
 
@@ -403,22 +394,22 @@ def _route(graph: dict[str, Any], layer: dict[str, int], cells: dict[tuple[str, 
     }
 
 
-def _d(pts: list[tuple[int, int]]) -> str:
+def _d(pts):
     d = f"M{pts[0][0]} {pts[0][1]}"
     for (x0, y0), (x1, y1) in zip(pts, pts[1:], strict=False):
         d += f" H{x1}" if x1 != x0 else f" V{y1}" if y1 != y0 else ""
     return d
 
 
-def render_graph_svg(model: dict[str, Any]) -> str:
+def render_graph_svg(model):
     graph = open_graph(model)
     nodes, edges = graph["nodes"], graph["edges"]
     layer = layers([n["id"] for n in nodes], edges)
-    width_of = max((status_visual.text_width(n["id"]) for n in nodes), default=0) * CHAR + NODE_PAD  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+    width_of = max((status_visual.text_width(n["id"]) for n in nodes), default=0) * CHAR + NODE_PAD
     width = MIN_WIDTH
     out = []
 
-    def text(x: int, y: int, content: str, cls: str = "fg", extra: str = "") -> None:
+    def text(x, y, content, cls="fg", extra=""):
         out.append(f'<text x="{x}" y="{y}" class="{cls}"{extra}>{content}</text>')
 
     text(PAD, 36, TITLE, "fg t")
@@ -432,7 +423,7 @@ def render_graph_svg(model: dict[str, Any]) -> str:
     if graph["planned"]:
         lines.append("Not planned yet: " + ", ".join(graph["planned"]))
     for ln in lines:
-        text(PAD, y, escape(status_visual.clip(ln, 140)), "muted s")  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+        text(PAD, y, escape(status_visual.clip(ln, 140)), "muted s")
         y += 20
     y += 6
     if not nodes:
@@ -449,7 +440,7 @@ def render_graph_svg(model: dict[str, Any]) -> str:
         for b in graph["bands"]:
             bid = b["id"]
             opened = sum(n["milestone"] == bid for n in nodes)
-            name = status_visual.clip(bid + " " + b["title"], 40)  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+            name = status_visual.clip(bid + " " + b["title"], 40)
             label = f"{name}: {b['done']}/{b['total']} done, {opened} open"
             bands_svg.append(f'<rect x="{PAD}" y="{geo["band_top"][bid]}" width="{width - 2 * PAD}" height="{geo["band_h"][bid]}" rx="6" class="card"/>')
             node_svg.append(f'<text x="{PAD + 10}" y="{geo["band_top"][bid] + 18}" class="fg h">{escape(label)}</text>')
@@ -466,10 +457,10 @@ def render_graph_svg(model: dict[str, Any]) -> str:
             mid = ny + nh // 2
             node_svg.append(
                 f'<g data-id="{attr(n["id"])}" data-state="{n["state"]}">'
-                f"<title>{escape(n['id'] + ': ' + status_visual.clip(n['title'], 100) + ' (' + WORDS[n['state']] + ')')}</title>"  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+                f"<title>{escape(n['id'] + ': ' + status_visual.clip(n['title'], 100) + ' (' + WORDS[n['state']] + ')')}</title>"
                 f'<rect x="{x}" y="{ny}" width="{width_of}" height="{nh}" rx="4" class="nd-{n["state"]}"/>'
                 f"{_marker(n['state'], x + 10, mid, *MARK[n['state']])}"
-                f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>'  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+                f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>'
             )
         y = geo["end"]
     y += 4
@@ -520,7 +511,7 @@ def render_graph_svg(model: dict[str, Any]) -> str:
     return head + "\n" + "\n".join([*out, *bands_svg, *edge_paths, *node_svg, *shapes]) + "\n</svg>\n"
 
 
-def _marker(state: str, x: int, cy: int, cls: str, shape: str) -> str:
+def _marker(state, x, cy, cls, shape):
     if state == "ready":
         return f'<circle cx="{x}" cy="{cy}" r="4.5" class="{cls} {shape}"/>'
     if state == "review":
