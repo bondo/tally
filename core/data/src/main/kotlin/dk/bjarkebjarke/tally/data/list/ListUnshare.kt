@@ -47,10 +47,10 @@ internal suspend fun unshareListsInTries(
 ) = inTries { unshareListsOf(db, uid, householdId) }
 
 /**
- * [unshare], which lists and sends its pages, again when one is denied, in [triesUntilAllowed] (M2-173.1, #873): the
- * start's list delete runs beside it on this phone, and a list deleted after the query needs no unshare but denies its
- * whole page. Throws the last try's denial, and any other failure at once; the next start unshares the rest, except
- * after a Leave ([unshareLateShares]).
+ * [unshare], which lists and sends its pages, again when one is denied, in [triesUntilAllowed] (M2-173.1, #873): a
+ * list flagged and deleted after the query, by this phone or another, needs no unshare but denies its whole page.
+ * Throws the last try's denial, and any other failure at once; the next start unshares the rest, except after a Leave
+ * ([unshareLateShares]).
  */
 private suspend fun inTries(unshare: suspend () -> Unit) {
     val lastDenial =
@@ -94,7 +94,12 @@ internal suspend fun unshareListsUnqueued(
     }
 }
 
-/** The lists of [unshareListsOf] listed, then [send] for each page of up to [UNSHARE_PAGE], one after the other. */
+/**
+ * The lists of [unshareListsOf] listed, then [send] for each page of up to [UNSHARE_PAGE], one after the other. A list
+ * the server holds as `deleting` is left out: the start's list delete can delete several of them one after the other,
+ * and each could deny one of the tries ([inTries]). It stays shared until its delete ends, which its creator's next
+ * start finishes too. A flag only queued on this phone does not count (a server query shows it): it can still be lost.
+ */
 private suspend fun unsharePages(
     db: FirebaseFirestore,
     uid: String,
@@ -109,7 +114,9 @@ private suspend fun unsharePages(
                 .whereEqualTo("sharedWith", householdId)
                 .get(Source.SERVER)
         }.await()
-    for (page in listed.documents.map { it.reference }.chunked(UNSHARE_PAGE)) started { send(page) }.await()
+    val kept =
+        listed.documents.filter { it.getBoolean(ListDeletePass.DELETING) != true || it.metadata.hasPendingWrites() }
+    for (page in kept.map { it.reference }.chunked(UNSHARE_PAGE)) started { send(page) }.await()
 }
 
 /**
