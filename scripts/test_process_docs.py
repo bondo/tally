@@ -173,6 +173,9 @@ class GuardConflict(Has):
         self.assertIn(RECOVERY, bullet)  # the exact command scripts/hooks/test_guard_pins.py runs
         for needle in ("scripts/hooks/guard.pins", "`git merge --abort`", "one command", "sha256sum", "fresh session", "/tmp/pretooluse_guard.conflict"):
             self.assertIn(needle, " ".join(bullet.split()), needle)
+        for needle in ("exit 0", "`git status`"):  # the command succeeds although the merge is unfinished
+            self.assertIn(needle, bullet, needle)
+        self.has(read("agents", "prompts", "implementer.md"), "changes `pretooluse_guard.py` merges `main` only with the command of")
 
 
 class ProcessFileLists(Has):
@@ -222,7 +225,8 @@ BROKEN = {
     "test_add_repo_bullet_names_the_rule_and_its_limits": [(ORCHESTRATION, drop("**Attaching the repository"))],
     "test_orchestration_names_the_rules_and_their_limits": [(ORCHESTRATION, drop("install_linters.sh"))],
     "test_orchestration_gives_the_way_out_of_a_merge_that_conflicts_in_the_guard": [
-        (ORCHESTRATION, drop("git show origin/main:scripts/hooks/pretooluse_guard.py"))],
+        (ORCHESTRATION, drop("git show origin/main:scripts/hooks/pretooluse_guard.py")),
+        ("agents/prompts/implementer.md", drop("merges `main` only with the command of"))],
     "test_the_documented_lists_name_every_process_file": [
         ("CLAUDE.md", drop("`scripts/linters.pins`")), (ORCHESTRATION, drop("`scripts/linters.pins`"))],
 }

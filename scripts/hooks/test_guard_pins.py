@@ -35,10 +35,11 @@ UPDATE = f"scripts/update-branch.sh 12 {SHA}"
 MERGE = f"python3 -I scripts/merge_ready.py 12 {SHA} general"
 CALLS = (MARK, UPDATE, MERGE)
 CONFLICT_COPY = "/tmp/pretooluse_guard.conflict"
+MAIN_COPY = "/tmp/pretooluse_guard.main"
 # The way out of a merge that may conflict in the guard's code: merge and, when that left conflict markers in the guard, keep a copy and put
 # main's guard back, all in one command, because the guard is not read again before the next one.
 RECOVERY = (f"git merge --no-edit origin/main || {{ grep -q '^<<<<<<< ' {GUARD_REL} && cp {GUARD_REL} {CONFLICT_COPY} "
-            f"&& git show origin/main:{GUARD_REL} > {GUARD_REL}; }}")
+            f"&& git show origin/main:{GUARD_REL} > {MAIN_COPY} && cp {MAIN_COPY} {GUARD_REL}; }}")
 
 
 def read_bytes(path: str) -> bytes:
@@ -83,7 +84,7 @@ def install() -> str:
 def own_guard(d: str, tool: str, tool_input: dict[str, Any], env: dict[str, str] | None = None) -> "subprocess.CompletedProcess[str]":
     """The guard copy of d, which reads the pin file beside it."""
     return subprocess.run([sys.executable, "-I", os.path.join(d, GUARD_REL)], input=json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": d}),
-                          capture_output=True, text=True, env=clean_env(env))
+                          capture_output=True, text=True, env=clean_env(env), timeout=60)  # a guard that hangs fails the test
 
 
 def bash(d: str, command: str, env: dict[str, str] | None = None) -> int:
@@ -251,7 +252,8 @@ class WayOut(unittest.TestCase):
         """Runs command in d, with the copy of a conflicted guard kept in a directory of this test; returns that path."""
         keep = tempfile.mkdtemp()
         copy = os.path.join(keep, "pretooluse_guard.conflict")
-        subprocess.run(["bash", "-c", command.replace(CONFLICT_COPY, copy)], cwd=d, capture_output=True, env=clean_env())
+        command = command.replace(CONFLICT_COPY, copy).replace(MAIN_COPY, os.path.join(keep, "pretooluse_guard.main"))
+        subprocess.run(["bash", "-c", command], cwd=d, capture_output=True, env=clean_env(), timeout=60)
         return copy
 
     def code_conflict(self) -> str:
@@ -277,6 +279,11 @@ class WayOut(unittest.TestCase):
         kept = read_bytes(copy)
         for needle in (b"<<<<<<< ", b'"ours"', b'"theirs"', b">>>>>>> "):
             self.assertIn(needle, kept, needle)
+
+    def test_the_recovery_command_never_empties_the_guard_when_main_cannot_be_read(self) -> None:
+        d = self.code_conflict()  # an empty guard would exit 0 and allow everything
+        self.shell(d, RECOVERY.replace("git show origin/main:", "git show no-such-ref:"))
+        self.assertIn(b"<<<<<<< ", read_bytes(os.path.join(d, GUARD_REL)))
 
     def test_the_recovery_command_leaves_a_guard_that_merged_cleanly(self) -> None:
         d = self.diverge("scripts/mark-ready.sh", b"#!/bin/bash -p\n", b"#!/bin/bash -p\n# ours\n", b"#!/bin/bash -p\n# theirs\n")
