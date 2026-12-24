@@ -215,13 +215,14 @@ class Static(unittest.TestCase):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(Path(ROOT) / name, root / name)
             fixture.single(Path(ROOT), root)
-            fixture.move(root)
 
             def run():
                 command = [sys.executable, "-I", str(root / "scripts/check_nix_shell.py")]
                 done = subprocess.run(command, capture_output=True, text=True, check=False)
                 return done.returncode, done.stdout + done.stderr
 
+            self.assertEqual(run(), (0, ""))  # with no ci-slow.yml
+            fixture.move(root)
             self.assertEqual(run(), (0, ""))
             with (root / fixture.SLOW).open("a") as slow:
                 slow.write("\n  nix:\n    steps:\n      - run: python3 -I scripts/check_nix_shell.py --live\n")

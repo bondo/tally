@@ -946,11 +946,15 @@ class SlowWorkflow(unittest.TestCase):
             with self.subTest(new=new or old, words=words):
                 self.flagged(self.moved(old, new), *words)
 
-    def test_neither_workflow_has_another_top_level_key(self):
+    def test_neither_workflow_has_another_top_level_key_or_defaults_on_a_job(self):
         for name in (fixture.CI, fixture.SLOW):
             for key in ("defaults: {run: {shell: 'true {0}'}}\n", "run-name: x\n"):  # the first makes every `run` step do nothing
                 with self.subTest(name=name, key=key):
-                    self.flagged(self.moved("jobs:\n", key + "jobs:\n", name), f"{name.rsplit('/', 1)[1]}: top-level key", key.split(":")[0])
+                    self.flagged(self.moved("jobs:\n", key + "jobs:\n", name), f"{name.rsplit('/', 1)[1]}: top-level key `{key.split(':')[0]}`")
+            with self.subTest(name=name, on="a job"):
+                job = "wrapper" if name == fixture.CI else "pit"
+                old = f"  {job}:\n    name: {job}\n"
+                self.flagged(self.moved(old, old + "    defaults: {run: {shell: 'true {0}'}}\n", name), f"{name.rsplit('/', 1)[1]} job {job}: `defaults`")
 
     def test_ci_yml_must_call_the_slow_workflow_exactly_so(self):
         caller = "    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"
