@@ -1048,8 +1048,8 @@ class EnvironmentTest(unittest.TestCase):
             self.assertIn(path, why)
 
     def test_other_paths_do_not(self):
-        for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "scripts/test_process_docs_x.py", "scripts/pr_size_x.py",
-                     "app/src/main/kotlin/A.kt"):
+        for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "scripts/test_process_docs_x.py",
+                     "scripts/pr_size_x.py", "app/src/main/kotlin/A.kt"):
             self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
 
 
