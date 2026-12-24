@@ -116,6 +116,13 @@ def test_a(self):
     r = self.git("commit", "-q", "--allow-empty", "-m", "c", GIT_DIR="")
     self.assertEqual(r.returncode, 0, r.stderr)
 """
+# Needs a harmless global config and writes nothing: it only reads, so no commit or sentinel change can show it.
+READS_GLOBAL_CONFIG = REPO + """
+def test_a(self):
+    self.d = tempfile.mkdtemp()
+    self.git("init", "-q")
+    self.assertNotEqual(self.git("config", "--get", "commit.gpgsign").stdout.strip(), "true")
+"""
 # A leak that reports nothing itself: the commit's exit status is ignored, so only the sentinel can show it.
 SILENT_LEAK = REPO + """
 def test_a(self):
@@ -164,10 +171,13 @@ class CombinedRun(unittest.TestCase):
         self.assertIn("gpg", out)
         self.assertNotIn("modified the repository", out)
 
+    def test_a_test_that_only_reads_the_global_config_fails(self) -> None:
+        self.passes_without_settings("test_fx_read.py", READS_GLOBAL_CONFIG)
+        self.assertIn("test_fx_read.py failed", self.problems("test_fx_read.py", READS_GLOBAL_CONFIG))
+
     def test_the_hostile_config_does_not_hide_a_leak_into_git_dir(self) -> None:
-        """The signing setting would make a leaked commit fail, so the sentinel would stay as it was: the sentinel switches it off."""
-        out = self.problems("test_fx_leak.py", SILENT_LEAK)
-        self.assertIn("modified the repository named by GIT_DIR", out)
+        """The signing setting makes a leaked commit fail, so the sentinel stays as it was: the signing attempt itself is reported."""
+        self.assertIn("tried to sign", self.problems("test_fx_leak.py", SILENT_LEAK))
 
     def test_a_test_skipped_in_the_combined_run_is_a_problem(self) -> None:
         for setting in ("GIT_DIR", "GIT_CONFIG_NOSYSTEM"):
