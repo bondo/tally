@@ -24,6 +24,7 @@ import io.kotest.property.checkAll
 
 // trace: M2-20.4
 // trace: M2-20.4.2
+// trace: M2-213.2
 
 private const val RUNS = 2000
 
@@ -163,7 +164,7 @@ class DeniedCreatesTest :
             creates.updateDenied("m", 3, Edit("x"), "edit") shouldBe Classify
             creates.back("m", "x", 2) shouldBe emptyList()
             creates.denied("m", "x", 2) // answered: forgotten, so a late denial or loss of it changes nothing
-            creates.gone("m", "x", 2)
+            creates.gone("m", "x", 2) shouldBe emptyList()
             creates.updateDenied("m", 4, SetHave("x", true), "tick") shouldBe Classify
             creates.sent("l", "x", 1)
             creates.denied("l", "x", 1)
@@ -220,7 +221,8 @@ class DeniedCreatesTest :
             creates.updateSent("l", 2, SetHave("x", true))
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 2, SetHave("x", true), "tick") shouldBe Held
-            creates.gone("l", "x", 1)
+            creates.gone("l", "x", 1) shouldBe listOf("tick") // M2-213.2: told what it dropped, once
+            creates.gone("l", "x", 1) shouldBe emptyList()
             creates.denied("l", "x", 1)
             creates.updateDenied("l", 3, Edit("x"), "edit") shouldBe Quiet
             creates.back("l", "x", 1) shouldBe emptyList()
