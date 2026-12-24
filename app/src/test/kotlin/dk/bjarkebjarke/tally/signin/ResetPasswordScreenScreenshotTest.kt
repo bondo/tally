@@ -15,10 +15,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-140 AUTH-08.1
+// trace: M2-218.1.1
 
 /**
- * M2-140 goldens of wireframe 28, reset password: the empty form, the field error and the "sent" message, in the six
- * cases of [GoldenCases.online].
+ * M2-140 goldens of wireframe 28, reset password: the empty form, the field error, the "sent" message and the
+ * too-many-attempts card (M2-218.1.1), in the six cases of [GoldenCases.online].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,6 +45,8 @@ class ResetPasswordScreenScreenshotTest(
                 "Empty" to ResetPasswordUiState(),
                 "InvalidEmail" to ResetPasswordUiState(email = "ann@", error = ResetPasswordError.InvalidEmail),
                 "Sent" to ResetPasswordUiState(email = "ann@example.com", sent = true),
+                "TooManyAttempts" to
+                    ResetPasswordUiState(email = "ann@example.com", error = ResetPasswordError.TooManyAttempts),
             )
 
         @JvmStatic
