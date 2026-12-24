@@ -5446,7 +5446,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-05", "M3-16"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04. An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299"
 
 [[task]]
 id = "M3-17.1"
@@ -5520,8 +5520,8 @@ milestone = "M3"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7"]
-notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too), and the stored size of the history against M3.md section 1"
+depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-24.7", "M2-270.10", "M3-25.2"]
+notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too, and the listener of a list's order, M2.md 9.5), and the stored size of the history against M3.md section 1"
 
 [[task]]
 id = "M3-23"
@@ -6214,14 +6214,25 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 
 [[task]]
 id = "M6-05.1.6"
-title = "mypy --strict, step 2q: the next five modules, one per-module section each (issue 40; about 418 errors)"
+title = "mypy --strict, step 2q: four modules, one per-module section each (issue 40; about 344 errors)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.5"]
+notes = "Done: status_graph, test_startup_upgrade, test_dependency_floors, hooks/test_run_hook_tests. status_graph (89) replaced test_min_version_check (moved to M6-05.1.7); it was the smallest free module after it, ahead of the 92 and 94 ones bar test_dependency_floors. Planned as: Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.5: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_startup_upgrade 78, hooks/test_run_hook_tests 85, test_dependency_floors 85, test_min_version_check 85, test_process_docs 85); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.7"
+title = "mypy --strict, step 2r: the next three modules, one per-module section each (issue 40; about 275 errors)"
 milestone = "M6"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M6-05.1.5"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.5: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_startup_upgrade 78, hooks/test_run_hook_tests 85, test_dependency_floors 85, test_min_version_check 85, test_process_docs 85); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+depends_on = ["M6-05.1.6"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.6: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_min_version_check 85, hooks/test_guard_round2 94, test_process_docs 96; test_status_workflow 85 comes first once the open PR #1471 has merged); three, not five, because 344 errors gave 436 counted lines in step 2q; about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. In test_min_version_check, keep the line `self.body, self.error, self.requests = body, error, []` unchanged and declare `requests` with its type on the class: annotating `__init__` alone passes scripts/guards.sh, splitting that assignment in the same hunk does not. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -7309,6 +7320,147 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-210"]
 notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, RecentsFailureMessage and ActOnFresh and their four test files have had no caller since M2-210 (about 300 lines with the tests). Delete them; nothing else. Normal env"
+
+[[task]]
+id = "M2-270"
+title = "Plan: reorder the items of a list by hand, \"My order\" (docs)"
+milestone = "M2"
+status = "done"
+assignee = "planner"
+risk = "normal"
+depends_on = []
+notes = "Owner request and answers 8038637539 on #1430, items 1, 2 and 4, and 8046638875 (moving only in My order, Undo takes back a move). docs/milestones/M2.md section 9, the rows below and M3-25 to M3-25.2. No implementer starts before a fresh review of the plan is clean. It does not hold the first release: no release task depends on these rows; if some are open when M2 is to be closed, the orchestrator parks them under that decision"
+
+[[task]]
+id = "M2-270.1"
+title = "Design: My order on the open list, with the handle, its menu and dragging (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "planner"
+risk = "normal"
+depends_on = ["M2-270"]
+notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Wireframes, light and dark, en and da, 200 % font: the choice between today's order and My order (weigh the list's menu against an icon: the chip row already holds Missing, Have, Undo and Redo), a list in My order with handles (plain and collection, a long name), the handle's menu on the first, a middle and the last row, a row being dragged, a read-only list, the message when someone chooses My order on a shared list, the message that the first choice needs a connection (K8), the messages for a move undone, redone and not undone as the order has changed since (K16: it blames nobody). The Danish words for every text, the TalkBack names and what it says after a move (K24). Stories: ITEM-05.1, .2 and .6, OQ-8 and section 8 changed, ITEM-08 new, as 9.6, with the milestone tag M2 on .1 to .14 and M3 on .15 and .16; flow.md section 5; the Items row of PLAN 1; docs/privacy section 2, en and da (K21). Files of open PR #1454 (stories, wireframes) and of the change-log plan: the later one merges main. Design review, then M2-O5"
+
+[[task]]
+id = "M2-270.2"
+title = "Rules: the order document of a list and the list's sort"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-O5"]
+notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
+
+[[task]]
+id = "M2-270.3"
+title = "Rules: the fuzz model knows a list's order, and older write shapes pass on a list in My order"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.2"]
+notes = "area:security-rules. M2.md section 9. K14, K15. model.ts and fuzz.ts: the order document and sort in random batches beside items, shares and deletes; the model and the rules agree; fuzz cases renewed. compat-run: every supported fixture passes on a list with sort and an order document, its list delete too, as only the order document stays behind. Same files as M3-10. Tag ITEM-08.6, .12. About 250 lines"
+
+[[task]]
+id = "M2-270.4"
+title = "Domain: places, My order and moves"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.1"]
+notes = "M2.md section 9. K1 to K6, K10, K12, K16. Pure Kotlin, BigInteger or digit arithmetic, no floating point; nothing calls it yet. Waits for the lines of ITEM-08 in the stories file (M2-270.1), which its tags name, not for M2-O5. HandOrder(start, placed) with the order of items, tolerant of an unknown or malformed entry; move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; an item not in start is last by createdAt; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.1, .4, .5, .6, .7, .9, .10. About 400 lines"
+
+[[task]]
+id = "M2-270.5"
+title = "Data: read a list's sort and its order"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.2", "M2-270.4"]
+notes = "Merge after the owner approved the deploy of M2-270.2. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
+
+[[task]]
+id = "M2-270.6"
+title = "Data: the write shapes of a list's order"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.3"]
+notes = "area:sync-merge. M2.md section 9. K8, K10, K15. Builders in Payloads and WriteShapes for the start (one batch), sort alone and the move (update() of placed.<id> by field path, never set(merge); one place, several, one taken out), the next free compat fixture (older ones unchanged, floor.json as it is), OldShape, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes an order. The fixture repeats every shape, so the PR may need the big-pr label (orchestrator). Component tests of each shape; the integration level comes from M2-270.6.1 and .6.2, whose tests tag this row too. About 250 lines by hand"
+
+[[task]]
+id = "M2-270.6.1"
+title = "Data: choose My order or today's order, also offline"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.5", "M2-270.6"]
+notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K7 to K9, K13. The start as one batch, sort alone afterwards; queued, not awaited. start holds every item in today's order whatever filter is on, and needs the whole list: the server's answer, or as many items in the copy as itemCount; else a typed answer that it needs a connection, and nothing is written. Component tests for the plan of each write: with Missing on, the hidden items are in start; one item fewer in the copy than itemCount, offline: refused; the same count: written; sort alone needs no whole list. Emulator tests: the start with a filter on gives the second phone every item in the first one's order; offline on a phone that never read the whole list, then online; an offline start, then online; a new list made, filled and ordered offline; back to today's order and My order again as it was; a second start is refused without a message. A refusal must not reach ItemDenial. Tag ITEM-08.2, .3, .8; also M2-270.3 and M2-270.6. About 350 lines"
+
+[[task]]
+id = "M2-270.6.2"
+title = "Data: move an item, also offline and on two phones"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.6.1"]
+notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K3 to K5, K10 to K12. The move on M2-270.4's answer, in one update(); queued, not awaited. Emulator tests: offline moves, then online; two phones that both start and move offline: the second start is refused and its moves land; two items at once, one item at once; a move of an item the other phone removes, then its Undo; a move on a list being deleted, gone or no longer shared leaves no message of its own; entries of removed items taken out past 500. A refusal must not reach ItemDenial. Component tests for the plan of each write. Tag ITEM-08.4, .7, .8, .9; also M2-270.3 and M2-270.6. About 350 lines"
+
+[[task]]
+id = "M2-270.7"
+title = "Data: a deleted list takes its order along, and the export follows it"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.5"]
+notes = "area:sync-merge. M2.md section 9. K18 to K20. ListDeletePass deletes order/hand in the batch that deletes the list, when the list has sort in what the server answered; the resume and the account deletion go through the same pass. Export: a list in My order reads its document from the server and is written in that order, a failed read fails the export as today. Must be in before M2-270.8, the first build that can start an order. Same pass as M3-12 and M3-13: the later one merges main. Emulator tests: nothing is left under a deleted list, also after a crash between the pages and from a member; a list without sort sends no extra delete; component tests of the export order. Tag ITEM-08.13, .14. About 250 lines"
+
+[[task]]
+id = "M2-270.8"
+title = "UI: choose My order, and the open list shown in it"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.6.1", "M2-270.7", "M3-05", "M3-24.6"]
+notes = "M2.md section 9. K7, K13, K22 and the approved wireframes. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. The choice with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+
+[[task]]
+id = "M2-270.9"
+title = "UI: move an item without dragging, from the handle's menu and as TalkBack and switch actions"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.6.2", "M2-270.8"]
+notes = "M2.md section 9. K6, K22 to K24, K26. The handle, at least 48 dp, only in My order; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+
+[[task]]
+id = "M2-270.10"
+title = "UI: drag an item by its handle"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-270.9"]
+notes = "M2.md section 9. K25. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write when the item is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
 
 # slot 1
 
@@ -8974,6 +9126,40 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. Three refusals: a task id longer than 30 characters (TASK_ID_RE; the live ruff chunk row has 41), a re-check of a head that only took main when no finding is open, and one approver message for several PRs (today only with --profile). Tests first in scripts/test_spawn_msg.py, one failing case per refusal; negative cases: an id with a space or a quote, a re-check whose delta holds more than a merge of main, a security-rules, sync-merge or release PR inside an approver batch (7368963250 item 2). Tooling env"
+
+[[task]]
+id = "M3-25"
+title = "Undo and Redo of a move while the list is open"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.9", "M3-04.2"]
+notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since, also when a neighbour's move gave the item a new place (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1. If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
+
+[[task]]
+id = "M3-25.1"
+title = "Rules: a move in the stored history"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25", "M3-19"]
+notes = "area:security-rules. M2.md section 9. K16, K17; M3.md H7, H12, H15. Until this row the rules of M3-08 refuse move as an unknown key. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, in a closed log or one that does not count any more (the move is refused with it, M3.md H9), and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
+
+[[task]]
+id = "M3-25.2"
+title = "Data: Undo takes back moves from the stored history"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25.1", "M3-17.1"]
+notes = "area:sync-merge. M2.md section 9. K16. The entry in the move's batch, its write shape in the next free compat fixture, and the step read back from the log in place of the phone's memory (M3-25). For M3-16 an entry with move is no step and no change of the item: from here my own are steps, others' still count for nothing in H3 and H4 (K17). Named test: I add Milk, rename it and undo that, Anna moves it, and my next Undo takes back the add. docs/privacy, en and da, before the build that writes them: moves are among the stored changes (K20; approver). The log of changes still shows no move (test on its reader). Emulator tests: a move undone after a restart and on another phone of mine; one that someone moved since stays; a move made offline while I was removed, my log was closed and I was added again is refused without a message and not sent again, and my next move is in a new log (K11). Tag ITEM-08.16. About 250 lines"
+
 [[task]]
 id = "MO-O25"
 title = "Approve the privacy text on the record of unsettled changes (en, da)"
@@ -9349,6 +9535,16 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
+
+[[task]]
+id = "M2-O5"
+title = "Approve My order: the wireframes, the texts in English and Danish, the stories and the privacy line"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-270.1"]
+notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built). The two choices about Undo and where items can be moved are answered: 8046638875"
 
 # slot 6
 
@@ -10201,6 +10397,17 @@ depends_on = ["M2-217"]
 notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips the AndroidManifest.xml of module source sets that a release or benchmark build merges: app/src/main, app/src/release and library modules such as core/data/src/main (app/src/benchmark already runs). Also app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
 
 # slot 8
+
+[[task]]
+id = "M2-298"
+title = "Tooling: retire the empty cost ledger"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8046639482 on #1430, item 3; finding T10 of docs/reviews/tooling-review-1.md. docs/ledger/cost-ledger.txt, agent_metrics.py ledger-add and pacing --ledger are removed; pacing reads the metrics issues and the state-issue chain. The review-run command agent_metrics.py ledger (M1-240) stays. Tooling env"
 
 [[task]]
 id = "M2-288"
