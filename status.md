@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 376/410 (91%) | 34 |
+| M2 | Inventory lists | 377/411 (91%) | 34 |
 | M3 | Undo and redo | 14/44 (31%) | 30 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 376/410 done (91%), 34 open.
+**Progress:** 377/411 done (91%), 34 open.
 
 ### Tasks
 
@@ -813,6 +813,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | done | none | implementer |  |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
+| M2-266 | The messages on the Lists screen name the item and the list (#1341) | done | M2-128.1 | implementer |  |
 | M2-216 | Tooling&#58; a class A row whose code is in app/ can have an integration-level test (#1367) | done | M2-180.4 | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
@@ -1496,7 +1497,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 71 | 26 |
-| Class B | 41 | 8 |
+| Class B | 42 | 8 |
 | Class C | 70 | 87 |
 
 Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
@@ -1536,7 +1537,9 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1447](https://github.com/bondo/tally/issues/1447): M2-198.2&#58; the type filter in the sort menu, its chip and the empty result
+- **PR to merge** [#1482](https://github.com/bondo/tally/issues/1482): M2-197.1.2&#58; the pins in my users doc, read and written
 - **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
+- **PR to merge** [#1495](https://github.com/bondo/tally/issues/1495): M2-285&#58; tooling review 1, fewer tokens and more reliability (docs)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
