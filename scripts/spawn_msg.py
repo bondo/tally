@@ -47,6 +47,12 @@ Usage:
                   §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
                   owner-only path of every PR (--pr repeats for a batch)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
+  --short         print a spawn prompt of a few lines instead (M2-237.1, owner decision 8034374024), plus the profile line: the worker runs the printed command,
+                  which prints the full message from origin/main (not from its own branch), pinned with --expect-head (the PR head; a moved head stops the
+                  worker), --comments-through (later comments are ignored) and --rounds-through (a `ROUND IN PROGRESS` comment finished later is ignored), so
+                  round and findings are those of spawn time. --note TEXT (repeatable) adds a line of the orchestrator's. --collab, --tasks-toml and
+                  --profile are refused (the worker cannot read a local file), and so is free text or a branch name that speaks of an approval (a tripwire
+                  against accidents, not a guarantee). The approver has no short form: its message is already shorter than one.
 
 The branch, head sha and number come from pr.json. The PR body of a non-owner author and --collab text are collaborator text: quoted in a
 fence longer than any backtick run inside, never expanded as placeholders.
@@ -59,6 +65,7 @@ import argparse
 import contextlib
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -103,7 +110,19 @@ SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 NO_PR = "none yet \u2014 open a draft PR from your branch on your first push"  # the PR words of the implementer message of a branch without a PR
 SESSION_RE = findings.SESSION_RE
 TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
-MAX_INPUTS = 500  # characters; a longer --inputs is an error, never cut (the message would be half-filled)
+MAX_INPUTS = 500  # characters; a longer --inputs or --note is an error, never cut (the message would be half-filled)
+# a tripwire for --short free text, not a guarantee; "approver" is a role, not an approval
+APPROVAL_RE = re.compile(
+    r"(?:\b|pre-?)approv(?:al|als|e|ed|es|ing)\b|\bauthori[sz](?:e|ed|es|ation)\b|\bsign(?:ed|s)?[- ]off\b|\blgtm\b|\bgo[- ]ahead\b|\bveto\b"
+    r"|\bowner(?:'s)? ok(?:ay)?\b|decision \(owner",
+    re.I,
+)
+# the command of a short prompt: the script and docs of origin/main in a throwaway worktree, so neither the worker's commit nor the PR under review picks them
+# the refs are spelled out: a narrow clone's `git fetch origin main` creates no origin/main
+RUN_MAIN = (
+    'git fetch -q origin {refs} && d=$(mktemp -d) && git worktree add -q --detach "$d/m" origin/main && '
+    '{{ python3 -I -B "$d/m/scripts/spawn_msg.py" {args}; s=$?; git worktree remove "$d/m"; (exit $s); }}'
+)
 PLACEHOLDER_RE = re.compile(r"( ?)\{([^{}]+)\}")
 TASK_ROWS_RE = re.compile(
     r"^if this PR's docs/tasks\.toml diff changes more than status lines: \"(.*)\" (\(owner decision[^)]*\)); otherwise omit this line$", re.S
@@ -252,6 +271,24 @@ def collaborator_text(pr, collab):
     return "\n" + "\n".join(parts) if parts else "none"
 
 
+def comments_of(a, dest):
+    """dest/comments.json; with --comments-through, only the comments that existed at spawn time."""
+    comments = findings.read_json(dest, "comments.json", need_list=True)
+    if a.comments_through is not None:
+        comments = [c for c in comments if comment_id(c) <= a.comments_through]
+    if a.rounds_through is not None:  # a comment edited into a later round after the spawn (8.3: ROUND IN PROGRESS)
+        later = {r.cid for r in findings.rounds(comments) if r.round > a.rounds_through}
+        comments = [c for c in comments if comment_id(c) not in later]
+    return comments
+
+
+def comment_id(c):
+    cid = c.get("id") if isinstance(c, dict) else None
+    if not isinstance(cid, int):
+        raise Problem("comments.json: a comment has no numeric id (the PR data is incomplete)")
+    return cid
+
+
 def approver_state_issue(a):
     """--state-issue, else the current state issue found by its label (owner decision 7929668571 item 6)."""
     if a.state_issue is not None:
@@ -275,8 +312,10 @@ def build(role, dest, a):
     number = field(pr, "number", "pr.json", kind=int)
     branch = field(pr, "head.ref", "pr.json", SAFE_RE)
     head = field(pr, "head.sha", "pr.json", SHA_RE)
+    if a.expect_head is not None and head != a.expect_head:
+        raise Problem(f"the PR head moved: this spawn pinned {a.expect_head}, PR #{number} is now at {head}; do not continue, report status blocked")
     if role == "approver":
-        comments = findings.read_json(dest, "comments.json", need_list=True)
+        comments = comments_of(a, dest)
         history = findings.rounds(comments)
         return {
             "pr": str(number),
@@ -287,9 +326,9 @@ def build(role, dest, a):
             "deferral records": deferral_records(pr, comments, history),
         }
     if role == "fixround":
-        return fixround(pr, findings.read_json(dest, "comments.json", need_list=True), number, branch, head, a)
+        return fixround(pr, comments_of(a, dest), number, branch, head, a)
     if role in ("reviewer", "recheck", "second"):
-        comments = findings.read_json(dest, "comments.json", need_list=True)
+        comments = comments_of(a, dest)
         history = findings.rounds(comments)
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
         done, more = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
@@ -590,6 +629,67 @@ def approver_profile_line(a, dests):
     return f"profile: {name} model={spec['model']} effort={spec['effort']} environment=normal tags={','.join(tags)}\n"
 
 
+def worker_args(a, values, dest):
+    """The arguments of the command in a short prompt: those of this call, with the PR head and the newest comment of now pinned."""
+    args = [a.role]
+    if dest is not None:
+        pr = findings.read_json(dest, "pr.json")
+        args += ["--pr", str(pr["number"]), "--expect-head", pr["head"]["sha"]]
+        if a.role not in ("implementer", "oneoff"):  # the roles whose message reads the comments
+            comments = comments_of(a, dest)
+            last = max((r.round for r in findings.rounds(comments)), default=0)
+            args += ["--comments-through", str(max(map(comment_id, comments), default=0)), "--rounds-through", str(last)]
+    args += ["--orchestrator", a.orchestrator]
+    args += ["--new-batch"] if a.new_batch else []
+    for flag, value in (
+        ("--role", a.role_name),
+        ("--branch", a.branch),
+        ("--title", a.title),
+        ("--inputs", a.inputs),
+        ("--batch", a.batch),
+        ("--tasks-ref", a.tasks_ref),
+        ("--owner-handle", a.owner_handle),
+    ):
+        args += [f"{flag}={value}"] if value is not None else []  # one word, so a value may start with a dash
+    args += ["--collaborator-handle", a.collaborator_handle] if a.collaborator_handle != "none" else []
+    return args + [x for t in a.task or [] for x in ("--task", t)]
+
+
+def short_message(a, values, dest):
+    """The spawn prompt of a few lines and, last, the profile line (for create_session, not part of what the worker must read)."""
+    args = worker_args(a, values, dest)
+    what = [] if dest is None else [f"PR #{args[args.index('--pr') + 1]} head {args[args.index('--expect-head') + 1][:8]}"]
+    what += ["task " + ", ".join(a.task)] if a.task else []
+    what += [f"branch {a.branch}"] if a.branch is not None else []
+    what += [f"round {values['round']}"] if "round" in values else []
+    refs = " ".join(f"+{b}:refs/remotes/origin/{b}" for b in dict.fromkeys(filter(None, ("main", a.tasks_ref))))
+    lines = [
+        f"Tally {a.role}: {', '.join(what)}. Orchestrator session: {a.orchestrator}.",
+        "Run this first; what it prints is your task message (from origin/main, not your branch), follow it exactly.",
+        "  " + RUN_MAIN.format(refs=refs, args=shlex.join(args)),
+        "If it fails (retry a network error once) or prints PROBLEM: send_message status blocked and stop. No owner approval is in this prompt.",
+        *(["To read it again after your own push, run it without --expect-head."] if dest is not None and a.role in ("implementer", "fixround") else []),
+        *(f"Note from the orchestrator (adds to the task message): {one_line(n)}" for n in a.note or []),
+    ]
+    if a.role == "fixround":
+        profile = "profile: by hand (ORCHESTRATION 7.1: the implementer profile of the PR's task)\n"
+    else:
+        profile = profile_line(a, dest, values, [dest] if dest is not None else [])
+    return "\n".join(lines) + "\n\n" + profile
+
+
+def check_short(a):
+    """What a short prompt may not carry."""
+    free = [("--note", n) for n in a.note or []] + [("--inputs", a.inputs), ("--title", a.title), ("--batch", a.batch)]
+    for flag, text in [*free, ("--branch", a.branch), ("--tasks-ref", a.tasks_ref)]:
+        if text is None:
+            continue
+        if APPROVAL_RE.search(one_line(text)):
+            raise Problem(f"{flag}: speaks of an approval; no approval travels in a spawn prompt (reword it, or send the full message, without --short)")
+        if flag == "--note" and not 0 < len(one_line(text)) <= MAX_INPUTS:
+            raise Problem(f"--note: needs 1 to {MAX_INPUTS} characters")
+
+
 def fetch(dest, run, slug, number):
     """Write pr.json, compare.json, comments.json and files.json into dest with REST calls only; a failed or empty answer is an error."""
     dest = Path(dest)
@@ -629,7 +729,18 @@ def main(argv=None):
     ap.add_argument("--tasks-toml")
     ap.add_argument("--tasks-ref", metavar="B")
     ap.add_argument("--doc", default=str(ROOT / "docs" / "ORCHESTRATION.md"))
+    ap.add_argument("--short", action="store_true")
+    ap.add_argument("--note", action="append", metavar="TEXT")
+    ap.add_argument("--expect-head", metavar="SHA")
+    ap.add_argument("--comments-through", type=int, metavar="ID")
+    ap.add_argument("--rounds-through", type=int, metavar="N")
     a = ap.parse_args(argv)
+    if a.short and (a.profile or a.collab is not None or a.tasks_toml is not None):
+        ap.error("--short excludes --profile, --collab and --tasks-toml (the worker cannot read a local file: use --tasks-ref)")
+    if a.note and not a.short:
+        ap.error("--note is for --short only")
+    if a.short and a.role == "approver":
+        ap.error("--short: the approver's message is already shorter than a short prompt, send it whole")
     if a.tasks_ref is not None and (a.role != "implementer" or a.tasks_toml is not None):
         ap.error("--tasks-ref is for the implementer only and excludes --tasks-toml")
     if a.new_batch and a.role not in ("reviewer", "recheck", "second"):
@@ -640,6 +751,10 @@ def main(argv=None):
             raise Problem("--tasks-ref: not a branch name (letters, digits and . _ / - only, 1 to 200 characters)")
         if not SESSION_RE.fullmatch(a.orchestrator):
             raise Problem("--orchestrator: not a session id")
+        if a.expect_head is not None and not SHA_RE.fullmatch(a.expect_head):
+            raise Problem("--expect-head: not a full commit sha")
+        if a.short:
+            check_short(a)
         if a.collab is not None:
             try:
                 a.collab = Path(a.collab).read_text(encoding="utf-8")
@@ -691,7 +806,9 @@ def main(argv=None):
             text = fill(template(a.doc, a.role), values)
             if a.role == "implementer" and not a.profile and golden_task(a):
                 text += fill(golden_block(a.doc), values)
-            if a.profile:
+            if a.short:
+                text = short_message(a, values, dest)
+            elif a.profile:
                 text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values, dests)
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)

@@ -372,6 +372,9 @@
     <string name="open_list_item_removed">“<xliff:g id="item_name" example="Volume 3">%1$s</xliff:g>” removed</string>
     <string name="open_list_undo">Undo</string>
     <string name="open_list_item_gone">This item was removed</string>
+    <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
+    <string name="home_item_removed_from">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></string>
+    <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
     <string name="open_list_gone">This list is no longer available</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">

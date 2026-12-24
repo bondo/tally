@@ -43,8 +43,16 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.open_list_item_gone)
             }
 
+            is OpenListNotice.ItemRemovedFrom -> {
+                stringResource(R.string.home_item_removed_from, notice.item, notice.list)
+            }
+
             OpenListNotice.ListFull -> {
                 stringResource(R.string.item_sheet_full)
+            }
+
+            is OpenListNotice.NamedListFull -> {
+                stringResource(R.string.home_list_full, notice.list)
             }
 
             is OpenListNotice.ChangesDropped -> {

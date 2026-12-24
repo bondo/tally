@@ -46,6 +46,7 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import check_play_internal  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -178,7 +179,7 @@ def _runs(text: str, command: str) -> bool:
 
 
 def wiring_problems(verify: str, ci: str) -> list[str]:
-    tasks = ((yaml_load.safe_load(ci) or {}).get("jobs") or {}).get("tasks") or {}
+    tasks = ((yaml_load.safe_load(ci_jobs.expand(ci)) or {}).get("jobs") or {}).get("tasks") or {}
     runs = [s.get("run") for s in tasks.get("steps") or [] if isinstance(s, dict)]
     out = [f"verify.sh must run `{cmd}` as a step" for cmd in COMMANDS if not _runs(verify, cmd)]
     return out + [f"ci.yml job tasks must run `{cmd}`" for cmd in COMMANDS if cmd not in runs]

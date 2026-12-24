@@ -18,6 +18,7 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import check_dependency_submission as c  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -245,7 +246,7 @@ class Wiring(unittest.TestCase):
             self.assertIn(f"step {name} {command}", lines)
 
     def test_the_ci_tasks_job_runs_both(self) -> None:
-        jobs = yaml_load.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        jobs = yaml_load.safe_load(ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text()))["jobs"]
         runs = [s.get("run") for s in jobs["tasks"]["steps"]]
         for command in self.COMMANDS:
             self.assertIn(command, runs)
