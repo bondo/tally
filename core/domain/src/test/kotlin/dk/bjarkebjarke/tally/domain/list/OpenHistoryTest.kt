@@ -234,6 +234,20 @@ class OpenHistoryTest :
             plans.map { it is StepPlan.Write } shouldBe listOf(false, true)
         }
 
+        test("a snapshot that waits for a write of mine counts, also when another follows") {
+            val phone = Phone()
+            val milk = phone.items.getValue(MILK)
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val hers = milk.copy(name = OAT, have = true, updatedAt = time(8)) // ticked before mine, which is denied
+            phone.items[MILK] = hers
+            phone.mine(MILK, Edit(ItemFields(OAT), ItemFields(OAT, 2001)))
+            listOf(milk.copy(updatedBy = ME), hers).forEach { now -> phone.history.seen { listOf(now) } }
+            phone.deliver()
+            val plans = phone.undo().map { phone.history.plan(it, phone.items[MILK], null, 1) }
+            plans.map { it is StepPlan.Write } shouldBe listOf(false, true)
+        }
+
         test("an item she removed and put back is not mine to change, nor does mine come back over hers") {
             val phone = Phone(MILK, "Bread")
             val milk = phone.items.getValue(MILK).values
