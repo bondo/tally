@@ -115,8 +115,7 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **MG7 Golden re-note.** After a head move by our own sessions (a main merge, update-branch, the pushed held goldens),
   accident check (c) is not a stop-and-ask: a re-check round confirms the goldens are identical or judges any change, then
   the orchestrator re-notes `golden-update` at the new head. A label without any note, or a head moved by someone else,
-  still stops and asks (ORCHESTRATION 7.6 item 2). The single golden-only commit on a noted head that had no goldens is
-  not a hit on the open PR while the re-check is owed (#886). (7759872691 item 3.)
+  still stops and asks (ORCHESTRATION 7.6 item 2). (7759872691 item 3.)
 * **MG8 Flaky tests.** A flaky test seen in CI gets an issue (label `bug`) at once, naming the test and the jobs and
   heads where it failed and passed on re-run; its fix task starts at the next spawn, first in order, one implementer per
   flake, outside the M2 and pacing caps; the one re-run per head (MG6) may still unblock a PR but never replaces the fix.
