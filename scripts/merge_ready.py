@@ -102,7 +102,7 @@ SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 # The owner's batch approval lifts all of it.
 OWNER_ONLY_FILES = {f.casefold() for f in (
     "CLAUDE.md", "REVIEW.md", "scripts/guards.sh", "scripts/install-hooks.sh", "scripts/install_linters.sh", "scripts/linters.pins", "scripts/merge_ready.py",
-    "scripts/test_merge_ready.py", "scripts/repo_slug.py", "scripts/test_repo_slug.py", "scripts/mark-ready.sh",
+    "scripts/test_merge_ready.py", "scripts/repo_slug.py", "scripts/test_repo_slug.py", "scripts/test_process_docs.py", "scripts/mark-ready.sh",
     "docs/ORCHESTRATION.md", "docs/BRANCH-PROTECTION.md", "docs/ANDROID-BEST-PRACTICES.md",
     "docs/FOLLOW-UPS.md", "docs/SECURITY.md", "docs/orchestrator-state.md", "docs/COLLABORATING.md",
     "gradle/verification-metadata.xml", "gradlew", "gradlew.bat",

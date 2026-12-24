@@ -21,6 +21,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M2-198.1 LIST-07.5
 // trace: M2-180.5
 
 /** M2-30.1 (LIST-02): the create-list dialog's state and what it creates, with a fake. */
@@ -100,7 +101,7 @@ class CreateListViewModelTest {
             list.name shouldBe "Movies"
             list.kind shouldBe ListKind.PLAIN
             list.sharedWith shouldBe null
-            model.created.value shouldBe list.id
+            model.created.value shouldBe CreatedList(list.id, ListKind.PLAIN)
             model.uiState.value shouldBe null
         }
 
@@ -112,6 +113,7 @@ class CreateListViewModelTest {
             model.kindChosen(ListKind.COLLECTION)
             model.create()
             stored().single().kind shouldBe ListKind.COLLECTION
+            model.created.value shouldBe CreatedList(stored().single().id, ListKind.COLLECTION)
         }
 
     @Test
