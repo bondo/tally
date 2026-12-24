@@ -1500,7 +1500,11 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1431](https://github.com/bondo/tally/issues/1431): M2-206.1&#58; marking a PR ready starts only the slow CI jobs
+- **PR to merge** [#1441](https://github.com/bondo/tally/issues/1441): M2-220&#58; ListsEmulatorTest waits for a new list to reach the server
 - **PR to merge** [#1450](https://github.com/bondo/tally/issues/1450): M6-05.1.5&#58; mypy --strict, step 2p (five modules)
+- **PR to merge** [#1460](https://github.com/bondo/tally/issues/1460): M2-144.1.1&#58; firebase/ dev dependencies&#58; minimatch 11.0.10, glob 14.0.6
+- **PR to merge** [#1462](https://github.com/bondo/tally/issues/1462): M2-135.5&#58; take the exemption for the three removed test lines out of guards.sh
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
