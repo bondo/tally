@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.household
 
+import java.time.Instant
+
 /**
  * Create a household, invite to it, join it and leave it (HH-01, HH-02, HH-03, HH-05): the writes of PLAN 3.1 and the
  * invite's read, which the Firestore rules check. Each needs a connection (SYNC-03, OQ-22), so a screen runs it through
@@ -24,7 +26,8 @@ interface Households {
      * HH-05 Leave (PLAN 3.1) of [householdId] as a plain member: the caller's invites to it beyond the batch's
      * [LEAVE_BATCH_INVITES] deleted first in pages ([inviteDeletes]), then one batch (the own member doc, the rest of
      * the invites, the users-doc clear), then the app's household-name copy deleted (HH-06 household name). The
-     * caller's lists shared with it are unshared before all that, and once more after the batch.
+     * caller's lists shared with it are unshared before all that, and once more after the batch. One that loses the
+     * connection ends as failed; its batch and unshares are not queued (M2-156.1.1).
      */
     suspend fun leave(householdId: String): Leaving
 
@@ -52,7 +55,7 @@ interface Households {
      * Delete household (PLAN 3.1) [householdId] as its owner, read from the server: the soft delete (`deleted` true,
      * the name cleared, `createdBy` null), then the cleanup in pages (invites, removed markers, members), then the
      * owner's clear of `householdId` and the app's household-name copy deleted, with no HH-06 state. A cleanup or clear
-     * that did not finish is resumed at the owner's next start ([SelfHealStep.cleanUpIn]).
+     * that did not finish is resumed at the owner's next start or return to the app ([SelfHealStep.cleanUpIn]).
      */
     suspend fun deleteHousehold(householdId: String): Deletion
 }
@@ -61,7 +64,7 @@ interface Households {
 sealed interface Deletion {
     /**
      * The household is a tombstone with its name cleared; its cleanup, the caller's `householdId` and the copy are
-     * gone too, unless one of those writes failed (the owner's next start resumes them).
+     * gone too, unless one of those writes failed (the owner's next start or return to the app resumes them).
      */
     data object Deleted : Deletion
 
@@ -208,6 +211,24 @@ fun leaveRefusal(
         HouseholdState.Gone -> Leaving.NotMember
         HouseholdState.Failed -> Leaving.Failed
     }
+
+/** The user's own member doc in a household as one read shows it; [joinedAt] is null in a doc without the field. */
+data class OwnMember(
+    val joinedAt: Instant?,
+)
+
+/**
+ * Whether a write of the user's way out of [householdId] (PLAN 3.1 Leave, Delete household, the self-heal's unshare)
+ * is still meant, by the docs read right before it (M2-156.1.1): the user's `householdId`, [current], names no other
+ * household, and their own member doc there, [now], is gone or the one the way out began with, [then]. Another one
+ * means they left and joined again on another device. Delete household and the self-heal read no member doc: both null.
+ */
+fun wayOutStands(
+    householdId: String,
+    current: String?,
+    then: OwnMember? = null,
+    now: OwnMember? = null,
+): Boolean = (current ?: householdId) == householdId && (now == null || now == then)
 
 /**
  * What the household doc read before a Remove member says (PLAN 3.1 Remove member, `O(uid)`, the target not the owner):
