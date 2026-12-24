@@ -7386,6 +7386,28 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-242"
+title = "Flaky ui crash in the sign-out cleanup: find the cause; the flow harness joins the test's application scope (#1466)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown by a SignedOutCleanup clear. It needs a second user of the process's Firestore instance, which the shipped app does not have. Which one it was in the failed run is not proven (no logcat). Closed here: the flow harness cancelled a test's application scope without waiting for it. #1466 stays open. Tests: EndScopeTest, FlowHarnessScopeTest. Test and test-support code only"
+
+[[task]]
+id = "M2-242.1"
+title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui job). After M2-260, which splits that job: add it to depends_on once its row is on main"
+
+[[task]]
 id = "M2-222"
 title = "M2-FU batch: the lowered-threshold check compares every number of a line, not the first one only (#1411)"
 milestone = "M2"
