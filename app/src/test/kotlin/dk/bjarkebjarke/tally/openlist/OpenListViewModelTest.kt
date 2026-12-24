@@ -35,7 +35,7 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-31 ITEM-04.1 ITEM-04.3 ITEM-05.1 ITEM-05.2 ITEM-05.6
-// trace: M2-170 ITEM-05.6
+// trace: M2-170.1 ITEM-05.6
 // trace: M2-34 VIS-04.2 VIS-02.3
 
 private fun list(
@@ -180,7 +180,7 @@ class OpenListViewModelTest {
             state.kind shouldBe ListKind.COLLECTION
         }
 
-    // trace: M2-170 ITEM-05.6
+    // trace: M2-170.1 ITEM-05.6
     @Test
     fun eachFilterShowsItsItemsInOrderAndAllShowsEveryOne() =
         runTest {
@@ -200,7 +200,7 @@ class OpenListViewModelTest {
             names(last()) shouldBe listOf("a", "b", "c")
         }
 
-    // trace: M2-170 ITEM-05.6
+    // trace: M2-170.1 ITEM-05.6
     @Test
     fun theFilterIsRememberedPerListAlsoByANewViewModel() =
         runTest {
@@ -226,6 +226,27 @@ class OpenListViewModelTest {
             shown(model).filter shouldBe ItemFilter.ALL
             model.setFilter(ItemFilter.MISSING)
             opened.filters shouldBe mapOf("other" to ItemFilter.HAVE, "l1" to ItemFilter.MISSING)
+        }
+
+    // trace: M2-170.1 ITEM-05.6
+    @Test
+    fun openingAnotherListShowsItsOwnFilterNotTheLastOne() =
+        runTest {
+            items.seed(list(), listOf(item("1", "a")))
+            items.seed(list().copy(id = "l2"), listOf(item("2", "b", have = true)))
+            items.seed(list().copy(id = "l3"), listOf(item("3", "c")))
+            opened.filters = mapOf("l2" to ItemFilter.HAVE)
+            val model = viewModel().apply { open("l1") }
+            val seen = states(model)
+
+            fun filter() = (seen.last() as OpenListUiState.Loaded).filter
+            model.setFilter(ItemFilter.MISSING)
+            model.open("l2")
+            filter() shouldBe ItemFilter.HAVE
+            model.open("l3")
+            filter() shouldBe ItemFilter.ALL
+            model.open("l1")
+            filter() shouldBe ItemFilter.MISSING
         }
 
     @Test

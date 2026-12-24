@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M2-31.3 ITEM-05.5 ITEM-05.6 ITEM-05.7
-// trace: M2-170 ITEM-05.6
+// trace: M2-170.1 ITEM-05.6
 
 private fun empty(
     kind: ListKind,
@@ -108,7 +108,7 @@ class OpenListEmptyScreenTest {
         filters shouldBe listOf(ItemFilter.ALL)
     }
 
-    // trace: M2-170 ITEM-05.6
+    // trace: M2-170.1 ITEM-05.6
     @Test
     @Config(qualifiers = "en")
     fun whenTheHaveFilterHidesEveryItemItSaysYouHaveNoneAndTheChipTurnsItOff() {

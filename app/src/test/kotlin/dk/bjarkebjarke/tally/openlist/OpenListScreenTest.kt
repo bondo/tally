@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 // trace: M2-31.2 ITEM-04.1 ITEM-04.3 ITEM-04.4 ITEM-05.1 ITEM-05.2 ITEM-05.3 ITEM-05.4 ITEM-05.6
-// trace: M2-170 ITEM-05.6
+// trace: M2-170.1 ITEM-05.6
 
 private fun item(
     id: String,
@@ -233,7 +233,7 @@ class OpenListScreenTest {
         edits shouldBe listOf("c")
     }
 
-    // trace: M2-170 ITEM-05.6
+    // trace: M2-170.1 ITEM-05.6
     @Test
     @Config(qualifiers = "en")
     fun eachChipAsksForItsFilterWhenNoneIsOn() {
