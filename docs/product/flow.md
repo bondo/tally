@@ -233,7 +233,8 @@ flowchart TD
     open -- "Remove item" --> rgone["Item gone at once; Undo stays until I act, dismiss it or leave the list<br>ITEM-03, OQ-10, OQ-39"]
     rgone -- "Undo" --> open
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
-    open -- "Show only missing" --> missing["Only unchecked items<br>ITEM-05, OQ-8"]
+    open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
+    filtered -- "Tap the active one" --> open
 ```
 
 Item order is set by the list type (ITEM-05; items without a release year last, OQ-33). Duplicate item names (OQ-11: allowed, with a quiet hint)
@@ -325,6 +326,11 @@ flowchart LR
         m10["On check your email: if you already have an account,<br>no new email is sent, sign in the way you created it<br>AUTH-06, AUTH-10"]
     end
 ```
+
+"This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
+dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
+delete-account dialogs (from Account and at the start) show it this way. This rule does not cover sharing from a list
+(wireframe 33), export or verify email (27), which keep their snackbar.
 
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).

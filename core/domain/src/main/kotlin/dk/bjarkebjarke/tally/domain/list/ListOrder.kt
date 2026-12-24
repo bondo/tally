@@ -11,8 +11,19 @@ fun progress(items: List<ListItem>): Progress = Progress(items.count { it.have }
 /** Progress from the stored counters (the overview, no item reads: M2.md L2). */
 fun progress(list: TallyList): Progress = Progress(list.haveCount, list.itemCount)
 
-/** "Show only missing" (OQ-8): exactly the unchecked items, in the order given. */
-fun onlyMissing(items: List<ListItem>): List<ListItem> = items.filter { !it.have }
+/** What the open list shows (OQ-8, ITEM-05.6): every item, only the unchecked or only the checked ones. */
+enum class ItemFilter { ALL, MISSING, HAVE }
+
+/** Exactly the items [filter] lets through, in the order given. */
+fun filterItems(
+    items: List<ListItem>,
+    filter: ItemFilter,
+): List<ListItem> =
+    when (filter) {
+        ItemFilter.ALL -> items
+        ItemFilter.MISSING -> items.filter { !it.have }
+        ItemFilter.HAVE -> items.filter { it.have }
+    }
 
 private val MARKS = Regex("\\p{M}+")
 

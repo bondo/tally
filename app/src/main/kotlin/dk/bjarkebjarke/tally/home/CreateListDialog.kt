@@ -47,11 +47,11 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 
 const val CREATE_LIST_DIALOG_TAG = "create_list_dialog"
 
-/** The dialog while [model] holds a draft; [openCreated] gets the id of the list it created (LIST-02). */
+/** The dialog while [model] holds a draft; [openCreated] gets the list it created (LIST-02). */
 @Composable
 fun CreateListRoute(
     model: CreateListViewModel,
-    openCreated: (String) -> Unit,
+    openCreated: (CreatedList) -> Unit,
 ) {
     val created = model.created.collectAsStateWithLifecycle().value
     SideEffect {

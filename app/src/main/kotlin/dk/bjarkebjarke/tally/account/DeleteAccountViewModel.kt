@@ -40,6 +40,9 @@ class DeleteAccountViewModel
         /** How often nobody was signed in: an answer asked for before the last time is dropped. */
         private var signOuts = 0
 
+        /** How often Account was left: a check asked for before the last time opens no dialog (ADR 0005). */
+        private var closes = 0
+
         private val steps =
             DeleteAccountSteps(
                 deleteAccount,
@@ -77,10 +80,23 @@ class DeleteAccountViewModel
         fun start() {
             if (!state.begin()) return
             val asked = signOuts
+            val visit = closes
             viewModelScope.launch {
                 val check = deleteAccount.check()
-                if (asked == signOuts) state.update { it.checked(check) }
+                if (asked == signOuts && visit == closes) state.update { it.checked(check) }
             }
+        }
+
+        /**
+         * Account was left, not by a configuration change (#863): a check, still running or answered, is forgotten.
+         * The password prompt, a code step and a run that goes on stay.
+         */
+        fun closed() {
+            val ui = state.value
+            val running = ui.busy && ui.step == DeleteAccountStep.Confirm
+            if (ui.step == DeleteAccountStep.Password || steps.awaitingCode || running) return
+            closes++
+            state.value = DeleteAccountUiState()
         }
 
         /** The dialog was dismissed ("Cancel", "OK", back): nothing is run and the form is emptied; a run goes on. */

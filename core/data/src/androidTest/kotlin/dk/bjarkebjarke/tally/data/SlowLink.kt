@@ -7,12 +7,14 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
  * A TCP forwarder on this device's loopback to [host]:[port] that hands every byte from the server on [delayMs] late,
- * in order: a link with a slow answer (M2-166). Bytes to the server are not held. Between [cut] and [restore] it is a
- * lost connection (M2-176.1).
+ * in order: a link with a slow answer (M2-166). Bytes to the server are held only by [stall]. Between [cut] and
+ * [restore] it is a lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through
+ * to the server (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
  */
 class SlowLink(
     private val host: String,
@@ -23,6 +25,15 @@ class SlowLink(
     private val sockets = CopyOnWriteArrayList<Socket>()
 
     @Volatile private var down = false
+
+    @Volatile private var stalled = false
+
+    private val awaited = AtomicReference<Awaited?>(null)
+
+    private class Awaited(
+        val text: String,
+        val run: () -> Unit,
+    )
 
     /** The loopback port to point a client at. */
     val localPort: Int = server.localPort
@@ -42,7 +53,7 @@ class SlowLink(
         client: Socket,
         upstream: Socket,
     ) {
-        thread(isDaemon = true) { untilClosed { client.getInputStream().copyTo(upstream.getOutputStream()) } }
+        thread(isDaemon = true) { untilClosed { send(client, upstream) } }
         val held = LinkedBlockingQueue<Pair<Long, ByteArray>>()
         thread(isDaemon = true) {
             untilClosed {
@@ -66,6 +77,35 @@ class SlowLink(
         }
     }
 
+    /** The client's bytes to [upstream]; the end of the last read is kept, as a text can come in two. */
+    private fun send(
+        client: Socket,
+        upstream: Socket,
+    ) {
+        val buffer = ByteArray(BUFFER_BYTES)
+        var seen = ""
+        while (true) {
+            val count = client.getInputStream().read(buffer)
+            if (count < 0) break
+            val before = seen.length
+            seen += String(buffer, 0, count, Charsets.ISO_8859_1)
+            val found = awaited.get()?.takeIf { seen.lastIndexOf(it.text) + it.text.length > before && it.text in seen }
+            if (found != null && awaited.compareAndSet(found, null)) found.run()
+            seen = seen.takeLast(KEPT_CHARS)
+            while (stalled) Thread.sleep(STALL_POLL_MS)
+            upstream.getOutputStream().write(buffer, 0, count)
+        }
+    }
+
+    /**
+     * Runs [run] once, when the client next sends [text] (ASCII, at most [KEPT_CHARS] long) and before the server gets
+     * the end of it: a document's name is readable in the request that writes it, a [cut] in [run] loses that request.
+     */
+    fun beforeSending(
+        text: String,
+        run: () -> Unit,
+    ) = awaited.set(Awaited(text, run))
+
     /** A socket closed by either end, or by [close], ends its thread. */
     private fun untilClosed(block: () -> Unit) {
         try {
@@ -81,11 +121,18 @@ class SlowLink(
         sockets.forEach { it.close() }
     }
 
+    /** Keeps the client's bytes, in order, till [restore]. */
+    fun stall() {
+        stalled = true
+    }
+
     fun restore() {
         down = false
+        stalled = false
     }
 
     override fun close() {
+        stalled = false // ends the threads that wait
         server.close()
         sockets.forEach { it.close() }
     }
@@ -93,6 +140,8 @@ class SlowLink(
     private companion object {
         const val BACKLOG = 8
         const val BUFFER_BYTES = 8_192
+        const val KEPT_CHARS = 200
+        const val STALL_POLL_MS = 20L
         const val NANOS_PER_MS = 1_000_000L
     }
 }
