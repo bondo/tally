@@ -36,17 +36,17 @@ scripts/verify.sh
 ```
 
 ## Facts that save time
-- **Size:** 489 counted lines at `57d0f739`. The CI guard fails above 600.
+- **Size:** 489 counted lines at `57d0f739`, 544 with this file. The CI guard fails above 600.
 - **`ui` has not run on this PR.** It is the only Android run of the 7 tests in `NewListOpenEmulatorTest` and has to be green before the merge.
 - **If verify or the pre-push run fails on `OpenHistoryTest` "random changes of two people, snapshots late":** that is bug #1503 on `main`, says the orchestrator. Tell it, and do not clear the saved seed.
-- **KSP fault:** `:app:kspDebugKotlin` "Number of loaded files in snapshots differs" is a stale cache, not the code. `./gradlew --stop`, then delete `app/build` (generated, git-ignored). Deleting only `kspCaches` helps once.
+- **KSP fault:** `:app:kspDebugKotlin` "Number of loaded files in snapshots differs" is a stale cache, not the code. `./gradlew --stop`, then delete the app module's build folder (generated, git-ignored). Deleting only `kspCaches` helps once.
 - **Times:** full verify about 30 min; a push with a merge of `main` about 10 min in its hook. Run both in the background with no time limit of your own.
 - **Emulator tests without Android**, about 1 min for a class: a copy of the repo outside the checkout, never pushed, with the Firebase emulators.
   - Emulators: `npm ci --ignore-scripts` in a copy of `firebase/`, then `npx firebase emulators:start --only auth,firestore --project demo-tally`.
   - In the copy's `Conventions.kt`: no `jvmArgs` of the network block, no `CRITICAL_SEVERITY` property, no `dependsOn(check)` for test tasks, warnings not as errors. Remove `core/testing/src/main/resources/META-INF/services`.
   - `EmulatorRest.HOST` = `127.0.0.1`; `FirebaseEmulator.projectRules()` reads the rules file by its path.
   - `core/data/build.gradle.kts`: `isIncludeAndroidResources`, `src/androidTest/kotlin` as a source folder of `test`, and robolectric, junit4, the vintage engine, androidx.test junit and runner, and `:core:testing-android` as test dependencies.
-  - `core/data/src/test/resources/robolectric.properties`: `sdk=35` and `looperMode=INSTRUMENTATION_TEST`. Without the second line every test hangs.
+  - A new `robolectric.properties` in the test resources of `core/data`: `sdk=35` and `looperMode=INSTRUMENTATION_TEST`. Without the second line every test hangs.
   - Run: `:core:data:testDebugUnitTest --tests '*NewListOpenEmulatorTest'`.
   - Start any script that patches the copy with `set -euo pipefail` and a check of its folder: mine once patched the real checkout, as its `cd` had failed.
   - `aCheckThatIsNeverAnsweredOnACopyOfTheKnownVersionGivesBack` always fails there: it needs a clock that Robolectric does not advance.
