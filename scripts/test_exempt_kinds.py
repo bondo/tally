@@ -236,6 +236,8 @@ class TextOnly(Case):  # kind 4
             ("a lone carriage return", "a.kt", "a() // x", "a() // x\revil()"),
             ("a joined line", "a.kt", "a\n-b", "a -b"),
             ("a newline in a comment", "a.kt", "a -b", "a /*\n*/ -b"),
+            ("a newline in a comment on a later line", "a.kt", "x()\na -b", "x()\na/*\n*/ -b"),
+            ("no change of text", "a.kt", "a()", "a()"),
             ("an unclosed comment", "a.kt", "a()", "a() /* /* */"),
             ("a python value", "a.py", "a = 1", "a = 2"),
             ("a docstring", "a.py", 'def f():\n    "old"', 'def f():\n    "new"'),
@@ -262,6 +264,9 @@ class TextOnly(Case):  # kind 4
             ("a linter switch", "a.kt", "val a = 1", "// ktlint rule x\nval a = 1"),
             ("an upper-case tag", "a.kt", "val a = 1", "// SYNC-1\nval a = 1"),
             ("a formatter word", "a.py", "a = 1", "a = 1  # pragma"),
+            ("a justification mid-comment", "a.py", "a = 1  # why", "a = 1  # why, justified: it is so"),
+            ("a secret-scan allowance mid-comment", "a.py", "a = 1  # fixture", "a = 1  # fixture, gitleaks:allow"),
+            ("a trace tag inside a block comment", "a.kt", "/*\n// trace: M2-1\n*/\na()", "/*\n// trace: M2-2\n*/\na()"),
             ("an added scanner switch", "a.py", "a = 1", "a = 1  # nosec"),
             ("an added type comment", "a.py", "a = 1", "a = 1  # type: int"),
             ("a dropped marker", "a.kt", "// ledger-group: a\nval a = 1", "val a = 1"),
@@ -273,6 +278,13 @@ class TextOnly(Case):  # kind 4
         ):
             with self.subTest(what):
                 self.fails([edit("app/" + name, before, after)])
+
+    def test_an_exempt_commit_is_no_failing_test(self):
+        test = edit("app/src/test/kotlin/x/ATest.kt", "class ATest", "class ATest // why")
+        behaviour = [edit("app/A.kt", "val a = 1", "val a = 2")]
+        for what, first_commit in (("a bump", [*BUMP, test]), ("comments only", [edit("app/A.kt", "val a = 1 // x", "val a = 1"), test])):
+            with self.subTest(what):
+                self.assertNotIn("a test commit comes before", self.fails(first_commit, behaviour))
 
     def test_a_merge_commit_proves_the_whole_change(self):
         commit = [edit("app/A.kt", "a()", "a() // x")]
