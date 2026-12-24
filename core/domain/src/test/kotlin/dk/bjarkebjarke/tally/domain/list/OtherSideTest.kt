@@ -237,6 +237,46 @@ class OtherSideTest :
                 OtherSide(OAT_1979, NAME + ItemField.ReleaseYear)
         }
 
+        // R3-01 and S3-01 of #1423: which of my Undos counts, and who wrote the last value.
+        test("a name like mine or like the one I saw counts once any Undo of mine wrote over it, whoever wrote it") {
+            val her = entry(HER, 1, hers.second)
+            val w = ItemFields("Skimmed", 1980)
+            val both = NAME + ItemField.ReleaseYear
+            // Only my later Undo still says it, or my other phone wrote it.
+            find(edit, showed(Edit(SKIMMED, OAT), seen = 1, n = 8), showed(Edit(OAT, SKIMMED), seen = 8)) shouldBe
+                OtherSide(SKIMMED, NAME)
+            find(her, entry(MY, 2, Edit(OAT, SKIMMED)), edit, showed(Edit(SKIMMED, OAT), seen = 1)) shouldBe
+                OtherSide(SKIMMED, NAME, mine = NAME)
+            // Two Undos, and only the first wrote the name.
+            find(
+                entry(HER, 1, Edit(SAW, OAT_1979)),
+                entry(HER, 2, Edit(OAT_1979, w.copy(releaseYear = 1979))),
+                entry(MY, 5, Edit(SAW, w)),
+                showed(Edit(w, OAT.copy(releaseYear = 1980)), seen = 1, n = 8),
+                showed(Edit(OAT.copy(releaseYear = 1980), OAT_1979), seen = 8),
+            ) shouldBe OtherSide(w.copy(releaseYear = 1979), both, by = setOf(HER))
+            // Only the second did: over the name I wrote, and over the one I saw.
+            val year = SAW.copy(releaseYear = 1979)
+            for (last in listOf(SKIMMED, SAW)) {
+                find(
+                    entry(HER, 1, Edit(SAW, year)),
+                    entry(HER, 2, Edit(year, OAT_1979)),
+                    entry(HER, 3, Edit(OAT_1979, last.copy(releaseYear = 1979))),
+                    entry(MY, 5, Edit(SAW, w)),
+                    showed(Edit(w, w.copy(releaseYear = 1979)), seen = 1, n = 8),
+                    showed(Edit(SKIMMED, OAT), seen = 2),
+                ) shouldBe OtherSide(last.copy(releaseYear = 1979), both, by = setOf(HER))
+            }
+            // A field that my Undo wrote as I saw it at first.
+            find(
+                entry(HER, 1, Edit(SKIMMED, OAT)),
+                entry(HER, 2, Edit(OAT, SKIMMED)),
+                entry(HER, 3, Edit(SKIMMED, SAW)),
+                late(Edit(SKIMMED, SAW)),
+                showed(Edit(SAW, SKIMMED), seen = 2),
+            ) shouldBe OtherSide(SAW, NAME, by = setOf(HER))
+        }
+
         test("while their logs are there, my Undo that showed their version changes nothing") {
             val theirs = arrayOf(entry(HER, 1, Edit(SAW, OAT_1979)), entry(HER, 2, Edit(OAT_1979, OAT)))
             val both = entry(MY, 5, Edit(SAW, ItemFields("Skimmed", 1980)))
