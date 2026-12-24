@@ -2,13 +2,16 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.HistoryStep
+import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemSteps
+import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepPlan
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 /** [ItemSteps] of [FakeItems]: of [uid], on the list [read] gives, each step a [write] at the [next] time. */
@@ -32,10 +35,11 @@ class FakeItemSteps internal constructor(
 
     override fun close(listId: String) = histories.end(listId)
 
-    private fun tap(
+    private suspend fun tap(
         listId: String,
         redo: Boolean,
     ): ItemStep {
+        of(listId)?.quiet?.first { it } // a tap from within a write waits for it
         val open = read(listId)
         val history = of(listId)
         val step = history?.stacks()?.next(redo)
@@ -56,26 +60,18 @@ class FakeItemSteps internal constructor(
         val item = open.items.firstOrNull { it.id == id }
         val plan = plan(step, item, item?.createdAt, open.list.itemCount)
         val name = name(id)
+        if (plan is StepPlan.Write) {
+            val now = next()
+            val entry = note(id, item, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
+            val after = counted(open, id, after(item, id, plan, now), now)
+            write(if (plan.change is HistoryChange.Edit) after.copy(list = open.list) else after)
+            settled(entry)
+        }
         return when (plan) {
-            is StepPlan.Write -> {
-                val now = next()
-                val entry = note(id, item, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
-                write(counted(open, id, after(item, id, plan, now), now))
-                settled(entry)
-                ItemStep.Done(plan.change, name)
-            }
-
-            StepPlan.ChangedSince -> {
-                ItemStep.ChangedSince(name)
-            }
-
-            StepPlan.ListFull -> {
-                ItemStep.ListFull
-            }
-
-            StepPlan.NotKnown -> {
-                ItemStep.Failed // not from an OpenHistory, whose notes always answer
-            }
+            is StepPlan.Write -> ItemStep.Done(plan.change, name)
+            StepPlan.ChangedSince -> ItemStep.ChangedSince(name)
+            StepPlan.ListFull -> ItemStep.ListFull
+            StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
         }
     }
 
@@ -87,26 +83,21 @@ class FakeItemSteps internal constructor(
         now: Instant,
     ): ListItem? =
         when (val change = plan.change) {
-            is HistoryChange.Add -> {
-                val (name, release, reRelease) = change.item.fields
-                val at = change.item.createdAt ?: now
-                ListItem(id, name, change.item.have, release, reRelease, plan.createdBy, at, now, uid)
-            }
-
-            is HistoryChange.Remove -> {
-                null
-            }
-
-            is HistoryChange.Edit -> {
-                val (name, release, reRelease) = change.after
-                item?.copy(name = name, releaseYear = release, reReleaseYear = reRelease)
-            }
-
-            is HistoryChange.SetHave -> {
-                item?.copy(have = change.have)
-            }
+            is HistoryChange.Add -> change.item.item(id, plan.createdBy, now)
+            is HistoryChange.Remove -> null
+            is HistoryChange.Edit -> item?.with(change.after)
+            is HistoryChange.SetHave -> item?.copy(have = change.have)
         }?.copy(updatedAt = now, updatedBy = uid)
 }
+
+private fun ListItem.with(to: ItemFields) =
+    copy(name = to.name, releaseYear = to.releaseYear, reReleaseYear = to.reReleaseYear)
+
+private fun ItemValues.item(
+    id: String,
+    createdBy: String?,
+    now: Instant,
+) = ListItem(id, "", have, null, null, createdBy, createdAt ?: now, now, null).with(fields)
 
 /**
  * [write], which makes [changes] of [itemId], [item] before it: each noted first, the Undo of a snackbar as what it
