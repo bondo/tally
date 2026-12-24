@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 
 /** Whether a denied listener of an open list may listen again: for each of the two on its own (#1264). */
 class UnsentSinceTest {
-    private val unsent = UnsentSince()
+    private val unsent = UnsentSince("l")
 
     @Test
     fun `nothing unsent, before or after the mark, is no reason to listen again`() {

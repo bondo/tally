@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
+import dk.bjarkebjarke.tally.domain.list.DeniedLists
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -25,14 +27,35 @@ internal fun openState(
 }
 
 /**
- * M2-128.4.2: what an open list shows while the server refused its create and it is sent again: [now], the phone's
- * copy, with the items of [before] that were refused with the list and so left that copy; [before], the list as last
- * shown, while the copy has no list either.
+ * M2-128.4.2: what an open list shows of each state of its copy ([openState]), by how this phone's own create of it
+ * stands ([DeniedLists.creates]). While the server refused that and it is sent again, what was refused with it has left
+ * the copy but stays on the screen: the items [before] it, or the whole list while the copy has none.
  */
-internal fun whileRefused(
-    before: OpenList.Open?,
-    now: OpenList,
-): OpenList = before ?: now
+internal class ShownList {
+    private var before: OpenList.Open? = null
+
+    fun next(
+        create: ListDenial?,
+        now: OpenList,
+    ): OpenList {
+        if (create != ListDenial.Held) before = now as? OpenList.Open
+        return when {
+            create == ListDenial.Lost -> lostState(create)
+            create != ListDenial.Held -> now
+            now is OpenList.Open -> now.withItemsOf(before)
+            else -> before ?: OpenList.Loading
+        }
+    }
+
+    private fun OpenList.Open.withItemsOf(before: OpenList.Open?): OpenList.Open {
+        val there = items.mapTo(HashSet(), ListItem::id)
+        return copy(items = items + before?.items.orEmpty().filter { it.id !in there })
+    }
+}
+
+/** How an open list that cannot be read ends, by how this phone's own create of it stands. */
+internal fun lostState(create: ListDenial?): OpenList =
+    if (create == ListDenial.Lost) OpenList.NeverSaved else OpenList.AccessLost
 
 /** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */
 internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =

@@ -8,19 +8,24 @@ import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SnapshotListenOptions
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Whether the list doc had an unsent write since a listener's [mark] (M2-176). Each listener marks on its own, so one
- * that listens again does not take away the reason of the other, whose denial comes later (#1264).
+ * Whether the doc of [listId] had an unsent write since a listener's [mark] (M2-176). Each listener marks on its own,
+ * so one that listens again does not take away the reason of the other, whose denial comes later (#1264).
  */
-internal class UnsentSince {
+internal class UnsentSince(
+    val listId: String,
+) {
     private var unsent = false
     private var count = 0
 
@@ -54,6 +59,18 @@ internal suspend fun <S> FlowCollector<S>.emitUntil(
     )
     return answer
 }
+
+/**
+ * M2-128.4.2: emits [shown] until the denied create of [listId] ([creates]) is answered for good; whether the list may
+ * be on the server then. False at once when no create of it waits for that.
+ */
+internal suspend fun <S> FlowCollector<S>.emitTillCreated(
+    listId: String,
+    creates: StateFlow<Map<String, ListDenial>>,
+    shown: Flow<S>,
+): Boolean =
+    creates.value[listId] == ListDenial.Held &&
+        emitUntil(shown) { creates.first { it[listId] != ListDenial.Held }[listId] == null }
 
 /**
  * [listener] on [doc] from [source]. The phone's copy is a query of its own, which no server read shares, as a Share's

@@ -97,7 +97,7 @@ class FirestoreItems internal constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenList> {
-        val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
+        val local = UnsentSince(listId) // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
             followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
                 listenTo(session.list(listId), source, listener)
@@ -120,7 +120,11 @@ class FirestoreItems internal constructor(
         // list's own listeners may be on their way then, so those stay till denied ([UnansweredListens.suspect]). A
         // denial is caught in here: past the channel, one that comes while the collector takes a state would reach
         // the collector.
+        // A list the server refused when it was made stays open till that create is answered for good (M2-128.4.2),
+        // though its listens are denied and it is gone from the phone's copy ([ShownList], [emitTillCreated]).
         return channelFlow {
+            val creates = session.deniedLists.creates
+            val shown = ShownList()
             val uid = auth.currentUser?.uid.orEmpty()
             val household = MutableStateFlow<String?>(null)
             launch {
@@ -132,7 +136,7 @@ class FirestoreItems internal constructor(
                     }
             }
             try {
-                combine(list, items, ::Pair).collect { (doc, snap) ->
+                combine(list, items, creates, ::Triple).collect { (doc, snap) ->
                     val state = openState(doc, snap)
                     val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
                     household.value = read?.readThrough(uid)
@@ -142,21 +146,23 @@ class FirestoreItems internal constructor(
                         // it catches every Firestore failure; anything else is a bug and fails the screen's flow
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
-                    send(state)
+                    // the create as it stands now: a denial is noted before the snapshots without the list come
+                    send(shown.next(creates.value[listId], state))
                 }
             } catch (expected: FirebaseFirestoreException) {
-                send(OpenList.AccessLost)
+                send(lostState(creates.value[listId]))
             }
         }.buffer(Channel.RENDEZVOUS)
             .transformWhile {
                 emit(it)
-                it != OpenList.AccessLost
+                it != OpenList.AccessLost && it != OpenList.NeverSaved
             }
     }
 
     /**
      * [register]'s listener on the server, again after a denial while [local] had a write unsent since it began; until
-     * the queued writes are sent it shows the phone's own copy (#790 R2-04). [report] gets each `hasPendingWrites`.
+     * the queued writes are sent it shows the phone's own copy (#790 R2-04), and so till a denied create of the list is
+     * answered for good (M2-128.4.2). [report] gets each `hasPendingWrites`.
      *
      * The open list's other listener stays registered meanwhile (M2-176, #1264): the Firestore client (27.2.0) does not
      * count the denial of a listen removed before it came as its answer, takes the server's snapshot for that answer
@@ -189,7 +195,8 @@ class FirestoreItems internal constructor(
                     when {
                         cause !is FirebaseFirestoreException -> false
                         joined && cause.code == Code.PERMISSION_DENIED -> true
-                        else -> local.since(mark) && emitUntil(copy, session::awaitPendingWrites)
+                        local.since(mark) -> emitUntil(copy, session::awaitPendingWrites)
+                        else -> emitTillCreated(local.listId, session.deniedLists.creates, copy)
                     }
                 },
             )

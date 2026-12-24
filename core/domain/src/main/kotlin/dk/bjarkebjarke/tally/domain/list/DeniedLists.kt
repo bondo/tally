@@ -67,7 +67,9 @@ class DeniedLists<T : Any> {
      */
     @Synchronized
     fun createDenied(listId: String) {
-        lists.getOrPut(listId) { Create() }
+        if (listId in lists) return
+        lists[listId] = Create()
+        denied.value += listId to ListDenial.Held
     }
 
     /**
@@ -98,6 +100,7 @@ class DeniedLists<T : Any> {
     fun back(listId: String): List<T> {
         val create = lists[listId]?.takeIf { it.ended == null } ?: return emptyList()
         lists -= listId
+        denied.value -= listId
         return create.held.values.toList()
     }
 
@@ -124,6 +127,7 @@ class DeniedLists<T : Any> {
         val create = lists[listId]?.takeIf { it.ended == null } ?: return emptyList()
         create.ended = ended
         create.endedAt = latest
+        denied.value += listId to ended
         return create.held.values
             .toList()
             .also { create.held.clear() }
