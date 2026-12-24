@@ -89,7 +89,12 @@ class OpenHistory(
      */
     private fun Noted.look(now: ListItem?) {
         val mine = if (now == null) unsettled.any { it.change is HistoryChange.Remove } else now.updatedBy == me
-        if (mine && unsettled.isNotEmpty()) held = Shown.of(now) else compare(Shown.of(now))
+        if (mine && unsettled.isNotEmpty()) {
+            held = Shown.of(now)
+        } else {
+            held?.let { compare(it) } // came before now, so it is without that write too
+            compare(Shown.of(now))
+        }
     }
 
     /** Notes what differs in [now] from what was [Noted.shown], which has all my settled writes, as others' writes. */
@@ -97,8 +102,7 @@ class OpenHistory(
         val changed = SLOTS.filter { now[it] != shown[it] }
         val gone = now.fields == null
         val rewritten = changed.isEmpty() && !gone && now.by != me && now.at != shown.at
-        val back = !gone && held?.fields == null && held != null // someone put it back
-        val whole = rewritten || back || gone != (shown.fields == null)
+        val whole = rewritten || gone != (shown.fields == null)
         // seen while a write of mine waits: from before that write, as it comes without it
         val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
         (if (whole) SLOTS else changed).forEach { others[it] = id(last) }
