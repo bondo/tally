@@ -2066,18 +2066,28 @@ class PitInputs(unittest.TestCase):
         self.assertEqual([p for p in sources if FILE_READ.search(self.read(p))], [])
         for line in ('val f = File("../../app/x")', 'java.io.File("../../app/x")', 'Path("../../docs/x").readText()', "RandomAccessFile(n, m)",
                      "Paths.get(name)", "javaClass.getResource(n)", "ClassLoader.getSystemResource(n)", "FileSystems.getDefault().getPath(n)",
-                     'System.getProperty("user.dir")'):
+                     'System.getProperty("user.dir")', "import dk.bjarkebjarke.tally.architecture.sourcesOf"):
             self.assertRegex(line, FILE_READ)
         for line in ('ExportFile("a.json", "b", c)', "val profile = load()"):
             self.assertNotRegex(line, FILE_READ)
+
+    def build_files(self):
+        return self.tracked(r"^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$|^config/licensee/policy\.gradle$")
+
+    def test_the_scan_reads_every_build_file_that_can_change_the_pit_run(self):
+        files = self.build_files()
+        for p in ("settings.gradle.kts", "build.gradle.kts", "build-logic/settings.gradle.kts", "build-logic/build.gradle.kts",
+                  "build-logic/src/main/kotlin/PitestPlugin.kt", "core/domain/build.gradle.kts", "core/testing/build.gradle.kts",
+                  "config/licensee/policy.gradle"):
+            with self.subTest(p):
+                self.assertIn(p, files)
 
     def test_every_file_the_pit_job_and_its_build_name_runs_it_and_no_exception_is_stale(self):
         place = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
                 r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
         named = re.compile(rf"(?<![\w.$-])({place})(?![\w-])")
-        files = self.tracked(r"^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$|^config/licensee/policy\.gradle$")
         found = set()
-        for p in files:
+        for p in self.build_files():
             code = "\n".join(ln for ln in self.read(p).splitlines() if not ln.lstrip().startswith(("//", "*", "/*")))
             found |= {m for literal in LITERAL.findall(code) for m in named.findall(literal[1:-1])}
         job = yaml_load.safe_load(ci_text())["jobs"]["pit"]
