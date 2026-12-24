@@ -7,7 +7,7 @@ Usage: python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> 
                      fail-closed since #15 comment 7058755858: any other path is owner-only
         owner-batch  any paths, but only a PR the owner's batch approval lists (--approval, the id of that comment on the state issue; D1 and D2 of #229)
   --wait  while required checks are pending or not reported yet, poll them (WAIT_POLL s, up to WAIT_SECONDS) instead of refusing; anything else in the
-          first evaluation refuses at once. The full evaluation runs again when the checks stop pending or the time is up, and before any merge
+          first evaluation refuses at once. The full evaluation runs again when the checks stop pending, and before any merge
 
 Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
@@ -15,7 +15,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     success or skipped, no commit status is other than success, the latest codeql.yml run on <sha> succeeded, and the github-advanced-security
     `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued, unreadable or other-titled summary, a failure or annotations
     refuse; owner decisions #490 7355439423 item 1 and #520 7369209055; see codeql_case_problem);
-  * every check the base ruleset requires has a latest run (of the newest workflow run, see newest) with conclusion `success` (none configured, missing or pending: refused), and so has
+  * every check the base ruleset requires has a latest run (of the newest workflow run, see newest) with conclusion `success`
+    (none configured, missing or pending: refused), and so has
     every job of SLOW_JOBS whether the ruleset names it or not: skipped on a draft is no pass (7956734919);
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
   * main has not changed, since the merge base of the PR head and main (at or before what its CI saw), any file the PR also changes (a rename's old name and a
@@ -77,7 +78,7 @@ STATE_LABEL = "orchestrator-state"
 STATE_PAGE, STATE_MAX_PAGES = 100, 20  # items per page of the issues list, and the pages read before the answer counts as truncated
 TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 # --wait: how long to wait for required checks, and the poll interval. A foreground call is cut off at 600 s (#1023), so the script gives up first.
-WAIT_SECONDS, WAIT_POLL = 540, 30
+WAIT_SECONDS, WAIT_POLL = 480, 30  # the rest of the 600 s is for the full evaluation before a merge
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
 # An explicit list of working drafts (R3-01): naming, docs/reviews/ and other owner-decided or gate docs are owner-only. A new draft needs an owner merge here.
@@ -522,7 +523,7 @@ def workflow_run(r: dict) -> int | None:
 def newest(runs: list) -> dict:
     """The latest of the check runs of one check: of the newest workflow run, and in it the highest id (a queued re-run counts). A cancelled,
     replaced workflow run may create its check runs after the newer one's (#1338), so the check run id alone decides only when one of them names no
-    workflow run."""
+    workflow run. Limit: until the newest workflow run has created a check run of this name, the older run's result stands."""
     by_run = all(workflow_run(r) is not None for r in runs)
     return max(runs, key=lambda r: (workflow_run(r) if by_run else 0, r.get("id", 0)))
 
@@ -1001,10 +1002,11 @@ def only_waiting(problems):
     return any(PENDING_RE.match(p) for p in problems) and all(PENDING_RE.match(p) or STATE_WAIT_RE.match(p) for p in problems)
 
 
-def still_pending(api, repo, sha):
-    """True while the required checks on <sha> are only pending or not reported: all that --wait reads between two full evaluations (#1023)."""
+def pending_only(api, repo, sha):
+    """The reasons of check_problems while the required checks on <sha> are only pending or not reported, else []: all that --wait reads between two
+    full evaluations (#1023)."""
     problems = check_problems(api, repo, BASE, sha)
-    return bool(problems) and all(PENDING_RE.match(p) for p in problems)
+    return problems if all(PENDING_RE.match(p) for p in problems) else []
 
 
 def parse_args(argv):
@@ -1051,9 +1053,11 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
                 problems.append(f"timed out after {WAIT_SECONDS}s waiting for the required checks")
                 break
             sleep(min(WAIT_POLL, deadline - clock()))
-            if clock() < deadline and still_pending(api, repo, sha):
-                continue
-            pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)  # everything again before any merge
+            pending = pending_only(api, repo, sha)
+            if pending:  # the state reason of the last full evaluation stays with them
+                problems = [p for p in problems if STATE_WAIT_RE.match(p)] + pending
+            else:  # nothing pending any more: everything again before any merge
+                pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)
         if problems:
             for p in problems:
                 print(f"merge_ready: refused PR {n}: {p}", file=err)
