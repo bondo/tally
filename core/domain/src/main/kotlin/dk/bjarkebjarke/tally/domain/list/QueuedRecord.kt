@@ -29,8 +29,9 @@ interface QueuedChangeStore {
 /**
  * What this phone queued and the server has not answered (M2-213), kept in [store] over a restart: one entry per item
  * or list, its latest change. A change is noted when it is queued and forgotten once it landed, or once what follows
- * its denial while the process lives (SYNC-02) is done; accepted: once a later change landed, an earlier one still
- * followed goes untold if the process ends. [run] names this process; what another one noted is [left].
+ * its denial while the process lives (SYNC-02) is done. Accepted: once a change of the item landed, a resend included,
+ * another one whose denial is still followed, or got no answer, goes untold; so does a loss whose message was sent but
+ * never shown. [run] names this process; what another one noted is [left].
  * The steps run one after the other in [scope], in the order they were asked for, and nobody waits for the disk.
  */
 class QueuedRecord(
