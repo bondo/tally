@@ -108,7 +108,7 @@ internal object Conflicts {
     }
 
     /** My phone had seen [entry] on the server when I made this one. */
-    private fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
+    fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
 
     /** What the step that shows [side] reverses on the item as I [left] it: its Undo writes the other version. */
     fun other(
@@ -118,14 +118,17 @@ internal object Conflicts {
 
     /**
      * What the step below it reverses, once [side] is shown: its Undo gives the values from before both, of the fields
-     * of [edit] without a conflict and of those that someone else wrote. What I wrote myself has its own step.
+     * that someone else wrote and, while [all] of [edit] is on the list, of those without a conflict. What I wrote
+     * myself has its own step.
      */
     fun before(
         edit: HistoryChange.Edit,
         side: OtherSide,
+        all: Boolean,
     ): HistoryChange.Edit {
         val after = edit.after.with(side.changed, side.fields)
-        return HistoryChange.Edit(edit.before.with(side.mine, after), after)
+        val fields = if (all) edit.fields else side.changed
+        return HistoryChange.Edit(after.with(fields - side.mine, edit.before), after)
     }
 
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
