@@ -88,6 +88,24 @@ class UnansweredListensTest {
         listens.on("1.items") shouldBe false
     }
 
+    // trace: M2-225
+    @Test
+    fun aListLostWithItsHouseholdMakesBothItsListenersWaitForTheirDenials() {
+        val clients =
+            listOf(listKey("1"), itemsKey("1"), listKey("2")).map { query ->
+                val registration = register(query)
+                client.onEvent("served", null)
+                registration to client
+            }
+        listens.suspect("1")
+        clients.forEach { (registration, _) -> registration.remove() }
+        removed shouldBe 1 // the other list's
+        listOf(listKey("1"), itemsKey("1"), listKey("2")).map(listens::on) shouldBe listOf(true, true, false)
+        clients.take(2).forEach { (_, client) -> client.onEvent(null, null) }
+        removed shouldBe 3
+        listens.on(listKey("1")) shouldBe false
+    }
+
     @Test
     fun aListenerThatIsNeverAnsweredGoesOnceAtTheLimit() {
         val registration = register()

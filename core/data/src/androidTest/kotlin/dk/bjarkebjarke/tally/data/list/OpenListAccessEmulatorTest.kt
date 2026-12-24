@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -96,6 +97,12 @@ class OpenListAccessEmulatorTest {
                 true
         }
     }
+
+    /** Till the denials of the open list's listeners on [listId] came, those it waits for. */
+    internal suspend fun FirestoreSession.untilDenied(listId: String) =
+        withTimeout(WAIT_MS) {
+            while (unanswered.on(listKey(listId)) || unanswered.on(itemsKey(listId))) delay(POLL_MS)
+        }
 
     /** Till the phone's unsent changes are, or are no longer, seen (SYNC-01's banner, M2.md L19). */
     private suspend fun untilUnsent(seen: Boolean) =
