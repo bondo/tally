@@ -6966,6 +6966,17 @@ notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, Re
 # slot 1
 
 [[task]]
+id = "M1-291"
+title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1027 (owner decision 7800520301 on #1012) and #886. Tooling env, owner merge. Files: scripts/label_notes.py, accident_check.py, approve_facts.py, handover_check.py, orch_wake.py"
+
+[[task]]
 id = "M2-211"
 title = "Tooling: guards.sh lets a check setting move from ci.yml to ci-slow.yml unchanged"
 milestone = "M2"
