@@ -8133,6 +8133,17 @@ risk_class = "C"
 depends_on = []
 notes = "Proposal 11 of the CI speed review (7973387338 on #1207), owner yes 7996694984 on #1088: every test kept; accepted that a failure no longer says which of the two git settings (GIT_DIR, hostile global config) caused it. The normal run stays. Tooling env"
 
+[[task]]
+id = "M2-243"
+title = "Tests: the parts of the record of queued writes that nothing fails without (follow-up #1432)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213.2"]
+notes = "Follow-up #1432 (finding R1-03 of #1428, with part (b) of its second review's S1-02). area:sync-merge. Tests only: the code is right in every case. In LostAfterRestartEmulatorTest"
+
 # slot 4
 [[task]]
 id = "MO-O24"
