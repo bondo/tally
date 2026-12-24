@@ -10,8 +10,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from unittest import mock
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 import run_parallel
@@ -193,6 +195,23 @@ class NeverStarted(Fixture):
         results = [run_parallel.Result(None, 0.1, b""), None]
         self.assertEqual(run_parallel.problems(["one", "two"], results), ["never started: two"])
         self.assertEqual(run_parallel.problems(["one"], [results[0]]), [])
+
+    def test_a_command_started_while_the_run_is_cancelled_is_killed_too(self):
+        real, entered, running = subprocess.Popen, threading.Event(), run_parallel.Running()
+        canceller = threading.Thread(target=lambda: (entered.wait(10), running.cancel("SIGTERM")))
+
+        def popen(*args, **kwargs):
+            p = real(*args, **kwargs)
+            entered.set()
+            canceller.join(0.5)  # the cancel arrives between the start and the runner noting the process
+            return p
+
+        canceller.start()
+        with tempfile.TemporaryFile() as out, mock.patch.object(run_parallel.subprocess, "Popen", popen):
+            p = running.start(["sleep", "30"], out.fileno())
+        canceller.join(10)
+        self.addCleanup(p.kill)
+        self.assertEqual(p.wait(timeout=5), -signal.SIGKILL)
 
     def test_a_cancelled_run_stops_its_commands_and_names_those_never_started(self):
         for sig in (signal.SIGTERM, signal.SIGINT):
