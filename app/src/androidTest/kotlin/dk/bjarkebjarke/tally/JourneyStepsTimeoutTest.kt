@@ -20,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-107
+// trace: M2-228
 
 /**
  * M2-107 (#1141): a step's wait that times out names the wait and the screen it saw, so a flaky timeout shows what
@@ -70,5 +71,16 @@ class JourneyStepsTimeoutTest {
         val message = failure!!.message.orEmpty()
         assertTrue("names the awaited tag: $message", message.contains("no-such-tag"))
         assertTrue("says there was no screen: $message", message.contains("no Compose hierarchy"))
+    }
+
+    /** M2-228: what a timed-out Create household adds; signed out, there is no users doc to read. */
+    @Test
+    fun theCreateFactsSayTheLogAndThatNobodyIsSignedIn() {
+        val steps = steps()
+        steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
+        val facts = steps.createFacts(System.currentTimeMillis())
+        assertTrue(facts, facts.startsWith("create log: "))
+        assertTrue(facts, facts.endsWith("server: nobody is signed in"))
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
     }
 }

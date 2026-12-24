@@ -101,6 +101,9 @@ class JourneySteps(
         awaitTag(INVITE_BUTTON_TAG)
     }
 
+    /** M2-228 (#1453): the create's log lines since [since] and the server's users doc. */
+    fun createFacts(since: Long): String = "$since"
+
     /**
      * HH-02: Invite someone, with the share sheet stubbed (Espresso-Intents, F6); the link is the one in the shared
      * text. Needs `Intents.init()` before the activity's start of the share.
