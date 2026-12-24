@@ -150,7 +150,7 @@ class MarkReadyGuard(unittest.TestCase):
 
 
 class MarkReadyContentPin(unittest.TestCase):
-    """R3-01: stop listing ways to write the wrapper; check its content when it runs. The guard pins the SHA-256 of the committed wrapper."""
+    """R3-01: stop listing ways to write the wrapper; check its content when it runs. The guard pins the SHA-256 of the committed wrapper (guard.pins)."""
 
     def fresh(self, content: bytes | None = None) -> str:
         d = repo()
@@ -162,7 +162,7 @@ class MarkReadyContentPin(unittest.TestCase):
 
     def test_pin_matches_the_committed_wrapper(self) -> None:
         """A legitimate edit of the wrapper must update the pin in the same reviewed tooling PR."""
-        pin = getattr(pretooluse_guard, "MARK_READY_SHA256", "")
+        pin = (pretooluse_guard.read_pins() or {}).get("scripts/mark-ready.sh", "")
         self.assertRegex(pin, r"^[0-9a-f]{64}$")
         self.assertEqual(pin, hashlib.sha256(read_bytes(REAL_WRAPPER)).hexdigest())
 
@@ -212,9 +212,9 @@ class MarkReadyContentPin(unittest.TestCase):
         os.symlink(os.path.join(d, "scripts.real"), os.path.join(d, "scripts"))
         self.assertEqual(self.call(d), 2)
 
-    def test_pin_is_a_lowercase_sha256_constant_in_the_guard_source(self) -> None:
-        src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pretooluse_guard.py")).decode("utf-8")
-        self.assertEqual(len(re.findall(r'(?m)^MARK_READY_SHA256 = "[0-9a-f]{64}"', src)), 1)
+    def test_pin_is_one_lowercase_sha256_line_in_the_pin_file(self) -> None:
+        src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pins")).decode("utf-8")
+        self.assertEqual(len(re.findall(r"(?m)^[0-9a-f]{64}  scripts/mark-ready\.sh$", src)), 1)
 
 
 if __name__ == "__main__":
