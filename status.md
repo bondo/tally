@@ -814,7 +814,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-207 | Tooling&#58; the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI s… | done | M2-193 | implementer |  |
 | M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | ready | M2-207 | implementer |  |
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | ready | M2-207 | implementer |  |
-| M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | ready | M2-197.2 | implementer |  |
+| M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | in progress | M2-197.2 | implementer | [#1433](https://github.com/bondo/tally/issues/1433) |
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | blocked | M2-197 | implementer |  |
 | M2-197.2 | Stories, flow, wireframes and privacy text for pinned lists (docs) | done | none | implementer |  |
 | M2-197.3 | UI&#58; Pin and Unpin in the list's menu, and the pin on the row | blocked | M2-197.1, M2-197.2, MO-O24 | implementer |  |
@@ -906,7 +906,7 @@ flowchart LR
     n17["M2-156.1.1 The unshare of Delete household and of … (ready)"]:::ready
     n18["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
     n19["M2-207.2 Tooling: spawn_msg.py picks the tooli… (ready)"]:::ready
-    n20["M2-197 Rules: my pinned lists, as list ids in… (ready)"]:::ready
+    n20["M2-197 Rules: my pinned lists, as list ids in… (in progress)"]:::progress
     n21["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
     n22["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
     n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
