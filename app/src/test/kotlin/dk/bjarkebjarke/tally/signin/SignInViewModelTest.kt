@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,6 +23,7 @@ import org.junit.Test
 // trace: M1-16 AUTH-01.3 AUTH-01.6 AUTH-01.7
 // trace: M1-130 AUTH-10.3
 // trace: M2-134 AUTH-09.3
+// trace: M2-218.1.2 SYNC-03.1
 
 /** M1-16 (AUTH-01, SYNC-03): what "Continue with Google" leaves on the sign-in screen, with fakes for every outcome. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,6 +60,37 @@ class SignInViewModelTest {
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
         credentials.steps shouldBe emptyList()
+    }
+
+    /** M2-218.1.2: the line stays until the next try (flow.md section 8). */
+    @Test
+    fun theNeedsConnectionMessageIsNotSpentByBeingShownAndTheNextTryClearsIt() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.continueWithGoogle()
+        viewModel.messageShown()
+        viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
+        connectivity.online = true
+        viewModel.continueWithGoogle()
+        viewModel.uiState.value shouldBe SignInUiState()
+    }
+
+    @Test
+    fun theOtherMessagesAreSpentOnceShown() {
+        val others =
+            listOf(
+                GoogleSignInResult.NoAccount,
+                GoogleSignInResult.EmailHasPasswordAccount,
+                GoogleSignInResult.Failed,
+            )
+        for (result in others) {
+            authentication.googleResult = result
+            val viewModel = viewModel()
+            viewModel.continueWithGoogle()
+            viewModel.uiState.value.message shouldNotBe null
+            viewModel.messageShown()
+            viewModel.uiState.value shouldBe SignInUiState()
+        }
     }
 
     @Test
