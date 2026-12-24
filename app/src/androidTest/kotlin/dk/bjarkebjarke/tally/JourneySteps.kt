@@ -5,6 +5,7 @@ import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
@@ -27,6 +28,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.household.CREATE_HOUSEHOLD_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.INVITE_BUTTON_TAG
@@ -34,6 +40,9 @@ import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.createFacts
+import dk.bjarkebjarke.tally.testing.android.firestoreLogSince
+import java.util.concurrent.TimeUnit
 
 /**
  * M2-51 (owner decision 7576210653 item 1, F1, F5, F6): the journey's steps, each a named function so a failure names
@@ -97,12 +106,39 @@ class JourneySteps(
         openHousehold()
         awaitTag(CREATE_HOUSEHOLD_BUTTON_TAG)
         type(R.string.household_name_label, name)
+        val since = System.currentTimeMillis()
         compose.onNodeWithTag(CREATE_HOUSEHOLD_BUTTON_TAG).performClick()
-        awaitTag(INVITE_BUTTON_TAG)
+        await("the tag \"$INVITE_BUTTON_TAG\"", seen = { createFacts(since) }) { hasTag(INVITE_BUTTON_TAG) }
     }
 
     /** M2-228 (#1453): the create's log lines since [since] and the server's users doc. */
-    fun createFacts(since: Long): String = "$since"
+    fun createFacts(since: Long): String {
+        val log =
+            ParcelFileDescriptor
+                .AutoCloseInputStream(
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+                        firestoreLogSince(since),
+                    ),
+                ).use { it.readBytes().decodeToString() }
+        return createFacts(log, serverState())
+    }
+
+    /** Whether the create landed, and what the rules see of the user. A read that fails says so. */
+    private fun serverState(): String {
+        val user = FirebaseAuth.getInstance().currentUser ?: return "nobody is signed in"
+        val doc =
+            runCatching {
+                val read = FirebaseFirestore.getInstance().document("users/${user.uid}").get(Source.SERVER)
+                val found = Tasks.await(read, FACT_SECONDS, TimeUnit.SECONDS)
+                "users doc name set: ${found.getString("name") != null}, " +
+                    "householdId set: ${found.getString("householdId") != null}"
+            }.getOrElse { "users doc not read: ${it.message}" }
+        val verified =
+            runCatching {
+                Tasks.await(user.getIdToken(false), FACT_SECONDS, TimeUnit.SECONDS).claims["email_verified"]
+            }.getOrElse { "not read: ${it.message}" }
+        return "$doc; token email_verified: $verified"
+    }
 
     /**
      * HH-02: Invite someone, with the share sheet stubbed (Espresso-Intents, F6); the link is the one in the shared
@@ -333,6 +369,7 @@ class JourneySteps(
         const val TIMEOUT_MS = 20_000L
         private const val SETTLED_POLLS = 3
         private const val SETTLE_POLL_MS = 100L
+        private const val FACT_SECONDS = 5L
         private const val NO_HIERARCHY = "No compose hierarchies found"
         private const val PRINT_DEPTH = 40
         const val VERIFY_EMAIL = "VERIFY_EMAIL"

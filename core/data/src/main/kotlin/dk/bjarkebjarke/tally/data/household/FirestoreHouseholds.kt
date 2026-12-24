@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.household
 
+import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
@@ -63,15 +64,21 @@ class FirestoreHouseholds(
     /**
      * One transaction over `users/{uid}`: the household under a Firestore auto-id (P3), the caller's owner member doc
      * (P1) with the `displayName` copied from `users/{uid}.name` (P9), and `users/{uid}` set to it (the one-household
-     * check), as [membershipRefusal] allows.
+     * check), as [membershipRefusal] allows. A create that is not made logs why (M2-228, #1453): the screen says only
+     * that it failed.
      */
     override suspend fun create(name: String): Membership {
-        val uid = auth.currentUser?.uid ?: return Membership.Failed
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            Log.w(CREATE_LOG_TAG, "create household: nobody is signed in")
+            return Membership.Failed
+        }
         val db = session.firestore()
         return try {
             val household = db.collection(HOUSEHOLDS).document()
             userTransaction(db, uid) { tx, user ->
-                membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) ?: run {
+                val refusal = membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name"))
+                refusal?.also { Log.w(CREATE_LOG_TAG, "create household: refused before writing: $it") } ?: run {
                     val displayName = checkNotNull(user.stringOrNull("name"))
                     tx.set(household, HouseholdPayloads.household(uid, Validation.normalizedName(name)).toFirestore())
                     tx.set(
@@ -83,6 +90,7 @@ class FirestoreHouseholds(
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
+            Log.w(CREATE_LOG_TAG, "create household: ${expected.code}")
             Membership.Failed
         }
     }
@@ -239,6 +247,9 @@ class FirestoreHouseholds(
     override suspend fun deleteHousehold(householdId: String): Deletion =
         auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
 }
+
+/** The SDK's own tag, so that one log filter shows both. */
+private const val CREATE_LOG_TAG = "Firestore"
 
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"
