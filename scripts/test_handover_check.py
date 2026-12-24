@@ -498,7 +498,38 @@ class Start(unittest.TestCase):
         source = (ROOT / "docs/DECISIONS.md").read_text(encoding="utf-8")
         self.assertEqual(len(ids), source.count("\n* **"))
         self.assertIn("HO1", ids)
-        self.assertLess(max(map(len, rules.splitlines())), 200)
+        for rule in handover_check.standing_rules(source):
+            self.assertIn(f"\n{rule}\n", f"\n{rules}\n")
+
+    def test_a_long_first_sentence_is_not_cut(self):
+        sentence = "word " * 80 + "end."
+        self.assertEqual(handover_check.standing_rules(f"* **PC1 Cap.** {sentence} More.\n"), [f"PC1 Cap: {sentence}"])
+
+    def test_a_decision_in_flight_is_printed_in_full(self):
+        what = "owner: " + "phone only, " * 12 + "ask only phone-sized things"
+        _, out, _ = self.start(test_state_body.changed("decisions.0.what", what))
+        self.assertIn(f"7076085601: {what}", self.section(out, "Decisions in flight"))
+
+    def test_a_handover_older_than_the_bodys_orchestrator_is_not_theirs(self):
+        stale = comments_file(state_comment(100, HANDOVER_TEXT, created="2026-11-20T06:00:00Z"))
+        _, out, _ = self.start(me="session_01New", **stale)
+        handover = self.section(out, "Handover")
+        self.assertIn("older than the body's orchestrator", handover)
+        self.assertIn("5.3", handover)
+        self.assertNotIn("look at main before an approver starts", out)
+        triggers = self.section(out, "Triggers to recreate")
+        self.assertIn("trig_01Bak4xL", triggers)
+        self.assertNotIn("trig_A", triggers)
+        _, out, _ = self.start(me=S1, **stale)  # the body names me: it is the handover that made me the orchestrator
+        self.assertIn("look at main before an approver starts", self.section(out, "Handover"))
+
+    def test_unreadable_comments_are_not_read_as_no_handover(self):
+        for bad in ("", "not json"):
+            with self.subTest(bad=bad):
+                code, out, _ = self.start(**{"state-comments.json": bad})
+                self.assertEqual(code, 1, out)
+                self.assertIn("handover not read", self.section(out, "Handover"))
+                self.assertNotIn("no `handover` comment", out)
 
     def test_an_unparsed_standing_rule_is_an_error_not_a_shorter_list(self):
         good = "* **PC1 Cap.** The cap. More text.\n  goes on (1).\n"
@@ -553,6 +584,7 @@ class Start(unittest.TestCase):
         self.assertIn(f"branch {BRANCH}: row {SHA}", self.section(out, "Drift"))
         _, out, _ = self.start(**{"ls-remote.txt": f"{FULL}\trefs/heads/{BRANCH}\n"})
         self.assertIn("no branch or round-row mismatches", self.section(out, "Drift"))
+        self.assertIn("since 2026-11-23T05:27:24Z", self.section(out, "Drift"))  # the window of the round-row check is said
 
     def test_an_accepted_round_row_missing_from_the_log_is_a_mismatch(self):
         def inbox(assoc="OWNER"):
