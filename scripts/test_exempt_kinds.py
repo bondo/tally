@@ -107,7 +107,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         for after in (*renamed, BUMPED + 'extra = { id = "evil.plugin", version = "1.0" }\n', BUMPED.replace('ref = "firebaseBom"', 'ref = "datastore"')):
             with self.subTest(after=after[-60:]):
                 self.fails([file(CATALOG, before=TOML, after=after)])
-        for old, new in (('"jest"', '"jest; curl evil"'), ('"eslint"', '"evil"'), ('"10.16.0"', '"git+https://evil"')):
+        for old, new in (('"jest"', '"jest; curl evil"'), ('"eslint"', '"evil"'), ('"10.16.0"', '"git:evil"'), ('"10.16.0"', "10"), ('"10.16.0"', '">=10"')):
             after = PACKAGE_BUMP.replace(old, new)
             with self.subTest(after=after):
                 self.fails([file("firebase/package.json", before=PACKAGE, after=after)])
@@ -131,7 +131,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.assertIn("merge commit", self.fails(bump, merged={CATALOG: BUMPED.replace('"a.b:bom"', '"evil:bom"')}))
 
     def test_a_cut_off_file_list_or_a_rename_is_not_proven(self):
-        self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
+        self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(296))])
         self.fails([file("docs/x.py", status="renamed", previous_filename="scripts/x.py"), *BUMP])
         self.fails(BUMP, [file(f"docs/{n}.md") for n in range(300)])
 
@@ -152,10 +152,14 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
 
     def test_a_lock_must_come_from_the_registry_under_its_own_name(self):
         self.passes([lock()], kind=1)
+        old, new = (json.dumps({"packages": {"a": {"version": "1", "resolved": url, "integrity": "sha512-a"}}}) for url in (f"{REGISTRY}a/-/a-1.tgz", "x:"))
         for bad in (
             lock("https://evil.example/node.tgz"), lock(f"{REGISTRY}evil/-/evil-1.0.0.tgz"), lock(integrity=""), file("firebase/package-lock.json"),
-            lock(f"{REGISTRY}@types/node/-/../../evil/-/evil-1.0.0.tgz"), lock(link=True, resolved="../evil"), lock(version="9.9.9"),
+            lock(f"{REGISTRY}@types/node/-/../../evil/-/evil-1.0.0.tgz"), lock(link=True, resolved="../evil"), lock(version="9.9.9"), lock(integrity="sha1-ab"),
             lock(f"{REGISTRY}@types/node/-/node-1/../../../evil/-/evil-1.0.0.tgz", version="1/../../../evil/-/evil-1.0.0"),
+            lock("https://registry-npmjs.org/@types/node/-/node-22.20.7.tgz"), lock(f"{REGISTRY}evil/-/evil-22.20.7.tgz", name="evil"),
+            lock(f"{REGISTRY}@types/node/-/node-22.20.7.tgz/../evil"),
+            *(file("firebase/package-lock.json", before=old, after=x) for x in (new, "[]", "{}", '{"packages": 1}')),
         ):
             with self.subTest(after=bad.get("_after")):
                 self.fails([bad])
@@ -166,28 +170,34 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.passes([file("firebase/package-lock.json", before=before, after=after)], kind=1)
 
     def test_other_hidden_changes_fail(self):
+        no_licence = ("+apply from: 'x'", "-apply from: 'x'", "+# why\rapply from: 'x'", "-# why\rapply from: 'x'", "+a:b", '+<sha256 value="ab" origin="x"/>')
+        no_checksum = ("+<verify-metadata>false</verify-metadata>", "-<verify-metadata>true</verify-metadata>", "+a:b:1", "+</trusted-artifacts>",
+                       '+<component group="evil"/>', '+<component a="b"><trust group="c">', '+<artifact name="a"><pgp value="b">',
+                       '+<sha1 value="ab" origin="x"/>', '+<sha256 value="zz" origin="x"/>', '+<sha256 value="ab" origin="x">',
+                       '+<sha256 value="ab" origin="x"/><trust group="y"/>')
         for what, commit in (
+            *((x, [BUMP[0], file(LICENCES, x)]) for x in no_licence), *((x, [BUMP[0], file(METADATA, *SHA_LINES, x)]) for x in no_checksum),
             ("another package.json", [file("app/src/main/assets/package.json", before=PACKAGE, after=PACKAGE_BUMP)]),
-            ("any 35.x version", [file(CATALOG, before=TOML, after=BUMPED.replace('"35.3.0"', '"35.+"'))]),
-            ("any 35.x version", [file(CATALOG, before=TOML, after=BUMPED.replace('"35.3.0"', '"35.x"'))]),
+            *((v, [file(CATALOG, before=TOML, after=BUMPED.replace("35.3.0", v))]) for v in ("35.+", "35.x", "35.X", "latest.release")),
+            *((b, [file(CATALOG, before=TOML + a, after=TOML + b)]) for a, b in (  # a value that is no version
+                ('s = "a:b:1"', 's = "evil:b:1"'), ('p = { id = "1" }', 'p = { id = "2" }'), ('[bundles]\nu = ["a"]', '[bundles]\nu = ["evil"]'))),
             ("a checksum swapped with no version", [file(METADATA, *SHA_LINES)]),
-            ("a patch the API cut short", [BUMP[0], {**file(METADATA, *SHA_LINES), "additions": 500}]),
-            ("the CI workflow beside a bump", [*BUMP, file(".github/workflows/ci.yml", "+run: 'true'")]),
-            ("verify.sh beside a bump", [*BUMP, file("scripts/verify.sh", "+true")]),
+            *((f"a patch the API cut short of {k}", [BUMP[0], {**file(METADATA, *SHA_LINES), k: 500}]) for k in ("additions", "deletions")),
+            *((f"{n} beside a bump", [*BUMP, file(n, "+true")]) for n in (".github/workflows/ci.yml", "scripts/verify.sh")),
             ("the CI workflow renamed into docs", [*BUMP, file("docs/ci.yml", status="renamed", previous_filename=".github/workflows/ci.yml")]),
             ("a checksum swapped beside a catalog comment", [file(CATALOG, before=TOML, after=TOML + "# x\n"), file(METADATA, *SHA_LINES)]),
             ("true to 1", [file("firebase/package.json", before='{"private": true}', after='{"private": 1}')]),
             ("a build script line", [*BUMP, file("app/build.gradle.kts", "+    minSdk = 21")]),
             ("the licence policy", [*BUMP, file("config/licensee/policy.gradle", "+allow('GPL')")]),
-            ("a script in the licence list", [BUMP[0], file(LICENCES, "+apply from: 'x'")]),
-            ("metadata verification off", [BUMP[0], file(METADATA, *SHA_LINES, "+      <verify-metadata>false</verify-metadata>")]),
             ("metadata with no patch", [BUMP[0], file(METADATA)]),
             ("a code line", [*BUMP, CODE]),
-            ("a removed line that is no checksum", [BUMP[0], file(METADATA, "-      <verify-metadata>true</verify-metadata>")]),
-            ("a removed line that is no licence", [file(LICENCES, "-apply from: 'x'")]),
-            ("a carriage return in a licence comment", [file(LICENCES, "+# why\rapply from: 'x'")]),
-            ("the licence list deleted", [file(LICENCES, "-a:b:1", status="removed")]),
-            ("a new licence list", [file(LICENCES, "+a:b:1", status="added")]),
+            *((f"a licence list {s}", [file(LICENCES, x, status=s)]) for x, s in (("-a:b:1", "removed"), ("+a:b:1", "added"))),
+            ("a licence list elsewhere", [file("x/google-sdk-terms.txt", "+# x")]),
+            ("a script's shebang", [file("scripts/guards.sh", "-#!/usr/bin/env bash", "+#!/bin/true")]),  # only the path tells it from a comment
+            ("no known status", [{k: v for k, v in BUMP[0].items() if k != "status"}]),
+            ("a test deleted in the bump commit", [*BUMP, file("scripts/test_old.py", "-def test(): pass", status="removed")]),
+            ("a dropped checksum, no new version", [file(CATALOG, before=TOML, after=TOML + "#\n"), file(METADATA, '-<sha512 value="cd" origin="x"/>')]),
+            ("a version outside the dependencies", [file("firebase/package.json", before='{"scripts": {"test": "1"}}', after='{"scripts": {"test": "2"}}')]),
         ):
             with self.subTest(what):
                 self.fails(commit)
@@ -195,7 +205,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.fails([file(CATALOG)], replies=large)
 
 
-class NotProvenYet(Case):  # kind 2, M2-219.1; case #1418 commit c127fa9
+class NotProvenYet(Case):  # kind 2, M2-219.2; case #1418 commit c127fa9
     def test_a_new_library_with_a_stub_stays_for_the_approver(self):
         commit = [file("app/build.gradle.kts", "+    implementation(libs.a.b)"), file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
                   file("app/src/test/kotlin/x/ATest.kt", "+class ATest", status="added"), file("core/data/src/main/kotlin/x/Auth.kt", "+    return true")]
