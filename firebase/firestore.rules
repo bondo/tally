@@ -16,7 +16,7 @@ rules_version = '2';
 // two-phase list delete (the deleting flag, its uncounted item deletes, the list delete). M2-12:
 // Undo create's adders and the own-uid anonymise. M2-14: the owner's unshare in Remove member.
 // M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
-// their own invites under a tombstone (#281).
+// their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -87,11 +87,25 @@ service cloud.firestore {
       return !name.matches('[\\x{0}-\\x{20}\\x{85}\\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]*');
     }
 
-    // The users doc (PLAN 3.1, P9): householdId, always present, and name, optional.
+    // List ids in the users doc (M2-197, M2.md N1): a list of at most 500, each an auto-id. Checked over
+    // the entries joined with commas, as rules have no loop: the length, 20 characters an entry and a
+    // comma between two, keeps one entry from holding many ids. Makes no call: an id says nothing
+    // about whether the list exists.
+    function validListIds(ids) {
+      return ids is list && ids.size() <= 500
+        && (ids.size() == 0
+          || (ids.join(',').size() == ids.size() * 21 - 1
+            && ids.join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*')));
+    }
+
+    // The users doc (PLAN 3.1, P9): householdId, always present, and name and pinned, optional.
+    // One-way (M2.md N3): never deploy rules without `pinned` again, since they would refuse every
+    // write to the users doc of someone with a pin.
     function validUser(data) {
       return data.keys().hasAll(['householdId'])
-        && data.keys().hasOnly(['householdId', 'name'])
-        && (!('name' in data) || validName(data.name));
+        && data.keys().hasOnly(['householdId', 'name', 'pinned'])
+        && (!('name' in data) || validName(data.name))
+        && (!('pinned' in data) || validListIds(data.pinned));
     }
 
     // householdId (PLAN 3.1, P5): unchanged; set (null -> hid) only with the caller's member doc in a
@@ -624,7 +638,7 @@ service cloud.firestore {
       allow create: if isCaller(uid) && validUser(request.resource.data)
         && request.resource.data.householdId == null;
       allow update: if isCaller(uid) && validUser(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['householdId', 'name'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['householdId', 'name', 'pinned'])
         && householdIdChange(resource.data.householdId, request.resource.data.householdId);
       // Only with householdId null, never with a value, live or stale (P5); a delete of no doc is
       // allowed, so a resumed account deletion can repeat it (P7).
