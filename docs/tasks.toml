@@ -6600,14 +6600,14 @@ notes = "docs/FOLLOW-UPS.md section 8"
 
 [[task]]
 id = "M2-220"
-title = "Flaky test: sharing a new list no longer races its own create in ListsEmulatorTest (#1434)"
+title = "Flaky test: sharing a new list no longer races its own create in the list emulator tests (#1434)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "#1434. Test only: ListsEmulatorTest waits for the server to have a new list before it shares it, and in the two other places where a test could outrun the create"
+notes = "#1434. Test only: ListsEmulatorTest waits for the server to have a new list before it shares it, and in the two other places where a test could outrun the create; ServerListIdsEmulatorTest waits before its share (R1-01)"
 
 [[task]]
 id = "M2-170"
