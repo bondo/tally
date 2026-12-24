@@ -9148,6 +9148,28 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+
+[[task]]
+id = "M2-237.1"
+title = "Tooling: worker spawn prompts of a few lines"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8034374024 on #1430 (the orchestrator's context fills more slowly), part 1. `scripts/spawn_msg.py ... --short` prints a prompt of a few lines with the command the worker runs to print its full message from origin/main, pinned to the PR head and the comments of spawn time, plus the profile line. Metric (MT1): characters of a spawn prompt before and after. Tests first in scripts/test_spawn_msg.py. Tooling env (it edits the orchestrator card)"
+
+[[task]]
+id = "M2-237.2"
+title = "Tooling: a one-page start-up summary for a new orchestrator"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-237.1"]
+notes = "Owner decision 8034374024 on #1430, part 2. One command for the incoming checklist of ORCHESTRATION 5.2 that prints only what a new orchestrator needs in one short page (lock and handover facts, state rows, standing decisions to act on, triggers to recreate, drift and mismatches); the card and 5.2 point to it in place of the long reads; the docs also say that list_triggers is read only with enabled = true and that script help is not read as a routine. Metric (MT1): characters of the start-up reading before and after. The handover point (HO1) does not change. Tooling env"
 [[task]]
 id = "M2-207"
 title = "Tooling: the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI speed review, proposal 5, part 1)"
