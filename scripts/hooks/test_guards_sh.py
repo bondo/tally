@@ -1819,6 +1819,21 @@ class LoweredThresholdPosition(DiffCase):
         ):
             self.check(self.SH, old, new, True)
 
+    def test_a_number_joined_to_a_check_setting_name_fails(self):
+        """Self-review of PR 1439: a pin or a glued number is no version when the name is the setting."""
+        for old, new in (
+            ('check3 && assert threshold["lines"]==80.5', 'check3 && assert threshold["lines"]==70.5'),
+            ("check3 && assert threshold[lines]==80.5", "check3 && assert threshold[lines]==70.5"),
+            ("python3 cov.py thresholds.lines==80.5", "python3 cov.py thresholds.lines==70.5"),
+            ("python3 cov.py threshold80", "python3 cov.py threshold70"),
+            ("python3 cov.py --fail-under80", "python3 cov.py --fail-under70"),
+            ("python3 cov.py --threshold-lines80", "python3 cov.py --threshold-lines70"),
+            ("A3=1 ARGS=-t80 ./cov --threshold-file x", "A3=1 ARGS=-t70 ./cov --threshold-file x"),
+            ("python3 cov.py --fail-under=1e2", "python3 cov.py --fail-under=1e1"),
+            ("python3 cov.py --threshold 0xA9", "python3 cov.py --threshold 0xA1"),
+        ):
+            self.check(self.SH, old, new, True)
+
     def test_a_lowered_threshold_beside_max_issues_fails(self):
         self.check(self.KT, "detekt { maxIssues = 5; threshold = 80 }", "detekt { maxIssues = 5; threshold = 70 }", True)
         self.check(self.KT, "detekt { threshold = 80; maxIssues = 5 }", "detekt { threshold = 80; maxIssues = 0 }", False)
@@ -1839,9 +1854,19 @@ class LoweredThresholdPosition(DiffCase):
             ("python3 -m pip install coverage==7.6.1 && cov", "python3 -m pip install coverage==7.5.0 && cov"),
             ("python3 -m pip install coverage==7.9 && cov", "python3 -m pip install coverage==7.10 && cov"),
             ("./run tool@29.7 cov", "./run tool@29.10 cov"),
+            ("pip install coverage[toml]==7.9 && cov", "pip install coverage[toml]==7.10 && cov"),
             ("./run 3 tool v4.2 cov", "./run 3 tool v4.1 cov"),
         ):
             self.check(self.SH, f"{old} {run}", f"{new} {run}", False)
+
+    def test_a_version_that_reads_like_a_value_fails(self):
+        """A raised 3.9 to 3.10 is a lowered decimal: without a name or a pin in front of it the guard cannot tell (known gap)."""
+        for old, new in (
+            ("docker run python:3.9 cov", "docker run python:3.10 cov"),
+            ("pip install 'coverage>=7.9' && cov", "pip install 'coverage>=7.10' && cov"),
+            ("uvx --python 3.9 coverage", "uvx --python 3.10 coverage"),
+        ):
+            self.check(self.SH, f"{old} --fail-under=80", f"{new} --fail-under=80", True)
 
     def test_a_line_refused_for_its_first_number_is_still_refused(self):
         """The rule of before M2-222 stays, also where the first number is a version or the threshold is raised."""
