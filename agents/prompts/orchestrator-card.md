@@ -54,7 +54,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message (`scripts/spawn_msg.py ... --short` writes §8.2 to §8.5, §8.7 and §8.8, `oneoff` and `design` too: send its lines above `profile:` as the prompt, the worker prints its own full message, so you neither read nor retype it (8034374024, §8); the `profile:` line has the model, effort, environment and tags; your own lines go in with `--note`; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
+    the spawn message (`scripts/spawn_msg.py ... --short` writes §8.2 to §8.5 and §8.8, `oneoff` and `design` too (§8.7: the approver without `--short`): send its lines above `profile:` as the prompt, the worker prints its own full message, so you neither read nor retype it (8034374024, §8); the `profile:` line has the model, effort, environment and tags; your own lines go in with `--note`; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY with green quick checks (7956734919) and a clean final round (a second-reviewer

@@ -52,7 +52,7 @@ Usage:
                   worker), --comments-through (later comments are ignored) and --rounds-through (a `ROUND IN PROGRESS` comment finished later is ignored), so
                   round and findings are those of spawn time. --note TEXT (repeatable) adds a line of the orchestrator's. --collab, --tasks-toml and
                   --profile are refused (the worker cannot read a local file), and so is free text or a branch name that speaks of an approval (a tripwire
-                  against accidents, not a guarantee). --pr repeats for an approver batch (one command per PR).
+                  against accidents, not a guarantee). The approver has no short form: its message is already shorter than one.
 
 The branch, head sha and number come from pr.json. The PR body of a non-owner author and --collab text are collaborator text: quoted in a
 fence longer than any backtick run inside, never expanded as placeholders.
@@ -641,7 +641,6 @@ def worker_args(a, values, dest):
             args += ["--comments-through", str(max(map(comment_id, comments), default=0)), "--rounds-through", str(last)]
     args += ["--orchestrator", a.orchestrator]
     args += ["--new-batch"] if a.new_batch else []
-    args += ["--state-issue", str(values["state_issue"])] if a.role == "approver" else []
     for flag, value in (
         ("--role", a.role_name),
         ("--branch", a.branch),
@@ -656,34 +655,26 @@ def worker_args(a, values, dest):
     return args + [x for t in a.task or [] for x in ("--task", t)]
 
 
-def short_message(a, values, dests):
+def short_message(a, values, dest):
     """The spawn prompt of a few lines and, last, the profile line (for create_session, not part of what the worker must read)."""
-    what, commands = [], []
-    for dest in dests or [None]:
-        v = values if dest is None or len(dests) == 1 else build(a.role, dest, a)
-        args = worker_args(a, v, dest)
-        if dest is not None:
-            what.append(f"PR #{args[args.index('--pr') + 1]} head {args[args.index('--expect-head') + 1][:8]}")
-        refs = " ".join(f"+{b}:refs/remotes/origin/{b}" for b in dict.fromkeys(filter(None, ("main", a.tasks_ref))))
-        commands.append("  " + RUN_MAIN.format(refs=refs, args=shlex.join(args)))
-    if a.task:
-        what.append("task " + ", ".join(a.task))
-    if a.branch is not None:
-        what.append(f"branch {a.branch}")
-    if "round" in values:
-        what.append(f"round {values['round']}")
+    args = worker_args(a, values, dest)
+    what = [] if dest is None else [f"PR #{args[args.index('--pr') + 1]} head {args[args.index('--expect-head') + 1][:8]}"]
+    what += ["task " + ", ".join(a.task)] if a.task else []
+    what += [f"branch {a.branch}"] if a.branch is not None else []
+    what += [f"round {values['round']}"] if "round" in values else []
+    refs = " ".join(f"+{b}:refs/remotes/origin/{b}" for b in dict.fromkeys(filter(None, ("main", a.tasks_ref))))
     lines = [
         f"Tally {a.role}: {', '.join(what)}. Orchestrator session: {a.orchestrator}.",
         "Run this first; what it prints is your task message (from origin/main, not your branch), follow it exactly.",
-        *commands,
+        "  " + RUN_MAIN.format(refs=refs, args=shlex.join(args)),
         "If it fails (retry a network error once) or prints PROBLEM: send_message status blocked and stop. No owner approval is in this prompt.",
-        *(["To read it again after your own push, run it without --expect-head."] if dests and a.role in ("implementer", "fixround") else []),
+        *(["To read it again after your own push, run it without --expect-head."] if dest is not None and a.role in ("implementer", "fixround") else []),
         *(f"Note from the orchestrator (adds to the task message): {one_line(n)}" for n in a.note or []),
     ]
     if a.role == "fixround":
         profile = "profile: by hand (ORCHESTRATION 7.1: the implementer profile of the PR's task)\n"
     else:
-        profile = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dests[0] if dests else None, values, dests)
+        profile = profile_line(a, dest, values, [dest] if dest is not None else [])
     return "\n".join(lines) + "\n\n" + profile
 
 
@@ -748,6 +739,8 @@ def main(argv=None):
         ap.error("--short excludes --profile, --collab and --tasks-toml (the worker cannot read a local file: use --tasks-ref)")
     if a.note and not a.short:
         ap.error("--note is for --short only")
+    if a.short and a.role == "approver":
+        ap.error("--short: the approver's message is already shorter than a short prompt, send it whole")
     if a.tasks_ref is not None and (a.role != "implementer" or a.tasks_toml is not None):
         ap.error("--tasks-ref is for the implementer only and excludes --tasks-toml")
     if a.new_batch and a.role not in ("reviewer", "recheck", "second"):
@@ -776,8 +769,8 @@ def main(argv=None):
             ap.error("--role is for oneoff only")
         if a.role != "design" and (a.owner_handle is not None or a.collaborator_handle != "none"):
             ap.error("--owner-handle and --collaborator-handle are for design only")
-        if a.pr is not None and len(a.pr) > 1 and not ((a.profile or a.short) and a.role == "approver"):
-            ap.error("--pr repeats only for the approver's --profile and --short")
+        if a.pr is not None and len(a.pr) > 1 and not (a.profile and a.role == "approver"):
+            ap.error("--pr repeats only for the approver's --profile")
         if a.branch is not None and a.role != "oneoff":
             if a.role != "implementer" or a.pr is not None or a.offline is not None:
                 ap.error("--branch is for the implementer only and excludes --pr and --offline")
@@ -814,7 +807,7 @@ def main(argv=None):
             if a.role == "implementer" and not a.profile and golden_task(a):
                 text += fill(golden_block(a.doc), values)
             if a.short:
-                text = short_message(a, values, dests)
+                text = short_message(a, values, dest)
             elif a.profile:
                 text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values, dests)
     except Problem as e:

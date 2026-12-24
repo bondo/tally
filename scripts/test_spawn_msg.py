@@ -851,7 +851,7 @@ class ShortPromptTest(Base):
         base = ("approver", "--offline", str(self.dir), "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--state-issue", "1430")
         err = io.StringIO()
         with self.assertRaises(SystemExit) as cm, redirect_stderr(err):
-            run(*base, "--short")
+            spawn_msg.main([*base, "--short"])  # run() would swallow the usage error's text
         self.assertEqual(cm.exception.code, 2)
         self.assertIn("send it whole", err.getvalue())
         _, full, _ = run(*base)
