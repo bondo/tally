@@ -18,6 +18,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
 
 // trace: M2-107
 // trace: M2-228
@@ -82,5 +83,30 @@ class JourneyStepsTimeoutTest {
         assertTrue(facts, facts.startsWith("create log: "))
         assertTrue(facts, facts.endsWith("nobody is signed in"))
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    /**
+     * M2-228: a createHousehold that cannot succeed (a name over the screen's 50, so no create is sent) reports the
+     * facts, the signed-in user's among them.
+     */
+    @Test
+    fun aTimedOutCreateHouseholdReportsTheCreateAndTheServer() {
+        val steps = steps()
+        val email = "timeout-${UUID.randomUUID()}@example.com"
+        steps.createAccount(email, "correct-horse-battery", NAME)
+        steps.verifyEmail(email)
+        steps.saveNameIfAsked(NAME)
+        val failure = failureOf { steps.createHousehold("n".repeat(51), CREATE_WAIT_MS) }
+        val message = failure?.message.orEmpty()
+        assertTrue(message, message.contains("create log: "))
+        assertTrue(message, message.contains("server: screen shows no create message; "))
+        assertTrue(message, message.contains("email_verified now: true; users doc name set: true, "))
+        assertTrue(message, message.contains("householdId set: false"))
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    private companion object {
+        const val NAME = "Tina Timeout"
+        const val CREATE_WAIT_MS = 2_000L
     }
 }

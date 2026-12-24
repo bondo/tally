@@ -41,6 +41,7 @@ import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.createFacts
+import dk.bjarkebjarke.tally.testing.android.createMessageFact
 import dk.bjarkebjarke.tally.testing.android.firestoreLogSince
 import java.util.concurrent.TimeUnit
 
@@ -102,13 +103,16 @@ class JourneySteps(
     }
 
     /** HH-01: the household screen from Lists, a name, Create household. */
-    fun createHousehold(name: String) {
+    fun createHousehold(
+        name: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ) {
         openHousehold()
         awaitTag(CREATE_HOUSEHOLD_BUTTON_TAG)
         type(R.string.household_name_label, name)
         val since = System.currentTimeMillis()
         compose.onNodeWithTag(CREATE_HOUSEHOLD_BUTTON_TAG).performClick()
-        await("the tag \"$INVITE_BUTTON_TAG\"", seen = { createFacts(since) }) { hasTag(INVITE_BUTTON_TAG) }
+        await("the tag \"$INVITE_BUTTON_TAG\"", timeoutMs, seen = { createFacts(since) }) { hasTag(INVITE_BUTTON_TAG) }
     }
 
     /** M2-228 (#1453): the create's log lines since [since] and the server's users doc. */
@@ -123,16 +127,15 @@ class JourneySteps(
                         ),
                     ).use { it.readBytes().decodeToString() }
             }.getOrElse { "log not read: ${it.message}" }
-        return createFacts(log, "${shownMessage()}; ${serverState()}")
+        // The screen's message, as the CI summary cuts the screen's tree.
+        val shown =
+            createMessageFact(
+                createFailed = has(R.string.household_create_failed),
+                needsConnection = has(R.string.needs_connection),
+                alreadyInHousehold = has(R.string.household_already),
+            )
+        return createFacts(log, "$shown; ${serverState()}")
     }
-
-    /** The household screen's message, as the CI summary cuts the screen's tree. */
-    private fun shownMessage(): String =
-        when {
-            has(R.string.household_create_failed) -> "screen says create failed"
-            has(R.string.needs_connection) -> "screen says needs connection"
-            else -> "screen shows no create message"
-        }
 
     /** Whether the create landed, and what the rules see of the user. A read that fails says so. */
     private fun serverState(): String {
