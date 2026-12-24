@@ -235,7 +235,7 @@ class LeaveListsEmulatorTest {
 
     // trace: M2-173.1 HH-06.6
     @Test
-    fun aListTheStartsResumeDeletesDuringTheOwnersUnshareDoesNotStopTheClearAfterADeleteHousehold() =
+    fun aListDeletedDuringTheOwnersUnshareDoesNotStopTheClearAfterADeleteHousehold() =
         fixture {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))

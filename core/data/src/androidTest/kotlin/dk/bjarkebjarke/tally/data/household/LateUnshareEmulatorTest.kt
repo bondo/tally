@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
@@ -19,11 +20,14 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import org.junit.After
@@ -129,7 +133,7 @@ class LateUnshareEmulatorTest {
 
     // trace: M2-173.1 HH-06.6
     @Test
-    fun aListTheStartsResumeDeletesAsThePageLeavesThePhoneDoesNotStopTheRestOfTheSelfHeal() =
+    fun aListDeletedAsThePageLeavesThePhoneDoesNotStopTheRestOfTheSelfHeal() =
         onBobsPhone(shares = 3, householdDeleted = true) { phone, bobs ->
             val gone = bobs.lists.first()
             val deleted = CompletableDeferred<Unit>()
@@ -160,6 +164,75 @@ class LateUnshareEmulatorTest {
             assertTrue(read("households/${bobs.home}/members/${bobs.bob}").exists())
             assertEquals(listOf(bobs.home), fields("users/${bobs.bob}", "householdId")) // the next start does it again
         }
+
+    // trace: M2-173.1
+    @Test
+    fun aPageRefusedAfterARejoinAndAShareOnAnotherDeviceIsNotSentAgain() =
+        onBobsPhone(shares = 1) { phone, removed ->
+            val notices = phone.notices()
+            assertTrue(notices.startCheck() is HouseholdNotice.Removed)
+            val shared = CompletableDeferred<Unit>()
+            phone.link.beforeSending("/lists/${removed.lists.single()}") {
+                // the page is held back meanwhile
+                shared.completeWith(
+                    runCatching {
+                        runBlocking {
+                            cleanUp()
+                            assertEquals(Membership.Member(removed.home), households.join(removed.nextInvite))
+                            assertEquals(ListSharing.Done, lists.share(removed.lists.single()))
+                        }
+                    },
+                )
+            }
+            notices.acknowledge()
+            shared.await()
+            assertEquals(false, phone.start.unshared) // refused within the time limit, not given up on
+            assertEquals(listOf(removed.home), sharedWith(removed)) // still shared
+        }
+
+    // trace: M2-173.1 HH-06.6
+    @Test
+    fun threeListsTheStartsResumeDeletesOneAfterTheOtherDoNotStopTheSelfHeal() =
+        onBobsPhone(shares = 4, householdDeleted = true) { phone, bobs ->
+            val flagged = bobs.lists.dropLast(1)
+            flagged.forEach { flag(session, it).await() }
+
+            fun deleteAsItsPageLeaves(next: Int) {
+                val id = flagged.getOrNull(next) ?: return
+                phone.link.beforeSending("/lists/$id") {
+                    deleteAsTheResume(id)
+                    deleteAsItsPageLeaves(next + 1)
+                }
+            }
+            deleteAsItsPageLeaves(0)
+            val notices = phone.notices()
+            assertTrue(notices.startCheck() is HouseholdNotice.HouseholdDeleted)
+            notices.acknowledge()
+            assertEquals(true, phone.start.unshared)
+            assertNull(read("lists/${bobs.lists.last()}")["sharedWith"])
+            assertEquals(listOf(null), fields("users/${bobs.bob}", "householdId"))
+        }
+
+    // trace: M2-173.1
+    @Test
+    fun aListWhoseDeleteIsOnlyQueuedOnThisPhoneIsNotLeftOutOfTheUnshare() =
+        onBobsPhone(shares = 1) { phone, removed ->
+            HeldDocument("lists/${removed.lists.single()}").use {
+                // The server does not take the flag while the document is held. A queued flag can still be lost, and
+                // nothing would then unshare the list.
+                flag(phone.session, removed.lists.single())
+                assertFalse(phone.start.unshareOwnLists(removed.bob, removed.home)) // sent, and refused as well
+            }
+        }
+
+    /** Delete list's first write (PLAN 3.1), as the signed-in user of [session]. */
+    private fun flag(
+        session: FirestoreSession,
+        listId: String,
+    ) = session
+        .firestore()
+        .document("lists/$listId")
+        .update(mapOf("deleting" to true, "updatedAt" to FieldValue.serverTimestamp()))
 
     private class Removed(
         val home: String,
@@ -229,7 +302,7 @@ class LateUnshareEmulatorTest {
     /** Bob's phone behind [link]. */
     private inner class Phone(
         val link: SlowLink,
-        private val session: FirestoreSession,
+        val session: FirestoreSession,
         auth: FirebaseAuth,
     ) {
         private val names = HouseholdsEmulatorFixture.MemoryNameStore()
