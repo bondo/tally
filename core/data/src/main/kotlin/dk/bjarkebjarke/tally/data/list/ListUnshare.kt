@@ -64,7 +64,7 @@ internal suspend fun unshareListsOf(
     householdId: String,
     meant: StillMeant,
 ) {
-    val listed = ownListsSharedWith(db, uid, householdId)
+    val listed = listsSharedWith(db, creator = uid, householdId)
     val kept =
         listed.documents.filter { it.getBoolean(ListDeletePass.DELETING) != true || it.metadata.hasPendingWrites() }
     for (page in kept.map { it.reference }.chunked(UNSHARE_PAGE)) {
@@ -74,15 +74,20 @@ internal suspend fun unshareListsOf(
     }
 }
 
-private suspend fun ownListsSharedWith(
+/**
+ * The lists [creator] created that are shared with [householdId], listed from the server, for [unshareListsOf] and for
+ * Remove member's end (`finishRemoval`). Only the query is one (M2-214.1), as their writes differ: that one sends plain
+ * batches of its own page size, and takes the lists flagged `deleting` too.
+ */
+internal suspend fun listsSharedWith(
     db: FirebaseFirestore,
-    uid: String,
+    creator: String,
     householdId: String,
 ): QuerySnapshot =
     started {
         db
             .collection("lists")
-            .whereEqualTo("createdBy", uid)
+            .whereEqualTo("createdBy", creator)
             .whereEqualTo("sharedWith", householdId)
             .get(Source.SERVER)
     }.await()
@@ -97,7 +102,7 @@ internal suspend fun cacheUnshared(
     householdId: String,
 ) {
     try {
-        ownListsSharedWith(db, uid, householdId)
+        listsSharedWith(db, creator = uid, householdId)
     } catch (expected: FirebaseFirestoreException) {
         // unshared; the overview's listener brings the copy up to date once the server answers
     }
