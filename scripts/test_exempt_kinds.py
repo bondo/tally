@@ -571,17 +571,23 @@ class TextOnly(Case):  # kind 4
 BUILD = "app/build.gradle.kts"
 LIBRARY = [
     file(BUILD, "+    implementation(libs.a.b)"),
-    file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
+    file(
+        CATALOG,
+        '+a-b = { module = "a:b", version = "1.0" }',
+        before=TOML,
+        after=TOML.replace("[libraries]\n", '[libraries]\na-b = { module = "a:b", version = "1.0" }\n'),
+    ),
     file(UNIT + "HoldTest.kt", "+class HoldTest", status="added"),
 ]
-EMPTY = """package x
+HOME, PKG = "app/src/main/kotlin/dk/bjarkebjarke/tally/", "package dk.bjarkebjarke.tally\n"
+EMPTY = """package dk.bjarkebjarke.tally
 
 import a.b.Screen
 
 /** Stub: the failing tests come first. */
 internal fun holdSplash(screen: Screen, now: () -> Long) = TODO()
 
-internal class Holder(private val screen: Screen) {
+internal class Holder(private val screen: Screen, val now: () -> Long) {
     fun hold() {}
     fun release(): Unit = Unit
     suspend fun left(all: List<Int>): Int = TODO("later")
@@ -604,7 +610,7 @@ object Splash {
 NEXT = [edit(MAIN + "Use.kt", "a()", "b()")]  # another file: a later commit of Hold.kt would give its text at the stub's commit
 
 
-def stub(text=EMPTY, name=MAIN + "Hold.kt", status="added"):
+def stub(text=EMPTY, name=HOME + "Hold.kt", status="added"):
     return file(name, "+x", status=status, after=text)
 
 
@@ -613,7 +619,10 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
         for extra in ([], [file(METADATA, *SHA_LINES[:-1]), file(LICENCES, "+a:b:1.0 # why"), file("docs/a.md", "+x")]):
             with self.subTest(extra=extra):
                 self.passes([*LIBRARY, stub(), *extra], NEXT, kind=2)
-        self.passes(BUMP, [*LIBRARY, stub()], NEXT, kind=2)
+        bumped = [{**LIBRARY[1], "_before": BUMPED, "_after": BUMPED.replace("[libraries]\n", '[libraries]\na-b = { module = "a:b", version = "1.0" }\n')}]
+        self.passes(BUMP, [LIBRARY[0], *bumped, LIBRARY[2], stub()], NEXT, kind=2)
+        api = [file(BUILD, "+    api(libs.a.b)"), LIBRARY[1], file("app/src/androidTest/kotlin/x/ATest.kt", "+class ATest", status="added")]
+        self.passes([*api, stub()], NEXT, kind=2)
 
     def test_a_later_commit_must_bring_the_behaviour(self):
         self.fails([*LIBRARY, stub()])
@@ -648,9 +657,53 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             "fun a() {",
             "fun a() {} }",
             "import x.A",
+            "class A {",
+            "class A { fun a() }",
+            "class A : Base(go())",
+            "fun a(): Int val b: List<Int> {}",
+            "fun a(): Int var b: Int {}",
+            "fun a(): Int by heavy {}",
+            "fun a(): Int fun b() {}",
+            "fun a(): Int class B {}",
+            "fun a(): Int object B {}",
+            "fun a(): Int interface B {}",
+            "fun <T> require(ok: T, m: () -> suspend () -> Unit) {}",  # no function type among type parameters: the name read would be wrong
         ):
             with self.subTest(text):
-                self.assertIn("by hand", self.fails([*LIBRARY, stub("package x\n" + text)], NEXT))
+                self.assertIn("by hand", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
+
+    def test_a_stub_in_another_package_than_the_apps_folder_fails(self):  # it could take a library class's place
+        for name, text in (
+            (HOME + "Hold.kt", "package okhttp3.internal\nclass Util"),
+            (HOME + "Hold.kt", PKG.strip() + ".other\nclass Util"),
+            (HOME + "Hold.kt", "class Util"),
+            ("app/src/main/kotlin/okhttp3/internal/Util.kt", "package okhttp3.internal\nclass Util"),
+        ):
+            with self.subTest(text):
+                self.assertIn("by hand", self.fails([*LIBRARY, stub(text, name)], NEXT))
+
+    def test_only_a_module_the_catalog_does_not_have_is_a_new_library(self):
+        for alias in ('a-b = { module = "c:zx", version = "9" }', 'a-b = { group = "a.b", name = "bom", version = "9" }'):
+            catalog = file(CATALOG, "+" + alias, before=TOML, after=TOML.replace("[libraries]\n", f"[libraries]\n{alias}\n"))
+            with self.subTest(alias):
+                self.assertIn("already has", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
+        self.fails([file(BUILD, "+    implementation(platform(libs.a.b))"), *LIBRARY[1:], stub()], NEXT)
+        old = [file(BUILD, "+    implementation(libs.a.b)", "+    implementation(libs.zx)"), *LIBRARY[1:]]
+        self.fails([*old, stub()], NEXT)
+
+    def test_only_the_test_source_sets_hold_more_than_stubs(self):
+        for name, status in (
+            ("app/src/release/kotlin/x/test/Main.kt", "added"),
+            ("app/src/release/kotlin/x/SpeedTest.kt", "modified"),
+            ("app/src/release/assets/x.md", "added"),
+            ("app/src/main/kotlin/x/test/A.kt", "modified"),
+            (HOME + "FooTest.kt", "modified"),
+            (HOME + "Hold.java", "added"),
+            (UNIT + "MovedTest.kt", "renamed"),
+        ):
+            with self.subTest(name):
+                commit = [*LIBRARY, stub(), stub(PKG + "class A", name, status)] if name != HOME + "Hold.java" else [*LIBRARY, stub(name=name)]
+                self.fails(commit, NEXT)
 
     def test_anything_beside_the_library_its_tests_and_new_stubs_fails(self):
         for what, extra in (
@@ -668,6 +721,7 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             ("no library", [file(CATALOG, "+# why")]),
             ("a cut patch", [{**file(BUILD, "+    implementation(libs.a.b)"), "additions": 2}]),
             ("a licence script", [file(LICENCES, "+apply from: 'x'")]),
+            ("a removed licence line", [file(LICENCES, "-a:b:1")]),
             ("no stub", [file("docs/a.md", "+x")]),
             ("too many files", [file(f"docs/{n}.md") for n in range(300)]),
         ):
@@ -675,17 +729,18 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
                 names = {f["filename"] for f in extra}
                 commit = [*(f for f in LIBRARY if f["filename"] not in names), *extra]
                 if what != "no stub":
-                    commit += [stub()] if MAIN + "Hold.kt" not in names else []
+                    commit += [stub()] if HOME + "Hold.kt" not in names else []
                 self.fails(commit, NEXT)
         other = file("core/data/src/test/kotlin/x/OtherTest.kt", "+class OtherTest", status="added")
         self.fails([*LIBRARY[:2], other, stub()], NEXT)
 
     def test_a_stub_name_the_code_already_mentions_fails(self):  # it could take over a call, as a `require` of its own package would
-        seen = []
-        own = [MAIN + "Hold.kt", UNIT + "HoldTest.kt"]
-        self.passes([*LIBRARY, stub()], NEXT, search=lambda sha, names: seen.extend(names) or own)
+        seen, shas = [], []
+        own = [HOME + "Hold.kt", UNIT + "HoldTest.kt"]
+        self.passes([*LIBRARY, stub()], NEXT, search=lambda sha, names: shas.append(sha) or seen.extend(names) or own)
         self.assertEqual(sorted(seen), ["Clock", "Held", "Holder", "Splash", "holdSplash"])
-        text = self.fails([*LIBRARY, stub("package x\nfun require(ok: Boolean) {}")], NEXT, search=lambda sha, names: ["app/Main.kt"])
+        self.assertEqual(shas, ["1" * 40])  # the stub's commit, not the head
+        text = self.fails([*LIBRARY, stub(PKG + "fun require(ok: Boolean) {}")], NEXT, search=lambda sha, names: ["app/Main.kt"])
         self.assertIn("app/Main.kt", text)
 
 

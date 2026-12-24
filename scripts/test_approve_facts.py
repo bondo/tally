@@ -694,6 +694,11 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHE
                 hidden = changed(METADATA, "+      </component>" + end + '<trust group=".*" regex="true"/>')
                 self.fails([FLOW_TEST, changed(BUILD, INTENTS), hidden])
 
+    def test_a_comment_mark_in_an_added_build_line_is_no_test_only_dependency(self):  # inside a block comment it would end or open one
+        for line in ("+    // */", "+    // /*", "+    testImplementation(libs.a) // */"):
+            with self.subTest(line=line):
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS, line)])
+
     def test_a_deleted_test_a_resource_or_another_source_set_is_no_test_of_the_dependency(self):
         line = changed(BUILD, "+    testImplementation(libs.turbine)")
         for other in (
