@@ -7649,8 +7649,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128", "M2-213.1", "M2-213.2"]
-notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown"
+depends_on = ["M2-128", "M2-213.1", "M2-213.2", "M2-213.3", "MO-O25"]
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown. Danish string proposed for the message: 'Nogle ændringer kunne ikke gemmes'"
 
 [[task]]
 id = "M2-213.1"
@@ -7673,6 +7673,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-213.1"]
 notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list commits, the session's clear, LostAfterRestartEmulatorTest; a patch is in comment 8009423512 on #1404, from before #1363 (merged), which also changed ItemCommits.kt. Pass null, not the estimated updatedAt, as the time before an edit of an item or list with an unsent write (S1-05 of #1404). A denial forgets the entry at once, so a process that ends before what follows it is queued again (the read-back, a tick or edit held for its item's create) tells nothing: close that or state it as accepted. Tests to add (R2-04 of #1404): a change denied while the app lives leaves the record empty, and a component test, as class A needs one; tag these two and the emulator tests with M2-213.2 as well"
+
+[[task]]
+id = "M2-213.3"
+title = "Stories line SYNC-02.7 and the privacy text for the record of unsettled changes (docs part of M2-213)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-213.2"]
+notes = "Docs only. stories.md SYNC-02.7 with the wording of 7929668571 item 3; docs/privacy section 2 (en and da) names the record that M2-213.2 writes; owner row MO-O25 approves that text"
 
 [[task]]
 id = "M2-203"
@@ -8516,6 +8527,16 @@ depends_on = []
 notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartable or never-started command fails the run, each output in its own block. Tooling env"
 
 # slot 5
+[[task]]
+id = "MO-O25"
+title = "Approve the privacy text on the record of unsettled changes (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-213.3"]
+notes = "Section 2 of docs/privacy, the lines on the record the phone keeps of changes not yet settled, or say what to change. In before the first build that keeps the record, so M2-213 waits for this. The PR that records the approval dates it in the header and footer of both files"
+
 [[task]]
 id = "M2-215"
 title = "Rules tests: the three states the app can leave a list or an item in that no compatibility row sends (#1342)"
