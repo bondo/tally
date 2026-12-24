@@ -1,15 +1,21 @@
-"""ORCHESTRATION §2.0 kind 1 (M2-219): its shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
+"""ORCHESTRATION §2.0 kinds 1, 3 and 4 (M2-219, M2-219.1): each shape passes the test-first fact, and the same shape with behaviour
+hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py"""
 
 import base64
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import exempt_kinds  # noqa: E402  # justified: must follow the sys.path insert above
+import gitenv  # noqa: E402, F401  # justified: imported to drop the git variables a hook exports
 import test_approve_facts as base  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO, HEAD, BASE = base.REPO, base.HEAD, base.BASE
@@ -27,7 +33,7 @@ def contents(path, ref, text):
     return {f"repos/{REPO}/contents/{quote(path)}?ref={ref}": {"encoding": "base64", "content": base64.b64encode(text.encode()).decode()}}
 
 
-def first(*commits, pr_files=None, merged=None, replies=()):
+def first(*commits, pr_files=None, merged=None, replies=(), search=lambda sha, names: []):
     """(status, text) of the test-first fact for a PR of these commits (lists of file entries); the PR's files are their union.
     `merged` (path -> text at the head) adds a merge commit after them that leaves these contents."""
     shas = [*SHAS[: len(commits) - 1], HEAD] if merged is None else SHAS[: len(commits)]
@@ -53,7 +59,7 @@ def first(*commits, pr_files=None, merged=None, replies=()):
             data.update(contents(name, HEAD, text_))
     data.update(replies)
     world = base.world(**data, **{f"repos/{REPO}/pulls/7/commits": listed, f"repos/{REPO}/pulls/7/files": files})
-    return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None), "3", "test-first")
+    return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None, search=search), "3", "test-first")
 
 
 class Case(unittest.TestCase):
@@ -203,6 +209,175 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
                 self.fails(commit)
         large = {f"repos/{REPO}/contents/{CATALOG}?ref={ref}": {"encoding": "none", "content": ""} for ref in (BASE, HEAD)}  # above 1 MB
         self.fails([file(CATALOG)], replies=large)
+
+
+def gone(name, text):
+    """A whole file deleted."""
+    return file(name, *("-" + x for x in text.split("\n")), status="removed", before=text)
+
+
+MAIN, UNIT = "app/src/main/kotlin/x/", "app/src/test/kotlin/x/"
+OLD = "package x\n\nimport y.Z\n\n// gone\nclass Old {\n    fun go() = 1\n}"
+OLD_TEST = "package x\n\nclass OldTest {\n    private val old = Old()\n\n    @Test\n    fun `it goes`() {\n        old.go()\n    }\n}"
+DELETION = [gone(MAIN + "Old.kt", OLD), gone(UNIT + "OldTest.kt", OLD_TEST)]
+PY = 'import sys\n\n\ndef go():\n    return 1'
+PY_TEST = "import unittest\n\nimport old\n\n\nclass T(unittest.TestCase):\n    def test_go(self):\n        self.assertEqual(old.go(), 1)"
+PY_DELETION = [gone("scripts/old.py", PY), gone("scripts/test_old.py", PY_TEST)]
+
+
+class Deletion(Case):  # kind 3
+    def test_unused_files_deleted_with_their_tests_pass(self):
+        for commit in (DELETION, PY_DELETION, DELETION[:1], [*DELETION, file("docs/a.md", "+x")]):
+            with self.subTest(commit[0]["filename"]):
+                self.passes(commit, kind=3)
+
+    def test_the_names_searched_are_those_other_files_could_use(self):
+        text = "\n".join(("package x", "private fun hidden() = 1", "  fun indented() = 2", "class A<T>(val inner: T); object B",
+                           "fun <T> List<T>.ext(): T = first()", "val `odd name`: Int = 1", "internal const val C = \"{\"", "val d by lazy { 1 }",
+                           "fun interface E { fun run() }", "typealias F = Int", "val k = A::class", "val o = object : Runnable {}"))
+        seen = []
+        self.passes([gone(MAIN + "Old.kt", text)], search=lambda sha, names: seen.extend(names) or [])
+        self.assertEqual(sorted(set(seen)), ["A", "B", "C", "E", "F", "OldKt", "d", "ext", "indented", "k", "o", "odd name"])
+
+    def test_a_name_still_mentioned_fails(self):
+        self.assertIn("still mentions", self.fails(DELETION, search=lambda sha, names: ["app/Main.kt"] if "Old" in names else []))
+
+    def test_other_changes_beside_a_deletion_fail(self):
+        for what, extra in (
+            ("changed code", file("app/src/main/kotlin/x/A.kt", "+// x", before="val a = 1", after="val a = 1 // x")),
+            ("new code", file(MAIN + "New.kt", "+val a = 1", status="added")),
+            ("a changed test", file(UNIT + "ATest.kt", "+class ATest")),
+            ("the wiring", file("scripts/verify.sh", "-step old")),
+            ("a renamed file", file(MAIN + "B.kt", status="renamed", previous_filename=MAIN + "A.kt")),
+        ):
+            with self.subTest(what):
+                self.fails([*DELETION, extra])
+
+    def test_what_can_be_used_without_its_name_fails(self):
+        for what, text in (
+            ("an annotation", "package x\n@Module\nobject Old"),
+            ("an inline annotation", "package x\nclass Old @Inject constructor()"),
+            ("a qualified annotation", "package x\n@dagger.Module object Old"),
+            ("a use-site target", "package x\nclass Old(@field:Inject var a: Int)"),
+            ("an operator", "package x\noperator fun Int.plus(a: String) = 1"),
+            ("a declaration it cannot read", "package x\nval (a, b) = pair()"),
+            ("an unclosed string", 'val a = "'),
+        ):
+            with self.subTest(what):
+                self.fails([gone(MAIN + "Old.kt", text)])
+        self.passes([gone(MAIN + "Old.kt", "package x\n@Composable\nfun Old() {\n    listOf(1).forEach { return@forEach }\n}")], kind=3)
+
+    def test_what_is_no_proven_whole_file_fails(self):
+        cut = {**DELETION[0], "deletions": 99}
+        for what, f in (
+            ("a cut patch", cut),
+            ("no patch", file(MAIN + "Old.kt", status="removed")),
+            ("a resource", gone("app/src/main/res/values/a.xml", "<a/>")),
+            ("a script run by name", gone("scripts/old.py", "if __name__ == '__main__':\n    pass")),
+            ("a package file", gone("scripts/x/__init__.py", "a = 1")),
+        ):
+            with self.subTest(what):
+                self.fails([f])
+
+    def test_a_test_goes_only_with_the_code_it_tests(self):
+        other = OLD_TEST[:-2] + "\n    @Test\n    fun other() {\n        Kept().go()\n    }\n}"
+        for what, commit in (
+            ("a test alone", DELETION[1:]),
+            ("a test of other code", [DELETION[0], gone(UNIT + "KeptTest.kt", OLD_TEST)]),
+            ("a test in another module", [DELETION[0], gone("core/src/test/kotlin/x/OldTest.kt", OLD_TEST)]),
+            ("one test of other code", [DELETION[0], gone(UNIT + "OldTest.kt", other)]),
+            ("no test it can read", [DELETION[0], gone(UNIT + "OldTest.kt", 'class OldTest : StringSpec({ "a" { Old() } })')]),
+            ("a python test of other code", [PY_DELETION[0], gone("scripts/test_old.py", PY_TEST + "\n\n    def test_b(self):\n        pass")]),
+            ("a python test importing other code", [PY_DELETION[0], gone("scripts/test_old.py", "import kept\n" + PY_TEST)]),
+            ("a python test running another script", [PY_DELETION[0], gone("scripts/test_old.py", PY_TEST + "\n\nX = 'kept.sh'")]),
+            ("a python test loading by name", [PY_DELETION[0], gone("scripts/test_old.py", "import importlib\n" + PY_TEST)]),
+        ):
+            with self.subTest(what):
+                self.fails(commit)
+
+    def test_a_merge_commit_has_the_names_searched_at_the_head(self):
+        seen = []
+        self.passes(DELETION, merged={}, search=lambda sha, names: seen.append(sha) or [])
+        self.assertIn(HEAD, seen)
+        self.fails(DELETION, merged={}, search=lambda sha, names: ["app/Main.kt"] if sha == HEAD else [])
+
+    def test_the_search_reads_the_commit(self):
+        with tempfile.TemporaryDirectory() as d:
+            def git(*args):
+                return subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            git("init", "-q")
+            for name, text in (("a.kt", "Old()"), ("b.kt", "Older"), ("docs/c.md", "Old"), ("handoff/d.md", "Old"), ("e.bin", "\0Old")):
+                Path(d, name).parent.mkdir(exist_ok=True)
+                Path(d, name).write_text(text)
+            git("add", ".")
+            git("commit", "-qm", "m")
+            sha = git("rev-parse", "HEAD")
+            Path(d, "a.kt").write_text("")
+            self.assertEqual(sorted(exempt_kinds.git_search(Path(d), sha, ["Old"])), ["a.kt", "e.bin"])
+            self.assertEqual(exempt_kinds.git_search(Path(d), sha, ["Nothing"]), [])
+            for bad in ("0" * 40, "HEAD"):
+                with self.subTest(bad), self.assertRaises(exempt_kinds.Unproven):
+                    exempt_kinds.git_search(Path(d), bad, ["Old"])
+
+
+def edit(name, before, after):
+    return file(name, "-a", "+b", before=before, after=after)
+
+
+class TextOnly(Case):  # kind 4
+    def test_formatting_and_comments_pass(self):
+        for name, before, after in (
+            ("A.kt", 'val a = "x" // old\n\n\nfun b() {\n  c()\n}', '/** New. */\nval a = "x"\nfun b() {\n    c() /* why */\n}\n'),
+            ("a.gradle.kts", "a()\n/* one\n two */\nb()", "a()\nb()"),
+            ("a.py", "a = (1,\n     2)  # type: int\n# old", "# new\na = (1, 2)  # type: int\n"),
+        ):
+            with self.subTest(name):
+                self.passes([edit("app/" + name, before, after)], kind=4)
+        self.passes([edit("app/A.kt", "a()", "a() // x"), file("docs/a.md", "+x")], kind=4)
+
+    def test_behaviour_hidden_in_it_fails(self):
+        for what, name, before, after in (
+            ("a value", "a.kt", "val a = 1 // x", "val a = 2 // y"),
+            ("spaces in a string", "a.kt", 'val a = "x y"', 'val a = "x  y"'),
+            ("a comment sign in a string", "a.kt", 'val a = "//x"', 'val a = "//y"'),
+            ("code in a template", "a.kt", 'val a = "${f("}")} // x"', 'val a = "${f("}")} // y"'),
+            ("a raw string", "a.kt", 'val a = """\\""" + 1', 'val a = """\\""" + 2'),
+            ("a multi-dollar string", "a.kt", 'val a = $$"""${x} // a"""', 'val a = $$"""${x} // b"""'),
+            ("a joined line", "a.kt", "a\n-b", "a -b"),
+            ("a newline in a comment", "a.kt", "a\n-b", "a /*\n*/ -b"),
+            ("an unclosed comment", "a.kt", "a()", "a() /* /* */"),
+            ("a python value", "a.py", "a = 1", "a = 2"),
+            ("a docstring", "a.py", 'def f():\n    "old"', 'def f():\n    "new"'),
+            ("unparsable python", "a.py", "a = 1", "a = ("),
+            ("a shell comment", "a.sh", "# a", "# b"),
+            ("a yaml comment", "a.yml", "# a", "# b"),
+        ):
+            with self.subTest(what):
+                self.fails([edit("app/" + name, before, after)])
+        self.fails([file("app/A.kt", "+x", status="added", after="// x")])
+        self.fails([edit(".github/workflows/a.py", "a = 1", "a = 1  # x")])
+
+    def test_a_comment_a_tool_reads_fails(self):
+        for what, name, before, after in (
+            ("a trace tag", "a.kt", "// trace: A-1\nfun a() {}", "// trace: A-2\nfun a() {}"),
+            ("a moved justification", "a.py", "a = 1  # justified: x y z\nb = 2", "a = 1\nb = 2  # justified: x y z"),
+            ("an added scanner switch", "a.py", "a = 1", "a = 1  # nosec"),
+            ("an added type comment", "a.py", "a = 1", "a = 1  # type: int"),
+            ("a dropped marker", "a.kt", "// ledger-group: a\nval a = 1", "val a = 1"),
+            ("a shebang", "a.py", "#!/usr/bin/env python3\na = 1", "#!/bin/true\na = 1"),
+            ("a shebang moved down", "a.py", "#!/bin/sh\na = 1", "\n#!/bin/sh\na = 1"),
+            ("an encoding", "a.py", "a = 1", "# -*- coding: latin-1 -*-\na = 1"),
+            ("a formatter switch", "a.kt", "val a = 1", "// @formatter\nval a = 1"),
+        ):
+            with self.subTest(what):
+                self.fails([edit("app/" + name, before, after)])
+
+    def test_a_merge_commit_proves_the_whole_change(self):
+        commit = [edit("app/A.kt", "a()", "a() // x")]
+        self.passes(commit, merged={"app/A.kt": "a() // x"}, kind=4)
+        self.assertIn("merge commit", self.fails(commit, merged={"app/A.kt": "b()"}))
 
 
 class NotProvenYet(Case):  # kind 2, M2-219.2; case #1418 commit c127fa9
