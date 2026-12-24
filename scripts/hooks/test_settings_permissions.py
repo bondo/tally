@@ -6,7 +6,7 @@ owner request on issue #399, 2026-11-25), and a documented-semantics model of ru
 spaces and slashes; compound commands need every part allowed). The wrappers (test_mark_ready.py,
 test_update_branch.py) validate their arguments; no rule may allow `gh api` directly. How the real matcher
 or the classifier behaves is NOT tested (see the residual risks in docs/ORCHESTRATION.md section 7.5).
-What ORCHESTRATION says about these rules is checked in scripts/test_process_docs.py (M2-207).
+What ORCHESTRATION says about these rules, and that its sections 5, 7 and 8 name no denied tool, is checked in scripts/test_process_docs.py (M2-207).
 Also pins the deny list (M2-287, finding T1 of docs/reviews/tooling-review-1.md): a whole tool name in `deny` takes the tool out of a session's
 context, so the list holds exactly the tools no Tally role uses. The pins cannot show that the context shrinks; a trial cloud session does (the PR).
 Owner-only change (CODEOWNERS covers /.claude/ and /scripts/). Run: python3 -I -m unittest discover -s scripts/hooks"""
@@ -136,14 +136,9 @@ def named_in(rules: Iterable[str], text: str) -> list[str]:
     return [n for n in names if re.search(rf"(?<![A-Za-z0-9]){re.escape(n)}" + ("" if n.endswith("__") else r"(?![A-Za-z0-9_])"), text)]
 
 
-def process_texts() -> dict[str, str]:
-    """What tells a Tally role which tools to use: the role prompts and ORCHESTRATION sections 5, 7 and 8."""
-    prompts = os.path.join(ROOT, "agents", "prompts")
-    out = {f"agents/prompts/{n}": read("agents", "prompts", n) for n in sorted(os.listdir(prompts))}
-    sections = re.split(r"(?m)^(?=## )", read("docs", "ORCHESTRATION.md"))
-    for number in ("5", "7", "8"):
-        out[f"ORCHESTRATION section {number}"] = "".join(s for s in sections if s.startswith(f"## {number}. "))
-    return out
+def prompt_texts() -> dict[str, str]:
+    """The role prompts: with ORCHESTRATION sections 5, 7 and 8 (scripts/test_process_docs.py) they say which tools a role uses."""
+    return {n: read("agents", "prompts", n) for n in sorted(os.listdir(os.path.join(ROOT, "agents", "prompts")))}
 
 
 def rule_regex(rule: str) -> re.Pattern[str]:
@@ -323,8 +318,9 @@ class DenyList(unittest.TestCase):
         for tool in [*NEEDED_TOOLS, *allow]:
             self.assertFalse(denies(self.rules, tool), tool)
 
-    def test_no_denied_tool_is_named_in_the_prompts_or_the_orchestration_rules(self) -> None:
-        texts = process_texts()
+    def test_no_denied_tool_is_named_in_the_role_prompts(self) -> None:
+        texts = prompt_texts()
+        self.assertIn("orchestrator.md", texts)
         for name, text in texts.items():
             self.assertTrue(text.strip(), f"{name}: nothing to search")
             self.assertEqual(named_in(PINNED_DENY, text), [], name)
