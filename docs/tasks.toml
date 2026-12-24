@@ -6613,7 +6613,7 @@ notes = "Owner request 7960090627, decisions 7960339699 item 2 and 7960457991 it
 id = "M2-170.1"
 title = "Missing and Have, part 2: the two chips on the open list, remembered per list"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -8042,7 +8042,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-197.2"]
-notes = "Section 2 of docs/privacy, the line on pinned lists, or say what to change. M2.md 8.3 N8: in before the first build that offers Pin, so M2-197.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
+notes = "Section 2 of docs/privacy, the line on pinned lists and the line on the remembered Missing or Have filter (M2-170.1), or say what to change. M2.md 8.3 N8: in before the first build that offers Pin, so M2-197.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
 
 
 [[task]]

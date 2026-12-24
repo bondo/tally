@@ -1,8 +1,8 @@
 # Privacy in Tally
 
 > Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22,
-> and to section 5 again 2026-12-23), except the line on pinned lists in
-> section 2, which awaits approval (task MO-O24), and section 10, a draft awaiting approval (task MO-04). Not legal advice, and
+> and to section 5 again 2026-12-23), except the lines on pinned lists and on the remembered filter in
+> section 2, which await approval (task MO-O24), and section 10, a draft awaiting approval (task MO-04). Not legal advice, and
 > not a claim that the app meets any law. Text in `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
 
@@ -53,6 +53,7 @@ sort your lists; this never leaves the phone and is removed too when you sign ou
 Tally's data on the phone for your account). This also happens when Firebase signs you out by itself, which it does
 when it next renews your sign-in on this phone (within about an hour while Tally is open and online) after the account
 was deleted or its password changed elsewhere.
+The phone also remembers the Missing or Have filter chosen on each list; it is removed in the same way.
 
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
@@ -173,4 +174,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, and to section 5 again 2026-12-23. The line on pinned lists in section 2 (task MO-O24) and section 10 await approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, and to section 5 again 2026-12-23. The lines on pinned lists and on the remembered filter in section 2 (task MO-O24) and section 10 await approval._
