@@ -1764,6 +1764,14 @@ def is_document(place):
     return place in ci_scope.DOCUMENT_FILES or (place.rstrip("/") + "/").startswith(ci_scope.DOCUMENT_PREFIXES)
 
 
+def single_commit_repo():
+    """A checkout whose HEAD is not a merge commit."""
+    d = tempfile.mkdtemp(prefix="ci-scope-")
+    git(d, "init", "-q", "-b", "main")
+    git(d, "commit", "-q", "--allow-empty", "-m", "only")
+    return d
+
+
 def run_documents(cwd, event="pull_request"):
     """(exit code, stdout, job summary) of `ci_scope.py documents`."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1815,6 +1823,8 @@ class DocumentsCommand(unittest.TestCase):
         cases = [("app PR", merge_repo("app/src/main/kotlin/A.kt"), "pull_request"),
                  ("scripts PR", merge_repo("scripts/a.py"), "pull_request"),
                  ("rename into a document", rename_merge_repo("Main.kt", "README.md"), "pull_request"),
+                 ("rename out of the documents", rename_merge_repo("docs/x.md", "moved.md"), "pull_request"),
+                 ("not a merge commit", single_commit_repo(), "pull_request"),
                  ("no changed file", empty_merge_repo(), "pull_request"),
                  ("a file name that is not UTF-8", merge_repo(os.fsdecode(b"docs/\xff.md")), "pull_request"),
                  ("unreadable objects", unreadable, "pull_request"),
@@ -1826,19 +1836,30 @@ class DocumentsCommand(unittest.TestCase):
                 self.assertEqual(run_documents(repo, event), (0, "documents=run\n", ""))
 
 
+def places_in_plain(source):
+    """The places named in a shell or properties file, quoted or not; `#` comment lines do not count."""
+    return places_in_values("\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#")))
+
+
 # trace: M2-278
 class DocumentsInputs(unittest.TestCase):
     """No document may be an input of the two jobs: the build, the app's tests and sources, the jobs and their scripts name none."""
 
+    def test_an_unquoted_path_in_a_shell_line_is_seen(self):
+        self.assertEqual(places_in_plain("# see docs/a.md\ncp docs/tasks.toml build/"), {"docs/tasks.toml"})
+
     def test_no_document_is_named_by_what_the_two_jobs_run(self):
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
-        sources = re.compile(r"\.gradle(\.kts)?$|^build-logic/src/|^app/src/(main|test|release)/|^core/[\w-]+/src/main/|"
-                             r"^scripts/(screenshots\.sh|release_launch\.py|failing_tests\.py)$")
-        files = [p for p in tracked if sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java", ".xml", ".sh", ".py"))]
-        for p in ("app/build.gradle.kts", "scripts/release_launch.py", "scripts/screenshots.sh"):
+        sources = re.compile(r"\.gradle(\.kts)?$|\.(pro|properties)$|^build-logic/src/|^app/src/(main|test|debug|release)/|^core/[\w-]+/src/main/|"
+                             r"^scripts/(screenshots\.sh|(release_launch|failing_tests|check_test_results|check_java_api_level)\.py)$")
+        plain = (".sh", ".pro", ".properties")
+        files = [p for p in tracked if sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java", ".xml", ".py", *plain))]
+        for p in ("app/build.gradle.kts", "scripts/release_launch.py", "scripts/screenshots.sh", "scripts/check_test_results.py",
+                  "scripts/check_java_api_level.py", "app/proguard-rules.pro", "gradle.properties"):
             self.assertIn(p, files)
         self.assertTrue([p for p in files if p.startswith("app/src/test/") and p.endswith("ScreenshotTest.kt")])
-        found = {(p, m) for p in files for m in places_in((ROOT / p).read_text(encoding="utf-8")) if is_document(m)}
+        scan = {p: places_in_plain if p.endswith(plain) else places_in for p in files}
+        found = {(p, m) for p in files for m in scan[p]((ROOT / p).read_text(encoding="utf-8")) if is_document(m)}
         jobs = yaml_load.safe_load(ci_text())["jobs"]
         found |= {(name, m) for name in DOCUMENTS_JOBS for m in places_in_job(jobs[name]) if is_document(m)}
         self.assertEqual(found - IN_A_MESSAGE, set())
