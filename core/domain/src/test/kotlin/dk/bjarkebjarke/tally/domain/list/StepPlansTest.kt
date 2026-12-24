@@ -231,7 +231,7 @@ class StepPlansTest :
             world.by(ANNA, MILK, Add(milk))
             world.tap() shouldBe StepPlan.ChangedSince
             world.by(ME, MILK, Remove(milk, mine = false))
-            world.by(ANNA, MILK, Add(milk))
+            world.annas -= world.by(ANNA, MILK, Add(milk)) // by an older version: no entry
             world.by(ANNA, MILK, Remove(milk, mine = true))
             world.tap() shouldBe StepPlan.ChangedSince
             world.items.keys shouldBe setOf("new")

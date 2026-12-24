@@ -36,9 +36,10 @@ sealed interface HistoryChange {
 }
 
 /**
- * One entry of a person's log (M3.md H2, H7); `base` and `step` come with M3-11. [id] starts with the phone's running
- * number at a fixed width, as ids are ordered as text. [at] is the server's time, null only while the server has not
- * confirmed the entry. An Undo or Redo names the change it [undoes] or [redoes], one of the two ([undoes] if both).
+ * One entry of a person's log (M3.md H2, H7). [id] starts with the phone's running number at a fixed width, as ids are
+ * ordered as text. [at] is the server's time, null only while the server has not confirmed the entry. An Undo or Redo
+ * names the change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
+ * about. [base]: the newest `updatedAt` my phone had seen when I made the change, null if none (H3).
  */
 data class HistoryEntry(
     val id: String,
@@ -47,6 +48,8 @@ data class HistoryEntry(
     val change: HistoryChange,
     val undoes: String? = null,
     val redoes: String? = null,
+    val base: Instant? = null,
+    val half: ConflictHalf? = null,
 )
 
 /**
