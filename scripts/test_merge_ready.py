@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: its SELFTESTS are the gate self-tests CI runs without naming them
+import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (R1-03)
@@ -1099,9 +1100,9 @@ class GeneralKindTests(unittest.TestCase):
             self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
 
     def test_every_script_a_required_ci_job_runs_is_owner_only(self):  # R1-05: still true, now because every scripts/ path is
-        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        ci = ci_jobs_fixture.read_single(ROOT)  # M2-206: with the jobs of ci-slow.yml
         found = set(re.findall(r"scripts/[\w./-]+\.(?:py|sh)", ci))
-        self.assertIn("scripts/check_gradle_repos.py", found)
+        self.assertLessEqual({"scripts/check_gradle_repos.py", "scripts/release_launch.py"}, found)
         for name in sorted(found):
             with self.subTest(name=name):
                 self.assertTrue(merge_ready.owner_only(name))

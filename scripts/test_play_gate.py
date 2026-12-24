@@ -20,6 +20,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from typing import Self
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,7 +39,7 @@ TODO = {KEY[0]: "MO-O10", KEY[1]: "MO-O10", SERVICES: "M1-O1", WIF[0]: "MO-O12",
 EVENTS = ("push", "workflow_dispatch")
 
 
-def presence_env(present, event="push"):
+def presence_env(present: set[str], event: str = "push") -> dict[str, str]:
     env = {f"HAS_{name}": "true" if name in present else "false" for name in ALL}
     env["PLAY_EVENT"] = event
     return env
@@ -47,7 +48,7 @@ def presence_env(present, event="push"):
 class Run:
     """One run of the real script in a subprocess, with scratch GITHUB_OUTPUT and GITHUB_STEP_SUMMARY files."""
 
-    def __init__(self, case, env, *, output=True, summary=True):
+    def __init__(self, case: unittest.TestCase, env: dict[str, str], *, output: bool = True, summary: bool = True) -> None:
         tmp = tempfile.TemporaryDirectory()
         case.addCleanup(tmp.cleanup)
         out, summ = Path(tmp.name, "output"), Path(tmp.name, "summary")
@@ -66,17 +67,17 @@ class Run:
         self.output = self.output.removeprefix("earlier=1\n")
         self.summary = self.summary.removeprefix("# earlier\n")
 
-    def outputs(self):
+    def outputs(self) -> dict[str, str]:
         return dict(line.split("=", 1) for line in self.output.splitlines())
 
-    def notices(self):
+    def notices(self) -> list[str]:
         return [line for line in self.stdout.splitlines() if line.startswith("::notice")]
 
 
 class EveryCombination(unittest.TestCase):
     """All 32 presence combinations, for both events, against the rule in the M6-05 row."""
 
-    def test_build_and_upload_decisions(self):
+    def test_build_and_upload_decisions(self) -> None:
         for event in EVENTS:
             for bits in itertools.product((False, True), repeat=len(ALL)):
                 present = {name for name, on in zip(ALL, bits, strict=True) if on}
@@ -89,7 +90,7 @@ class EveryCombination(unittest.TestCase):
                     self.assertEqual("nothing is built" in d.message, not build, d.message)
                     self.assertEqual(d.upload, build and event == "push" and set(WIF) <= present)
 
-    def test_the_message_names_each_missing_name_with_its_owner_todo_and_no_present_one_as_missing(self):
+    def test_the_message_names_each_missing_name_with_its_owner_todo_and_no_present_one_as_missing(self) -> None:
         for event in EVENTS:
             for bits in itertools.product((False, True), repeat=len(ALL)):
                 present = {name for name, on in zip(ALL, bits, strict=True) if on}
@@ -112,7 +113,7 @@ class EveryCombination(unittest.TestCase):
                         for hit in re.finditer(rf"\b{name}\b", tail):
                             self.assertTrue(tail.startswith(f"{name} is set without it", hit.start()), d.message)
 
-    def test_a_half_set_pair_is_reported_as_such_and_a_whole_one_is_not(self):
+    def test_a_half_set_pair_is_reported_as_such_and_a_whole_one_is_not(self) -> None:
         for pair in (KEY, WIF):
             for bits in itertools.product((False, True), repeat=len(ALL)):
                 present = {name for name, on in zip(ALL, bits, strict=True) if on}
@@ -130,10 +131,10 @@ class EveryCombination(unittest.TestCase):
 class Messages(unittest.TestCase):
     """The exact wording of the main cases, so a reviewer reads what the owner will see."""
 
-    def message(self, present, event="push"):
+    def message(self, present: set[str], event: str = "push") -> str:
         return g.decide({name: name in present for name in ALL}, event).message
 
-    def test_nothing_set_on_a_push(self):
+    def test_nothing_set_on_a_push(self) -> None:
         self.assertEqual(
             self.message(set()),
             "Play internal track: build off, upload off (push; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
@@ -141,16 +142,16 @@ class Messages(unittest.TestCase):
             " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
-    def test_everything_set_on_a_push(self):
+    def test_everything_set_on_a_push(self) -> None:
         self.assertEqual(self.message(set(ALL)), "Play internal track: build on, upload on (push).")
 
-    def test_everything_set_on_a_dispatch(self):
+    def test_everything_set_on_a_dispatch(self) -> None:
         self.assertEqual(
             self.message(set(ALL), "workflow_dispatch"),
             "Play internal track: build on, upload off (workflow_dispatch; a manual run uploads nothing and keeps the AAB as an artifact).",
         )
 
-    def test_nothing_set_on_a_dispatch_promises_no_artifact(self):
+    def test_nothing_set_on_a_dispatch_promises_no_artifact(self) -> None:
         self.assertEqual(
             self.message(set(), "workflow_dispatch"),
             "Play internal track: build off, upload off (workflow_dispatch; nothing is built). Missing: secrets PLAY_UPLOAD_KEYSTORE_B64 and"
@@ -158,13 +159,13 @@ class Messages(unittest.TestCase):
             " and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
-    def test_build_only_on_a_push(self):
+    def test_build_only_on_a_push(self) -> None:
         self.assertEqual(
             self.message({*KEY, SERVICES}),
             "Play internal track: build on, upload off (push). Missing: variables WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12).",
         )
 
-    def test_half_set_pairs(self):
+    def test_half_set_pairs(self) -> None:
         self.assertEqual(
             self.message({KEY[0], SERVICES, WIF[1]}),
             "Play internal track: build off, upload off (push; nothing is built). Missing: secret PLAY_UPLOAD_KEYSTORE_PASSWORD (half-set pair:"
@@ -172,14 +173,14 @@ class Messages(unittest.TestCase):
             " is set without it; owner to-do MO-O12).",
         )
 
-    def test_the_owner_todos_are_owner_rows_in_tasks_toml(self):
+    def test_the_owner_todos_are_owner_rows_in_tasks_toml(self) -> None:
         rows = {t["id"]: t for t in tomllib.loads((ROOT / "docs" / "tasks.toml").read_text(encoding="utf-8"))["task"]}
         for todo in sorted(set(TODO.values())):
             with self.subTest(todo=todo):
                 self.assertIn(todo, rows)
                 self.assertEqual(rows[todo].get("assignee"), "owner")
 
-    def test_the_module_lists_exactly_the_five_names(self):
+    def test_the_module_lists_exactly_the_five_names(self) -> None:
         self.assertEqual(g.NAMES, ALL)
         self.assertEqual(g.ENV_NAMES, tuple(f"HAS_{name}" for name in ALL))
 
@@ -187,7 +188,7 @@ class Messages(unittest.TestCase):
 class Script(unittest.TestCase):
     """The real script in a subprocess: what lands in the runner's files and on stdout."""
 
-    def test_off_writes_the_decision_the_summary_line_and_a_notice_and_exits_zero(self):
+    def test_off_writes_the_decision_the_summary_line_and_a_notice_and_exits_zero(self) -> None:
         r = Run(self, presence_env(set()))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "false", "upload": "false"})
@@ -196,27 +197,27 @@ class Script(unittest.TestCase):
         self.assertEqual(r.notices(), [f"::notice title=Play internal track setup incomplete::{msg}"])
         self.assertEqual(r.stderr, "")
 
-    def test_on_writes_true_true_and_no_notice(self):
+    def test_on_writes_true_true_and_no_notice(self) -> None:
         r = Run(self, presence_env(set(ALL)))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "true"})
         self.assertEqual(r.summary, "Play internal track: build on, upload on (push).\n")
         self.assertEqual(r.notices(), [])
 
-    def test_a_dispatch_with_everything_set_builds_without_upload_and_no_notice(self):
+    def test_a_dispatch_with_everything_set_builds_without_upload_and_no_notice(self) -> None:
         r = Run(self, presence_env(set(ALL), "workflow_dispatch"))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "false"})
         self.assertEqual(r.notices(), [])
 
-    def test_upload_variables_missing_builds_and_names_them(self):
+    def test_upload_variables_missing_builds_and_names_them(self) -> None:
         r = Run(self, presence_env({*KEY, SERVICES}))
         self.assertEqual(r.code, 0, r.stdout + r.stderr)
         self.assertEqual(r.outputs(), {"build": "true", "upload": "false"})
         self.assertEqual(len(r.notices()), 1)
         self.assertIn("WIF_PROVIDER and PLAY_WIF_SERVICE_ACCOUNT (owner to-do MO-O12)", r.notices()[0])
 
-    def test_the_output_file_is_appended_to(self):
+    def test_the_output_file_is_appended_to(self) -> None:
         r = Run(self, presence_env(set(ALL)))
         self.assertEqual(r.output, "build=true\nupload=true\n")
 
@@ -226,7 +227,7 @@ class BadInput(unittest.TestCase):
 
     SECRETISH = "never-print-" * 3  # low entropy on purpose: the secrets job (gitleaks) scans every commit
 
-    def assert_refused(self, r, needle):
+    def assert_refused(self, r: Run, needle: str) -> None:
         self.assertEqual(r.code, 1, r.stdout + r.stderr)
         self.assertEqual(r.output, "")
         self.assertEqual(r.summary, "")
@@ -236,7 +237,7 @@ class BadInput(unittest.TestCase):
         self.assertEqual(r.notices(), [])
         self.assertNotIn(self.SECRETISH, r.stdout + r.stderr)
 
-    def test_each_presence_variable_must_be_given(self):
+    def test_each_presence_variable_must_be_given(self) -> None:
         for name in ALL:
             with self.subTest(name=name):
                 env = presence_env(set(ALL))
@@ -247,7 +248,7 @@ class BadInput(unittest.TestCase):
                 self.assertIn(f"${{{{ {context}.{name} != '' }}}}", r.stdout)
                 self.assertNotIn("secrets" if context == "vars" else "vars.", r.stdout)
 
-    def test_a_presence_value_other_than_true_or_false_is_refused_unechoed(self):
+    def test_a_presence_value_other_than_true_or_false_is_refused_unechoed(self) -> None:
         for value in ("", "True", "FALSE", "1", "0", "yes", " true", "true\n", self.SECRETISH):
             for name in (KEY[0], WIF[1]):
                 with self.subTest(name=name, value=value):
@@ -256,23 +257,23 @@ class BadInput(unittest.TestCase):
                     r = Run(self, env)
                     self.assert_refused(r, f"HAS_{name}")
 
-    def test_an_event_other_than_push_or_workflow_dispatch_is_refused_unechoed(self):
+    def test_an_event_other_than_push_or_workflow_dispatch_is_refused_unechoed(self) -> None:
         for event in ("pull_request", "pull_request_target", "schedule", "Push", "", self.SECRETISH):
             with self.subTest(event=event):
                 self.assert_refused(Run(self, presence_env(set(ALL), event)), "PLAY_EVENT")
 
-    def test_a_missing_event_is_refused(self):
+    def test_a_missing_event_is_refused(self) -> None:
         env = presence_env(set(ALL))
         del env["PLAY_EVENT"]
         self.assert_refused(Run(self, env), "PLAY_EVENT")
 
-    def test_the_runner_files_must_be_given(self):
+    def test_the_runner_files_must_be_given(self) -> None:
         r = Run(self, presence_env(set(ALL)), output=False)
         self.assert_refused(r, "GITHUB_OUTPUT")
         r = Run(self, presence_env(set(ALL)), summary=False)
         self.assert_refused(r, "GITHUB_STEP_SUMMARY")
 
-    def test_an_unopenable_summary_leaves_no_decision_behind(self):
+    def test_an_unopenable_summary_leaves_no_decision_behind(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp, "output")
             env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL)), "GITHUB_OUTPUT": str(out), "GITHUB_STEP_SUMMARY": tmp}
@@ -280,7 +281,7 @@ class BadInput(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertEqual(out.read_text() if out.exists() else "", "")
 
-    def test_an_unopenable_runner_file_is_an_error_annotation_not_a_traceback(self):
+    def test_an_unopenable_runner_file_is_an_error_annotation_not_a_traceback(self) -> None:
         # Issue 611: a directory for either runner file fails with the ::error:: line (the variable named, no value), never a traceback.
         for broken in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
             with self.subTest(broken=broken), tempfile.TemporaryDirectory() as tmp:
@@ -296,20 +297,20 @@ class BadInput(unittest.TestCase):
                 self.assertEqual(len(p.stdout.splitlines()), 1, p.stdout)  # the error line alone, no notice after it
                 self.assertEqual(Path(files["GITHUB_OUTPUT"]).read_text() if Path(files["GITHUB_OUTPUT"]).is_file() else "", "")
 
-    def test_a_failing_write_or_close_is_an_error_annotation_not_a_traceback(self):
+    def test_a_failing_write_or_close_is_an_error_annotation_not_a_traceback(self) -> None:
         # Issue 611 (self-review): both files open, then the write or the close fails (a full disk): the same ::error:: line, exit 1.
         class Broken:
-            def __init__(self, fail_on: str):
+            def __init__(self, fail_on: str) -> None:
                 self.fail_on = fail_on
 
-            def __enter__(self):
+            def __enter__(self) -> Self:
                 return self
 
-            def __exit__(self, *exc):
+            def __exit__(self, *exc: object) -> None:
                 if self.fail_on == "close":
                     raise OSError("No space left on device: /secret/path")
 
-            def write(self, text):
+            def write(self, text: str) -> None:
                 if self.fail_on == "write":
                     raise OSError("No space left on device: /secret/path")
 
@@ -323,14 +324,14 @@ class BadInput(unittest.TestCase):
                 self.assertNotIn("/secret/path", buf.getvalue())
                 self.assertNotIn("/runner", buf.getvalue())
 
-    def test_arguments_are_refused(self):
+    def test_arguments_are_refused(self) -> None:
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **presence_env(set(ALL))}
         p = subprocess.run([sys.executable, "-I", str(SCRIPT), "--upload"], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(p.returncode, 2, p.stderr)
         self.assertTrue(p.stderr.startswith("usage: python3 -I scripts/play_gate.py"), p.stderr)
         self.assertEqual(p.stdout, "")
 
-    def test_the_decision_function_refuses_an_unknown_event_and_a_short_mapping(self):
+    def test_the_decision_function_refuses_an_unknown_event_and_a_short_mapping(self) -> None:
         with self.assertRaises(g.GateError):
             g.decide(dict.fromkeys(ALL, True), "pull_request")
         with self.assertRaises(g.GateError):
@@ -340,10 +341,10 @@ class BadInput(unittest.TestCase):
 class Wiring(unittest.TestCase):
     """verify.sh and the CI scripts job run these tests."""
 
-    def test_verify_sh_runs_the_tests(self):
+    def test_verify_sh_runs_the_tests(self) -> None:
         self.assertIn("step play-gate-tests python3 -I scripts/test_play_gate.py\n", (ROOT / "scripts" / "verify.sh").read_text())
 
-    def test_the_ci_scripts_job_runs_the_tests(self):
+    def test_the_ci_scripts_job_runs_the_tests(self) -> None:
         ci = yaml_load.safe_load(ci_jobs.expand((ROOT / ".github" / "workflows" / "ci.yml").read_text()))
         steps = ci["jobs"]["tasks"]["steps"]  # the job that runs the scripts/ tests
         self.assertIn("python3 -I scripts/test_play_gate.py", [s.get("run") for s in steps])

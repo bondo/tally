@@ -9,6 +9,11 @@ data class ItemValues(
     val createdAt: Instant?,
 )
 
+val ListItem.fields get() = ItemFields(name, releaseYear, reReleaseYear)
+
+/** This item as an add or a removal keeps it, with its [createdAt], null while that is this phone's estimate. */
+fun ListItem.kept(createdAt: Instant?) = ItemValues(fields, have, createdAt)
+
 /** What one entry of a person's log did to its item (M3.md H7), with the values as the item stores them. */
 sealed interface HistoryChange {
     data class Add(
@@ -76,6 +81,17 @@ data class HistoryStacks(
     val undo: List<HistoryStep>,
     val redo: List<HistoryStep>,
     val unknown: Set<String>,
+) {
+    val offered: StepsOffered get() = StepsOffered(undo.isNotEmpty(), redo.isNotEmpty())
+
+    /** The step the next tap on Redo ([redo]) or Undo takes. */
+    fun next(redo: Boolean): HistoryStep? = (if (redo) this.redo else undo).lastOrNull()
+}
+
+/** Whether a tap on Undo and on Redo has a step to take (ITEM-06.4, ITEM-07.4). */
+data class StepsOffered(
+    val undo: Boolean = false,
+    val redo: Boolean = false,
 )
 
 /** Undo and Redo of one person's own changes in one list, from their log (M3.md H1, H2). */

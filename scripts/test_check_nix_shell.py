@@ -240,7 +240,7 @@ class Static(unittest.TestCase):
             self.assertIn("must run in the firebase-tooling job only, not in: firebase-tooling, nix", output)
 
     def test_the_real_ci_runs_the_live_check_in_firebase_tooling_only(self):
-        ci = read(".github", "workflows", "ci.yml")
+        ci = fixture.read_single(Path(ROOT))  # M2-206: with the jobs of ci-slow.yml
         self.assertEqual(c.live_job_problems(ci), [])
         self.assertTrue(c.live_job_problems(ci.replace("  firebase-tooling:\n", "  firebase-nix:\n", 1)))
 

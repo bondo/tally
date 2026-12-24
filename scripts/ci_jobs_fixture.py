@@ -10,7 +10,7 @@ import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 CI = ".github/workflows/ci.yml"
 SLOW = ".github/workflows/ci-slow.yml"
 SLOW_JOBS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # in ci.yml's order
-CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"
+CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: $/.github/workflows/ci-slow.yml\n"
 HEAD = """name: CI slow
 on:
   pull_request:
