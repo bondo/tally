@@ -2,10 +2,10 @@
 
 Usage: python3 -I scripts/hooks/run_parallel.py [--jobs N] [--timeout SECONDS]   (one command a line on stdin; blank and # lines are ignored)
 
-A command is split like a shell's words and started without a shell, with no stdin, in a process group of its own. Its stdout and
+A command is split like a shell's words and started without a shell (a shell operator is refused), with no stdin, in its own process group. Its stdout and
 stderr go to its own file and are printed in one block when it ends, so no two outputs mix. The run fails when a command exits
 non-zero, is killed, cannot start, runs longer than --timeout (its process group is then killed) or was never started, when the run
-itself is cancelled, and when the list is empty. Tests: test_run_parallel.py.
+itself is cancelled, and when the list is empty. What a command leaves running is not stopped. Tests: test_run_parallel.py.
 """
 
 import argparse
@@ -84,7 +84,12 @@ def run_one(command: str, timeout: int, running: Running) -> Result | None:
     start = time.monotonic()
     with tempfile.TemporaryFile() as out:
         try:
-            p = running.start(shlex.split(command), out.fileno())
+            lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+            lex.whitespace_split, lex.commenters = True, ""
+            argv = list(lex)
+            if any(w and set(w) <= set(lex.punctuation_chars) for w in argv):  # without a shell, && would be one more argument: a pass
+                raise ValueError("needs a shell")
+            p = running.start(argv, out.fileno())
         except (OSError, ValueError) as e:
             return Result("cannot start", time.monotonic() - start, f"{e}\n".encode())
         if p is None:
