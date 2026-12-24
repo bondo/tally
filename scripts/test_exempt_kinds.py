@@ -116,20 +116,12 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
                 self.fails([*[f for f in BUMP if f["filename"] != hidden["filename"]], hidden])
 
     def test_a_catalog_or_package_change_beyond_versions_fails(self):
-        for after in (
-            BUMPED.replace('"a.b:bom"', '"evil:bom"'),
-            BUMPED + 'extra = { id = "evil.plugin", version = "1.0" }\n',
-            BUMPED.replace('"h.plugin"', '"other.plugin"'),
-            BUMPED.replace('version.ref = "firebaseBom"', 'version.ref = "datastore"'),
-            "not = [toml",
-        ):
+        renamed = (BUMPED.replace('"a.b:bom"', '"evil:bom"'), BUMPED.replace('"h.plugin"', '"other.plugin"'), "not = [toml")
+        for after in (*renamed, BUMPED + 'extra = { id = "evil.plugin", version = "1.0" }\n', BUMPED.replace('ref = "firebaseBom"', 'ref = "datastore"')):
             with self.subTest(after=after[-60:]):
                 self.fails([file(CATALOG, before=TOML, after=after)])
-        for after in (
-            PACKAGE_BUMP.replace('"jest"', '"jest; curl evil"'),
-            PACKAGE_BUMP.replace('"eslint"', '"evil"'),
-            PACKAGE_BUMP.replace('"10.16.0"', '"git+https://evil"'),
-        ):
+        for old, new in (('"jest"', '"jest; curl evil"'), ('"eslint"', '"evil"'), ('"10.16.0"', '"git+https://evil"')):
+            after = PACKAGE_BUMP.replace(old, new)
             with self.subTest(after=after):
                 self.fails([file("firebase/package.json", before=PACKAGE, after=after)])
 
@@ -154,6 +146,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
     def test_a_cut_off_file_list_or_a_rename_is_not_proven(self):
         self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
         self.fails([file("docs/x.py", status="renamed", previous_filename="scripts/x.py"), *BUMP])
+        self.fails(BUMP, [file(f"docs/{n}.md") for n in range(300)])
 
     def test_every_commit_beside_an_exempt_one_is_harmless(self):
         for other in (
@@ -181,11 +174,15 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             lock(f"{REGISTRY}evil/-/evil-1.0.0.tgz"),
             lock(f"{REGISTRY}@types/node/-/../../evil/-/evil-1.0.0.tgz"),
             lock(integrity=""),
-            lock(link=True, resolved="../evil"),
-            file("firebase/package-lock.json"),
+            lock(link=True, resolved="../evil"), file("firebase/package-lock.json"), lock(version="9.9.9"),
         ):
             with self.subTest(after=bad.get("_after")):
                 self.fails([bad])
+
+    def test_an_aliased_package_can_be_bumped(self):
+        new = {"name": "a", "version": "2", "resolved": f"{REGISTRY}a/-/a-2.tgz", "integrity": "sha512-ab"}
+        before, after = (json.dumps({"packages": {"node_modules/a-cjs": entry}}) for entry in ({"name": "a"}, new))
+        self.passes([file("firebase/package-lock.json", before=before, after=after)], kind=1)
 
     def test_other_hidden_changes_fail(self):
         for what, commit in (
@@ -196,6 +193,8 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             ("a patch the API cut short", [BUMP[0], {**file(METADATA, *SHA_LINES), "additions": 500}]),
             ("the CI workflow beside a bump", [*BUMP, file(".github/workflows/ci.yml", "+run: 'true'")]),
             ("verify.sh beside a bump", [*BUMP, file("scripts/verify.sh", "+true")]),
+            ("the CI workflow renamed into docs", [*BUMP, file("docs/ci.yml", status="renamed", previous_filename=".github/workflows/ci.yml")]),
+            ("a checksum swapped beside a catalog comment", [file(CATALOG, before=TOML, after=TOML + "# x\n"), file(METADATA, *SHA_LINES)]),
             ("true to 1", [file("firebase/package.json", before='{"private": true}', after='{"private": 1}')]),
         ):
             with self.subTest(what):
