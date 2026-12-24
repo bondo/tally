@@ -25,11 +25,12 @@ RUNNER = "exec python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <
 # say), so such a step is left as it is and the checks read it whole.
 DROPPED = r"(?:(?!\$\{\{)[^\n])*"
 LISTED = r"(?:          (?:#" + DROPPED + r"|python3 -I scripts/[\w./-]+\.py(?: [\w./=-]+)*)\n| *\n)"
-# Exactly that step: a name, `run: |`, the line above, the list and EOF. `exec` hands the step's signals to the runner. The
+# Exactly that step: a name, unquoted (a quoted one reads escapes, so `${{` can be spelled unseen, and may run on over the lines
+# below), `run: |`, the line above, the list and EOF. `exec` hands the step's signals to the runner. The
 # lookahead refuses any further key of the step (`if:`, `continue-on-error`, `shell:`, `env:`, also after blank or comment lines)
 # and any further command in the block.
 RUNNER_STEP = re.compile(
-    r"^      - name: " + DROPPED + r"\n        run: \|\n          " + re.escape(RUNNER) + r"\n(" + LISTED + r"*)          EOF\n"
+    r"^      - name: [A-Za-z]" + DROPPED + r"\n        run: \|\n          " + re.escape(RUNNER) + r"\n(" + LISTED + r"*)          EOF\n"
     r"(?=(?:[ \t]*(?:#[^\n]*)?\n)*(?:      - | {0,5}[^ \t#\n]|\Z))",
     re.M,
 )
