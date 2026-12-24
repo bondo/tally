@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 351/354 (99%) | 3 |
-| M2 | Inventory lists | 339/378 (89%) | 39 |
+| M2 | Inventory lists | 340/378 (89%) | 38 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 339/378 done (89%), 39 open.
+**Progress:** 340/378 done (89%), 38 open.
 
 ### Tasks
 
@@ -671,7 +671,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
 | M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-170, M2-170.1, M2-200, M2-190, M2-190.1, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-180.7, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-210, M2-210.1, M2-211, M2-201, M2-141, M2-121, M2-161, M2-181, M2-181.1, M2-151, M2-131, M2-131.1, M2-131.2, M2-101, M2-91, M2-81, M2-111, M2-171, M2-191, M2-192, M2-202, M2-172, M2-142, M2-162, M2-112, M2-102, M2… | implementer |  |
 | M2-170 | Missing and Have, part 1&#58; wireframes, docs, the filter and its per-list store | done | M2-169 | implementer |  |
-| M2-170.1 | Missing and Have, part 2&#58; the two chips on the open list, remembered per list | in progress | M2-170 | implementer | [#1422](https://github.com/bondo/tally/issues/1422) |
+| M2-170.1 | Missing and Have, part 2&#58; the two chips on the open list, remembered per list | done | M2-170 | implementer |  |
 | M2-200 | Tooling&#58; guards.sh accepts a production .only( call | done | none | implementer |  |
 | M2-190 | Fix the cause of the flaky Auth emulator request that ends with 'unexpected end of stream' (#120… | done | M2-139, M2-190.1 | implementer |  |
 | M2-190.1 | Tooling&#58; the ui job loads the keep-alive preload into the emulators (#1209) | done | M2-139 | implementer |  |
@@ -894,42 +894,41 @@ flowchart LR
     n5["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n6["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n7["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n8["M2-170.1 Missing and Have, part 2: the two chi… (in progress)"]:::progress
-    n9["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n10["M2-213 One general message at the next start … (blocked)"]:::blocked
-    n11["M2-213.2 Data layer of M2-213: note each queued… (in progress)"]:::progress
-    n12["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
-    n13["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
-    n14["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n15["M2-135.3 Tooling: remove the deletion exemptio… (in progress)"]:::progress
-    n16["M2-206.1 Tooling: marking a PR ready starts onl… (ready)"]:::ready
-    n17["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n18["M2-156.1.1 The unshare of Delete household and of … (ready)"]:::ready
-    n19["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
-    n20["M2-207.2 Tooling: spawn_msg.py picks the tooli… (ready)"]:::ready
-    n21["M2-197 Rules: my pinned lists, as list ids in… (ready)"]:::ready
-    n22["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n23["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n25["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n27["M2-217.1 Tooling: CI runs the release-gate self-… (ready)"]:::ready
-    n28["M2-198.2 UI: the type filter in the sort menu, … (ready)"]:::ready
-    n29["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
-    n30["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n31["M2-218.1.1 Too-many-attempts card on the code st… (ready)"]:::ready
-    n32["M2-218.1.2 Sign-in shows This needs a connection … (ready)"]:::ready
-    n33["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n34["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n35["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
-    n36["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n38["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n41["MO-O24 Approve the pinned-list line of the pri… (owner to-do)"]:::ext
+    n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
+    n9["M2-213 One general message at the next start … (blocked)"]:::blocked
+    n10["M2-213.2 Data layer of M2-213: note each queued… (in progress)"]:::progress
+    n11["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
+    n12["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
+    n13["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n14["M2-135.3 Tooling: remove the deletion exemptio… (in progress)"]:::progress
+    n15["M2-206.1 Tooling: marking a PR ready starts onl… (ready)"]:::ready
+    n16["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n17["M2-156.1.1 The unshare of Delete household and of … (ready)"]:::ready
+    n18["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
+    n19["M2-207.2 Tooling: spawn_msg.py picks the tooli… (ready)"]:::ready
+    n20["M2-197 Rules: my pinned lists, as list ids in… (ready)"]:::ready
+    n21["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n22["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n24["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n26["M2-217.1 Tooling: CI runs the release-gate self-… (ready)"]:::ready
+    n27["M2-198.2 UI: the type filter in the sort menu, … (ready)"]:::ready
+    n28["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
+    n29["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n30["M2-218.1.1 Too-many-attempts card on the code st… (ready)"]:::ready
+    n31["M2-218.1.2 Sign-in shows This needs a connection … (ready)"]:::ready
+    n32["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n33["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n34["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
+    n35["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n40["MO-O24 Approve the pinned-list line of the pri… (owner to-do)"]:::ext
+    n38 --> n2
     n39 --> n2
-    n40 --> n2
     n4 --> n3
     n3 --> n5
     n5 --> n6
@@ -970,20 +969,19 @@ flowchart LR
     n35 --> n7
     n36 --> n7
     n37 --> n7
-    n38 --> n7
-    n11 --> n10
+    n10 --> n9
+    n20 --> n21
     n21 --> n22
-    n22 --> n23
-    n41 --> n23
-    n24 --> n26
-    n29 --> n30
+    n40 --> n22
+    n23 --> n25
+    n28 --> n29
+    n20 --> n32
+    n34 --> n32
+    n32 --> n33
     n21 --> n33
-    n35 --> n33
-    n33 --> n34
-    n22 --> n34
-    n34 --> n36
-    n35 --> n36
-    n23 --> n36
+    n33 --> n35
+    n34 --> n35
+    n22 --> n35
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1013,7 +1011,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06.1 | owner |  |
 | M3-02 | Domain&#58; history entries, their order, and the Undo and Redo stacks | done | none | implementer |  |
 | M3-02.1 | Domain&#58; what the next Undo or Redo may write, and when it is left alone | done | M3-02 | implementer |  |
-| M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | blocked | M3-O3, M2-170, M2-170.1 | planner |  |
+| M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | ready | M3-O3, M2-170, M2-170.1 | planner |  |
 | M3-04 | Data, step 1&#58; undo and redo of my own changes since the list was opened, in memory | in progress | M3-O3, M3-02.1, M2-128 | implementer | [#1420](https://github.com/bondo/tally/issues/1420) |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04, M3-O4, M2-170, M2-170.1 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
@@ -1051,7 +1049,7 @@ flowchart LR
     n2["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n3["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n4["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
-    n5["M3-03 Wireframes and flow for undo, redo a… (blocked)"]:::blocked
+    n5["M3-03 Wireframes and flow for undo, redo a… (ready)"]:::ready
     n6["M3-04 Data, step 1: undo and redo of my own… (in progress)"]:::progress
     n7["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
     n8["M3-07 PLAN amendments from the M3 plan: h… (blocked)"]:::blocked
@@ -1075,17 +1073,14 @@ flowchart LR
     n26["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n27["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n28["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n29["M2-170.1 Missing and Have, part 2: the two chi… (in progress)"]:::ext
     n5 --> n0
     n9 --> n1
     n13 --> n2
     n14 --> n2
     n21 --> n3
     n23 --> n3
-    n29 --> n5
     n6 --> n7
     n0 --> n7
-    n29 --> n7
     n4 --> n8
     n8 --> n9
     n9 --> n10
@@ -1465,7 +1460,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 60 | 26 |
-| Class B | 31 | 6 |
+| Class B | 32 | 6 |
 | Class C | 59 | 77 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
@@ -1507,4 +1502,3 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
 - **PR to merge** [#1418](https://github.com/bondo/tally/issues/1418): M2-47&#58; keep the system splash over the Loading state, at most 2 s (#713 fix 3)
-- **PR to merge** [#1422](https://github.com/bondo/tally/issues/1422): M2-170.1&#58; the chips Missing and Have on the open list
