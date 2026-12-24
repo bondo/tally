@@ -73,9 +73,19 @@ internal class LostElsewhere {
             }
         }
 
-    private fun entry(notice: OpenListNotice): HomeNotice {
+    /** SYNC-02.7: changes an earlier process left were refused, found once per sign-in; [over]: once told. */
+    fun lostAfterRestart(over: () -> Unit) = waiting.update { it + entry(OpenListNotice.ChangesLost, over) }
+
+    private fun entry(
+        notice: OpenListNotice,
+        over: () -> Unit = {},
+    ): HomeNotice {
         lateinit var told: HomeNotice
-        told = HomeNotice(notice) { waiting.update { it - told } }
+        told =
+            HomeNotice(notice) {
+                waiting.update { it - told }
+                over()
+            }
         return told
     }
 

@@ -13,8 +13,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.data.list.FirestoreServerCopy
 import dk.bjarkebjarke.tally.data.list.FirestoreServerListIds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -22,6 +24,9 @@ import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerListIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -69,12 +74,24 @@ object ListModule {
                 context.preferencesDataStoreFile("list_sort")
             },
         )
+
+    @Provides
+    @Singleton
+    fun queuedChangeStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): QueuedChangeStore =
+        DataStoreQueuedChangeStore(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("queued_changes")
+            },
+        )
 }
 
 /** A module of its own: the instrumented tests replace [ListModule], and these need nothing of theirs (M2-175). */
 @Module
 @InstallIn(SingletonComponent::class)
-object LastOpenedPruneModule {
+object ListStartModule {
     @Provides
     fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
 
@@ -83,6 +100,21 @@ object LastOpenedPruneModule {
         lists: ServerListIds,
         store: LastOpenedStore,
     ) = LastOpenedPrune(lists, store)
+
+    /** One record of the unanswered changes per process (M2-213), and one check of it. */
+    @Provides
+    @Singleton
+    fun queuedRecord(
+        store: QueuedChangeStore,
+        @ApplicationScope scope: CoroutineScope,
+    ) = QueuedRecord(store, scope)
+
+    @Provides
+    @Singleton
+    fun lostAfterRestart(
+        record: QueuedRecord,
+        session: FirestoreSession,
+    ) = LostAfterRestart(record, FirestoreServerCopy(session))
 }
 
 /**

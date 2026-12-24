@@ -51,6 +51,10 @@ internal fun NoticeSnackbar(
                 pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
             }
 
+            OpenListNotice.ChangesLost -> {
+                stringResource(R.string.open_list_changes_lost)
+            }
+
             OpenListNotice.ListGone -> {
                 stringResource(R.string.open_list_gone)
             }

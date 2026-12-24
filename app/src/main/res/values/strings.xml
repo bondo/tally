@@ -364,6 +364,7 @@
     <string name="open_list_undo">Undo</string>
     <string name="open_list_item_gone">This item was removed</string>
     <string name="open_list_gone">This list is no longer available</string>
+    <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">
         <item quantity="one"><xliff:g id="change_count" example="1">%d</xliff:g> change could not be saved</item>

@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRows
+import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -94,6 +96,9 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
+    /** Changes not answered when the app last ended were refused since (SYNC-02.7): one message, whatever they were. */
+    data object ChangesLost : OpenListNotice
+
     /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
     data object ListGone : OpenListNotice
 
@@ -106,11 +111,23 @@ sealed interface OpenListNotice {
     ) : OpenListNotice
 }
 
-/** What the open list's state asks of others: [rechecks] of the update gate, and [background] to run its work on. */
+/**
+ * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, and
+ * [lost], a value when changes were lost over a restart ([LostAfterRestart.found]), [told] once that was shown.
+ */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
-)
+    val lost: Flow<Unit> = emptyFlow(),
+    val told: () -> Unit = {},
+) {
+    @Inject
+    constructor(
+        rechecks: UpdateRechecks,
+        dispatchers: AppDispatchers,
+        lost: LostAfterRestart,
+    ) : this(rechecks, dispatchers.default, lost.found, lost::told)
+}
 
 /**
  * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Missing" and "Have" filters (OQ-8,
@@ -134,14 +151,13 @@ class OpenListViewModel(
         lastOpened: LastOpenedStore,
         me: CurrentMembership,
         details: HouseholdDetails,
-        rechecks: UpdateRechecks,
-        dispatchers: AppDispatchers,
+        work: OpenListWork,
     ) : this(
         items,
         lastOpened,
         me,
         details,
-        OpenListWork(rechecks, dispatchers.default),
+        work,
         System::currentTimeMillis,
     )
 
@@ -174,6 +190,7 @@ class OpenListViewModel(
 
     init {
         viewModelScope.launch { elsewhere.clearAtSignOut(me) }
+        viewModelScope.launch { work.lost.collect { elsewhere.lostAfterRestart(work.told) } }
         viewModelScope.launch {
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
