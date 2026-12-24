@@ -220,7 +220,7 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
     removed: n => `“${n}” removed`, undo: 'Undo',
-    rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
+    pinList: 'Pin list', rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
     deleteList: 'Delete list', deleteListQ: 'Delete list?',
     // Prototype text, not a resource: "${c} items" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `“${n}” and its ${c} items will be deleted for everyone who can see it. This cannot be undone.`,
@@ -304,7 +304,7 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Brug et år fra 1900 til 2076', done: 'Færdig', add: 'Tilføj', editItem: 'Rediger ting', remove: 'Fjern', save: 'Gem',
     removed: n => `»${n}« er fjernet`, undo: 'Fortryd',
-    rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
+    pinList: 'Fastgør liste', rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
     deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
     // Prototype text, not a resource: "${c} ting" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `»${n}« og dens ${c} ting slettes for alle, der kan se den. Det kan ikke fortrydes.`,
@@ -394,8 +394,10 @@ const listRow = (s, l) => {
   const vis = l.by ? s.sharedBy(l.by) : l.shared ? s.shared : s.private;
   const icn = l.by || l.shared ? 'group' : 'lock';
   return `<div class="row card"><div class="txt"><div class="t-titleMedium">${l.name}</div>
-    <div class="t-bodySmall var meta"><span>${prog}</span><span aria-hidden="true">·</span><span class="meta" style="gap:4px">${ic(icn).replace('class="ms ', 'style="font-size:14px" class="ms ')}${vis}</span></div></div>${ic('chevron_right', 'lead')}</div>`;
+    <div class="t-bodySmall var meta"><span>${prog}</span><span aria-hidden="true">·</span><span class="meta" style="gap:4px">${ic(icn).replace('class="ms ', 'style="font-size:14px" class="ms ')}${vis}</span></div></div>${l.pinned ? ic('keep').replace('class="ms ', 'style="font-size:18px;color:var(--primary)" class="ms ') : ''}${ic('chevron_right', 'lead')}</div>`;
 };
+// Pinned lists come first, the others keep their order (LIST-05.1).
+const pinnedFirst = name => [{ ...LISTS.find(l => l.name === name), pinned: true }, ...LISTS.filter(l => l.name !== name)];
 const listsBar = s => topbar(s.lists, { actions: `${iconBtn('group')}<span class="icon"><span class="avatar">S</span></span>` });
 const fab = (label, icon = 'add') => `<div class="fab t-labelLarge">${ic(icon)}<span>${label}</span></div>`;
 const snack = (text, act) => `<div class="snack t-bodyMedium"><span class="txt">${text}</span>${act ? `<span class="act t-labelLarge">${act}</span>` : ''}</div>`;
@@ -483,8 +485,8 @@ const SCREENS = [
   { id: '02', t: 'Lists, empty', refs: 'LIST-01, VIS-01, OQ-1. First start of a new account. In M1 this is also the home of every signed-in user, without the Create list button (same top bar; flow.md section 1).',
     f: s => `${listsBar(s)}<div class="center"><div class="bubble">${ic('checklist')}</div><div class="t-titleLarge">${s.noListsTitle}</div>
       <div class="t-bodyMedium var">${s.noListsBody}</div></div>${fab(s.createList)}` },
-  { id: '03', t: 'Lists', refs: 'LIST-01, VIS-03, OQ-8 (most recently used first by default; a sort icon in the top bar, before the household icon, opens a menu with "Last opened" and "Name", the current one marked, LIST-01.6 and LIST-01.7, issue #966), OQ-9 (progress under the name). Private or shared, and who shared it, on every row.',
-    f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}${fab(s.createList)}</div>` },
+  { id: '03', t: 'Lists', refs: 'LIST-01, VIS-03, OQ-8 (most recently used first by default; a sort icon in the top bar, before the household icon, opens a menu with "Last opened" and "Name", the current one marked, LIST-01.6 and LIST-01.7, issue #966), OQ-9 (progress under the name). Private or shared, and who shared it, on every row. A pinned list has a pin and comes before the others (LIST-05.1).',
+    f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${pinnedFirst('Indkøb').map(l => listRow(s, l)).join('')}${fab(s.createList)}</div>` },
   { id: '04', t: 'Create list, name missing', refs: 'LIST-02, list types (owner, 2026-11-16): plain (default) or collection, chosen here and fixed. Empty name: field error, nothing created. Rename (LIST-03) has only the name.',
     f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}</div>${dialog({
       title: s.newList, extra: `<div style="margin-top:var(--sp-s)">${field({ label: s.listName, state: 'err', trail: 'error' })}${support(s.enterName, true)}</div>${typeChoice(s)}`,
@@ -499,9 +501,10 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, overlay: sheetItem(s, { title: s.editItem, name: 'Star', y: '1985', r: '2015', edit: true }) }) },
   { id: '09', t: 'Item removed, undo', refs: 'ITEM-03, OQ-10: no confirmation, undo in the snackbar, which stays until the user acts, dismisses it or leaves the list (OQ-39). The same snackbar style carries the SYNC-02 messages.',
     f: s => openList(s, { items: ITEMS.filter(i => i.n !== 'Heart'), fabOn: false, overlay: snack(s.removed('Heart'), s.undo) }) },
-  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, VIS-02, OQ-20: Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
+  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, VIS-02, OQ-20: Pin (Unpin on a pinned list) is there for every list; on a read-only list it is the only entry. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
     f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="center"><div class="bubble">${ic('playlist_add')}</div>
       <div class="t-titleLarge">${s.emptyListTitle}</div></div><div class="menu t-bodyLarge" style="top:56px;right:8px">
+      <div class="mi">${ic('keep')}<span>${s.pinList}</span></div>
       <div class="mi">${ic('edit')}<span>${s.rename}</span></div>
       <div class="mi">${ic('group_add', 'dis')}<span><span class="dis">${s.share}</span><span class="disnote t-bodySmall">${s.needHousehold}</span></span></div>
       <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` },

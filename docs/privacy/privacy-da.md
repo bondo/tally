@@ -1,7 +1,8 @@
 # Privatliv i Tally
 
 > Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5
-> igen 2026-12-23), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og
+> igen 2026-12-23), undtagen linjen om fastgjorte lister i
+> afsnit 2, der afventer godkendelse, og afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og
 > ingen påstand om, at appen overholder nogen lov. Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
@@ -38,7 +39,9 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - på din husstand, dens invitationer og dine lister: dit tilfældige konto-id (hvem der har lavet dem, og hvem der
   ejer husstanden), og hvornår hver af dem blev oprettet (for lister også, hvornår de sidst blev ændret);
 - dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvornår en ting blev tilføjet eller sidst
-  ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes).
+  ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes);
+- hvilke lister du har fastgjort: de listers tilfældige id'er. Ingen andre brugere kan læse dem, og de slettes sammen med din
+  konto. Id'et på en liste, der er slettet, eller som du ikke længere kan se, kan blive stående indtil da.
 
 **Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted, du
 selv vælger på telefonen. Appen læser dine synlige lister og deres ting én gang for at lave filen (det kræver en
@@ -171,4 +174,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5 igen 2026-12-23. Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5 igen 2026-12-23. Linjen om fastgjorte lister i afsnit 2 og afsnit 10 afventer godkendelse._
