@@ -102,6 +102,13 @@ class CountTests(Case):
         self.assertIn("501 counted lines", out)
         self.assertRegex(out + err, r"warning: .*500")
 
+    def test_a_path_that_is_not_utf8_does_not_stop_the_count(self):
+        self.repo.git("config", "core.quotePath", "false")  # git then prints the raw bytes
+        with open(os.fsencode(self.repo.dir) + b"/\xff.txt", "w") as f:
+            f.write("a\n")
+        self.repo.commit({})
+        self.assertEqual(self.repo.run("--count"), (0, "1\n", ""))
+
     def test_count_flag_prints_the_bare_number(self):
         self.repo.commit({"app/A.kt": 7})
         self.assertEqual(self.repo.run("--count"), (0, "7\n", ""))
