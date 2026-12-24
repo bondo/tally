@@ -7461,7 +7461,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-213.1"]
-notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list commits, the session's clear, LostAfterRestartEmulatorTest; a patch is in comment 8009423512 on #1404. Small edits in ItemCommits.kt, which #1363 also changes. Pass null, not the estimated updatedAt, as the time before an edit of an item or list with an unsent write (S1-05 of #1404)"
+notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list commits, the session's clear, LostAfterRestartEmulatorTest; a patch is in comment 8009423512 on #1404, from before #1363 (merged), which also changed ItemCommits.kt. Pass null, not the estimated updatedAt, as the time before an edit of an item or list with an unsent write (S1-05 of #1404). A denial forgets the entry at once, so a process that ends before what follows it is queued again (the read-back, a tick or edit held for its item's create) tells nothing: close that or state it as accepted. Tests to add (R2-04 of #1404): a change denied while the app lives leaves the record empty, and a component test, as class A needs one; tag these two and the emulator tests with M2-213.2 as well"
 
 [[task]]
 id = "M2-203"
