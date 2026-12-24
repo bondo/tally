@@ -1601,6 +1601,7 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1482](https://github.com/bondo/tally/issues/1482): M2-197.1.2&#58; the pins in my users doc, read and written
 - **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
+- **PR to merge** [#1499](https://github.com/bondo/tally/issues/1499): M2-237.2&#58; a one-page start-up summary for a new orchestrator
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
