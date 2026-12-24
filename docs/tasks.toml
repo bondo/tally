@@ -7285,6 +7285,7 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "#1411. guards.sh read the first number of a line. It now also refuses any other lowered number on a check-setting line, so what cannot be told from the threshold is refused (docs/guards-known-gaps.md). Tooling env"
+
 [[task]]
 id = "M2-192"
 title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
