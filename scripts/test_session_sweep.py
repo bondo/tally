@@ -337,7 +337,9 @@ class WakeStartTests(unittest.TestCase):
         gate = mode.index("python3 -I scripts/usage_gate.py <dir>/own.json --reply <ID> --state <dir>/state.md")
         self.assertLess(mode.index("mktemp -d"), fetch)
         self.assertLess(fetch, gate)
-        self.assertRegex(mode, r"save the reply unchanged to `<dir>/own\.json`")
+        self.assertLess(fetch, mode.index("session_sweep.py collect --dir <dir> <ID>"))  # M2-290: taken from the transcript
+        self.assertLess(mode.index("session_sweep.py collect"), mode.index("scripts/usage_gate.py <dir>/<ID>.json"))
+        self.assertRegex(mode, r"(?i)if it exits 1.{0,200}save the reply unchanged to `<dir>/<ID>\.json`")  # the old way, the fallback
         self.assertIn("--resume-wake", mode)
         self.assertRegex(mode, r"(?i)print its output unchanged.{0,120}never the raw reply")
         self.assertRegex(mode, r"(?i)exits 1.{0,80}report its message")
@@ -406,6 +408,21 @@ class WakeStartTests(unittest.TestCase):
         s73 = self.flat(section(read("docs/ORCHESTRATION.md"), "### 7.3 ", "### 7.4"))
         self.assertRegex(s73, r"(?i)in the background.{0,120}beside the digest")
         self.assertNotRegex(s73, r"Own session only \(§7\.7\.1,")
+
+
+class CollectWordingTests(unittest.TestCase):
+    """M2-290: the sweep takes the replies from the transcript with `collect`; saving by hand is only the fallback."""
+
+    def test_both_modes_collect_and_keep_the_old_way_as_the_fallback(self):
+        text = read(SWEEP)
+        for head, then in (("## Mode: sweep", "session_sweep.py lines"), ("## Mode: archive", "session_sweep.py post ")):
+            with self.subTest(mode=head):
+                mode = " ".join(section(text, head, "## ").split())
+                collect = mode.index("session_sweep.py collect --dir <dir>")
+                self.assertLess(mode.index("`get_session`"), collect)
+                self.assertLess(collect, mode.index(then, collect))
+                self.assertRegex(mode[collect:], r"(?i)if it exits 1.{0,300}`get_session` again.{0,200}save .{0,80}unchanged to `<dir>/<id>\.json`")
+                self.assertRegex(mode[:collect], r"(?i)(do not|never) (save|write|type) ")
 
 
 class RoleTests(unittest.TestCase):
