@@ -55,8 +55,8 @@ class FakeItems(
         list: TallyList,
         items: List<ListItem> = emptyList(),
     ) {
+        steps.of(list.id)?.seen { ids -> items.filter { it.id in ids } } // before the list shows it
         stored.write(OpenList.Open(list, items))
-        steps.of(list.id)?.seen { ids -> items.filter { it.id in ids } }
     }
 
     private fun visible(listId: String) = stored.value[listId]?.takeUnless { it.list.deleting }
