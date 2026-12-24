@@ -10191,6 +10191,17 @@ risk_class = "B"
 depends_on = []
 notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T2 of docs/reviews/tooling-review-1.md. Start only after an owner decision: it amends 7158603054 item 1 (max effort in every round). Round 1 stays at max, the second reviewer stays in every round. agents/roles.yaml, ORCHESTRATION 7.2.3, docs/reviews/README.md (R7) and spawn_msg.py --profile. Tests first: round 1 gives max, round 2 gives high, a new batch (--new-batch) gives max again, an unlabelled PR is unchanged. Metric (MT1): cost per later round (9.72 USD now), findings above nit per later round (0.94 now) and escaped defects over the next 20 later rounds; go back to max when a major that was in the diff of a later round is found after the merge. Tooling env"
 [[task]]
+id = "M2-278"
+title = "Tooling: a PR that changes only documents skips `screenshots` and `release-smoke` (CI speed review, proposal 13)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206.1"]
+notes = "Owner decision 7996694984 (last item), proposal 13 of comment 7973387338 on #1207. `ci_scope.py documents`: `skip` only for a PR whose changed paths are all documents (docs/, handoff/, agents/, README.md, CLAUDE.md, REVIEW.md) and `skip` by #1225's rules too; scripts/ is no document, the two jobs run scripts from it. The check names stay and report green; an empty or unreadable answer runs the jobs; main runs both. A test keeps any document from becoming an input of the two jobs. Tooling env"
+
+[[task]]
 id = "M2-228"
 title = "Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453)"
 milestone = "M2"
