@@ -133,7 +133,7 @@
 <path d="M378 1889 H382 V1872 H743 V1134 H756" class="edge s0" data-from="MO-O24" data-to="M2-197.3" marker-end="url(#ah0)"/>
 <path d="M378 1978 H394" class="edge s1" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah1)"/>
 <path d="M378 1827 H383 V1164 H394" class="edge s1" data-from="MO-O8" data-to="M2-78.1" marker-end="url(#ah1)"/>
-<text x="34" y="140" class="fg h">M1 Accounts and households: 350/353 done, 3 open</text>
+<text x="34" y="140" class="fg h">M1 Accounts and households: 351/354 done, 3 open</text>
 <text x="34" y="272" class="fg h">M2 Inventory lists: 338/378 done, 40 open</text>
 <text x="34" y="1214" class="fg h">M3 Undo and redo: 8/37 done, 29 open</text>
 <text x="34" y="1460" class="fg h">M4 Packing lists and trips: 2/26 done, 24 open</text>
@@ -153,7 +153,7 @@
 <g data-id="M2-170.1" data-state="review"><title>M2-170.1: Missing and Have, part 2: the two chips on the open list, remembered per list (in progress)</title><rect x="34" y="1156" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,1172 49,1172 44,1163" class="info mk-progress"/><text x="54" y="1173" class="fg n">M2-170.1</text></g>
 <g data-id="M2-120.1" data-state="ready"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (ready)</title><rect x="34" y="444" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="456" r="4.5" class="ok mk-ready"/><text x="54" y="461" class="fg n">M2-120.1</text></g>
 <g data-id="M2-213" data-state="blocked"><title>M2-213: One general message at the next start when changes were refused after a restart (review D-03) (blocked)</title><rect x="395" y="346" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="354" width="8" height="8" class="warn mk-blocked"/><text x="415" y="363" class="fg n">M2-213</text></g>
-<g data-id="M2-213.2" data-state="ready"><title>M2-213.2: Data layer of M2-213: note each queued write on the record, and read back what landed (ready)</title><rect x="34" y="346" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="358" r="4.5" class="ok mk-ready"/><text x="54" y="363" class="fg n">M2-213.2</text></g>
+<g data-id="M2-213.2" data-state="review"><title>M2-213.2: Data layer of M2-213: note each queued write on the record, and read back what landed (in progress)</title><rect x="34" y="346" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,362 49,362 44,353" class="info mk-progress"/><text x="54" y="363" class="fg n">M2-213.2</text></g>
 <g data-id="M2-173.1" data-state="review"><title>M2-173.1: The start-time list delete no longer fails the self-heal's unshare (#873) (in progress)</title><rect x="34" y="476" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,492 49,492 44,483" class="info mk-progress"/><text x="54" y="493" class="fg n">M2-173.1</text></g>
 <g data-id="M2-214.1" data-state="ready"><title>M2-214.1: One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (r… (ready)</title><rect x="34" y="508" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="520" r="4.5" class="ok mk-ready"/><text x="54" y="525" class="fg n">M2-214.1</text></g>
 <g data-id="M2-164.1" data-state="ready"><title>M2-164.1: Tooling: remove the unused Sonnet review trial code and lines (ready)</title><rect x="34" y="540" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="552" r="4.5" class="ok mk-ready"/><text x="54" y="557" class="fg n">M2-164.1</text></g>
@@ -274,5 +274,5 @@
 <text x="24" y="2212" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2232" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2252" class="muted s">63 transitive arrows hidden.</text>
-<text x="24" y="2272" class="muted s">Also not drawn: 937 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="2272" class="muted s">Also not drawn: 938 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>

@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 350/353 (99%) | 3 |
+| M1 | Accounts and households | 351/354 (99%) | 3 |
 | M2 | Inventory lists | 338/378 (89%) | 40 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 350/353 done (99%), 3 open.
+**Progress:** 351/354 done (99%), 3 open.
 
 ### Tasks
 
@@ -472,6 +472,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-199 | Regenerate gradle/verification-metadata.xml and drop stale entries | done | none | implementer |  |
 | M1-189 | Process&#58; move the D5 collaborator-side merge texts (ORCHESTRATION §1.1 collaborator paragraph and… | done | M1-188 | implementer |  |
 | M1-259 | Tooling&#58; the ready query prints each task's downstream dependency-chain length | done | none | implementer |  |
+| M1-289 | M1-FU batch&#58; metrics rows on their own issue, not the state issue (#1026) | done | none | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -729,7 +730,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
 | M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | blocked | M2-128, M2-213.1, M2-213.2 | implementer |  |
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
-| M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | ready | M2-213.1 | implementer |  |
+| M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | in progress | M2-213.1 | implementer | [#1428](https://github.com/bondo/tally/issues/1428) |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | done | M2-183 | implementer |  |
@@ -896,7 +897,7 @@ flowchart LR
     n8["M2-170.1 Missing and Have, part 2: the two chi… (in progress)"]:::progress
     n9["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n10["M2-213 One general message at the next start … (blocked)"]:::blocked
-    n11["M2-213.2 Data layer of M2-213: note each queued… (ready)"]:::ready
+    n11["M2-213.2 Data layer of M2-213: note each queued… (in progress)"]:::progress
     n12["M2-173.1 The start-time list delete no longer f… (in progress)"]:::progress
     n13["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n14["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
@@ -1467,7 +1468,7 @@ flowchart LR
 |---|---|---|
 | Class A | 59 | 26 |
 | Class B | 31 | 6 |
-| Class C | 58 | 77 |
+| Class C | 59 | 77 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1502,9 +1503,10 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **owner to-do** [#1427](https://github.com/bondo/tally/issues/1427): &#91;owner&#93; MO-O24&#58; approve the pinned-list line of the privacy text
+- **owner to-do** [#1427](https://github.com/bondo/tally/issues/1427): &#91;owner&#93; MO-O24&#58; approve the lines on pinned lists and the remembered filter in the privacy text
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
 - **PR to merge** [#1418](https://github.com/bondo/tally/issues/1418): M2-47&#58; keep the system splash over the Loading state, at most 2 s (#713 fix 3)
+- **PR to merge** [#1422](https://github.com/bondo/tally/issues/1422): M2-170.1&#58; the chips Missing and Have on the open list
