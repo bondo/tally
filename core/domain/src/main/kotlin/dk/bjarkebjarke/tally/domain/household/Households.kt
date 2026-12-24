@@ -228,7 +228,7 @@ fun wayOutStands(
     current: String?,
     then: OwnMember? = null,
     now: OwnMember? = null,
-): Boolean = (current ?: householdId) == householdId || now == then
+): Boolean = (current ?: householdId) == householdId && (now == null || now == then)
 
 /**
  * What the household doc read before a Remove member says (PLAN 3.1 Remove member, `O(uid)`, the target not the owner):

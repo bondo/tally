@@ -1,13 +1,17 @@
 package dk.bjarkebjarke.tally.data.household
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED
 import com.google.firebase.firestore.Transaction
+import dk.bjarkebjarke.tally.domain.household.OwnMember
+import dk.bjarkebjarke.tally.domain.household.wayOutStands
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.tasks.await
+import java.time.Instant
 
 /**
  * Whether a write of the user's way out of a household still has its reason: [holds] of the docs at [paths], in that
@@ -19,13 +23,13 @@ internal class StillMeant(
 )
 
 /**
- * For the self-heal and Delete household: the user [uid] is in no other household than [householdId]. A rejoin of the
- * same one, after a removal, shows only as a change of the doc after this read.
+ * For the self-heal and Delete household: the user [uid] is in no other household than [householdId] ([wayOutStands]).
+ * A rejoin of the same one, after a removal, shows only as a change of the doc after this read.
  */
 internal fun inNoOtherHousehold(
     uid: String,
     householdId: String,
-) = StillMeant(listOf("users/$uid")) { (user) -> user.inNoOther(householdId) }
+) = StillMeant(listOf("users/$uid")) { (user) -> wayOutStands(householdId, user.stringOrNull(HOUSEHOLD_ID)) }
 
 /**
  * For the Leave: the user [uid] is in no other household than [householdId] and did not join it again since [member],
@@ -36,10 +40,16 @@ internal fun notJoinedAgain(
     householdId: String,
     member: DocumentSnapshot,
 ) = StillMeant(listOf("users/$uid", member.reference.path)) { (user, now) ->
-    user.inNoOther(householdId) && (!now.exists() || now["joinedAt"] == member["joinedAt"])
+    wayOutStands(householdId, user.stringOrNull(HOUSEHOLD_ID), then = member.ownMember(), now = now.ownMember())
 }
 
-private fun DocumentSnapshot.inNoOther(householdId: String) = (this[HOUSEHOLD_ID] ?: householdId) == householdId
+private fun DocumentSnapshot.ownMember(): OwnMember? =
+    if (exists()) {
+        val joinedAt = this["joinedAt"] as? Timestamp
+        OwnMember(joinedAt?.let { Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong()) })
+    } else {
+        null
+    }
 
 /**
  * [writes] as a transaction with [ONE_ATTEMPT], which goes outside the write queue (M2-156.1): one the connection drops
