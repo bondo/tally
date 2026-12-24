@@ -9668,6 +9668,17 @@ notes = "Found in M2-217. test_google_services_release_gate.py also asserts on t
 
 # slot 8
 [[task]]
+id = "M2-228"
+title = "Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Flaky test #1453 (MG8). The screen showed 'The household could not be created', so the create failed; the app dropped why, and the report artifact has no logcat: the cause is not known. Diagnostics added: the app logs the create's refusal or Firestore status, and JourneySteps.createHousehold's timeout names those log lines, the server's users doc and the token's email_verified. Fix the cause from the next occurrence"
+
+[[task]]
 id = "M2-198"
 title = "Plan: pinned and archived lists, and a type filter (docs)"
 milestone = "M2"
