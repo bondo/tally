@@ -80,7 +80,7 @@ class RunnerFailsOnSkips(unittest.TestCase):
         self.assertNotEqual(rc, 0, out)
 
     def test_expected_failure_fails(self) -> None:
-        rc, out = run_runner(case("@unittest.expected" + "Failure\n    def test_a(self) -> None:\n        self.fail('x')\n"))
+        rc, out = run_runner(case("@unittest.expected" + "Failure\n    def test_a(self):\n        self.fail('x')\n"))
         self.assertNotEqual(rc, 0, out)
         self.assertIn("expected failure", out)
 
@@ -118,7 +118,7 @@ class RunnerStaysPlainOtherwise(unittest.TestCase):
 
 FAILING = case("def test_a(self):\n        self.fail('x')\n")
 SKIPPING = case(f"@unittest.{SK}('x')\n    " + PASSING)
-XFAIL = case("@unittest.expected" + "Failure\n    def test_a(self) -> None:\n        self.fail('x')\n")
+XFAIL = case("@unittest.expected" + "Failure\n    def test_a(self):\n        self.fail('x')\n")
 
 
 class ParallelRunnerKeepsEveryGate(unittest.TestCase):
