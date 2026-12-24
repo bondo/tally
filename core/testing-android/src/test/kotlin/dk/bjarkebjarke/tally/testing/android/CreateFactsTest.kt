@@ -33,4 +33,12 @@ class CreateFactsTest {
         assertTrue(line.startsWith("create log: W/Firestore( 1): create household: PERMISSION_DENIED | "), line)
         assertTrue(line.length <= 300, line)
     }
+
+    @Test
+    fun aLongServerStateStaysOneShortLine() {
+        val facts = createFacts("", "not read: first\nsecond " + "s".repeat(400))
+        assertEquals(2, facts.lines().size, facts)
+        assertTrue(facts.lines().last().startsWith("server: not read: first second s"), facts)
+        assertTrue(facts.lines().last().length <= 300, facts)
+    }
 }
