@@ -1,0 +1,7 @@
+# SHA-256 pins of the files that pretooluse_guard.py lets an allow rule run (#1343): data beside the guard, so that a merge conflict here
+# refuses only those calls instead of breaking the guard's code. `<sha256>  <path>` as sha256sum prints it, one line per file and no other.
+# A legitimate edit of one of them updates its line in the same reviewed tooling PR.
+46d5fd1175334beb5fd02e7c9b2028127b51f2867ddb8a69cb6cf7adca9ff17a  scripts/mark-ready.sh
+8fbb1e07e55c3ae4522daa907b06373fb7d55f11924cb6936a39055b184ad8be  scripts/update-branch.sh
+d1ed8dad887a0f54f2d9e560bb35ac7d25703e49fca214e469723d21314eebeb  scripts/merge_ready.py
+35190f42ffe779d2b8412a3515ab09c0da66a61c17d5d87bb7067832ba3e5585  scripts/repo_slug.py

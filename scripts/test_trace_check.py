@@ -263,6 +263,119 @@ class TagTest(unittest.TestCase):
         self.assertEqual(self.fixture({"scripts/test_a.py": tag("M9-99", "//"), KT: tag("M9-99", "#")}).errors(), [])
 
 
+# What an app test that runs against the emulators holds (M2-216), one mark per part so a case can leave one out.
+EMULATOR_PARTS = {
+    "hilt": "@HiltAndroidTest\n",
+    "class": "class T\n",
+    "harness": "val harness = FlowHarnessRule(HiltAndroidRule(this))\n",
+    "test": "@Test\nfun t() {}\n",
+    "server": 'val doc = EmulatorAdminReads.read("lists/1")\n',
+}
+
+
+def app_test(drop=None, server=None, before=""):
+    parts = dict(EMULATOR_PARTS)
+    if server is not None:
+        parts["server"] = server
+    if drop:
+        del parts[drop]
+    return tag("M2-30 LIST-02.1") + before + "".join(parts.values())
+
+
+# trace: M2-216
+class EmulatorAppTest(unittest.TestCase):
+    """M2-216 (#1367): an app/src/androidTest file that runs against the emulators is at the integration level too."""
+
+    def levels_of_file(self, text, rel=ANDROID):
+        f = Fixture(GOOD, ROWS, {rel: text})
+        self.addCleanup(f.tmp.cleanup)
+        self.assertEqual(f.errors(), [])
+        return trace.report(f.root)["lines"]["LIST-02.1"]["levels"]
+
+    def test_an_emulator_test_is_at_integration_and_system(self):
+        self.assertEqual(self.levels_of_file(app_test()), ["integration", "system"])
+
+    def test_every_server_call_counts(self):
+        for call in (
+            'AdminReads.field("lists/1", "name")',
+            "AuthEmulator.openVerificationLink(link)",
+            'EmulatorRest.seedFields("lists/1", mapOf())',
+            'EmulatorRest.seedDocument("lists/1", mapOf())',
+            "EmulatorRest.commitAsAdmin(write)",
+            "EmulatorRest.putRules(rules)",
+        ):
+            with self.subTest(call):
+                self.assertEqual(self.levels_of_file(app_test(server=call + "\n")), ["integration", "system"])
+
+    def test_each_missing_mark_leaves_it_at_system_only(self):
+        for part in EMULATOR_PARTS:
+            with self.subTest(part):
+                self.assertEqual(self.levels_of_file(app_test(drop=part)), ["system"])
+
+    def test_a_file_with_a_second_class_is_at_system_only(self):
+        # The marks are read per file: a tagged class on fakes beside an emulator class must not borrow its marks.
+        for name, second in (
+            ("fakes beside", "class Fake {\n    @Test\n    fun f() {}\n}\n"),
+            ("nested", "    private class Helper\n"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.levels_of_file(app_test(before=second)), ["system"])
+
+    def test_a_class_reference_is_not_a_second_class(self):
+        self.assertEqual(self.levels_of_file(app_test(before="val a = MainActivity::class\nval b = Intent::class.java\n")), ["integration", "system"])
+
+    def test_reaching_the_emulators_without_reading_or_writing_them_is_not_enough(self):
+        for call in ("EmulatorRest.requireRunning()", "val port = EmulatorRest.FIRESTORE_PORT", "useEmulator(EmulatorRest.HOST, 1)"):
+            with self.subTest(call):
+                self.assertEqual(self.levels_of_file(app_test(server=call + "\n")), ["system"])
+
+    def test_the_test_annotation_is_not_a_longer_name(self):
+        self.assertEqual(self.levels_of_file(app_test(drop="test", before="@TestInstallIn(x)\n")), ["system"])
+
+    def test_a_mark_in_a_comment_or_a_string_does_not_count(self):
+        call = 'EmulatorRest.seedFields("a", b)'
+        for name, text in (
+            ("line comment", f"// {call}\n"),
+            ("block comment", f"/* {call} */\n"),
+            ("KDoc", f"/**\n * {call}\n */\n"),
+            ("nested comment", f"/* a /* b */ {call} */\n"),
+            ("string", 'val s = "EmulatorRest.seedFields("\n'),
+            ("escaped quote", 'val s = "\\" EmulatorRest.seedFields("\n'),
+            ("raw string", f'val s = """\n{call}\n"""\n'),
+            ("backtick name", "fun `EmulatorRest.seedFields(`() {}\n"),
+            ("open comment", f"/* {call}\n"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.levels_of_file(app_test(drop="server") + text), ["system"])
+
+    def test_quotes_and_slashes_hide_no_code_that_follows(self):
+        for name, before in (
+            ("url in a string", 'val u = "http://x/*"\n'),
+            ("apostrophe in a comment", "// the test's own\n"),
+            ("quote in a comment", '/* a " quote and // slashes */\n'),
+            ("quote character", "val q = '\"'\n"),
+            ("raw string of quotes", 'val r = """a "b" // c"""\n'),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.levels_of_file(app_test(before=before)), ["integration", "system"])
+
+    def test_the_marks_change_no_other_tree(self):
+        for rel, level in (("app/src/test/kotlin/A.kt", "component"), ("core/data/src/androidTest/kotlin/A.kt", "integration")):
+            with self.subTest(rel):
+                self.assertEqual(self.levels_of_file(app_test(), rel), [level])
+
+    def test_real_repository(self):
+        counted = {
+            rel
+            for level, rel, _, _ in trace.scan_tags(ROOT, {r[0] for r in trace.task_rows(ROOT)}, set(trace.scan_stories(ROOT)[1]))[1]
+            if level == "integration"
+        }
+        app = "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/"
+        self.assertIn(app + "AccountFlowTest.kt", counted)
+        self.assertNotIn(app + "TotpTurnOffDialogTest.kt", counted)  # fakes only
+        self.assertNotIn(app + "AdminReadsTest.kt", counted)  # no app graph
+
+
 class UntracedTest(unittest.TestCase):
     CLOSED = rows(("M1-01", "M1", "done"), ("M1-02", "M1", "dropped"), ("M2-30", "M2", "todo"))
     OPEN = rows(("M1-01", "M1", "done"), ("M1-02", "M1", "todo"), ("M2-30", "M2", "todo"))
