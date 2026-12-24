@@ -3,7 +3,7 @@ It fails closed: what it cannot prove raises Unproven, and an approver may then 
 Kind 1: only version, lock, checksum and licence-list values differ.
 Kind 3: whole Kotlin or Python code files are deleted and no file left mentions a name they declared. A deleted test stays by hand (M2-219.1.2).
 Kind 4: Kotlin and Python files with the same code, and the same comments that a tool may read, before and after.
-Kind 2 comes with M2-219.2.
+Kind 2: a new library's stub files hold only empty stubs; its dependency lines are read in approve_facts.py (new_library).
 """
 
 from __future__ import annotations
@@ -54,6 +54,12 @@ MODIFIERS = tuple(
         "lateinit expect actual annotation inner companion operator"
     )
 )
+# Kind 2, matched on a stub's code tokens joined by one space, a string without a template written as TEXT: nothing here can run.
+PART = r"(?:(?!(?:val|var|by|fun|class|object|interface)\b)\w+|@ Composable|[.,:<>?()*-]) "  # of a signature: no "=" and no brace
+STUB_BODY = rf"(?:= TODO \( (?:{chr(0)} )?\) |= Unit |\{{ (?:TODO \( (?:{chr(0)} )?\) )?\}} )"
+MODIFIER = r"(?:(?:private|internal|public|protected|suspend|sealed|data|@ Composable) )*"
+STUB_FUN = rf"{MODIFIER}fun (?:< (?:{PART})*> )?(?:[\w<>,?. ]*?\. )?(\w+) \( (?:{PART})*"
+STUB_TYPE = rf"{MODIFIER}(?:class|interface|object) (\w+) (?:\( (?:(?:va[lr]|private|internal) |{PART})*?\) )?"
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a space, a line break or a "{" in it is not read as code
 
 
@@ -318,6 +324,50 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
     wanted = set().union(*(declared_names(p, text) for p, text in texts.items()))
     if used := search(sorted(wanted)):
         raise Unproven(f"{used[0]} still mentions a deleted name")
+
+
+def stub_names(path: str, text: str) -> set[str]:
+    """The top-level names of a Kotlin file that declares only types and functions with empty bodies; Unproven for anything else."""
+    words: list[str] = []
+    quote = ""
+    for token in (t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")):
+        if quote and "$" in token:
+            raise Unproven(f"{path} has a string template")
+        if quote:
+            quote = "" if token == quote else quote
+        elif token in ('"', '"""'):
+            quote = token
+            words.append(TEXT)
+        else:
+            words.append(token)
+    code = "".join(f"{w} " for w in words)
+    at, names, inside = 0, set[str](), list[str]()  # the open types, "interface" or not
+
+    def take(pattern: str) -> re.Match[str] | None:
+        nonlocal at
+        m = re.compile(pattern).match(code, at)
+        at = m.end() if m else at
+        return m
+
+    take(r"(?:package (?:\w+ \. )*\w+ )?")
+    while m := take(r"import (?:\w+ \. )*(\w+) "):
+        if m.group(1) in ("TODO", "Unit"):
+            raise Unproven(f"{path} imports another {m.group(1)}")
+    while at < len(code):
+        depth = len(inside)
+        abstract = rf"|(?=fun |\}} |{MODIFIER}fun )" if inside[-1:] == ["interface"] else ""
+        if m := take(rf"{STUB_FUN}(?:{STUB_BODY}{abstract})"):
+            names |= set() if depth else {m.group(1)}
+        elif m := take(rf"{STUB_TYPE}(\{{ )?"):
+            names |= set() if depth else {m.group(1)}
+            inside += ["interface" if " interface " in f" {m.group()}" else "class"] * bool(m.group(2))
+        elif inside and take(r"\} "):
+            inside.pop()
+        else:
+            raise Unproven(f"{path} is more than empty stubs at: {code[at : at + 60].strip()}")
+    if inside:
+        raise Unproven(f"{path} has a type that is not closed")
+    return names
 
 
 def git_search(root: Path, sha: str, names: Sequence[str]) -> list[str]:

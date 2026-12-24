@@ -601,7 +601,7 @@ object Splash {
     }
 }
 """
-NEXT = [edit(MAIN + "Hold.kt", "a()", "b()")]
+NEXT = [edit(MAIN + "Use.kt", "a()", "b()")]  # another file: a later commit of Hold.kt would give its text at the stub's commit
 
 
 def stub(text=EMPTY, name=MAIN + "Hold.kt", status="added"):
@@ -617,7 +617,7 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
 
     def test_a_later_commit_must_bring_the_behaviour(self):
         self.fails([*LIBRARY, stub()])
-        self.fails([*LIBRARY, stub()], [edit(MAIN + "Hold.kt", "a()", "a() // x")])
+        self.fails([*LIBRARY, stub()], [edit(MAIN + "Use.kt", "a()", "a() // x")])
 
     def test_a_stub_that_runs_something_fails(self):
         for text in (
