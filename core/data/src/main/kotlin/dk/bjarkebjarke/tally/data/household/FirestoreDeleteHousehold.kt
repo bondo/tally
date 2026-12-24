@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.list.cacheUnshared
 import dk.bjarkebjarke.tally.data.list.unshareListsInTries
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
@@ -29,8 +30,8 @@ internal class FirestoreDeleteHousehold(
     /**
      * [householdId] deleted by its owner [uid], in [writeTries]: a denied soft delete (a transfer meanwhile) re-reads
      * the household and tries again. Once it is a tombstone, the cleanup, the unshare of the owner's own lists shared
-     * with it and the clear; then the copy goes. One that failed (or a process that ended first) is resumed at the
-     * owner's next start (SelfHealStep.cleanUpIn), so it still ends Deleted.
+     * with it and the clear; then the copy goes. One that failed (or a process that ended first) is resumed when the
+     * app next comes to the front or starts (SelfHealStep.cleanUpIn), so it still ends Deleted.
      */
     suspend fun delete(
         uid: String,
@@ -67,6 +68,7 @@ internal class FirestoreDeleteHousehold(
      * The cleanup, then the unshare of the owner's own lists ([unshareListsInTries], PLAN 3.1 Delete household), then
      * the owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed. The
      * last two are never queued ([sendIfStillMeant]): the owner can do them on another device and share the lists anew.
+     * They skip the phone's copy, so what they changed is read again after them.
      */
     private suspend fun cleanedUpAndCleared(
         uid: String,
@@ -81,6 +83,7 @@ internal class FirestoreDeleteHousehold(
                 it.update(user, UserPayloads.userHousehold(null).toFirestore())
             }
             cacheFromServer(user)
+            cacheUnshared(db, uid, householdId)
             true
         } catch (expected: FirebaseFirestoreException) {
             false

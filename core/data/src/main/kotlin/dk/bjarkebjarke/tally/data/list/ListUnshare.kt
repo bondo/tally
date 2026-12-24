@@ -3,8 +3,10 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.StillMeant
+import dk.bjarkebjarke.tally.data.household.cacheFromServer
 import dk.bjarkebjarke.tally.data.household.inNoOtherHousehold
 import dk.bjarkebjarke.tally.data.household.sendIfStillMeant
 import dk.bjarkebjarke.tally.data.household.started
@@ -62,20 +64,42 @@ internal suspend fun unshareListsOf(
     householdId: String,
     meant: StillMeant,
 ) {
-    val listed =
-        started {
-            db
-                .collection("lists")
-                .whereEqualTo("createdBy", uid)
-                .whereEqualTo("sharedWith", householdId)
-                .get(Source.SERVER)
-        }.await()
+    val listed = ownListsSharedWith(db, uid, householdId)
     val kept =
         listed.documents.filter { it.getBoolean(ListDeletePass.DELETING) != true || it.metadata.hasPendingWrites() }
     for (page in kept.map { it.reference }.chunked(UNSHARE_PAGE)) {
         sendIfStillMeant(db, meant) { transaction ->
             page.forEach { transaction.update(it, ListPayloads.sharedWith(null).toFirestore()) }
         }
+    }
+}
+
+private suspend fun ownListsSharedWith(
+    db: FirebaseFirestore,
+    uid: String,
+    householdId: String,
+): QuerySnapshot =
+    started {
+        db
+            .collection("lists")
+            .whereEqualTo("createdBy", uid)
+            .whereEqualTo("sharedWith", householdId)
+            .get(Source.SERVER)
+    }.await()
+
+/**
+ * The lists [unshareListsInTries] made private, read again into the phone's own copy, which a transaction skips: a
+ * server query that no longer finds them there makes Firestore look each of them up. Best effort, as [cacheFromServer].
+ */
+internal suspend fun cacheUnshared(
+    db: FirebaseFirestore,
+    uid: String,
+    householdId: String,
+) {
+    try {
+        ownListsSharedWith(db, uid, householdId)
+    } catch (expected: FirebaseFirestoreException) {
+        // unshared; the overview's listener brings the copy up to date once the server answers
     }
 }
 
