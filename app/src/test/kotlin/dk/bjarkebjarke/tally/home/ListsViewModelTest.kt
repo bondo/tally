@@ -681,9 +681,8 @@ class ListsViewModelTest {
             cover(model)
             me.user = null
             seen.last() shouldBe ListsUiState.Loading
-            seen.clear()
-            lists.unreadable = true // whatever shows now was not read for them
             me.user = CurrentUser("eve", null)
-            seen.latest().rows shouldBe emptyList()
+            seen.last() shouldBe ListsUiState.Loading
+            lists.listening shouldBe 0
         }
 }

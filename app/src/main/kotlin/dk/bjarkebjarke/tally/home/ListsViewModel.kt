@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -91,7 +90,9 @@ class ListsViewModel
         // Counted: the screen behind a notice and the home itself overlap while one replaces the other.
         private val screens = MutableStateFlow(0)
 
-        // Kept a while after the last screen is gone, so a quick return or a rotation detaches nothing.
+        // Kept a while after the last screen is gone, so a quick return or a rotation detaches nothing. Shown until
+        // then: at a start the home reports after the first collect, and with another screen restored over it the
+        // lists are read for that while, so Back has rows and sign-out knows what is unsent.
         @OptIn(ExperimentalCoroutinesApi::class)
         private val showing =
             screens
@@ -100,7 +101,7 @@ class ListsViewModel
                 .transformLatest {
                     if (!it) delay(STOP_TIMEOUT_MS)
                     emit(it)
-                }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+                }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
         private var lastRead: LastRead? = null
 
@@ -141,12 +142,10 @@ class ListsViewModel
             screens.update { if (shown) it + 1 else it - 1 }
         }
 
-        /** The list [id] was deleted on this phone. */
+        /** The list [id] was deleted on this phone, on its own screen: the kept rows drop it at once. */
         fun deletedHere(id: String) {
-            deleted += id
+            lastRead?.overview?.update { it?.copy(lists = it.lists?.filterNot { list -> list.id == id }) }
         }
-
-        private val deleted = mutableSetOf<String>()
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
         fun retry() {
@@ -205,10 +204,12 @@ private class LastRead(
     val user: CurrentUser,
     before: LastRead? = null,
 ) {
-    var overview: Overview? =
-        before?.takeIf { it.user.uid == user.uid }?.overview?.let { kept ->
-            kept.copy(lists = kept.lists?.filter { it.createdBy == user.uid })
-        }
+    val overview: MutableStateFlow<Overview?> =
+        MutableStateFlow(
+            before?.takeIf { it.user.uid == user.uid }?.overview?.value?.let { kept ->
+                kept.copy(lists = kept.lists?.filter { it.createdBy == user.uid })
+            },
+        )
     var names: Map<String, String> = emptyMap()
 }
 
@@ -218,19 +219,14 @@ private class Sources(
     private val details: HouseholdDetails,
     private val showing: Flow<Boolean>,
 ) {
-    /**
-     * While not shown: what [last] holds. With nothing yet, as after a restart with a list open, it is read once: Back
-     * then has rows, the start knows when it is drawn, and sign-out knows what is unsent.
-     */
+    /** While not shown: what [last] holds, or null when there is nothing. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
-            val kept = last.overview
-            val read = lists.overview().map { read -> Overview(read).also { last.overview = it } }
-            when {
-                shown -> read
-                kept != null -> flowOf(kept.copy(stale = true))
-                else -> read.take(1).map { it.copy(stale = true) }
+            if (shown) {
+                lists.overview().map { read -> Overview(read).also { last.overview.value = it } }
+            } else {
+                last.overview.map { it?.copy(stale = true) }
             }
         }
 
