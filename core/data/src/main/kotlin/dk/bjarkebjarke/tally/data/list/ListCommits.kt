@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
+import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListChange
@@ -25,7 +26,9 @@ internal typealias ListReadBack = (FirebaseFirestore, String) -> Task<TallyList?
  * The new lists and renames of [FirestoreLists] and what follows a denial (M2-128.2, SYNC-02.6), as [ItemCommits] does
  * for items: the list read back, [ListChanges.classify], then a drop, one resend (none on a list read-only for this
  * app, LIST-01.8) or an [ItemDenial] of the list itself on the session's denials ([CountedWrites.after]). Only while
- * the process lives, as there; the next start checks the rest (M2-213). [classified], [readBack]: the tests' seams.
+ * the process lives, as there; the next start checks the rest (M2-213). M2-128.4.1: the item changes denied behind a
+ * denied new list are held till it is answered ([DeniedLists]): then given back, lost with it, or dropped with a list
+ * deleted here. [classified], [readBack]: the tests' seams.
  */
 internal class ListCommits(
     private val session: FirestoreSession,
@@ -43,9 +46,10 @@ internal class ListCommits(
         was: Instant? = null,
     ): Boolean = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1, was))
 
-    /** This client deletes [listId]: what is denied of it from before is no longer wanted. */
+    /** This client deletes [listId]: what is denied of it from before is no longer wanted, also when it lands yet. */
     fun deleted(listId: String) {
         changes.note(listId, null)
+        session.deniedLists.gone(listId)
         session.queued?.dropped(listId)
     }
 
@@ -69,7 +73,10 @@ internal class ListCommits(
         val entry = session.queued?.queued(listId, null, Wanted(was = sent.was))
         write.addOnCompleteListener { done ->
             val denied = done.exception.isDenial()
-            if (kind != null) changes.createAnswered(listId, denied)
+            if (kind != null) {
+                changes.createAnswered(listId, denied)
+                if (denied) session.deniedLists.createDenied(listId) else back(listId, landed = done.isSuccessful)
+            }
             if (done.isSuccessful) session.followed(entry)
             if (denied) denied(sent, db, entry)
         }
@@ -86,6 +93,7 @@ internal class ListCommits(
         db: FirebaseFirestore,
         entry: String?,
     ) {
+        val new = sent.change.kind != null
         started { readBack(db, sent.listId) }.addOnCompleteListener { read ->
             if (session.follows(read, auth, sent.uid, db)) {
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
@@ -98,13 +106,44 @@ internal class ListCommits(
                     AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
                     AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
                 }
-                val new = sent.change.kind != null
-                if (new && after == AfterDenial.Show) session.queued?.dropped(sent.listId)
+                if (new) createFollowed(sent.listId, kind, after)
                 if (new || server != null || kind != DeniedWrite.Superseded) session.followed(entry)
                 classified(kind)
+            } else if (new) {
+                createNotFollowed(sent.listId)
             }
         }
     }
+
+    /** The denied create of [listId], of [kind], was followed by [after]: sent again, it still holds what it held. */
+    private fun createFollowed(
+        listId: String,
+        kind: DeniedWrite,
+        after: AfterDenial,
+    ) {
+        if (after == AfterDenial.Resend) return
+        if (after == AfterDenial.Show) {
+            session.queued?.dropped(listId)
+            session.deniedLists.lost(listId).forEach(HeldChange::lost)
+        } else if (kind == DeniedWrite.Superseded) {
+            session.deniedLists.gone(listId)
+        } else {
+            back(listId) // found
+        }
+    }
+
+    /**
+     * The denied create of [listId] is not followed ([follows]): what it held is given back, as its own read-backs may
+     * still tell of the loss; not on a list deleted here before its first denial, which [DeniedLists] did not note.
+     */
+    private fun createNotFollowed(listId: String) =
+        if (changes.deleted(listId)) session.deniedLists.gone(listId) else back(listId)
+
+    /** What the denied create of [listId] held is followed now, in order; [landed]: as that create just landed. */
+    private fun back(
+        listId: String,
+        landed: Boolean = false,
+    ) = session.deniedLists.back(listId).forEach { it.back(landed) }
 
     /** One write as queued: its change's [number] in [changes] and how often it was sent, the first time 1. */
     private data class Sent(

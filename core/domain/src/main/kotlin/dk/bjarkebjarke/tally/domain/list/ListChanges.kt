@@ -53,7 +53,7 @@ class ListChanges {
 
     /** Whether the last change noted of [listId] is its delete here: nothing made on it before is still wanted. */
     @Synchronized
-    fun deleted(listId: String): Boolean = listId in last && count < 0
+    fun deleted(listId: String): Boolean = last[listId]?.let { it.second == null } ?: false
 
     /**
      * Why [change], noted as [number], was denied, from [server]: the list's name read after the denial, null when it
