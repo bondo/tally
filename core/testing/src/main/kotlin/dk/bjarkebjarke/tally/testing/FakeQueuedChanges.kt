@@ -18,9 +18,9 @@ class FakeQueuedChangeStore : QueuedChangeStore {
     }
 }
 
-/** What the server holds: [lists] by id, one not there unreadable; [offline], no read answers; [sent]: the queue is. */
+/** The server: [lists] by id, one not there unreadable; [unanswered] reads, by number; [sent]: the queue is. */
 class FakeServerCopy : ServerCopy {
-    var offline = false
+    val unanswered = mutableSetOf<Int>()
     var sent = true
     val lists = mutableMapOf<String, Map<String?, Held>>()
     var reads = 0
@@ -34,6 +34,6 @@ class FakeServerCopy : ServerCopy {
     ): Map<String?, Held>? {
         reads++
         onRead()
-        return if (offline) null else lists[listId].orEmpty().filterKeys { it == null || it in itemIds }
+        return if (reads in unanswered) null else lists[listId].orEmpty().filterKeys { it == null || it in itemIds }
     }
 }

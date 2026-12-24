@@ -93,23 +93,23 @@ class LostAfterRestartTest :
                 phone.lost.told()
                 runCurrent()
                 phone.store.changes shouldBe emptyList()
-                phone.server.reads shouldBe 1
+                phone.server.reads to testScheduler.currentTime shouldBe (1 to 0L)
             }
         }
 
         phoneTest("on unreadable lists a tick, a delete and a new list are lost, in one message") { phone ->
-            phone.queued(tick)
             phone.record.queued("b", "i", Wanted.by(delete))
             phone.record.queued("new", null, Wanted())
-            runCurrent()
+            phone.record.queued("c", "i", Wanted())
+            phone.queued(tick)
             phone.start()
-            phone.server.onRead = { phone.server.offline = phone.server.reads == 2 } // "b" answers at the second try
+            phone.server.unanswered += setOf(1, 3, 6, 7, 8, 9) // "b" answers at the second try, "c" never
             phone.check() shouldBe 1
-            phone.server.reads shouldBe 4
-            phone.store.changes.size shouldBe 3
+            phone.server.reads shouldBe 9
+            phone.store.changes.size shouldBe 4
             phone.lost.told()
             runCurrent()
-            phone.store.changes shouldBe emptyList()
+            phone.store.changes.map { it.listId } shouldBe listOf("c")
         }
 
         phoneTest("a new list and a rename that landed are not told of; a rename not written is") { phone ->
@@ -155,7 +155,7 @@ class LostAfterRestartTest :
             phoneTest("a read not answered $failing times: told $told times, kept for the next start") { phone ->
                 phone.queued(tick)
                 phone.start()
-                phone.server.onRead = { phone.server.offline = phone.server.reads <= failing }
+                phone.server.unanswered += 1..failing
                 phone.check() shouldBe told
                 phone.server.reads to testScheduler.currentTime shouldBe (5 to 40_000L) // 10 s between the tries
                 phone.store.changes.size shouldBe 1
@@ -173,12 +173,14 @@ class LostAfterRestartTest :
             phone.check() shouldBe 2
         }
 
-        phoneTest("an item the user changes again while the check reads is left to that change's own answer") { phone ->
+        phoneTest("an item the user changes again while the check runs is left to that change's own answer") { phone ->
+            phone.record.queued("b", "i", Wanted())
             phone.queued(tick)
             phone.start()
-            phone.server.onRead = { phone.queued(ItemChange.SetHave("i", have = false)) }
+            phone.server.unanswered += setOf(1, 3, 4, 5, 6) // "b": the change comes 10 s after "l" was found lost
+            phone.server.onRead = { if (phone.server.reads == 3) phone.queued(tick.copy(have = false)) }
             phone.check() shouldBe 0
-            phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = false))
+            phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(), Wanted(have = false))
         }
 
         phoneTest("a clear forgets every change, also one noted just before it, and tells when it could not") { phone ->
@@ -192,10 +194,10 @@ class LostAfterRestartTest :
 
         test("property: over any restarts, what lands is silent, and what the server refused is told of") {
             val changes = Arb.element(tick, tick.copy(have = false), edit, delete)
-            checkAll(Arb.list(changes, 1..6), Arb.boolean()) { wishes, restarts ->
+            checkAll(Arb.list(changes, 1..6), Arb.boolean(), Arb.boolean()) { wishes, restarts, had ->
                 runTest {
                     val phone = Phone(this).apply { start() }
-                    val before = Held(false, BEFORE)
+                    val before = Held(had, BEFORE)
                     var held: Held? = before
                     wishes.asSequence().takeWhile { held != null }.forEach { change ->
                         phone.queued(change, held?.updatedAt?.takeIf { it == BEFORE }) // else not the server's time
@@ -208,8 +210,8 @@ class LostAfterRestartTest :
                     phone.check() shouldBe 0
                     phone.store.changes = left
                     phone.server.lists["l"] = mapOf(null to LIST, "i" to before)
-                    // unticked again: nothing is lost, but for an edit made on the server's own copy
-                    phone.check() shouldBe if (held?.have == false && wishes.first() != edit) 0 else 1
+                    // as it was again: nothing is lost, but for an edit made on the server's own copy
+                    phone.check() shouldBe if (held?.have == had && wishes.first() != edit) 0 else 1
                 }
             }
         }
