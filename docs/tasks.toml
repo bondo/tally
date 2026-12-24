@@ -9293,6 +9293,17 @@ depends_on = ["M2-198.1"]
 notes = "M2.md 8.5 N17, N20, N21. The sort menu gets a second group, Show, with All types, Plain lists and Collections, the current one marked and selected; the icon's label becomes Sort and filter. The chip above the lists while a filter is on, with a TalkBack text that a tap shows all; the message and Show all when no list has the type; the first-use text without the chip when there are no lists. Strings en and da, wireframe 03 with the filter on, light and dark, flow.md section 4. An androidTest step on the M2-57 harness: filter, restart, show all. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]
+id = "M2-208"
+title = "Tooling: the Play upload waits for main's tests without holding a runner (CI speed review, proposal 7)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-193"]
+notes = "area:release (second reviewer from round 1). Owner decision 7996694984 on #1207 (proposal 7 of comment 7973387338). Tooling environment. play-internal.yml is started by dispatch only: the last job (play-wake, actions: write, main only) of each workflow in play_ci_green.AWAITED starts it with its commit, which is checked against the API as untrusted data. The commit is claimed (artifact play-commit-<sha>) before the build: one build per commit, never an older one after a newer one. Not workflow_run (the pinned zizmor refuses it, no ignores; see M2-137) and not a schedule (the */30 one of status.yml ran every 3 to 8 hours). A workflow split off ci.yml (M2-206) goes into AWAITED and ends with play-wake; check_play_internal.py says so. MT1: runner minutes of the green job."
+
+[[task]]
 id = "M2-168"
 title = "Turn on two-step verification with the authenticator app on the same phone"
 milestone = "M2"

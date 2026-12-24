@@ -630,3 +630,17 @@ jobs:
           echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $f" | sha256sum -c -
           tar -xzf "$f" gitleaks
           ./gitleaks git --redact --no-banner .
+
+  # M2-208: starts the Play upload for this commit once every job above is done, so no runner waits for them. Frozen by scripts/check_play_internal.py.
+  play-wake:
+    needs: [wrapper, static, selftests, unit, pit, firebase, firebase-tooling, ui, screenshots, release-smoke, tasks, python-lint, workflow-lint, secrets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork && !failure() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write # starts one workflow; nothing is checked out here
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run play-internal.yml -R "$GITHUB_REPOSITORY" --ref main -f commit="$GITHUB_SHA"
