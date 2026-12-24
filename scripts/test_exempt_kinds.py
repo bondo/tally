@@ -402,7 +402,7 @@ class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
 
     def test_a_string_template_leaves_the_brace_count_right(self):
         self.assertEqual(self.names('val a = "${b} and ${run { "${c}" }}"', "fun d() = 1"), ["a", "d"])
-        for text in ("}\nfun used() = 1", "class A {\nfun used() = 1", "fun a() = )"):
+        for text in ("}\nfun used() = 1", "}\nfun used() = 1\n{", "class A {\nfun used() = 1", "fun a() = )"):
             with self.subTest(text):
                 self.assertIn("brackets", self.fails([gone(MAIN + "Old.kt", "package x\n" + text)]))
 
@@ -411,8 +411,9 @@ class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
             "fun List<(Int) -> Unit>.runAll() = 1",
             "fun <T : () -> Unit> both(x: T) = 1",
             "val Map<String, () -> Int>.first: Int get() = 1",
+            "fun String?.orNone() = 1",
         )
-        self.assertEqual(self.names(*lines), ["both", "first", "runAll"])
+        self.assertEqual(self.names(*lines), ["both", "first", "orNone", "runAll"])
 
 
 class DeletionGuards(Case):  # kind 3: each guard has an input that only it refuses
