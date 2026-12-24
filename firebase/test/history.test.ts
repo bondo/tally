@@ -135,7 +135,7 @@ beforeEach(async () => {
     await seed({
         [`households/${HOME}`]: { name: "Home", createdBy: BOB, ownerUid: BOB, deleted: false },
         [`households/${HOME}/members/${ALICE}`]: member(-2000),
-        [`households/${HOME}/members/${BOB}`]: { ...member(0), role: "owner" },
+        [`households/${HOME}/members/${BOB}`]: { ...member(-2000), role: "owner" },
         [`households/${HOME}/members/carol`]: member(-2000),
         [`lists/${LIST}`]: list(),
         [item(1)]: {
@@ -319,16 +319,18 @@ describe("writing an entry with its change", () => {
     });
 
     test("denied, with its edit: into my log from before the share or before I joined, or a closed one", async () => {
-        const edit = (into: string): Promise<void> =>
-            rename(bob.verified, BOB, 5, "Oat milk", {}, into);
+        const edit = (into: string, n = 5): Promise<void> =>
+            rename(bob.verified, BOB, n, `n${String(n)}`, {}, into);
         await assertFails(edit(OLD));
         await seed({ [`households/${HOME}/members/${BOB}`]: member(1), ...logOf("new", BOB, 1) });
         await assertFails(edit(BOB));
-        await close(bob.verified, "new");
-        await assertFails(edit("new"));
         expect(await stored(item(1))).toMatchObject({ name: "Milk" });
+        await assertSucceeds(edit("new"));
+        await close(bob.verified, "new");
+        await assertFails(edit("new", 6));
+        expect(await stored(item(1))).toMatchObject({ name: "n5" });
         await bob.verified.doc(log("newer")).set(opened(BOB));
-        await assertSucceeds(edit("newer"));
+        await assertSucceeds(edit("newer", 6));
     });
 
     test("the creator's log goes on over a share, whenever they joined", async () => {
