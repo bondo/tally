@@ -11,7 +11,7 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
-// trace: M2-197.1.2 LIST-05.4
+// trace: M2-197.1.2
 
 private val idArb = Arb.string(20, Codepoint.alphanumeric())
 

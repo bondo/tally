@@ -156,7 +156,7 @@ class OldShapesEmulatorTest {
             assertEquals(false, FirestoreNameState(session, auth).saved().first()) // `name` is a number: no name
         }
 
-    // trace: M2-197.1.2 LIST-05.4
+    // trace: M2-197.1.2
     @Test
     fun aUsersDocWithoutPinnedReadsAsNoPinsAndTakesThePinAndTheUnpin() =
         fixture {

@@ -9757,10 +9757,10 @@ title = "Data: the pins in my users doc, read and written"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
-risk = "normal"
-risk_class = "B"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-197.1.1"]
-notes = "The rest of M2-197.1 (its row has the details), split again above 500 lines by hand. It has: the repository over usersDoc and its interface, pinnedIds, the write shapes user.pin and user.unpin with compat-2, OldShape and the emulator tests. The fixture repeats every shape (587 generated lines), so the PR needs the big-pr label (orchestrator) as well as test:upgrade. About 490 changed lines by hand"
+notes = "The rest of M2-197.1 (its row has the details), split again above 500 lines by hand. It has: the repository over usersDoc and its interface, pinnedIds, the write shapes user.pin and user.unpin with compat-2, OldShape and the emulator tests. The fixture repeats every shape (587 generated lines), so the PR needs the big-pr label (orchestrator) as well as test:upgrade. About 560 changed lines by hand"
 
 [[task]]
 id = "M2-197.1.3"
@@ -9771,7 +9771,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-197.1.2"]
-notes = "The last part of M2-197.1, on its own branch from main after M2-197.1.2 has merged. Take from commit 74dc5408 (branch m2/pin-lists-data-197-1-2): ListsViewModel with ListViewSources and its test, the PinnedLists bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakePinnedLists, distinctUntilChanged in FirestoreCurrentMembership (M2.md N11), and in PinnedListsEmulatorTest aPinDoesNotGiveTheMembership... and aListNoLongerShared... (LIST-05.6). M2-197.1 is done when this merges. About 220 changed lines"
+notes = "The last part of M2-197.1, on its own branch from main after M2-197.1.2 has merged. Take from commit 74dc5408 (`git fetch origin pull/1482/head` first; the branch is deleted at merge): ListsViewModel with ListViewSources and its test, the PinnedLists bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakePinnedLists, distinctUntilChanged in FirestoreCurrentMembership (M2.md N11), and in PinnedListsEmulatorTest aPinDoesNotGiveTheMembership... and aListNoLongerShared... (LIST-05.6). M2-197.1 is done when this merges. About 220 changed lines"
 
 [[task]]
 id = "M2-197.2"
