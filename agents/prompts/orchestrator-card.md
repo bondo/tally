@@ -10,7 +10,7 @@ are read the same way (the part you need).
 A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is §8.1). Its start-up reading is one page,
 `python3 -I scripts/handover_check.py start --me <your session id>`: it stands in for the state body, its comments, `docs/DECISIONS.md` and steps 2 to 4 of your first wake, so do not read or print those beside it (that is the §8.1 prompt's read of the state issue).
 Then verify the state, recreate the reminders (`list_triggers` only with `enabled: true`), post `handover-ack`, and take the lock only on the `handover-released` that names you. Do not read a script's help or source as a routine: this card and §5.2 give the commands.
-With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead predecessor). Then the routine below. The standing owner rules are `docs/DECISIONS.md`: the summary gives each one's first sentence; read a rule in full before you act on it.
+Before your ack, `LOCK: not named` is expected while the body names your predecessor. With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead predecessor). Then the routine below. The standing owner rules are `docs/DECISIONS.md`: the summary gives each one's first sentence; read a rule in full before you act on it.
 
 ## Wake routine
 
