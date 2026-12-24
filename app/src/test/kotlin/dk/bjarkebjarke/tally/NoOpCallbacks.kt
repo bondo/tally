@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.account.ExportActions
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
@@ -39,8 +40,9 @@ fun HomeScreenNoOps(
     onAccount: (() -> Unit)? = null,
     notice: HomeNotice? = null,
     onRetry: () -> Unit = {},
+    onShowType: (ListTypeFilter) -> Unit = {},
 ) = HomeScreen(
-    ListsActions(onCreateList, onSort, onRetry),
+    ListsActions(onCreateList, onSort, onRetry, onShowType),
     onOpenList,
     onHousehold,
     modifier,
@@ -144,7 +146,7 @@ fun TallyAppNoOps(
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
-    listsActions = ListsActions(onCreateList, {}, {}),
+    listsActions = ListsActions(onCreateList, {}, {}, {}),
     modifier = modifier,
     darkTheme = darkTheme,
     signIn = signIn,
@@ -206,7 +208,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
-    listsActions = ListsActions({}, {}, {}),
+    listsActions = ListsActions({}, {}, {}, {}),
     modifier = modifier,
     signIn = signIn,
     enterName = enterName,

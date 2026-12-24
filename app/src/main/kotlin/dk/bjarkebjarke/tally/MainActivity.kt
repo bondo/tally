@@ -30,8 +30,8 @@ import dk.bjarkebjarke.tally.domain.household.InviteLink
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
-import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsViewModel
+import dk.bjarkebjarke.tally.home.listsActions
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
+                listsActions = listsActions(createListModel, listsModel),
                 createList = { onCreated ->
                     CreateListRoute(createListModel) {
                         listsModel.listCreated(it.kind)

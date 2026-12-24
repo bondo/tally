@@ -51,21 +51,21 @@ class HomeScreenSortTest {
     @Config(qualifiers = "en")
     fun theTopBarOffersLastOpenedAndNameInEnglish() {
         show()
-        menuIsOffered("Sort lists", "Last opened", "Name")
+        menuIsOffered("Sort and filter", "Last opened", "Name")
     }
 
     @Test
     @Config(qualifiers = "da")
     fun theTopBarOffersLastOpenedAndNameInDanish() {
         show()
-        menuIsOffered("Sortér lister", "Sidst åbnet", "Navn")
+        menuIsOffered("Sortér og filtrer", "Sidst åbnet", "Navn")
     }
 
     @Test
     @Config(qualifiers = "en")
     fun theCurrentChoiceIsMarkedAndAChoiceIsReported() {
         show(ListSort.NAME)
-        compose.onNodeWithContentDescription("Sort lists").performClick()
+        compose.onNodeWithContentDescription("Sort and filter").performClick()
         compose.onNodeWithText("Name").assertIsSelected()
         compose.onNodeWithText("Last opened").assertIsNotSelected()
         compose.onNodeWithText("Last opened").performClick()
@@ -76,7 +76,7 @@ class HomeScreenSortTest {
     @Config(qualifiers = "en")
     fun theMenuClosesAfterAChoice() {
         show()
-        compose.onNodeWithContentDescription("Sort lists").performClick()
+        compose.onNodeWithContentDescription("Sort and filter").performClick()
         compose.onNodeWithText("Name").performClick()
         compose.onNodeWithText("Last opened").assertDoesNotExist()
     }
@@ -85,7 +85,7 @@ class HomeScreenSortTest {
     @Config(qualifiers = "en")
     fun withLastOpenedChosenOnlyLastOpenedIsMarked() {
         show(ListSort.LAST_OPENED)
-        compose.onNodeWithContentDescription("Sort lists").performClick()
+        compose.onNodeWithContentDescription("Sort and filter").performClick()
         compose.onNodeWithText("Last opened").assertIsSelected()
         compose.onNodeWithText("Name").assertIsNotSelected()
     }
