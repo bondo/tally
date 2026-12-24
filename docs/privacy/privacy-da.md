@@ -1,10 +1,11 @@
 # Privatliv i Tally
 
 > Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
-> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen linjerne i afsnit 2 om
-> fortegnelsen over uafklarede ændringer, der afventer godkendelse (opgave MO-O25), og afsnit 10, et udkast der afventer
-> godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov. Tekst i
-> `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
+> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen linjerne i afsnit 2 om fortegnelsen over uafklarede
+> ændringer, der afventer godkendelse (opgave MO-O25), og afsnit 10, et udkast der afventer godkendelse
+> (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov. Tekst i
+> `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
+> Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
 ## 1. Hvem står bag
 
@@ -57,12 +58,13 @@ næste gang det fornyer dit login på denne telefon (inden for cirka en time, me
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
 Telefonen husker også filteret Mangler eller Har, der er valgt på hver liste; det slettes på samme måde.
 For at appen kan sige til, hvis en ændring ikke kunne gemmes, også efter en genstart, gemmer telefonen en kort
-fortegnelse over de ændringer af dine lister og ting, der endnu ikke er afklaret: listens og tingens tilfældige id'er,
-og hvad ændringen skal føre til (at den findes eller er fjernet, om "Jeg har den" er sat, og, ved et nyt navn eller nye
-årstal, hvornår den sidst var ændret før det). Fortegnelsen indeholder ingen navne, årstal eller konto-id'er, og appen
-sender den ikke nogen steder hen. En ændring fjernes fra fortegnelsen, når den er gemt, ikke længere ønskes, eller du
-har fået besked om, at den ikke kunne gemmes. Hele fortegnelsen slettes på samme måde som de øvrige data, når du logger
-ud.
+fortegnelse over de ændringer af dine lister og ting, der endnu ikke er afklaret: et tilfældigt id for ændringen,
+listens og tingens tilfældige id'er, og hvad ændringen skal føre til (at listen eller tingen findes, eller at tingen er
+fjernet, om "Jeg har den" er sat, og, ved et nyt navn eller nye årstal, hvornår den sidst var ændret før det, hvis appen
+ved det). Fortegnelsen indeholder ingen navne, årstal eller konto-id'er, og appen sender den ikke nogen steder hen. Den
+gemmer kun den seneste ændring af hver liste eller ting, indtil appen er færdig med den: som regel når den er gemt, ikke
+længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Hele fortegnelsen slettes på samme måde som de
+øvrige data, når du logger ud.
 
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).

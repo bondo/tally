@@ -55,11 +55,12 @@ when it next renews your sign-in on this phone (within about an hour while Tally
 was deleted or its password changed elsewhere.
 The phone also remembers the Missing or Have filter chosen on each list; it is removed in the same way.
 So that the app can tell you if a change could not be saved, also after a restart, the phone keeps a short record of the
-changes to your lists and items that are not yet settled: the random ids of the list and the item, and what the change
-should lead to (that it is there or removed, whether "I have it" is set and, for a new name or new years, when it was
-last changed before that). The record holds no names, years or account ids, and the app does not send it anywhere. A
-change leaves the record when it has been saved, is no longer wanted or you have been told it could not be saved. The
-whole record is removed in the same way as the other data when you sign out.
+changes to your lists and items that are not yet settled: a random id for the change, the random ids of the list and the
+item, and what the change should lead to (that the list or item is there, or that the item is removed, whether "I have
+it" is set and, for a new name or new years, when it was last changed before that, if the app knows it). The record holds
+no names, years or account ids, and the app does not send it anywhere. It keeps only the latest change of each list or
+item, until the app has finished with it: usually when it has been saved, is no longer wanted or you have been told it
+could not be saved. The whole record is removed in the same way as the other data when you sign out.
 
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
