@@ -1,9 +1,12 @@
-"""R11-51: pushing from a linked worktree makes git export GIT_DIR to the pre-push hook, and the hook runs these tests.
-Tests that create repos must never touch the enclosing one. Each case points GIT_DIR at a sentinel repo and proves the sentinel
-is unchanged. Run: python3 -I -m unittest discover -s scripts/hooks"""
+"""Git settings from outside must not reach the hook tests. R11-51: pushing from a linked worktree makes git export GIT_DIR to the
+pre-push hook, and tests that create repos must never touch the repository it names. R12-52: signing, hooks or identity in the
+global git config must not matter to fixture repos. One run (M2-223) has both at once: GIT_DIR points at a sentinel repo that must
+stay unchanged, and the suites must pass, with every test run, under a hostile global config. A failure does not say which of the
+two settings caused it. Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import concurrent.futures
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,6 +26,7 @@ SUITES = (
     "test_pretooluse_guard.py",
     "test_stop_verify_guard.py",
 )
+HOSTILE_CONFIG = "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[core]\n\thooksPath = /nonexistent\n"
 
 
 def git(cwd: str, *args: str, env: Mapping[str, str] | None = None) -> str:
@@ -33,14 +37,16 @@ def sentinel() -> str:
     d = tempfile.mkdtemp(prefix="sentinel-")
     git(d, "init", "-q", "-b", "work")
     git(d, "-c", "user.name=s", "-c", "user.email=s@s", "commit", "-q", "--allow-empty", "-m", "sentinel")
+    # The hostile global config would make a leaked commit fail to sign and so leave no trace; the repo's own config wins over it.
+    git(d, "config", "commit.gpgsign", "false")
     return d
 
 
-def run_suites(suites: tuple[str, ...], env: Mapping[str, str]) -> dict[str, subprocess.CompletedProcess[str]]:
+def run_suites(suites: tuple[str, ...], env: Mapping[str, str], start: str) -> dict[str, subprocess.CompletedProcess[str]]:
     """Runs each suite in its own process, all at once (issue 229: the serial loop was the slowest hook test). Returns {suite: result}."""
 
     def run(suite: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", HERE, "-p", suite], cwd=ROOT, env=env, capture_output=True, text=True)
+        return subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", start, "-p", suite], cwd=ROOT, env=env, capture_output=True, text=True)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(suites)) as pool:
         return dict(zip(suites, pool.map(run, suites), strict=True))
@@ -48,6 +54,36 @@ def run_suites(suites: tuple[str, ...], env: Mapping[str, str]) -> dict[str, sub
 
 def snapshot(d: str) -> tuple[str, str, str]:
     return (git(d, "rev-parse", "HEAD"), git(d, "log", "--oneline"), git(d, "config", "--local", "--list"))
+
+
+def discovered(start: str, suite: str) -> int:
+    """How many tests `suite` holds, counted in a process of its own that has neither setting."""
+    code = "import sys, unittest; print(unittest.TestLoader().discover(sys.argv[1], pattern=sys.argv[2]).countTestCases())"
+    r = subprocess.run([sys.executable, "-I", "-c", code, start, suite], cwd=start, capture_output=True, text=True, check=True)
+    return int(r.stdout.split()[-1])
+
+
+def isolation_problems(suites: tuple[str, ...], start: str = HERE) -> list[str]:
+    """Runs the suites once with both git settings; returns what went wrong, so an empty list means isolated."""
+    s = sentinel()
+    before = snapshot(s)
+    cfg = os.path.join(tempfile.mkdtemp(), "hostile.cfg")
+    with open(cfg, "w", encoding="utf-8") as f:
+        f.write(HOSTILE_CONFIG)
+    env = dict(os.environ, GIT_DIR=os.path.join(s, ".git"), GIT_CONFIG_GLOBAL=cfg)
+    problems = []
+    for suite, r in run_suites(suites, env, start).items():
+        ran = re.findall(r"^Ran (\d+) tests? in ", r.stderr, re.MULTILINE)
+        expected = discovered(start, suite)
+        if r.returncode != 0:
+            problems.append(f"{suite} failed: {r.stderr[-600:]}")
+        # A plain "OK" on the last line: no skip and no expected failure, which unittest names in brackets after it.
+        elif not expected or ran[-1:] != [str(expected)] or r.stderr.rstrip().splitlines()[-1] != "OK":
+            problems.append(f"{suite} did not run every test ({expected} collected): {r.stderr[-600:]}")
+    # The suites run at the same time, so a change to the sentinel cannot be pinned on one of them (PR 232 R1-04).
+    if snapshot(s) != before:
+        problems.append(f"one of {', '.join(suites)} modified the repository named by GIT_DIR")
+    return problems
 
 
 def fixture(name: str, body: str, head: str = "") -> str:
@@ -88,8 +124,9 @@ def test_a(self):
 """
 
 
+# trace: M2-223
 class CombinedRun(unittest.TestCase):
-    """trace: M2-223. The one run has both git settings at once; it must still fail for a test that depends on either."""
+    """The one run has both git settings at once; it must still fail for a test that depends on either."""
 
     def problems(self, name: str, body: str, head: str = "") -> str:
         return "\n".join(isolation_problems((name,), fixture(name, body, head)))
@@ -134,7 +171,7 @@ class CombinedRun(unittest.TestCase):
 
     def test_a_test_skipped_in_the_combined_run_is_a_problem(self) -> None:
         for setting in ("GIT_DIR", "GIT_CONFIG_NOSYSTEM"):
-            body = f"@unittest.sk" + f"ipIf('{setting}' in os.environ, 'x')\ndef test_a(self):\n    pass\n"
+            body = "@unittest.sk" + f"ipIf('{setting}' in os.environ, 'x')\ndef test_a(self):\n    pass\n"
             self.assertIn("test_fx_skip.py did not run every test", self.problems("test_fx_skip.py", body), setting)
 
     def test_a_test_missing_from_the_combined_run_is_a_problem(self) -> None:
@@ -146,14 +183,8 @@ class CombinedRun(unittest.TestCase):
 
 
 class GitEnvIsolation(unittest.TestCase):
-    def test_suites_never_touch_the_repo_named_by_git_dir(self) -> None:
-        s = sentinel()
-        before = snapshot(s)
-        env = dict(os.environ, GIT_DIR=os.path.join(s, ".git"))
-        for suite, r in run_suites(SUITES, env).items():
-            self.assertEqual(r.returncode, 0, suite + r.stderr[-600:])
-        # The suites run at the same time, so a change to the sentinel cannot be pinned on one of them (PR 232 R1-04).
-        self.assertEqual(snapshot(s), before, f"one of {', '.join(SUITES)} modified the repository named by GIT_DIR")
+    def test_suites_pass_and_stay_isolated_with_both_git_settings_at_once(self) -> None:
+        self.assertEqual(isolation_problems(SUITES), [])
 
     def test_leak_detection_works(self) -> None:
         """Negative case: a process that really inherits GIT_DIR does change the sentinel, so the check above can fail."""

@@ -247,15 +247,16 @@ class Partition(unittest.TestCase):
     def test_the_known_slow_files_do_not_share_a_shard(self):
         import run_hook_tests
 
-        shards = run_hook_tests.partition(["test_a.py", "test_gitenv_isolation.py", "test_gitenv_hostile_config.py", "test_guards_sh.py"], 3)
+        shards = run_hook_tests.partition(["test_a.py", "test_gitenv_isolation.py", "test_guards_cli_flags.py", "test_guards_sh.py"], 3)
         for shard in shards:
             self.assertLessEqual(sum(f in run_hook_tests.WEIGHTS for f in shard), 1, shards)
 
     def test_the_heavy_files_each_get_their_own_shard_at_eight_jobs(self):
-        """Owner decision 7075952806 item 3 on #15: CI runs 8 shards; the four slow files must not share one."""
+        """Owner decision 7075952806 item 3 on #15: CI runs 8 shards; the slow files must not share one. There were four until
+        M2-223 joined the two isolation files into one (7996694984 on #1088), so there are three."""
         import run_hook_tests
 
-        heavy = sorted(run_hook_tests.WEIGHTS, key=lambda f: -run_hook_tests.WEIGHTS[f])[:4]
+        heavy = sorted(run_hook_tests.WEIGHTS, key=lambda f: -run_hook_tests.WEIGHTS[f])[:3]
         shards = run_hook_tests.partition(run_hook_tests.units(HERE), 8)
         for f in heavy:
             self.assertEqual([s for s in shards if f in s], [[f]], shards)
