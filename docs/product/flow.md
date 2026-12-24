@@ -103,7 +103,9 @@ flowchart TD
     reauth -- "yes" --> again["Sign in again with the same method,<br>code if two-step is on, then continue<br>AUTH-04, AUTH-09"] --> long
     reauth -- "no" --> long{"History too long to delete in one day?<br>AUTH-04.5, M3 draft"}
     long -- "yes" --> days["My lists are gone for everyone; Close Tally is the only way on<br>AUTH-04.5, wireframe 52, M3 draft"]
-    days -. "each later start goes on by itself" .-> long
+    days -. "each later start goes on by itself" .-> rest{"Lists and history all deleted?<br>AUTH-04.5, M3 draft"}
+    rest -- "no" --> days
+    rest -- "yes, and the last sign-in is too old by now" --> reauth
     long -- "no" --> gone["Account and my lists deleted; if I was the last member,<br>the household too (OQ-17)<br>AUTH-04"] --> si
 ```
 
@@ -275,30 +277,39 @@ flowchart TD
 * **Where:** two icon buttons at the end of the chip row, labelled "Undo" and "Redo" for TalkBack. In the top bar they would leave room for only a few letters
   of the list name. An empty list has no chips but keeps the buttons. At a large font they go on a line of their own.
 * **Messages** are snackbars that go by themselves; the one about the other version stays longer. The next tap on Undo or Redo replaces the message at once.
-  They have no button: Undo and Redo are always on the screen.
+  They have no button, as Undo and Redo are always on the screen, except the one about the other version of an edit: it has "Redo", which does the same as the
+  Redo button, because that is the way back to my own version.
 * **The snackbar after a removal** (wireframe 09) stays as it is. Its Undo and the Undo button take back the same removal, once, and either one closes it.
 * **The list does not scroll and the filter stays** when a step changes an item that is out of sight; the message names the item.
 * **Offline, when older changes are not on the phone:** Undo stays on, and a tap says "This needs a connection".
 
-Danish for Redo is a proposal: **"Gentag"**. "Gendan" (restore) would read wrongly when the change that comes back is a removal.
+Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 
 | When | English | Danish |
 |---|---|---|
 | Undo of an added item | Undone: “Heart” added | Fortrudt: »Heart« tilføjet |
-| of a removed item | Undone: “Heart” removed | Fortrudt: »Heart« fjernet |
+| of a removed item | “Heart” is back | »Heart« er tilbage |
 | of a tick | Undone: “Heart” ticked | Fortrudt: flueben sat ved »Heart« |
 | of an untick | Undone: “Heart” unticked | Fortrudt: flueben fjernet ved »Heart« |
 | of a new name only | Undone: “Milk” renamed to “Oat milk” | Fortrudt: »Mælk« omdøbt til »Havremælk« |
 | of any other edit | Undone: “Heart” changed | Fortrudt: »Heart« ændret |
 | of the list's new name (ITEM-06.11) | Undone: list renamed to “Mobiles” | Fortrudt: listen omdøbt til »Mobiles« |
-| Redo of any of these | Redone: … | Gentaget: … |
-| Conflict, only the name differs | Now showing the version from Anna: “Oat milk”. “Redo” brings yours back. | Nu vises versionen fra Anna: »Havremælk«. »Gentag« henter din tilbage. |
-| Conflict, a year differs | Now showing the version of “Heart” from Anna. “Redo” brings yours back. | Nu vises versionen af »Heart« fra Anna. »Gentag« henter din tilbage. |
+| Redo of an added item | Redone: “Heart” added | Gentaget: »Heart« tilføjet |
+| of a removed item | Redone: “Heart” removed | Gentaget: »Heart« fjernet |
+| of any other change | Redone: … (as at Undo) | Gentaget: … (as at Undo) |
+| Conflict, only the name differs, with the button Redo / Gentag | Now showing the version from Anna: “Oat milk” | Nu vises versionen fra Anna: »Havremælk« |
+| Conflict, a year differs, with the same button | Now showing the version of “Heart” from Anna | Nu vises versionen af »Heart« fra Anna |
+| Redo after that, my name is back | Your version is back: “Skimmed milk” | Din version er tilbage: »Skummetmælk« |
+| Redo after that, my year is back | Your version of “Heart” is back | Din version af »Heart« er tilbage |
+| Redo after the second Undo | the conflict message again, with its button | konfliktbeskeden igen, med dens knap |
 | Conflict, I had removed the item | “Oat milk” is back, with the changes from Anna | »Havremælk« er tilbage med ændringerne fra Anna |
-| the same, no name known | … from someone else | … fra en anden |
+| any conflict message, no name known | … from someone else | … fra en anden |
 | Someone else changed it since | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
+| Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
+| the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
 | Cannot tell while offline, Undo or Redo | This needs a connection: someone else may have changed “Dove” | Det kræver internetforbindelse: en anden kan have ændret »Dove« |
+| the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
 | The list is full (as today) | This list is full | Listen er fuld |
 
 A name is shown only in a conflict (M3 H10). Every row is one whole string per language, never put together from parts.
