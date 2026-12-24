@@ -1,6 +1,8 @@
 # ADR 0006: the history of a list is one log per person, guarded by a time range
 
 Status: accepted for the emulator (M3-06, 2026-12-23); open until M3-07 has tried the query on a real project (M3-O8). Firestore emulator 1.22.0 (firebase-tools 15.38.1), Firebase JS SDK 12.19.0. Re-check when the emulator is upgraded.
+**Changed in part by M3-24.8 (2026-12-24, owner 8046639211):** a log lies under a random id and holds the account id in its document, so that one write takes the name out and the changes stay ([M3](../milestones/M3.md) H7 to H11, H15). Where the text below has the id
+in the path (`history/{uid}`), own entries deleted on the path alone, or a former member's log deleted, M3.md holds and not this text, until M3-24.9 has changed the block, its tests, the script and this file. The design (A) and the time range stay.
 
 ## Context
 [M3](../milestones/M3.md) gives each person undo and redo of their own changes in a list, with no limit and on every phone, and shows the other side of a conflict. Four designs were compared (comment 7964533042 on #1299):
@@ -12,12 +14,12 @@ Status: accepted for the emulator (M3-06, 2026-12-23); open until M3-07 has trie
 | "All my changes", also on a new phone | Yes | No: gone at sign-out or reinstall | No | Yes |
 | Offline edits by several members | Change and entry succeed or fail together | Only its own | Only its own | As A |
 | Other side of a conflict | In the other person's log | The winning phone never saw it | One value; lost with a deleted item | In the log |
-| Rules | One new append-only path; the author is in the path | None | A new field on every item update | As A, the author in a field |
+| Rules | One new append-only path; the author is in the log's document | None | A new field on every item update | As A, the author in a field |
 | Finding my own changes | Newest first in my log | In memory | In memory | Needs a composite index, whose absence the emulator does not show, or reading everyone's |
-| Someone leaves | Their log is found and deleted | Nothing to do | Old value stays | Search for their entries |
+| Someone leaves | Their log is found and closed: one write takes the account id out, the entries stay (M3-24.8) | Nothing to do | Old value stays | Search for their entries |
 | Writes per change (20,000 a day, all users) | +1 (tick 2 to 3, edit 1 to 2) | 0 | 0 | +1 |
 | Reads (50,000 a day, all users) | about +30 per list open; up to 8 per change (M3.md section 2); 4 per other member after my edit or removal, and per Undo of an item written again since | 0 | 0 | +23 per open, +1 per change on each open phone |
-| Deletes (20,000 a day, all users) | 1 per entry when the list, the membership or the account goes. Needs a daily cap (H16) | 0 | 0 | As A, after a search for the person's entries |
+| Deletes (20,000 a day, all users) | 1 per entry when the list or its creator's account goes. Needs a daily cap (H16) | 0 | 0 | As A, after a search for the person's entries |
 | Privacy | Who changed what is stored, and household members can read it from the share on; the app shows names in a conflict and in the log of changes (M3.md H17) | Stays on the phone | One old value per item | As A |
 | Complexity | Medium | Low | Medium | Medium, more with the index |
 
