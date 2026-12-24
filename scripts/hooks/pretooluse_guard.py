@@ -58,15 +58,16 @@ PROTECTED = (
 # file with such a name is a process file in every directory, and a command that runs one is allowed only as exactly `scripts/<name> <arguments>`
 # from the project root (the arguments are fixed per wrapper, see PINNED_WRAPPERS).
 # Writes to the file cannot all be caught by name (sed -i scripts/*.sh, cp -t scripts, tar, git apply), so its content is checked when it runs:
-# the wrapper must be a regular file, not a symlink, with exactly its SHA-256. A legitimate edit of a wrapper updates its pin in the same
-# reviewed tooling PR (test_guard_mark_ready.py and test_guard_update_branch.py fail until it does).
-MARK_READY_SHA256 = "46d5fd1175334beb5fd02e7c9b2028127b51f2867ddb8a69cb6cf7adca9ff17a"
-UPDATE_BRANCH_SHA256 = "8fbb1e07e55c3ae4522daa907b06373fb7d55f11924cb6936a39055b184ad8be"
+# the wrapper must be a regular file, not a symlink, with exactly its SHA-256. A legitimate edit of a wrapper updates its line in guard.pins in the
+# same reviewed tooling PR (test_guard_pins.py fails until it does).
+# M2-244 (#1343): the pins are data in guard.pins beside this file, not code here, so that a merge conflict on a pin line cannot break the guard.
+PIN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pins")
+PIN_LINE = re.compile(r"([0-9a-f]{64})  (\S+)")  # the sha256sum form
 MARK_READY = "mark-ready.sh"
 PR_NUMBER = re.compile(r"[1-9][0-9]{0,5}")
 HEX40 = re.compile(r"[0-9a-f]{40}")
-# wrapper file name -> (the pinned SHA-256, the argument patterns); the exact call is `scripts/<name> <arg> <arg>...`
-PINNED_WRAPPERS = {MARK_READY: (MARK_READY_SHA256, (PR_NUMBER,)), "update-branch.sh": (UPDATE_BRANCH_SHA256, (PR_NUMBER, HEX40))}
+# wrapper file name -> the argument patterns; the exact call is `scripts/<name> <arg> <arg>...`
+PINNED_WRAPPERS = {MARK_READY: (PR_NUMBER,), "update-branch.sh": (PR_NUMBER, HEX40)}
 # R5-02: a word that names a wrapper, also after unquoting (`scripts/mark-ready.sh\\ 1` is one word): a path component that is exactly
 # a wrapper name, then whitespace, a slash or the end. Names such as mark-ready.sh.md or xmark-ready.sh do not match.
 WRAPPER_WORD = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)) + r")(\s|/|$)")
@@ -75,13 +76,12 @@ WRAPPER_WORD = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)) 
 WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)) + r")")
 # Owner request, 2026-11-24: the allow rule `Bash(python3 -I scripts/merge_ready.py *)` approves any command that starts with that text. So a
 # command that runs a merge_ready.py is allowed only as the whole command, exactly MERGE_READY_WHOLE, from the project root, while
-# scripts/merge_ready.py and scripts/repo_slug.py (which it imports) are regular files with these SHA-256 pins and nothing in scripts/ can be imported
+# scripts/merge_ready.py and scripts/repo_slug.py (which it imports) are regular files with their SHA-256 pins and nothing in scripts/ can be imported
 # in place of a standard library module or repo_slug.py (merge_ready.py puts scripts/ first on sys.path; see merge_ready_shadow). A legitimate edit
-# of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does). Owner decision 7412178313 item 1
-# on #545: the orchestrator runs the call itself, so the checkout must also be a clean one of origin/main (merge_ready_checkout_problem).
-MERGE_READY_SHA256 = "d1ed8dad887a0f54f2d9e560bb35ac7d25703e49fca214e469723d21314eebeb"
-REPO_SLUG_SHA256 = "35190f42ffe779d2b8412a3515ab09c0da66a61c17d5d87bb7067832ba3e5585"
-MERGE_READY_PINS = {"merge_ready.py": MERGE_READY_SHA256, "repo_slug.py": REPO_SLUG_SHA256}
+# of either file updates its line in guard.pins in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does). Owner decision
+# 7412178313 item 1 on #545: the orchestrator runs the call itself, so the checkout must also be a clean one of origin/main (merge_ready_checkout_problem).
+MERGE_READY_FILES = ("merge_ready.py", "repo_slug.py")
+PINNED_PATHS = tuple("scripts/" + n for n in (*PINNED_WRAPPERS, *MERGE_READY_FILES))  # guard.pins holds one line for each, and no other
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval
 MERGE_READY_WHOLE = re.compile(r"python3 -I scripts/merge_ready\.py(?: --wait)?(?: --approval [1-9][0-9]{0,19} " + PR_NUMBER.pattern + " "
                                + HEX40.pattern + r" owner-batch| " + PR_NUMBER.pattern + " " + HEX40.pattern + " (?:" + "|".join(MERGE_KINDS) + "))")
@@ -1467,7 +1467,37 @@ def check_literals(code, state, depth):
         check_command_string(c, child(state), depth + 1)
 
 
-def wrapper_is_pinned(root, name=MARK_READY):
+def read_pins() -> dict[str, str] | None:
+    """{path: SHA-256} from guard.pins, or None when the file cannot be trusted: missing, unreadable, not a regular file, or anything in it but
+    comments, blank lines and exactly one line for each pinned path (conflict markers included). Only the calls that need a pin read it, so a
+    broken pin file refuses those and nothing else (M2-244)."""
+    try:
+        if not stat.S_ISREG(os.lstat(PIN_FILE).st_mode):  # a symlink or a FIFO (opening one blocks) is never opened
+            return None
+        with open(PIN_FILE, "rb") as f:
+            text = f.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    pins: dict[str, str] = {}
+    for line in text.split("\n"):
+        if not line or line.startswith("#"):
+            continue
+        m = PIN_LINE.fullmatch(line)
+        if not m or m.group(2) not in PINNED_PATHS or m.group(2) in pins:
+            return None
+        pins[m.group(2)] = m.group(1)
+    return pins if len(pins) == len(PINNED_PATHS) else None
+
+
+def require_pins():
+    pins = read_pins()
+    if pins is None:
+        deny("scripts/hooks/guard.pins is missing, unreadable or malformed (merge conflict markers?), so no call it pins can run; it must hold "
+             "one `<sha256>  <path>` line for each pinned file, and only a tooling session may change it")
+    return pins
+
+
+def wrapper_is_pinned(root, pins, name=MARK_READY):
     """R3-01: scripts/ is not a symlink, the wrapper is a regular file (not a symlink), and its SHA-256 is the pinned one."""
     scripts = os.path.join(root, "scripts")
     path = os.path.join(scripts, name)
@@ -1475,7 +1505,7 @@ def wrapper_is_pinned(root, name=MARK_READY):
         if os.path.islink(scripts) or not stat.S_ISREG(os.lstat(path).st_mode):
             return False
         with open(path, "rb") as f:
-            return hashlib.sha256(f.read()).hexdigest() == PINNED_WRAPPERS[name][0]
+            return hashlib.sha256(f.read()).hexdigest() == pins["scripts/" + name]
     except OSError:
         return False
 
@@ -1486,7 +1516,7 @@ def check_mark_ready(cmd, assigns, words, wrappers, state):
     update-branch.sh); `bash scripts/mark-ready.sh N` is not matched by the allow rule."""
     here = os.path.realpath(state["cwd"])
     name = WRAPPER_PREFIX.search(words[0]).group(2)
-    arg_patterns = PINNED_WRAPPERS[name][1]
+    arg_patterns = PINNED_WRAPPERS[name]
     call = "scripts/" + name
     shape = f"`{call} " + ("<PR number> <40-hex sha>" if len(arg_patterns) == 2 else "<PR number>") + "`"
     # R4-01: the hash below is taken before anything else in the line runs
@@ -1500,8 +1530,8 @@ def check_mark_ready(cmd, assigns, words, wrappers, state):
     if not exact:
         deny(f"run the wrapper only as exactly {shape} from the project root: no other path, no cd or env prefix, "
              "no wrapper, redirect or substitution (the project allow rule approves that text, so the guard narrows it)")
-    if not wrapper_is_pinned(here, name):
-        deny(f"{call} is missing, a symlink, or not the pinned version (SHA-256 in pretooluse_guard.py); "
+    if not wrapper_is_pinned(here, require_pins(), name):
+        deny(f"{call} is missing, a symlink, or not the pinned version (SHA-256 in scripts/hooks/guard.pins); "
              "only a tooling session may change the wrapper, together with the pin")
 
 
@@ -1566,18 +1596,18 @@ def merge_ready_shadow(root):
     return next(("__pycache__/" + n for n in cached if n != own or not cached_is_pinned_source(source, os.path.join(scripts, "__pycache__", n))), None)
 
 
-def merge_ready_is_pinned(root):
+def merge_ready_is_pinned(root, pins):
     """scripts/ is not a symlink, merge_ready.py and repo_slug.py are regular files (not symlinks) with their pinned SHA-256."""
     scripts = os.path.join(root, "scripts")
     try:
         if os.path.islink(scripts):
             return False
-        for name, pin in MERGE_READY_PINS.items():
+        for name in MERGE_READY_FILES:
             path = os.path.join(scripts, name)
             if not stat.S_ISREG(os.lstat(path).st_mode):
                 return False
             with open(path, "rb") as f:
-                if hashlib.sha256(f.read()).hexdigest() != pin:
+                if hashlib.sha256(f.read()).hexdigest() != pins["scripts/" + name]:
                     return False
     except OSError:
         return False
@@ -1613,8 +1643,8 @@ def check_merge_ready(cmd, assigns, words, wrappers, state):
     if not exact:
         deny(f"run merge_ready.py only as exactly {shape} from the project root: no other path or interpreter, no cd or env prefix, "
              "no wrapper, redirect or substitution (the project allow rule approves that text, so the guard narrows it)")
-    if not merge_ready_is_pinned(here):
-        deny("scripts/merge_ready.py or scripts/repo_slug.py is missing, a symlink, or not the pinned version (SHA-256 in pretooluse_guard.py); "
+    if not merge_ready_is_pinned(here, require_pins()):
+        deny("scripts/merge_ready.py or scripts/repo_slug.py is missing, a symlink, or not the pinned version (SHA-256 in scripts/hooks/guard.pins); "
              "only a tooling session may change them, together with the pins")
     shadow = merge_ready_shadow(here)
     if shadow:

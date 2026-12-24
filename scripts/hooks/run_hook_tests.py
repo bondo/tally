@@ -26,6 +26,7 @@ WEIGHTS = {
     "test_gitenv_isolation.py": 171,
     "test_guards_sh.py": 164,
     "test_guards_cli_flags.py": 77,
+    "test_guard_pins.py": 24,
     "test_guard_hardening4.py": 18,
     "test_guard_hardening.py": 15,
     "test_guard_mark_ready.py": 14,

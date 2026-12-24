@@ -41,9 +41,14 @@ RECOVERY = (f"git merge --no-edit origin/main || {{ grep -q '^<<<<<<< ' {GUARD_R
             f"&& git show origin/main:{GUARD_REL} > {GUARD_REL}; }}")
 
 
-def read_bytes(rel: str, root: str = ROOT) -> bytes:
-    with open(os.path.join(root, rel), "rb") as f:
+def read_bytes(path: str) -> bytes:
+    with open(path, "rb") as f:
         return f.read()
+
+
+def committed(rel: str) -> bytes:
+    """A committed file under scripts/, named from the repository root (written so test_prepush_scope can follow the read)."""
+    return read_bytes(os.path.join(ROOT, "scripts", rel.removeprefix("scripts/")))
 
 
 def write(d: str, rel: str, data: bytes) -> None:
@@ -60,7 +65,7 @@ def pins_text(entries: dict[str, str]) -> bytes:
 
 
 def good_entries() -> dict[str, str]:
-    return {name: sha256(read_bytes(name)) for name in PINNED}
+    return {name: sha256(committed(name)) for name in PINNED}
 
 
 def install() -> str:
@@ -68,7 +73,7 @@ def install() -> str:
     d = repo()
     os.makedirs(os.path.join(d, "scripts", "hooks"))
     for rel in (*PINNED, GUARD_REL, PINS):
-        shutil.copy(os.path.join(ROOT, rel), os.path.join(d, rel))
+        shutil.copy(os.path.join(ROOT, "scripts", rel.removeprefix("scripts/")), os.path.join(d, rel))
     sh(d, "git", "config", "user.name", "t")
     sh(d, "git", "config", "user.email", "t@t")
     land(d)
@@ -88,14 +93,14 @@ def bash(d: str, command: str, env: dict[str, str] | None = None) -> int:
 class PinFile(unittest.TestCase):
     def test_it_names_exactly_the_guarded_files_with_their_committed_hashes(self) -> None:
         """A legitimate edit of a pinned file updates its line in the same reviewed tooling PR."""
-        lines = [line for line in read_bytes(PINS).decode().split("\n") if line and not line.startswith("#")]
+        lines = [line for line in committed(PINS).decode().split("\n") if line and not line.startswith("#")]
         self.assertEqual(sorted(lines), sorted(f"{pin}  {name}" for name, pin in good_entries().items()))
 
     def test_the_guard_reads_it(self) -> None:
         self.assertEqual(pretooluse_guard.read_pins(), good_entries())
 
     def test_the_guard_code_holds_no_hash(self) -> None:
-        self.assertEqual(re.findall(r"[0-9a-f]{64}", read_bytes(GUARD_REL).decode()), [], "a pin in the code conflicts in the code")
+        self.assertEqual(re.findall(r"[0-9a-f]{64}", committed(GUARD_REL).decode()), [], "a pin in the code conflicts in the code")
 
     def test_a_pin_file_that_cannot_be_opened_or_read_gives_no_pins(self) -> None:
         for error in (PermissionError("denied"), OSError("io")):
@@ -137,7 +142,7 @@ def conflicted(data: bytes) -> bytes:
 
 
 def broken_states() -> dict[str, bytes]:
-    real, good = read_bytes(PINS), good_entries()
+    real, good = committed(PINS), good_entries()
     first = f"{good['scripts/mark-ready.sh']}  scripts/mark-ready.sh\n".encode()
     return {
         "conflict markers": conflicted(real),
@@ -203,7 +208,8 @@ class BrokenPinFile(unittest.TestCase):
             with self.subTest(kind):
                 d = install()
                 replace_with(kind, d)
-                land(d)
+                if kind != "fifo":  # git cannot add one; the pin check comes before the checkout check anyway
+                    land(d)
                 self.check(d, kind)
 
 
@@ -230,7 +236,7 @@ class WayOut(unittest.TestCase):
     def diverge(self, rel: str, old: bytes, ours: bytes, theirs: bytes) -> str:
         """A clean checkout of branch `work`, where `work` and origin/main changed the same text of rel in two ways."""
         d = install()
-        base = read_bytes(rel, d)
+        base = read_bytes(os.path.join(d, rel))
         self.assertEqual(base.count(old), 1, old)
         sh(d, "git", "checkout", "-q", "-b", "other")
         write(d, rel, base.replace(old, theirs))
@@ -266,25 +272,25 @@ class WayOut(unittest.TestCase):
         copy = self.shell(d, RECOVERY)
         for c in ("git status", "git merge --abort"):
             self.assertEqual(bash(d, c), 0, c)
-        self.assertEqual(read_bytes(GUARD_REL, d), subprocess.run(["git", "show", f"origin/main:{GUARD_REL}"], cwd=d, check=True,
+        self.assertEqual(read_bytes(os.path.join(d, GUARD_REL)), subprocess.run(["git", "show", f"origin/main:{GUARD_REL}"], cwd=d, check=True,
                                                                   capture_output=True).stdout)
-        kept = read_bytes(copy, "/")
+        kept = read_bytes(copy)
         for needle in (b"<<<<<<< ", b'"ours"', b'"theirs"', b">>>>>>> "):
             self.assertIn(needle, kept, needle)
 
     def test_the_recovery_command_leaves_a_guard_that_merged_cleanly(self) -> None:
         d = self.diverge("scripts/mark-ready.sh", b"#!/bin/bash -p\n", b"#!/bin/bash -p\n# ours\n", b"#!/bin/bash -p\n# theirs\n")
-        write(d, GUARD_REL, read_bytes(GUARD_REL, d) + b"# the branch's own guard change\n")
+        write(d, GUARD_REL, read_bytes(os.path.join(d, GUARD_REL)) + b"# the branch's own guard change\n")
         sh(d, "git", "commit", "-q", "-am", "guard")
         copy = self.shell(d, RECOVERY)  # the conflict is in another file
-        self.assertIn(b"# the branch's own guard change\n", read_bytes(GUARD_REL, d))
+        self.assertIn(b"# the branch's own guard change\n", read_bytes(os.path.join(d, GUARD_REL)))
         self.assertFalse(os.path.exists(copy))
 
     def test_a_conflict_in_the_pin_file_blocks_the_pinned_calls_only(self) -> None:  # the case #1343 reports
         line = f"{good_entries()['scripts/mark-ready.sh']}  scripts/mark-ready.sh\n".encode()
         d = self.diverge(PINS, line, b"1" * 64 + b"  scripts/mark-ready.sh\n", b"2" * 64 + b"  scripts/mark-ready.sh\n")
         self.shell(d, "git merge --no-edit origin/main")
-        self.assertIn(b"<<<<<<< ", read_bytes(PINS, d))
+        self.assertIn(b"<<<<<<< ", read_bytes(os.path.join(d, PINS)))
         for c in ("git status", "git merge --abort"):
             self.assertEqual(bash(d, c), 0, c)
         self.assertEqual(bash(d, MARK), 2)
