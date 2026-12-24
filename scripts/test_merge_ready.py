@@ -1483,7 +1483,7 @@ class LowRiskFactsTests(unittest.TestCase):
                 out, err = io.StringIO(), io.StringIO()
                 argv = ["--low-risk", "--pr", "7", "--sha", approve_world.HEAD]
                 code = approve_facts.main(argv, api=approve_world.FakeApi(data), repo=approve_world.REPO, env_session="", out=out, err=err)
-                got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, lambda n, sha: (code, out.getvalue(), err.getvalue()))
+                got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, fake_facts(result=(code, out.getvalue(), err.getvalue())))
                 if want is None:
                     self.assertEqual(got, [])
                 else:
