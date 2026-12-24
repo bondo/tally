@@ -227,7 +227,7 @@ PY_DELETION = [gone("scripts/old.py", PY), gone("scripts/test_old.py", PY_TEST)]
 
 class Deletion(Case):  # kind 3
     def test_unused_files_deleted_with_their_tests_pass(self):
-        for commit in (DELETION, PY_DELETION, DELETION[:1], [*DELETION, file("docs/a.md", "+x")]):
+        for commit in (DELETION, PY_DELETION[:1], DELETION[:1], [*DELETION, file("docs/a.md", "+x")]):
             with self.subTest(commit[0]["filename"]):
                 self.passes(commit, kind=3)
 
@@ -286,10 +286,7 @@ class Deletion(Case):  # kind 3
             ("a test in another module", [DELETION[0], gone("core/src/test/kotlin/x/OldTest.kt", OLD_TEST)]),
             ("one test of other code", [DELETION[0], gone(UNIT + "OldTest.kt", other)]),
             ("no test it can read", [DELETION[0], gone(UNIT + "OldTest.kt", 'class OldTest : StringSpec({ "a" { Old() } })')]),
-            ("a python test of other code", [PY_DELETION[0], gone("scripts/test_old.py", PY_TEST + "\n\n    def test_b(self):\n        pass")]),
-            ("a python test importing other code", [PY_DELETION[0], gone("scripts/test_old.py", "import kept\n" + PY_TEST)]),
-            ("a python test running another script", [PY_DELETION[0], gone("scripts/test_old.py", PY_TEST + "\n\nX = 'kept.sh'")]),
-            ("a python test loading by name", [PY_DELETION[0], gone("scripts/test_old.py", "import importlib\n" + PY_TEST)]),
+            ("a python test", PY_DELETION),  # nothing here reads what a Python test exercises
         ):
             with self.subTest(what):
                 self.fails(commit)
