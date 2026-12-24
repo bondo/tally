@@ -251,8 +251,10 @@ test(
         const failures = await c.runCompat(rules, sets, { only });
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
             "compat-2 user.pin as its actor",
+            "compat-2 user.pin by someone without a household",
             "compat-2 user.pin onto 499 pins, the last the limit allows",
             "compat-2 user.unpin as its actor",
+            "compat-2 user.unpin by someone without a household",
         ]);
     },
     h.SETUP_TIMEOUT,
@@ -707,7 +709,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "to users docs with a household, where it does not change",
         "return after == before\n        || (before == null",
         "return (after == before && before is string)\n        || (before == null",
-        ["user.saveName"],
+        ["user.saveName", "user.pin", "user.unpin"],
     ],
     [
         FOUNDERS,
@@ -811,6 +813,16 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "ids.size() <= 500",
         "ids.size() <= 499",
         ["user.pin"],
+    ],
+    [
+        "of someone with pins",
+        "to users docs without pins",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth != null && request.auth.uid == uid && (resource == null || !('pinned' in resource.data));",
+        [
+            ...["user.saveName", "user.rename", "user.clearHousehold", "user.delete"],
+            ...["household.create", "household.join", "household.leave"],
+        ],
     ],
 ];
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
