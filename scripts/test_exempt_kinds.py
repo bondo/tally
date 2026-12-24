@@ -159,7 +159,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             lock(f"{REGISTRY}@types/node/-/node-1/../../../evil/-/evil-1.0.0.tgz", version="1/../../../evil/-/evil-1.0.0"),
             lock("https://registry-npmjs.org/@types/node/-/node-22.20.7.tgz"), lock(f"{REGISTRY}evil/-/evil-22.20.7.tgz", name="evil"),
             lock(f"{REGISTRY}@types/node/-/node-22.20.7.tgz/../evil"),
-            *(file("firebase/package-lock.json", before=old, after=x) for x in (new, "[]", "{}", '{"packages": 1}')),
+            *(file("firebase/package-lock.json", before=old, after=x) for x in (new, old.replace("2-a", "2-b"), "[]", "{}", '{"packages": 1}')),
         ):
             with self.subTest(after=bad.get("_after")):
                 self.fails([bad])
@@ -170,7 +170,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.passes([file("firebase/package-lock.json", before=before, after=after)], kind=1)
 
     def test_other_hidden_changes_fail(self):
-        no_licence = ("+apply from: 'x'", "-apply from: 'x'", "+# why\rapply from: 'x'", "-# why\rapply from: 'x'", "+a:b", '+<sha256 value="ab" origin="x"/>')
+        no_licence = ("+apply from: 'x'", "-apply from: 'x'", "+# why\rapply from: 'x'", "-# why\rapply from: 'x'", "+a:b", "+a:*:1", '+<sha256 value="ab" origin="x"/>')
         no_checksum = ("+<verify-metadata>false</verify-metadata>", "-<verify-metadata>true</verify-metadata>", "+a:b:1", "+</trusted-artifacts>",
                        '+<component group="evil"/>', '+<component a="b"><trust group="c">', '+<artifact name="a"><pgp value="b">',
                        '+<sha1 value="ab" origin="x"/>', '+<sha256 value="zz" origin="x"/>', '+<sha256 value="ab" origin="x">',
@@ -178,7 +178,7 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         for what, commit in (
             *((x, [BUMP[0], file(LICENCES, x)]) for x in no_licence), *((x, [BUMP[0], file(METADATA, *SHA_LINES, x)]) for x in no_checksum),
             ("another package.json", [file("app/src/main/assets/package.json", before=PACKAGE, after=PACKAGE_BUMP)]),
-            *((v, [file(CATALOG, before=TOML, after=BUMPED.replace("35.3.0", v))]) for v in ("35.+", "35.x", "35.X", "latest.release")),
+            *((v, [file(CATALOG, before=TOML, after=BUMPED.replace("35.3.0", v))]) for v in ("35.+", "35.*", "35.x", "35.X", "latest.release")),
             *((b, [file(CATALOG, before=TOML + a, after=TOML + b)]) for a, b in (  # a value that is no version
                 ('s = "a:b:1"', 's = "evil:b:1"'), ('p = { id = "1" }', 'p = { id = "2" }'), ('[bundles]\nu = ["a"]', '[bundles]\nu = ["evil"]'))),
             ("a checksum swapped with no version", [file(METADATA, *SHA_LINES)]),
