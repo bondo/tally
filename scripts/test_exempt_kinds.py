@@ -1,20 +1,15 @@
-"""The four kinds of commit that need no failing test (ORCHESTRATION §2.0, M2-219): the test-first fact of scripts/approve_facts.py and
-scripts/exempt_kinds.py. Each kind's shape passes, and the same shape with one line of behaviour in it fails.
+"""ORCHESTRATION §2.0 kinds 1 and 2 (M2-219): each kind's shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py
 """
 
 import base64
-import os
-import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
-import exempt_kinds  # noqa: E402  # justified: must follow the sys.path insert above
 import test_approve_facts as base  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO, HEAD, BASE = base.REPO, base.HEAD, base.BASE
@@ -28,19 +23,11 @@ def file(name, *lines, before=None, after=None, status="modified", **more):
             "deletions": sum(x.startswith("-") for x in lines), "_before": before, "_after": after, **patch, **more}
 
 
-def added(name, *lines):
-    return file(name, *("+" + x for x in lines), status="added")
-
-
-def removed(name, *lines):
-    return file(name, *("-" + x for x in lines), status="removed")
-
-
 def contents(path, ref, text):
     return {f"repos/{REPO}/contents/{quote(path)}?ref={ref}": {"encoding": "base64", "content": base64.b64encode(text.encode()).decode()}}
 
 
-def first(*commits, pr_files=None, search=lambda sha, names: [], merged=None):
+def first(*commits, pr_files=None, merged=None):
     """(status, text) of the test-first fact for a PR of these commits (lists of file entries); the PR's files are their union.
     `merged` (path -> text at the head) adds a merge commit after them that leaves these contents."""
     shas = [*SHAS[: len(commits) - 1], HEAD] if merged is None else SHAS[: len(commits)]
@@ -65,7 +52,7 @@ def first(*commits, pr_files=None, search=lambda sha, names: [], merged=None):
         for name, text_ in merged.items():
             data.update(contents(name, HEAD, text_))
     world = base.world(**data, **{f"repos/{REPO}/pulls/7/commits": listed, f"repos/{REPO}/pulls/7/files": files})
-    return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None, search=search), "3", "test-first")
+    return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None), "3", "test-first")
 
 
 class Case(unittest.TestCase):
@@ -95,7 +82,6 @@ BUMP = [file(CATALOG, before=TOML, after=BUMPED), file(METADATA, *SHA_LINES),
 PACKAGE = '{"scripts": {"test": "jest"}, "devDependencies": {"eslint": "10.15.0", "prettier": "^3.10.1"}}'
 PACKAGE_BUMP = PACKAGE.replace("10.15.0", "10.16.0").replace("^3.10.1", "^3.10.2")
 NPM = [file("firebase/package.json", before=PACKAGE, after=PACKAGE_BUMP), file("firebase/package-lock.json")]
-PIP = file("scripts/requirements-ci.txt", "-pyyaml==6.0.1 \\", "+pyyaml==6.0.2 \\", "-    --hash=sha256:ab12", "+    --hash=sha256:cd34", "+    # via x")
 CODE = file("scripts/x.py", before="a = 1\n", after="a = 2\n")
 TEST = file("scripts/test_x.py", before="", after="def test(): pass\n")
 
@@ -104,10 +90,9 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
     def test_the_1387_shape_passes(self):
         self.assertIn("dependency update", self.passes(BUMP, kind=1))
 
-    def test_the_935_shape_and_a_pip_lock_pass(self):
+    def test_the_935_shape_passes(self):
         self.passes(NPM, kind=1)
-        self.passes([PIP], kind=1)
-        self.passes(BUMP, NPM, [PIP], kind=1)
+        self.passes(BUMP, NPM, kind=1)
 
     def test_one_line_of_behaviour_hidden_in_a_bump_fails(self):
         for hidden in (
@@ -139,11 +124,6 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             with self.subTest(after=after):
                 self.fails([file("firebase/package.json", before=PACKAGE, after=after)])
 
-    def test_a_requirements_line_beyond_pins_and_hashes_fails(self):
-        for lines in (("+--index-url https://evil",), ("-pyyaml==6.0.1", "+evil==6.0.1"), ("+evil @ https://evil/x.tar.gz",)):
-            with self.subTest(lines=lines):
-                self.fails([file("scripts/requirements-ci.txt", *lines)])
-
     def test_an_exempt_commit_is_no_failing_test_for_a_later_one(self):
         self.assertIn("scripts/x.py", self.fails(BUMP, [CODE]))
 
@@ -159,6 +139,11 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.passes(bump, merged={CATALOG: BUMPED})
         self.assertIn("merge commit", self.fails(bump, merged={CATALOG: BUMPED.replace('"a.b:bom"', '"evil:bom"')}))
 
+    def test_deleting_a_test_is_no_failing_test(self):
+        gone = file("scripts/test_old.py", "-def test(): pass", status="removed")
+        self.fails([gone], [CODE])
+        self.fails([gone, CODE], [file("scripts/x.py", before="a = 2\n", after="a = 3\n")])
+
     def test_a_cut_off_file_list_or_a_rename_is_not_proven(self):
         self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
         self.fails([file("docs/x.py", status="renamed", previous_filename="scripts/x.py"), *BUMP])
@@ -167,8 +152,8 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
 BUILD = "app/build.gradle.kts"
 LIB_LINE = "+    implementation(libs.androidx.core.splashscreen)"
 LIB_ALIAS = '+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.2.0" }'
-UNIT_TEST = added("app/src/test/kotlin/x/SplashHoldTest.kt", "class SplashHoldTest")
-STUB = added("app/src/main/kotlin/x/SplashHold.kt", "fun hold() = Unit")
+UNIT_TEST = file("app/src/test/kotlin/x/SplashHoldTest.kt", "+class SplashHoldTest", status="added")
+STUB = file("app/src/main/kotlin/x/SplashHold.kt", "+fun hold() = Unit", status="added")
 THEMES = file("app/src/main/res/values/themes.xml", '+    <style name="S" />')
 SPLASH = [file(BUILD, LIB_LINE), file(CATALOG, LIB_ALIAS), file(METADATA, *SHA_LINES[:-1]), STUB, THEMES, UNIT_TEST]
 BEHAVIOUR = [file("app/src/main/kotlin/x/SplashHold.kt", "+real()"), file("app/src/main/res/values/themes.xml", "+<item/>")]
@@ -180,7 +165,6 @@ class NewLibraryWithStub(Case):  # kind 2; case #1418 commit c127fa9
 
     def test_a_later_commit_must_bring_the_behaviour(self):
         self.fails(SPLASH)
-        self.fails(SPLASH, [file("app/src/main/kotlin/x/SplashHold.kt", before="val a=1\n", after="val a=1 // why\n")])
         self.assertIn("themes.xml", self.fails(SPLASH, BEHAVIOUR[:1]))
 
     def test_one_line_of_behaviour_hidden_in_it_fails(self):
@@ -199,177 +183,8 @@ class NewLibraryWithStub(Case):  # kind 2; case #1418 commit c127fa9
                 self.assertIn("no compile stub", self.fails(commit, [*BEHAVIOUR, file("app/src/main/kotlin/x/Old.kt", "+x")]))
 
     def test_the_library_needs_a_test_in_its_module(self):
-        other = added("core/data/src/test/kotlin/x/OtherTest.kt", "class OtherTest")
+        other = file("core/data/src/test/kotlin/x/OtherTest.kt", "+class OtherTest", status="added")
         self.fails([*[f for f in SPLASH if f is not UNIT_TEST], other], BEHAVIOUR)
-
-
-MODULE = "core/testing-android/src"
-HELPER = removed(f"{MODULE}/main/kotlin/x/ActOnFresh.kt", "package x", "", "private const val MAX = 3", "/** KDoc. */",
-                 "fun <T : Any, R> actOnFresh(", "    find: () -> T?,", "): R? {", "    return null", "}")
-CHAIN = removed(f"{MODULE}/main/kotlin/x/ReturnChain.kt", "package x", "import a.B", "class ReturnStep(", "    val name: String,", ")",
-                "data class ReturnOutcome(val a: Int)", "fun List<ReturnStep>.first(): Int = 1")
-HELPER_TEST = removed(f"{MODULE}/test/kotlin/x/ActOnFreshTest.kt", "class ActOnFreshTest {", "    @Test", "    fun a() = Unit", "}")
-DELETION = [HELPER, CHAIN, HELPER_TEST, file("docs/tasks.toml", "+status")]
-
-
-class UnusedDeletion(Case):  # kind 3; case #1415 commit 89e37690
-    def test_the_1415_shape_passes(self):
-        asked = []
-
-        def search(sha, names):
-            asked.append((sha, names))
-            return []
-
-        self.assertIn("unused code deleted", self.passes(DELETION, kind=3, search=search))
-        sha, names = asked[0]
-        self.assertEqual(sha, HEAD)
-        for name in ("actOnFresh", "ActOnFreshKt", "ReturnStep", "ReturnOutcome", "first", "ActOnFreshTest"):
-            self.assertIn(name, names)
-        self.assertNotIn("MAX", names)  # private to the file
-        self.assertNotIn("ActOnFresh", names)  # a Kotlin file's name is no symbol: HomeScreen.kt is not the app's HomeScreen (#1415)
-
-    def test_code_that_is_still_used_fails(self):
-        text = self.fails(DELETION, search=lambda sha, names: ["app/src/main/kotlin/x/User.kt"])
-        self.assertIn("User.kt", text)
-
-    def test_a_search_that_cannot_run_fails(self):
-        def search(sha, names):
-            raise exempt_kinds.Unproven("no such commit")
-
-        self.assertIn("no such commit", self.fails(DELETION, search=search))
-
-    def test_one_line_of_behaviour_hidden_in_a_deletion_fails(self):
-        for hidden in (
-            file("app/src/main/kotlin/x/Rules.kt", "-    check(member)"),
-            added("app/src/main/kotlin/x/New.kt", "fun f() = 1"),
-            file("scripts/verify.sh", "-step a-gate ./a.sh"),
-            removed("app/src/main/kotlin/x/Module.kt", "@Module", "class M"),
-            removed("app/src/main/kotlin/x/Ops.kt", "operator fun Int.invoke() = 1"),
-            removed("app/src/main/kotlin/x/Odd.kt", "something odd"),
-            removed("scripts/tool.py", 'if __name__ == "__main__":', "    main()"),
-            removed("scripts/conftest.py", "x = 1"),
-            removed("scripts/gate.sh", "exit 1"),
-            removed("app/src/main/kotlin/x/Big.kt"),
-        ):
-            with self.subTest(hidden=hidden["filename"]):
-                self.fails([*DELETION, hidden])
-
-    def test_a_test_goes_only_with_the_code_it_tests(self):
-        other = removed(f"{MODULE}/test/kotlin/x/StaysTest.kt", "class StaysTest")
-        self.assertIn("StaysTest", self.fails([*DELETION, other]))
-        elsewhere = removed("app/src/test/kotlin/x/ReturnChainTest.kt", "class ReturnChainTest")
-        self.fails([*DELETION, elsewhere])
-
-    def test_a_python_module_goes_with_its_test(self):
-        self.passes([removed("scripts/old.py", "X = 1"), removed("scripts/test_old.py", "import old")], kind=3)
-
-    def test_deleting_only_tests_is_no_failing_test(self):
-        self.fails([HELPER_TEST, file("scripts/x.py", before="a = 1\n", after="a = 2\n")])
-        self.fails([HELPER_TEST], [CODE])
-        self.fails([HELPER_TEST, CODE], [file("scripts/x.py", before="a = 2\n", after="a = 3\n")])
-
-
-PY = 'HINT = ("one"\n        " two")\n\n\ndef f(a,\n      b):\n    """Doc."""\n    return g(a, b)  # why\n'
-PY_FORMATTED = '# A note.\nHINT = "one two"\n\n\ndef f(a, b):\n    """Doc."""\n    return g(a, b)\n'
-KOTLIN = 'class A {\n  // trace: M2-1\n    val url = "http://x" // old\n  val raw = """\n  // kept\n  ${"a//b" + \'"\'}\n  """\n}\n'
-KOTLIN_COMMENTS = KOTLIN.replace(" // old", "").replace("class A {", "/** Doc /* nested */ . */\nclass A {").replace("  val raw", "\n    val raw")
-XML = '<resources><!-- old --><string name="a">A  b</string></resources>'
-OTHER = 'a = 1  # note\n[b]\nc = "d"\n'
-
-
-def text(name, before, after):
-    return [file(name, before=before, after=after)]
-
-
-class TextOnly(Case):  # kind 4; case #1131 commit 22321bb
-    def test_the_22321bb_shape_passes(self):
-        self.assertIn("formatting", self.passes(text("scripts/play_upload.py", PY, PY_FORMATTED), kind=4))
-
-    def test_comments_and_layout_pass_in_kotlin_toml_and_xml(self):
-        for name, before, after in (
-            ("a/src/main/kotlin/A.kt", KOTLIN, KOTLIN_COMMENTS),
-            ("app/build.gradle.kts", "x = 1 // a\n", "x = 1 // b\n"),
-            ("ruff.toml", OTHER, OTHER.replace("note", "why")),
-            ("app/src/main/res/values/strings.xml", XML, XML.replace("old", "new")),
-        ):
-            with self.subTest(name=name):
-                self.passes(text(name, before, after), kind=4)
-
-    def test_one_line_of_behaviour_hidden_in_python_fails(self):
-        for after in (
-            PY_FORMATTED.replace("g(a, b)", "g(b, a)"),
-            PY_FORMATTED.replace("Doc.", "Usage."),  # a docstring can be read (__doc__)
-            PY_FORMATTED.replace("g(a, b)", "g(a, b)  # no" "qa: E501"),
-            PY_FORMATTED.replace("g(a, b)", "g(a, b)  # ty" "pe: ignore[x]"),
-            "#!/usr/bin/env python2\n" + PY_FORMATTED,
-            "# -*- coding: latin-1 -*-\n" + PY_FORMATTED,
-            PY_FORMATTED + "def broken(:\n",
-        ):
-            with self.subTest(after=after):
-                self.fails(text("scripts/play_upload.py", PY, after))
-
-    def test_one_line_of_behaviour_hidden_in_kotlin_fails(self):
-        for after in (
-            KOTLIN_COMMENTS.replace('"http://x"', '"http://y"'),
-            KOTLIN_COMMENTS.replace("  // kept", "  // changed"),  # inside a raw string
-            KOTLIN_COMMENTS.replace('"a//b"', '"a//c"'),  # inside a template
-            KOTLIN_COMMENTS.replace("trace: M2-1", "trace: M2-2"),
-            KOTLIN_COMMENTS.replace("val url", "var url"),
-            KOTLIN_COMMENTS.replace('val url = "http://x"', 'val url = "http://x"\n    init { wipe() }'),
-            KOTLIN_COMMENTS.replace('val url =', 'val url\n    ='),  # a line break can change meaning
-            KOTLIN_COMMENTS + "/* unterminated",
-            KOTLIN_COMMENTS + '"unterminated',
-        ):
-            with self.subTest(after=after):
-                self.fails(text("a/src/main/kotlin/A.kt", KOTLIN, after))
-        self.fails(text("a/src/main/kotlin/A.kt", "val a = b\n-c\n", "val a = b -c\n"))
-        self.fails(text("a/src/main/kotlin/A.kt", "a++ + b\n", "a + ++b\n"))
-
-    def test_values_other_formats_and_unreadable_files_fail(self):
-        self.fails(text("ruff.toml", OTHER, OTHER.replace('"d"', '"e"')))
-        self.fails(text("app/src/main/res/values/strings.xml", XML, XML.replace("A  b", "A b")))
-        self.fails(text("scripts/gate.sh", "exit 1 # a\n", "exit 1 # b\n"))
-        self.fails(text("firebase/firestore.rules", "allow read; // a\n", "allow read; // b\n"))
-        self.fails([file("scripts/x.py")])  # no contents to compare
-        self.fails([file("scripts/x.py", before="", after="# a\n", status="added")])
-
-    def test_a_test_change_beside_it_is_not_text_only(self):
-        self.fails([*text("scripts/play_upload.py", PY, PY_FORMATTED), TEST])
-
-    def test_two_exempt_commits_on_one_file_pass_together(self):
-        middle = PY_FORMATTED.replace("# A note.", "# Another.")
-        self.passes(text("scripts/a.py", PY, middle), text("scripts/a.py", middle, PY_FORMATTED), kind=4)
-
-    def test_a_formatting_commit_is_not_the_real_code_after_a_stub(self):
-        stub = [file("scripts/x.py", before="", after="def f(): pass\n"), TEST]
-        self.fails(stub, text("scripts/x.py", "def f(): pass\n", "def f():  pass\n"))
-
-
-class GitSearch(unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
-        for name, text_ in (("app/User.kt", "val x = actOnFresh()\n"), ("docs/a.md", "actOnFreshDoc\n"), ("handoff/h.md", "onlyNotes\n")):
-            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / name).write_text(text_)
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-
-        def git(*args):
-            return subprocess.run(["git", "-C", temp.name, *args], check=True, capture_output=True, text=True, env=env).stdout.strip()
-
-        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "m"]):
-            git(*args)
-        self.sha = git("rev-parse", "HEAD")
-
-    def test_finds_a_word_at_the_commit_outside_the_docs(self):
-        self.assertEqual(exempt_kinds.git_search(self.root, self.sha, ["actOnFresh", "gone"]), ["app/User.kt"])
-        self.assertEqual(exempt_kinds.git_search(self.root, self.sha, ["actOn", "onlyNotes", "actOnFreshDoc"]), [])
-
-    def test_a_commit_it_cannot_get_is_unproven(self):
-        for sha in ("0" * 40, "--all"):
-            with self.subTest(sha=sha), self.assertRaises(exempt_kinds.Unproven):
-                exempt_kinds.git_search(self.root, sha, ["x"])
 
 
 if __name__ == "__main__":
