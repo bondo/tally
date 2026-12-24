@@ -41,7 +41,8 @@ internal class DeleteAccountSteps(
 ) {
     /** A code follows (a run said so), none accepted or expired since: secondFactorDone() acts only then. */
     @Volatile
-    private var awaitingCode = false
+    var awaitingCode = false
+        private set
 
     /** "Delete account" in the confirm: the password prompt, or the Google picker. */
     fun confirm() {

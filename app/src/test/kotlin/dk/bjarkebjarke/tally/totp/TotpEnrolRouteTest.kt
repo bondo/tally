@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -57,7 +58,11 @@ class TotpEnrolRouteTest {
 
     private fun show(hasPassword: Boolean = true) {
         val viewModel =
-            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", hasPassword) }
+            TotpEnrolViewModel(
+                factor,
+                TotpKeyNote(),
+                FakeSessionState(),
+            ) { AccountProfile("Ann", "ann@example.com", hasPassword) }
         compose.setContent {
             TallyTheme(false) {
                 TotpEnrolRoute(
@@ -218,7 +223,11 @@ class TotpEnrolRouteTest {
     @Test
     fun aSecondKeyShowsThatSetupStartedOver() {
         val viewModel =
-            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", true) }
+            TotpEnrolViewModel(
+                factor,
+                TotpKeyNote(),
+                FakeSessionState(),
+            ) { AccountProfile("Ann", "ann@example.com", true) }
         viewModel.continueFromWarning()
         viewModel.closed()
         compose.setContent { TallyTheme(false) { TotpEnrolRoute(viewModel, {}, {}, {}, {}) } }

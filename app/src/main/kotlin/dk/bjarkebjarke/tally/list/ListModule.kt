@@ -57,7 +57,7 @@ object ListModule {
             },
         )
 
-    /** The Lists screen's order choice (M2-96): a device setting in a file of its own, kept at sign-out. */
+    /** The Lists screen's order and type choices (M2-96): device settings in a file of their own, kept at sign-out. */
     @Provides
     @Singleton
     fun listSortStore(
@@ -87,7 +87,8 @@ object LastOpenedPruneModule {
 
 /**
  * The last-opened DataStore over [file], one way for the app and its tests. A corrupt file is replaced by an empty one
- * (R1-01): the times only order the lists, and a file that can never be cleared would fail every sign-out.
+ * (R1-01): the times only order the lists and a lost filter shows everything, and a file that can never be cleared
+ * would fail every sign-out.
  */
 fun lastOpenedDataStore(
     scope: CoroutineScope,

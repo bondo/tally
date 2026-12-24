@@ -108,7 +108,7 @@ sealed interface ListCreation {
         val error: NameError,
     ) : ListCreation
 
-    /** Nobody is signed in. */
+    /** Nobody is signed in, or a sign-out is ending. Nothing written. */
     data object Failed : ListCreation
 }
 
@@ -122,6 +122,6 @@ sealed interface ListRename {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ListRename
 
-    /** Nobody is signed in, or the list is not one of the visible ones. */
+    /** Nobody is signed in, a sign-out is ending, or the list is not one of the visible ones. Nothing written. */
     data object Failed : ListRename
 }

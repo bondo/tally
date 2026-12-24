@@ -6,6 +6,7 @@ for anything else: unknown paths, an empty list, a push, a diff that cannot be c
 ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no job-level condition at all (no `if:`, `needs:` or `paths:`), so every
 required check always runs and reports. The `ui` job's step conditions on `emulator` (M2-121) are pinned by check_ui_emulators.py."""
 
+import collections
 import importlib.util
 import io
 import os
@@ -22,6 +23,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
@@ -175,7 +177,8 @@ class Selftests(unittest.TestCase):
 
 
 def ci_text():
-    return (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    """ci.yml with the jobs of ci-slow.yml, when there is one, back in it (M2-206): the job rules hold wherever the job is."""
+    return ci_jobs_fixture.read_single(ROOT)
 
 
 def job_in(text, name):
@@ -317,6 +320,7 @@ def check_name_problems(texts):
 def wiring_problems(text):
     """What is wrong with a ci.yml text, as a list of messages (empty when the wiring is right)."""
     problems = pit_history_problems(text)
+    problems += [f"{n}: in both ci.yml and ci-slow.yml" for n, count in collections.Counter(job_names(text)).items() if count > 1]
     for job, cmd, _source in CI_STEPS:
         body = job_in(text, job) or ""
         # No `$` match followed by a more-indented line: YAML folds that line into the run scalar (`|| true`, `--help`).
@@ -396,7 +400,9 @@ class CheckNameStandIns(unittest.TestCase):
     """Issue #297: no job other than the canonical one may carry the check name of a required job, in any workflow file."""
 
     def texts(self):
-        return {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+        texts = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+        texts.pop("ci-slow.yml", None)  # M2-206: its jobs are back in ci_text()
+        return texts | {"ci.yml": ci_text()}
 
     def test_real_workflows_have_no_stand_in(self):
         self.assertEqual(check_name_problems(self.texts()), [])
@@ -466,19 +472,21 @@ class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
     def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
+        # M2-206: once ci-slow.yml exists, marking ready starts it (check_ci_hardening.py pins its trigger) and ci.yml no longer.
+        ready = [] if (ROOT / ".github/workflows/ci-slow.yml").is_file() else ["ready_for_review"]
         _data, on = workflow("ci.yml")
-        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "push": {"branches": ["main"]}})
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", *ready]}, "push": {"branches": ["main"]}})
 
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
-        data, _on = workflow("ci.yml")
+        jobs = yaml_load.safe_load(ci_text())["jobs"]
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
+        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
-        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
+        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards", "play-wake"], {"contents": "read"}))  # M2-208: the wake job is frozen elsewhere
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
         self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
@@ -495,6 +503,17 @@ class TriggerShape(unittest.TestCase):
 class CiWiring(unittest.TestCase):
     def test_real_ci_yml_has_no_problems(self):
         self.assertEqual(wiring_problems(ci_text()), [])
+
+    # trace: M2-206
+    def test_the_slow_jobs_may_be_in_ci_slow_yml_and_no_job_in_both(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".github/workflows").mkdir(parents=True)
+            ci_jobs_fixture.single(ROOT, root)
+            ci_jobs_fixture.move(root)
+            self.assertEqual(wiring_problems(ci_jobs_fixture.read_single(root)), [])
+            ci_jobs_fixture.copy_job(root, "pit")
+            self.assertIn("pit: in both ci.yml and ci-slow.yml", wiring_problems(ci_jobs_fixture.read_single(root)))
 
     def mutated(self, old, new):
         text = ci_text()
@@ -668,7 +687,7 @@ class CiWiring(unittest.TestCase):
     def test_the_unit_job_carries_no_push_to_main_condition_any_more(self):
         # M1-217: the debug APK steps (keys, signed build, upload, cleanup) are gone, so no unit step may run on a push to main only.
         text = ci_text()
-        self.assertNotIn(DEBUG_APK_IF, text)
+        self.assertNotIn(DEBUG_APK_IF, text.replace(job_in(text, "play-wake"), ""))  # M2-208: that job alone, frozen by check_play_internal.py
         self.assertEqual(wiring_problems(text), [])
         before = "      - name: coverage impact tests (M1-07)"
         for condition in (DEBUG_APK_IF, CLEANUP_IF):

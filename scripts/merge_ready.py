@@ -6,7 +6,8 @@ Usage: python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> 
         general      a PR whose every path is on the allowlist (GENERAL_ALLOW), under the owner's standing authorization (#15 comment 7005366747);
                      fail-closed since #15 comment 7058755858: any other path is owner-only
         owner-batch  any paths, but only a PR the owner's batch approval lists (--approval, the id of that comment on the state issue; D1 and D2 of #229)
-  --wait  while required checks are pending or not reported yet, poll (WAIT_POLL s, up to WAIT_SECONDS) instead of refusing; anything else still refuses at once
+  --wait  while required checks are pending or not reported yet, poll them (WAIT_POLL s, up to WAIT_SECONDS) instead of refusing; anything else in the
+          first evaluation refuses at once. The full evaluation runs again when the checks stop pending, and before any merge
 
 Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
@@ -14,7 +15,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     success or skipped, no commit status is other than success, the latest codeql.yml run on <sha> succeeded, and the github-advanced-security
     `CodeQL` summary check and the `analyze (...)` runs on <sha> report no new alerts (a queued, unreadable or other-titled summary, a failure or annotations
     refuse; owner decisions #490 7355439423 item 1 and #520 7369209055; see codeql_case_problem);
-  * every check the base ruleset requires has a latest run with conclusion `success` (none configured, missing or pending: refused), and so has
+  * every check the base ruleset requires has a latest run (of the newest workflow run, see newest) with conclusion `success`
+    (none configured, missing or pending: refused), and so has
     every job of SLOW_JOBS whether the ruleset names it or not: skipped on a draft is no pass (7956734919);
   * the base is `main` and the API's file and commit lists are complete (it caps them at 3000 and 250);
   * main has not changed, since the merge base of the PR head and main (at or before what its CI saw), any file the PR also changes (a rename's old name and a
@@ -75,7 +77,8 @@ GH_STATUS_RE = re.compile(r"\(HTTP (\d{3})\)|^gh: HTTP (\d{3})$", re.M)
 STATE_LABEL = "orchestrator-state"
 STATE_PAGE, STATE_MAX_PAGES = 100, 20  # items per page of the issues list, and the pages read before the answer counts as truncated
 TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
-WAIT_SECONDS, WAIT_POLL = 900, 30  # --wait: how long to wait for required checks, and the poll interval
+# --wait: how long to wait for required checks, and the poll interval. A foreground call is cut off at 600 s (#1023), so the script gives up first.
+WAIT_SECONDS, WAIT_POLL = 480, 30  # the rest of the 600 s is for the full evaluation before a merge
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
 # An explicit list of working drafts (R3-01): naming, docs/reviews/ and other owner-decided or gate docs are owner-only. A new draft needs an owner merge here.
@@ -102,7 +105,7 @@ SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 # The owner's batch approval lifts all of it.
 OWNER_ONLY_FILES = {f.casefold() for f in (
     "CLAUDE.md", "REVIEW.md", "scripts/guards.sh", "scripts/install-hooks.sh", "scripts/install_linters.sh", "scripts/linters.pins", "scripts/merge_ready.py",
-    "scripts/test_merge_ready.py", "scripts/repo_slug.py", "scripts/test_repo_slug.py", "scripts/mark-ready.sh",
+    "scripts/test_merge_ready.py", "scripts/repo_slug.py", "scripts/test_repo_slug.py", "scripts/test_process_docs.py", "scripts/mark-ready.sh",
     "docs/ORCHESTRATION.md", "docs/BRANCH-PROTECTION.md", "docs/ANDROID-BEST-PRACTICES.md",
     "docs/FOLLOW-UPS.md", "docs/SECURITY.md", "docs/orchestrator-state.md", "docs/COLLABORATING.md",
     "gradle/verification-metadata.xml", "gradlew", "gradlew.bat",
@@ -507,15 +510,37 @@ SLOW_JOBS = ("firebase", "pit", "release-smoke", "screenshots", "ui")
 ACTIONS_APP_ID = 15368  # GitHub Actions
 
 
+WORKFLOW_RUN_RE = re.compile(r"/actions/runs/([0-9]+)/")  # in the details_url of a GitHub Actions job's check run
+
+
+def workflow_run(r: dict) -> int | None:
+    """The id of the Actions workflow run a check run belongs to, or None (another app, or no such url)."""
+    url = r.get("details_url")
+    m = WORKFLOW_RUN_RE.search(url) if isinstance(url, str) and (r.get("app") or {}).get("id") == ACTIONS_APP_ID else None
+    return int(m.group(1)) if m else None
+
+
+QUIET_RESULTS = {"success", "skipped", "cancelled"}  # a later check run of an older workflow run with one of these says nothing new
+
+
+def newest(runs: list) -> dict:
+    """The latest of the check runs of one check: of the newest workflow run, and in it the highest id (a queued re-run counts). A cancelled,
+    replaced workflow run may create its check runs after the newer one's (#1338), so the check run id alone decides only when one of them names no
+    workflow run. Two workflows may share a job name, so a check run with a higher id that is neither success, skipped nor cancelled (pending
+    included) still wins. Limit: until the newest workflow run has created a check run of this name, the older run's result stands."""
+    by_run = all(workflow_run(r) is not None for r in runs)
+    chosen = max(runs, key=lambda r: (workflow_run(r) if by_run else 0, r.get("id", 0)))
+    later = [r for r in runs if r.get("id", 0) > chosen.get("id", 0) and r.get("conclusion") not in QUIET_RESULTS]
+    return max(later, key=lambda r: r["id"]) if later else chosen
+
+
 def latest_runs(runs: list) -> list:
-    """Per app and check name the run with the highest id: a later run of a check replaces an earlier one. A run without an id is kept.
+    """Per app and check name the newest() run: a later run of a check replaces an earlier one. A run without an id is kept.
     A skipped run replaces another only for the SLOW_JOBS: startup.yml adds a skipped run on every unrelated label, which says nothing of the earlier one."""
-    latest = {}
-    order = sorted((r for r in runs if isinstance(r, dict)),
-                   key=lambda r: (r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS, r.get("id", 0)))
-    for i, r in enumerate(order):
-        latest[((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i] = r
-    return list(latest.values())
+    checks: dict = {}
+    for i, r in enumerate(r for r in runs if isinstance(r, dict)):
+        checks.setdefault(((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i, []).append(r)
+    return [newest([r for r in same if r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS] or same) for same in checks.values()]
 
 
 def slow_unrun(runs: list) -> list:
@@ -539,8 +564,9 @@ def check_problems(api, repo, base, sha):
     runs = api.pages(f"repos/{repo}/commits/{sha}/check-runs", key="check_runs")
     problems = []
     for name, app_id in required:
-        # the latest run (highest id, so a queued re-run counts) from the app the ruleset names, if it names one
-        r = max((r for r in runs if r["name"] == name and app_id in (None, r.get("app", {}).get("id"))), key=lambda r: r["id"], default=None)
+        # the latest run (newest(), so a queued re-run counts) from the app the ruleset names, if it names one
+        same = [r for r in runs if r["name"] == name and app_id in (None, r.get("app", {}).get("id"))]
+        r = newest(same) if same else None
         if r is None:
             problems.append(f"required check {name}: missing (no check run on {sha[:7]})")
         elif r.get("status") != "completed":
@@ -591,11 +617,10 @@ def codeql_case_problem(api, repo, sha):
     """None if <sha> is `unstable` only through the CodeQL case, else why not: the CodeQL summary check from CODEQL_APP (the latest per app and
     name) has a verdict without new alerts, and so have the `analyze (...)` runs; every other check run is success or skipped, no commit status is
     other than success, and the latest CodeQL workflow run on <sha> succeeded. The required checks are checked on their own (check_problems)."""
-    latest = {}
+    checks: dict = {}
     for r in api.pages(f"repos/{repo}/commits/{sha}/check-runs", key="check_runs"):
-        key = (r.get("app", {}).get("slug"), r["name"])
-        if key not in latest or r["id"] > latest[key]["id"]:
-            latest[key] = r
+        checks.setdefault((r.get("app", {}).get("slug"), r["name"]), []).append(r)
+    latest = {key: newest(same) for key, same in checks.items()}
     codeql = latest.pop((CODEQL_APP, CODEQL_CHECK), None)
     if codeql is None:
         return f"no {CODEQL_CHECK} check from {CODEQL_APP}, so not the CodeQL case"
@@ -983,6 +1008,13 @@ def only_waiting(problems):
     return any(PENDING_RE.match(p) for p in problems) and all(PENDING_RE.match(p) or STATE_WAIT_RE.match(p) for p in problems)
 
 
+def pending_only(api, repo, sha):
+    """The reasons of check_problems while the required checks on <sha> are only pending or not reported, else []: all that --wait reads between two
+    full evaluations (#1023)."""
+    problems = check_problems(api, repo, BASE, sha)
+    return problems if all(PENDING_RE.match(p) for p in problems) else []
+
+
 def parse_args(argv):
     """(wait, approval id or None, n, sha, kind), or None for bad usage."""
     wait, approval, rest, it = False, None, [], iter(argv)
@@ -1021,14 +1053,17 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
     resolve = resolver or ls_remote_resolver()
     try:
         deadline = clock() + WAIT_SECONDS
-        while True:
-            pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)
-            if not (problems and wait and only_waiting(problems)):
-                break
+        pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)
+        while problems and wait and only_waiting(problems):
             if clock() >= deadline:
                 problems.append(f"timed out after {WAIT_SECONDS}s waiting for the required checks")
                 break
-            sleep(WAIT_POLL)
+            sleep(max(0, min(WAIT_POLL, deadline - clock())))
+            pending = pending_only(api, repo, sha)
+            if pending:  # the state reason of the last full evaluation stays with them
+                problems = [p for p in problems if STATE_WAIT_RE.match(p)] + pending
+            else:  # nothing pending any more: everything again before any merge
+                pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)
         if problems:
             for p in problems:
                 print(f"merge_ready: refused PR {n}: {p}", file=err)

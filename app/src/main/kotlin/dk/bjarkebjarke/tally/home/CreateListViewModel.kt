@@ -25,6 +25,12 @@ data class CreateListDraft(
     val error: NameError?,
 )
 
+/** A list just created: its id and type. */
+data class CreatedList(
+    val id: String,
+    val kind: ListKind,
+)
+
 /** The controls of the create-list dialog. */
 data class CreateListActions(
     val onName: (String) -> Unit,
@@ -49,10 +55,10 @@ class CreateListViewModel
         private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
 
-        private val createdId = MutableStateFlow<String?>(null)
+        private val createdList = MutableStateFlow<CreatedList?>(null)
 
-        /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
-        val created: StateFlow<String?> = createdId.asStateFlow()
+        /** The list just created, until [createdShown]: the screen opens it (state, not a callback). */
+        val created: StateFlow<CreatedList?> = createdList.asStateFlow()
 
         /** How often nobody was signed in: a create's answer from before the last time is dropped. */
         private var signOuts = 0
@@ -66,7 +72,7 @@ class CreateListViewModel
         private fun drop() {
             signOuts++
             state.value = null
-            createdId.value = null
+            createdList.value = null
         }
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
@@ -81,7 +87,7 @@ class CreateListViewModel
         }
 
         /**
-         * Creates the list; on success the dialog closes and [created] holds the new id. An invalid name keeps the
+         * Creates the list; on success the dialog closes and [created] holds the new list. An invalid name keeps the
          * dialog open with the field error and creates nothing.
          */
         fun create() {
@@ -90,11 +96,11 @@ class CreateListViewModel
             viewModelScope.launch {
                 val result = lists.create(draft.kind, draft.name)
                 if (asked != signOuts) return@launch
-                // Failed: nobody is signed in, and the start gates leave this screen.
+                // Failed: nobody is signed in or a sign-out is ending, and the start gates leave this screen.
                 when (result) {
                     is ListCreation.Created -> {
                         state.value = null
-                        createdId.value = result.id
+                        createdList.value = CreatedList(result.id, draft.kind)
                     }
 
                     is ListCreation.InvalidName -> {
@@ -124,7 +130,7 @@ class CreateListViewModel
 
         /** The screen has opened [created]. */
         fun createdShown() {
-            createdId.value = null
+            createdList.value = null
         }
 
         private companion object {

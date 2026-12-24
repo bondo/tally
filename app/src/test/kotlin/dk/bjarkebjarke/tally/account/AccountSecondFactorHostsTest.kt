@@ -109,7 +109,7 @@ class AccountSecondFactorHostsTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor, TotpKeyNote()) { profile },
+                TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { profile },
                 TotpTurnOffViewModel(factor) { profile },
                 code,
             ),

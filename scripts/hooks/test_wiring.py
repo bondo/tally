@@ -1,4 +1,5 @@
 """Wiring tests: process files must keep naming the checks and rules they exist for (R9-03, R9-08, owner rules).
+What docs/tasks.toml, PLAN and ORCHESTRATION must say is checked in scripts/test_process_docs.py (M2-207), not here.
 Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import os
@@ -259,28 +260,6 @@ class RolesYaml(unittest.TestCase):
             self.assertNotIn(role, self.max_effort_roles(["area:security-rules", "area:sync-merge"]), role)
         self.assertNotIn("second-reviewer", self.max_effort_roles(["area:sync-merge", "area:release"]))
 
-    def test_the_process_docs_state_the_same_reviewer_rule(self):
-        for path in (("docs", "ORCHESTRATION.md"), ("docs", "PLAN.md")):
-            row = next(line for line in read(*path).splitlines() if line.startswith("| **Reviewer**"))
-            for needle in ("first reviewer", "area:security-rules", "area:sync-merge"):
-                self.assertIn(needle, row, f"{'/'.join(path)}: {needle}")
-            self.assertNotIn("max for `risk:high`", row, f"{'/'.join(path)}: the old max-for-risk:high rule")
-
-    @staticmethod
-    def second_reviewer_row_is_high_in_three_areas(row):
-        """The PLAN role-table row of the second reviewer: high effort (no max) and only the security-rules, sync-merge and release areas."""
-        return "max" not in row.split("|")[2] and all(area in row for area in ("security-rules", "sync-merge", "release")) and "risk:high" not in row
-
-    def test_the_plan_role_table_gives_the_second_reviewer_high_effort_in_three_areas(self):  # owner decision 7153510972 item 1
-        row = next(line for line in read("docs", "PLAN.md").splitlines() if line.startswith("| **Second reviewer**"))
-        self.assertTrue(self.second_reviewer_row_is_high_in_three_areas(row), row)
-        for stale in (
-            "| **Second reviewer** | Opus / high (max for `risk:high` and `area:security-rules`) | x security-rules sync-merge release |",
-            "| **Second reviewer** | Opus / high | for `risk:high` and the protected areas |",
-            "| **Second reviewer** | Opus / high | security-rules and sync-merge only |",
-        ):
-            self.assertFalse(self.second_reviewer_row_is_high_in_three_areas(stale), stale)
-
     def test_fallback_set_keeps_the_pre_pilot_values(self):
         fallback = roles_file()["fallback"]
         self.assertEqual(set(fallback), set(FALLBACK))
@@ -307,29 +286,6 @@ class RolesYaml(unittest.TestCase):
         self.assertTrue(any("tooling" in e for e in sonnet["high_effort_when"]))
         self.assertNotIn("max_effort_when", sonnet)  # never max; a risk:high task outside the three areas stays on Sonnet (7457791636 item 2)
         self.assertFalse(any("not guard" in e for e in sonnet["high_effort_when"]))  # R1-02 of #649: guard tooling is not below other tooling
-
-    def test_the_process_docs_state_the_implementer_split_and_the_merge_agent(self):
-        for path in (("docs", "ORCHESTRATION.md"), ("docs", "PLAN.md")):
-            rows = [line for line in read(*path).splitlines() if line.startswith("| **")]
-            impl = " ".join(r for r in rows if r.startswith("| **Implementer"))
-            for needle in ("Opus", "Sonnet"):
-                self.assertIn(needle, impl, f"{'/'.join(path)}: {needle}")
-            self.assertTrue(any(r.startswith("| **Merge agent**") for r in rows), f"{'/'.join(path)}: no merge agent row")
-
-    def test_the_merge_agent_rows_follow_7007421567(self):  # R1-03: D2 update-branch heads, D1 and D3 owner-approved owner-only PRs
-        orch = next(line for line in read("docs", "ORCHESTRATION.md").splitlines() if line.startswith("| **Merge agent**"))
-        plan = next(line for line in read("docs", "PLAN.md").splitlines() if line.startswith("| **Merge agent**"))
-        self.assertIn("except for update-branch merge commits of main", orch)
-        self.assertIn("once the approver's `batch approval:` record is on the state issue", plan)
-
-    def test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception(self):  # R1-06
-        self.assertIn("only through the metrics retro (section 9.4) or an owner decision", " ".join(read("docs", "PLAN.md").split()))
-        self.assertIn("7032210967", "\n".join(read("agents", "roles.yaml").splitlines()[:6]))
-
-    def test_plan_no_longer_says_the_owner_merges_every_pr(self):
-        plan = read("docs", "PLAN.md")
-        for old in ("the owner squash-merges", "you squash-merge"):
-            self.assertNotIn(old, plan)
 
     def test_design_reviewer_gets_three_rounds(self):
         self.assertIn("max 3 rounds", roles_file()["roles"]["design-reviewer"]["session"])
@@ -408,23 +364,17 @@ class OwnerRules(unittest.TestCase):
         self.has(read("REVIEW.md"), "follow-up issue", "no blocker or major")
 
     def test_deferral_is_part_of_status_verdict_and_author_duties(self):
-        """R10-54: a deferred minor must not keep the verdict at changes_requested."""
+        """R10-54: a deferred minor must not keep the verdict at changes_requested. PLAN's half: scripts/test_process_docs.py."""
         review = read("REVIEW.md")
         self.has(review, "`deferred`", "every remaining minor is deferred")
-        for text in (review, read("docs", "PLAN.md")):  # R10-54: the merge condition must agree with the verdict rule
-            self.has(text, "only nits or deferred findings remain", "deferred findings do not count")  # R12-53: the round-4 cap
-            self.assertNotIn("deferred minors", text)  # R1-01 of #496: a deferred major (7325527346) does not count either
+        self.has(review, "only nits or deferred findings remain", "deferred findings do not count")  # R12-53: the round-4 cap
+        self.assertNotIn("deferred minors", review)  # R1-01 of #496: a deferred major (7325527346) does not count either
         self.has(read("agents", "prompts", "implementer.md"), "defer")
-        self.has(read("docs", "PLAN.md"), "deferred")
 
     def test_throwaway_rule_is_identical_everywhere(self):
         """R10-57: never pushed anywhere, deleted afterwards."""
         for parts in (("REVIEW.md",), ("agents", "prompts", "reviewer.md"), ("CLAUDE.md",)):
             self.has(read(*parts), "never pushed anywhere", "deleted afterwards")
-
-    def test_plan_describes_the_pre_push_scope_skip(self):
-        """R10-58"""
-        self.has(read("docs", "PLAN.md"), "pre-push", "skips the gradle unit tests")
 
     def test_reviewer_prompt_has_the_rules(self):
         self.has(read("agents", "prompts", "reviewer.md"), "never edit or push", "report only", "fix-now", "defer", "untested", "throwaway")
@@ -508,20 +458,6 @@ class M011Alignment(unittest.TestCase):
         self.assertIn("untested", rows["major"].lower())
         self.assertIn("untested", rows["minor"].lower())
         self.has(rows["minor"], "docs/FOLLOW-UPS.md")
-
-    def test_status_exception_no_longer_lists_m0_11(self):
-        """R1-03: M0-11 is delivered by its own PR to main (the tasks ref), so 4.4's leave-it-todo exception must not name it."""
-        rows = lines_containing(read("docs", "ORCHESTRATION.md"), "Exception: tasks whose PR branch is the tasks ref")
-        self.assertEqual(len(rows), 1)
-        self.assertNotIn("M0-11", rows[0])
-        self.assertIn("M0-12", rows[0])
-
-    def test_delivered_m0_11_notes_say_so(self):
-        """R1-04: a done task's notes do not start with 'Still open'."""
-        m = re.search(r'id = "M0-11"\n.*?\nnotes = """(.*?)"""', read("docs", "tasks.toml"), re.S)
-        self.assertTrue(m)
-        self.assertTrue(m.group(1).startswith("Delivered by PR #80."), m.group(1)[:40])
-        self.assertNotIn("Still open", m.group(1))
 
     def test_handoff_template_refers_to_owner_work_by_number_only(self):
         self.has(read("handoff", "TEMPLATE.md"), "issue number only", "never restate")

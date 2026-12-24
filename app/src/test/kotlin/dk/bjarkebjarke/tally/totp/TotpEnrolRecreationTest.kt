@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ class TotpEnrolRecreationTest {
 
     private val factor = FakeTotpMultiFactor(TotpSetup(TotpSecret.parse("JBSWY3DPEHPK3PXP")!!, "ann@example.com"))
     private val viewModel =
-        TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", true) }
+        TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { AccountProfile("Ann", "ann@example.com", true) }
     private var shown by mutableStateOf(true)
 
     @Before
