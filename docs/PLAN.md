@@ -759,7 +759,7 @@ Escalation rules (written down so agents don't decide on their own):
 * Model and effort come from `agents/roles.yaml`. An agent that needs more asks in its `WORKER-RESULT`, and the orchestrator decides within that file.
   An implementer that fails `verify.sh` 3 times on the same error runs a CI-triage pass first, then, if it does not explain the failure, stops and reports.
 * Security rules, sync and merge logic, and the release workflow are tagged `risk:high`
-  in `Mx.md`. Their implementers run at high effort, the first reviewer of a security-rules or sync-merge PR at max, and a second reviewer (at high) covers the same round in those areas and for release PRs (owner decision 7153510972).
+  in `Mx.md`. Their implementers run at high effort, the first reviewer of a security-rules or sync-merge PR at max in round 1 (high after, owner decision 8046639482), and a second reviewer (at high) covers the same round in those areas and for release PRs (owner decision 7153510972).
   A PR that changes `firestore.rules` or its rules tests also carries the label `area:security-rules`, and one that
   changes sync, conflict or merge behaviour carries `area:sync-merge` (the reviewer then checks the rules allow/deny
   matrix, `REVIEW.md` item 13). The M1 plan adds the auth flows that decide who is signed in (password, verification,
