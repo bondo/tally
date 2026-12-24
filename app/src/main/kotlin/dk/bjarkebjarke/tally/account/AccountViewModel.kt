@@ -39,6 +39,9 @@ class AccountViewModel
         /** How often nobody was signed in: a step's answer from before the last time is dropped. */
         private var signOuts = 0
 
+        /** How often the question was cancelled: one asked for before the last time is not asked (ADR 0005). */
+        private var cancels = 0
+
         init {
             // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
             viewModelScope.launch {
@@ -77,7 +80,14 @@ class AccountViewModel
             begin { if (aboutDeletion) signOutSteps() else signOutSteps.discardingUnsentChanges() }
         }
 
-        fun cancelSignOut() = state.update { it.copy(question = null) }
+        /**
+         * "Cancel", or the screen was left (not by a configuration change): the question goes, also one still to come
+         * (#863).
+         */
+        fun cancelSignOut() {
+            cancels++
+            state.update { it.copy(question = null) }
+        }
 
         /** The screen has shown the failure message: it does not show it again. */
         fun failureShown() = state.update { it.copy(failed = false) }
@@ -100,13 +110,18 @@ class AccountViewModel
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
             val asked = signOuts
+            val cancelled = cancels
             viewModelScope.launch {
                 val result = step()
                 if (asked != signOuts) return@launch
+                val left = cancelled != cancels
                 state.update {
                     when (result) {
                         null -> {
-                            it.copy(signingOut = false, question = SignOutQuestion.DeletionUnfinished)
+                            it.copy(
+                                signingOut = false,
+                                question = SignOutQuestion.DeletionUnfinished.takeUnless { left },
+                            )
                         }
 
                         SignOutResult.SignedOut -> {
@@ -121,12 +136,7 @@ class AccountViewModel
                         is SignOutResult.ConfirmUnsentChanges -> {
                             it.copy(
                                 signingOut = false,
-                                question =
-                                    if (result.unsentChangesSeen) {
-                                        SignOutQuestion.NotSentYet
-                                    } else {
-                                        SignOutQuestion.MayNotBeSent
-                                    },
+                                question = result.question().takeUnless { left },
                             )
                         }
                     }
@@ -134,6 +144,9 @@ class AccountViewModel
             }
         }
     }
+
+private fun SignOutResult.ConfirmUnsentChanges.question(): SignOutQuestion =
+    if (unsentChangesSeen) SignOutQuestion.NotSentYet else SignOutQuestion.MayNotBeSent
 
 data class AccountUiState(
     val profile: AccountProfile,
