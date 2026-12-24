@@ -222,17 +222,23 @@ class OpenHistoryTest :
         }
 
         test("her changes below a write of mine that the server has not confirmed count as hers") {
-            val phone = OpenPhone()
-            phone.mine(MILK, SetHave(true))
-            phone.deliver()
-            val ticked = phone.items.getValue(MILK)
-            val seen = { now: ListItem -> phone.history.seen { listOf(now) } }
-            val second = phone.history.note(MILK, ticked, rename(MILK, OAT))
-            seen(ticked.copy(name = OAT, have = false)) // unticked by her, but the copy's last write is mine
-            phone.history.settled(second)
-            seen(ticked.copy(name = OAT))
-            val plans = phone.undo().map { phone.history.plan(it, ticked.copy(name = OAT), null, 1) }
-            plans.map { it is StepPlan.Write } shouldBe listOf(false, true)
+            for (waits in listOf(true, false)) { // false: also what my other phone changes
+                val phone = OpenPhone()
+                phone.mine(MILK, SetHave(true))
+                phone.deliver()
+                val ticked = phone.items.getValue(MILK)
+                val seen = { now: ListItem -> phone.history.seen { listOf(now) } }
+                val second = phone.history.note(MILK, ticked, rename(MILK, OAT))
+                if (!waits) phone.history.settled(second)
+                seen(ticked.copy(name = OAT, have = false)) // unticked by her, but the copy's last write is mine
+                if (waits) phone.history.settled(second)
+                val third = phone.history.note(MILK, ticked, Edit(ItemFields(OAT), ItemFields(OAT, 2001)))
+                val now = ticked.copy(name = OAT, releaseYear = 2001) // and ticked again
+                seen(now)
+                phone.history.settled(third)
+                val plans = phone.undo().map { phone.history.plan(it, now, null, 1) }
+                plans.map { it is StepPlan.Write } shouldBe listOf(false, true, true)
+            }
         }
 
         test("a snapshot that waits for a write of mine counts, also when another follows") {
