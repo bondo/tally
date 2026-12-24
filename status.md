@@ -877,7 +877,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
-| M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | parked | none | implementer |  |
+| M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | parked | none | implementer | [#1519](https://github.com/bondo/tally/issues/1519) |
 | M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
 | M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | ready | none | implementer |  |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
