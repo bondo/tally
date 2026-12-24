@@ -149,7 +149,7 @@ class HookTestsScope(unittest.TestCase):
                   ".githooks/pre-commit", ".claude/settings.json", ".claude/agents/ci-triage.md", "scripts/verify.sh",
                   "scripts/statusline.sh", "scripts/mark-ready.sh", "scripts/update-branch.sh", "scripts/linters.pins",
                   ".github/workflows/ci.yml", ".github/CODEOWNERS", "agents/roles.yaml", "agents/prompts/reviewer.md", "CLAUDE.md",
-                  "REVIEW.md", "docs/PLAN.md", "docs/ORCHESTRATION.md", "docs/tasks.toml", "handoff/TEMPLATE.md", ".gitignore",
+                  "REVIEW.md", "handoff/TEMPLATE.md", ".gitignore",
                   "core/domain/build.gradle.kts", "core/newmodule/build.gradle.kts", ".gitattributes", ".gitmodules",
                   "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt"):
             self.assertEqual(prepush_scope.hook_tests_scope([p]), "run", p)
@@ -165,6 +165,11 @@ class HookTestsScope(unittest.TestCase):
                   "metrics/sessions/a.json", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/OtherTest.kt"):
             self.assertEqual(prepush_scope.hook_tests_scope([p]), "skip", p)
         self.assertEqual(prepush_scope.hook_tests_scope(["app/src/main/java/A.kt", "docs/product/spec.md"]), "skip")
+
+    # trace: M2-207.1
+    def test_the_shared_documents_no_hook_test_reads_skip(self):
+        for p in SHARED_DOCS:
+            self.assertEqual(prepush_scope.hook_tests_scope([p]), "skip", p)
 
     def test_one_input_among_non_inputs_runs(self):
         self.assertEqual(prepush_scope.hook_tests_scope(["app/src/main/java/A.kt", "docs/a.md", "scripts/guards.sh"]), "run")
@@ -471,7 +476,7 @@ class HookSuiteInputs(unittest.TestCase):
     (test_guards_sh's self-check), which pre-push runs on every push anyway. Nor reads that reach the repo other than through a root
     name, __file__, the cwd or PWD, such as OLDPWD, getattr(m, name) with a computed name, inspect.getfile(m),
     importlib.util.find_spec(...).origin or a frame's co_filename; no hook file uses one (escalation 7079064229). CI runs the full
-    suite on every PR as the backstop."""
+    suite on every push to main as the backstop (a PR skips it by this list, M2-207.1)."""
 
     def test_every_repo_path_the_hook_code_reads_runs_the_suite(self):
         paths, unreadable, root_uses = hook_code_reads(hook_sources())
