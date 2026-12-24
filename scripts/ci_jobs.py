@@ -21,12 +21,15 @@ RUNNER = "exec python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <
 # A list line: blank, a comment, or one of our scripts with plain arguments. Any other line could be read by a check as another
 # command than the runner runs (`#` or `: ` after a command), or would look done before the lines under it though they run side by
 # side (an install). The line that ends the list early (`EOF`, after which bash runs the rest on its own) is no list line either.
-LISTED = r"(?:          (?:#[^\n]*|python3 -I scripts/[\w./-]+\.py(?: [\w./=-]+)*)\n| *\n)"
+# What `expand` drops, the list's comments and the step's name, holds no `${{`: GitHub fills an expression in there too (a secret,
+# say), so such a step is left as it is and the checks read it whole.
+DROPPED = r"(?:(?!\$\{\{)[^\n])*"
+LISTED = r"(?:          (?:#" + DROPPED + r"|python3 -I scripts/[\w./-]+\.py(?: [\w./=-]+)*)\n| *\n)"
 # Exactly that step: a name, `run: |`, the line above, the list and EOF. `exec` hands the step's signals to the runner. The
 # lookahead refuses any further key of the step (`if:`, `continue-on-error`, `shell:`, `env:`, also after blank or comment lines)
 # and any further command in the block.
 RUNNER_STEP = re.compile(
-    r"^      - name: [^\n]*\n        run: \|\n          " + re.escape(RUNNER) + r"\n(" + LISTED + r"*)          EOF\n"
+    r"^      - name: " + DROPPED + r"\n        run: \|\n          " + re.escape(RUNNER) + r"\n(" + LISTED + r"*)          EOF\n"
     r"(?=(?:[ \t]*(?:#[^\n]*)?\n)*(?:      - | {0,5}[^ \t#\n]|\Z))",
     re.M,
 )
