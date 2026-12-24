@@ -38,9 +38,11 @@ Only this file is on the branch. No workflow, script or linter rule was changed.
    push run, so `play_ci_green.py` answers `tested=false` for every commit (tried with stubbed API answers). `play-wake` in `ci.yml` needs `slow` instead.
    With B it must be in it, with the job `play-wake`.
 
-## Not verified
-* That GitHub accepts `$/` for a job that calls a workflow: github.blog and docs.github.com do not resolve here. zizmor recommends it for this line, and
-  the text of actionlint's pull request 732 says so.
+## Tried on GitHub (commit b831d158, removed again in cb705a9a)
+* `$/` works for a job that calls a workflow: run 51544433157, green. The called file came from the commit under test (the PR's merge commit).
+* The called job's check is `slow / probe`; the same file started by the pull request itself gives `probe`. So on a PR the required names come from
+  `ci-slow.yml`'s own run, and on `main` they are `slow / <job>`.
+* Not tried: a push to `main`, a red called job, and the skipped check `slow` on a PR.
 
 ## Commands to resume
 ```
