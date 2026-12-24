@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Test
@@ -28,8 +29,8 @@ class SlowLinkTest {
                 val received = ByteArray(REQUEST.length)
                 DataInputStream(server.getInputStream()).readFully(received)
                 assertEquals(REQUEST, String(received))
-                val handedOn = runBlocking { runCatching { changed.await() } }.exceptionOrNull()
-                assertEquals(failure.message, handedOn?.message)
+                val handedOn = runCatching { runBlocking { withTimeout(TIMEOUT_MS.toLong()) { changed.await() } } }
+                assertEquals(failure.message, handedOn.exceptionOrNull()?.message)
             }
         }
 
