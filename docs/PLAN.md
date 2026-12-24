@@ -408,6 +408,7 @@ Rules of thumb:
   | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read) |
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
+  | Open list, in a household: the names, and the loss of someone else's list (M2-225) | the household doc (1 + 1 rules read) and the members query (m member docs + 2 rules reads), which the names listen to on any list. The listeners that end someone else's shared list once the household is deleted or the caller removed are on the same two: the client sends one listen per query, so they add nothing. Not in the example below nor in `ReadEstimate` |
   | Open list, anonymise (M2-25.2) | on each open's first state from the server: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current member's too), the members query (m member docs + 2 rules reads); per page of 3 the rules' get of the list doc (+ at most the household's two); on a shared list 1 `exists()` per former uid per page that nulls it; per read again after a benign page failure (two at most), one transaction: the list doc, the page's items and, on a shared list, their former uids' member docs, each with at most 3 rules reads; 1 per nulled item the open list's own listener returns again (every other open listener of the list returns it too) |
   | List delete, one pass (M2-21) | the items query: n items (at least 1) + 1 rules read of the list (+ the household's two on a shared list); each page batch of 5 reads the list once (+ the household's two for a member); the list delete (+ the household's two for a member); each retry first re-reads the list from the server (1 + the household's two for a member) and then reads the pass again. A 2,000-item shared list: 2,003 query reads + 1,200 page rules reads + 2 |
   | Delete resume at start (M2-21) | the overview's two queries with `deleting == true`, billed as the overview open |
@@ -555,7 +556,7 @@ enforce the rules rather than goodwill.
    and pre-push runs the guards, the hook tests and the unit tests (it skips the Gradle unit tests for pushes that only touch
    docs, scripts, hooks, CI, agents or firebase files; unknown paths still build). It runs the hook tests (`--jobs 4`) only
    when the push changes a file they read, run or import (`scripts/hooks/prepush_scope.py --hook-tests`; unknown ranges
-   run them); CI's `guards` job runs the full hook suite on every PR.
+   run them); CI's `guards` job asks the same list and every run on `main` runs the full suite (M2-207.1).
    What `docs/tasks.toml`, this plan and `docs/ORCHESTRATION.md` must say is checked by `scripts/test_process_docs.py`,
    which `verify.sh`, CI's `tasks` job and every pre-push run; no hook test reads those three documents.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
@@ -583,7 +584,8 @@ enforce the rules rather than goodwill.
      30 minutes for the Gradle checks
    * `unit`: JVM tests + Kover verify (PIT is left out of it with `-x :core:domain:pitest`)
    * `pit`: PIT mutation testing on `core/domain` (threshold 80), its own job since M1-213.5 so it runs beside `unit`; a pull request reuses
-     main's history of unchanged classes and tests (M1-213.4)
+     main's history of unchanged classes and tests (M1-213.4). On a PR that changes none of its inputs (`scripts/ci_scope.py pit`) the job
+     reports without running PIT; always on `main` (M2-207.1)
    * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**) → the Jest rules tests
    * `firebase-tooling`: runs beside `firebase` (M1-213.6): `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the
      TypeScript rules tests, their tooling tests, and the Nix dev shell check (`scripts/check_nix_shell.py --live`, M1-96)

@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -238,7 +239,7 @@ class Wiring(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.jobs = yaml_load.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        cls.jobs = yaml_load.safe_load(ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text()))["jobs"]
 
     def steps(self, job):
         return self.jobs[job]["steps"]
