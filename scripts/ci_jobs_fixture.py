@@ -44,7 +44,7 @@ def listed(ci: str) -> str:
 
 def read_single(source: Path) -> str:
     """The repository's ci.yml; with a ci-slow.yml, without the call of it and with its jobs back before `tasks`."""
-    ci = (source / CI).read_text()
+    ci = ci_jobs.expand((source / CI).read_text())  # M2-224: the runner step as one step per command, as the checks read it
     if not (source / SLOW).is_file():
         return ci
     jobs = (source / SLOW).read_text().split("\njobs:\n", 1)[1].rstrip("\n") + "\n\n"

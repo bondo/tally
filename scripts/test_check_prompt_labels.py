@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "check_prompt_labels.py"
 sys.path.insert(0, str(ROOT / "scripts"))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 
 import check_prompt_labels  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -146,7 +147,7 @@ class CommandTests(unittest.TestCase):
 class WiringTests(unittest.TestCase):
     def test_verify_and_ci_run_the_tests_and_the_check(self) -> None:
         verify = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8").splitlines()
-        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8").splitlines()
+        ci = ci_jobs.expand((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")).splitlines()
         for name in ("test_check_prompt_labels", "check_prompt_labels"):
             cmd = f"python3 -I scripts/{name}.py"
             with self.subTest(cmd=cmd):

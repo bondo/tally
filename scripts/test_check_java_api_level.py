@@ -13,6 +13,9 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 CHECKER = os.path.join(HERE, "check_java_api_level.py")
@@ -820,7 +823,7 @@ class WiringTest(unittest.TestCase):
             self.assertRegex(verify, rf"(?m)^{line}\s*$")
 
     def test_ci_runs_the_unit_tests_and_the_gradle_check(self):
-        ci = read(".github", "workflows", "ci.yml")
+        ci = ci_jobs.expand(read(".github", "workflows", "ci.yml"))
         self.assertRegex(ci, r"(?m)^\s*run: python3 -I scripts/test_check_java_api_level\.py\s*$")
         self.assertRegex(ci, r"(?m)^\s*run: \./gradlew -q --console=plain checkJavaApiLevel\s*$")
 

@@ -15,6 +15,9 @@ import subprocess
 import sys
 from collections.abc import Callable
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SYSTEMS = ("x86_64-linux", "aarch64-linux", "x86_64-darwin", "aarch64-darwin")
 # Flakes are enabled per call, so the check does not depend on the machine's nix.conf; nix-shell needs no experimental feature.
@@ -163,7 +166,7 @@ def problems(flake: str, shell: str, lock: str, package_lock: str, verify: str, 
     if not re.search(r"\bdefault\s*=\s*import \./shell\.nix\b", f):
         out.append("flake.nix: devShells.default must be `import ./shell.nix { inherit pkgs; }` (one definition for both entry points)")
     out += pin_problems("flake.nix", f, pinned) + shell_problems(shell, pinned) + lock_problems(flake, lock)
-    v, w = active(verify), active(ci)
+    v, w = active(verify), active(ci_jobs.expand(ci))
     for step in VERIFY_STEPS:
         if not re.search(rf"(?m)^\s*{re.escape(step)}\s*$", v):
             out.append(f"verify.sh does not run `{step}`")

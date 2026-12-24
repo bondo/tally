@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import wireframes_safety as ws  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -387,7 +388,7 @@ class Wiring(unittest.TestCase):
 
     def test_verify_and_ci_run_the_tests_and_the_check(self) -> None:
         verify = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8")
-        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        ci = ci_jobs.expand((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
         for cmd in (self.CMD, self.CHECK):
             self.assertTrue(self.runs(verify, cmd), f"verify.sh must run {cmd}")
             self.assertTrue(self.runs(ci, cmd), f"ci.yml must run {cmd}")

@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import check_pages_deploy as c  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -242,7 +243,7 @@ class Repository(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_tests_and_check_run_in_verify_and_ci(self):
-        verify, ci = (ROOT / "scripts/verify.sh").read_text(), (ROOT / ".github/workflows/ci.yml").read_text()
+        verify, ci = (ROOT / "scripts/verify.sh").read_text(), ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text())
         self.assertEqual(c.wiring_problems(verify, ci), [])
         for cmd in c.COMMANDS:
             with self.subTest(cmd):

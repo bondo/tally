@@ -18,6 +18,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 # Texts libyaml reads differently from the Python parser (found by random comparison): accepted by one only, or read as another value.
@@ -234,7 +235,7 @@ class WiringTest(unittest.TestCase):
     def test_verify_and_ci_run_these_tests(self) -> None:
         command = "python3 -I scripts/test_yaml_load.py"
         self.assertIn(f"\nstep yaml-load-tests {command}\n", (ROOT / "scripts/verify.sh").read_text(encoding="utf-8"))
-        jobs = reference((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+        jobs = reference(ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")))["jobs"]
         self.assertIn(command, [s.get("run") for s in jobs["tasks"]["steps"]])
 
 

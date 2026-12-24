@@ -149,7 +149,7 @@ def minify_problems(root: Path) -> list[str]:
 
 
 def _tasks_steps(root: Path) -> list[str]:
-    text = (root / ".github/workflows/ci.yml").read_text()
+    text = ci_jobs.expand((root / ".github/workflows/ci.yml").read_text())
     m = re.search(r"^  tasks:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", text, re.S | re.M)
     return re.split(r"(?m)^      - ", m.group(1))[1:] if m else []
 
