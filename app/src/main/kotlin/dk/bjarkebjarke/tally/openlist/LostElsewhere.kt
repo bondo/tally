@@ -67,7 +67,7 @@ internal class LostElsewhere(
 
     fun tell(notice: OpenListNotice) =
         waiting.update { now ->
-            // Equal ones say the same, those that name something else do not; the dropped changes are one, counted
+            // Equal ones say the same, also two items of one name; the dropped changes are one, counted
             val same =
                 now.firstOrNull {
                     it.notice == notice ||
@@ -103,7 +103,8 @@ internal class LostElsewhere(
 /**
  * The names of the lists and items shown on this phone since the app started, by their ids (M2-266): a denial carries
  * no name, and a removed item is gone from its list before the denial of its change comes. Read on the main thread,
- * written where the list is read.
+ * written where the list is read. Not cleared at sign-out: a denial is of a list the next user has opened, and that
+ * reading writes its names anew.
  */
 internal class SeenNames {
     private val lists = ConcurrentHashMap<String, String>()

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.ListValidation
-import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import io.kotest.matchers.shouldBe
@@ -122,9 +121,9 @@ class HomeListGoneMessageTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun theLongestNamesAreShownWhole() {
-        val item = "i".repeat(Validation.MAX_NAME_CODE_POINTS)
-        val list = "L".repeat(ListValidation.MAX_LIST_NAME_CODE_POINTS)
+    fun theLongestNamesAreToldInFull() {
+        val item = "milk ".repeat(40).take(ListValidation.MAX_ITEM_NAME_CODE_POINTS)
+        val list = "shop ".repeat(16).take(ListValidation.MAX_LIST_NAME_CODE_POINTS)
         show(OpenListNotice.ItemRemovedFrom(item, list))
         said("“$item” was removed from $list")
     }
