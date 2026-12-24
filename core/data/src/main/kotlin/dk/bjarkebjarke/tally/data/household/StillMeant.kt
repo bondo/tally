@@ -11,8 +11,7 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * Whether a write of the user's way out of a household still has its reason: [holds] of the docs at [paths], in that
- * order, which [sendIfStillMeant] reads. The user can have been through the same on another device, and be in a
- * household again.
+ * order ([sendIfStillMeant]). The user can have done the same on another device, and be in a household again.
  */
 internal class StillMeant(
     val paths: List<String>,
@@ -37,7 +36,7 @@ internal fun notJoinedAgain(
     householdId: String,
     member: DocumentSnapshot,
 ) = StillMeant(listOf("users/$uid", member.reference.path)) { (user, now) ->
-    user.inNoOther(householdId) && (!now.exists() || now[JOINED_AT] == member[JOINED_AT])
+    user.inNoOther(householdId) && (!now.exists() || now["joinedAt"] == member["joinedAt"])
 }
 
 private fun DocumentSnapshot.inNoOther(householdId: String) = (this[HOUSEHOLD_ID] ?: householdId) == householdId
@@ -57,14 +56,11 @@ internal suspend fun sendIfStillMeant(
 ) {
     val caller = currentCoroutineContext().job
     started {
-        val docs = meant.paths.map(db::document)
         db.runTransaction(ONE_ATTEMPT) { transaction ->
-            if (!meant.holds(docs.map(transaction::get)) || !caller.isActive) {
+            if (!meant.holds(meant.paths.map { transaction.get(db.document(it)) }) || !caller.isActive) {
                 throw FirebaseFirestoreException("no longer meant", ABORTED)
             }
             writes(transaction)
         }
     }.await()
 }
-
-private const val JOINED_AT = "joinedAt"

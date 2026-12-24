@@ -53,7 +53,7 @@ class LateLeaveEmulatorTest {
     fun aDeleteHouseholdsPageStalledOnItsWayIsRefusedAfterAShareWithANewHousehold() =
         lateDeleteHousehold(SlowLink::stall) { _, list -> "/lists/$list" }
 
-    /** What the phone asks before the page is stalled, so its answer is of the new household. */
+    /** What the phone asks before the page is stalled, here and below, so its answer is of after the share. */
     @Test
     fun aReadStalledBeforeDeleteHouseholdsPageSendsNoPageAfterAShareWithANewHousehold() =
         lateDeleteHousehold(SlowLink::stall) { ann, _ -> "/users/$ann" }
@@ -100,7 +100,6 @@ class LateLeaveEmulatorTest {
     @Test
     fun aLeavesPageStalledOnItsWayIsRefusedAfterARejoinAndAShare() = lateLeave(SlowLink::stall) { "/lists/${it.list}" }
 
-    /** What the phone asks before the page is stalled, so its answer is of after the rejoin. */
     @Test
     fun aReadStalledBeforeTheLeavesPageSendsNoPageAfterARejoinAndAShare() =
         lateLeave(SlowLink::stall, afterTheHouseholdRead = true) { "/members/${it.bob}" }
@@ -151,9 +150,8 @@ class LateLeaveEmulatorTest {
     fun aLeaveThatLosesTheConnectionEndsFailedAndCanBeDoneAgain() =
         onBobsPhone { phone, home ->
             val lost = phone.asItSends("/invites/${home.bobsInvite}") { phone.link.cut() }
-            // it does not wait for the connection
             assertEquals(Leaving.Failed, withTimeout(LEAVE_TIMEOUT_MS) { phone.households.leave(home.id) })
-            lost.await()
+            lost.await() // the Leave did not wait for the connection
             phone.reconnected()
             assertEquals(listOf(home.id), on.fields("users/${home.bob}", "householdId")) // nothing queued
             assertTrue(on.read("households/${home.id}/members/${home.bob}").exists())

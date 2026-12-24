@@ -66,8 +66,7 @@ internal class FirestoreDeleteHousehold(
     /**
      * The cleanup, then the unshare of the owner's own lists ([unshareListsInTries], PLAN 3.1 Delete household), then
      * the owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed. The
-     * unshare and the clear are never queued ([sendIfStillMeant], M2-156.1.1): the owner's other device can finish all
-     * this while the connection is lost, and share the same lists with a new household.
+     * last two are never queued ([sendIfStillMeant]): the owner can do them on another device and share the lists anew.
      */
     private suspend fun cleanedUpAndCleared(
         uid: String,

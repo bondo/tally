@@ -24,7 +24,8 @@ interface Households {
      * HH-05 Leave (PLAN 3.1) of [householdId] as a plain member: the caller's invites to it beyond the batch's
      * [LEAVE_BATCH_INVITES] deleted first in pages ([inviteDeletes]), then one batch (the own member doc, the rest of
      * the invites, the users-doc clear), then the app's household-name copy deleted (HH-06 household name). The
-     * caller's lists shared with it are unshared before all that, and once more after the batch.
+     * caller's lists shared with it are unshared before all that, and once more after the batch. One that loses the
+     * connection ends as failed; its batch and unshares are not queued (M2-156.1.1).
      */
     suspend fun leave(householdId: String): Leaving
 

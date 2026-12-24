@@ -33,6 +33,7 @@ import dk.bjarkebjarke.tally.domain.household.leaveRefusal
 import dk.bjarkebjarke.tally.domain.household.membershipRefusal
 import dk.bjarkebjarke.tally.domain.household.writeTries
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
 import java.time.Instant
 
@@ -187,9 +188,9 @@ class FirestoreHouseholds(
      * ([unshareLateShares]); the outcome stays [Leaving.Left] when that fails.
      *
      * The unshares and the batch are of the membership read first ([notJoinedAgain], M2-156.1.1): a phone that lost the
-     * connection, or waited for it, takes nobody out of the household who left and joined again on another device, and
-     * no list out of a new one. It ends [Leaving.Failed], as does a Leave whose batch landed but whose answer was lost:
-     * the users-doc listener shows that one, and its last unshare is not done.
+     * connection undoes no rejoin, new household or share made on another device. It ends [Leaving.Failed], also when
+     * the batch landed and only its answer was lost (the users-doc listener shows it). They go past the write queue, so
+     * what it holds is sent first, in [QUEUED_MS]: after the Leave the rules deny a change to another's list.
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
@@ -197,7 +198,9 @@ class FirestoreHouseholds(
         return try {
             val member = started { db.document(memberPath(householdId, uid)).get(Source.SERVER) }.await()
             val meant = notJoinedAgain(uid, householdId, member)
-            val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId, meant) }
+            val sent = withTimeoutOrNull(QUEUED_MS) { session.awaitPendingWrites() } ?: false
+            val outcome =
+                writeTries(Leaving.Failed) { if (sent) leaveOnce(uid, householdId, meant) else Leaving.Failed }
             if (outcome == Leaving.Left) {
                 names.delete()
                 unshareLateShares(db, uid, householdId, meant)
@@ -214,8 +217,7 @@ class FirestoreHouseholds(
      * deleted first in pages, then one batch (ADR 0002 (e)), sent as a transaction that is never queued
      * ([sendIfStillMeant]): the own member doc, the rest of the invites and the users-doc clear, which the rules allow
      * once the member doc is gone after the batch (M1-08). The leaver's lists are unshared before all that
-     * ([unshareListsOf]), so an interrupted Leave leaves no list shared but one being deleted, which stays so until its
-     * delete ends (M2-173.1).
+     * ([unshareListsOf]), so an interrupted Leave leaves no list shared but one being deleted (M2-173.1).
      */
     private suspend fun leaveOnce(
         uid: String,
@@ -255,6 +257,7 @@ class FirestoreHouseholds(
         auth.currentUser?.uid?.let { deletion.delete(it, householdId) } ?: Deletion.Failed
 }
 
+private const val QUEUED_MS = 5_000L
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"
 internal const val HOUSEHOLDS = "households"
@@ -295,7 +298,7 @@ internal suspend fun <T> serverTransaction(
     return result
 }
 
-/** [doc] read from the server into the phone's cache, after a transaction that wrote it. */
+/** [doc] read again after a transaction that wrote it, into the phone's cache unless an open listener answers. */
 internal suspend fun cacheFromServer(doc: DocumentReference) {
     try {
         started { doc.get(Source.SERVER) }.await()
