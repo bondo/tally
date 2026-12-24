@@ -12,9 +12,16 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import kotlin.random.Random
 
+// trace: M3-04.1
 // trace: M3-04 ITEM-06.1 ITEM-06.3 ITEM-06.4 ITEM-06.5 ITEM-07.1 ITEM-07.2 ITEM-07.3
 
 private const val ME = "me"
@@ -35,6 +42,7 @@ private class OpenPhone(
     val items = names.associateWith { ListItem(it, it, false, null, null, ANNA, time(0), time(0), ANNA) }.toMutableMap()
     val hers = mutableMapOf<Pair<String, ItemField?>, Int>()
     val wrote = mutableMapOf<String, Int>()
+    val denied = mutableSetOf<String>()
     private val queue = ArrayDeque<() -> Unit>()
     private var clock = 0
 
@@ -80,6 +88,35 @@ private class OpenPhone(
         queue += { history.settled(entry) }
     }
 
+    /** A write of mine that the server denies: my copy shows it, and is without it again. */
+    fun denied(
+        id: String,
+        change: HistoryChange,
+    ): String {
+        val before = items.toMap()
+        val entry = history.note(id, items[id], change)
+        write(ME, id, change)
+        queue += { history.settled(entry) }
+        items.clear()
+        items += before
+        queue += { history.seen { ids -> before.values.filter { it.id in ids } } }
+        queue += { history.denied(entry) }
+        denied += id
+        return entry
+    }
+
+    /** I tick [id] and rename it, but her same tick came first: mine is denied, and no snapshot shows that. */
+    fun deniedUnseen(id: String) {
+        val now = items.getValue(id)
+        val tick = history.note(id, now, SetHave(!now.have))
+        write(ME, id, SetHave(!now.have))
+        queue += { history.settled(tick) }
+        hers[id to null] = clock
+        mine(id, rename(now.values.fields, now.name + "x"))
+        queue += { history.denied(tick) }
+        denied += id
+    }
+
     fun anna(
         id: String,
         change: HistoryChange,
@@ -91,8 +128,7 @@ private class OpenPhone(
     /** One tap on Undo or Redo, which the phone answers after what is queued; null: the button is off. */
     fun tap(redo: Boolean = false): StepPlan? {
         deliver()
-        val stacks = history.stacks()
-        val step = (if (redo) stacks.redo else stacks.undo).lastOrNull() ?: return null
+        val step = history.stacks().next(redo) ?: return null
         val id = step.last.itemId
         val plan = history.plan(step, items[id], items[id]?.createdAt, items.size)
         val since = { slot: ItemField? -> (hers[id to slot] ?: 0) > wrote.getValue(step.last.id) }
@@ -100,7 +136,8 @@ private class OpenPhone(
             withClue("$plan of $step over her") { written(plan.change).none(since) shouldBe true }
             mine(id, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
         } else {
-            withClue("$plan of $step, an item she left alone") { (ItemField.entries + null).any(since) shouldBe true }
+            val left = (ItemField.entries + null).none(since) && id !in denied // OpenHistory.denied
+            withClue("$plan of $step, an item she left alone") { left shouldBe false }
             withClue("$step, dropped") { history.stacks().run { undo + redo }.none { it == step } shouldBe true }
         }
         return plan
@@ -120,15 +157,26 @@ private class OpenPhone(
                 rnd.nextBoolean() -> SetHave(!now.have)
                 else -> Edit(now.values.fields, values.fields).takeIf { it.fields.isNotEmpty() } ?: return
             }
-        if (who == ME) mine(id, change) else anna(id, change)
+        if (who == ANNA) return anna(id, change)
+        when (rnd.nextInt(6)) {
+            0 -> denied(id, change)
+            1 -> if (now == null) mine(id, change) else deniedUnseen(id)
+            else -> mine(id, change)
+        }
     }
 }
 
 private fun rename(
     from: String,
     to: String,
-) = Edit(ItemFields(from), ItemFields(to))
+) = rename(ItemFields(from), to)
 
+private fun rename(
+    from: ItemFields,
+    to: String,
+) = Edit(from, from.copy(name = to))
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class OpenHistoryTest :
     FunSpec({
         test("each kind of change is taken back and put on again, newest first, till the buttons are off") {
@@ -272,6 +320,187 @@ class OpenHistoryTest :
             phone.items.keys shouldBe setOf(MILK)
         }
 
+        // trace: M3-04.1 ITEM-06.3
+        // S1-01 of #1420: we both ticked Milk, mine is denied, and my copy then shows nothing but my rename.
+        test("a denied tick is no step, and no Undo takes off her tick, also not one of an older tick of mine") {
+            val phone = OpenPhone()
+            phone.deniedUnseen(MILK)
+            phone.tap().shouldBeInstanceOf<StepPlan.Write>()
+            phone.tap() shouldBe null
+            phone.items.getValue(MILK).let { it.name to it.have } shouldBe (MILK to true)
+
+            val second = OpenPhone()
+            second.mine(MILK, SetHave(true))
+            second.mine(MILK, SetHave(false))
+            second.deniedUnseen(MILK)
+            second.tap().shouldBeInstanceOf<StepPlan.Write>()
+            listOf(second.tap(), second.tap()) shouldBe List(2) { StepPlan.ChangedSince }
+            second.tap() shouldBe null
+            second.items.getValue(MILK).have shouldBe true
+        }
+
+        test("a denied Undo gives its step back, which then counts as changed since") {
+            val phone = OpenPhone()
+            val milk = phone.items.getValue(MILK).values
+            phone.mine(MILK, Remove(milk, mine = false))
+            phone.deliver()
+            val step = phone.undo().single()
+            phone.history.name(MILK) shouldBe MILK // for the message, though it is gone
+            val undo = phone.history.note(MILK, null, Add(milk), undoes = step.id)
+            phone.undo() shouldBe emptyList()
+            phone.history.settled(undo)
+            phone.history.seen { emptyList() }
+            phone.history.denied(undo)
+            phone.undo() shouldBe listOf(step)
+            phone.history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+        }
+
+        test("a denied write sent again is a step again, which others changed in what it wrote only") {
+            val phone = OpenPhone()
+            phone.mine(MILK, rename(MILK, OAT))
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val (named, ticked) = phone.undo()
+            phone.history.denied(ticked.id)
+            phone.undo() shouldBe listOf(named)
+            phone.history.resent(ticked.id)
+            phone.undo() shouldBe listOf(named, ticked)
+            phone.items[MILK] = phone.items.getValue(MILK).copy(have = true)
+            val plans = listOf(ticked, named).map { phone.history.plan(it, phone.items[MILK], null, 1) }
+            plans.map { it is StepPlan.Write } shouldBe listOf(false, true)
+            val gone = OpenPhone()
+            gone.mine(MILK, Remove(gone.items.getValue(MILK).values, mine = false))
+            gone.deliver()
+            val removed = gone.undo().single()
+            gone.history.denied(removed.id)
+            gone.history.resent(removed.id)
+            gone.history.plan(removed, null, null, 0) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1 ITEM-06.4 ITEM-07.4
+        test("the buttons, the next step, the item's last name and whether a write waits follow each change") {
+            val phone = OpenPhone()
+            val history = phone.history
+            val now = { listOf(history.offered.value.undo, history.offered.value.redo, history.quiet.value) }
+            now() shouldBe listOf(false, false, true)
+            phone.mine(MILK, rename(MILK, OAT))
+            now() shouldBe listOf(true, false, false)
+            phone.deliver()
+            now() shouldBe listOf(true, false, true)
+            history.name(MILK) shouldBe OAT
+            history.stacks().next(redo = false) shouldBe phone.undo().single()
+            history.stacks().next(redo = true) shouldBe null
+            phone.tap()
+            now() shouldBe listOf(false, true, false)
+            phone.deliver()
+            history.stacks().run { next(redo = true) shouldBe redo.single() }
+            phone.anna(MILK, rename(MILK, "Rye"))
+            phone.anna(MILK, Remove(phone.items.getValue(MILK).values, mine = true))
+            phone.tap(redo = true) shouldBe StepPlan.ChangedSince
+            now() shouldBe listOf(false, false, true)
+            history.name(MILK) shouldBe "Rye"
+            val denied = history.note(MILK, null, SetHave(true))
+            now().first() shouldBe true
+            history.denied(denied)
+            now().first() shouldBe false
+            history.resent(denied)
+            now().first() shouldBe true
+        }
+
+        test("quiet once every write is settled, and at that moment the next step can be planned") {
+            runTest {
+                val phone = OpenPhone(MILK, "Bread")
+                val (milk, bread) = phone.items.values.toList()
+                val ids = listOf(milk, bread).map { phone.history.note(it.id, it, SetHave(true)) }
+                var plan: StepPlan? = null
+                // Resumed in place, as on Main.immediate.
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    phone.history.quiet.first { it }
+                    plan = phone.history.plan(phone.undo().last(), bread.copy(have = true, updatedBy = ME), null, 2)
+                }
+                phone.history.settled(ids.first())
+                phone.history.quiet.value shouldBe false
+                phone.history.settled(ids.last())
+                plan.shouldBeInstanceOf<StepPlan.Write>()
+            }
+        }
+
+        test("a denied write leaves alone a newer step of mine, and an older one of another field") {
+            val milk = OpenPhone().items.getValue(MILK).copy(updatedBy = ME)
+            val left = { changes: List<HistoryChange>, denied: Int, now: ListItem ->
+                val history = OpenHistory(ME)
+                val ids = changes.map { history.note(MILK, milk, it) }
+                ids.forEach(history::settled)
+                history.denied(ids[denied])
+                history.plan(history.stacks().undo.last(), now, null, 1)
+            }
+            left(listOf(SetHave(true), SetHave(false)), 0, milk).shouldBeInstanceOf<StepPlan.Write>()
+            val ticked = milk.copy(have = true)
+            left(listOf(SetHave(true), rename(MILK, OAT)), 1, ticked).shouldBeInstanceOf<StepPlan.Write>()
+            val fields = ItemFields(MILK)
+            val year = Edit(fields, fields.copy(releaseYear = 2001))
+            val dated = milk.copy(releaseYear = 2001)
+            left(listOf(year, rename(MILK, OAT)), 1, dated).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        // trace: M3-04.1 ITEM-03.1
+        test("the snackbar's removal is of its own item, none that an Undo made, and open again after a Redo") {
+            val phone = OpenPhone(MILK, "Bread")
+            phone.mine("new", Add(ItemValues(ItemFields("Rye"), false, null)))
+            phone.tap()
+            phone.history.removal("new") shouldBe null
+            listOf(MILK, "Bread").forEach { phone.mine(it, Remove(phone.items.getValue(it).values, mine = false)) }
+            phone.history.removal(MILK) shouldBe phone.undo().first()
+            phone.tap()
+            phone.tap(redo = true)
+            phone.history.removal("Bread") shouldBe phone.undo().last()
+        }
+
+        // trace: M3-04.1 ITEM-03.1
+        test("the snackbar's removal is my last one of the item, and tells when an Undo took it back") {
+            val phone = OpenPhone()
+            val milk = phone.items.getValue(MILK).values
+            val removal = { phone.history.removal(MILK) }
+            phone.mine(MILK, SetHave(true))
+            removal() shouldBe null
+            phone.mine(MILK, Remove(milk.copy(have = true), mine = false))
+            val step = phone.undo().last()
+            removal() shouldBe step
+            phone.tap()
+            removal()?.run { id to last.undoes } shouldBe (step.id to step.id)
+            phone.mine(MILK, SetHave(false)) // ends the redo, but it is still taken back
+            removal()?.last?.undoes shouldBe step.id
+            phone.history.denied(phone.history.note(MILK, null, Remove(milk, mine = false)))
+            removal()?.id shouldBe step.id
+            phone.mine(MILK, Remove(milk, mine = false))
+            phone.anna(MILK, Add(milk))
+            phone.tap() shouldBe StepPlan.ChangedSince
+            removal()?.last?.undoes shouldBe null // dropped, but the snackbar's Undo still takes it back
+            (removal()!!.id > step.id) shouldBe true
+        }
+
+        test("each open list has one history of the signed-in user, till it is closed or they sign out") {
+            runTest {
+                val all = OpenHistories()
+                val seen = mutableListOf<StepsOffered>()
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { all.offered("l1").toList(seen) }
+                all.of(ME, "l1") shouldBe null
+                val first = all.begin(ME, "l1")
+                all.begin(ME, "l1") shouldBe first // the screen reads the list again
+                first.note(MILK, null, SetHave(true))
+                val second = all.begin(ME, "l2").apply { note(MILK, null, SetHave(true)) }
+                listOf(all.of(ANNA, "l1"), all.of(null, "l1")) shouldBe listOf(null, null)
+                all.end("l1")
+                listOf("l1", "l2").map { all.of(ME, it) } shouldBe listOf(null, second)
+                all.begin(ME, "l1").note(MILK, null, SetHave(true))
+                all.begin(ANNA, "l1") // another user, whom my steps are not offered
+                all.of(ME, "l1") shouldBe null
+                all.clear()
+                listOf("l1", "l2").map { all.of(ANNA, it) ?: all.of(ME, it) } shouldBe listOf(null, null)
+                seen.map { it.undo } shouldBe listOf(false, true, false, true, false)
+            }
+        }
+
         // trace: M3-04 ITEM-06.7 ITEM-06.8
         test("on a full list a removal stays on the stack until there is room") {
             val phone = OpenPhone()
@@ -315,7 +544,7 @@ class OpenHistoryTest :
                 }
                 val last = phone.state()
                 while (phone.tap() != null) Unit
-                val alone = first.filterKeys { id -> phone.hers.none { it.key.first == id } }
+                val alone = first.filterKeys { id -> id !in phone.denied && phone.hers.none { it.key.first == id } }
                 phone.state().filterKeys { it in alone } shouldBe alone
                 while (phone.tap(redo = true) != null) Unit
                 phone.state() shouldBe last
