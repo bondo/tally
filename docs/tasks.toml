@@ -8015,12 +8015,12 @@ notes = "area:sync-merge, follow-up #874 of #861. Lists.finishDeletes answers Fi
 id = "M2-173.1"
 title = "The start-time list delete no longer fails the self-heal's unshare (#873)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-173", "M2-22"]
-notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. Since M2-156.1 the self-heal's pages are transactions (unshareListsUnqueued), which that hook does not see before they land: there use SlowLink.beforeSending as LateUnshareEmulatorTest does; the hook still works for the Leave and Delete household. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
+depends_on = ["M2-173", "M2-22", "M2-147", "M2-156.1"]
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. A list the start's resume deletes between the unshare's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, waited for the next process start. ListUnshare.kt lists and sends again, up to WRITE_ATTEMPTS, on a denial (triesUntilAllowed): the self-heal's and an account deletion's transactions (unshareListsUnqueued), Delete household and the Leave's last unshare (unshareListsInTries). The Leave's first unshare keeps leaveOnce's own tries. Lists the server holds as deleting are left out of the pages (unsharePages), as four or more of them used up the tries. Tests: LateUnshareEmulatorTest (self-heal, SlowLink.beforeSending), LeaveListsEmulatorTest (Delete household, duringTheUnshareOf), HH-06.6; HouseholdsTest (the tries)."
 
 [[task]]
 id = "M2-193"

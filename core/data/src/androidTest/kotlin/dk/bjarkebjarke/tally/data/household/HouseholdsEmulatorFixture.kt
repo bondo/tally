@@ -144,6 +144,15 @@ open class HouseholdsEmulatorFixture {
 
     private fun limited(change: suspend () -> Unit) = runBlocking { withTimeout(CHANGE_TIMEOUT_MS) { change() } }
 
+    /**
+     * M2-173.1: the last step of the start's list delete (`FirestoreLists.finishDeletes`) on the list [id], past the
+     * rules, as the hooks that call it cannot use the phone.
+     */
+    internal fun deleteAsTheResume(id: String) {
+        val delete = JSONObject().put("delete", EmulatorRest.document("lists/$id"))
+        EmulatorRest.commitAsAdmin(delete, idempotent = true)
+    }
+
     /** The list [id]'s `schemaVersion` set to [value] past the rules (a string fails `listInts` in every update). */
     internal fun schemaVersion(
         id: String,
