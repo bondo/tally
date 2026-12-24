@@ -92,11 +92,11 @@ def value(block: str, key: str) -> str:
 
 
 def section(text: str, start: str) -> str:
-    """The text from the heading that starts with `start` to the next heading of any level."""
+    """The text from the heading that starts with `start` to the next heading (a `# metrics:` line of a code block is none)."""
     head, found, rest = text.partition("\n" + start)
     if not found:
         raise AssertionError(f"no section {start!r}")
-    return start + re.split(r"^#{1,4} ", rest, maxsplit=1, flags=re.M)[0]
+    return start + re.split(r"^#{2,4} ", rest, maxsplit=1, flags=re.M)[0]
 
 
 def definition_text(name: str) -> str:
