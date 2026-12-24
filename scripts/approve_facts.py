@@ -262,9 +262,7 @@ def harmless(f: File) -> bool:
     return not any(n.startswith(exempt_kinds.WIRING) for n in names) and (kinds == {"doc"} or kinds == {"test"} and f.get("status") != "removed")
 
 
-def beyond_the_commits(
-    api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool, search: exempt_kinds.Search
-) -> str:
+def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool, search: exempt_kinds.Search) -> str:
     """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only."""
     try:
         merge_base = api.get(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"] if merged else ""
@@ -291,9 +289,7 @@ def search_checkout(sha: str, names: Sequence[str]) -> list[str]:
     return exempt_kinds.git_search(HERE.parent, sha, names)
 
 
-def test_first(
-    api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File], base: str, head: str, search: Search
-) -> tuple[str, str]:
+def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File], base: str, head: str, search: Search) -> tuple[str, str]:
     """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.

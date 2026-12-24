@@ -1,7 +1,7 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
 Kind 1: only version, lock, checksum and licence-list values differ.
-Kind 3: whole Kotlin or Python files are deleted, no file left mentions a name they declared, and a deleted test exercises a deleted file.
+Kind 3: whole Kotlin or Python files are deleted, no file left mentions a name they declared, and a deleted Kotlin test exercises a deleted file.
 Kind 4: Kotlin and Python files with the same code, and the same comments that a tool may read, before and after.
 Kind 2 comes with M2-219.2.
 """
@@ -14,10 +14,9 @@ import json
 import os
 import re
 import subprocess
-import sys
 import tokenize
 import tomllib
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +39,9 @@ NPM_SECTIONS = ("dependencies", "devDependencies", "peerDependencies", "optional
 DEPENDENCY_FILES = (CATALOG, METADATA, LICENCES, NPM_MANIFEST, NPM_LOCK)
 TEXT_SUFFIXES = (".kt", ".kts", ".py")  # the files whose comments the script can tell from code
 # A comment a tool may read is no descriptive text: `word:` at its start (trace:, type:, justified:, ledger-group:), a TAG-, or a switch.
-DIRECTIVE_RE = re.compile(r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter|\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck)\b")
+DIRECTIVE_RE = re.compile(
+    r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter|\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck)\b"
+)
 PLAIN_ANNOTATIONS = ("Composable", "Deprecated", "JvmInline", "OptIn", "Suppress")  # Kotlin annotations that register nothing
 DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a "{" or "@" in it is not read as code
@@ -167,7 +168,7 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
                 depth += {"/*": 1, "*/": -1}.get(part, 0)
             comments.append(text[start:i])
             # Whether such a comment ends the line is not for this script to say, unless a real line break is beside it.
-            if "\n" in comments[-1] and code and code[-1] != "\n" and not re.compile(r"[ \t\r]*(\n|$)").match(text, i) and "\n" not in code[-2:]:
+            if "\n" in comments[-1] and code and "\n" not in code[-2:] and not re.compile(r"[ \t\r]*(\n|$)").match(text, i):
                 raise Unproven("a block comment with a line break sits between code on both sides")
             space(" ")
         elif take(r"[ \t\r]+"):
@@ -261,45 +262,12 @@ def kotlin_test_uses(path: str, text: str, deleted: set[str]) -> None:
     starts = [i for i, t in enumerate(code) if t in ("fun", "val", "var")]
     members = [code[a:b] for a, b in zip(starts, [*starts[1:], len(code)], strict=False)]
     heads = [code[a:b] for a, b in zip([0, *starts], starts, strict=False)]  # what precedes each member: its annotations
-    tests = [m for head, m in zip(heads, members, strict=True) if any(a == "@" and b.endswith(("Test", "Property")) for a, b in zip(head, head[1:]))]
+    marks = [any(a == "@" and b.endswith(("Test", "Property")) for a, b in zip(head, head[1:], strict=False)) for head in heads]
+    tests = [m for m, marked in zip(members, marks, strict=True) if marked]
     used = set(deleted)
     while more := {m[1].strip("`") for m in members if len(m) > 1 and used & set(m[2:])} - used:
         used |= more
     if not tests or not all(used & set(m[2:]) for m in tests):
-        raise Unproven(f"{path}: not every test in it can be read as a test of the deleted code")
-
-
-def python_test_uses(path: str, text: str, deleted: set[str]) -> None:
-    """The test imports nothing of ours but deleted files, names no other script, and every test function mentions a deleted one."""
-    try:
-        nodes = list(ast.walk(ast.parse(text)))
-    except (SyntaxError, ValueError) as e:
-        raise Unproven(f"{path} cannot be parsed ({type(e).__name__})") from e
-
-    def words(node: ast.AST) -> Iterator[str]:
-        for n in ast.walk(node):
-            yield from [getattr(n, "id", None) or getattr(n, "attr", None) or ""]
-
-    used = set(deleted)
-    for node in nodes:
-        if isinstance(node, ast.Import | ast.ImportFrom):
-            modules = [node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]
-            for module in (m.split(".")[0] for m in modules):
-                if module in ("importlib", "runpy") or module not in deleted | sys.stdlib_module_names:
-                    raise Unproven(f"{path} imports {module or 'by a relative path'}, which is not deleted")
-            used |= {a.asname or a.name for a in node.names if set(modules) & deleted}
-        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-            if other := [x for x in re.findall(r"([\w-]+)\.(?:py|sh)\b", node.value) if x not in deleted]:
-                raise Unproven(f"{path} names another script, {other[0]}")
-    functions = [n for n in nodes if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)]
-    while True:
-        more = {f.name for f in functions if used & set(words(f))}
-        more |= {w for n in nodes if isinstance(n, ast.Assign) and used & set(words(n.value)) for t in n.targets for w in words(t)}
-        if not (more := more - used - {"", "self"}):
-            break
-        used |= more
-    tests = [f for f in functions if f.name.startswith("test")]
-    if not tests or not all(used & set(words(f)) for f in tests):
         raise Unproven(f"{path}: not every test in it can be read as a test of the deleted code")
 
 
@@ -317,11 +285,9 @@ def declared_names(path: str, text: str) -> set[str]:
 
 
 def tested_file(path: str) -> str:
-    """The code file a test file is named after ("" for none)."""
-    if m := re.fullmatch(r"(.*)src/(?:test|androidTest)/(.*?)Tests?\.kt", path):
-        return f"{m.group(1)}src/main/{m.group(2)}.kt"
-    m = re.fullmatch(r"(.*?)(?<![^/])test_(\w+\.py)", path)
-    return m.group(1) + m.group(2) if m else ""
+    """The code file a Kotlin test file is named after ("" for none)."""
+    m = re.fullmatch(r"(.*)src/(?:test|androidTest)/(.*?)Tests?\.kt", path)
+    return f"{m.group(1)}src/main/{m.group(2)}.kt" if m else ""
 
 
 def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> None:
@@ -343,10 +309,9 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
         if (subject := tested_file(path)) not in names:
             raise Unproven(f"{path} does not go with the code it tests: no deleted file has its name")
         stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        if path.endswith(".py"):
-            python_test_uses(path, texts[path], names[subject])
-        else:
-            kotlin_test_uses(path, texts[path], names[subject] | {subject.rsplit("/", 1)[-1].removesuffix(".kt")})
+        if not path.endswith(".kt"):
+            raise Unproven(f"{path}: only a Kotlin test can be read")
+        kotlin_test_uses(path, texts[path], names[subject] | {stem.removesuffix("Test").removesuffix("Tests")})
         wanted.add(stem)
     if used := search(sorted(wanted)):
         raise Unproven(f"{used[0]} still mentions a deleted name")
