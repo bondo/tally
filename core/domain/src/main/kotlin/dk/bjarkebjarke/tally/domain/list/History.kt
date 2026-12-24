@@ -40,7 +40,7 @@ sealed interface HistoryChange {
  * ordered as text. [at] is the server's time, null only while the server has not confirmed the entry. An Undo or Redo
  * names the change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
  * about. [base]: the newest `updatedAt` my phone had seen when I made the change, for an edit when its sheet opened,
- * not at Save; null if none (H3).
+ * not at Save; an Undo that shows the other version had seen what it read for that; null if none (H3).
  */
 data class HistoryEntry(
     val id: String,

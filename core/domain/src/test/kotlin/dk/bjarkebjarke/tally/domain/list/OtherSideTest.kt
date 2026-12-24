@@ -23,6 +23,7 @@ private val SAW = ItemFields("Milk")
 private val OAT = ItemFields("Oat milk")
 private val SKIMMED = ItemFields("Skimmed")
 private val SOY = ItemFields("Soy milk")
+private val OAT_1979 = OAT.copy(releaseYear = 1979)
 
 private fun at(n: Int) = Instant.ofEpochMilli(n.toLong())
 
@@ -42,6 +43,8 @@ private fun replaced(
 
 private val undoes = { entry: HistoryEntry -> entry.copy(undoes = "1") }
 private val redoes = { entry: HistoryEntry -> entry.copy(redoes = "1") }
+
+private fun ItemFields.item(have: Boolean = false) = ItemValues(this, have, createdAt = null)
 
 private fun entry(
     uid: String?,
@@ -67,24 +70,27 @@ class OtherSideTest :
         val hers = HER to Edit(SAW, OAT)
         val mine = MY to Edit(SAW, SKIMMED)
         val oat = OtherSide(OAT, NAME, by = setOf(HER))
+        val edit = entry(MY, 5, mine.second)
+        val removed = entry(MY, 5, Remove(SAW.item(), mine = false))
+        val late = { change: HistoryChange -> MY to undoes(entry(MY, 5, change).second) }
 
         test("her name that my edit replaced unseen is the other side, unless my phone had seen it") {
             replaced(hers, mine) shouldBe oat
             replaced(hers, mine, seen = null) shouldBe oat
             replaced(hers, mine, seen = 1) shouldBe null
-            replaced(hers, HER to Edit(OAT, ItemFields("Soy milk")), mine, seen = 1)?.fields?.name shouldBe "Soy milk"
+            replaced(hers, HER to Edit(OAT, SOY), mine, seen = 1)?.fields?.name shouldBe "Soy milk"
             replaced(mine) shouldBe null
         }
 
         // Milk, my Skimmed, then her Oat milk without an entry: my next edit replaced that, seen or unseen.
         test("a write without an entry (an older app version) is not a conflict") {
-            replaced(mine, MY to Edit(OAT, ItemFields("Soy milk")), seen = 1) shouldBe null
-            replaced(mine, MY to Edit(SKIMMED, ItemFields("Soy milk")), seen = 1) shouldBe null
+            replaced(mine, MY to Edit(OAT, SOY), seen = 1) shouldBe null
+            replaced(mine, MY to Edit(SKIMMED, SOY), seen = 1) shouldBe null
         }
 
         test("the last value before my edit counts, by whoever wrote it, and only one other than I saw and wrote") {
-            replaced(hers, BO to Edit(OAT, ItemFields("Soy milk")), mine) shouldBe
-                OtherSide(ItemFields("Soy milk"), NAME, by = setOf(BO))
+            replaced(hers, BO to Edit(OAT, SOY), mine) shouldBe
+                OtherSide(SOY, NAME, by = setOf(BO))
             replaced(hers, HER to Edit(OAT, SAW), mine) shouldBe null
             replaced(HER to Edit(SAW, SKIMMED), mine) shouldBe null
         }
@@ -97,12 +103,12 @@ class OtherSideTest :
                 setOf(ItemField.ReReleaseYear)
             replaced(hers, MY to Edit(SAW, SAW.copy(releaseYear = 1980))) shouldBe null
             // The writers of the fields in conflict, not of the others.
-            val year = BO to Edit(OAT, OAT.copy(releaseYear = 1979))
+            val year = BO to Edit(OAT, OAT_1979)
             replaced(hers, year, mine)?.by shouldBe setOf(HER)
             replaced(hers, year, MY to Edit(SAW, ItemFields("Skimmed", 1980)))?.by shouldBe setOf(HER, BO)
             // She had not seen his name when she set the year: the name stays.
             replaced(BO to Edit(SAW, OAT), HER to Edit(SAW, SAW.copy(releaseYear = 1979)), mine) shouldBe
-                OtherSide(OAT.copy(releaseYear = 1979), NAME, by = setOf(BO))
+                OtherSide(OAT_1979, NAME, by = setOf(BO))
             // A tick cannot conflict, and who ticked wrote no name (H3).
             replaced(BO to SetHave(true), mine) shouldBe null
             replaced(hers, BO to SetHave(true), mine) shouldBe oat
@@ -142,8 +148,8 @@ class OtherSideTest :
                 OtherSide(SAW, emptySet(), have = false, by = setOf(BO))
             replaced(hers, HER to Edit(OAT, SAW), removal) shouldBe null
             // Once one field of hers counts all do, as the item comes back as a whole.
-            val back = HER to Edit(OAT.copy(releaseYear = 1979), OAT)
-            replaced(HER to Edit(SAW, OAT.copy(releaseYear = 1979)), back, removal)?.changed shouldBe
+            val back = HER to Edit(OAT_1979, OAT)
+            replaced(HER to Edit(SAW, OAT_1979), back, removal)?.changed shouldBe
                 setOf(ItemField.Name, ItemField.ReleaseYear)
             // Bo removed it and put it back with another name.
             val restored = BO to Add(ItemValues(OAT, have = true, createdAt = at(0)))
@@ -155,67 +161,62 @@ class OtherSideTest :
             val year = SAW.copy(releaseYear = 1979)
             replaced(HER to Edit(SAW, year), HER to Edit(year, SAW), MY to Edit(SAW, OAT), removal) shouldBe
                 OtherSide(OAT, NAME, mine = NAME)
-            replaced(MY to Edit(SAW, OAT), HER to Edit(OAT, OAT.copy(releaseYear = 1979)), removal) shouldBe
-                OtherSide(OAT.copy(releaseYear = 1979), NAME + ItemField.ReleaseYear, mine = NAME, by = setOf(HER))
+            replaced(MY to Edit(SAW, OAT), HER to Edit(OAT, OAT_1979), removal) shouldBe
+                OtherSide(OAT_1979, NAME + ItemField.ReleaseYear, mine = NAME, by = setOf(HER))
         }
 
         test("before the server confirmed my edit, all that it holds comes before it; what came later never counts") {
             val her = HER to HistoryEntry("1", at(5), "item", hers.second)
-            val edit = HistoryEntry("2", null, "item", mine.second, base = at(4))
-            Conflicts.otherSide(edit, listOf(her, MY to edit)) shouldBe oat
-            Conflicts.otherSide(edit, listOf(MY to edit, her)) shouldBe null
-            Conflicts.otherSide(edit.copy(), listOf(MY to edit, her)) shouldBe null // read again: another object
-            Conflicts.otherSide(edit, listOf(her.first to her.second.copy(id = "2"), MY to edit)) shouldBe oat
+            val sending = HistoryEntry("2", null, "item", mine.second, base = at(4))
+            Conflicts.otherSide(sending, listOf(her, MY to sending)) shouldBe oat
+            Conflicts.otherSide(sending, listOf(MY to sending, her)) shouldBe null
+            Conflicts.otherSide(sending.copy(), listOf(MY to sending, her)) shouldBe null // read again: another object
+            Conflicts.otherSide(sending, listOf(her.first to her.second.copy(id = "2"), MY to sending)) shouldBe oat
             // Nor has my phone seen on the server what is not confirmed there, whatever the base.
-            val sent = MY to edit.copy(id = "1")
-            Conflicts.otherSide(edit.copy(base = at(9)), listOf(sent, MY to edit)) shouldBe
+            val sent = MY to sending.copy(id = "1")
+            Conflicts.otherSide(sending.copy(base = at(9)), listOf(sent, MY to sending)) shouldBe
                 OtherSide(SKIMMED, emptySet(), mine = NAME)
         }
 
         // M3.md H9: a log goes when its writer leaves.
         test("their logs are gone, all or in part: my Undo that showed their version says what it was") {
-            val edit = entry(MY, 5, mine.second)
             val undo = Edit(SKIMMED, OAT)
             find(edit, showed(undo)) shouldBe OtherSide(OAT, NAME)
             find(edit, showed(undo, ConflictHalf.Before)) shouldBe null
             find(edit, showed(undo, half = null)) shouldBe null
             find(edit, showed(undo, of = "4")) shouldBe null
             // My late Undo landed on her name, the same as the one it took back.
-            val late = entry(MY, 5, Edit(SKIMMED, SAW)).run { copy(second = second.copy(undoes = "1")) }
-            find(late, showed(Edit(SAW, SKIMMED))) shouldBe OtherSide(SKIMMED, NAME)
+            find(late(Edit(SKIMMED, SAW)), showed(Edit(SAW, SKIMMED))) shouldBe OtherSide(SKIMMED, NAME)
+            find(late(Remove(SKIMMED.item(), mine = false)), showed(Add(SKIMMED.item()))) shouldBe
+                OtherSide(SKIMMED, ItemField.entries.toSet())
+            val (was, now) = ItemFields("Skimmed", 1980) to ItemFields("Skimmed", 1979)
+            find(entry(BO, 2, Edit(was, now)), late(Edit(was, SAW)), showed(Edit(SAW, now), seen = 5)) shouldBe
+                OtherSide(now, NAME + ItemField.ReleaseYear, by = setOf(BO))
 
             // Hers with the name is gone, Bo's with the year is there.
-            val both = entry(MY, 5, Edit(SAW, ItemFields("Skimmed", 1980)))
-            val year = entry(BO, 2, Edit(OAT, OAT.copy(releaseYear = 1979)))
-            find(year, both, showed(Edit(ItemFields("Skimmed", 1980), OAT.copy(releaseYear = 1979)))) shouldBe
-                OtherSide(OAT.copy(releaseYear = 1979), setOf(ItemField.Name, ItemField.ReleaseYear), by = setOf(BO))
+            find(entry(BO, 2, Edit(OAT, OAT_1979)), entry(MY, 5, Edit(SAW, was)), showed(Edit(was, OAT_1979))) shouldBe
+                OtherSide(OAT_1979, NAME + ItemField.ReleaseYear, by = setOf(BO))
 
             // The check comes back too: with the item, or alone after an Undo made before I saw it.
-            val removal = entry(MY, 5, Remove(ItemValues(SAW, have = false, createdAt = null), mine = false))
-            val back = Add(ItemValues(SAW, have = true, createdAt = null))
-            find(removal, showed(back))?.have shouldBe true
-            find(removal, showed(SetHave(true))) shouldBe OtherSide(SAW, emptySet(), have = true)
+            find(removed, showed(Add(SAW.item(have = true)))) shouldBe OtherSide(SAW, emptySet(), have = true)
+            find(removed, showed(Add(OAT.item()))) shouldBe OtherSide(OAT, NAME)
+            find(removed, showed(SetHave(true))) shouldBe OtherSide(SAW, emptySet(), have = true)
 
             // Their logs are there: they count, also when my Undo showed an earlier name that was gone again.
             val (oat, milk) = entry(HER, 1, hers.second) to entry(HER, 2, Edit(OAT, SAW))
-            for (write in listOf(edit, removal)) {
-                val early = if (write == edit) undo else Add(ItemValues(OAT, have = false, createdAt = null))
+            for (write in listOf(edit, removed)) {
+                val early = if (write == edit) undo else Add(OAT.item())
                 find(oat, milk, write, showed(early))?.run { fields.name to by } shouldBe ("Milk" to setOf(HER))
             }
         }
 
-        test(
-            "a part of their logs is gone: what my Undo showed counts over all that it had seen, not over later ones",
-        ) {
-            val edit = entry(MY, 5, mine.second)
+        test("a part of their logs is gone: what my Undo showed counts over what it had seen, not over later ones") {
             val undo = showed(Edit(SKIMMED, OAT), seen = 5)
             find(entry(BO, 1, Edit(SAW, SOY)), edit, undo) shouldBe OtherSide(OAT, NAME)
             find(entry(MY, 1, Edit(SAW, SOY)), entry(MY, 5, Edit(SOY, SKIMMED)), undo) shouldBe OtherSide(OAT, NAME)
             // Bo wrote it too, but not last: whose it was is gone.
             find(entry(BO, 1, Edit(SAW, OAT)), entry(BO, 2, Edit(OAT, SOY)), edit, undo) shouldBe OtherSide(OAT, NAME)
-            val removal = entry(MY, 5, Remove(ItemValues(SAW, have = false, createdAt = null), mine = false))
-            val back = showed(Add(ItemValues(OAT, have = false, createdAt = null)), seen = 5)
-            find(entry(BO, 1, Edit(SAW, SOY)), removal, back) shouldBe OtherSide(OAT, NAME)
+            find(entry(BO, 1, Edit(SAW, SOY)), removed, showed(Add(OAT.item()), seen = 5)) shouldBe OtherSide(OAT, NAME)
             // Its phone had seen only Bo's name, or hers is there still.
             val early = showed(Edit(SKIMMED, OAT), seen = 1)
             val soy = entry(HER, 2, Edit(OAT, SOY))
@@ -225,30 +226,30 @@ class OtherSideTest :
 
         test("of two Undos that showed their version the last one counts, field by field") {
             val early = showed(Edit(SKIMMED, OAT), seen = 1, n = 8)
-            find(entry(MY, 5, mine.second), early, showed(Edit(SAW, SOY), seen = 8)) shouldBe OtherSide(SOY, NAME)
-            val year = showed(Edit(OAT, OAT.copy(releaseYear = 1979)), seen = 8)
+            find(edit, early, showed(Edit(SAW, SOY), seen = 8)) shouldBe OtherSide(SOY, NAME)
+            val year = showed(Edit(OAT, OAT_1979), seen = 8)
             find(entry(MY, 5, Edit(SAW, ItemFields("Skimmed", 1980))), early, year) shouldBe
-                OtherSide(OAT.copy(releaseYear = 1979), NAME + ItemField.ReleaseYear)
+                OtherSide(OAT_1979, NAME + ItemField.ReleaseYear)
         }
 
         test("while their logs are there, my Undo that showed their version changes nothing") {
-            val year = OAT.copy(releaseYear = 1979)
-            val theirs = arrayOf(entry(HER, 1, Edit(SAW, year)), entry(HER, 2, Edit(year, OAT)))
-            val edit = entry(MY, 5, Edit(SAW, ItemFields("Skimmed", 1980)))
-            find(*theirs, edit) shouldBe oat
-            find(*theirs, edit, showed(Edit(SKIMMED, OAT), seen = 5)) shouldBe oat
-            // After a removal the Undo brings the whole item back.
-            val removal = entry(MY, 5, Remove(ItemValues(SAW, have = false, createdAt = null), mine = false))
-            val back = { fields: ItemFields, have: Boolean ->
-                showed(Add(ItemValues(fields, have, createdAt = at(0))), seen = 5)
+            val theirs = arrayOf(entry(HER, 1, Edit(SAW, OAT_1979)), entry(HER, 2, Edit(OAT_1979, OAT)))
+            val both = entry(MY, 5, Edit(SAW, ItemFields("Skimmed", 1980)))
+            find(*theirs, both) shouldBe oat
+            find(*theirs, both, showed(Edit(SKIMMED, OAT), seen = 5)) shouldBe oat
+            // After a removal the Undo brings the whole item back; the removal may be a late Undo.
+            val tick = entry(BO, 3, SetHave(true))
+            for (removal in listOf(removed, late(removed.second.change))) {
+                find(entry(HER, 1, hers.second), tick, removal, showed(Add(OAT.item(have = true)), seen = 5)) shouldBe
+                    OtherSide(OAT, NAME, have = true, by = setOf(HER, BO))
             }
-            find(entry(HER, 1, hers.second), removal, back(OAT, false)) shouldBe oat
-            find(entry(BO, 1, SetHave(true)), removal, back(SAW, true)) shouldBe
+            val back = entry(HER, 2, Edit(OAT, SAW))
+            find(entry(HER, 1, hers.second), back, tick, removed, showed(Add(SAW.item(have = true)), seen = 5)) shouldBe
                 OtherSide(SAW, emptySet(), have = true, by = setOf(BO))
         }
 
         test("an Undo of someone else that names an id like that of my entry shows nothing") {
-            find(entry(MY, 5, mine.second), HER to showed(Edit(SKIMMED, OAT)).second) shouldBe null
+            find(edit, HER to showed(Edit(SKIMMED, OAT)).second) shouldBe null
         }
 
         // The model keeps each field's value with who wrote it and when, as the server does; no window of a log.
