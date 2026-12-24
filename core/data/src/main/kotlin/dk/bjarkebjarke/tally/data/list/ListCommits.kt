@@ -46,7 +46,7 @@ internal class ListCommits(
         was: Instant? = null,
     ): Boolean = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1, was))
 
-    /** This client deletes [listId]: what is denied of it from before is no longer wanted, also when it lands yet. */
+    /** This client deletes [listId]: what is denied of it from before is no longer wanted, even if its create lands. */
     fun deleted(listId: String) {
         changes.note(listId, null)
         session.deniedLists.gone(listId)

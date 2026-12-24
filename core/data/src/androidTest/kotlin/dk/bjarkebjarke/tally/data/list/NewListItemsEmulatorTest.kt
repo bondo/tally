@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListChange
@@ -72,14 +73,23 @@ class NewListItemsEmulatorTest {
     @After
     fun tearDown() = on.tearDown()
 
+    // Milk is ticked, Eggs deleted, Bread deleted and brought back by an Undo, and Beer renamed.
     @Test
-    fun aNewListRefusedOnceAndLetInUnderItsLastNameKeepsItsItemAndTheTick() =
+    fun aNewListRefusedOnceAndLetInUnderItsLastNameKeepsWhatWasDoneOnIt() =
         offline {
             val id = create()
             assertEquals(ItemTick.Queued, items.setHave(id, add(id, "Milk"), true))
+            val deleted =
+                listOf(
+                    "Eggs",
+                    "Bread",
+                ).map { add(id, it) }.map { (items.delete(id, it) as ItemDelete.Deleted).item }
+            assertEquals(ItemUndo.Queued, items.undo(id, deleted.last()))
+            val opened = deleted.last().copy(id = add(id, "Beer"), name = "Beer")
+            assertEquals(ItemSave.Saved, items.save(id, opened, ItemFields("Ale"), false))
             assertEquals(ListRename.Renamed, lists.rename(id, "Films"))
             online()
-            assertThere(id, listOf("Milk"), have = 1)
+            assertThere(id, listOf("Milk", "Bread", "Ale"), have = 1)
         }
 
     // R1-03 of #1393: with a read-back for each item most of them were lost, unseen.
