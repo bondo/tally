@@ -1,0 +1,195 @@
+package dk.bjarkebjarke.tally.openlist
+
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeItems
+import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+// trace: M2-266 SYNC-02.3
+
+private fun list(
+    id: String,
+    name: String,
+) = TallyList(id, ListKind.PLAIN, name, "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
+
+private fun item(
+    id: String,
+    name: String,
+) = ListItem(id, name, false, null, null, "sam", Instant.ofEpochSecond(1), Instant.EPOCH, "sam")
+
+/** M2-266 (#1341): what the home says of a removed item or a full list names them, as last seen on this phone. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeNoticeNamesTest {
+    private val items = FakeItems("sam")
+    private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+    private val model by lazy { OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 5_000L } }
+
+    @Before
+    fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun resetDispatcher() = Dispatchers.resetMain()
+
+    private fun TestScope.collecting() {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+    }
+
+    /** The list [id] was opened here, showed [listItems], and was left. */
+    private fun visit(
+        id: String,
+        name: String,
+        vararg listItems: ListItem,
+    ) {
+        items.seed(list(id, name), listItems.toList())
+        model.open(id)
+        model.close()
+    }
+
+    private fun denied(
+        kind: DeniedWrite,
+        listId: String,
+        itemId: String?,
+    ) {
+        items.denials.tryEmit(ItemDenial(listId, itemId, kind)) shouldBe true
+    }
+
+    /** All the home says, in order, each shown to its end. */
+    private fun told(): List<OpenListNotice> =
+        generateSequence {
+            model.homeNotice.value
+                ?.also { it.onOver() }
+                ?.notice
+        }.toList()
+
+    @Test
+    fun aRemovedItemAndAFullListAreNamed() =
+        runTest {
+            collecting()
+            visit("l1", "Groceries", item("1", "Milk"))
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            denied(DeniedWrite.ListFull, "l1", "2")
+            told() shouldBe
+                listOf(OpenListNotice.ItemRemovedFrom("Milk", "Groceries"), OpenListNotice.NamedListFull("Groceries"))
+        }
+
+    @Test
+    fun theNameIsKeptWhenTheListNoLongerHoldsTheItemAndIsTheLatestSeen() =
+        runTest {
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk")))
+            model.open("l1")
+            items.seed(list("l1", "Shopping"), listOf(item("1", "Oat milk")))
+            items.seed(list("l1", "Shopping")) // removed by another member
+            model.close()
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            told() shouldBe listOf(OpenListNotice.ItemRemovedFrom("Oat milk", "Shopping"))
+        }
+
+    @Test
+    fun aNameNotKnownHereGivesTheMessageWithoutNames() =
+        runTest {
+            collecting()
+            visit("l1", "Groceries", item("1", "Milk"))
+            denied(DeniedWrite.ItemRemoved, "l1", "9") // never seen
+            denied(DeniedWrite.ItemRemoved, "l1", null)
+            denied(DeniedWrite.ItemRemoved, "l2", "1") // the id of an item of another list
+            denied(DeniedWrite.ListFull, "l2", "1")
+            told() shouldBe listOf(OpenListNotice.ItemRemoved, OpenListNotice.ListFull)
+        }
+
+    @Test
+    fun eachNameIsToldAndTheSameOneOnlyOnce() =
+        runTest {
+            collecting()
+            visit("l1", "Groceries", item("1", "Milk"), item("2", "Eggs"))
+            visit("l2", "Hardware", item("1", "Nails"))
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            denied(DeniedWrite.ItemRemoved, "l1", "2")
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            denied(DeniedWrite.ListFull, "l1", "3")
+            denied(DeniedWrite.ListFull, "l2", "3")
+            denied(DeniedWrite.ListFull, "l1", "4")
+            told() shouldBe
+                listOf(
+                    OpenListNotice.ItemRemovedFrom("Milk", "Groceries"),
+                    OpenListNotice.ItemRemovedFrom("Eggs", "Groceries"),
+                    OpenListNotice.NamedListFull("Groceries"),
+                    OpenListNotice.NamedListFull("Hardware"),
+                )
+        }
+
+    @Test
+    fun theOpenListKeepsItsMessageAndTheHomeNamesWhatWasNotOverWhenItWasLeft() =
+        runTest {
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk"), item("2", "Eggs")))
+            model.open("l1")
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            denied(DeniedWrite.ItemRemoved, "l1", "2")
+            model.notice.value shouldBe OpenListNotice.ItemRemoved
+            model.homeNotice.value shouldBe null
+            model.close()
+            told() shouldBe
+                listOf(
+                    OpenListNotice.ItemRemovedFrom("Milk", "Groceries"),
+                    OpenListNotice.ItemRemovedFrom("Eggs", "Groceries"),
+                )
+        }
+
+    @Test
+    fun aMessageOverOnTheOpenListIsNotSaidAgainOnTheHome() =
+        runTest {
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk"), item("2", "Eggs")))
+            model.open("l1")
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            model.dismissNotice()
+            denied(DeniedWrite.ItemRemoved, "l1", "2")
+            model.close()
+            told() shouldBe listOf(OpenListNotice.ItemRemovedFrom("Eggs", "Groceries"))
+        }
+
+    @Test
+    fun aMessageReplacedByAnotherKindIsNotSaidOnTheHome() =
+        runTest {
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk")))
+            model.open("l1")
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            denied(DeniedWrite.ListFull, "l1", "2")
+            model.close()
+            told() shouldBe listOf(OpenListNotice.NamedListFull("Groceries"))
+        }
+
+    @Test
+    fun whatTheOpenListHeldIsNotSaidAfterAnotherListWasOpened() =
+        runTest {
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk")))
+            items.seed(list("l2", "Hardware"))
+            model.open("l1")
+            denied(DeniedWrite.ItemRemoved, "l1", "1")
+            model.open("l2")
+            model.close()
+            told() shouldBe emptyList()
+        }
+}

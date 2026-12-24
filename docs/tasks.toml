@@ -8917,6 +8917,17 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 
 # slot 6
 [[task]]
+id = "M2-266"
+title = "The messages on the Lists screen name the item and the list (#1341)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-128.1"]
+notes = "Follow-up #1341; wording by owner decision 8038508439 item 3 on #1430. A removed item is named with its list and a full list by its name, as last seen on this phone, else the text without names; one message per name. The open list keeps its texts"
+
+[[task]]
 id = "M2-216"
 title = "Tooling: a class A row whose code is in app/ can have an integration-level test (#1367)"
 milestone = "M2"

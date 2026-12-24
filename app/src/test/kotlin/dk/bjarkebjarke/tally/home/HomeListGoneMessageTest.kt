@@ -3,11 +3,17 @@ package dk.bjarkebjarke.tally.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.ListValidation
+import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.openlist.HomeNotice
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import io.kotest.matchers.shouldBe
@@ -19,6 +25,7 @@ import org.robolectric.annotation.Config
 
 // trace: M2-33 SYNC-02.4 SYNC-02.5
 // trace: M2-128.1 SYNC-02.4 SYNC-02.5 SYNC-02.6
+// trace: M2-266 SYNC-02.3
 
 /** M2-33: the home says why the open list was left, once; M2-128: and which changes were lost on lists not open. */
 @RunWith(RobolectricTestRunner::class)
@@ -77,6 +84,49 @@ class HomeListGoneMessageTest {
     fun refusedChangesAreToldOnTheHomeInDanish() {
         show(OpenListNotice.ChangesDropped(2))
         compose.onNodeWithText("2 ændringer kunne ikke gemmes").assertIsDisplayed()
+    }
+
+    /** The message is on screen and TalkBack is told of it: it sits in a live region. */
+    private fun said(text: String) {
+        compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNode(hasAnyAncestor(keyIsDefined(SemanticsProperties.LiveRegion)) and hasText(text)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aRemovedItemIsNamedWithItsListInEnglish() {
+        show(OpenListNotice.ItemRemovedFrom("Milk", "Groceries"))
+        said("“Milk” was removed from Groceries")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aRemovedItemIsNamedWithItsListInDanish() {
+        show(OpenListNotice.ItemRemovedFrom("Mælk", "Indkøb"))
+        said("»Mælk« er fjernet fra Indkøb")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFullListIsNamedInEnglish() {
+        show(OpenListNotice.NamedListFull("Groceries"))
+        said("Groceries is full")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aFullListIsNamedInDanish() {
+        show(OpenListNotice.NamedListFull("Indkøb"))
+        said("Indkøb er fuld")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theLongestNamesAreShownWhole() {
+        val item = "i".repeat(Validation.MAX_NAME_CODE_POINTS)
+        val list = "L".repeat(ListValidation.MAX_LIST_NAME_CODE_POINTS)
+        show(OpenListNotice.ItemRemovedFrom(item, list))
+        said("“$item” was removed from $list")
     }
 
     @Test
