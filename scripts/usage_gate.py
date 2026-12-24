@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.rate_limit_json, encoding="utf-8") as f:
                 text = f.read()
         try:
-            info = json.loads(agent_metrics.reply_json_text(text) if args.reply is not None else text)
+            info = json.loads(agent_metrics.reply_json_text(text) if args.reply is not None else text)  # type: ignore[no-untyped-call]  # justified: agent_metrics is not strict yet
         except ValueError as e:
             raise ValueError(f"RATE_LIMIT_JSON is not JSON: {e}") from e
         context = None
