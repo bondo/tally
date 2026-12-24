@@ -68,6 +68,19 @@ class ShownListTest {
     }
 
     @Test
+    fun `given back, what was refused stays till the copy has it again or the server answered`() {
+        shown.next(null, food)
+        shown.next(Held, open("Food"))
+        assertEquals(food, shown.next(null, open("Food"))) // not sent again yet
+        assertEquals(names("1 Milk", "2 Eggs"), names(shown.next(null, open("Food", "1 Milk"))))
+        assertEquals(names("2 Eggs"), names(shown.next(null, open("Food")))) // Milk deleted here
+        assertEquals(open("Food"), shown.next(null, open("Food"), synced = true))
+        assertEquals(open("Food"), shown.next(null, open("Food")))
+        shown.next(Held, open("Food"))
+        assertEquals(OpenList.AccessLost, shown.next(null, OpenList.AccessLost))
+    }
+
+    @Test
     fun `only a list refused for good ends as never saved`() {
         shown.next(null, food)
         assertEquals(OpenList.NeverSaved, shown.next(Lost, food))

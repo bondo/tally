@@ -37,8 +37,9 @@ internal class ShownList {
     fun next(
         create: ListDenial?,
         now: OpenList,
+        synced: Boolean = false,
     ): OpenList {
-        if (create != ListDenial.Held) before = now as? OpenList.Open
+        if (synced || create != ListDenial.Held) before = now as? OpenList.Open
         return when {
             create == ListDenial.Lost -> lostState(create)
             create != ListDenial.Held -> now

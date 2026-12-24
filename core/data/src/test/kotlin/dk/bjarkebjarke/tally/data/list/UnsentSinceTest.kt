@@ -1,5 +1,15 @@
 package dk.bjarkebjarke.tally.data.list
 
+import dk.bjarkebjarke.tally.domain.list.ListDenial
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,4 +54,26 @@ class UnsentSinceTest {
         assertFalse(unsent.since(list))
         assertTrue(unsent.since(items))
     }
+
+    // trace: M2-128.4.2
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a denied create is waited for, its list shown meanwhile, and only one given back may be read`() =
+        runTest(UnconfinedTestDispatcher()) {
+            for ((answer, there) in listOf(null to true, ListDenial.Lost to false, ListDenial.Dropped to false)) {
+                val creates = MutableStateFlow(mapOf("l" to ListDenial.Held))
+                val copy =
+                    flow {
+                        emit("copy")
+                        awaitCancellation()
+                    }
+                val seen = mutableListOf<Any>()
+                val waiting = launch { flow { emit(emitTillCreated("l", creates, copy)) }.toList(seen) }
+                assertEquals(listOf<Any>("copy"), seen)
+                creates.value = listOfNotNull(answer).associateBy { "l" }
+                waiting.join()
+                assertEquals(listOf("copy", there), seen)
+                assertEquals(listOf<Any>(false), flow { emit(emitTillCreated("m", creates, copy)) }.toList())
+            }
+        }
 }

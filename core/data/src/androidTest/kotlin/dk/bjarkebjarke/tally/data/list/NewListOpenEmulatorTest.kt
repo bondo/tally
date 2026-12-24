@@ -3,13 +3,19 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -72,6 +78,21 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Milk", "Another")
         }
 
+    @Test // offline before it is sent again: the copy has the list again, not yet its item
+    fun anItemStillRefusedStaysOnTheOpenListAndASaveOfItIsNotToldOfAsRemoved() =
+        openWhileRefused { id, shown, answer ->
+            val milk = (shown.value as OpenList.Open).items.single()
+            val db = new.on.session.firestore()
+            db.disableNetwork().await()
+            answer.setResult(Unit)
+            withTimeout(WAIT_MS) { while (new.items.add(id, ItemFields("Eggs")) !is ItemAdd.Added) delay(POLL_MS) }
+            shown.untilItems("Milk", "Eggs")
+            assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Oat milk"), false))
+            db.enableNetwork().await()
+            new.settled()
+            new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing told of
+        }
+
     @Test
     fun anOpenNewListWhoseReadBackFailsIsAccessLost() =
         openWhileRefused { _, shown, answer ->
@@ -115,4 +136,9 @@ class NewListOpenEmulatorTest {
 
     private suspend fun MutableStateFlow<OpenList>.untilItems(vararg names: String) =
         with(screen) { untilItems(*names) }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        const val POLL_MS = 20L
+    }
 }
