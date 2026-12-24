@@ -21,5 +21,5 @@ git add app/src/test/screenshots && git commit
 ```
 
 ## Facts that save time
-- Screenshot test: `signin/SignInMessageScreenshotTest.kt`. `verify.sh --fast` and the pre-push hook each take over 10 minutes: run in the background.
+- Screenshot test: `app/src/test/kotlin/dk/bjarkebjarke/tally/signin/SignInMessageScreenshotTest.kt`. `verify.sh --fast` and the pre-push hook each take over 10 minutes: run in the background.
 - Not changed, on purpose: a second offline try leaves the same state, so TalkBack does not announce the line again (as on the other forms).
