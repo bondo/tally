@@ -116,7 +116,7 @@ object StepPlans {
         wrote: OthersSince.Wrote,
         createdAt: Instant?,
     ): HistoryChange? {
-        val now = item?.let { ItemFields(it.name, it.releaseYear, it.reReleaseYear) }
+        val now = item?.fields
         val untouched = wrote == OthersSince.NOTHING
         return when (change) {
             is HistoryChange.Remove -> {
@@ -149,7 +149,7 @@ object StepPlans {
 }
 
 /** These fields with [fields] as in [from]. */
-private fun ItemFields.with(
+internal fun ItemFields.with(
     fields: Collection<ItemField>,
     from: ItemFields,
 ) = ItemFields(

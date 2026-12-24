@@ -496,6 +496,7 @@ dependencies {
     // M1-66: :core:data ships in the app, Firebase and Credential Manager with it (the Hilt bindings are M1-88).
     implementation(project(":core:data"))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     // M2-26: the last-opened times (L18) in an app-private DataStore.
     implementation(libs.androidx.datastore.preferences)

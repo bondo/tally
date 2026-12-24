@@ -1,9 +1,9 @@
 # Privatliv i Tally
 
-> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5
-> igen 2026-12-23), undtagen linjerne om fastgjorte lister og om det huskede filter i
-> afsnit 2, der afventer godkendelse (opgave MO-O24), og afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og
-> ingen påstand om, at appen overholder nogen lov. Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
+> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
+> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen afsnit 10, et udkast der afventer godkendelse
+> (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov. Tekst i
+> `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
 ## 1. Hvem står bag
@@ -175,4 +175,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22 og i afsnit 5 igen 2026-12-23. Linjerne om fastgjorte lister og om det huskede filter i afsnit 2 (opgave MO-O24) og afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24. Afsnit 10 afventer godkendelse._

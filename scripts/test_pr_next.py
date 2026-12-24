@@ -49,10 +49,6 @@ def facts(**kw):
         "escalation": None,
         "accepted": None,
         "disputed": 0,
-        "trial": False,
-        "opus_checked": False,
-        "check_round": False,
-        "batch_start": None,
     }
     return {**base, **kw}
 
@@ -588,6 +584,7 @@ class SlowJobRefusalTests(unittest.TestCase):
         skip = refusal("required check ui: skipped")
         ready, draft = (pr_next.refusal_steps(skip, facts(draft=d))[0] for d in (False, True))
         self.assertRegex(ready, r"pulls/7/ccr/convert_to_draft.*then scripts/mark-ready\.sh 7\b")
+        self.assertIn("wait for a running ci-slow.yml run;", ready)  # trace: M2-206.1
         self.assertIn("scripts/mark-ready.sh 7", draft)
         self.assertNotIn("convert_to_draft", draft)
         for out in (ready, draft):
@@ -601,74 +598,26 @@ class SlowJobRefusalTests(unittest.TestCase):
                 self.assertIn("ci-red-check", pr_next.refusal_steps(refusal(reason), facts())[0])
 
 
-# trace: M1-274
-@mock.patch.object(pr_next, "OPUS_CHECK", True)  # ending the trial is a one-line change of the constant: these tests hold whatever it is (R1-02)
-class SonnetTrialTests(unittest.TestCase):
-    """M1-274 (owner decision 7928611659 on #1088): a trial PR whose Sonnet round is clean gets an Opus check before ready."""
+# trace: M2-164.1
+class SonnetTrialRemovedTests(unittest.TestCase):
+    """M2-164.1 (owner decision 7956655498 on #1088): no Opus check after a clean Sonnet round, and the cap counts every round."""
 
-    def step(self, **kw):
-        return pr_next.next_step(facts(**{"trial": True, **kw}))
+    def test_the_facts_of_the_trial_are_gone(self):
+        for key in ("trial", "opus_checked", "check_round", "batch_start"):
+            self.assertNotIn(key, pr_next.KEYS)
+        self.assertFalse(hasattr(pr_next, "OPUS_CHECK"))
 
-    def assert_check(self, **kw):
-        out = self.step(**kw)
-        self.assertTrue(out.startswith("reviewer (opus check)"), (kw, out))
-        self.assertIn("spawn_msg.py opus-check --pr 7 --orchestrator <your session id> ", out)
-
-    def test_a_clean_trial_round_gets_the_check_instead_of_ready_or_merge(self):
-        record = [{"id": 5, "head": HEAD}]
-        for kw in (
-            {"draft": True},
-            {},
-            {"ci": "pending"},
-            {"draft": True, "ci": "pending"},
-            {"files": [TOOLING]},
-            {"ci": "pending", "approvals": record},
-            {"files": [RETAINED], "approvals": record},
-            {"goldens": "intended"},
-        ):
-            self.assert_check(**kw)
-
-    def test_a_checked_head_goes_on_as_before(self):
-        self.assertTrue(self.step(opus_checked=True, draft=True).startswith("mark ready"))
-        self.assertTrue(self.step(opus_checked=True).startswith("merge:"))
-
-    def test_a_pr_outside_the_trial_is_never_checked(self):
+    def test_a_clean_round_goes_to_ready_and_merge_without_a_check(self):
         self.assertTrue(pr_next.next_step(facts(draft=True)).startswith("mark ready"))
+        self.assertTrue(pr_next.next_step(facts()).startswith("merge:"))
+        self.assertIn("then mark ready", pr_next.next_step(facts(verdicts=["R:changes_requested"])))
 
-    def test_a_pr_in_one_of_the_three_areas_is_never_checked(self):
-        for label in pr_next.SENSITIVE:
-            out = self.step(labels=[label], verdicts=["R:ready_nits_only", "S:ready_nits_only"], draft=True)
-            self.assertTrue(out.startswith("mark ready"), (label, out))
-
-    def test_open_findings_a_moved_head_a_red_check_and_a_running_round_come_first(self):
-        self.assertTrue(self.step(verdicts=["R:changes_requested"], above_nit=1).startswith("fix round"))
-        self.assertTrue(self.step(goldens="not_intended").startswith("fix round"))
-        self.assertTrue(self.step(reviewed=OLD, delta=delta(3)).startswith("recheck-reviewer"))
-        self.assertIn("ci-red-check", self.step(ci="red"))
-        self.assertTrue(self.step(progress=True).startswith("wait"))
-        self.assertTrue(self.step(needs_owner=["x"]).startswith("owner"))
-
-    def test_findings_of_the_check_are_a_normal_fix_round_also_after_round_4(self):
-        cap = {"verdicts": ["R:changes_requested"], "above_nit": 1, "round": 5, "batch_round": pr_next.MAX_ROUNDS, "opus_checked": True}
-        self.assertTrue(self.step(check_round=True, **cap).startswith("fix round"))
-        earlier = {"ruling": "?", "round": 1}
-        self.assertTrue(self.step(check_round=True, escalation=earlier, **cap).startswith("fix round"))
-        self.assertTrue(self.step(check_round=False, **cap).startswith("escalation reviewer"))  # an ordinary round 4 still escalates
-        ruled = {"ruling": "fix", "round": 4}
-        self.assertTrue(self.step(check_round=True, escalation=ruled, **cap).startswith("owner"))  # no rounds after the ruling's one
-
-    def test_the_check_can_be_switched_off_in_one_line(self):
-        with mock.patch.object(pr_next, "OPUS_CHECK", False):
-            self.assertTrue(self.step(draft=True).startswith("mark ready"))
-            self.assertIn("then mark ready", self.step(verdicts=["R:changes_requested"]))
-
-    def test_accept_names_the_check_as_the_step_after_it(self):
-        kw = {"verdicts": ["R:changes_requested"]}
-        self.assertIn("then the Opus check", self.step(**kw))
-        self.assertNotIn("mark ready", self.step(**kw))
-        self.assertIn("then mark ready", self.step(opus_checked=True, **kw))
-        self.assertIn("then mark ready", pr_next.next_step(facts(**kw)))
-        self.assert_check(accepted=HEAD, **kw)
+    def test_findings_on_round_4_of_a_batch_go_to_escalation(self):
+        cap = {"verdicts": ["R:changes_requested"], "above_nit": 1, "round": 5, "batch_round": pr_next.MAX_ROUNDS}
+        for escalation in (None, {"ruling": "?", "round": 1}):
+            out = pr_next.next_step(facts(escalation=escalation, **cap))
+            self.assertTrue(out.startswith("owner" if escalation else "escalation reviewer"), (escalation, out))
+        self.assertTrue(pr_next.next_step(facts(**{**cap, "batch_round": pr_next.MAX_ROUNDS - 1})).startswith("fix round"))
 
 
 class CliTests(unittest.TestCase):

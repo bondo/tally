@@ -97,7 +97,7 @@ once.
 * Given the server demands a recent sign-in, when I confirm, then the app asks me to sign in again with the method I
   used (Google, or my password plus a code if two-step verification is on, AUTH-09) and then continues. <!-- ac: AUTH-04.4 M1 -->
 * Given my lists have a history too long to delete in one day, when I delete my account, then my lists are gone for everyone at once, and I see that
-  the rest goes on when I open Tally again; the account goes last (draft for M3, not owner-approved). <!-- ac: AUTH-04.5 M3 -->
+  the rest goes on when I open Tally again; the account goes last (owner-approved 2026-12-24, 8029096135). <!-- ac: AUTH-04.5 M3 -->
 * Items I added to lists other people created stay in those lists; items others added to my shared lists go with those lists; my name on remaining items is removed (OQ-18).
 
 **AUTH-05 Create an account with email and password.** As a new user without (or not wanting to use) a Google account,
@@ -400,7 +400,7 @@ so that I know at a glance what I have.
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
 
-**ITEM-06 Undo my changes** *(draft for M3, not owner-approved; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
+**ITEM-06 Undo my changes** *(M3, owner-approved 2026-12-24, 8029096135; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
 list one at a time, so that a wrong tap or edit never costs me anything (owner, 7960339699 and 7960457991).
 * Given I added, edited, checked, unchecked or removed an item, when I tap "Undo", then that change is taken back, and a message
   says what was undone. <!-- ac: ITEM-06.1 M3 -->
@@ -423,7 +423,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
 * Given I leave the household, am removed, delete my account, or a list stops being shared with me, then my history in that list is
   deleted, at the latest when someone next opens the list; if I come back, it starts again. <!-- ac: ITEM-06.12 M3 -->
 
-**ITEM-07 Redo** *(draft for M3, not owner-approved)*. As a user, I want to put back what I undid, so that I can go too far without worry.
+**ITEM-07 Redo** *(M3, owner-approved 2026-12-24, 8029096135)*. As a user, I want to put back what I undid, so that I can go too far without worry.
 * Given I undid a change, when I tap "Redo", then the change is back, and a message says what was redone. <!-- ac: ITEM-07.1 M3 -->
 * Given I undid several changes, when I tap "Redo" again and again, then they come back in the opposite order. <!-- ac: ITEM-07.2 M3 -->
 * Given I undid a change, when I then make a new change, then "Redo" is off; when someone else changes another item, then I can
@@ -498,10 +498,11 @@ I don't wait for nothing.
   nothing half-done is left behind (OQ-22). Deleting the account and turning two-step verification on or off need a
   recent sign-in with the server (AUTH-04, AUTH-09), so they cannot wait offline. <!-- ac: SYNC-03.1 M1 -->
 
-**SYNC-04 See the other side of a conflict** *(draft for M3, not owner-approved)*. As a member of a shared list, I want "Undo" to show
+**SYNC-04 See the other side of a conflict** *(M3, owner-approved 2026-12-24, 8029096135)*. As a member of a shared list, I want "Undo" to show
 what the other person wrote when we both changed the same thing, so that neither version is lost (owner, #15 comment 6991020343).
 * Given two people changed the same name or year without seeing each other's change, when the one whose version won taps "Undo", then
-  the other person's version is shown at once, and a message says so. <!-- ac: SYNC-04.1 M3 -->
+  the other person's version is shown at once, and a message with "Redo" says so and stays until I act, dismiss it or leave the list
+  (as in OQ-39; owner, 8029096135). <!-- ac: SYNC-04.1 M3 -->
 * Given that, when I tap "Redo", then the version that won is back. <!-- ac: SYNC-04.2 M3 -->
 * Given that, when I tap "Undo" once more instead, then the value from before both changes is shown. <!-- ac: SYNC-04.3 M3 -->
 * Given I removed an item that someone else had edited without my seeing it, when I tap "Undo", then the item is back with their
@@ -578,7 +579,7 @@ These are constraints for the data model and screens; v1 builds none of them (M2
   side of the conflict." v1 builds none of it: it keeps no history and stays last write wins per field (SYNC-02, PLAN
   section 3.2). The constraint is only that the v1 design must not rule out adding, later, a per-list history of changes
   across all members that undo and redo can replay in order, and keeping the side that lost a conflict so an undo can
-  show it. Drafted for M3: ITEM-06, ITEM-07 and SYNC-04.
+  show it. Approved for M3 (2026-12-24, 8029096135): ITEM-06, ITEM-07 and SYNC-04.
 * **Photos**: storing images likely needs Cloud Storage, which may require the paid Firebase plan (PLAN section 1 says
   free Spark); to check when photos are planned.
 

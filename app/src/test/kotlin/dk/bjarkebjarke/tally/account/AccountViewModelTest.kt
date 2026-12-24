@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -31,6 +32,7 @@ import org.junit.Test
 // trace: M2-133 AUTH-03.1 AUTH-03.2
 // trace: M2-180.5
 // trace: M2-180.6
+// trace: M2-221
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -155,40 +157,57 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun crashReportsAreOffAtFirstAndTheSwitchWritesThrough() {
-        val viewModel = viewModel()
-        viewModel.uiState.value.sendCrashReports shouldBe false
-        viewModel.setCrashReports(true)
-        viewModel.uiState.value.sendCrashReports shouldBe true
-        crashReports.isSending() shouldBe true
-        viewModel.setCrashReports(false)
-        viewModel.uiState.value.sendCrashReports shouldBe false
-        crashReports.isSending() shouldBe false
-    }
+    fun crashReportsAreOffAtFirstAndTheSwitchWritesThrough(): Unit =
+        runBlocking {
+            val viewModel = viewModel()
+            viewModel.uiState.value.sendCrashReports shouldBe false
+            viewModel.setCrashReports(true)
+            viewModel.uiState.value.sendCrashReports shouldBe true
+            crashReports.isSending() shouldBe true
+            viewModel.setCrashReports(false)
+            viewModel.uiState.value.sendCrashReports shouldBe false
+            crashReports.isSending() shouldBe false
+        }
 
     @Test
-    fun theSwitchShowsTheStoredChoiceAndOpeningReadsItAgain() {
-        crashReports.setSending(true)
+    fun theSwitchShowsTheStoredChoiceAndOpeningReadsItAgain(): Unit =
+        runBlocking {
+            crashReports.setSending(true)
+            val viewModel = viewModel()
+            viewModel.uiState.value.sendCrashReports shouldBe true
+            crashReports.setSending(false)
+            viewModel.opened()
+            viewModel.uiState.value.sendCrashReports shouldBe false
+        }
+
+    @Test
+    fun theSwitchFollowsTheTapBeforeTheChoiceIsStored() {
         val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        crashReports.saveGate = gate
+
+        viewModel.setCrashReports(true)
+
         viewModel.uiState.value.sendCrashReports shouldBe true
-        crashReports.setSending(false)
-        viewModel.opened()
-        viewModel.uiState.value.sendCrashReports shouldBe false
+        crashReports.saved shouldBe false
+        gate.complete(Unit)
+        crashReports.saved shouldBe true
     }
 
     /** M2-132: the clear turns the choice off before it can fail, and a failed sign-out stays on this screen. */
     @Test
-    fun afterAFailedSignOutTheSwitchShowsTheStoredChoice() {
-        crashReports.setSending(true)
-        userData.clearFails = true
-        val viewModel = viewModel()
-        val gate = CompletableDeferred<Unit>()
-        userData.clearGate = gate
-        viewModel.signOut()
-        crashReports.setSending(false)
-        gate.complete(Unit)
-        viewModel.uiState.value shouldBe AccountUiState(profile, failed = true, sendCrashReports = false)
-    }
+    fun afterAFailedSignOutTheSwitchShowsTheStoredChoice(): Unit =
+        runBlocking {
+            crashReports.setSending(true)
+            userData.clearFails = true
+            val viewModel = viewModel()
+            val gate = CompletableDeferred<Unit>()
+            userData.clearGate = gate
+            viewModel.signOut()
+            crashReports.setSending(false)
+            gate.complete(Unit)
+            viewModel.uiState.value shouldBe AccountUiState(profile, failed = true, sendCrashReports = false)
+        }
 
     /** M2-133: signing out cancels an unfinished deletion, so it asks first, also with every change sent. */
     @Test

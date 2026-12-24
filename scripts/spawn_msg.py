@@ -13,7 +13,6 @@ instead of sending a half-filled message.
 Usage:
   python3 -I scripts/spawn_msg.py reviewer --orchestrator SESSION (--pr N | --offline DIR)   (DIR also holds compare.json, comments.json, files.json)
   python3 -I scripts/spawn_msg.py recheck --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the recheck-reviewer role line (M1-265)
-  python3 -I scripts/spawn_msg.py opus-check --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block for the trial's Opus check (M1-274)
   python3 -I scripts/spawn_msg.py second --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the second-reviewer role line (S ids, #1005)
   python3 -I scripts/spawn_msg.py fixround --orchestrator SESSION (--pr N | --offline DIR)   the §8.8 block: open findings above nit, deferred ones apart
   python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
@@ -41,9 +40,11 @@ Usage:
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
   --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
                   effort from agents/roles.yaml (--roles FILE; reviewer: reviewer-sonnet, or reviewer for a PR labelled
-                  area:security-rules, area:sync-merge or area:release (M1-274), at max for the first two, or for a plan PR; opus-check: reviewer;
-                  recheck: recheck-reviewer), the environment (a task's notes naming tooling, or a changed path under a process file:
-                  --pr, --offline, or --changed-path P, repeatable) and the §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
+                  area:security-rules, area:sync-merge or area:release (owner decision 7956655498), at max for the first two, or for a plan PR;
+                  recheck: recheck-reviewer; implementer: a task's "Profile x" note, else implementer for a risk:high task in one of those three areas
+                  (notes or PR label), else implementer-sonnet; tooling after a failed review round stays a pick by hand), the environment (a task's
+                  notes naming tooling, or a changed path under the guard's PROTECTED list: --pr, --offline, or --changed-path P, repeatable) and the
+                  §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
                   owner-only path of every PR (--pr repeats for a batch)
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
 
@@ -73,15 +74,26 @@ import orch_wake  # noqa: E402  # justified: must follow the sys.path insert abo
 import pr_next  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
+sys.path.append(str(HERE / "hooks"))
+from pretooluse_guard import PROTECTED  # noqa: E402  # justified: must follow the sys.path append above
+
 FetchError = orch_wake.FetchError
-SECTION = dict.fromkeys(("reviewer", "recheck", "second", "opus-check"), "8.3")
+SECTION = dict.fromkeys(("reviewer", "recheck", "second"), "8.3")
 SECTION |= {"implementer": "8.2", "fixround": "8.8", "approver": "8.7", "oneoff": "8.4", "design": "8.5"}
 MAX_EFFORT_LABELS = ("area:security-rules", "area:sync-merge")  # roles.yaml reviewer.max_effort_when
 ROLES = ROOT / "agents" / "roles.yaml"
-PROCESS_RE = re.compile(
-    r"CLAUDE\.md|REVIEW\.md|agents/.*|\.claude/.*|\.github/.*|\.githooks/.*|scripts/guards\.sh|scripts/hooks/.*|scripts/test_process_docs\.py"
-)  # ORCHESTRATION 7.1
-TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env\b|TALLY_TASK=tooling", re.I)
+# ORCHESTRATION 7.1: the process files are the guard's PROTECTED list (an entry ending in / is a directory), so the two cannot differ
+PROCESS_RE = re.compile("|".join(re.escape(p) + (".*" if p.endswith("/") else "") for p in PROTECTED))
+TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env(?:ironment)?\b|TALLY_TASK=tooling", re.I)
+# M2-207.2: notes that name one of the three areas of roles.yaml's `implementer` use_when (`area:x`, `area x`, `X area`)
+_AREA = r"(?:security[- ]rules|sync[- ]merge|release)"
+_AREA_MENTION = rf"(?:\barea[: ]\s*{_AREA}(?![\w-])|\b{_AREA}[ -]areas?\b)"
+AREA_NOTES_RE = re.compile(_AREA_MENTION, re.I)
+# a mention the notes rule out ("outside the release area", "not in the security-rules, sync-merge or release area") is cut before the two searches;
+# only these small words and area names may stand between the negation and the mention, so "no data impact, release area" still counts
+NEGATED_RE = re.compile(
+    rf"\b(?:no|not|never|without|outside)(?:\s+(?:in|a|an|the|any|or|and|{_AREA},?))*\s+(?:{_AREA_MENTION}|tooling env(?:ironment)?\b)", re.I
+)
 # M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name, idioms and a negation ("no goldens") do not
 GOLDEN_NOTES_RE = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bnever )(?<!\bwithout )\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
 NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
@@ -180,27 +192,6 @@ def plan_review(dest):
     return any(re.fullmatch(r"docs/milestones/[^/]+\.md", p) for p in paths) and all(p.startswith(("docs/", "handoff/")) for p in paths)
 
 
-def trial_line(a, dest, comments, history):
-    """The Sonnet review trial's line of a §8.3 message (M1-274, ORCHESTRATION 7.2.4), or None. A trial PR is one whose round 1 ran on Sonnet:
-    an ordinary PR (no plan review) with no round yet, or with a round that already carries a `trial:` line. The fifth §8.3 block asks for
-    `trial: sonnet`, the sixth is the Opus check."""
-    if a.role not in ("reviewer", "recheck", "opus-check"):
-        return None
-    sensitive = sorted(pr_next.SENSITIVE & set(pr_labels(dest)))
-    if a.role == "opus-check":
-        if sensitive or not history:
-            raise Problem(f"opus-check: {f'{sensitive[0]} is reviewed on Opus anyway' if sensitive else 'needs an earlier round (the Sonnet one)'}")
-    else:
-        cids = {r.cid for r in history}
-        marked = any(findings.TRIAL_LINE_RE.search(str(c.get("body", ""))) for c in comments if isinstance(c, dict) and c.get("id") in cids)
-        if sensitive or plan_review(dest) or (history and not marked):
-            return None
-    found = blocks(a.doc, a.role)
-    if len(found) < 6:
-        raise Problem(f"{a.doc}: section 8.3 has no trial line blocks")
-    return one_line(found[5 if a.role == "opus-check" else 4])
-
-
 def round_label(entry):
     """Which review a round JSON came from, told by its finding ids (R reviewer, S second reviewer, FOLLOW-UPS 5 and second-reviewer.md) and its comment."""
     cid, found = entry.cid, entry.findings
@@ -297,7 +288,7 @@ def build(role, dest, a):
         }
     if role == "fixround":
         return fixround(pr, findings.read_json(dest, "comments.json", need_list=True), number, branch, head, a)
-    if role in ("reviewer", "recheck", "second", "opus-check"):
+    if role in ("reviewer", "recheck", "second"):
         comments = findings.read_json(dest, "comments.json", need_list=True)
         history = findings.rounds(comments)
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
@@ -310,7 +301,6 @@ def build(role, dest, a):
             raise Problem("recheck: needs an earlier round with an open finding (use `reviewer` for a full round)")
         values = {
             "role line": role_line(a.doc, role),
-            "trial line": trial_line(a, dest, comments, history),
             "pr": str(number),
             "head_sha": head,
             "orchestrator_session": a.orchestrator,
@@ -329,11 +319,10 @@ def build(role, dest, a):
 
 def batch_round(a, history, comments):
     """This round's number within its batch (M1-263.1.1): 1 for the first round or with --new-batch, else the last round's batch number
-    (findings.batch_round) plus 1 (a PR whose rounds carry no line is one batch so far: its round number). The trial's
-    Opus check takes no round of the batch (M1-274): it repeats the last number, so the round after it is not pushed towards the cap."""
+    (findings.batch_round) plus 1 (a PR whose rounds carry no line is one batch so far: its round number)."""
     if a.new_batch or not history:
         return 1
-    return (findings.batch_round(comments, history) or history[-1].round) + (a.role != "opus-check")
+    return (findings.batch_round(comments, history) or history[-1].round) + 1
 
 
 def fixround(pr, comments, number, branch, head, a):
@@ -496,9 +485,23 @@ def pick_environment(notes, paths):
     for path in paths:
         if PROCESS_RE.fullmatch(path):
             return "tooling", f"changed path {path}"
-    if any(TOOLING_NOTES_RE.search(n) for n in notes):
+    if any(TOOLING_NOTES_RE.search(NEGATED_RE.sub(" ", n)) for n in notes):
         return "tooling", "task notes name tooling"
     return "normal", "no process file, notes do not name tooling"
+
+
+def implementer_pick(tasks, rows, dest):
+    """`implementer` or `implementer-sonnet` (roles.yaml use_when): a task's own "Profile x" note, else `implementer` for a risk:high task in the
+    security-rules, sync-merge or release area (its notes, or the PR's label); a batch takes the stronger pick."""
+    found = [rows[t] for t in tasks if t in rows]
+    labelled = dest is not None and any(r.get("risk") == "high" for r in found) and bool(pr_next.SENSITIVE & set(pr_labels(dest)))
+    picks = []
+    for row in found:
+        notes = str(row.get("notes", ""))
+        named = NOTES_PROFILE_RE.search(notes)
+        sensitive = row.get("risk") == "high" and (labelled or AREA_NOTES_RE.search(NEGATED_RE.sub(" ", notes)))
+        picks.append(named.group(1) if named else "implementer" if sensitive else "implementer-sonnet")
+    return "implementer" if "implementer" in picks else "implementer-sonnet"
 
 
 def approver_profile(paths_per_pr):
@@ -549,17 +552,16 @@ def profile_line(a, dest, values, dests):
     notes, rows = [], {}
     paths = list(a.changed_path or [])
     prs = [f"pr:{n}" for n in pr_numbers(a, dests)]
-    if a.role in ("reviewer", "recheck", "second", "opus-check"):
+    if a.role in ("reviewer", "recheck", "second"):
         name = {"recheck": "recheck-reviewer", "second": "second-reviewer"}.get(a.role, "reviewer")
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:R{values['round']}"]
         if a.role == "reviewer" and not pr_next.SENSITIVE & set(pr_labels(dest)) and not plan_review(dest):
-            name = "reviewer-sonnet"  # the Sonnet review trial (M1-274); the tag stays role:reviewer
+            name = "reviewer-sonnet"  # ordinary full rounds run on Sonnet (owner decision 7956655498); the tag stays role:reviewer
     elif a.role in ("implementer", "oneoff"):
         _, _, rows = task_data(a, None if a.pr is None else a.pr[0])
         notes = [str(rows[t].get("notes", "")) for t in a.task if t in rows]
         base = "implementer" if a.role == "implementer" or a.role_name == "implementer" else a.role_name
-        named = [m.group(1) for m in map(NOTES_PROFILE_RE.search, notes) if m]
-        name = (named[0] if named else "implementer-sonnet") if base == "implementer" else base
+        name = implementer_pick(a.task, rows, dest) if base == "implementer" else base
         tags = milestone_tags(a.task, rows) + [f"role:{base}"] + prs
         tags += ([f"batch:{values['batch']}"] if a.role == "implementer" else []) + [f"task:{t}" for t in a.task]
     elif a.role == "design":
@@ -567,7 +569,7 @@ def profile_line(a, dest, values, dests):
         tags = milestone_tags(pr_done_ids(dests), {}) + [f"role:{name}", *prs, f"round:D{values['round']}"]
     else:
         raise Problem(f"--profile is not supported for the {a.role}")
-    if a.role in ("design", "implementer", "reviewer", "recheck", "second", "opus-check") and dest is not None and not paths:
+    if a.role in ("design", "implementer", "reviewer", "recheck", "second") and dest is not None and not paths:
         paths = changed_paths(dest)
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)

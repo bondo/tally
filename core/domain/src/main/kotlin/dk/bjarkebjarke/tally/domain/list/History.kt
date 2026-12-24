@@ -9,6 +9,11 @@ data class ItemValues(
     val createdAt: Instant?,
 )
 
+val ListItem.fields get() = ItemFields(name, releaseYear, reReleaseYear)
+
+/** This item as an add or a removal keeps it, with its [createdAt], null while that is this phone's estimate. */
+fun ListItem.kept(createdAt: Instant?) = ItemValues(fields, have, createdAt)
+
 /** What one entry of a person's log did to its item (M3.md H7), with the values as the item stores them. */
 sealed interface HistoryChange {
     data class Add(
@@ -36,9 +41,11 @@ sealed interface HistoryChange {
 }
 
 /**
- * One entry of a person's log (M3.md H2, H7); `base` and `step` come with M3-11. [id] starts with the phone's running
- * number at a fixed width, as ids are ordered as text. [at] is the server's time, null only while the server has not
- * confirmed the entry. An Undo or Redo names the change it [undoes] or [redoes], one of the two ([undoes] if both).
+ * One entry of a person's log (M3.md H2, H7). [id] starts with the phone's running number at a fixed width, as ids are
+ * ordered as text. [at] is the server's time, null only while the server has not confirmed the entry. An Undo or Redo
+ * names the change it [undoes] or [redoes], one of the two ([undoes] if both), and of a conflict the [half] it is
+ * about. [base]: the newest `updatedAt` my phone had seen when I made the change, for an edit when its sheet opened,
+ * not at Save; an Undo that shows the other version had seen what it read for that; null if none (H3).
  */
 data class HistoryEntry(
     val id: String,
@@ -47,6 +54,8 @@ data class HistoryEntry(
     val change: HistoryChange,
     val undoes: String? = null,
     val redoes: String? = null,
+    val base: Instant? = null,
+    val half: ConflictHalf? = null,
 )
 
 /**
@@ -72,6 +81,17 @@ data class HistoryStacks(
     val undo: List<HistoryStep>,
     val redo: List<HistoryStep>,
     val unknown: Set<String>,
+) {
+    val offered: StepsOffered get() = StepsOffered(undo.isNotEmpty(), redo.isNotEmpty())
+
+    /** The step the next tap on Redo ([redo]) or Undo takes. */
+    fun next(redo: Boolean): HistoryStep? = (if (redo) this.redo else undo).lastOrNull()
+}
+
+/** Whether a tap on Undo and on Redo has a step to take (ITEM-06.4, ITEM-07.4). */
+data class StepsOffered(
+    val undo: Boolean = false,
+    val redo: Boolean = false,
 )
 
 /** Undo and Redo of one person's own changes in one list, from their log (M3.md H1, H2). */

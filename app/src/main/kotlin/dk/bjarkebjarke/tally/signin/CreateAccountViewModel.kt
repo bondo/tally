@@ -66,7 +66,7 @@ class CreateAccountViewModel
 
         fun nameChanged(name: String) {
             savedState[NAME_KEY] = name
-            state.update { it.copy(name = name, nameError = null) }
+            state.update { it.copy(name = name, nameError = null, error = null) }
         }
 
         fun emailChanged(email: String) {

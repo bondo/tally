@@ -18,10 +18,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-140 AUTH-01.7 AUTH-10.3
+// trace: M2-218.1.2 SYNC-03.1
 
 /**
  * M2-140 goldens of the sign-in screen's messages: wireframe 44 (the email has a password account) and wireframe 01's
- * no-connection snackbar, hosted in TallyApp as [SignInScreenScreenshotTest] is, in the six cases of
+ * no-connection line, hosted in TallyApp as [SignInScreenScreenshotTest] is, in the six cases of
  * [GoldenCases.online].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)

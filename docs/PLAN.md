@@ -55,7 +55,8 @@ CLAUDE.md             Agent instructions: the only commands to run, and the rule
 ## 3. Data model (Firestore)
 
 ```
-users/{uid}                      { householdId, name? }                // only the user; name: AUTH-12 (P9)
+users/{uid}                      { householdId, name?, pinned? }       // only the user; name: AUTH-12 (P9); pinned: my
+                                                                       // pinned lists, at most 500 list ids; missing = none
 households/{hid}                 { name, createdBy|null, createdAt, ownerUid, deleted: bool, // null on a tombstone (M2-16)
                                    inviteWindow?, invitesInWindow?,    // invite cap, section 3.1; missing = no window
                                    countedInvite? }                    // upper-case hex SHA-256 of the counted invite's code
@@ -108,7 +109,8 @@ old app can say "Update the app" before sign-in or verification). The `config` a
 only the invites they created, the owner all: Query invites below, #280); the `removed`
 markers are owner-only (no recursive member read rule over the household).
 `users/{uid}` can be read and written only by that user, and holds nothing but
-`householdId`, which enforces one household per user (HH-01, HH-03), and `name`, the user's own name (AUTH-12, P9). The
+`householdId`, which enforces one household per user (HH-01, HH-03), `name`, the user's own name (AUTH-12, P9), and
+`pinned`, the ids of the lists they pinned (LIST-05, M2-197). The
 `householdId` field is always present: the doc is
 created with `householdId: null` (first sign-in, or before the first household action), and no write may drop
 the field. Deleting the doc is allowed only when `householdId` is `null`, never while it holds a value, live or stale
@@ -120,6 +122,14 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   together with it in one batch (M1-39); no rule compares the two. Tests (M1-08): allow create with and without
   `name`, an update of `name` alone, by an unverified user too, a 50-code-point name with non-BMP characters; deny a
   51-code-point name, spaces only, a non-string, an unknown field;
+* `pinned` may be missing (no pins); when written it is a list of at most 500 entries, each an auto-id (`[A-Za-z0-9]{20}`).
+  Rules have no loop, so they check the entries joined with commas: the length (20 characters an entry and a comma between two)
+  and a regex. The length keeps one entry from holding many ids, past the limit. No `get` or `exists`: whether the list exists is
+  not checked. The app sends one id at a time by `update()` with `arrayUnion` or `arrayRemove`, never `set(merge)`, which could
+  bring back the document of a deleted account (`docs/milestones/M2.md` N1, N2). Tests: `firebase/test/pins.test.ts`.
+  **One-way (N3):** once someone has pinned a list, also when nothing is pinned any more (the last unpin leaves an empty
+  `pinned`), rules from before M2-197 refuse every update of that person's document (a new
+  name, joining or leaving a household), so rules without `pinned` are never deployed again: a problem is fixed forward;
 * set (`null` → `hid`) only together with `existsAfter(/households/hid/members/uid)` **and**
   `getAfter(/households/$(hid)).data.deleted == false` (the create-household and join batches; P5, #210 item 2: a user
   cannot point back at a tombstone whose cleanup still keeps their member doc); a direct change from one household to
@@ -213,8 +223,8 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
 * types, string lengths and allowed enum values. **Keys** (P4, #203): every create checks
   `request.resource.data.keys().hasOnly([...])` and `hasAll([...required])`; every update row checks
   `request.resource.data.diff(resource.data).affectedKeys().hasOnly([...])` with the keys its row names (users doc:
-  `householdId`, `name`; own member doc: `displayName`; transfer: `ownerUid` on the household, `role` on each member doc; soft delete: `deleted`, `name`, `createdBy` (→ `null`, M2-16);
-  marker overwrite: `removedAt`). Keys, all required unless marked: `users` `householdId`, `name` (optional);
+  `householdId`, `name`, `pinned`; own member doc: `displayName`; transfer: `ownerUid` on the household, `role` on each member doc; soft delete: `deleted`, `name`, `createdBy` (→ `null`, M2-16);
+  marker overwrite: `removedAt`). Keys, all required unless marked: `users` `householdId`, `name` and `pinned` (optional);
   `households` `name`, `createdBy`, `createdAt`, `ownerUid`, `deleted`; `members` `role`, `displayName`, `joinedAt`,
   `viaInvite` (Join only); `removed` `removedAt`; `invites` `householdId`, `householdName`, `createdBy`, `createdAt`,
   `expiresAt`, and on the household doc `inviteWindow`, `invitesInWindow`, `countedInvite` (optional, only by the invite cap update); `lists` `kind`, `name`, `createdBy`, `sharedWith`, `schemaVersion`, `createdAt`, `updatedAt`, `itemCount`, `haveCount`, and `countedItem`, `deleting` only on the update shapes of Update list; `items` `name`, `have`, `createdBy`, `createdAt`, `updatedAt`, `updatedBy`, and `releaseYear`, `reReleaseYear` (optional, `COLLECTION` only). **Lengths** in code points as the app counts them (in the
@@ -398,6 +408,7 @@ Rules of thumb:
   | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read) |
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
+  | Open list, in a household: the names, and the loss of someone else's list (M2-225) | the household doc (1 + 1 rules read) and the members query (m member docs + 2 rules reads), which the names listen to on any list. The listeners that end someone else's shared list once the household is deleted or the caller removed are on the same two: the client sends one listen per query, so they add nothing. Not in the example below nor in `ReadEstimate` |
   | Open list, anonymise (M2-25.2) | on each open's first state from the server: on a shared list whose items hold a uid that is neither the creator's nor the caller's (a current member's too), the members query (m member docs + 2 rules reads); per page of 3 the rules' get of the list doc (+ at most the household's two); on a shared list 1 `exists()` per former uid per page that nulls it; per read again after a benign page failure (two at most), one transaction: the list doc, the page's items and, on a shared list, their former uids' member docs, each with at most 3 rules reads; 1 per nulled item the open list's own listener returns again (every other open listener of the list returns it too) |
   | List delete, one pass (M2-21) | the items query: n items (at least 1) + 1 rules read of the list (+ the household's two on a shared list); each page batch of 5 reads the list once (+ the household's two for a member); the list delete (+ the household's two for a member); each retry first re-reads the list from the server (1 + the household's two for a member) and then reads the pass again. A 2,000-item shared list: 2,003 query reads + 1,200 page rules reads + 2 |
   | Delete resume at start (M2-21) | the overview's two queries with `deleting == true`, billed as the overview open |
