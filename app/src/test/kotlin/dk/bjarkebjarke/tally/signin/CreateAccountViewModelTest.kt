@@ -171,6 +171,17 @@ class CreateAccountViewModelTest {
         viewModel.uiState.value.error shouldBe null
     }
 
+    // trace: M2-218.1.1
+    @Test
+    fun editingTheNameClearsTheOneErrorSoTheUserCanTryAgain() {
+        authentication.createUserAnswer = PasswordAnswer.TooManyAttempts
+        val viewModel = filled()
+        viewModel.createAccount()
+        viewModel.uiState.value.error shouldBe CreateAccountError.TooManyAttempts
+        viewModel.nameChanged("Kim")
+        viewModel.uiState.value.error shouldBe null
+    }
+
     @Test
     fun theShowButtonTogglesTheWordAndKeepsWhatWasTyped() {
         val viewModel = filled()

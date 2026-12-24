@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.signin
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M1-86 AUTH-01.3
+// trace: M2-218.1.2 SYNC-03.1
 
 /** M1-86 (R1-01): the route wires the Google button to the view model and the switch to the screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,6 +62,29 @@ class SignInRouteTest {
         compose.onNodeWithText("Continue with Google").performClick()
         authentication.googleIdTokens shouldBe listOf("fake-google-id-token")
         email shouldBe 0
+    }
+
+    /** M2-218.1.2 (ADR 0005): the line is gone when the screen is opened afresh, and kept over a recreation. */
+    @Test
+    fun theNoConnectionLineSurvivesARecreationButNotANewOpening() {
+        val connectivity = FakeConnectivity().apply { online = false }
+        val viewModel =
+            SignInViewModel(GoogleSignIn(connectivity, FakeGoogleCredentials(), authentication, NothingToClear))
+        var onScreen by mutableStateOf(true)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            TallyTheme(false) {
+                if (onScreen) SignInRoute(viewModel, onEmail = {}, googleEnabled = true)
+            }
+        }
+        compose.onNodeWithText("Continue with Google").performClick()
+        compose.onNodeWithText("This needs a connection").assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("This needs a connection").assertExists()
+        onScreen = false
+        compose.waitForIdle()
+        onScreen = true
+        compose.onNodeWithText("This needs a connection").assertDoesNotExist()
     }
 
     @Test

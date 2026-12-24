@@ -957,114 +957,35 @@ class CliTest(unittest.TestCase):
                 f.write_text(body)
                 self.assertTrue(self.run_cli(text, "--issues", str(f), "ready")[1].startswith("M0-01"))
 
-class OwnerDriftCheckTest(unittest.TestCase):
-    """#92: an owner task that is todo while GitHub says it is finished must fail the check."""
 
-    def check(self, g, issues=(), prs=()):
-        return tasks.owner_drift(g, list(issues), list(prs))
+# trace: M2-136.1
+class NoDriftCheckTest(unittest.TestCase):
+    """M2-136 removed the owner drift gate, the only caller of `drift --check` and owner_drift(). Plain `drift` stays and
+    still reports what the gate reported, with exit 0."""
 
-    def test_closed_issue_with_todo_row_fails(self):
-        g = graph(task("M0-O1", assignee="owner", issue=12))
-        msgs = "\n".join(self.check(g, [{"number": 12, "title": "", "state": "closed"}]))
-        self.assertIn("M0-O1: issue #12 is closed but status is todo", msgs)
-
-    def test_open_issue_with_todo_row_passes(self):
-        g = graph(task("M0-O1", assignee="owner", issue=12))
-        self.assertEqual(self.check(g, [{"number": 12, "title": "", "state": "open"}]), [])
-
-    def test_closed_issue_with_done_row_passes(self):
-        g = graph(task("M0-O1", assignee="owner", status="done", issue=12))
-        self.assertEqual(self.check(g, [{"number": 12, "title": "", "state": "closed"}]), [])
-
-    def test_closed_not_planned_with_todo_row_fails_too(self):
-        g = graph(task("M0-O1", assignee="owner", issue=12))
-        issues = [{"number": 12, "title": "", "state": "closed", "state_reason": "not_planned"}]
-        self.assertIn("M0-O1", "\n".join(self.check(g, issues)))
-
-    def test_issue_linked_by_title_counts(self):
-        g = graph(task("M0-O4", assignee="owner"))
-        issues = [{"number": 60, "title": "[owner] M0-O4: confirm the handle", "state": "closed"}]
-        self.assertIn("M0-O4", "\n".join(self.check(g, issues)))
-
-    def test_merged_pr_with_todo_owner_row_fails(self):
-        g = graph(task("M0-O7", assignee="owner", pr=1))
-        self.assertIn("M0-O7: PR #1 is merged but status is todo", "\n".join(self.check(g, prs=[{"number": 1, "merged": True}])))
-        self.assertEqual(self.check(g, prs=[{"number": 1, "merged": False}]), [])
-
-    def test_agent_tasks_are_not_part_of_the_check(self):
-        g = graph(task("M0-01", pr=3, issue=12))
-        issues = [{"number": 12, "title": "", "state": "closed"}]
-        self.assertEqual(self.check(g, issues, [{"number": 3, "merged": True}]), [])
-
-    def test_dropped_owner_task_passes(self):
-        g = graph(task("M0-O1", assignee="owner", status="dropped", issue=12))
-        self.assertEqual(self.check(g, [{"number": 12, "title": "", "state": "closed"}]), [])
-
-    def test_missing_github_data_is_no_drift(self):
-        g = graph(task("M0-O1", assignee="owner", issue=12))
-        self.assertEqual(tasks.owner_drift(g, None, None), [])
-
-    def test_output_is_sorted_by_task_id_order_in_file(self):
-        g = graph(task("M0-O2", assignee="owner", issue=2), task("M0-O1", assignee="owner", issue=1))
-        issues = [{"number": n, "title": "", "state": "closed"} for n in (1, 2)]
-        self.assertEqual([m.split(":")[0] for m in self.check(g, issues)], ["M0-O2", "M0-O1"])
-
-
-class OwnerDriftCliTest(unittest.TestCase):
     run_cli = CliTest.run_cli
 
-    def issues_file(self, d, items):
+    def closed_issue_drift(self, d, *args):
         f = Path(d, "issues.json")
-        f.write_text(json.dumps(items))
-        return str(f)
+        f.write_text(json.dumps([{"number": 12, "title": "", "state": "closed"}]))
+        return self.run_cli(task("M0-O1", assignee="owner", issue=12), "--issues", str(f), *args)
 
-    def test_check_exits_1_and_names_the_task_on_drift(self):
-        text = task("M0-O1", assignee="owner", issue=12)
+    def test_check_flag_is_refused(self):
+        for args in (("drift", "--check"), ("--check", "drift"), ("--check", "ready")):
+            with self.subTest(args=args):
+                err = io.StringIO()
+                with redirect_stdout(io.StringIO()), redirect_stderr(err), self.assertRaises(SystemExit) as raised:
+                    tasks.main(list(args))  # refused while parsing the arguments, before any file is read
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("unrecognized arguments: --check", err.getvalue())
+
+    def test_owner_drift_is_gone(self):
+        self.assertFalse(hasattr(tasks, "owner_drift"))
+
+    def test_plain_drift_still_reports_a_closed_owner_issue_and_exits_0(self):
         with tempfile.TemporaryDirectory() as d:
-            f = self.issues_file(d, [{"number": 12, "title": "", "state": "closed"}])
-            code, out, err = self.run_cli(text, "--issues", f, "drift", "--check")
-        self.assertEqual(code, 1)
-        self.assertIn("M0-O1", out + err)
-
-    def test_check_exits_0_without_owner_drift(self):
-        text = task("M0-O1", assignee="owner", issue=12)
-        with tempfile.TemporaryDirectory() as d:
-            f = self.issues_file(d, [{"number": 12, "title": "", "state": "open"}])
-            code, out, _ = self.run_cli(text, "--issues", f, "drift", "--check")
-        self.assertEqual((code, out.strip()), (0, "no drift"))
-
-    def test_plain_drift_still_exits_0_on_drift(self):
-        text = task("M0-O1", assignee="owner", issue=12)
-        with tempfile.TemporaryDirectory() as d:
-            f = self.issues_file(d, [{"number": 12, "title": "", "state": "closed"}])
-            self.assertEqual(self.run_cli(text, "--issues", f, "drift")[0], 0)
-
-    def test_check_ignores_follow_up_and_agent_drift(self):
-        text = task("M0-01", pr=3) + task("M0-O1", assignee="owner", issue=12)
-        with tempfile.TemporaryDirectory() as d:
-            f = self.issues_file(d, [{"number": 12, "title": "", "state": "open"}])
-            p = Path(d, "prs.json")
-            p.write_text(json.dumps([{"number": 3, "merged": True}]))
-            self.assertEqual(self.run_cli(text, "--issues", f, "--prs", str(p), "drift", "--check")[0], 0)
-
-    def test_check_leaves_the_owner_issue_rules_to_plain_drift(self):  # CI has no wake data for them (M1-230)
-        text = task("M0-O1", assignee="owner")
-        with tempfile.TemporaryDirectory() as d:
-            f = self.issues_file(d, [])
-            self.assertEqual(self.run_cli(text, "--issues", f, "drift", "--check")[:2], (0, "no drift\n"))
-            code, out, _ = self.run_cli(text, "--issues", f, "drift")
-        self.assertEqual((code, out), (0, "M0-O1: ready owner task has no open [owner] M0-O1: issue\n"))
-
-    def test_check_without_github_input_exits_2(self):
-        code, _, err = self.run_cli(task("M0-O1", assignee="owner"), "drift", "--check")
-        self.assertEqual(code, 2)
-        self.assertIn("--issues", err)
-
-    def test_check_with_another_command_exits_1(self):
-        code, _, err = self.run_cli(task("M0-01"), "--check", "ready")
-        self.assertEqual(code, 1)
-        self.assertIn("--check", err)
-
+            code, out, _ = self.closed_issue_drift(d, "drift")
+        self.assertEqual((code, out), (0, "M0-O1: issue closed but status is todo (set done in the next PR)\n"))
 
 
 class RetroTaskTests(unittest.TestCase):
@@ -1353,25 +1274,29 @@ class SlotMergeTest(unittest.TestCase):
                     and all(d in g.by_id and (g.by_id[d].status != "todo" or g.by_id[d].assignee == "owner") for d in t.depends_on))
         self.todo = [t.id for t in g.tasks if can_finish(t)][:2]
         self.assertEqual(len(self.todo), 2)
+        # A closed burn-down refuses a new todo row (M1-FU is done), so the made-up rows go in a milestone whose burn-down is still open.
+        self.open = next(t.milestone for t in g.tasks if tasks.is_burn_down(t) and t.status == "todo")
 
     def row(self, tid, status="done"):
-        return task(tid, milestone="M1", status=status)
+        return task(tid, milestone=self.open, status=status)
 
     def test_parallel_prs_in_different_slots_that_each_finish_a_task_merge_cleanly(self):
         for a, b in ((7, 8), (0, 9), (5, 6), (1, 3)):
-            pr_a = flip(add_row(add_row(self.base, a, self.row(f"M1-90{a}")), a, self.row(f"M1-91{a}", "todo")), self.todo[0])
-            pr_b = flip(add_row(self.base, b, self.row(f"M1-90{b}")), self.todo[1])
+            new_a, new_todo, new_b = f"{self.open}-90{a}", f"{self.open}-91{a}", f"{self.open}-90{b}"
+            pr_a = flip(add_row(add_row(self.base, a, self.row(new_a)), a, self.row(new_todo, "todo")), self.todo[0])
+            pr_b = flip(add_row(self.base, b, self.row(new_b)), self.todo[1])
             clean, merged = merge(self.base, pr_a, pr_b)
             self.assertTrue(clean, (a, b))
             g = tasks.parse(merged)
-            self.assertTrue({f"M1-90{a}", f"M1-91{a}", f"M1-90{b}"} <= set(g.by_id))
+            self.assertTrue({new_a, new_todo, new_b} <= set(g.by_id))
             self.assertEqual([g.by_id[t].status for t in self.todo], ["done", "done"])
 
     def test_a_pr_that_finishes_a_row_in_a_slot_merges_with_a_new_row_in_that_slot(self):
-        base = add_row(self.base, 7, self.row("M1-907", "todo"))
-        clean, merged = merge(base, flip(base, "M1-907"), add_row(base, 7, self.row("M1-917")))
+        first, second = f"{self.open}-907", f"{self.open}-917"
+        base = add_row(self.base, 7, self.row(first, "todo"))
+        clean, merged = merge(base, flip(base, first), add_row(base, 7, self.row(second)))
         self.assertTrue(clean)
-        self.assertEqual(tasks.parse(merged).by_id["M1-907"].status, "done")
+        self.assertEqual(tasks.parse(merged).by_id[first].status, "done")
 
     def test_branches_on_planned_rows_with_one_last_digit_add_derived_rows_without_conflict(self):
         g = tasks.parse(self.base)

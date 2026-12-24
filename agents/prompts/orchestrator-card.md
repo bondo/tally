@@ -7,10 +7,10 @@ where the card and the section differ, the section wins. Read `docs/ORCHESTRATIO
 §7.7.1 to §7.7.6 lead-ins), then `Read` with `offset` and `limit` up to the next heading. `docs/PLAN.md` and `agents/roles.yaml`
 are read the same way (the part you need).
 
-A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is
-§8.1): verify the state, recreate the reminders, post `handover-ack`, and take the lock only on the `handover-released` that
-names it (`scripts/handover_check.py incoming` prints only the mismatches of §5.2 step 2; give `--log` twice, the second for `agent_metrics.py metrics-issue comments | jq -r '.[].body'`). With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
-predecessor). Then the routine below. The standing owner rules are in `docs/DECISIONS.md` (read it with the state body).
+A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is §8.1). Its start-up reading is one page,
+`python3 -I scripts/handover_check.py start --me <your session id>`: it stands in for the state body, its comments, `docs/DECISIONS.md` and steps 2 to 4 of your first wake (step 5 of that wake works from its `## PR next` lines, and the PR itself where a line does not explain the state), so do not read or print those beside it (that is the §8.1 prompt's read of the state issue).
+Then verify the state, recreate the reminders (`list_triggers` only with `enabled: true`), post `handover-ack`, and take the lock only on the `handover-released` that names you. Do not read a script's help or source as a routine: this card and §5.2 give the commands.
+Before your ack, `LOCK: not named` is expected while the body names your predecessor. With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead predecessor). Then the routine below. The standing owner rules are `docs/DECISIONS.md`: the summary gives each one's first sentence; read a rule in full before you act on it.
 
 ## Wake routine
 
@@ -54,7 +54,7 @@ you do not remember.
 10. Spawn (§7.1, §8): only tasks the ready query lists, except review rounds, fix rounds, §7.4 respawns,
     status-sync sessions and the smoke task after an environment's setup-script change; pick the environment
     first (a process file means `TALLY_TASK=tooling`), the profile from `agents/roles.yaml`, the tags (§2.1) and
-    the spawn message (`scripts/spawn_msg.py` writes §8.2 to §8.5 and §8.7: `oneoff` and `design` too; `--profile` prints the model, effort, environment and tags to pick; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
+    the spawn message (`scripts/spawn_msg.py ... --short` writes §8.2 to §8.5 and §8.8, `oneoff` and `design` too (§8.7: the approver without `--short`): send its lines above `profile:` as the prompt, the worker prints its own full message, so you neither read nor retype it (8034374024, §8); the `profile:` line has the model, effort, environment and tags; your own lines go in with `--note`; §8.1 by hand). Worker sessions are limited by the pacing cap (§7.1, `docs/DECISIONS.md` PC1 to PC4; reviewers and approvers hold no slot); throttle
     only near a limit (§7.7.6). The 8-minute post-spawn check is skipped when your check-in is due within 30
     minutes of the spawn: that check-in does it (7289078829 item 2).
 11. Ready and merge (§7.5): PR READY with green quick checks (7956734919) and a clean final round (a second-reviewer

@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -75,7 +76,7 @@ GOOD_CI = (
 )
 CLI_FILES = (
     *("scripts/check_nix_shell.py", "scripts/verify.sh", "flake.nix", "shell.nix", "flake.lock"),
-    *("firebase/package-lock.json", "firebase/.firebaserc", "docs/milestones/M1.md"),
+    *("firebase/package-lock.json", "firebase/.firebaserc", "docs/milestones/M1.md", "scripts/ci_jobs.py", "scripts/yaml_load.py"),
 )
 PIN_SLOT = "packages = [ pkgs.nodejs_22 ];"
 
@@ -208,6 +209,14 @@ class Static(unittest.TestCase):
         self.assertEqual(c.problems(*good, rules), [])
         self.assertEqual(c.problems(*good, live), c.live_job_problems(GOOD_CI, live))
 
+    def test_a_live_check_in_the_runner_list_of_another_job_is_reported(self):  # trace: M2-224
+        body = "".join(f"          {ln}\n" for ln in (ci_jobs.RUNNER, "python3 -I scripts/check_nix_shell.py --live", "EOF"))
+        listed = f"  tasks:\n    steps:\n      - name: script tests\n        run: |\n{body}"
+        for args in ((GOOD_CI + listed,), (GOOD_CI, "jobs:\n" + listed)):
+            with self.subTest(workflows=len(args)):
+                self.assertTrue(c.live_job_problems(*args))
+        self.assertTrue(self.check(ci=GOOD_CI + listed))
+
     def test_the_command_reads_the_slow_workflow_file(self):  # trace: M2-206
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -231,7 +240,7 @@ class Static(unittest.TestCase):
             self.assertIn("must run in the firebase-tooling job only, not in: firebase-tooling, nix", output)
 
     def test_the_real_ci_runs_the_live_check_in_firebase_tooling_only(self):
-        ci = read(".github", "workflows", "ci.yml")
+        ci = fixture.read_single(Path(ROOT))  # M2-206: with the jobs of ci-slow.yml
         self.assertEqual(c.live_job_problems(ci), [])
         self.assertTrue(c.live_job_problems(ci.replace("  firebase-tooling:\n", "  firebase-nix:\n", 1)))
 

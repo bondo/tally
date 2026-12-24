@@ -27,7 +27,10 @@ import java.time.Instant
 
 private fun list() = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
-/** #964, M2-128: what was lost on a list not open waits, one message per kind, until the home has shown it. */
+/**
+ * #964, M2-128: what was lost on a list not open waits, one message per kind where none is named (M2-266), until the
+ * home has shown it.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeNoticeTest {
     private val items = FakeItems("sam")

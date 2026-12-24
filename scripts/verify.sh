@@ -116,7 +116,7 @@ gradle() { ./gradlew -q --console=plain "$@"; }
 
 # M1-173 (owner decision 7337055374): the slow hook-tests and firebase-rules steps run only when the change since the
 # merge base with origin/main touches one of their inputs (scripts/ci_scope.py local-steps prints `skip <steps>` or `run`); anything but a
-# clean `skip` runs both. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
+# clean `skip` runs both. CI never goes through verify.sh: main runs every step, and a PR skips the hook tests by the same list (M2-207.1).
 slow_scope=
 verify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
 slow_names=
@@ -192,6 +192,7 @@ step defer-tests python3 -I scripts/test_defer.py
 step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
+step exempt-kinds-tests python3 -I scripts/test_exempt_kinds.py
 step approver-rules-tests python3 -I scripts/test_approver_rules.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
 step pr-next-tests python3 -I scripts/test_pr_next.py

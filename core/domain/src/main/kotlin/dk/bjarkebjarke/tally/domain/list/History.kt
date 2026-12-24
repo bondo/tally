@@ -9,6 +9,11 @@ data class ItemValues(
     val createdAt: Instant?,
 )
 
+val ListItem.fields get() = ItemFields(name, releaseYear, reReleaseYear)
+
+/** This item as an add or a removal keeps it, with its [createdAt], null while that is this phone's estimate. */
+fun ListItem.kept(createdAt: Instant?) = ItemValues(fields, have, createdAt)
+
 /** What one entry of a person's log did to its item (M3.md H7), with the values as the item stores them. */
 sealed interface HistoryChange {
     data class Add(
@@ -57,12 +62,29 @@ data class HistoryEntry(
  * A change of mine that Undo can take back or Redo put on again: [id], the change's entry, which the next Undo or Redo
  * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
- * really took.
+ * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
+ * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. [reverses]: what the next step
+ * reverses when that is not [last]'s change. [first]: the edit in conflict, null while that is still [last].
  */
 data class HistoryStep(
     val id: String,
     val last: HistoryEntry,
-)
+    val half: ConflictHalf? = null,
+    val reverses: HistoryChange? = null,
+    val first: HistoryEntry? = null,
+    val by: Set<String> = emptySet(),
+) {
+    val change: HistoryChange get() = reverses ?: last.change
+
+    /**
+     * What others wrote from here on stops the step (H4): for a half of a conflict from the edit on, also after an Undo
+     * or Redo of it, which may have landed on a newer value of theirs unseen. So those need a lookup, or notes.
+     */
+    val since: Instant? get() = (first ?: last).at
+
+    /** What a dropped step is known by: the halves of a conflict can have the same [last]. */
+    val key: String get() = if (half == null) last.id else "${last.id} $half"
+}
 
 /**
  * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
@@ -76,6 +98,17 @@ data class HistoryStacks(
     val undo: List<HistoryStep>,
     val redo: List<HistoryStep>,
     val unknown: Set<String>,
+) {
+    val offered: StepsOffered get() = StepsOffered(undo.isNotEmpty(), redo.isNotEmpty())
+
+    /** The step the next tap on Redo ([redo]) or Undo takes. */
+    fun next(redo: Boolean): HistoryStep? = (if (redo) this.redo else undo).lastOrNull()
+}
+
+/** Whether a tap on Undo and on Redo has a step to take (ITEM-06.4, ITEM-07.4). */
+data class StepsOffered(
+    val undo: Boolean = false,
+    val redo: Boolean = false,
 )
 
 /** Undo and Redo of one person's own changes in one list, from their log (M3.md H1, H2). */
@@ -85,49 +118,31 @@ object History {
      * not confirmed last (H2, H7). A change goes on the undo stack and ends the redo; its Undo moves it to the redo
      * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
-     * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the steps with nothing left to take back (H4),
-     * left out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     * as it wrote the item. [dropped]: the [HistoryStep.key]s of the steps with nothing left to take back (H4), left
+     * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     *
+     * [others]: the other members' logs of the list by uid, at least from each edit's base to the edit; null when
+     * nobody has looked: then no conflict is found, not with my other phone either, but one that an Undo of mine has
+     * shown. What an edit of mine replaced unseen is a step above it, and below that one the step to the value from
+     * before both (H5). For M3-11.1.1: what a removal, a late Undo or a late Redo of mine replaced.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,
         dropped: Set<String> = emptySet(),
+        others: Map<String, Collection<HistoryEntry>>? = null,
     ): HistoryStacks {
-        val undo = LinkedHashMap<String, HistoryStep>()
-        val redo = LinkedHashMap<String, HistoryStep>()
-        val undone = mutableSetOf<String>()
-        for (entry in entries.sortedWith(ORDER)) {
-            val id = entry.undoes ?: entry.redoes ?: entry.id
-            val step = HistoryStep(id, entry)
-            when {
-                entry.undoes != null -> {
-                    if (undo.remove(id) != null) {
-                        undone += id
-                        redo[id] = step
-                    }
-                }
-
-                entry.redoes != null -> {
-                    if (undone.remove(id)) {
-                        redo -= id
-                        undo[id] = step
-                    }
-                }
-
-                else -> {
-                    undo[id] = step
-                    redo.clear()
-                }
-            }
-        }
+        val fold = StackFold(entries.sortedWith(ORDER), others)
+        val shown = { step: HistoryStep -> step.key !in dropped && step.change.written().isNotEmpty() }
         val named = entries.mapNotNull { it.undoes ?: it.redoes }
         return HistoryStacks(
-            undo.values.filter { it.last.id !in dropped },
-            redo.values.filter { it.last.id !in dropped },
+            fold.undo.filter(shown),
+            fold.redo.filter(shown),
             named.toSet() - entries.map { it.id }.toSet(),
         )
     }
 
-    private val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
+    /** By time, then id, those the server has not confirmed last (H2, H7). */
+    internal val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
 }
 
 internal operator fun ItemFields.get(field: ItemField): Any? =

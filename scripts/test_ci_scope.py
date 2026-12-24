@@ -261,14 +261,36 @@ def without_draft_if(body):
     return body.replace(f"    if: {DRAFT_IF}\n", "", 1)
 
 
+PIT_IF = "steps.scope.outputs.pit != 'skip'"
+PIT_SCOPE_RUN = '        id: scope\n        run: python3 -I scripts/ci_scope.py pit >> "$GITHUB_OUTPUT"\n'
+
+
+def pit_skip_problems(pit):
+    """M2-207.1: the step `scope` asks ci_scope.py, and only the Gradle step that runs PIT depends on the answer, so the check reports
+    on every PR. An empty answer is not `skip`, so PIT runs."""
+    steps = re.split(r"(?m)^(?=      - )", pit.split("    steps:\n", 1)[-1])
+    scope = [i for i, st in enumerate(steps) if PIT_SCOPE_RUN in st.rstrip("\n") + "\n"]
+    gradle = [i for i, st in enumerate(steps) if PIT_RUN in st]
+    problems = []
+    if len(scope) != 1 or not gradle or scope[0] > gradle[0]:
+        problems.append("pit: no scope step before the Gradle step")
+    if not gradle or f"        if: {PIT_IF}\n" not in steps[gradle[0]]:
+        problems.append("pit: the Gradle step does not depend on the scope answer")
+    if "fetch-depth: 2" not in pit:
+        problems.append("pit: no two-commit checkout")
+    return problems
+
+
 def pit_job_problems(text):
     """M1-213.5: PIT runs in the pit job and nowhere else; the unit job leaves it out of koverVerify with `-x`, and only that job does."""
     problems = []
     pit = uncommented(job_in(text, "pit") or "")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit: does not run {PIT_RUN}")
-    if re.search(r"(?m)^\s*(?:-\s+)?if:", without_draft_if(pit)) or "continue-on-error" in pit:
+    conditions = re.findall(r"(?m)^\s*(?:-\s+)?if:.*$", without_draft_if(pit))
+    if conditions not in ([], [f"        if: {PIT_IF}"]) or "continue-on-error" in pit:
         problems.append("pit: if or continue-on-error")
+    problems += pit_skip_problems(pit)
     if re.search(r"(?m)^    (?:permissions|env|container|services|defaults|strategy|outputs):", pit):
         problems.append("pit: job-level key other than name, runs-on, timeout-minutes and steps")
     if "-x " in pit:
@@ -471,11 +493,14 @@ def workflow(name):
 class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
-    def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
-        # M2-206: once ci-slow.yml exists, marking ready starts it (check_ci_hardening.py pins its trigger) and ci.yml no longer.
-        ready = [] if (ROOT / ".github/workflows/ci-slow.yml").is_file() else ["ready_for_review"]
-        _data, on = workflow("ci.yml")
-        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", *ready]}, "push": {"branches": ["main"]}})
+    # trace: M2-206.1
+    def test_marking_a_draft_ready_starts_the_slow_workflow_only_and_a_label_neither(self):
+        types = ["opened", "synchronize", "reopened"]
+        self.assertEqual(workflow("ci.yml")[1], {"pull_request": {"types": types}, "push": {"branches": ["main"]}})
+        self.assertEqual(workflow("ci-slow.yml")[1], {"pull_request": {"types": [*types, "ready_for_review"]}, "workflow_call": None})
+        for path in (ROOT / ".github/workflows").glob("*.y*ml"):
+            if path.name != "ci-slow.yml":
+                self.assertNotIn("ready_for_review", str(workflow(path.name)[1]), path.name)
 
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]
@@ -497,7 +522,9 @@ class TriggerShape(unittest.TestCase):
         body = job_in((ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8"), "guards")
         for text in ("golden-update", "big-pr", "run: ./scripts/guards.sh\n", "run_hook_tests.py --jobs 8\n", "fetch-depth: 0"):
             self.assertIn(text, body)
-        self.assertNotRegex(body, r"(?m)^\s*(?:-\s+)?if:|continue-on-error|secrets\b")  # no secret, as in ci.yml
+        conditions = re.findall(r"(?m)^\s*(?:-\s+)?if:.*$", body)  # M2-207.1: the hook tests' step only; guards.sh runs on every PR
+        self.assertEqual(conditions, [f"        if: {HOOKS_IF}"])
+        self.assertNotRegex(body, r"continue-on-error|secrets\b")  # no secret, as in ci.yml
 
 
 class CiWiring(unittest.TestCase):
@@ -654,6 +681,12 @@ class CiWiring(unittest.TestCase):
             ("pit", "pit: if or continue-on-error", run, run + "        continue-on-error: true\n"),
             ("pit", "pit: if or continue-on-error", "    steps:\n", "    steps:\n      - if: false\n        run: 'true'\n"),
             ("pit", "pit: excludes a task", run, run.rstrip() + " -x detekt\n"),
+            ("pit", "pit: the Gradle step does not depend on the scope answer", PIT_IF, "steps.scope.outputs.pit == 'run'"),
+            ("pit", "pit: if or continue-on-error", PIT_IF, f"{PIT_IF} && false"),
+            ("pit", "pit: no scope step before the Gradle step", PIT_SCOPE_RUN, ""),
+            ("pit", "pit: no scope step before the Gradle step", PIT_SCOPE_RUN, PIT_SCOPE_RUN.replace("ci_scope.py pit", "ci_scope.py hooks")),
+            ("pit", "pit: no scope step before the Gradle step", PIT_SCOPE_RUN, PIT_SCOPE_RUN.replace('"$GITHUB_OUTPUT"', '"$GITHUB_ENV"')),
+            ("pit", "pit: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
             ("pit", "pit: job-level key other than name, runs-on, timeout-minutes and steps", "    timeout-minutes: 30\n",
              "    timeout-minutes: 30\n    env:\n      GRADLE_OPTS: -Xmx1g\n"),
             ("unit", unit_gone, f" -x {PIT_TASK}", ""),
@@ -1110,12 +1143,12 @@ SLOW_CASES = (
     ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
     ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
     ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", SLOW),
-    (".github/workflows/ci.yml", ONLY_FIREBASE), ("docs/PLAN.md", ()),
+    (".github/workflows/ci.yml", ONLY_FIREBASE), ("docs/PLAN.md", ONLY_HOOKS),
     ("firebase/firestore.rules", ONLY_HOOKS), ("firebase/test/rules.test.ts", ONLY_HOOKS), ("firebase/package-lock.json", ONLY_HOOKS),
     ("firebase/firebase.json", ONLY_HOOKS), ("firebase/test/spike.rules", ONLY_HOOKS), ("firebase/jest.config.cjs", ONLY_HOOKS),
     (".githooks/pre-push", ONLY_FIREBASE), (".claude/settings.json", ONLY_FIREBASE), (".gitattributes", ONLY_FIREBASE),
     ("scripts/hooks/pretooluse_guard.py", ONLY_FIREBASE), ("scripts/guards.sh", ONLY_FIREBASE), ("scripts/tasks.py", ONLY_FIREBASE),
-    ("agents/roles.yaml", ONLY_FIREBASE), ("docs/ORCHESTRATION.md", ONLY_FIREBASE), ("docs/tasks.toml", ONLY_FIREBASE), ("REVIEW.md", ONLY_FIREBASE),
+    ("agents/roles.yaml", ONLY_FIREBASE), ("docs/ORCHESTRATION.md", SLOW), ("docs/tasks.toml", SLOW), ("REVIEW.md", ONLY_FIREBASE),
     ("scripts/verify.sh", ()), ("scripts/ci_scope.py", ()),
 )
 
@@ -1672,24 +1705,24 @@ LITERAL = re.compile(r""" "(?:[^"\\\n]|\\.)*" | '(?:[^'\\\n]|\\.)*' """, re.VERB
 NAMED = re.compile(rf"(?<![\w.$-])({PLACE})(?![\w-])")
 
 
-def places_in(source):
+def places_in(source, named=NAMED):
     """The safe-list places named anywhere inside a string literal of a build or emulator test source; comment lines do not count."""
     code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith(("//", "*", "/*")))
-    return {m for literal in LITERAL.findall(code) for m in NAMED.findall(literal[1:-1])}
+    return {m for literal in LITERAL.findall(code) for m in named.findall(literal[1:-1])}
 
 
-def places_in_values(node):
+def places_in_values(node, named=NAMED):
     """The safe-list places named in any value of a parsed YAML node (not a dump of it, which escapes line breaks)."""
     if isinstance(node, str):
-        return {m.rstrip(".") for m in NAMED.findall(node)}
+        return {m.rstrip(".") for m in named.findall(node)}
     values = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
-    return {m for value in values for m in places_in_values(value)}
+    return {m for value in values for m in places_in_values(value, named)}
 
 
-def places_in_job(job):
-    """The places the parsed `ui` job names; the names of the job and its steps are prose."""
+def places_in_job(job, named=NAMED):
+    """The places a parsed job names; the names of the job and its steps are prose."""
     unnamed = [{k: v for k, v in node.items() if k not in ("name", "steps")} for node in (job, *job.get("steps", []))]
-    return places_in_values(unnamed)
+    return places_in_values(unnamed, named)
 
 
 # trace: M2-121
@@ -1880,6 +1913,333 @@ class HiltGraph(unittest.TestCase):
                 git(d, "init", "-q", "-b", "main")
                 write(d, "app/src/main/kotlin/Alias.kt", source)
                 self.assertEqual(aliased_hilt_names(d), ["app/src/main/kotlin/Alias.kt"] if reported else [])
+
+
+HOOKS_IF = "steps.scope.outputs.hooks != 'skip'"
+# M2-207.1 (owner decision 7985599125): paths of no PIT input.
+PIT_SKIPS = ("docs/PLAN.md", "handoff/x.md", "agents/roles.yaml", "scripts/tasks.py", ".claude/settings.json", ".githooks/pre-push",
+             "firebase/firestore.rules", "design/tokens.json", "metrics/x.csv", "site/index.html", "README.md", "CLAUDE.md", "REVIEW.md",
+             "app/src/main/kotlin/A.kt", "app/src/main/res/values-da/strings.xml", "core/data/src/main/kotlin/A.kt",
+             "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt")
+PIT_RUNS = ("core/domain/src/main/kotlin/A.kt", "core/domain/src/test/kotlin/B.kt", "core/domain/build.gradle.kts",
+            "core/testing/src/main/kotlin/A.kt", "core/testing/build.gradle.kts", "build-logic/src/main/kotlin/PitestPlugin.kt",
+            "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradle/wrapper/gradle-wrapper.jar", "config/licensee/policy.gradle",
+            "settings.gradle.kts", "build.gradle.kts", "app/build.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat",
+            ".github/workflows/ci.yml", ".github/workflows/ci-slow.yml", "scripts/ci_scope.py", "scripts/requirements-ci.txt",
+            "scripts/check_java_api_level.py", "firebase/firebase.json")
+
+
+# trace: M2-207.1
+class PitScope(unittest.TestCase):
+    def test_paths_pit_reads_nothing_from_skip_it(self):
+        for p in PIT_SKIPS:
+            self.assertEqual(ci_scope.pit_scope([p]), "skip", p)
+        self.assertEqual(ci_scope.pit_scope(list(PIT_SKIPS)), "skip")
+
+    def test_every_pit_input_runs_it_alone_and_among_others(self):
+        for p in PIT_RUNS:
+            self.assertEqual(ci_scope.pit_scope([p]), "run", p)
+            self.assertEqual(ci_scope.pit_scope(["docs/a.md", p, "app/src/main/kotlin/A.kt"]), "run", p)
+
+    def test_unknown_odd_and_missing_answers_run_it(self):
+        for paths in (None, []):
+            self.assertEqual(ci_scope.pit_scope(paths), "run", paths)
+        for p in ("new-folder/x", "newmodule/src/main/A.kt", "core/new/src/main/A.kt", "core/x.kt", ".gitattributes", "Makefile", "docs",
+                  "docsx/a.md", "docs/../core/domain/A.kt", "docs/./a.md", "/docs/a.md", ""):
+            self.assertEqual(ci_scope.pit_scope(["docs/a.md", p]), "run", repr(p))
+
+
+# trace: M2-207.1
+class HookScope(unittest.TestCase):
+    def test_paths_no_hook_test_reads_skip_them(self):
+        paths = ("app/src/main/kotlin/A.kt", "core/domain/src/main/kotlin/A.kt", "docs/product/x.md", "docs/tasks.toml", "docs/PLAN.md",
+                 "docs/ORCHESTRATION.md", "handoff/x.md", "firebase/firestore.rules", "gradle/libs.versions.toml", "site/index.html")
+        for p in paths:
+            self.assertEqual(ci_scope.hook_scope([p]), "skip", p)
+        self.assertEqual(ci_scope.hook_scope(list(paths)), "skip")
+
+    def test_every_hook_input_runs_them(self):
+        for p in ("scripts/guards.sh", "scripts/hooks/prepush_scope.py", "scripts/ci_scope.py", "scripts/requirements-ci.txt",
+                  ".githooks/pre-push", ".claude/settings.json", ".github/workflows/guards.yml", "agents/roles.yaml", "CLAUDE.md",
+                  "REVIEW.md", ".gitignore", "core/domain/build.gradle.kts", "handoff/TEMPLATE.md", "app/gen.py"):
+            self.assertEqual(ci_scope.hook_scope(["docs/product/x.md", p]), "run", p)
+
+    def test_unknown_odd_and_missing_answers_run_them(self):
+        for paths in (None, []):
+            self.assertEqual(ci_scope.hook_scope(paths), "run", paths)
+        for p in ("new-folder/x", "Makefile", "docs/../scripts/guards.sh", "/docs/a.md", ""):
+            self.assertEqual(ci_scope.hook_scope(["docs/a.md", p]), "run", repr(p))
+
+
+def run_scope(cwd, command, event="pull_request"):
+    """(exit code, stdout, job summary) of `ci_scope.py <command>`; the summary goes to a file of its own, never to CI's."""
+    with tempfile.TemporaryDirectory() as tmp:
+        summary = Path(tmp, "summary.md")
+        env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GITHUB_EVENT_NAME")}
+        env["GITHUB_STEP_SUMMARY"] = str(summary)
+        if event is not None:
+            env["GITHUB_EVENT_NAME"] = event
+        # The script of this checkout, run in the fixture repo: it loads prepush_scope.py from beside itself.
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), command], cwd=cwd, env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout, summary.read_text(encoding="utf-8") if summary.exists() else ""
+
+
+# trace: M2-207.1
+class SkipCommands(unittest.TestCase):
+    """`pit` and `hooks` print the step output `<name>=skip|run` and, for a skip only, say so in the job summary."""
+
+    COMMANDS = (("pit", "Mutation tests skipped"), ("hooks", "Hook tests skipped"))
+
+    def test_an_unrelated_pr_skips_and_the_summary_says_why(self):
+        for command, title in self.COMMANDS:
+            with self.subTest(command):
+                rc, out, summary = run_scope(merge_repo("docs/x.md"), command)
+                self.assertEqual((rc, out), (0, f"{command}=skip\n"))
+                for text in (title, "1 changed path", "scripts/ci_scope.py", "main"):
+                    self.assertIn(text, summary)
+
+    def test_everything_else_runs_and_writes_no_summary(self):
+        single = tempfile.mkdtemp(prefix="ci-scope-")  # HEAD is not a merge commit
+        git(single, "init", "-q", "-b", "main")
+        git(single, "commit", "-q", "--allow-empty", "-m", "only")
+        unreadable = merge_repo("docs/x.md")
+        shutil.rmtree(Path(unreadable, ".git", "objects"))
+        Path(unreadable, ".git", "objects").mkdir()
+        cases = [  # (what, repo, event)
+            ("new unknown folder", merge_repo("new-folder/x.md"), "pull_request"),
+            ("no changed file", empty_merge_repo(), "pull_request"),
+            ("a file name that is not UTF-8", merge_repo(os.fsdecode(b"docs/\xff.md")), "pull_request"),
+            ("unreadable objects", unreadable, "pull_request"),
+            ("push to main", merge_repo("docs/x.md"), "push"),
+            ("no event", merge_repo("docs/x.md"), None),
+            ("not a merge commit", single, "pull_request"),
+            ("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-"), "pull_request"),
+        ]
+        for command, _title in self.COMMANDS:
+            for what, repo, event in cases:
+                with self.subTest(command=command, what=what):
+                    self.assertEqual(run_scope(repo, command, event), (0, f"{command}=run\n", ""))
+
+    def test_an_input_of_each_runs_it(self):
+        for command, path in (("pit", "core/domain/src/main/kotlin/A.kt"), ("hooks", "scripts/guards.sh")):
+            with self.subTest(command):
+                self.assertEqual(run_scope(merge_repo(path), command), (0, f"{command}=run\n", ""))
+                self.assertEqual(run_scope(rename_merge_repo(path, "README.md"), command)[1], f"{command}=run\n")  # moved away
+
+
+PIT_MODULES = ("core/domain", "core/testing")
+# Ways a test or a helper reads a file; the mutation tests have none, so they read nothing outside their classpath. The architecture tests
+# do (Konsist among them) and are no mutation tests, so nothing else may use their helpers.
+FILE_READ = re.compile(r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessFile|Path)\s*\(|Path\.of\(|Paths\.get|FileSystems|"
+                       r"get(?:System)?Resource|user\.dir|tally\.architecture\b|Konsist")
+# Places the PIT build files name that the PIT task does not read, as (file, place): messages, a package name, modules that the build files only
+# include or configure, and the inputs of the domain module's `test` task.
+NAMED_NOT_READ_BY_PIT = {
+    *((p, "app") for p in ("settings.gradle.kts", "build.gradle.kts", "config/licensee/policy.gradle", "build-logic/src/main/kotlin/ModuleChecks.kt")),
+    *((p, "processdeath") for p in ("settings.gradle.kts", "build.gradle.kts")),
+    *(("core/domain/build.gradle.kts", f"{m}/src/**") for m in ("app", "core/data", "core/testing-android", "processdeath")),
+    ("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md"),
+}
+
+MUTATION_SOURCES = r"^core/domain/src/(?!test/kotlin/dk/bjarkebjarke/tally/architecture/)|^core/testing/src/"
+PIT_PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
+            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+PIT_NAMED = re.compile(rf"(?<![\w.$-])({PIT_PLACE})(?![\w-])")
+
+
+def pit_places(path, source):
+    """The places outside PIT's modules that the build file `path` names, less that file's exceptions."""
+    return {m for m in places_in(source, PIT_NAMED) if (path, m) not in NAMED_NOT_READ_BY_PIT}
+
+
+# trace: M2-207.1
+class PitInputs(unittest.TestCase):
+    """What holds ci_scope.pit_scope to what `:core:domain:pitest` reads: its modules, its tests' file reads and the files named.
+    Not scanned: the build files of the other modules, which Gradle only configures here; a read of theirs cannot change which mutants
+    die, and the other Gradle jobs run the same configuration."""
+
+    def tracked(self, pattern):
+        out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        return [p for p in out if p and re.search(pattern, p)]
+
+    def read(self, path):
+        return (ROOT / path).read_text(encoding="utf-8")
+
+    def test_the_modules_pit_compiles_are_the_domain_and_its_test_support(self):
+        found = set()
+        for module in PIT_MODULES:
+            text = self.read(f"{module}/build.gradle.kts")
+            found |= {m.replace(":", "/").strip("/") for m in re.findall(r'project\(\s*"(:[\w:-]+)"', text)}
+            self.assertNotRegex(text, r"\bprojects\.")  # the typed accessor would hide a module from the line above
+        self.assertLessEqual(found, set(PIT_MODULES))
+        self.assertIn('TEST_SUPPORT = ":core:testing"', self.read("build-logic/src/main/kotlin/Conventions.kt"))  # added by the convention
+        for module in PIT_MODULES:
+            self.assertEqual(ci_scope.pit_scope([f"{module}/src/main/kotlin/A.kt"]), "run", module)
+
+    def test_the_mutation_tests_read_no_file(self):
+        self.assertIn('targetTests.set(listOf("dk.bjarkebjarke.tally.domain.*"))', self.read("core/domain/build.gradle.kts"))
+        for p, scanned in (("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/support/Repo.kt", True), ("core/testing/src/main/kotlin/A.kt", True),
+                           ("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture/A.kt", False), ("core/data/src/main/kotlin/A.kt", False)):
+            self.assertEqual(bool(re.search(MUTATION_SOURCES, p)), scanned, p)
+        sources = self.tracked(MUTATION_SOURCES)
+        self.assertGreater(len(sources), 40)
+        self.assertEqual([p for p in sources if FILE_READ.search(self.read(p))], [])
+        for line in ('val f = File("../../app/x")', 'java.io.File("../../app/x")', 'Path("../../docs/x").readText()', "RandomAccessFile(n, m)",
+                     "Paths.get(name)", "javaClass.getResource(n)", "ClassLoader.getSystemResource(n)", "FileSystems.getDefault().getPath(n)",
+                     'System.getProperty("user.dir")', "import dk.bjarkebjarke.tally.architecture.sourcesOf",
+                     'Konsist.scopeFromDirectory("app/src")'):
+            self.assertRegex(line, FILE_READ)
+        for line in ('ExportFile("a.json", "b", c)', "val profile = load()"):
+            self.assertNotRegex(line, FILE_READ)
+
+    def build_files(self):
+        return self.tracked(r"^(build-logic/)?(settings|build)\.gradle\.kts$|^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$"
+                            r"|^config/licensee/policy\.gradle$")
+
+    def test_the_scan_reads_every_build_file_that_can_change_the_pit_run(self):
+        files = self.build_files()
+        for p in ("settings.gradle.kts", "build.gradle.kts", "build-logic/settings.gradle.kts", "build-logic/build.gradle.kts",
+                  "build-logic/src/main/kotlin/PitestPlugin.kt", "core/domain/build.gradle.kts", "core/testing/build.gradle.kts",
+                  "config/licensee/policy.gradle"):
+            with self.subTest(p):
+                self.assertIn(p, files)
+
+    def test_a_place_is_seen_in_any_part_of_the_job_and_excepted_only_in_its_own_file(self):
+        for step in ({"run": "cat design/a.json"}, {"env": {"X": "design/a.json"}}, {"with": {"path": "design/a.json"}}):
+            self.assertEqual(places_in_job({"steps": [step]}, PIT_NAMED), {"design/a.json"}, step)
+        self.assertEqual(pit_places("settings.gradle.kts", 'include(":app")'), set())
+        self.assertEqual(pit_places("build-logic/src/main/kotlin/PitestPlugin.kt", 'dir("app")'), {"app"})
+
+    def test_every_file_the_pit_job_and_its_build_name_runs_it_and_no_exception_is_stale(self):
+        job = places_in_job(yaml_load.safe_load(ci_text())["jobs"]["pit"], PIT_NAMED)
+        found = {m for p in self.build_files() for m in pit_places(p, self.read(p))}
+        self.assertEqual(found | job, set(ci_scope.PIT_READS) - {"firebase/firebase.json"})
+        # no stale exception
+        self.assertLessEqual(NAMED_NOT_READ_BY_PIT, {(p, m) for p in self.build_files() for m in places_in(self.read(p), PIT_NAMED)})
+        for p in ci_scope.PIT_READS:
+            self.assertTrue((ROOT / p).is_file(), p)
+            self.assertEqual(ci_scope.pit_scope([p]), "run", p)
+
+
+def hook_skip_problems(text):
+    """M2-207.1: what is wrong with a guards.yml text: the step `scope` asks ci_scope.py, the hook tests depend on the answer and
+    nothing else does, so guards.sh runs on every PR."""
+    job = (yaml_load.safe_load(text) or {}).get("jobs", {}).get("guards", {})
+    steps = job.get("steps", [])
+    runs = [str(s.get("run", "")).strip() for s in steps]
+    scope, tests = 'python3 -I scripts/ci_scope.py hooks >> "$GITHUB_OUTPUT"', "python3 -I scripts/hooks/run_hook_tests.py --jobs 8"
+    problems = []
+    if scope not in runs or tests not in runs or runs.index(scope) > runs.index(tests):
+        problems.append("guards: no scope step before the hook tests")
+    elif steps[runs.index(scope)].get("id") != "scope" or steps[runs.index(tests)].get("if") != HOOKS_IF:
+        problems.append("guards: the hook tests do not depend on the scope answer")
+    if [s for s in steps if "if" in s and str(s.get("run", "")).strip() != tests] or "if" in job:
+        problems.append("guards: another step or the job is conditional")
+    if "./scripts/guards.sh" not in runs:
+        problems.append("guards: guards.sh does not run")
+    return problems
+
+
+# trace: M2-207.1
+class HookSkipWiring(unittest.TestCase):
+    def test_the_real_guards_workflow_and_every_mutation(self):
+        text = (ROOT / ".github/workflows/guards.yml").read_text(encoding="utf-8")
+        self.assertEqual(hook_skip_problems(text), [])
+        cases = [
+            ("guards: no scope step before the hook tests", "ci_scope.py hooks", "ci_scope.py pit"),
+            ("guards: no scope step before the hook tests", '>> "$GITHUB_OUTPUT"', ""),
+            ("guards: the hook tests do not depend on the scope answer", "id: scope", "id: other"),
+            ("guards: the hook tests do not depend on the scope answer", HOOKS_IF, "steps.scope.outputs.hooks == 'run'"),
+            ("guards: another step or the job is conditional", "        run: ./scripts/guards.sh\n",
+             f"        if: {HOOKS_IF}\n        run: ./scripts/guards.sh\n"),
+            ("guards: guards.sh does not run", "run: ./scripts/guards.sh\n", "run: 'true'\n"),
+        ]
+        for problem, old, new in cases:
+            with self.subTest(problem=problem, new=new):
+                self.assertIn(old, text)
+                self.assertIn(problem, hook_skip_problems(text.replace(old, new, 1)))
+
+
+# trace: M2-217.1
+class ReleaseGateFiles(unittest.TestCase):
+    """The release gate also asserts on the release and benchmark merged manifests: a manifest that such a build may merge, and any other
+    file of app/src/release, runs that self-test by its path alone, and only that one."""
+
+    pr = HiltGraph.pr
+    ran = HiltGraph.ran
+    MODULE = HiltGraph.MODULE  # what `pr` leaves untouched beside the change
+    XML = "<manifest />\n"
+    CHANGED = "<manifest>\n    <application />\n</manifest>\n"
+    NAME = "/AndroidManifest.xml"
+
+    def test_a_merged_manifest_or_a_release_file_runs_the_release_gate_only(self):
+        main, release = "app/src/main" + self.NAME, "app/src/release" + self.NAME
+        cases = [  # (what, path, before, after)
+            ("the app's main manifest", main, self.XML, self.CHANGED),
+            ("a new one", main, None, self.XML),
+            ("a deleted one", main, self.XML, None),
+            ("the app's release manifest", release, None, self.XML),
+            ("a library's manifest", "core/data/src/main" + self.NAME, self.XML, self.CHANGED),
+            ("a library's release manifest", "core/data/src/release" + self.NAME, None, self.XML),
+            ("a library's benchmark manifest", "core/data/src/benchmark" + self.NAME, None, self.XML),
+            ("a new library module", "core/sync/src/main" + self.NAME, None, self.XML),
+            ("a new top-level module", "widgets/src/main" + self.NAME, None, self.XML),
+            ("an unknown source set", "app/src/shared" + self.NAME, None, self.XML),
+            ("a release resource", "app/src/release/res/xml/network.xml", None, "<network-security-config />\n"),
+            ("a release string", "app/src/release/res/values/strings.xml", self.XML, self.CHANGED),
+            ("a deleted release resource", "app/src/release/res/raw/a.txt", "a\n", None),
+            ("a release asset", "app/src/release/assets/a.json", None, "{}\n"),
+            ("a release Java resource", "app/src/release/resources/META-INF/services/a.B", None, "a.C\n"),
+        ]
+        for what, path, before, after in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, before, after)), ["gate"])
+
+    def test_another_file_or_a_source_set_that_neither_build_merges_runs_nothing(self):
+        cases = [  # (what, path)
+            ("a library's debug manifest", "core/data/src/debug" + self.NAME),
+            ("a library's instrumented tests", "core/data/src/androidTest" + self.NAME),
+            ("the app's instrumented tests", "app/src/androidTest" + self.NAME),
+            ("the app's unit tests", "app/src/test" + self.NAME),
+            ("a main resource", "app/src/main/res/values/strings.xml"),
+            ("a look-alike name", "app/src/main/res/xml/AndroidManifest.xml.txt"),
+            ("another suffix", "app/src/main/OldAndroidManifest.xml"),
+            ("a document", "docs" + self.NAME),
+            ("release Kotlin with no Hilt name", "app/src/release/kotlin/A.kt"),
+            ("release Java with no Hilt name", "app/src/release/java/A.java"),
+        ]
+        for what, path in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, None, self.XML)), [])
+
+    def test_beside_another_change_the_scope_is_the_wider_one(self):
+        repo = self.pr("app/src/main" + self.NAME, None, self.XML)
+        self.assertEqual(self.ran(repo, event="push"), ["gate", "other"])
+        for paths, answer in ((["docs/a.md", "app/src/main" + self.NAME], "release-gate"),
+                              (["app/src/main/kotlin/A.kt", "app/src/release/res/raw/a.txt"], "release-gate"),
+                              (["app/src/main" + self.NAME, "build.gradle.kts"], "run"),
+                              (["app/src/debug" + self.NAME], "run")):  # M2-50.2: the gate reads it, and it runs every self-test
+            changed = mock.patch.object(ci_scope, "changed_paths", return_value=paths)
+            with self.subTest(paths=paths), changed, mock.patch.object(ci_scope, "hilt_in", return_value=False):
+                self.assertEqual(ci_scope.scope(), answer)
+
+    def test_the_static_job_still_drops_the_licensee_self_test(self):
+        self.assertEqual(run_cli(self.pr("app/src/main" + self.NAME, None, self.XML), "gradle-exclude"), (0, "-x testLicenseeGate"))
+
+    def test_the_manifests_of_every_real_module_are_covered(self):
+        settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
+        modules = [m.strip(":").replace(":", "/") for line in re.findall(r"(?m)^include\((.*)\)$", settings)
+                   for m in re.findall(r'"([^"]+)"', line)]
+        self.assertIn("app", modules)
+        self.assertIn("core/data", modules)
+        tracked = subprocess.run(["git", "ls-files", "-z", "*AndroidManifest.xml"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.split("\0")
+        planned = [f"{m}/src/{s}{self.NAME}" for m in modules for s in ("main", "release", "benchmark")]
+        real = [p for p in tracked if p and p.split("/")[-2] not in ("debug", "test", "androidTest")]
+        self.assertIn("app/src/main" + self.NAME, real)
+        for p in planned + real:
+            with self.subTest(p), mock.patch.object(ci_scope, "changed_paths", return_value=[p]):
+                self.assertIn(ci_scope.scope(), ("release-gate", "run"))
 
 
 if __name__ == "__main__":

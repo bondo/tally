@@ -15,9 +15,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-49.5.6 AUTH-09.3 AUTH-04.4
+// trace: M2-218.1.1
 
 /**
- * M2-49.5.6 goldens of wireframe 31, the code screen (empty, a wrong code, an error line) in the six cases of
+ * M2-49.5.6 goldens of wireframe 31, the code screen (empty, a wrong code, an error line, the
+ * too-many-attempts card) in the six cases of
  * [GoldenCases.online] (en and da, light and dark, 200 % font).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -44,7 +46,9 @@ class SecondFactorScreenScreenshotTest(
             mapOf(
                 "Empty" to SecondFactorUiState(),
                 "WrongCode" to SecondFactorUiState(code = "482100", codeWrong = true),
-                "Error" to SecondFactorUiState(code = "482193", error = SecondFactorError.TooManyAttempts),
+                "Error" to SecondFactorUiState(code = "482193", error = SecondFactorError.NeedsConnection),
+                "TooManyAttempts" to
+                    SecondFactorUiState(code = "482193", error = SecondFactorError.TooManyAttempts),
             )
 
         @JvmStatic

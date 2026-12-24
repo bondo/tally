@@ -52,8 +52,8 @@ sealed interface OpenList {
     ) : OpenList
 
     /**
-     * The list is gone, being deleted (M2.md L4) or no longer readable (SYNC-02): the screen leaves it. It follows the
-     * list doc's listener, so a removal or a deleted household shows only once the list doc changes (R1-06).
+     * The list is gone, being deleted (M2.md L4) or no longer readable (SYNC-02), also as the user was removed from its
+     * household or that was deleted (M2-225): the screen leaves it.
      */
     data object AccessLost : OpenList
 }
@@ -211,8 +211,8 @@ interface Items {
      * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
      * and a [save] answered [ItemSave.Removed] (M2-128.3); hot, so a denial while nobody collects is not kept. One per
      * denied batch, so several queued writes on one list tell of several: the open list shows one message per kind
-     * (M2-33), the home one per kind for all other lists (M2-128.1). The new lists and renames of [Lists] denied too
-     * come here (M2-128.2).
+     * (M2-33), the home one per kind, or per name, for all other lists (M2-128.1, M2-266). The new lists and renames of
+     * [Lists] denied too come here (M2-128.2).
      */
     val denials: Flow<ItemDenial>
 

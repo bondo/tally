@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import java.time.Instant
 
 // trace: M2-213.1 SYNC-02.5
+// trace: M2-213.2
 
 private val BEFORE = Instant.EPOCH
 private val NOW = BEFORE.plusSeconds(1)
@@ -130,9 +131,23 @@ class LostAfterRestartTest :
             phone.record.queued("b", "j", Wanted())
             phone.record.answered(phone.record.queued("b", "i", Wanted.by(tick)))
             phone.queued(edit)
-            phone.record.deleted("l")
+            phone.record.dropped("l")
+            phone.record.queued("b", "lost", Wanted())
+            phone.record.dropped("b", "lost") // M2-213.2: an add denied, and told of
             runCurrent()
             phone.store.changes.map { it.itemId } shouldBe listOf("j")
+        }
+
+        // trace: M2-243
+        phoneTest("a change sent again stays noted once what followed its first denial is done") { phone ->
+            val first = phone.queued(tick)
+            val again = phone.queued(tick)
+            phone.record.answered(first)
+            runCurrent()
+            phone.store.changes.map { it.id } shouldBe listOf(again)
+            phone.record.answered(again)
+            runCurrent()
+            phone.store.changes shouldBe emptyList()
         }
 
         phoneTest("this process's own changes are left to the denials") { phone ->

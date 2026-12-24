@@ -135,7 +135,8 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val queued = commits.commit(listId, ListChange(ListValidation.normalizedListName(name)), uid)
+                val change = ListChange(ListValidation.normalizedListName(name))
+                val queued = commits.commit(listId, change, uid, ListDocs.written(snapshot))
                 if (queued) ListRename.Renamed else ListRename.Failed
             }
         }
@@ -243,4 +244,7 @@ internal object ListDocs {
         (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).let {
             Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong())
         } // toDate() drops the microseconds an Undo restores (OQ-37)
+
+    /** The server's `updatedAt` of [doc]; null while a write of it is unsent, as the copy has only an estimate then. */
+    fun written(doc: DocumentSnapshot): Instant? = doc.getTimestamp(UPDATED_AT)?.let { instant(doc, UPDATED_AT) }
 }

@@ -41,7 +41,7 @@ class FirestoreHouseholdDetails(
     constructor(session: FirestoreSession, names: HouseholdNameStore) : this(session, FirebaseAuth.getInstance(), names)
 
     override fun household(householdId: String): Flow<HouseholdState> =
-        listen<DocumentSnapshot> { document("$HOUSEHOLDS/$householdId").addSnapshotListener(it) }
+        listen<DocumentSnapshot> { householdDoc(householdId).addSnapshotListener(it) }
             .filterNot { !it.exists() && it.metadata.isFromCache } // nothing cached yet: wait for the server
             .map { names.remember(householdId, stateOf(it)) }
             .catch { error ->
@@ -50,7 +50,7 @@ class FirestoreHouseholdDetails(
             }
 
     override fun members(householdId: String): Flow<List<HouseholdMember>?> =
-        listen<QuerySnapshot> { collection("$HOUSEHOLDS/$householdId/members").addSnapshotListener(it) }
+        listen<QuerySnapshot> { membersOf(householdId).addSnapshotListener(it) }
             .filterNot { it.isEmpty && it.metadata.isFromCache } // a live household has a member: the caller
             .map<QuerySnapshot, List<HouseholdMember>?> { snapshot ->
                 snapshot.documents.mapNotNull { doc ->

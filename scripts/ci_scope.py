@@ -3,14 +3,17 @@
 
 Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no `if:`, see test_ci_scope.py):
     python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none,
-                                                                     or only the release gate for a change of the Hilt graph (M2-217)
+                                                                     or only the release gate for a change of the Hilt graph (M2-217),
+                                                                     of a merged manifest or of app/src/release (M2-217.1)
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
     python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
                                                                      and for a skip writes why to the job summary
+    python3 -I scripts/ci_scope.py pit                               the pit job (M2-207.1): the same, as `pit=skip|run`
+    python3 -I scripts/ci_scope.py hooks                             the guards job's hook tests (M2-207.1): the same, as `hooks=skip|run`
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
     python3 -I scripts/ci_scope.py local-steps                       prints `skip <steps>` or `run` for hook-tests and
-                                                                     firebase-rules (M1-173, owner decision 7337055374; never skips in CI)
+                                                                     firebase-rules (M1-173, owner decision 7337055374; `run` in CI)
 
 `skip` only for a pull request whose merge commit changes, against its first parent, nothing but known-unrelated paths.
 Everything else is `run`: a push (main always runs everything), an unknown or odd path, no paths, a git failure.
@@ -43,6 +46,12 @@ SELFTESTS = (
 RELEASE_GATE = "scripts/test_google_services_release_gate.py"
 HILT_NAME = r"(dagger|javax\.inject|jakarta\.inject|androidx\.hilt)\."
 NOT_IN_GRAPH = ("test", "androidTest", "debug")  # source sets of no release or benchmark build
+# M2-217.1: the release gate also asserts on the release and benchmark merged manifests, so a manifest of any module's source set that
+# such a build may merge runs it, and so does every other file of app/src/release (code goes by HILT_NAME). By path, not by a module
+# list: a new module needs no edit, at the price that test-only modules (processdeath, core/testing-android) run it too. CI only.
+MANIFEST = "AndroidManifest.xml"
+RELEASE_SRC = "app/src/release/"
+CODE = (".kt", ".java")
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
 RUN_PREFIXES = (
@@ -69,7 +78,7 @@ RUN_FILES = {
     "scripts/ci_scope.py",
     "firebase/firebase.json",  # M2-42: the benchmark build's emulator ports
 }
-# Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (HILT_NAME below).
+# Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (see above).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
@@ -83,6 +92,7 @@ EMULATOR_READS = {
     "scripts/requirements-ci.txt",  # the job installs it
     "scripts/failing_tests.py",  # the job reads a failed run with it
     "scripts/emulator_retries.py",  # the job reports the connect retries with it
+    "scripts/coverage_impact.py",  # the job checks the :core:data coverage floor with it
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }
@@ -105,13 +115,24 @@ def gradle_selftests(paths: list[str] | None) -> str:
     return "skip"
 
 
-def graph_source(p: str) -> bool:
-    """True for a Kotlin or Java file in a module source set that a release or benchmark build may compile."""
+def in_release_source_set(p: str) -> bool:
+    """True for a file in a module source set that a release or benchmark build may compile or merge."""
     parts = p.split("/")
-    if "src" not in parts[1:3] or not p.endswith((".kt", ".java")):
+    if "src" not in parts[1:3]:
         return False
     rest = parts[parts.index("src", 1) + 1 :]
     return len(rest) > 1 and rest[0] not in NOT_IN_GRAPH
+
+
+def graph_source(p: str) -> bool:
+    """True for a Kotlin or Java file that such a build may compile."""
+    return p.endswith(CODE) and in_release_source_set(p)
+
+
+def release_gate_file(p: str) -> bool:
+    """True for a file that runs RELEASE_GATE by its path: a manifest such a build may merge, or a file of app/src/release but code."""
+    by_path = p.split("/")[-1] == MANIFEST or (p.startswith(RELEASE_SRC) and not p.endswith(CODE))
+    return by_path and in_release_source_set(p)
 
 
 def hilt_in(paths: list[str], trees: Sequence[tuple[str, ...]], top: str | None = None) -> bool:
@@ -126,16 +147,45 @@ def hilt_in(paths: list[str], trees: Sequence[tuple[str, ...]], top: str | None 
     return False
 
 
-def emulator_scope(paths: list[str] | None) -> str:
-    """`skip` when every path is in a safe place and is no build input, else `run` (fail closed)."""
+# M2-207.1 (owner decision 7985599125): the `pit` job's Gradle step runs `:core:domain:pitest`, which compiles and runs core/domain and
+# core/testing with build-logic, gradle/, config/ and the Gradle files. It is skipped only for paths in these places, none of which it
+# reads. test_ci_scope.PitInputs holds the modules, the tests' file reads and the files the job and its build name.
+PIT_SAFE_PREFIXES = EMULATOR_SAFE_PREFIXES + (
+    "app/",
+    "core/data/",
+    "core/testing-android/",
+    "processdeath/",
+    "firebase/",
+    "design/",
+    "metrics/",
+    "site/",
+)
+PIT_READS = {
+    "scripts/ci_scope.py",  # makes this decision
+    "scripts/requirements-ci.txt",  # the job installs it
+    "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
+    "firebase/firebase.json",  # read while Gradle configures the app (M2-42)
+}
+
+
+def safe_scope(paths: list[str] | None, prefixes: tuple[str, ...], reads: set[str]) -> str:
+    """`skip` when every path is in a safe place and is none of the `reads` or a Gradle file, else `run` (fail closed)."""
     if not paths:
         return "run"
     for p in paths:
-        if not (p in EMULATOR_SAFE_FILES or p.startswith(EMULATOR_SAFE_PREFIXES)):
+        if not (p in EMULATOR_SAFE_FILES or p.startswith(prefixes)):
             return "run"
-        if {"", ".", ".."} & set(p.split("/")) or p in EMULATOR_READS or p.endswith(RUN_SUFFIXES):
+        if {"", ".", ".."} & set(p.split("/")) or p in reads or p.endswith(RUN_SUFFIXES):
             return "run"
     return "skip"
+
+
+def emulator_scope(paths: list[str] | None) -> str:
+    return safe_scope(paths, EMULATOR_SAFE_PREFIXES, EMULATOR_READS)
+
+
+def pit_scope(paths: list[str] | None) -> str:
+    return safe_scope(paths, PIT_SAFE_PREFIXES, PIT_READS)
 
 
 def changed_paths() -> list[str] | None:
@@ -287,8 +337,13 @@ def slow_steps_to_skip(paths: list[str] | None) -> list[str]:
     return [step for step in SLOW_STEPS if not reads[step]]
 
 
+def hook_scope(paths: list[str] | None) -> str:
+    """CI's answer for the hook tests (M2-207.1): the list verify.sh and pre-push use; `skip` only when they would skip too."""
+    return "skip" if paths and "hook-tests" in slow_steps_to_skip(paths) else "run"
+
+
 def local_steps() -> str:
-    """`skip <steps>` when the change since the merge base leaves some slow steps' inputs alone, else `run`. CI never skips."""
+    """`skip <steps>` when the change since the merge base leaves some slow steps' inputs alone, else `run`, and always `run` in CI."""
     if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"):
         return "run"
     paths = local_paths()
@@ -302,9 +357,13 @@ def scope() -> str:
     if paths is None:
         return "run"
     answer = gradle_selftests(paths)
-    sources = [p for p in paths if graph_source(p)]
-    if answer != "skip" or not sources:
+    if answer != "skip":
         return answer
+    if any(release_gate_file(p) for p in paths):
+        return "release-gate"
+    sources = [p for p in paths if graph_source(p)]
+    if not sources:
+        return "skip"
     try:
         return "release-gate" if hilt_in(sources, (("HEAD^1",), ("HEAD",))) else "skip"
     except (OSError, ValueError):
@@ -317,7 +376,8 @@ def selftests(scripts: Sequence[str]) -> int:
         print("gradle gate self-tests skipped: this PR changes nothing they inspect (see scripts/ci_scope.py)")
         return 0
     if answer == "release-gate":
-        print("this PR may change the Hilt graph: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
+        why = "the Hilt graph, a merged manifest or app/src/release"
+        print(f"this PR may change {why}: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
         scripts = [s for s in scripts if os.path.basename(s) == os.path.basename(RELEASE_GATE)]
     failed = []
     for script in scripts:
@@ -329,17 +389,27 @@ def selftests(scripts: Sequence[str]) -> int:
     return 1 if failed else 0
 
 
-def emulator() -> int:
-    """The ui job's step output. A skip is also written to the job summary, with why; only safe-list names go into it."""
+# The CI steps whose job asks before it runs them: {command: (decision, summary title, what was not run)}.
+SKIPPABLE = {
+    "emulator": (emulator_scope, "Emulator tests skipped (M2-121)", "The emulator was not started"),
+    "pit": (pit_scope, "Mutation tests skipped (M2-207.1)", "PIT was not run"),
+    "hooks": (hook_scope, "Hook tests skipped (M2-207.1)", "The hook tests were not run"),
+}
+
+
+def step_output(command: str) -> int:
+    """Prints the step output `<command>=skip|run`. A skip is also written to the job summary, with why; only the top level of each
+    path goes into it."""
+    decide, title, not_run = SKIPPABLE[command]
     paths = changed_paths()
-    answer = emulator_scope(paths)
-    print(f"emulator={answer}")
+    answer = decide(paths)
+    print(f"{command}={answer}")
     if answer == "skip" and paths:
         places = ", ".join(sorted({p.split("/")[0] + "/" if "/" in p else p for p in paths}))
         text = (
-            "### Emulator tests skipped (M2-121)\n\n"
-            f"The emulator was not started: all {len(paths)} changed path(s) of this pull request are on the safe list in "
-            f"scripts/ci_scope.py ({places}), so no emulator test can be affected. Every run on main starts the emulator.\n"
+            f"### {title}\n\n"
+            f"{not_run}: none of the {len(paths)} changed path(s) of this pull request ({places}) is an input of it "
+            "(scripts/ci_scope.py). Every run on main runs it.\n"
         )
         print(text, file=sys.stderr)
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -353,8 +423,8 @@ def main(argv: list[str]) -> int:
     if argv[1:2] == ["gradle-exclude"] and len(argv) == 2:
         print("" if scope() == "run" else "-x testLicenseeGate")
         return 0
-    if argv[1:] == ["emulator"]:
-        return emulator()
+    if len(argv) == 2 and argv[1] in SKIPPABLE:
+        return step_output(argv[1])
     if argv[1:] == ["local-scope"]:
         print(local_scope())
         return 0
@@ -366,7 +436,7 @@ def main(argv: list[str]) -> int:
             return selftests(SELFTESTS)
         if argv[2] == "--scripts" and len(argv) > 3:
             return selftests(argv[3:])
-    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | local-scope | local-steps", file=sys.stderr)
+    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | pit | hooks | local-scope | local-steps", file=sys.stderr)
     return 2
 
 
