@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -94,6 +95,17 @@ sealed interface OpenListNotice {
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
 
+    /** [ItemRemoved] on the home, where it says which [item] of which [list] (M2-266). */
+    data class ItemRemovedFrom(
+        val item: String,
+        val list: String,
+    ) : OpenListNotice
+
+    /** [ListFull] on the home, where it says which [list] (M2-266). */
+    data class NamedListFull(
+        val list: String,
+    ) : OpenListNotice
+
     /** The list was deleted, unshared or is no longer readable: the screen leaves it (SYNC-02.4, SYNC-02.5). */
     data object ListGone : OpenListNotice
 
@@ -161,13 +173,15 @@ class OpenListViewModel(
     private val undoable = MutableStateFlow<ListItem?>(null)
     private val info = MutableStateFlow<OpenListNotice?>(null)
     private val lost = MutableStateFlow<Int?>(null)
+    private val names = SeenNames()
+    private val forHome = ForHome()
 
     /** The message to show, null for none (M2-33). */
     val notice: StateFlow<OpenListNotice?> =
         combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    internal val elsewhere = LostElsewhere()
+    internal val elsewhere = LostElsewhere(names)
 
     /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
     val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -181,11 +195,11 @@ class OpenListViewModel(
                 if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial)
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
-                        info.value = OpenListNotice.ItemRemoved
+                        forHome.say(info, OpenListNotice.ItemRemoved, names.notice(denial))
                     }
 
                     DeniedWrite.ListFull -> {
-                        info.value = OpenListNotice.ListFull
+                        forHome.say(info, OpenListNotice.ListFull, names.notice(denial))
                     }
 
                     DeniedWrite.AccessLost -> {
@@ -229,7 +243,13 @@ class OpenListViewModel(
         undoable.value = null
         viewModelScope.launch {
             // ListFull and Failed: the list tells of a full list itself, through the denials or not at all (L8)
-            if (items.undo(id, removed) == ItemUndo.ListFull) info.value = OpenListNotice.ListFull
+            if (items.undo(id, removed) == ItemUndo.ListFull) {
+                forHome.say(
+                    info,
+                    OpenListNotice.ListFull,
+                    names.notice(ItemDenial(id, removed.id, DeniedWrite.ListFull)),
+                )
+            }
         }
     }
 
@@ -255,7 +275,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
-            elsewhere.tell(it)
+            forHome.of(it).forEach(elsewhere::tell)
         }
     }
 
@@ -312,7 +332,7 @@ class OpenListViewModel(
         val open =
             // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
             // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
-            items.open(id).flowOn(work.background).buffer(Channel.RENDEZVOUS).onEach {
+            items.open(id).onEach(names::see).flowOn(work.background).buffer(Channel.RENDEZVOUS).onEach {
                 if (it == OpenList.AccessLost) {
                     info.value = OpenListNotice.ListGone
                     elsewhere.lost(id)
