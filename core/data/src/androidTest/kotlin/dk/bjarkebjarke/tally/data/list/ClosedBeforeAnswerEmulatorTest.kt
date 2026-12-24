@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-// trace: M2-176.1 SYNC-02.1 SYNC-02.4
+// trace: M2-176.1 M2-225 SYNC-02.1 SYNC-02.4
 
 /**
  * M2-176.1 (#1264) against the Auth and Firestore emulators (`ui` job) with the project's rules: a server listen of the
@@ -165,6 +166,37 @@ class ClosedBeforeAnswerEmulatorTest {
             assertOpens(phone, listId)
         }
 
+    /** M2-225: Ann's removal from the household ends the list; the denials of its own listeners are on their way. */
+    @Test
+    fun aListLostWithItsHouseholdOpensOnceItsMemberIsBack() =
+        onSlowPhone(SLOW_MS) { phone ->
+            val listId = othersList()
+            val home = "household-$listId"
+            val member = update("households/$home/members/${phone.uid}", "displayName" to str("Ann"))
+            val live = JSONObject().put("booleanValue", false)
+            EmulatorRest.commitAsAdmin(
+                update("households/$home", "deleted" to live, "name" to str("Home"), "ownerUid" to str("bob")),
+                member,
+                update("lists/$listId", "sharedWith" to str(home)),
+                idempotent = true,
+            )
+            with(screen) {
+                opened(listId, phone.items) { shown ->
+                    shown.until("the server's answers") { (it as? OpenList.Open)?.items?.size == 1 }
+                    delay(HOUSEHOLD_ANSWERS_MS)
+                    val path = EmulatorRest.document("households/$home/members/${phone.uid}")
+                    EmulatorRest.commitAsAdmin(JSONObject().put("delete", path), idempotent = true)
+                    delay(BEFORE_ANSWER_MS)
+                    EmulatorRest.commitAsAdmin(update("lists/$listId", "name" to str("Food")), idempotent = true)
+                    item(listId, "Bread") // the server checks both of the list's listeners
+                    shown.until("access lost") { it == OpenList.AccessLost }
+                }
+            }
+            delay(SLOW_MS) // the denials have come
+            EmulatorRest.commitAsAdmin(member, idempotent = true)
+            assertOpens(phone, listId)
+        }
+
     /** The denial of the listen before, still on its way, says nothing of the list opened again. */
     @Test
     fun aListOpenedAgainBeforeAnOldDenialArrivesStaysOpen() =
@@ -230,6 +262,9 @@ class ClosedBeforeAnswerEmulatorTest {
 
         /** The listens are sent, and [SLOW_MS] still holds their denials. */
         const val BEFORE_ANSWER_MS = 200L
+
+        /** The listens on the household start after the list's answer, and are answered [SLOW_MS] later. */
+        const val HOUSEHOLD_ANSWERS_MS = 3 * SLOW_MS
         const val LISTS = 25
         const val POLL_MS = 20L
     }

@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
@@ -16,8 +17,11 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -133,6 +137,15 @@ class OpenListHouseholdEmulatorTest {
     private fun softDelete(household: String) =
         EmulatorRest.commitAsAdmin(update("households/$household", "deleted" to bool(true)), idempotent = true)
 
+    /** The member doc of [uid] goes, and nothing else changes. */
+    private fun deleteMember(
+        household: String,
+        uid: String,
+    ) = EmulatorRest.commitAsAdmin(
+        JSONObject().put("delete", EmulatorRest.document("households/$household/members/$uid")),
+        idempotent = true,
+    )
+
     private fun bool(value: Boolean) = JSONObject().put("booleanValue", value)
 
     @Test
@@ -144,6 +157,41 @@ class OpenListHouseholdEmulatorTest {
                 annRemoves(home, home.bob)
                 shown.until("access lost") { it == OpenList.AccessLost }
             }
+        }
+
+    /** The server can send the members without Bob before it refuses him; the emulator only does without the rules. */
+    @Test
+    fun aMembersAnswerWithoutTheUserEndsTheOpenList() =
+        atHome { home ->
+            opened(home.annsList) { shown ->
+                shown.assertFollowsTheServer(home.annsList)
+                FirebaseEmulator.loadAllowAllRules()
+                deleteMember(home.household, home.bob)
+                shown.until("access lost") { it == OpenList.AccessLost }
+            }
+        }
+
+    /** A slow screen: the list's own refusal comes while it still takes the state the household's gave. */
+    @Test
+    fun aListRefusedRightAfterItsHouseholdEndsAtAccessLostAndThrowsNothing() =
+        atHome { home ->
+            val item = update("lists/${home.annsList}/items/another", "name" to str("Milk"))
+            EmulatorRest.commitAsAdmin(item, idempotent = true) // once it shows, the server answered both listeners
+            val states =
+                withTimeout(2 * WAIT_MS) {
+                    FirestoreItems(on.session, on.auth)
+                        .open(home.annsList)
+                        .onEach { state ->
+                            if (state is OpenList.Open && state.items.size == 1) deleteMember(home.household, home.bob)
+                            if (state == OpenList.AccessLost) {
+                                val list = update("lists/${home.annsList}", "name" to str("Food"))
+                                EmulatorRest.commitAsAdmin(list, idempotent = true) // the server checks the list again
+                                delay(REFUSED_MS)
+                            }
+                        }.toList()
+                }
+            assertEquals(OpenList.AccessLost, states.last())
+            assertEquals("$states", 1, states.count { it == OpenList.AccessLost })
         }
 
     /** The listeners on the household go with the connection, and come back with it. */
@@ -237,5 +285,8 @@ class OpenListHouseholdEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val MEMBERS = 3
+
+        /** Well above the emulator's answer. */
+        const val REFUSED_MS = 500L
     }
 }
