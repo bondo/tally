@@ -128,8 +128,7 @@ private class OpenPhone(
     /** One tap on Undo or Redo, which the phone answers after what is queued; null: the button is off. */
     fun tap(redo: Boolean = false): StepPlan? {
         deliver()
-        val stacks = history.stacks()
-        val step = (if (redo) stacks.redo else stacks.undo).lastOrNull() ?: return null
+        val step = history.stacks().next(redo) ?: return null
         val id = step.last.itemId
         val plan = history.plan(step, items[id], items[id]?.createdAt, items.size)
         val since = { slot: ItemField? -> (hers[id to slot] ?: 0) > wrote.getValue(step.last.id) }
@@ -346,6 +345,7 @@ class OpenHistoryTest :
             phone.mine(MILK, Remove(milk, mine = false))
             phone.deliver()
             val step = phone.undo().single()
+            phone.history.name(MILK) shouldBe MILK // for the message, though it is gone
             val undo = phone.history.note(MILK, null, Add(milk), undoes = step.id)
             phone.undo() shouldBe emptyList()
             phone.history.settled(undo)
@@ -425,6 +425,37 @@ class OpenHistoryTest :
             }
         }
 
+        test("a denied write leaves alone a newer step of mine, and an older one of another field") {
+            val milk = OpenPhone().items.getValue(MILK).copy(updatedBy = ME)
+            val left = { changes: List<HistoryChange>, denied: Int, now: ListItem ->
+                val history = OpenHistory(ME)
+                val ids = changes.map { history.note(MILK, milk, it) }
+                ids.forEach(history::settled)
+                history.denied(ids[denied])
+                history.plan(history.stacks().undo.last(), now, null, 1)
+            }
+            left(listOf(SetHave(true), SetHave(false)), 0, milk).shouldBeInstanceOf<StepPlan.Write>()
+            val ticked = milk.copy(have = true)
+            left(listOf(SetHave(true), rename(MILK, OAT)), 1, ticked).shouldBeInstanceOf<StepPlan.Write>()
+            val fields = ItemFields(MILK)
+            val year = Edit(fields, fields.copy(releaseYear = 2001))
+            val dated = milk.copy(releaseYear = 2001)
+            left(listOf(year, rename(MILK, OAT)), 1, dated).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        // trace: M3-04.1 ITEM-03.1
+        test("the snackbar's removal is of its own item, none that an Undo made, and open again after a Redo") {
+            val phone = OpenPhone(MILK, "Bread")
+            phone.mine("new", Add(ItemValues(ItemFields("Rye"), false, null)))
+            phone.tap()
+            phone.history.removal("new") shouldBe null
+            listOf(MILK, "Bread").forEach { phone.mine(it, Remove(phone.items.getValue(it).values, mine = false)) }
+            phone.history.removal(MILK) shouldBe phone.undo().first()
+            phone.tap()
+            phone.tap(redo = true)
+            phone.history.removal("Bread") shouldBe phone.undo().last()
+        }
+
         // trace: M3-04.1 ITEM-03.1
         test("the snackbar's removal is my last one of the item, and tells when an Undo took it back") {
             val phone = OpenPhone()
@@ -457,10 +488,10 @@ class OpenHistoryTest :
                 val first = all.begin(ME, "l1")
                 all.begin(ME, "l1") shouldBe first // the screen reads the list again
                 first.note(MILK, null, SetHave(true))
-                all.begin(ME, "l2").note(MILK, null, SetHave(true))
+                val second = all.begin(ME, "l2").apply { note(MILK, null, SetHave(true)) }
                 listOf(all.of(ANNA, "l1"), all.of(null, "l1")) shouldBe listOf(null, null)
                 all.end("l1")
-                all.of(ME, "l1") shouldBe null
+                listOf("l1", "l2").map { all.of(ME, it) } shouldBe listOf(null, second)
                 all.begin(ME, "l1").note(MILK, null, SetHave(true))
                 all.begin(ANNA, "l1") // another user, whom my steps are not offered
                 all.of(ME, "l1") shouldBe null
