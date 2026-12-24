@@ -37,6 +37,7 @@ tasks.withType<Test>().configureEach {
 
 android {
     namespace = "dk.bjarkebjarke.tally.data"
+    packaging.resources.excludes += "/META-INF/LICENSE*.md" // :core:testing in androidTest, as in :app
 
     // The tests restore the project's Firestore rules (FirebaseEmulator): they travel in the test APK's assets, synced from firebase/.
     sourceSets.getByName("androidTest").assets.srcDir(firestoreRulesAssetDir.get().asFile)

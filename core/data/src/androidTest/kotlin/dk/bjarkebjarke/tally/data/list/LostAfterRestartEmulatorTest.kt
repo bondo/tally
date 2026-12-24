@@ -255,9 +255,9 @@ class LostAfterRestartEmulatorTest {
             sent.setResult(Unit)
         }
 
-        /** Every change was answered, and what follows a denial is done. */
         suspend fun forgotten() =
             withTimeout(WAIT_MS) {
+                // every change was answered, and what follows a denial is done
                 while (record.left() + kept.changes != emptyList<QueuedChange>()) delay(POLL_MS)
             }
     }
