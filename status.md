@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 351/354 (99%) | 3 |
+| M1 | Accounts and households | 352/355 (99%) | 3 |
 | M2 | Inventory lists | 340/378 (89%) | 38 |
 | M3 | Undo and redo | 9/39 (23%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 351/354 done (99%), 3 open.
+**Progress:** 352/355 done (99%), 3 open.
 
 ### Tasks
 
@@ -381,6 +381,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-251 | Round blocks count only from reviewer roles; one WORKER-RESULT parser and session-id regex in fi… | done | none | implementer |  |
 | M1-261 | Tooling&#58; session_sweep.py reads a list_sessions reply with text after the other-session wrapper;… | done | none | implementer |  |
 | M1-271 | Tooling&#58; close follow-ups on merge (merge_ready.py), drift line for the ones a merge missed (o… | done | none | implementer |  |
+| M1-292 | M1-FU batch&#58; merge_ready.py --wait ends before the foreground limit, and a replaced CI run hide… | done | none | implementer |  |
 | M1-232 | Tooling&#58; scripts/defer.py applies the FOLLOW-UPS section 2 gate, files the follow-up issue with … | done | M1-228, M1-229, M1-230, M1-231 | implementer |  |
 | M1-192 | Tooling&#58; context_guard re-arms its reminders after a compaction, and the 1M hard stage fires be… | done | none | implementer | [#560](https://github.com/bondo/tally/issues/560) |
 | M1-202 | Fix the type-resolved detekt findings in &#58;app and &#58;core&#58;data before the detekt 2 migration (M1-20… | done | none | implementer |  |
@@ -1463,7 +1464,7 @@ flowchart LR
 |---|---|---|
 | Class A | 60 | 27 |
 | Class B | 32 | 6 |
-| Class C | 59 | 77 |
+| Class C | 59 | 78 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1502,4 +1503,3 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
-- **PR to merge** [#1426](https://github.com/bondo/tally/issues/1426): M1-292&#58; merge_ready.py --wait ends before the foreground limit, and a replaced CI run hides no …
