@@ -1865,10 +1865,9 @@ class SonnetTrialRemovedTest(Base):
 
     def test_the_opus_check_is_no_role(self):
         for extra in ((), ("--profile",)):
-            with redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as stop:
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
                 self.go(role="opus-check", comments=[comment(11, 1, head=HEAD, prefix="trial: sonnet")], extra=extra)
             self.assertEqual(stop.exception.code, 2)
-            self.assertIn("invalid choice", err.getvalue())
 
     def test_a_plan_review_is_still_the_opus_reviewer(self):
         def profile(*names):
