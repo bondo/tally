@@ -63,6 +63,12 @@ class ListsEmulatorTest {
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
         checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it != null && until(it) } })
 
+    private suspend fun synced() =
+        on.session
+            .firestore()
+            .waitForPendingWrites()
+            .await()
+
     // trace: M2-76
     @Test
     fun aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt() =
@@ -81,10 +87,7 @@ class ListsEmulatorTest {
                     created.haveCount,
                 ),
             )
-            on.session
-                .firestore()
-                .waitForPendingWrites()
-                .await() // until then createdAt, a server timestamp, can read as null
+            synced() // until then createdAt, a server timestamp, can read as null
             val before = on.read("lists/$id")
             assertEquals(ListSchema.KNOWN_VERSION.toLong(), before.getLong("schemaVersion"))
 
@@ -220,10 +223,7 @@ class ListsEmulatorTest {
             val kept = (lists.create(ListKind.PLAIN, "Kept") as ListCreation.Created).id
             val gone = (lists.create(ListKind.PLAIN, "Gone") as ListCreation.Created).id
             overview { it.size == 2 } // the phone's copy already has them
-            on.session
-                .firestore()
-                .waitForPendingWrites()
-                .await() // the server has the lists: a share that overtakes a create is refused
+            synced() // the server has the lists: a share that overtakes a create is refused
             assertEquals(listOf(ListSharing.Done, ListSharing.Done), listOf(kept, gone).map { lists.share(it) })
             on.signIn("Bob")
             on.households.join(code)
@@ -337,6 +337,7 @@ class ListsEmulatorTest {
             on.signIn("Ann")
             val annsList = (lists.create(ListKind.PLAIN, "Ann's") as ListCreation.Created).id
             overview { it.isNotEmpty() }
+            synced() // a sign-in clears the instance, and an unsent create with it
             assertEquals(ListRename.Failed, lists.rename("noSuchList0000000000", "X"))
             on.signIn("Bob")
             assertEquals(ListRename.Failed, lists.rename(annsList, "Bob's now"))
@@ -353,10 +354,7 @@ class ListsEmulatorTest {
         fixture {
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
-            on.session
-                .firestore()
-                .waitForPendingWrites()
-                .await() // the server has the list: a share that overtakes a create is refused
+            synced() // the server has the list: a share that overtakes a create is refused
             assertEquals(ListSharing.NoHousehold, lists.share(id))
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))

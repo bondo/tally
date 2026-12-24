@@ -6607,7 +6607,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "#1434. Test only: ListsEmulatorTest waits for the server to have a new list before it shares it, in the two tests that did not"
+notes = "#1434. Test only: ListsEmulatorTest waits for the server to have a new list before it shares it, and in the two other places where a test could outrun the create"
 
 [[task]]
 id = "M2-170"
