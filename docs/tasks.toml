@@ -10475,6 +10475,17 @@ depends_on = ["M2-149"]
 notes = "Tooling env (it edits the CI workflow). Split from M2-149 (issue #865). :core:data's JVM tests cover 376/1717 lines and 74/1001 branches (main b464d36); its Firestore and Auth layer is tested by androidTest files on the emulator, which Kover does not measure. Collect coverage from the emulator job (Android coverage, merged with the JVM figure) and add it to docs/metrics/coverage.csv, then set a floor at or below the measured figure. Needs more than a small build change. Never lower an existing threshold or widen an exclusion."
 
 [[task]]
+id = "M2-149.2"
+title = "Why the core:data JVM coverage figure fell from 376 to 209 lines"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-149"]
+notes = "Cause: 229485d9 (M2-175.1, #1354) moved WriteShape.kt and WriteShapes.kt, which only tests use, from core/data src/main to src/test, so Kover no longer counts them: 249 lines and 18 branches, all covered. Nothing is wrong. Measured with :core:data:koverXmlReport (lines, branches): b464d36 plus the Kover plugin 376/1717, 74/1001 (the baseline row, reproduced); 5b04c29d (before the move, plugin added) 398/1855, 92/1073; 229485d9 (after, plugin added) 149/1606, 74/1055, with the same 76 test cases as before the move and no other class changed; bd8ae577 (the main side of the CI merge a8fae2fb of the 24 December row) 209/1753, 97/1176, 86 test cases, none of the baseline's 62 lost. M2's R8 compares like with like: without the two files the baseline is 127/1468 lines (8.7 %) and 56/983 branches (5.7 %), so 209/1753 (11.9 %) and 97/1176 (8.2 %) are a rise. 229485d9 also moved ReadEstimate.kt out of core/domain src/main (that module's effect not measured here). The baseline rows in docs/metrics/coverage.csv stay as measured; no threshold changed"
+
+[[task]]
 id = "M2-169"
 title = "An open list shows its type: icon and word first in the summary line"
 milestone = "M2"
