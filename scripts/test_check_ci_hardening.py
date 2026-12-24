@@ -961,12 +961,26 @@ class RunnerList(unittest.TestCase):
             "another interpreter": runner_job("node scripts/a.mjs"),
             "a comment after a command": runner_job(f"{line} # off"),
             "a yaml mapping": runner_job(f"{line} a: b"),
+            # `expand` drops these lines, and GitHub fills an expression in there too.
+            "an expression in a list comment": runner_job("# ${{ secrets.ANY_NAME }}", line),
+            "an expression in the name": runner_job(line).replace("script tests", "script tests ${{ secrets.ANY_NAME }}"),
             # PyYAML ends a line at these too, so the step would carry an `if:` the pattern does not see.
             **{f"a key behind {c!r}": runner_job(line).replace("script tests", f"script tests{c}        if: false") for c in "\x85\u2028\u2029"},
         }
         for name, text in forms.items():
             with self.subTest(name):
                 self.assertEqual(ci_jobs.expand(text), text)
+
+    def test_an_expression_where_expand_drops_text_is_still_reported(self):
+        Rules.setUp(self)
+        listed = fixture.listed((ROOT / CI).read_text())
+        line, name = "          python3 -I scripts/test_check_ci_hardening.py\n", "- name: script tests"
+        for expression in ("${{ secrets.ANY_NAME }}", "${{ toJSON(secrets) }}"):
+            for old, new in ((line, f"          # {expression}\n{line}"), (name, f"{name} {expression}")):
+                with self.subTest(new):
+                    self.assertEqual(listed.count(old), 1, old)
+                    (self.root / CI).write_text(listed.replace(old, new))
+                    self.assertTrue(any("ci.yml names a secret" in p for p in c.ci_context_problems(self.root)))
 
     def test_every_checker_of_the_tasks_job_reads_the_list(self):
         with tempfile.TemporaryDirectory() as tmp:
