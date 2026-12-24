@@ -11,11 +11,12 @@ The `tasks` CI job runs its script commands four at a time (#1207 comment 797338
 - Full `scripts/verify.sh` green at 9d83c306; after it, `tasks.py validate` moved to its own step and `main` was merged.
 
 ## Next (in order)
-1. No PR is open: the counted size is about 900, over the 500 split line and the 600 CI limit. The orchestrator decides.
+1. No PR is open: the counted size is about 1,010 without this file (ci.yml 289, runner and its tests 470), over the 500 split line and the 600 CI limit. The orchestrator decides.
 2. With `big-pr`: open the draft PR with the body below, delete this file, post the WORKER-RESULT.
-3. With a split: PR 1 = `scripts/hooks/run_parallel.py` + `test_run_parallel.py` (about 410 lines; revert the rest on this branch with
-   plain commits, no history rewrite). PR 2 = everything else (about 490), from this branch's commits, after PR 1 merges. PR 1 cannot
-   carry the RunnerList tests or the `done` status.
+3. With a split, three PRs (two would leave the second at about 540): (a) `scripts/hooks/run_parallel.py` + `test_run_parallel.py`
+   (about 480); (b) `ci_jobs.expand`, its form tests and the readers that call it, a no-op while ci.yml has no runner step (about 200);
+   (c) the `tasks` job, the tests that need it and the row `done` (about 370). For (a), revert the rest on this branch with plain
+   commits (no history rewrite); take (b) and (c) from this branch's commits.
 
 ## Open findings
 - none
@@ -58,7 +59,7 @@ none
 No UI change.
 
 ### Checklist
-- [ ] Under ~400 changed lines: about 900. About 280 of them are the `ci.yml` step lines becoming list lines, about 370 the new runner and its tests.
+- [ ] Under ~400 changed lines: about 1,010. 289 of them are the `ci.yml` step lines becoming list lines, 470 the new runner and its tests.
 - [x] No test disabled, no check weakened; every `// justified:` has a reason
 - [x] Strings exist in English and Danish (none added)
 - [x] Security rules changes have allow and deny tests (none)
