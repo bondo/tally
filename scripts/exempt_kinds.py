@@ -16,6 +16,7 @@ import re
 import subprocess
 import tokenize
 import tomllib
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,24 @@ DIRECTIVE_RE = re.compile(
 )
 PLAIN_ANNOTATIONS = ("Composable", "Deprecated", "JvmInline", "OptIn", "Suppress")  # Kotlin annotations that register nothing
 DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
+OPENING, CLOSING = ("{", "(", "[", "${"), ("}", ")", "]")
+WORDS = re.compile(r"\w+").findall
+MODIFIERS = tuple(
+    WORDS(
+        "private internal public protected override open final abstract sealed data enum value inline suspend tailrec infix external const "
+        "lateinit expect actual annotation inner companion operator"
+    )
+)
+MEMBER_END = (*MODIFIERS, *DECLARING, "@", "init", "constructor", "}")  # where a property or function of a class can be taken to have ended
+# The annotations of a deleted test file: these make a function a test, and the others neither make one nor change another file's tests.
+TEST_ANNOTATIONS = ("Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate", "Property")
+OTHER_ANNOTATIONS = tuple(
+    WORDS(
+        "After AfterAll AfterClass AfterEach Before BeforeAll BeforeClass BeforeEach BindValue Composable Config Disabled GraphicsMode "
+        "HiltAndroidTest Ignore Inject JvmField JvmStatic LargeTest MediumTest Nested OptIn Parameters Preview Rule RunWith SmallTest Suppress "
+        "TempDir UninstallModules Volatile"
+    )
+)
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a space, a line break or a "{" in it is not read as code
 
 
@@ -252,15 +271,16 @@ def kotlin_declarations(path: str, text: str) -> set[str]:
     if "operator" in code:
         raise Unproven(f"{path} declares an operator, which is used without its name")
     names: set[str] = set()
-    depth, private = 0, False
+    depth = 0
     for i, token in enumerate(code):
-        depth += (token in ("{", "(", "[")) - (token in ("}", ")", "]"))
-        private = private or token == "private"
+        depth += (token in OPENING) - (token in CLOSING)
+        if depth < 0:
+            break
         if depth or token not in DECLARING or code[i - 1 : i] == [":"] or code[i + 1 : i + 2] in ([":"], ["interface"]):
             continue
         j, angle, name = i + 1, 0, ""
         while j < len(code) and (angle or code[j] not in ("(", ":", "=", "{", "by")):
-            angle += (code[j] == "<") - (code[j] == ">")
+            angle += (code[j] == "<") - (code[j] == ">" and code[j - 1] != "-")  # not the arrow
             if not angle and re.fullmatch(r"\w+|`.*`", code[j]):
                 name = code[j].strip("`")
                 if token not in ("fun", "val", "var") or code[j + 1 : j + 2] not in (["."], ["<"], ["?"]):
@@ -268,24 +288,116 @@ def kotlin_declarations(path: str, text: str) -> set[str]:
             j += 1
         if not name:
             raise Unproven(f"{path} has a declaration the script cannot read")
-        if not private:
+        first = i  # "private" counts only among the modifiers right before this declaration
+        while first and code[first - 1] in MODIFIERS:
+            first -= 1
+        if "private" not in code[first:i]:
             names.add(name)
-        private = False
+    if depth:
+        raise Unproven(f"{path} has brackets that do not match")
     return names
+
+
+def local_names(code: Sequence[str]) -> set[str]:
+    """The names a file gives to a parameter, lambda parameter, loop variable or destructured value: each can hide a property or a deleted name."""
+    found: set[str] = set()
+
+    def group(i: int) -> None:  # the words from code[i] to the end of "(a, b)" or "a in"
+        while i < len(code) and code[i] not in (")", "in"):
+            found.add(code[i])
+            i += 1
+
+    for i, token in enumerate(code):
+        before, after = code[i - 1] if i else "", code[i + 1 : i + 3]
+        if after[:1] == [":"] and after != [":", ":"] and before not in ("val", "var", "fun", ":"):
+            found.add(token)
+        elif token in ("val", "var", "for") and after[:1] == ["("]:
+            group(i + 2)
+        elif token == "-" and after[:1] == [">"] and before == ")":
+            group(max((j for j in range(i) if code[j] == "("), default=i))
+        elif token == "-" and after[:1] == [">"]:
+            j = i - 1
+            while j > 1 and code[j - 1] == ",":
+                found.add(code[j])
+                j -= 2
+            if j and code[j - 1] == "{":
+                found.add(code[j])
+    return found
+
+
+def class_members(path: str, code: Sequence[str]) -> list[tuple[int, int, bool]]:
+    """(start, end, is a test) of every property and function of the file and its classes. Unproven for what could be a test it does not see."""
+    bodies: list[bool] = []  # for each open bracket: is it the body of a class or object
+    header = test = False  # a class header waits for its body; a test annotation waits for its function
+    members: list[tuple[int, int, bool]] = []
+    start, of_test = -1, False  # the member being read
+    for i, token in enumerate(code):
+        before, after = code[i - 1] if i else "", code[i + 1] if i + 1 < len(code) else ""
+        if token in CLOSING:
+            del bodies[-1:]
+        member = all(bodies)  # not inside parentheses, a function body or a lambda
+        if member and start >= 0 and token in MEMBER_END and i > start + 1:
+            members.append((start, i, of_test))
+            start = -1
+        if token == "@":
+            j = i + 3 if code[i + 2 : i + 3] == [":"] else i + 1  # @get:Rule
+            while code[j + 1 : j + 2] == ["."]:  # @org.junit.Test
+                j += 2
+            name = code[j] if j < len(code) else ""
+            test = test or name in TEST_ANNOTATIONS
+            if name in TEST_ANNOTATIONS and not member or member and name not in (*TEST_ANNOTATIONS, *OTHER_ANNOTATIONS):
+                raise Unproven(f"{path} has an annotation the script cannot judge: @{name}")
+        elif member and header and before in (":", ",", ".") and token.endswith(("Spec", "TestCase")):
+            raise Unproven(f"{path} has tests that no annotation marks: {token}")
+        elif member and token in ("class", "object", "interface") and before != ":":
+            header = token != "object" or before == "companion" or after not in ("{", ":")  # not an anonymous object
+        elif member and token in ("fun", "val", "var", "init"):
+            header = False
+            if test and token != "fun":
+                break
+            if token != "init":
+                start, of_test, test = i, test, False
+        if token in OPENING:
+            bodies.append(token == "{" and member and header)
+            header = header and not bodies[-1]
+    if test:
+        raise Unproven(f"{path} has a test annotation on no function")
+    return members if start < 0 else [*members, (start, len(code), of_test)]
 
 
 def kotlin_test_uses(path: str, text: str, deleted: set[str]) -> None:
     """Every test function mentions a deleted name, directly or through a property or function of the file that does."""
-    code = [t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")]
-    starts = [i for i, t in enumerate(code) if t in ("fun", "val", "var")]
-    members = [code[a:b] for a, b in zip(starts, [*starts[1:], len(code)], strict=False)]
-    heads = [code[a:b] for a, b in zip([0, *starts], starts, strict=False)]  # what precedes each member: its annotations
-    marks = [any(a == "@" and b.endswith(("Test", "Property")) for a, b in zip(head, head[1:], strict=False)) for head in heads]
-    tests = [m for m, marked in zip(members, marks, strict=True) if marked]
-    used = set(deleted)
-    while more := {m[1].strip("`") for m in members if len(m) > 1 and used & set(m[2:])} - used:
-        used |= more
-    if not tests or not all(used & set(m[2:]) for m in tests):
+    code = [t.strip("`") for t in kotlin_tokens(text)[0] if t not in (" ", "\n")]
+    declared = Counter(code[i + 1] for i, t in enumerate(code[:-1]) if t in ("fun", "val", "var"))
+    hidden = local_names(code)
+    deleted = deleted - hidden - set(declared)
+    funs = Counter(code[i + 1] for i, t in enumerate(code[:-1]) if t == "fun")
+    used: set[str] = set()
+    called: set[str] = set()  # the functions among the helpers: a local val of the same name does not hide a call
+
+    def mentions(start: int, end: int) -> bool:
+        for i in range(start + 2, end):
+            if code[i] in deleted:
+                return True
+            other = code[i - 1] == "." and code[i - 2] != "this"  # a member of something else
+            argument = code[i - 1] in ("(", ",") and code[i + 1 : i + 2] == ["="] and code[i + 2 : i + 3] != ["="]
+            call = code[i + 1 : i + 2] == ["("] or code[i - 2 : i] == [":", ":"]
+            if code[i] in (called if call else used) and not other and not argument:
+                return True
+        return False
+
+    members = class_members(path, code)
+    helpers: dict[str, tuple[int, int]] = {}
+    for start, end, is_test in members:
+        keyword, name, follows = code[start], code[start + 1], "".join(code[start + 2 : start + 3])
+        is_fun = keyword == "fun" and funs[name] == 1 and follows == "("
+        if not is_test and (is_fun or keyword != "fun" and declared[name] == 1 and name not in hidden and follows in ("=", ":", "by")):
+            helpers[name] = (start, end)
+    while more := {name for name, span in helpers.items() if name not in used | called and mentions(*span)}:
+        called |= {name for name in more if code[helpers[name][0]] == "fun"}
+        used |= more - called
+    tests = [(start, end) for start, end, is_test in members if is_test]
+    if not tests or not all(mentions(*span) for span in tests):
         raise Unproven(f"{path}: not every test in it can be read as a test of the deleted code")
 
 
@@ -324,11 +436,11 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
     names = {p: declared_names(p, texts[p]) for p in code}
     wanted = set().union(*names.values())
     for path in (p for p in texts if p not in code):
+        if not path.endswith(".kt"):
+            raise Unproven(f"{path}: only a Kotlin test can be read")
         if (subject := tested_file(path)) not in names:
             raise Unproven(f"{path} does not go with the code it tests: no deleted file has its name")
         stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        if not path.endswith(".kt"):
-            raise Unproven(f"{path}: only a Kotlin test can be read")
         kotlin_test_uses(path, texts[path], names[subject] | {stem.removesuffix("Test").removesuffix("Tests")})
         wanted.add(stem)
     if used := search(sorted(wanted)):
