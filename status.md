@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 389/431 (90%) | 42 |
-| M3 | Undo, redo and a log of changes | 16/55 (29%) | 39 |
+| M3 | Undo, redo and a log of changes | 17/57 (29%) | 40 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 49/53 (92%) | 4 |
@@ -1043,7 +1043,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 16/55 done (29%), 39 open.
+**Progress:** 17/57 done (29%), 40 open.
 
 ### Tasks
 
@@ -1057,7 +1057,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-O5 | One console setting&#58; stop indexing the history fields Tally never searches | owner to-do | M3-08 | owner |  |
 | M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12, M3-13 | owner |  |
 | M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1, M3-24.7 | owner |  |
-| M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06.1 | owner |  |
+| M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06.1, M3-24.9 | owner |  |
 | M3-02 | Domain&#58; history entries, their order, and the Undo and Redo stacks | done | none | implementer |  |
 | M3-02.1 | Domain&#58; what the next Undo or Redo may write, and when it is left alone | done | M3-02 | implementer |  |
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | done | M3-O3, M2-170, M2-170.1 | planner |  |
@@ -1072,14 +1072,14 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
 | M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | blocked | M3-O3, M3-O8 | implementer |  |
 | M3-08 | Rules 1&#58; a person's log, write and read entries | blocked | M3-07 | implementer |  |
-| M3-09 | Rules 2&#58; the logs when a list is shared, left or deleted | blocked | M3-08 | implementer |  |
+| M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | blocked | M3-08 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.1 | Domain&#58; a removal, a late Undo and a late Redo through a conflict | ready | M3-11.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.1 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
-| M3-13 | Data&#58; a person's logs go when they leave, are removed or delete their account | blocked | M3-12, M3-O4 | implementer |  |
+| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | blocked | M3-07 | implementer |  |
 | M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-12 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-15, M3-O6 | implementer |  |
@@ -1095,15 +1095,17 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-23 | A monthly look at the stored size (docs) | blocked | M3-15.1 | process |  |
 | M3-O9 | Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08 | owner to-do | M3-24.1 | owner |  |
 | M3-24 | Plan&#58; a screen with the log of changes of a list (docs) | done | M3-01 | planner |  |
-| M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | ready | M3-24 | planner |  |
-| M3-24.2 | Domain&#58; the changes of several people in one order, a page at a time | ready | M3-24 | implementer |  |
+| M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | ready | M3-24.8 | planner |  |
+| M3-24.2 | Domain&#58; the changes of several people in one order, a page at a time | ready | M3-24.8 | implementer |  |
 | M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | blocked | M3-24.2, M3-O9 | implementer |  |
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | in progress | M3-24 | implementer | [#1505](https://github.com/bondo/tally/issues/1505) |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7 | implementer |  |
+| M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
+| M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | ready | M3-06.1, M3-24.8 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1126,7 +1128,7 @@ flowchart LR
     n12["M3-11.1.1 Domain: a removal, a late Undo and a … (ready)"]:::ready
     n13["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n14["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
-    n15["M3-13 Data: a person's logs go when they lea… (blocked)"]:::blocked
+    n15["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
     n16["M3-14 Privacy text en and da: the history say… (blocked)"]:::blocked
     n17["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
     n18["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
@@ -1149,13 +1151,15 @@ flowchart LR
     n35["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
     n36["M3-24.6 UI: the Lists screen stops listening w… (in progress)"]:::progress
     n37["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n38["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n38["M3-24.9 Spike, part 3: logs under a random id … (ready)"]:::ready
+    n39["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n9 --> n0
     n14 --> n1
     n15 --> n1
     n22 --> n2
     n24 --> n2
     n37 --> n2
+    n38 --> n3
     n5 --> n6
     n6 --> n7
     n3 --> n8
@@ -1207,39 +1211,40 @@ flowchart LR
     n34 --> n37
     n35 --> n37
     n36 --> n37
-    n4 --> n38
-    n5 --> n38
-    n6 --> n38
-    n7 --> n38
-    n8 --> n38
-    n9 --> n38
-    n10 --> n38
-    n11 --> n38
-    n12 --> n38
-    n13 --> n38
-    n14 --> n38
-    n15 --> n38
-    n16 --> n38
-    n17 --> n38
-    n18 --> n38
-    n19 --> n38
-    n20 --> n38
-    n21 --> n38
-    n22 --> n38
-    n23 --> n38
-    n24 --> n38
-    n25 --> n38
-    n26 --> n38
-    n27 --> n38
-    n28 --> n38
-    n30 --> n38
-    n31 --> n38
-    n32 --> n38
-    n33 --> n38
-    n34 --> n38
-    n35 --> n38
-    n36 --> n38
-    n37 --> n38
+    n4 --> n39
+    n5 --> n39
+    n6 --> n39
+    n7 --> n39
+    n8 --> n39
+    n9 --> n39
+    n10 --> n39
+    n11 --> n39
+    n12 --> n39
+    n13 --> n39
+    n14 --> n39
+    n15 --> n39
+    n16 --> n39
+    n17 --> n39
+    n18 --> n39
+    n19 --> n39
+    n20 --> n39
+    n21 --> n39
+    n22 --> n39
+    n23 --> n39
+    n24 --> n39
+    n25 --> n39
+    n26 --> n39
+    n27 --> n39
+    n28 --> n39
+    n30 --> n39
+    n31 --> n39
+    n32 --> n39
+    n33 --> n39
+    n34 --> n39
+    n35 --> n39
+    n36 --> n39
+    n37 --> n39
+    n38 --> n39
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1421,7 +1426,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.1.1.1.… | ruff format, chunk 15&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 16&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 17&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 18&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 18&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | in progress | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1 | implementer | [#1511](https://github.com/bondo/tally/issues/1511) |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
@@ -1459,7 +1464,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 ruff format, chunk 18: the smallest s… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 ruff format, chunk 18: the smallest s… (in progress)"]:::progress
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n2["M6-05.1.6 mypy --strict, step 2q: the next five … (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -1610,9 +1615,6 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1492](https://github.com/bondo/tally/issues/1492): M6-05.1.6&#58; mypy --strict, step 2q (four modules)
-- **PR to merge** [#1493](https://github.com/bondo/tally/issues/1493): M2-278&#58; a PR of documents only skips screenshots and release-smoke
-- **PR to merge** [#1506](https://github.com/bondo/tally/issues/1506): M3-24.8&#58; when someone leaves, their changes stay in the log without a name (docs)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
