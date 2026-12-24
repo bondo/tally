@@ -52,6 +52,7 @@ så listerne kan sorteres; det forlader aldrig telefonen og slettes også, når 
 alle Tallys data på telefonen for din konto). Det sker også, når Firebase selv logger dig ud, og det gør Firebase,
 næste gang det fornyer dit login på denne telefon (inden for cirka en time, mens Tally er åben og på nettet), efter at
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
+Telefonen husker også filteret Mangler eller Har, der er valgt på hver liste; det slettes på samme måde.
 
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).

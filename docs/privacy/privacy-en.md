@@ -50,6 +50,7 @@ sort your lists; this never leaves the phone and is removed too when you sign ou
 Tally's data on the phone for your account). This also happens when Firebase signs you out by itself, which it does
 when it next renews your sign-in on this phone (within about an hour while Tally is open and online) after the account
 was deleted or its password changed elsewhere.
+The phone also remembers the Missing or Have filter chosen on each list; it is removed in the same way.
 
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
