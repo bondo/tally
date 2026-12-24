@@ -46,8 +46,10 @@ internal class StackFold(
         val change = entry.change
         val start = ItemValues((change as? HistoryChange.Edit)?.after ?: ItemFields(""), have = false, createdAt = null)
         left[entry.itemId] = (left[entry.itemId] ?: start).after(change)
-        val key = Key(entry.undoes ?: entry.redoes ?: entry.id, entry.half)
-        val step = HistoryStep(key.id, entry, key.half, first = byId[key.id].takeIf { key.half != null })
+        val id = entry.undoes ?: entry.redoes ?: entry.id
+        // No conflict found (her log is gone, or nobody looked): a half stands for the edit, which is one step then.
+        val key = Key(id, entry.half.takeIf { id in sides })
+        val step = HistoryStep(id, entry, entry.half, first = byId[id].takeIf { entry.half != null })
         when {
             entry.undoes != null -> {
                 if (stands[key] == true) {

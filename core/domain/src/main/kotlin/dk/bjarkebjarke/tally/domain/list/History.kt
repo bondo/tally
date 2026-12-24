@@ -59,7 +59,7 @@ data class HistoryEntry(
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. [reverses]: what the next step
- * reverses when that is not [last]'s change. [first]: the edit in conflict.
+ * reverses when that is not [last]'s change. [first]: the edit in conflict, null while that is still [last].
  */
 data class HistoryStep(
     val id: String,
@@ -71,7 +71,10 @@ data class HistoryStep(
 ) {
     val change: HistoryChange get() = reverses ?: last.change
 
-    /** What others wrote from here on stops the step (H4): a half of a conflict also after its Undo and Redo. */
+    /**
+     * What others wrote from here on stops the step (H4): for a half of a conflict from the edit on, also after an Undo
+     * or Redo of it, which may have landed on a newer value of theirs unseen. So those need a lookup, or notes.
+     */
     val since: Instant? get() = (first ?: last).at
 
     /** What a dropped step is known by: the halves of a conflict can have the same [last]. */
