@@ -7098,6 +7098,17 @@ depends_on = []
 notes = "#1434, after M2-220. Test only: JourneySteps.shareList waits for pending writes. The app is right when a user shares before the create lands (clear message, a retry works): evidence on #1434"
 
 [[task]]
+id = "M2-281"
+title = "Fix the cause of the flaky release-smoke launch check: the app process died, with no crash in logcat (#1481)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1481. release_launch.py first says why the process is gone (system log lines, exit-info, pidof); the check still fails on every death. Then the cause is fixed if that evidence shows one"
+
+[[task]]
 id = "M2-221"
 title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
 milestone = "M2"
