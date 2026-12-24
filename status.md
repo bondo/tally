@@ -796,7 +796,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-124 | Flaky startup job&#58; signin_email_button not found within 30 s (#1204) | done | none | implementer |  |
 | M2-134 | Continue with Google asks for the code when two-step verification is on (review P-04) | done | M2-49.5 | implementer |  |
-| M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | ready | M2-224.1, M2-224.2 | implementer |  |
+| M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | in progress | M2-224.1, M2-224.2 | implementer | [#1508](https://github.com/bondo/tally/issues/1508) |
 | M2-224.1 | Tooling&#58; scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one d… | done | none | implementer |  |
 | M2-224.2 | Tooling&#58; the CI checks read the parallel runner's command list as one step per command | done | M2-224.1 | implementer |  |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
@@ -957,7 +957,7 @@ flowchart LR
     n16["M2-213 One general message at the next start … (in progress)"]:::progress
     n17["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
     n18["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
-    n19["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
+    n19["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (in progress)"]:::progress
     n20["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
     n21["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
     n22["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
@@ -1611,7 +1611,7 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1482](https://github.com/bondo/tally/issues/1482): M2-197.1.2&#58; the pins in my users doc, read and written
+- **PR to merge** [#1438](https://github.com/bondo/tally/issues/1438): M2-156.1.1&#58; a late Leave or Delete household no longer undoes a new share
 - **PR to merge** [#1492](https://github.com/bondo/tally/issues/1492): M6-05.1.6&#58; mypy --strict, step 2q (four modules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
