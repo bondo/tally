@@ -707,6 +707,7 @@ def command_args(prompt, directory=None):
     return found
 
 
+# trace: M2-237.1
 class ShortPromptTest(Base):
     """M2-237.1 (owner decision 8034374024 on #1430): `--short` prints a few lines and the command that prints the full message in the worker's checkout."""
 
@@ -771,6 +772,31 @@ class ShortPromptTest(Base):
             self.assertIn("without --expect-head", self.both(role, *extra)[1], role)
         self.assertNotIn("without --expect-head", self.both("reviewer")[1])
 
+    def test_every_forwarded_argument_reaches_the_workers_message(self):
+        """R1-01 of #1475: each case fails when worker_args drops one of its flags. A value may start with a dash (R1-03)."""
+        offline, new = ("--offline", str(self.dir)), ("implementer", "--branch", "m1/new-1", "--inputs", "x")
+        (self.dir / "docs" / "tasks.toml").write_text(TASKS_TOML.replace("Tooling: the nine", "Tooling: the nine of the ref"), encoding="utf-8")
+        for argv in (("init", "-q"), ("add", "docs"), ("commit", "-q", "-m", "x"), ("update-ref", "refs/remotes/origin/m1/rows", "HEAD")):
+            identity = ("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false")
+            subprocess.run(["git", "-C", str(self.dir), *identity, *argv], check=True)
+        (self.dir / "docs" / "tasks.toml").write_text(TASKS_TOML, encoding="utf-8")
+        for case in (
+            ("oneoff", "--role", "retro", "--branch", "m1/x-1", "--task", "M1-9", "--inputs", "x"),
+            ("design", *offline, "--owner-handle", "an-owner", "--collaborator-handle", "a-helper"),
+            ("reviewer", *offline, "--new-batch"),
+            (*new, "--task", "M1-201", "--title", "Tooling: new", "--batch", "M1-new"),
+            (*new, "--task", "M1-201", "--title=-t", "--batch=-b", "--inputs=-x"),
+            (*new, "--task", "M1-9", "--tasks-ref", "m1/rows"),
+        ):
+            with self.subTest(case=case):
+                base = (*case, "--orchestrator", ORCH, "--doc", str(REAL_DOC))
+                full, short = run(*base), run(*base, "--short")
+                self.assertEqual((full[0], full[2], short[0], short[2]), (0, "", 0, ""), (full, short))
+                self.assertEqual(self.worker(short[1]), (0, full[1], ""))
+                if "--tasks-ref" in case:
+                    self.assertIn("+m1/rows:refs/remotes/origin/m1/rows", short[1])
+                    self.assertIn("the nine of the ref", full[1])
+
     def test_a_moved_head_stops_the_worker_with_nothing_on_stdout(self):
         for role in ("reviewer", "fixround", "implementer"):
             with self.subTest(role=role):
@@ -825,6 +851,11 @@ class ShortPromptTest(Base):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("approval", err)
         self.assertEqual(run(*base, "--inputs", "ask the approver")[0], 0)
+        new = ("implementer", "--branch", "m1/new-1", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--inputs", "x", "--short")
+        for extra in (("--task", "M1-201", "--title", "approved by the owner"), ("--task", "M1-9", "--tasks-ref", "owner-approved")):
+            code, out, err = run(*new, *extra)
+            self.assertEqual((code, out), (1, ""), extra)
+            self.assertIn("approval", err)
 
     def test_what_the_worker_cannot_read_or_check_is_refused(self):
         collab = self.dir / "c.txt"
