@@ -9,11 +9,11 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 350/353 (99%) | 3 |
-| M2 | Inventory lists | 332/374 (88%) | 42 |
+| M2 | Inventory lists | 333/376 (88%) | 43 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 45/49 (91%) | 4 |
+| M6 | Release | 46/50 (92%) | 4 |
 | MO | Owner backlog | 17/31 (54%) | 14 |
 
 ## M0 Foundation and process
@@ -494,7 +494,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 332/374 done (88%), 42 open.
+**Progress:** 333/376 done (88%), 43 open.
 
 ### Tasks
 
@@ -855,7 +855,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
 | M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | done | M2-138, M2-143 | implementer |  |
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
-| M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | in progress | M2-218 | implementer | [#1414](https://github.com/bondo/tally/issues/1414) |
+| M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | done | M2-218 | implementer |  |
+| M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | ready | M2-218 | implementer |  |
+| M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | ready | M2-218.1 | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
@@ -916,17 +918,18 @@ flowchart LR
     n32["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
     n33["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
     n34["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n35["M2-218.1 One presentation for This needs a conne… (in progress)"]:::progress
-    n36["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n37["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n38["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
-    n39["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n41["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n42 --> n2
+    n35["M2-218.1.1 Too-many-attempts card on the code st… (ready)"]:::ready
+    n36["M2-218.1.2 Sign-in shows This needs a connection … (ready)"]:::ready
+    n37["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n38["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n39["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
+    n40["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n42["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n43 --> n2
+    n44 --> n2
     n4 --> n3
     n3 --> n5
     n5 --> n6
@@ -971,6 +974,7 @@ flowchart LR
     n39 --> n7
     n40 --> n7
     n41 --> n7
+    n42 --> n7
     n12 --> n11
     n25 --> n23
     n23 --> n24
@@ -979,14 +983,14 @@ flowchart LR
     n27 --> n29
     n31 --> n32
     n33 --> n34
-    n23 --> n36
-    n38 --> n36
-    n36 --> n37
-    n24 --> n37
-    n25 --> n38
-    n37 --> n39
-    n38 --> n39
-    n26 --> n39
+    n23 --> n37
+    n39 --> n37
+    n37 --> n38
+    n24 --> n38
+    n25 --> n39
+    n38 --> n40
+    n39 --> n40
+    n26 --> n40
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1295,7 +1299,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 45/49 done (91%), 4 open.
+**Progress:** 46/50 done (92%), 4 open.
 
 ### Tasks
 
@@ -1346,10 +1350,11 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.2.2.3 | mypy --strict&#58; test_pit_task.py | done | M6-05.1.2.2, M6-05.1.2.2.2 | implementer |  |
 | M6-05.1.2.2.4 | mypy --strict&#58; play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; about 27 errors) | done | M6-05.1.2.2, M6-05.1.1.3 | implementer |  |
 | M6-05.1.3 | mypy --strict, step 2n&#58; the next five modules, one per-module section each (issue 40; about 366 … | done | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.4 | mypy --strict, step 2o&#58; the next five modules, one per-module section each (issue 40; about 366 … | in progress | M6-05.1.3 | implementer | [#1417](https://github.com/bondo/tally/issues/1417) |
+| M6-05.1.4 | mypy --strict, step 2o&#58; the next five modules, one per-module section each (issue 40; about 366 … | done | M6-05.1.3 | implementer |  |
+| M6-05.1.5 | mypy --strict, step 2p&#58; the next five modules, one per-module section each (issue 40; about 410 … | ready | M6-05.1.4 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1359,7 +1364,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 ruff format, chunk 16: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n2["M6-05.1.4 mypy --strict, step 2o: the next five … (in progress)"]:::progress
+    n2["M6-05.1.5 mypy --strict, step 2p: the next five … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n3
     n2 --> n3
@@ -1466,7 +1471,7 @@ flowchart LR
 |---|---|---|
 | Class A | 56 | 26 |
 | Class B | 30 | 6 |
-| Class C | 58 | 75 |
+| Class C | 58 | 77 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 
