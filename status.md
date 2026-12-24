@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 374/407 (91%) | 33 |
+| M2 | Inventory lists | 375/408 (91%) | 33 |
 | M3 | Undo and redo | 14/44 (31%) | 30 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 374/407 done (91%), 33 open.
+**Progress:** 375/408 done (91%), 33 open.
 
 ### Tasks
 
@@ -787,8 +787,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-124 | Flaky startup job&#58; signin_email_button not found within 30 s (#1204) | done | none | implementer |  |
 | M2-134 | Continue with Google asks for the code when two-step verification is on (review P-04) | done | M2-49.5 | implementer |  |
-| M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | ready | M2-224.1 | implementer |  |
+| M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | ready | M2-224.1, M2-224.2 | implementer |  |
 | M2-224.1 | Tooling&#58; scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one d… | done | none | implementer |  |
+| M2-224.2 | Tooling&#58; the CI checks read the parallel runner's command list as one step per command | done | M2-224.1 | implementer |  |
 | M2-225 | Data&#58; an open list ends at AccessLost when the member is removed or the household is deleted, a… | done | M2-176 | implementer |  |
 | M2-215 | Rules tests&#58; the three states the app can leave a list or an item in that no compatibility row s… | done | M2-182 | implementer |  |
 | M2-195 | Tooling&#58; the startup measurement and orch_wake tests stop waiting and starting Python | done | none | implementer |  |
@@ -815,7 +816,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
 | M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | done | M2-206, M2-211 | implementer |  |
-| M2-206.1.1 | Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged | ready | M2-206.1 | implementer |  |
+| M2-206.1.1 | Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged | in progress | M2-206.1 | implementer | [#1498](https://github.com/bondo/tally/issues/1498) |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | done | M2-176 | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
@@ -833,7 +834,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-237 | Tooling&#58; the orchestrator's context fills more slowly | blocked | M2-237.1, M2-237.2 | implementer |  |
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
-| M2-237.2 | Tooling&#58; a one-page start-up summary for a new orchestrator | ready | M2-237.1 | implementer |  |
+| M2-237.2 | Tooling&#58; a one-page start-up summary for a new orchestrator | in progress | M2-237.1 | implementer | [#1499](https://github.com/bondo/tally/issues/1499) |
 | M2-207 | Tooling&#58; the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI s… | done | M2-193 | implementer |  |
 | M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | in progress | M2-207 | implementer | [#1463](https://github.com/bondo/tally/issues/1463) |
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
@@ -927,10 +928,10 @@ flowchart LR
     n9["M2-213 One general message at the next start … (in progress)"]:::progress
     n10["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n11["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
-    n12["M2-206.1.1 Check the call of ci-slow.yml on mai… (ready)"]:::ready
+    n12["M2-206.1.1 Check the call of ci-slow.yml on mai… (in progress)"]:::progress
     n13["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
     n14["M2-237 Tooling: the orchestrator's context fil… (blocked)"]:::blocked
-    n15["M2-237.2 Tooling: a one-page start-up summary … (ready)"]:::ready
+    n15["M2-237.2 Tooling: a one-page start-up summary … (in progress)"]:::progress
     n16["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
     n17["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
     n18["M2-197.1.2 Data: the pins in my users doc, read a… (in progress)"]:::progress
@@ -1491,7 +1492,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 70 | 26 |
-| Class B | 41 | 7 |
+| Class B | 41 | 8 |
 | Class C | 70 | 87 |
 
 Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
