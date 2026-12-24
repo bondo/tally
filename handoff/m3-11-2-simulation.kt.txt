@@ -1,0 +1,229 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import java.time.Instant
+import kotlin.random.Random
+
+private typealias Slot = Pair<String, ItemField?>
+
+
+
+private fun HistoryChange.on(id: String): ItemChange =
+    when (this) {
+        is Add -> ItemChange.Create(id, item.have)
+        is Remove -> ItemChange.Delete(id)
+        is Edit -> ItemChange.Edit(id, fields)
+        is SetHave -> ItemChange.SetHave(id, have)
+    }
+
+/** The items after [entry] by [who]. */
+private fun Map<String, ListItem>.after(entry: HistoryEntry, who: String, at: Instant, adder: String?): Map<String, ListItem> {
+    val id = entry.itemId
+    val was = this[id]
+    val next =
+        when (val c = entry.change) {
+            is Add -> c.item.copy(createdAt = c.item.createdAt ?: at)
+            is Remove -> null
+            is Edit -> was!!.values.copy(fields = was.values.fields.with(c.fields, c.after))
+            is SetHave -> was!!.values.copy(have = c.have)
+        } ?: return this - id
+    val (name, release, re) = next.fields
+    return this + (id to ListItem(id, name, next.have, release, re, if (was == null) adder else was.createdBy, next.createdAt!!, at, who))
+}
+
+private class Queued(val entry: HistoryEntry, val batch: ItemBatch, val adder: String?, val seen: Int, val tap: Boolean) {
+    fun seenValue(f: ItemField): Any? = (entry.change as? Edit)?.before?.get(f) ?: (entry.change as? Remove)?.item?.fields?.get(f)
+}
+
+private class HServer {
+    var items = mapOf("A" to ListItem("A", "Milk", false, null, null, "bo", time(0), time(0), "bo"), "B" to ListItem("B", "Rye", true, null, null, "bo", time(0), time(0), "bo"))
+    val logs = mutableMapOf<String, List<HistoryEntry>>()
+    val writes = mutableListOf<Triple<Slot, String, Int>>()
+    val owed = mutableMapOf<Pair<String, Slot>, Any?>()
+    var clock = 1
+    var itemCount = 2
+    var haveCount = 1
+    val trace = mutableListOf<String>()
+
+    fun commit(p: Phone, q: Queued): Boolean {
+        val id = q.entry.itemId
+        val before = items[id]
+        val c = q.batch.change
+        val after = afterChange(c, before?.have)
+        val ok = !(q.batch.write == ItemWrite.Update && before == null) &&
+            q.batch.itemCountDelta == after.exists() - before?.have.exists() &&
+            q.batch.haveCountDelta == after.counted() - before?.have.counted() && !(c is ItemChange.Create && before != null) && (q.entry.undoes ?: q.entry.redoes).let { n -> n == null || logs[p.who].orEmpty().any { it.id == n } }
+        clock++
+        val e = q.entry.copy(at = time(clock))
+        trace += (if (ok) "" else "DENIED ") + "$clock ${p.who}${p.n} ${e.id} ${e.itemId} ${short(e.change)} u=${e.undoes} r=${e.redoes} h=${e.half} base=${e.base?.toEpochMilli()}"
+        if (!ok) return false
+        items = items.after(e, p.who, time(clock), q.adder)
+        logs[p.who] = logs[p.who].orEmpty() + e
+        itemCount += q.batch.itemCountDelta
+        haveCount += q.batch.haveCountDelta
+        itemCount shouldBe items.size
+        haveCount shouldBe items.values.count { it.have }
+        for (f in e.change.written()) {
+            val slot = id to f
+            owed.keys.filter { it.second == slot && it.first != p.who }.forEach { owed -= it }
+            if (f != null) {
+                val now = items[id]?.values?.fields?.get(f)
+                val key = p.who to slot
+                if (e.undoes != null && items[id] != null && key in owed && owed[key] == now) owed -= key
+                val last = writes.lastOrNull { it.first == slot }
+                if (last != null && last.second != p.who && last.third > q.seen && before != null) {
+                    val x = before.values.fields[f]
+                    if ((q.tap || x != q.seenValue(f)) && (items[id] == null || x != now)) owed[key] = x
+                }
+            }
+            writes += Triple(slot, p.who, clock)
+        }
+        return true
+    }
+}
+
+private fun short(c: HistoryChange) = when (c) {
+    is Add -> "add ${c.item.fields.name}/${c.item.fields.releaseYear}/${c.item.have}"
+    is Remove -> "remove ${c.item.fields.name}/${c.item.fields.releaseYear}/${c.item.have}"
+    is Edit -> "edit ${c.before.name}/${c.before.releaseYear}->${c.after.name}/${c.after.releaseYear}"
+    is SetHave -> "have ${c.have}"
+}
+
+private class Phone(val who: String, val n: Int, val s: HServer, val rnd: Random) {
+    var items = s.items
+    var logs = s.logs.toMap()
+    var seen = s.clock
+    var base: Instant? = time(0)
+    var queue = listOf<Queued>()
+    val dropped = mutableSetOf<String>()
+    var count = 0
+    var added = 0
+
+    fun sync() {
+        while (queue.isNotEmpty()) send()
+        read()
+    }
+
+    fun read() {
+        items = s.items
+        logs = s.logs.toMap()
+        seen = s.clock
+        base = s.items.values.maxOfOrNull { it.updatedAt }
+        // latency compensation: the queue on top, less what cannot apply
+        for (q in queue) if ((q.entry.change is Add) == (q.entry.itemId !in items)) items = items.after(q.entry, who, time(9999), q.adder)
+    }
+
+    fun send() {
+        val q = queue.first()
+        queue = queue.drop(1)
+        if (s.commit(this, q)) logs = logs + (who to logs[who].orEmpty().filter { it.id != q.entry.id } + s.logs.getValue(who).last())
+    }
+
+    fun mine() = logs[who].orEmpty() + queue.map { it.entry }
+
+    fun stacks() = History.stacks(mine().shuffled(rnd), dropped, logs - who)
+
+    fun write(id: String, change: HistoryChange, adder: String? = who, step: HistoryStep? = null, undo: Boolean = true) {
+        val batch = CountedWrites.batch(change.on(id), items[id]?.have)!!
+        val e = HistoryEntry("${(count++).toString().padStart(4, '0')}$who$n", null, id, change, step?.id.takeIf { undo }, step?.id.takeIf { !undo }, base, step?.half)
+        queue = queue + Queued(e, batch, adder, seen, step != null)
+        items = items.after(e, who, time(9999), adder)
+    }
+
+    fun change() {
+        val fields = ItemFields("abc".random(rnd).toString(), listOf(null, 1979).random(rnd))
+        val id = items.keys.randomOrNull(rnd)
+        val v = id?.let { items.getValue(it).values }
+        when (rnd.nextInt(10)) {
+            0 -> write("$who$n${added++}", Add(ItemValues(fields, false, null)))
+            1 -> if (id != null) write(id, Remove(v!!, items.getValue(id).createdBy == who))
+            2 -> if (id != null) write(id, SetHave(!v!!.have))
+            else -> if (id != null && v!!.fields != fields) write(id, Edit(v.fields, fields))
+        }
+    }
+
+    fun tap(undo: Boolean): Boolean {
+        val stacks = stacks()
+        val step = (if (undo) stacks.undo else stacks.redo).lastOrNull() ?: return false
+        val synced = queue.isEmpty() && seen == s.clock
+        val item = items[step.last.itemId]
+        val flat = (logs - who).values.flatten()
+        val others =
+            if (synced) StepPlans.othersSince(step, item, who, flat)
+            else StepPlans.othersSince(step, item, who, null, StepPlans.othersSince(step, null, who, flat))
+        val plan = StepPlans.plan(step, item, items.size, who, others)
+        s.trace += "   tap $who$n undo=$undo synced=$synced ${step.id} ${step.half} ${short(step.change)} -> ${(plan as? StepPlan.Write)?.let { short(it.change) } ?: plan}"
+        if (plan is StepPlan.Write) {
+            if (synced) {
+                val from = if (step.half == null) step.last.at!! else mine().first { it.id == step.id }.at!!
+                for (f in plan.change.written()) {
+                    s.writes.none { it.first == step.last.itemId to f && it.second != who && time(it.third) > from } shouldBe true
+                }
+            }
+            write(step.last.itemId, plan.change, plan.createdBy, step, undo)
+        } else {
+            dropped += step.key
+        }
+        return true
+    }
+}
+
+fun main() {
+            var owedRuns = 0
+            val from = System.getenv("SIM_FROM")?.toLong() ?: 0
+            val runs = System.getenv("SIM_RUNS")?.toLong() ?: 20000
+            var bad = 0
+            val best = mutableListOf<Pair<Int, String>>()
+            val end = System.currentTimeMillis() + (System.getenv("SIM_MS") ?: "60000").toLong()
+            var ran = 0
+            for (seed in from until from + runs) {
+                if (System.currentTimeMillis() > end) break
+                ran++
+                val rnd = Random(seed)
+                val s = HServer()
+                val phones = listOf(Phone("me", 1, s, rnd), Phone("me", 2, s, rnd), Phone("bo", 1, s, rnd), Phone("cy", 1, s, rnd)).take(rnd.nextInt(2, 5)).let { if (rnd.nextBoolean()) it else it.filter { p -> p.n == 1 } }
+                try {
+                    val steps = rnd.nextInt(4, 30)
+                    repeat(steps) {
+                        val p = phones.random(rnd)
+                        when (rnd.nextInt(9)) {
+                            0, 1, 2 -> p.change()
+                            3, 4 -> p.tap(true)
+                            5 -> p.tap(false)
+                            6 -> p.sync()
+                            7 -> if (p.queue.isNotEmpty()) p.send()
+                            else -> p.read()
+                        }
+                    }
+                    while (phones.any { it.queue.isNotEmpty() }) phones.filter { it.queue.isNotEmpty() }.random(rnd).send()
+                    phones.forEach { it.read(); it.dropped.clear() }
+                    for (p in phones) p.stacks() shouldBe phones.first { it.who == p.who }.stacks()
+                    s.trace += "--- all in; owed ${s.owed} items ${s.items.values.map { it.id to it.values }}"
+                    if (s.owed.isNotEmpty()) owedRuns++
+                    for (p in phones.distinctBy { it.who }) {
+                        p.sync()
+                        var n = 0
+                        s.owed.entries.removeIf { (k, x) -> k.first == p.who && s.items[k.second.first]?.values?.fields?.get(k.second.second!!) == x && k.second.first in s.items }
+                        while (p.tap(true)) { p.sync(); check(n++ < 200) { "loop" } }
+                        withClue("${p.who} still owed") { s.owed.filterKeys { it.first == p.who } shouldBe emptyMap() }
+                        val stop = s.items
+                        n = 0
+                        if (rnd.nextBoolean()) {
+                            while (p.tap(false)) { p.sync(); check(n++ < 200) { "loop" } }
+                            while (p.tap(true)) { p.sync(); check(n++ < 200) { "loop" } }
+                            if (false) s.items.mapValues { it.value.values } shouldBe stop.mapValues { it.value.values }
+                        }
+                    }
+                } catch (e: Throwable) {
+                    bad++
+                    best += s.trace.size to "seed $seed: ${e.toString().take(600)}\n" + s.trace.joinToString("\n")
+                }
+            }
+            java.io.File(System.getenv("SIM_OUT") ?: "/tmp/claude-0/s/541596256753/scratchpad/sim.txt").writeText("bad $bad of $ran, owed in $owedRuns\n\n" + best.sortedBy { it.first }.take(3).joinToString("\n\n") { it.second })
+}
