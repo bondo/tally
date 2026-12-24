@@ -598,6 +598,20 @@ class Start(unittest.TestCase):
         _, out, _ = self.start(**inbox("COLLABORATOR"))
         self.assertNotIn("comment 55: accepted", out)
 
+    def test_a_live_run_reads_the_heads_and_the_metrics_issue(self):
+        test_orch_wake.write_dir(self.dir, **{"inbox-comments.json": json.dumps([[test_orch_wake.api_comment(55, "bondo", 1, "OWNER", ACCEPTED)]])})
+        heads = mock.Mock(stdout=f"{'f' * 40}\trefs/heads/{BRANCH}\n")
+        for posted, missing in (([("#1", [{"body": ACCEPTED}])], False), ([], True)):
+            with self.subTest(missing=missing), mock.patch.object(handover_check.subprocess, "run", return_value=heads), mock.patch.object(
+                handover_check.agent_metrics, "metrics_sources", return_value=posted
+            ):
+                found, problem = handover_check._mismatches(self.dir, test_state_body.STATE, offline=False)
+                self.assertEqual(problem, "")
+                self.assertIn(f"branch {BRANCH}", found[0])
+                self.assertEqual(any("comment 55" in line for line in found), missing, found)
+        with mock.patch.object(handover_check.subprocess, "run", side_effect=OSError("no git")):
+            self.assertIn("not compared", handover_check._mismatches(self.dir, test_state_body.STATE, offline=False)[1])
+
     def test_the_session_rows_are_left_to_the_sweep_with_the_command(self):
         _, out, _ = self.start()
         drift = self.section(out, "Drift")

@@ -328,7 +328,8 @@ def _mismatches(dest: Path, data: dict[str, Any], offline: bool) -> tuple[list[s
         log = "\n".join(str(c.get("body", "")) for c in _comments(dest, "state-comments.json"))
         if _missing_rows(prs, log):  # the metrics issue is read only when a row is not on the state issue
             if not offline:
-                log += "\n" + "\n".join(str(c.get("body", "")) for _, comments in agent_metrics.metrics_sources() for c in comments)
+                posted = agent_metrics.metrics_sources()  # type: ignore[no-untyped-call]  # justified: agent_metrics is not typed yet
+                log += "\n" + "\n".join(str(c.get("body", "")) for _, comments in posted for c in comments)
             elif (dest / "metrics-comments.json").is_file():
                 log += "\n" + "\n".join(str(c.get("body", "")) for c in _comments(dest, "metrics-comments.json"))
             out += _missing_rows(prs, log)
