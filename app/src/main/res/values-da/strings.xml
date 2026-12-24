@@ -304,6 +304,9 @@
     <string name="open_list_item_removed">»%1$s« er fjernet</string>
     <string name="open_list_undo">Fortryd</string>
     <string name="open_list_item_gone">Denne ting er fjernet</string>
+    <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
+    <string name="home_item_removed_from">»%1$s« er fjernet fra %2$s</string>
+    <string name="home_list_full">%1$s er fuld</string>
     <string name="open_list_gone">Listen er ikke længere tilgængelig</string>
     <plurals name="open_list_changes_dropped">
         <item quantity="one">%d ændring kunne ikke gemmes</item>
