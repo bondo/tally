@@ -1,7 +1,7 @@
 # Tooling review 1: fewer tokens, more reliability (M2-285)
 
 Status: proposal for the owner, 2026-12-24. Report only: no script, prompt or process file is changed. The proposed work is in
-`docs/tasks.toml` as M2-287 to M2-296, all `todo`. You pick which ones start.
+`docs/tasks.toml` as M2-287 to M2-296, all `parked`, so none can start by itself. You pick which ones start; those are then set to `todo`.
 
 Plan: comment 7865240221 on #1088. Checked against `main` at 0eff6ab3.
 
@@ -18,7 +18,7 @@ Plan: comment 7865240221 on #1088. Checked against `main` at 0eff6ab3.
 3. **M2-289: give the helper agents only the tools they need.** A helper starts at about 62,000 tokens today and at about 7,000 with a
    short tool list. A helper that has no archive tool cannot archive anything by mistake either. Also your merge.
 4. **M2-291: let the merge script wait a few seconds.** It refuses right after another merge, and the orchestrator has to call it
-   again. This is small, and it is the most repeated complaint in the handovers.
+   again. This is small, and one of the most repeated complaints in the handovers (16 of 54).
 
 **One needs a decision from you: M2-288.** The first reviewer of a sync or security PR runs at the highest effort in every round. I
 suggest keeping that for round 1 and using high effort from round 2 on. It saves about $450 a week, the largest single amount
@@ -79,7 +79,7 @@ The order is by expected saving, then by failures avoided.
 | T6 | The wake digest forgets older review rounds | named in 9 of 54 handovers; wrong next steps | M2-292 |
 | T7 | Approved PRs go stale because they share files | named in 20 of 54; 39 repeated approvals, about $60 a week and a CI run each | M2-293 |
 | T8 | Small refusals that end in handwork | 8 and 5 handovers | M2-295, M2-296 |
-| T9 | The formatting chain has about 40 PRs left | about $100 and 40 CI runs in all | M2-294 |
+| T9 | The formatting chain has about 40 PRs left | about $80 and 30 CI runs in all | M2-294 |
 | T10 | Metrics that nobody fills or reads | no saving; future reviews get easier | no row, question in section 6 |
 
 T1 ranks above T2, although T2 saves more dollars, because T1 saves more tokens and costs no quality.
@@ -210,12 +210,13 @@ describe doing this by hand, or forgetting it. It would also answer most of seed
 
 ### T9. The formatting chain has about 40 PRs left
 
-**Evidence.** `ruff format` would still change 46 files and 12,663 lines. At about 320 lines per PR that is 40 more PRs; the 12 so far in the
+**Evidence.** `ruff format` would still change 46 files and 12,657 lines. At about 320 lines per PR that is 40 more PRs; the 12 so far in the
 rows cost $32 in session costs. I formatted a copy of all 46 files and compared the syntax trees: **no difference in any file**. A
 machine can check this better than 40 reviews.
 
-**Proposal.** Two purely mechanical PRs, with the tree comparison as their test. They touch many scripts, so they should land when few
-script PRs are open.
+**Proposal.** About ten purely mechanical PRs with the tree comparison as their test. The guard allows at most 1,500 changed lines even with
+`big-pr`, so fewer would need a decision from you on that limit. They touch many scripts and should land when few script PRs are open.
+The open chunk row is dropped when M2-294 starts, so the two never run side by side.
 
 ### T10. Metrics that nobody fills or reads
 
