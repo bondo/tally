@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 348/381 (91%) | 33 |
+| M2 | Inventory lists | 349/381 (91%) | 32 |
 | M3 | Undo and redo | 11/42 (26%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 348/381 done (91%), 33 open.
+**Progress:** 349/381 done (91%), 32 open.
 
 ### Tasks
 
@@ -863,11 +863,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
 | M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | done | M2-218 | implementer |  |
 | M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | done | M2-218 | implementer |  |
-| M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | in progress | M2-218.1 | implementer | [#1443](https://github.com/bondo/tally/issues/1443) |
+| M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
-| M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | ready | M2-197.2 | implementer |  |
+| M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | in progress | M2-197.2 | implementer | [#1454](https://github.com/bondo/tally/issues/1454) |
 | M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.3 | implementer |  |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
@@ -915,17 +915,16 @@ flowchart LR
     n23["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
     n24["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
     n25["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n26["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
-    n27["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n28["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n29["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
-    n30["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n32["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n26["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n27["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n28["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
+    n29["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n31["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n33["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32 --> n1
     n33 --> n1
-    n34 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -959,17 +958,16 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n32 --> n6
     n9 --> n8
     n18 --> n19
     n20 --> n22
     n24 --> n25
-    n29 --> n27
-    n27 --> n28
-    n18 --> n28
-    n28 --> n30
-    n29 --> n30
-    n19 --> n30
+    n28 --> n26
+    n26 --> n27
+    n18 --> n27
+    n27 --> n29
+    n28 --> n29
+    n19 --> n29
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1458,7 +1456,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 61 | 28 |
-| Class B | 35 | 6 |
+| Class B | 36 | 6 |
 | Class C | 62 | 80 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
@@ -1497,11 +1495,12 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1449](https://github.com/bondo/tally/issues/1449): M2-223&#58; one combined isolation run instead of two in the hook tests
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
 - **task** M2-213: waits on M2-213.2
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
