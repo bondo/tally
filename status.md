@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 362/394 (91%) | 32 |
+| M2 | Inventory lists | 362/395 (91%) | 33 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 362/394 done (91%), 32 open.
+**Progress:** 362/395 done (91%), 33 open.
 
 ### Tasks
 
@@ -848,6 +848,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
+| M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | ready | none | implementer |  |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
 | M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
 | M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | in progress | M2-198.1 | implementer | [#1447](https://github.com/bondo/tally/issues/1447) |
@@ -923,21 +924,22 @@ flowchart LR
     n18["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n19["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n20["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n21["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n22["M2-128.4.1 Data: the items of a new list refused… (in progress)"]:::progress
-    n23["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n24["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n25["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n26["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
-    n27["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n28["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n29["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
-    n30["M2-219.1 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n31["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
-    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n33["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n32 --> n1
+    n21["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n22["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
+    n23["M2-128.4.1 Data: the items of a new list refused… (in progress)"]:::progress
+    n24["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n25["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n26["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n27["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
+    n28["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n30["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
+    n31["M2-219.1 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n32["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
+    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n33 --> n1
+    n34 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -971,17 +973,18 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
+    n32 --> n6
     n16 --> n15
     n15 --> n17
     n18 --> n20
-    n22 --> n23
-    n26 --> n24
-    n24 --> n25
-    n15 --> n25
-    n25 --> n27
-    n26 --> n27
-    n17 --> n27
-    n30 --> n31
+    n23 --> n24
+    n27 --> n25
+    n25 --> n26
+    n15 --> n26
+    n26 --> n28
+    n27 --> n28
+    n17 --> n28
+    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1521,7 +1524,7 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
 - **task** M2-197.1: waits on M2-197.1.2
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
