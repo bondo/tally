@@ -66,7 +66,7 @@ class ItemStepsTest :
                 items.steps.undo("l1") shouldBe ItemStep.Nothing
                 val id = (items.add("l1", ItemFields(" Aliens ", 1986), have = true) as ItemAdd.Added).id
                 states += items.state()
-                items.save("l1", ALIEN, ItemFields("Alien 1"), have = true)
+                items.save("l1", ALIEN, ItemFields(" Alien 1 "), have = true)
                 states += items.state()
                 items.delete("l1", "i1")
                 states += items.state()
@@ -98,7 +98,7 @@ class ItemStepsTest :
             }
         }
 
-        test("undoing all of any changes of mine gives back each state before, and redoing all each state after") {
+        test("undoing all of any changes of mine gives back the first state, and redoing all each one on the way") {
             checkAll(200, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 opened { items ->
@@ -145,6 +145,31 @@ class ItemStepsTest :
             }
         }
 
+        // trace: M3-04.3 ITEM-06.3
+        test("a tick someone else took off and put on again is theirs, also below a later change of mine (H4 b)") {
+            opened { items ->
+                items.setHave("l1", "i1", true)
+                val (list, mine) = items.now()
+                for (have in listOf(false, true)) {
+                    items.seed(list, listOf(mine.single().copy(have = have, updatedBy = "anna")))
+                }
+                items.save("l1", items.item(), ItemFields("Aliens", 1979), have = true)
+                items.steps.undo("l1").shouldBeInstanceOf<ItemStep.Done>()
+                items.steps.undo("l1") shouldBe ItemStep.ChangedSince("Alien")
+                items.item().kept(null) shouldBe ALIEN.copy(have = true).kept(null)
+            }
+        }
+
+        test("an edit goes back to the item as its sheet opened it") {
+            opened { items ->
+                items.seed(LIST, listOf(ALIEN.copy(name = "Alien 2", updatedBy = "anna"))) // while my sheet was open
+                items.save("l1", ALIEN, ItemFields("Alien 3", 1979), have = false)
+                val back = Edit(ItemFields("Alien 3", 1979), ItemFields("Alien", 1979))
+                items.steps.undo("l1") shouldBe ItemStep.Done(back, "Alien 3")
+                items.now().list shouldBe LIST // an edit is not counted
+            }
+        }
+
         // trace: M3-04.3 ITEM-06.8
         test("on a full list an item does not come back, and its step stays till there is room") {
             for (redo in listOf(false, true)) {
@@ -166,7 +191,7 @@ class ItemStepsTest :
         }
 
         // trace: M3-04.3 LIST-01.8
-        test("a list that is read-only, closed, gone or never opened takes nothing back") {
+        test("a list that is read-only, closed or gone takes nothing back") {
             opened { items ->
                 items.steps.undo("nope") shouldBe ItemStep.Failed
                 items.setHave("l1", "i1", true)
@@ -181,6 +206,19 @@ class ItemStepsTest :
                 items.offered() shouldBe StepsOffered()
                 items.steps.undo("l1") shouldBe ItemStep.Nothing
                 items.now().items shouldBe open.items
+            }
+        }
+
+        test("each list has its own steps, from when it is opened") {
+            opened { items ->
+                items.seed(LIST.copy(id = "l2"), listOf(ALIEN))
+                items.setHave("l2", "i1", true)
+                items.setHave("l1", "i1", true)
+                items.steps.undo("l2") shouldBe ItemStep.Nothing
+                items.open("l2").first()
+                items.steps.undo("l2") shouldBe ItemStep.Nothing
+                items.steps.close("l2")
+                items.steps.undo("l1") shouldBe ItemStep.Done(SetHave(false), "Alien")
             }
         }
 
@@ -204,21 +242,25 @@ class ItemStepsTest :
             }
         }
 
-        // A collector on the main thread is resumed in place, as soon as the list shows the write.
+        // Who waits on the main thread is resumed in place, before the write returns.
         @OptIn(ExperimentalCoroutinesApi::class)
-        test("a write's step is there once the list shows it") {
-            opened { items ->
-                val seen = mutableListOf<Pair<Boolean, StepsOffered>>()
-                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    items.open("l1").collect { open ->
-                        seen += (open as OpenList.Open).items.single().have to items.offered()
+        test("a tap as soon as the button is on, or the list shows the write, waits for that write") {
+            val waits =
+                listOf<suspend (FakeItems) -> Unit>(
+                    { items -> items.steps.offered("l1").first { it.undo } },
+                    { items -> items.open("l1").first { (it as OpenList.Open).items.single().have } },
+                )
+            for (wait in waits) {
+                opened { items ->
+                    var tap: ItemStep? = null
+                    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                        wait(items)
+                        tap = items.steps.undo("l1")
                     }
+                    items.setHave("l1", "i1", true)
+                    tap shouldBe ItemStep.Done(SetHave(false), "Alien")
+                    items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Alien")
                 }
-                items.setHave("l1", "i1", true)
-                items.steps.undo("l1")
-                items.steps.redo("l1")
-                val (undo, redo) = StepsOffered(undo = true) to StepsOffered(redo = true)
-                seen shouldBe listOf(false to StepsOffered(), true to undo, false to redo, true to undo)
             }
         }
     })
