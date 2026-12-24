@@ -12,6 +12,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
@@ -35,14 +36,18 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
@@ -90,6 +95,7 @@ class FirestoreItems internal constructor(
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
@@ -109,9 +115,20 @@ class FirestoreItems internal constructor(
         // unsent on the list doc, starts the anonymise of former members on the items the server holds, beside the
         // screen and never awaited: it ends with the collector, and a page it sent stays queued
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
+        // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
+        // list doc names that household: the phone's copy may name one the list has since left.
         return channelFlow {
+            val uid = auth.currentUser?.uid.orEmpty()
+            val household = MutableStateFlow<String?>(null)
+            launch {
+                household
+                    .flatMapLatest { it?.let { id -> session.lostHousehold(id, uid) } ?: emptyFlow() }
+                    .collect { send(OpenList.AccessLost) }
+            }
             combine(list, items, ::Pair).collect { (doc, snap) ->
                 val state = openState(doc, snap)
+                val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
+                household.value = read?.readThrough(uid)
                 val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
                 if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
                     // it catches every Firestore failure; anything else is a bug and fails the screen's flow

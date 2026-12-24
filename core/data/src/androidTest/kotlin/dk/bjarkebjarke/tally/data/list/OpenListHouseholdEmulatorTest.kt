@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.Removal
 import dk.bjarkebjarke.tally.domain.list.ListCreation
@@ -14,8 +15,12 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -78,11 +83,43 @@ class OpenListHouseholdEmulatorTest {
         return listId
     }
 
+    /** What Bob's phone knows of the household, by the listeners the open list's names come from. */
+    private class Known(
+        val household: MutableStateFlow<HouseholdState?> = MutableStateFlow(null),
+        val members: MutableStateFlow<Set<String>?> = MutableStateFlow(null),
+    )
+
     /** Opens [listId] on Bob's phone, for [block]. */
     private suspend fun CoroutineScope.opened(
         listId: String,
         block: suspend OpenListAccessEmulatorTest.(MutableStateFlow<OpenList>) -> Unit,
     ) = with(screen) { opened(listId, FirestoreItems(on.session, on.auth)) { block(it) } }
+
+    /** As [opened], with the names of [home] listened to first, as the app's screen does. */
+    private suspend fun CoroutineScope.openedWithNames(
+        home: Home,
+        listId: String = home.annsList,
+        block: suspend OpenListAccessEmulatorTest.(MutableStateFlow<OpenList>, Known) -> Unit,
+    ) {
+        val known = Known()
+        val names =
+            launch {
+                launch { on.details.household(home.household).collect { known.household.value = it } }
+                on.details.members(home.household).collect { all -> known.members.value = all?.map { it.uid }?.toSet() }
+            }
+        try {
+            opened(listId) { shown -> block(shown, known) }
+        } finally {
+            names.cancelAndJoin()
+        }
+    }
+
+    /** Till the phone knows the live household and its three members. */
+    private suspend fun Known.untilLive() =
+        withTimeout(WAIT_MS) {
+            household.first { it is HouseholdState.Live }
+            members.first { it?.size == MEMBERS }
+        }
 
     private suspend fun annRemoves(
         home: Home,
@@ -101,8 +138,9 @@ class OpenListHouseholdEmulatorTest {
     @Test
     fun aMemberRemovedWhileAListIsOpenLosesIt() =
         atHome { home ->
-            opened(home.annsList) { shown ->
+            openedWithNames(home) { shown, known ->
                 shown.assertFollowsTheServer(home.annsList)
+                known.untilLive()
                 annRemoves(home, home.bob)
                 shown.until("access lost") { it == OpenList.AccessLost }
             }
@@ -111,8 +149,9 @@ class OpenListHouseholdEmulatorTest {
     @Test
     fun aHouseholdDeletedWhileAListIsOpenEndsItBeforeTheCleanup() =
         atHome { home ->
-            opened(home.annsList) { shown ->
+            openedWithNames(home) { shown, known ->
                 shown.assertFollowsTheServer(home.annsList)
+                known.untilLive()
                 softDelete(home.household)
                 shown.until("access lost") { it == OpenList.AccessLost }
             }
@@ -121,10 +160,25 @@ class OpenListHouseholdEmulatorTest {
     @Test
     fun anotherMembersRemovalLeavesTheListOpen() =
         atHome { home ->
-            opened(home.annsList) { shown ->
+            openedWithNames(home) { shown, known ->
                 shown.until("the list") { it is OpenList.Open }
+                known.untilLive()
                 annRemoves(home, home.cleo)
+                withTimeout(WAIT_MS) { known.members.first { it != null && home.cleo !in it } }
                 shown.assertFollowsTheServer(home.annsList)
+            }
+        }
+
+    /** The copy then lacks Bob, whom nobody removed. */
+    @Test
+    fun aListOpenedWithOnlyAnotherMemberInThePhonesCopyStaysOpen() =
+        atHome { home ->
+            on.read("households/${home.household}/members/${home.cleo}")
+            opened(home.annsList) { shown ->
+                shown.assertFollowsTheServer(home.annsList)
+                // Not a read of the members, which would complete the copy: the listeners tell what it holds meanwhile
+                repeat(2) { on.read("users/${home.bob}") }
+                assertTrue("${shown.value}", shown.value is OpenList.Open)
             }
         }
 
@@ -133,9 +187,11 @@ class OpenListHouseholdEmulatorTest {
     fun aHouseholdDeletedLeavesItsCreatorsListOpen() =
         atHome { home ->
             val bobs = sharedList()
-            opened(bobs) { shown ->
+            openedWithNames(home, bobs) { shown, known ->
                 shown.until("the list") { it is OpenList.Open }
+                known.untilLive()
                 softDelete(home.household)
+                withTimeout(WAIT_MS) { known.household.first { it !is HouseholdState.Live } }
                 shown.assertFollowsTheServer(bobs)
             }
         }
@@ -145,9 +201,10 @@ class OpenListHouseholdEmulatorTest {
     fun aListOpenedOfflineAndSharedWithANewHouseholdMeanwhileStaysOpen() =
         atHome { home ->
             opened(home.annsList) { shown -> shown.until("the list") { it is OpenList.Open } }
+            softDelete(home.household)
+            on.read("households/${home.household}") // the phone knows of the deletion, not of the new household
             val db = on.session.firestore()
             db.disableNetwork().await()
-            softDelete(home.household)
             val new = "household00000000002"
             EmulatorRest.commitAsAdmin(
                 update("households/$new", "deleted" to bool(false), "name" to str("New"), "ownerUid" to str("ann")),
@@ -161,4 +218,9 @@ class OpenListHouseholdEmulatorTest {
                 shown.assertFollowsTheServer(home.annsList)
             }
         }
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        const val MEMBERS = 3
+    }
 }

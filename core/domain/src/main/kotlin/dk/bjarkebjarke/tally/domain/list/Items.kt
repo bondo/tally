@@ -52,8 +52,8 @@ sealed interface OpenList {
     ) : OpenList
 
     /**
-     * The list is gone, being deleted (M2.md L4) or no longer readable (SYNC-02): the screen leaves it. It follows the
-     * list doc's listener, so a removal or a deleted household shows only once the list doc changes (R1-06).
+     * The list is gone, being deleted (M2.md L4) or no longer readable (SYNC-02), also as the user was removed from its
+     * household or that was deleted (M2-225): the screen leaves it.
      */
     data object AccessLost : OpenList
 }
