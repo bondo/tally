@@ -41,6 +41,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.submitOnDone
 
 const val SEND_LINK_BUTTON_TAG = "reset_password_send_button"
@@ -65,7 +66,8 @@ fun ResetPasswordRoute(
 
 /**
  * AUTH-08, wireframe 28: an email field, "Send link", and then the same message whether or not an account exists
- * (AUTH-10). Errors replace the message and show under the button.
+ * (AUTH-10). Errors replace the message and show under the button; "Too many attempts" is a card there and disables
+ * "Send link" (wireframe 25).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +77,7 @@ fun ResetPasswordScreen(
     edits: ResetPasswordEdits,
     modifier: Modifier = Modifier,
 ) {
+    val canSend = !state.busy && state.error != ResetPasswordError.TooManyAttempts
     Scaffold(
         modifier,
         topBar = {
@@ -107,24 +110,33 @@ fun ResetPasswordScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
                 keyboardActions =
-                    submitOnDone(!state.busy, edits.onSend),
+                    submitOnDone(canSend, edits.onSend),
             )
             Button(
                 edits.onSend,
                 Modifier.fillMaxWidth().padding(vertical = Spacing.s).testTag(SEND_LINK_BUTTON_TAG),
-                enabled = !state.busy,
+                enabled = canSend,
             ) { Text(stringResource(R.string.reset_send)) }
-            state.error?.let {
-                Text(
-                    stringResource(it.text()),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            ErrorLine(state.error)
             if (state.sent) SentCard()
         }
     }
+}
+
+/** The one error, or the too-many-attempts card; nothing when there is none. */
+@Composable
+private fun ErrorLine(error: ResetPasswordError?) {
+    if (error == null) return
+    if (error == ResetPasswordError.TooManyAttempts) {
+        TooManyAttemptsCard()
+        return
+    }
+    Text(
+        stringResource(error.text()),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable

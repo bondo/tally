@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "hooks"))
 
+import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files
 import run_hook_tests  # noqa: E402  # justified: the same skip gate as the hook suite (R12-04)
 from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, WRAPPER_RULE  # noqa: E402  # justified: one source for the rules
 
@@ -162,6 +163,16 @@ class Permissions(Has):
             self.assertIn(needle, bullet, needle)
 
 
+class ProcessFileLists(Has):
+    # trace: M2-144.1
+    def test_the_documented_lists_name_every_process_file(self):
+        for doc in ("CLAUDE.md", ORCHESTRATION):
+            m = re.search(r"\(the whole list: (.*?)\)", read(doc))
+            self.assertIsNotNone(m, doc)
+            for entry in pretooluse_guard.PROTECTED:
+                self.assertIn(entry, m.group(1), f"{doc} does not list {entry}")
+
+
 def drop(needle):
     """Removes every occurrence, ignoring case and line wrapping."""
     pattern = r"\s+".join(map(re.escape, needle.split()))
@@ -198,6 +209,8 @@ BROKEN = {
     "test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits": [(ORCHESTRATION, drop("`refs/remotes/origin/main`"))],
     "test_add_repo_bullet_names_the_rule_and_its_limits": [(ORCHESTRATION, drop("**Attaching the repository"))],
     "test_orchestration_names_the_rules_and_their_limits": [(ORCHESTRATION, drop("install_linters.sh"))],
+    "test_the_documented_lists_name_every_process_file": [
+        ("CLAUDE.md", drop("`scripts/linters.pins`")), (ORCHESTRATION, drop("`scripts/linters.pins`"))],
 }
 
 

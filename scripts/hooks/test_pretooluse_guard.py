@@ -126,6 +126,20 @@ class Guard(unittest.TestCase):
             for p in ["README.md", "app/src/Main.kt", "docs/PLAN.md", "scripts/verify.sh", "/tmp/x"]:
                 self.assertEqual(run(t, {"file_path": p}, self.d), 0, (t, p))
 
+    # trace: M2-144.1
+    def test_the_size_count_and_its_tests_are_process_files(self) -> None:  # R1-01 of #1259: guards.sh takes the PR size from pr_size.py
+        paths = ("scripts/pr_size.py", "scripts/test_pr_size.py")
+        for p in paths:
+            for t in ("Edit", "Write"):
+                self.assertEqual(run(t, {"file_path": p}, self.d), 2, (t, p))
+                self.assertEqual(run(t, {"file_path": p}, self.d, TOOLING), 0, (t, p))
+            for c in (f"sed -i s/600/6000/ {p}", f"echo x >> {p}", f"cp /tmp/x {p}", f"rm -f {p}"):
+                self.assertEqual(self.bash(c), 2, c)
+                self.assertEqual(self.bash(c, env=TOOLING), 0, c)
+        for c in ("python3 -I scripts/pr_size.py --foreign", "python3 -I scripts/test_pr_size.py", "cat scripts/pr_size.py",
+                  "echo x > scripts/xpr_size.py", "echo x > scripts/pr_size.py.md"):
+            self.assertEqual(self.bash(c), 0, c)
+
     def test_tooling_flag_allows_edits(self) -> None:
         self.assertEqual(run("Edit", {"file_path": "CLAUDE.md"}, self.d, TOOLING), 0)
         self.assertEqual(self.bash("sed -i s/a/b/ CLAUDE.md", env=TOOLING), 0)
