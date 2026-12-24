@@ -47,9 +47,8 @@ import org.junit.runner.RunWith
 // trace: M2-213.2 SYNC-02.5
 
 /**
- * M2-213 (D-03) on the emulators: Ann changes her list offline and the app ends: its Firestore is terminated with the
- * queue still on the phone, which the next process sends, and with what the record held then the check tells of a
- * refused change. One denied while the app lives leaves the record once what follows the denial is done.
+ * M2-213 (D-03): Ann changes her list offline and the app ends: its Firestore is terminated with the queue still on the
+ * phone. The next process sends it, and the check on what the record held then tells of a refused change.
  */
 @RunWith(AndroidJUnit4::class)
 class LostAfterRestartEmulatorTest {
@@ -232,7 +231,7 @@ class LostAfterRestartEmulatorTest {
         val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
         private val former = FirestoreFormerMembers(session, on.auth)
         private val gate: CommitGate = { batch -> tickAnswer.takeIf { batch.write == ItemWrite.Update } }
-        private val seams = CommitSeams(::readBack, gate, NEVER_S)
+        private val seams = CommitSeams(::readBack, gate, 600L) // no check of the list is given up
         val items = FirestoreItems(session, on.auth, { 0 }, former, seams) { kinds.trySend(it) }
         private val sent = TaskCompletionSource<Unit>()
         private var count = 0
@@ -269,8 +268,7 @@ class LostAfterRestartEmulatorTest {
 
         suspend fun forgotten() =
             withTimeout(WAIT_MS) {
-                // every change was answered, and what follows a denial is done
-                while (record.left() + kept.changes != emptyList<QueuedChange>()) delay(POLL_MS)
+                while (record.left() + kept.changes != emptyList<QueuedChange>()) delay(50)
             }
     }
 
@@ -281,17 +279,14 @@ class LostAfterRestartEmulatorTest {
         changes: suspend Process.(listId: String, milk: ListItem) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
-        val fixture = on.session.firestore() // it holds the files
-        fixture.terminate().await()
+        on.session.run { firestore().terminate() }.await() // it holds the files
         val first = Process(kept)
         val listId = (first.lists.create(ListKind.PLAIN, "Food") as ListCreation.Created).id
+        first.items.delete(listId, (first.items.add(listId, ItemFields("Gone")) as ItemAdd.Added).id)
         val add = first.items.add(listId, ItemFields("Milk")) as ItemAdd.Added
-        first.db.waitForPendingWrites().await()
-        first.forgotten()
-        val doc = first.session.items(listId).document(add.id)
-        val milk = checkNotNull(item(doc.get(Source.SERVER).await()))
-        val list = first.session.list(listId)
-        list.get(Source.SERVER).await() // both in the phone's copy
+        first.forgotten() // each was answered
+        val milk = checkNotNull(item(first.session.run { items(listId).document(add.id).get(Source.SERVER) }.await()))
+        first.session.run { list(listId).get(Source.SERVER) }.await() // both in the phone's copy
         first.db.disableNetwork().await()
         try {
             first.changes(listId, milk)
@@ -304,7 +299,9 @@ class LostAfterRestartEmulatorTest {
             atStart.run()
             assertEquals(if (lost) Unit else null, withTimeoutOrNull(QUIET_MS) { atStart.found.first() })
             assertEquals(lost, second.record.left().isNotEmpty()) // kept until the message was shown
-            check(second.session.clear())
+            second.db.terminate().await()
+            assertEquals(null, FirestoreServerCopy(second.session, on.auth).read(listId, emptySet())) // not "gone"
+            for (bad in listOf(true, false)) assertEquals(!bad, second.session.also { left.writeFails = bad }.clear())
             assertEquals(emptyList<QueuedChange>(), left.changes) // as at a sign-out
         } finally {
             FirebaseEmulator.restoreProjectRules()
@@ -314,10 +311,8 @@ class LostAfterRestartEmulatorTest {
     private companion object {
         const val QUIET_MS = 1_000L
         const val WAIT_MS = 10_000L
-        const val POLL_MS = 50L
         val NEW = ListChange("Films", ListKind.PLAIN)
         val RENAME = ListChange("Series")
-        const val NEVER_S = 600L // no check of the list is given up
         val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
     }
 }
