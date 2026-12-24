@@ -103,12 +103,38 @@ data class LogViewer(
     val historyFrom: Instant?,
     val members: Map<String, Instant>,
 ) {
-    fun range(log: ReadLog): LogRange = TODO("M3-24.2 ${log.id}")
+    fun range(log: ReadLog): LogRange {
+        val from = historyFrom
+        return when {
+            // My own open log is read whole, without a range, so that what is not sent yet is in it (H10).
+            me == creator || log.uid == me -> LogRange.Whole
+
+            from == null || (log.uid == null && log.until?.isBefore(from) == true) -> LogRange.Nothing
+
+            else -> LogRange.Since(from)
+        }
+    }
+
+    /** Whether this viewer is shown a change made at [at] (H19: the creator all, another member since the share). */
+    internal fun sees(at: Instant?): Boolean = me == creator || at == null || !at.isBeforeShare()
 
     fun who(
         uid: String?,
         at: Instant?,
-    ): Who = TODO("M3-24.2 $uid $at")
+    ): Who {
+        if (uid == null) return Who.Nobody
+        val joined = members[uid]
+        val named =
+            uid == creator ||
+                (joined != null && (at == null || (!at.isBefore(joined) && !at.isBeforeShare())))
+        return when {
+            !named -> Who.Nobody
+            uid == me -> Who.Me
+            else -> Who.Member(uid)
+        }
+    }
+
+    private fun Instant.isBeforeShare() = historyFrom != null && isBefore(historyFrom)
 }
 
 /**
@@ -143,5 +169,75 @@ object ChangeLog {
         logs: List<ReadLog>,
         before: Int = 0,
         reads: Map<String, Int> = emptyMap(),
-    ): ChangeLogPage = TODO("M3-24.2 $viewer $logs $before $reads")
+    ): ChangeLogPage {
+        val merged =
+            logs
+                .flatMap { log -> log.entries.map { Placed(Place(it.at ?: Instant.MAX, log.id, it.id), log, it) } }
+                .sortedByDescending { it.place }
+        // The log that holds the lines back: of those with entries unread, the one that can have the newest.
+        val holder =
+            logs
+                .mapNotNull { log -> unreadBelow(viewer, log)?.let { log to it } }
+                .maxByOrNull { it.second }
+        val visible =
+            merged
+                .takeWhile { holder == null || it.place >= holder.second }
+                .filter { it.entry.what != LoggedWhat.Move && viewer.sees(it.entry.at) }
+        val target = before + PAGE
+        val shown =
+            visible.take(target).map {
+                LoggedChange(viewer.who(it.log.uid, it.entry.at), it.log.id, it.entry)
+            }
+        val next = holder?.first?.id?.takeIf { visible.size < target && (reads[it] ?: 0) < READS }
+        return ChangeLogPage(
+            shown = shown,
+            next = next,
+            older = holder != null || visible.size > shown.size,
+            lookedTo = holder?.second?.at?.takeIf { it != Instant.MAX },
+        )
+    }
+
+    /**
+     * The newest place an entry of [log] that [viewer] may still read can have: its unread ones are all older than the
+     * oldest read, or than `until` in a closed log. Null when there is nothing more to read.
+     */
+    private fun unreadBelow(
+        viewer: LogViewer,
+        log: ReadLog,
+    ): Place? {
+        val range = viewer.range(log)
+        if (!log.more || range == LogRange.Nothing) return null
+        val oldest = log.entries.minOfOrNull { Place(it.at ?: Instant.MAX, log.id, it.id) }
+        return when {
+            oldest == null -> {
+                Place(log.until?.takeIf { log.uid == null } ?: Instant.MAX, AFTER_EVERY_ID, "")
+            }
+
+            // My own log is read whole, but the rest of it is from before the share: none of it is shown.
+            viewer.sees(oldest.at.takeIf { it != Instant.MAX }) -> {
+                oldest
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private const val AFTER_EVERY_ID = "\uffff"
 }
+
+/** Where an entry stands in the merged log: by time, then log id, then entry id; an unconfirmed one after all times. */
+private data class Place(
+    val at: Instant,
+    val logId: String,
+    val entryId: String,
+) : Comparable<Place> {
+    override fun compareTo(other: Place): Int = compareValuesBy(this, other, Place::at, Place::logId, Place::entryId)
+}
+
+private class Placed(
+    val place: Place,
+    val log: ReadLog,
+    val entry: LogEntry,
+)

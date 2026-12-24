@@ -66,7 +66,7 @@ private class LogReader(
             reads[log] = (reads[log] ?: 0) + 1
             page = now()
             onRead(page)
-            check(guard++ < 10_000)
+            check(guard++ < 100)
         }
         return page
     }
@@ -301,6 +301,11 @@ class ChangeLogTest :
                 )
             LogReader(PRIVATE, logs).load().ids() shouldBe
                 listOf("a" to "0003", "b" to "0001", "a" to "0002", "a" to "0001")
+        }
+
+        test("the order does not depend on the order the entries were read in") {
+            val read = ReadLog("a", ME, null, listOf(entry(1, 5), entry(3, 5), entry(2, 5)), false)
+            ChangeLog.page(PRIVATE, listOf(read)).ids().map { it.second } shouldBe listOf("0003", "0002", "0001")
         }
 
         test("a closed log is read only once the page is down to its until") {
