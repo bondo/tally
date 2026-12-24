@@ -269,8 +269,10 @@ class LostAfterRestartEmulatorTest {
         changes: suspend Process.(listId: String, milk: ListItem) -> Unit,
     ) = on.emulatorTest {
         on.signIn("Ann")
-        val fixture = on.session.firestore() // it holds the files
-        fixture.terminate().await()
+        on.session
+            .firestore()
+            .run { terminate() }
+            .await() // it holds the files
         val first = Process(kept)
         val listId = (first.lists.create(ListKind.PLAIN, "Food") as ListCreation.Created).id
         val add = first.items.add(listId, ItemFields("Milk")) as ItemAdd.Added
