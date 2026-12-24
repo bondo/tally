@@ -9160,6 +9160,17 @@ depends_on = ["M2-207"]
 notes = "Found in the fix round of M2-207 (R1-01 of #1389). Tooling environment. PROCESS_RE in scripts/spawn_msg.py misses PROTECTED entries of the guard (install-hooks.sh, install_linters.sh, linters.pins, merge_ready.py and repo_slug.py with their tests, mark-ready.sh, update-branch.sh, .tools/), so a worker on such a path, with notes that do not name tooling, gets the normal environment and the guard refuses its edits. Derive the pattern from PROTECTED, or hold the two equal with a test."
 
 [[task]]
+id = "M2-207.3"
+title = "Tooling: a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator tests"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-207.1"]
+notes = "From the orchestrator: #1450 changed only scripts/, docs/ and mypy.ini, and its ui job ran the emulator for 32 minutes, because mypy.ini is not in EMULATOR_SAFE_FILES (scripts/ci_scope.py). Add mypy.ini and ruff.toml there; no build script or ci.yml step names either. PIT_SKIPS follow, since the PIT rule uses the same safe files. It widens a skip that owner decision 7985599125 does not cover: check what decides it. Tooling environment. Test first, with a negative case"
+
+[[task]]
 id = "M2-197"
 title = "Rules: my pinned lists, as list ids in my own users doc"
 milestone = "M2"
