@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 
@@ -234,15 +235,17 @@ class Partition(unittest.TestCase):
         """M2-135.2: the hook suite is the one thing split, so WEIGHTS is the one table and a third argument is refused."""
         import run_hook_tests
 
+        partition: Callable[..., object] = run_hook_tests.partition  # loosely typed: the wrong call is the test
         with self.assertRaises(TypeError):
-            run_hook_tests.partition(["test_a.py"], 1, {})  # type: ignore[call-arg]  # justified: the refused third argument is the test
+            partition(["test_a.py"], 1, {})
 
     def test_count_problem_takes_no_expected_count_from_its_caller(self) -> None:
         """M2-135.2: the count is always what serial discovery collects, so a caller cannot give one."""
         import run_hook_tests
 
+        count_problem: Callable[..., object] = run_hook_tests.count_problem  # loosely typed: the wrong call is the test
         with self.assertRaises(TypeError):
-            run_hook_tests.count_problem("", 2, 2)  # type: ignore[call-arg]  # justified: the refused third argument is the test
+            count_problem("", 2, 2)
 
     def test_the_known_slow_files_do_not_share_a_shard(self) -> None:
         import run_hook_tests
