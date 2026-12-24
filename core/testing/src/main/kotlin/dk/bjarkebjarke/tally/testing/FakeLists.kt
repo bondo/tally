@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.ListsOverview
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,12 @@ class FakeLists(
     /** An [overview] collected while true is refused: it says null once and, as a dead listener, nothing more. */
     var unreadable = false
 
+    /** As [unreadable], for the query of the own lists alone. */
+    var ownUnreadable = false
+
+    /** As [unreadable], for the query of the household's lists alone. */
+    var householdUnreadable = false
+
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
         stored.value = stored.value + list
@@ -47,8 +54,14 @@ class FakeLists(
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
 
-    override fun overview(): Flow<List<TallyList>?> =
-        flow { if (unreadable) emit(null) else emitAll(combine(stored, household, ::visible)) }
+    override fun overview(): Flow<ListsOverview?> =
+        flow {
+            if (unreadable) {
+                emit(null)
+            } else {
+                emitAll(combine(stored, household) { all, hid -> ListsOverview(visible(all, hid)) })
+            }
+        }
 
     private fun visible(
         all: List<TallyList> = stored.value,

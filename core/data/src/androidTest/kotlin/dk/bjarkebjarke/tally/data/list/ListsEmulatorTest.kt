@@ -61,7 +61,7 @@ class ListsEmulatorTest {
     private fun fixture(block: suspend () -> Unit) = on.emulatorTest { block() }
 
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
-        checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it != null && until(it) } })
+        checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it != null && until(it.lists) } }).lists
 
     private suspend fun synced() =
         on.session
@@ -172,10 +172,14 @@ class ListsEmulatorTest {
                     override fun current() = flowOf(CurrentUser(uid, "notAnnsHousehold00"))
                 }
             val refused = FirestoreLists(on.session, on.auth, outside)
-            assertNull(withTimeout(WAIT_MS) { refused.overview().first { it.isNullOrEmpty() } })
+            assertNull(withTimeout(WAIT_MS) { refused.overview().first { it?.lists.isNullOrEmpty() } })
             val id = (lists.create(ListKind.PLAIN, "Mine") as ListCreation.Created).id
-            val shown = withTimeout(WAIT_MS) { refused.overview().first { !it.isNullOrEmpty() } }
-            assertEquals(listOf(id), shown?.map { it.id })
+            val shown = withTimeout(WAIT_MS) { refused.overview().first { !it?.lists.isNullOrEmpty() } }!!
+            assertEquals(listOf(id), shown.lists.map { it.id })
+            // The household's query failed: lists may be missing, and a retry has its answer (M2-269.1).
+            assertTrue(shown.partial && shown.householdFailed && shown.answered)
+            val whole = checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it?.answered == true } })
+            assertFalse(whole.partial || whole.householdFailed)
         }
 
     // trace: M2-214
@@ -284,7 +288,7 @@ class ListsEmulatorTest {
             val db = on.session.firestore()
             coroutineScope {
                 val shown = MutableStateFlow(emptyList<TallyList>())
-                val collector = launch { lists.overview().collect { shown.value = it.orEmpty() } }
+                val collector = launch { lists.overview().collect { shown.value = it?.lists.orEmpty() } }
                 try {
                     db.disableNetwork().await()
                     val id = (lists.create(ListKind.PLAIN, "Offline") as ListCreation.Created).id

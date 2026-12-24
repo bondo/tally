@@ -38,7 +38,7 @@ class CreateListViewModelTest {
 
     private fun model() = CreateListViewModel(lists, SavedStateHandle(), session)
 
-    private suspend fun stored() = lists.overview().first()!!
+    private suspend fun stored() = lists.overview().first()!!.lists
 
     @Test
     fun theDialogIsClosedUntilOpened() {

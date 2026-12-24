@@ -41,6 +41,7 @@ class RenameListViewModelTest {
         lists
             .overview()
             .first()!!
+            .lists
             .single()
             .name
 
@@ -153,6 +154,11 @@ class RenameListViewModelTest {
             model.open("l2", "Films")
             model.nameChanged("Movies")
             model.rename()
-            lists.overview().first()!!.associate { it.id to it.name } shouldBe mapOf("l1" to "Games", "l2" to "Movies")
+            lists
+                .overview()
+                .first()!!
+                .lists
+                .associate { it.id to it.name } shouldBe
+                mapOf("l1" to "Games", "l2" to "Movies")
         }
 }

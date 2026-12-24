@@ -5,6 +5,7 @@ import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -59,6 +60,13 @@ class FakeHouseholdNotices : HouseholdNotices {
 
     val rechecks = mutableListOf<Boolean>()
 
+    /** While set, a check runs until the test completes it. */
+    var check: CompletableDeferred<Unit>? = null
+
+    /** The checks that have ended. */
+    var checksEnded = 0
+        private set
+
     /** The notice an OK's new check raises (M2-156), if any. */
     var next: HouseholdNotice? = null
 
@@ -70,5 +78,7 @@ class FakeHouseholdNotices : HouseholdNotices {
 
     override suspend fun recheck(householdRefused: Boolean) {
         rechecks += householdRefused
+        check?.await()
+        checksEnded++
     }
 }

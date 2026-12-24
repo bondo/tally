@@ -28,6 +28,7 @@ import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.ListsOverview
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -73,16 +74,19 @@ class FirestoreLists internal constructor(
     private val commits = ListCommits(session, auth, classified) // numbers this phone's changes: one instance per app
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun overview(): Flow<List<TallyList>?> =
+    override fun overview(): Flow<ListsOverview?> =
         membership.current().flatMapLatest { user ->
             if (user == null) {
-                flowOf(emptyList())
+                flowOf(ListsOverview(emptyList()))
             } else {
                 val own = listener(OWN) { it.whereEqualTo(CREATED_BY, user.uid) }
                 val shared =
                     user.householdId?.let { hid -> listener(SHARED) { it.whereEqualTo(SHARED_WITH, hid) } }
                         ?: flowOf(emptyList())
-                combine(own, shared, ListOverview::readable)
+                combine(own, shared) { mine, theirs ->
+                    val lists = ListOverview.visible(mine.orEmpty(), theirs.orEmpty())
+                    ListsOverview(lists).takeUnless { lists.isEmpty() && (mine == null || theirs == null) }
+                }
             }
         }
 

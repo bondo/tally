@@ -172,7 +172,7 @@ private fun listsState(
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
             combine(lists.overview(), names, view, shown) { visible, byUid, (opened, sort, type), bar ->
-                val all = visible.orEmpty()
+                val all = visible?.lists.orEmpty()
                 val rows = ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort)
                 ListsUiState.Loaded(
                     rows,
