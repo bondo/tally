@@ -8230,7 +8230,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-144"]
-notes = "Proposal from the self-review and round 1 of #1259 (R1-01). guards.sh takes the size count from scripts/pr_size.py, which any session may edit and a `general` PR may merge, so a changed count() or EXCLUDES can hide a PR's size (true before M2-144 too; guards.sh now pins the M2-144 names itself). Add scripts/pr_size.py and scripts/test_pr_size.py to PROTECTED in scripts/hooks/pretooluse_guard.py and to OWNER_ONLY_FILES in scripts/merge_ready.py, with the documented lists (CLAUDE.md, ORCHESTRATION 7.1). Tests first: an edit without TALLY_TASK=tooling is refused, a `general` PR that changes it is refused. Tooling env, process files. About 40 changed lines"
+notes = "Proposal from the self-review and round 1 of #1259 (R1-01). guards.sh takes the size count from scripts/pr_size.py, which any session may edit and a `general` PR may merge, so a changed count() or EXCLUDES can hide a PR's size (true before M2-144 too). Add scripts/pr_size.py and scripts/test_pr_size.py to PROTECTED in scripts/hooks/pretooluse_guard.py and to OWNER_ONLY_FILES in scripts/merge_ready.py, with the documented lists (CLAUDE.md, ORCHESTRATION 7.1). Tests first: an edit without TALLY_TASK=tooling is refused, a `general` PR that changes it is refused. Tooling env, process files. About 40 changed lines"
 
 [[task]]
 id = "M2-144.1.1"
@@ -8574,7 +8574,7 @@ notes = "Split from M2-135 for its size (orchestrator #186 on #1242). Tooling en
 id = "M2-135.3"
 title = "Tooling: remove the deletion exemption for the two prompt-wording checker files"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
