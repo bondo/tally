@@ -1,4 +1,4 @@
-"""ORCHESTRATION §2.0 kinds 1, 3 and 4 (M2-219, M2-219.1, M2-219.1.1): each shape passes the test-first fact, and the same shape with behaviour
+"""ORCHESTRATION §2.0 kinds 1 to 4 (M2-219, M2-219.1, M2-219.1.1, M2-219.2): each shape passes the test-first fact, and the same shape with behaviour
 hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py"""
 
@@ -568,15 +568,125 @@ class TextOnly(Case):  # kind 4
         self.assertIn("merge commit", self.fails(commit, merged={"app/A.kt": "b()"}))
 
 
-class NotProvenYet(Case):  # kind 2, M2-219.2; case #1418 commit c127fa9
-    def test_a_new_library_with_a_stub_stays_for_the_approver(self):
-        commit = [
-            file("app/build.gradle.kts", "+    implementation(libs.a.b)"),
-            file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
-            file("app/src/test/kotlin/x/ATest.kt", "+class ATest", status="added"),
-            file("core/data/src/main/kotlin/x/Auth.kt", "+    return true"),
-        ]
-        self.assertIn("by hand", self.fails(commit, [file("core/data/src/main/kotlin/x/Auth.kt", "+// later")]))
+BUILD = "app/build.gradle.kts"
+LIBRARY = [
+    file(BUILD, "+    implementation(libs.a.b)"),
+    file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
+    file(UNIT + "HoldTest.kt", "+class HoldTest", status="added"),
+]
+EMPTY = """package x
+
+import a.b.Screen
+
+/** Stub: the failing tests come first. */
+internal fun holdSplash(screen: Screen, now: () -> Long) = TODO()
+
+internal class Holder(private val screen: Screen) {
+    fun hold() {}
+    fun release(): Unit = Unit
+    suspend fun left(all: List<Int>): Int = TODO("later")
+}
+
+interface Clock {
+    fun now(): Long
+    fun <T> List<T>.ofNow(): T?
+}
+
+data class Held(val at: Long)
+
+object Splash {
+    @Composable
+    fun Show(content: @Composable () -> Unit) {
+        TODO()
+    }
+}
+"""
+NEXT = [edit(MAIN + "Hold.kt", "a()", "b()")]
+
+
+def stub(text=EMPTY, name=MAIN + "Hold.kt", status="added"):
+    return file(name, "+x", status=status, after=text)
+
+
+class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
+    def test_a_new_library_with_its_tests_and_empty_stubs_passes(self):
+        for extra in ([], [file(METADATA, *SHA_LINES[:-1]), file(LICENCES, "+a:b:1.0 # why"), file("docs/a.md", "+x")]):
+            with self.subTest(extra=extra):
+                self.passes([*LIBRARY, stub(), *extra], NEXT, kind=2)
+        self.passes(BUMP, [*LIBRARY, stub()], NEXT, kind=2)
+
+    def test_a_later_commit_must_bring_the_behaviour(self):
+        self.fails([*LIBRARY, stub()])
+        self.fails([*LIBRARY, stub()], [edit(MAIN + "Hold.kt", "a()", "a() // x")])
+
+    def test_a_stub_that_runs_something_fails(self):
+        for text in (
+            "fun a() = 1",
+            "fun a() { go() }",
+            "fun a() = go()",
+            "val a = 1",
+            "val a by heavy",
+            "fun a() {}\nvar b: Int by heavy",
+            "fun a(x: Int = go()) {}",
+            "class A(val x: Int = go())",
+            "class A { init { go() } }",
+            "object A { val x = go() }",
+            "class A : Base()",
+            "class A : Base by make",
+            'fun a() = TODO("${go()}")',
+            'fun a() = TODO("$b")',
+            "fun a(): Int = TODO().also { go() }",
+            "fun a() = Unit\n    .also(::go)",
+            "fun a()",
+            "interface A { fun a() = go() }",
+            "@Module\nobject A",
+            "@HiltAndroidApp\nclass A",
+            "import x.go as TODO\nfun a() = TODO()",
+            "import x.TODO\nfun a() = TODO()",
+            "import x.Unit\nfun a() = Unit",
+            "import x.*\nfun a() = TODO()",
+            "fun a() {",
+            "fun a() {} }",
+            "import x.A",
+        ):
+            with self.subTest(text):
+                self.assertIn("by hand", self.fails([*LIBRARY, stub("package x\n" + text)], NEXT))
+
+    def test_anything_beside_the_library_its_tests_and_new_stubs_fails(self):
+        for what, extra in (
+            ("a changed source file", [stub(name=MAIN + "Old.kt", status="modified")]),
+            ("a resource", [file("app/src/main/res/values/a.xml", "+<a/>", status="added")]),
+            ("a source outside src/main", [stub(name="app/src/debug/kotlin/x/A.kt")]),
+            ("a script", [file("scripts/x.py", "+a = 1", status="added")]),
+            ("the wiring", [file("scripts/verify.sh", "+step x")]),
+            ("a removed test", [file(UNIT + "OldTest.kt", "-class OldTest", status="removed")]),
+            ("a changed build line", [file(BUILD, "+    implementation(libs.a.b)", "+    minSdk = 21")]),
+            ("a removed build line", [file(BUILD, "+    implementation(libs.a.b)", "-    implementation(libs.c)")]),
+            ("another processor", [file(BUILD, "+    ksp(libs.a.b)")]),
+            ("a library the commit does not add", [file(BUILD, "+    implementation(libs.c)")]),
+            ("a module dependency", [file(BUILD, "+    implementation(project(\":c\"))")]),
+            ("no library", [file(CATALOG, "+# why")]),
+            ("a cut patch", [{**file(BUILD, "+    implementation(libs.a.b)"), "additions": 2}]),
+            ("a licence script", [file(LICENCES, "+apply from: 'x'")]),
+            ("no stub", [file("docs/a.md", "+x")]),
+            ("too many files", [file(f"docs/{n}.md") for n in range(300)]),
+        ):
+            with self.subTest(what):
+                names = {f["filename"] for f in extra}
+                commit = [*(f for f in LIBRARY if f["filename"] not in names), *extra]
+                if what != "no stub":
+                    commit += [stub()] if MAIN + "Hold.kt" not in names else []
+                self.fails(commit, NEXT)
+        other = file("core/data/src/test/kotlin/x/OtherTest.kt", "+class OtherTest", status="added")
+        self.fails([*LIBRARY[:2], other, stub()], NEXT)
+
+    def test_a_stub_name_the_code_already_mentions_fails(self):  # it could take over a call, as a `require` of its own package would
+        seen = []
+        own = [MAIN + "Hold.kt", UNIT + "HoldTest.kt"]
+        self.passes([*LIBRARY, stub()], NEXT, search=lambda sha, names: seen.extend(names) or own)
+        self.assertEqual(sorted(seen), ["Clock", "Held", "Holder", "Splash", "holdSplash"])
+        text = self.fails([*LIBRARY, stub("package x\nfun require(ok: Boolean) {}")], NEXT, search=lambda sha, names: ["app/Main.kt"])
+        self.assertIn("app/Main.kt", text)
 
 
 if __name__ == "__main__":
