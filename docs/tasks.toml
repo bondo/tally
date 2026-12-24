@@ -6845,7 +6845,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-206.1", "M2-260.2", "M2-260.3"]
-notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. In two steps, split for size (577 counted lines together): step 1 (the PR of branch m2/ui-job-switch-260) runs `ui` behind two parallel parts, data (:core:data with its coverage report and floor) and app; step 2, the two halves of data, is M2-260.3. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did (after M2-260.3). MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
+notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. In two steps, split for size (577 counted lines together): step 1 (PR #1507) runs `ui` behind two parallel parts, data (:core:data with its coverage report and floor) and app; step 2, the two halves of data, is M2-260.3. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did (after M2-260.3). MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
 
 [[task]]
 id = "M2-260.3"
@@ -6856,7 +6856,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-260.2"]
-notes = "Step 2 of M2-260 (owner decision 8031249234 on #1430), after its step 1 (the PR of branch m2/ui-job-switch-260) is merged. Release area. It is written and its script tests pass: commit 3342d3bf in the history of that PR (`git fetch origin pull/<n>/head`) holds the whole switch; take the rest over with a three-way merge, tests first, never by checking files out whole. ci-slow.yml: the job ui-part runs data-1 and data-2 (numShards, shardIndex) and app; after each half scripts/ui_halves.py checks that it ran exactly its tests, then the half uploads its coverage. The final `ui` job downloads both by name, runs :core:data:deviceCoverageReport and checks the floor; coverage_impact.py --device wants data and a session of each half. Untried: JaCoCo data merged from two runners; compare the counts with a run of one runner. MT1: minutes of `ui` and runner minutes, before (after step 1) and after. Its PR sets M2-260 done too."
+notes = "Step 2 of M2-260 (owner decision 8031249234 on #1430), after its step 1 (PR #1507) is merged. Release area. It is written and its script tests pass: commit 3342d3bf in the history of that PR (`git fetch origin pull/1507/head`) holds the whole switch; take the rest over with a three-way merge, tests first, never by checking files out whole. ci-slow.yml: the job ui-part runs data-1 and data-2 (numShards, shardIndex) and app; after each half scripts/ui_halves.py checks that it ran exactly its tests, then the half uploads its coverage. The final `ui` job downloads both by name, runs :core:data:deviceCoverageReport and checks the floor; coverage_impact.py --device wants data and a session of each half. Untried: JaCoCo data merged from two runners; compare the counts with a run of one runner. MT1: minutes of `ui` and runner minutes, before (after step 1) and after. Its PR sets M2-260 done too."
 
 [[task]]
 id = "M2-260.2"
