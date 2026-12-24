@@ -535,13 +535,30 @@ def newest(runs: list) -> dict:
     return max(later, key=lambda r: r["id"]) if later else chosen
 
 
+UI_PART_RE = re.compile(r"ui-part(?: \(|$)")  # M2-260: the job `ui` waits for; GitHub adds the matrix values in brackets
+
+
+def settled(r: dict, runs: list) -> dict:
+    """<r>, or a pending copy of it when it is a finished `ui` that is older than one of its parts (M2-260). GitHub creates the check run of a job
+    with `needs` only when those jobs end, so until then the latest `ui` is the answer of an earlier run (a draft's skip, a failure that is run again).
+    A part is newer unless it ended by the time `ui` started. Times, not ids: "Re-run failed jobs" copies every other job of the run to a new id, in
+    no fixed order, and the copies keep their times. A part without an end (it runs) is newer."""
+    if r.get("name") != "ui" or r.get("status") != "completed" or (r.get("app") or {}).get("id") != ACTIONS_APP_ID:
+        return r
+    mine = workflow_run(r) or 0
+    newer = [p for p in runs if isinstance(p, dict) and UI_PART_RE.match(str(p.get("name"))) and (p.get("app") or {}).get("id") == ACTIONS_APP_ID
+             and p.get("conclusion") != "skipped" and (workflow_run(p) or mine) >= mine
+             and not "" < (p.get("completed_at") or "") <= (r.get("started_at") or "")]
+    return {**r, "status": "in_progress", "conclusion": None} if newer else r
+
+
 def latest_runs(runs: list) -> list:
-    """Per app and check name the newest() run: a later run of a check replaces an earlier one. A run without an id is kept.
+    """Per app and check name the newest() run, settled(): a later run of a check replaces an earlier one. A run without an id is kept.
     A skipped run replaces another only for the SLOW_JOBS: startup.yml adds a skipped run on every unrelated label, which says nothing of the earlier one."""
     checks: dict = {}
     for i, r in enumerate(r for r in runs if isinstance(r, dict)):
         checks.setdefault(((r.get("app") or {}).get("id"), r.get("name")) if "id" in r else i, []).append(r)
-    return [newest([r for r in same if r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS] or same) for same in checks.values()]
+    return [settled(newest([r for r in same if r.get("conclusion") != "skipped" or r.get("name") in SLOW_JOBS] or same), runs) for same in checks.values()]
 
 
 def slow_unrun(runs: list) -> list:
@@ -567,7 +584,7 @@ def check_problems(api, repo, base, sha):
     for name, app_id in required:
         # the latest run (newest(), so a queued re-run counts) from the app the ruleset names, if it names one
         same = [r for r in runs if r["name"] == name and app_id in (None, r.get("app", {}).get("id"))]
-        r = newest(same) if same else None
+        r = settled(newest(same), runs) if same else None
         if r is None:
             problems.append(f"required check {name}: missing (no check run on {sha[:7]})")
         elif r.get("status") != "completed":

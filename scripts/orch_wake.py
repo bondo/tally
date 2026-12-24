@@ -996,6 +996,13 @@ def _lock_lines(me, dest, texts, data, problems):
 
 def digest(dest, fetch_notes=(), follow=None, me=None):
     """(text, exit code) for the saved inputs in dest: 3 an accident hit, 1 a problem, else 0; fetch_notes: the NOTE lines of the fetch."""
+    head, sections, code = digest_parts(dest, fetch_notes, follow, me)
+    return "\n".join([*head, "\n\n".join(sections), "", f"Fetched files: {dest}"]) + "\n", code
+
+
+def digest_parts(dest, fetch_notes=(), follow=None, me=None):
+    """(head lines, sections, exit code) of the digest: the lines before the first section, then one `## Name` text per section, so that
+    handover_check.py start (M2-237.2) takes the ones it prints without reading headings back out of other people's text."""
     dest = Path(dest)
     texts, problems = read_inputs(dest)
     notes: set[str] = set(fetch_notes)
@@ -1097,8 +1104,24 @@ def digest(dest, fetch_notes=(), follow=None, me=None):
     lines += sorted(notes)
     if problems or notes:
         lines.append("")
-    lines += ["\n\n".join(sections), "", f"Fetched files: {dest}"]
-    return "\n".join(lines) + "\n", 4 if lost else 3 if hits else 1 if problems else 0
+    return lines, sections, 4 if lost else 3 if hits else 1 if problems else 0
+
+
+def fetch_live(dest):
+    """Fetch every input into dest from this repository: (the fetch's NOTE lines, the `follow` api of the accident check and PR next)."""
+    slug = repo_slug.resolve()
+    notes = fetch(dest, make_runner(), slug)
+    return notes, {"api": merge_ready.GhApi(), "repo": slug, "base": merge_ready.BASE, "merge_tree_for": merge_ready.GitMergeTree}
+
+
+def fetch_failure(title, dest, e):
+    """The text printed when fetch_live raised `e`: never an empty digest."""
+    what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
+    try:
+        issue = saved_state_issue(Path(dest) / STATE_ISSUES)
+    except ValueError:
+        issue = "?"
+    return f"# {title}: state issue #{issue}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}"
 
 
 def _session_arg(v):
@@ -1121,16 +1144,9 @@ def main(argv=None):
     else:
         dest = make_dir()
         try:
-            slug = repo_slug.resolve()
-            fetch_notes = fetch(dest, make_runner(), slug)
-            follow = {"api": merge_ready.GhApi(), "repo": slug, "base": merge_ready.BASE, "merge_tree_for": merge_ready.GitMergeTree}
+            fetch_notes, follow = fetch_live(dest)
         except (repo_slug.RepoSlugError, FetchError) as e:
-            what = "FETCH FAILED" if isinstance(e, FetchError) else "NO REPOSITORY"
-            try:
-                issue = saved_state_issue(dest / STATE_ISSUES)
-            except ValueError:
-                issue = "?"
-            print(f"# Wake digest: state issue #{issue}\n\nPROBLEM: {what}: {e}\n\nFetched files: {dest}")
+            print(fetch_failure("Wake digest", dest, e))
             return 1
     text, code = digest(dest, fetch_notes, follow, a.me)
     sys.stdout.write(text)

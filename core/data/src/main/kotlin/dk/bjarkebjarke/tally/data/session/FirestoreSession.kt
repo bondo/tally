@@ -2,7 +2,9 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
+import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
@@ -86,6 +88,10 @@ class FirestoreSession(
     @Volatile internal var unanswered = UnansweredListens(settling)
         private set
 
+    /** The item changes denied behind a new list's denied create (M2-128.4.1); [clear] forgets them. */
+    @Volatile internal var deniedLists = DeniedLists<HeldChange>()
+        private set
+
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
@@ -111,6 +117,7 @@ class FirestoreSession(
                 unsent.clear()
                 instance.terminate().await()
                 unanswered = UnansweredListens(settling)
+                deniedLists = DeniedLists()
                 instance.clearPersistence().await()
                 queued?.clear() ?: true
             }
