@@ -69,10 +69,10 @@ interface ServerCopy {
  * answers nobody, so a refused change would disappear without a word. This compares what [record] kept of those changes
  * with the server, right after the queue was sent, and tells of all that did not land in one general message.
  *
- * Accepted: a name or years refused by newer rules go untold when something else, a tick of the same Save too, wrote
- * the item since or was unsent before, and a refused rename after any tick, add or removal on its list. The server is
- * compared as it is when the check runs: a change that landed and that another member then undid is told of as lost
- * when the process ended after the queue was sent and before the check, or had a later change of the item unanswered.
+ * Accepted: what newer rules refuse goes untold when a later change of the item was answered; a name or years also when
+ * anything else, a tick of the same Save too, wrote the item since or was unsent before; a rename after any other write
+ * of its list. The server is compared as it is when the check runs: a change that landed and that another member undid
+ * before that is told of as lost, as is one that was answered when a later change of its item was not.
  */
 class LostAfterRestart(
     private val record: QueuedRecord,
@@ -80,7 +80,7 @@ class LostAfterRestart(
 ) {
     private val lost = Channel<Unit>(Channel.CONFLATED)
 
-    /** The ids of the changes [found] speaks of, kept in [record] until the message was shown. */
+    /** The ids of the changes found lost; [found] speaks of those still in [record], kept there until it was shown. */
     private val untold: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** A value when changes were lost; it waits for the one collector, who calls [told] once it was shown. */
@@ -91,7 +91,7 @@ class LostAfterRestart(
         if (record.left().isEmpty() || !server.sent()) return
         var tries = 1
         while (!compared() && tries++ < TRIES) delay(RETRY_MS)
-        if (untold.isNotEmpty()) lost.trySend(Unit) // once, for all tries
+        if (record.left().any { it.id in untold }) lost.trySend(Unit) // once, for what is still left after all tries
     }
 
     /** The message was shown to its end: its changes are forgotten. */
