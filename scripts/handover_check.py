@@ -7,7 +7,8 @@ orchestrator adds the lessons and the open questions.
 
   incoming --state FILE --sweep FILE [--ls-remote FILE] [--prs FILE] [--log FILE] [--digest-dir DIR]
       FILE state: the state issue body. sweep: the session sweep's output (agents/prompts/session-sweep.md). ls-remote: the output of
-      `git ls-remote origin` (read live when left out). prs: JSON list of PR comments ({id, body}). log: the state issue's saved text.
+      `git ls-remote origin` (read live when left out). prs: JSON list of PR comments ({id, body}). log: saved text holding the posted rows;
+      give it once for the state issue and once for `agent_metrics.py metrics-issue comments | jq -r '.[].body'` (a row in either counts).
       Prints one line per mismatch: a branch row whose head disagrees with reviewed_through / unreviewed_since (moved with no
       unreviewed_since, or unmoved with one, or the branch is gone), a session
       row missing from the sweep, a swept session with no row, a status that differs, an `accepted:` comment whose round rows are not in
@@ -205,8 +206,9 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("incoming")
     for name in ("state", "sweep"):
         i.add_argument(f"--{name}", required=True)
-    for name in ("ls-remote", "prs", "log", "digest-dir"):
+    for name in ("ls-remote", "prs", "digest-dir"):
         i.add_argument(f"--{name}", default="")
+    i.add_argument("--log", action="append", default=[])  # repeatable: the state issue's saved text and the metrics issue's (M1-289)
     o = sub.add_parser("outgoing")
     o.add_argument("--since", type=int, required=True)
     for name in ("state", "comments", "merged"):
@@ -222,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
                 if args.ls_remote
                 else subprocess.run(["git", "ls-remote", "origin"], capture_output=True, text=True, check=True, timeout=120).stdout
             )
-            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [], _read(args.log) if args.log else "")
+            found = incoming(_read(args.state), _read(args.sweep), remote, _json(args.prs, ("body",)) if args.prs else [], "\n".join(map(_read, args.log)))
             text = "\n".join(found) + "\n" if found else "no mismatches\n"
             if args.digest_dir:
                 digest, code = orch_wake.digest(args.digest_dir)  # type: ignore[no-untyped-call]  # justified: orch_wake is not typed yet
