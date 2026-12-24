@@ -156,9 +156,17 @@ def parse(text: str, burn_down: bool = True) -> Graph:
         if missing:
             continue
         t = Task(
-            id=raw["id"], title=raw["title"], milestone=raw["milestone"], status=raw["status"],
-            assignee=raw["assignee"], risk=raw["risk"], depends_on=raw["depends_on"], index=i,
-            issue=raw.get("issue"), pr=raw.get("pr"), notes=raw.get("notes", ""),
+            id=raw["id"],
+            title=raw["title"],
+            milestone=raw["milestone"],
+            status=raw["status"],
+            assignee=raw["assignee"],
+            risk=raw["risk"],
+            depends_on=raw["depends_on"],
+            index=i,
+            issue=raw.get("issue"),
+            pr=raw.get("pr"),
+            notes=raw.get("notes", ""),
             risk_class=raw.get("risk_class"),
         )
         if not isinstance(t.id, str) or not re.fullmatch(rf"[A-Za-z0-9.]+-({AGENT_ID}|O\d+|FU)", t.id):
@@ -218,15 +226,16 @@ def parse(text: str, burn_down: bool = True) -> Graph:
             elif prev is None or not (prev.id == parent or str(prev.id).startswith(parent + ".")):
                 errors.append(f"{t.id}: a derived row goes directly below {parent} or a row derived from it")
     # Rows in the slots come after the rows above, in id order (agent ids, then owner ids), whatever their slot.
-    in_slots = sorted((t for t in tasks if slot_of[t.index] is not None and id_key(t.id) is not None),
-                      key=lambda t: (t.assignee == "owner", id_key(t.id) or ()))
+    in_slots = sorted(
+        (t for t in tasks if slot_of[t.index] is not None and id_key(t.id) is not None), key=lambda t: (t.assignee == "owner", id_key(t.id) or ())
+    )
     for rank, t in enumerate(in_slots):
         t.index = len(raw_tasks) + rank
 
     for t in tasks:
         for d in t.depends_on:
             if d.startswith(MILESTONE_DEP):
-                m = d[len(MILESTONE_DEP):]
+                m = d[len(MILESTONE_DEP) :]
                 if m not in milestones:
                     errors.append(f"{t.id}: depends on unknown milestone {m!r}")
                 elif m == t.milestone:
@@ -245,7 +254,7 @@ def parse(text: str, burn_down: bool = True) -> Graph:
         for d in [*t.depends_on, *implied]:
             if d.startswith(MILESTONE_DEP):
                 for x in tasks:
-                    if x.milestone == d[len(MILESTONE_DEP):] and x.assignee != "owner" and x.status == "todo":  # parked: skipped (7436163716)
+                    if x.milestone == d[len(MILESTONE_DEP) :] and x.assignee != "owner" and x.status == "todo":  # parked: skipped (7436163716)
                         errors.append(f"{t.id}: status done but depends on {d}, where {x.id} is still {x.status}")
                         break
                 continue
@@ -332,8 +341,10 @@ def misplaced_new_rows(root: Path, text: str) -> list[str]:
         plan = f"docs/milestones/{row['milestone']}.md"
         now = (root / plan).read_text(encoding="utf-8") if (root / plan).is_file() else None
         if now is None or now == git_out(root, "show", f"{base}:{plan}"):
-            errors.append(f"{row['id']}: a new row goes below '# slot {int(number.group(1)) % 10}' at the end of the file "
-                          f"(above the slot lines only when the change also edits {plan}: a planning PR)")
+            errors.append(
+                f"{row['id']}: a new row goes below '# slot {int(number.group(1)) % 10}' at the end of the file "
+                f"(above the slot lines only when the change also edits {plan}: a planning PR)"
+            )
     return errors
 
 
@@ -369,15 +380,17 @@ def new_id(graph: Graph, milestone: str, in_flight: list[str], owner: bool = Fal
         raise TaskFileError([f"next-id: milestone {milestone!r} has no rows yet (its planning PR numbers them) or is unknown"])
     new = [m for x in set(in_flight) if x not in graph.by_id and (m := re.fullmatch(r"([A-Za-z0-9.]+)-(O?)(\d+)", x))]
     busy = Counter(int(m.group(3)) % 10 for m in new)
-    top = max([(id_key(t.id) or (0,))[0] for t in mine]
-              + [int(m.group(3)) for m in new if m.group(1) == milestone and bool(m.group(2)) == owner], default=0)
+    top = max([(id_key(t.id) or (0,))[0] for t in mine] + [int(m.group(3)) for m in new if m.group(1) == milestone and bool(m.group(2)) == owner], default=0)
     free = [n for n in range(top + 1, top + 11) if owner or n <= 999]
     if not free:
         raise TaskFileError([f"next-id: no free id in {milestone}: past {milestone}-999"])
     pick = min(free, key=lambda n: (busy[n % 10], n))
     if busy[pick % 10]:
-        print(f"warning: next-id: every slot has a new row in flight; slot {pick % 10} has the fewest ({busy[pick % 10]}), so "
-              "its PRs may conflict in docs/tasks.toml", file=sys.stderr)
+        print(
+            f"warning: next-id: every slot has a new row in flight; slot {pick % 10} has the fewest ({busy[pick % 10]}), so "
+            "its PRs may conflict in docs/tasks.toml",
+            file=sys.stderr,
+        )
     return f"{milestone}-O{pick}" if owner else f"{milestone}-{pick:02d}"
 
 
@@ -465,8 +478,11 @@ def check_burn_downs(milestones: list[str], tasks: list[Task]) -> list[str]:
             continue
         if fu.assignee != "implementer":
             errors.append(f"{fu.id} must be assigned to implementer")
-        errors += [f"{fu.id} lists {t.id} in depends_on, but it depends on every other non-owner task of {m} already"
-                   " (remove the entry; docs/FOLLOW-UPS.md section 8)" for t in work if t.id in fu.depends_on]
+        errors += [
+            f"{fu.id} lists {t.id} in depends_on, but it depends on every other non-owner task of {m} already (remove the entry; docs/FOLLOW-UPS.md section 8)"
+            for t in work
+            if t.id in fu.depends_on
+        ]
     return errors
 
 
@@ -475,7 +491,7 @@ def edges(graph: Graph, t: Task) -> list[str]:
     out: list[str] = []
     for d in dependencies(graph, t):
         if d.startswith(MILESTONE_DEP):
-            m = d[len(MILESTONE_DEP):]
+            m = d[len(MILESTONE_DEP) :]
             out.extend(x.id for x in graph.tasks if x.milestone == m)
         else:
             out.append(d)
@@ -491,7 +507,7 @@ def find_cycle(graph: Graph) -> list[str] | None:
         stack.append(tid)
         for d in edges(graph, graph.by_id[tid]):
             if state.get(d) == 1:
-                return stack[stack.index(d):] + [d]
+                return stack[stack.index(d) :] + [d]
             if d not in state:
                 found = visit(d)
                 if found:
@@ -556,8 +572,11 @@ def load_github(issues: list[dict[str, Any]] | None, prs: list[dict[str, Any]] |
         if m and (m.group(1) not in by_title or rank[st] < rank[by_title[m.group(1)]]):
             by_title[m.group(1)] = st
     merged = {
-        int(p["number"]) for p in prs or []
-        if p.get("merged") is True or p.get("merged_at") or str(p.get("state", "")).lower() == "merged"
+        int(p["number"])
+        for p in prs or []
+        if p.get("merged") is True
+        or p.get("merged_at")
+        or str(p.get("state", "")).lower() == "merged"
         or (p.get("pull_request") or {}).get("merged_at")  # search/issues item shape
     }
     return by_number, by_title, merged, title_states
@@ -572,8 +591,13 @@ def owner_issue_state(t: Task, by_number: dict[int, str], by_title: dict[str, st
     return None
 
 
-def derive(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[dict[str, Any]] | None = None,
-           claimed: Iterable[str] = (), in_review: Iterable[str] = ()) -> dict[str, dict[str, Any]]:
+def derive(
+    graph: Graph,
+    issues: list[dict[str, Any]] | None = None,
+    prs: list[dict[str, Any]] | None = None,
+    claimed: Iterable[str] = (),
+    in_review: Iterable[str] = (),
+) -> dict[str, dict[str, Any]]:
     """Derived state per task: done | dropped | parked | claimed | in-review | ready | blocked, plus unmet dependencies."""
     by_number, by_title, merged, _ = load_github(issues, prs)
     claimed, in_review = set(claimed), set(in_review)
@@ -589,6 +613,7 @@ def derive(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[d
 
     out: dict[str, dict[str, Any]] = {}
     for t in graph.tasks:
+
         def satisfied(tid: str) -> bool:
             return graph.by_id[tid].status == "dropped" or finished(graph.by_id[tid])
 
@@ -596,7 +621,7 @@ def derive(graph: Graph, issues: list[dict[str, Any]] | None = None, prs: list[d
         implied = set(implied_deps(graph.tasks, t))
         for d in dependencies(graph, t):
             if d.startswith(MILESTONE_DEP):
-                m = d[len(MILESTONE_DEP):]
+                m = d[len(MILESTONE_DEP) :]
                 members = [x for x in graph.tasks if x.milestone == m]
                 # A milestone with no tasks yet (not planned) is not satisfied. Parked tasks are deferred out of it (7436163716).
                 if not members or not all(satisfied(x.id) or x.status == "parked" for x in members):
@@ -671,8 +696,12 @@ def owner_issue_drift(graph: Graph, issues: list[dict[str, Any]] | None, prs: li
         linked = by_number.get(t.issue) if t.issue is not None else None
         if len(titled) > 1:
             msgs.append(f"{t.id}: {len(titled)} open [owner] {t.id}: issues ({', '.join(f'#{n}' for n in titled)}); keep one")
-        elif (t.assignee == "owner" and derived[t.id]["state"] == "ready" and not titled
-              and not (linked is not None and str(linked.get("state", "")).lower() != "closed")):
+        elif (
+            t.assignee == "owner"
+            and derived[t.id]["state"] == "ready"
+            and not titled
+            and not (linked is not None and str(linked.get("state", "")).lower() != "closed")
+        ):
             msgs.append(f"{t.id}: ready owner task has no open [owner] {t.id}: issue")
         named = OWNER_TITLE.match(str(linked.get("title", ""))) if linked is not None else None
         if named and named.group(1) != t.id:
@@ -702,15 +731,20 @@ def load_followups(items: list[dict[str, Any]] | None) -> list[FollowUp]:
             continue
 
         def one(prefix: str, names: list[str] = names) -> str | None:
-            vals = [n[len(prefix):] for n in names if n.startswith(prefix)]
+            vals = [n[len(prefix) :] for n in names if n.startswith(prefix)]
             return vals[0] if vals else None
 
-        out.append(FollowUp(
-            number=int(it["number"]), title=str(it.get("title", "")), severity=one("severity:"),
-            target=one("target:"), areas=[n[len("area:"):] for n in names if n.startswith("area:")],
-            owner_ok="owner-ok" in names,
-            conflicts=[p for p in ("severity:", "target:") if sum(n.startswith(p) for n in names) > 1],
-        ))
+        out.append(
+            FollowUp(
+                number=int(it["number"]),
+                title=str(it.get("title", "")),
+                severity=one("severity:"),
+                target=one("target:"),
+                areas=[n[len("area:") :] for n in names if n.startswith("area:")],
+                owner_ok="owner-ok" in names,
+                conflicts=[p for p in ("severity:", "target:") if sum(n.startswith(p) for n in names) > 1],
+            )
+        )
     return out
 
 
@@ -732,8 +766,7 @@ def followup_summary(fus: list[FollowUp], target: str | None = None) -> str:
 
 def followup_notes(graph: Graph, fus: list[FollowUp]) -> dict[str, str]:
     """Burn-down task id -> its milestone's open follow-ups, for the ready/status output."""
-    return {t.id: followup_summary(fus, t.milestone) for t in graph.tasks
-            if t.id == f"{t.milestone}-{BURN_DOWN}" and any(f.target == t.milestone for f in fus)}
+    return {t.id: followup_summary(fus, t.milestone) for t in graph.tasks if t.id == f"{t.milestone}-{BURN_DOWN}" and any(f.target == t.milestone for f in fus)}
 
 
 def followup_drift(graph: Graph, fus: list[FollowUp]) -> list[str]:
@@ -862,7 +895,7 @@ def state_ids(text: str) -> tuple[list[str], list[str]]:
     if close is None:
         raise InputError("the ```json block in the state body is not closed")
     try:
-        data = json.loads("\n".join(lines[opens[0] + 1:close]))
+        data = json.loads("\n".join(lines[opens[0] + 1 : close]))
     except json.JSONDecodeError as e:
         raise InputError(f"malformed JSON in the state block: {e}") from None
     if not isinstance(data, dict) or data.get("schema") != 1:
@@ -924,8 +957,7 @@ def main(argv: list[str] | None = None) -> int:
     in_review = [c.strip() for c in a.in_review.split(",") if c.strip()]
     if a.state is not None:
         if a.claimed or a.in_review:
-            print("error: --state gives the claimed and in-review ids; do not pass --claimed or --in-review with it",
-                  file=sys.stderr)
+            print("error: --state gives the claimed and in-review ids; do not pass --claimed or --in-review with it", file=sys.stderr)
             return 1
         try:
             claimed, in_review = state_ids(Path(a.state).read_text(encoding="utf-8"))
@@ -937,8 +969,7 @@ def main(argv: list[str] | None = None) -> int:
         # M1-163: the state issue may name an id that only an open PR adds to the tasks ref (the M1-141 case):
         # warn once per id and carry on without it. The explicit flags below still fail on an unknown id.
         for tid in sorted(set(claimed + in_review) - set(graph.by_id)):
-            print(f"warning: --state names {tid}, which the tasks ref does not have (an open PR may add it); ignored",
-                  file=sys.stderr)
+            print(f"warning: --state names {tid}, which the tasks ref does not have (an open PR may add it); ignored", file=sys.stderr)
         claimed = [c for c in claimed if c in graph.by_id]
         in_review = [c for c in in_review if c in graph.by_id]
     else:
@@ -961,8 +992,7 @@ def main(argv: list[str] | None = None) -> int:
             print("error: next-id: a new id needs --state (the state issue body: the ids in flight)", file=sys.stderr)
             return 1
         if milestone in graph.milestones and not planned(milestone, a.file, a.ref):
-            print(f"error: next-id: {milestone} is not planned yet (no docs/milestones/{milestone}.md): its planning PR numbers "
-                  "its rows", file=sys.stderr)
+            print(f"error: next-id: {milestone} is not planned yet (no docs/milestones/{milestone}.md): its planning PR numbers its rows", file=sys.stderr)
             return 1
         try:
             print(new_id(graph, milestone, in_flight, owner) if milestone in graph.milestones else next_id(graph, a.id))
@@ -972,8 +1002,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.command == "drift":
         if issues is None and prs is None and not a.followups:
-            print("error: drift needs --issues, --prs and/or --followups (no GitHub input, so nothing to compare)",
-                  file=sys.stderr)
+            print("error: drift needs --issues, --prs and/or --followups (no GitHub input, so nothing to compare)", file=sys.stderr)
             return 2
         msgs = drift(graph, issues, prs) + followup_drift(graph, fus)
         print(json.dumps(msgs, indent=2) if a.json else "\n".join(msgs) or "no drift")
@@ -981,9 +1010,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.command == "followups":
         if a.json:
-            print(json.dumps({"counts": followup_counts(fus), "items": [
-                {"number": f.number, "title": f.title, "severity": f.severity, "target": f.target,
-                 "areas": f.areas, "owner_ok": f.owner_ok} for f in fus]}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "counts": followup_counts(fus),
+                        "items": [
+                            {"number": f.number, "title": f.title, "severity": f.severity, "target": f.target, "areas": f.areas, "owner_ok": f.owner_ok}
+                            for f in fus
+                        ],
+                    },
+                    indent=2,
+                )
+            )
             return 0
         for f in sorted(fus, key=lambda f: (SEVERITIES.index(f.severity) if f.severity in SEVERITIES else 9, f.number)):
             print(f"#{f.number:<5} {f.severity or '?':<8} {f.target or '?':<5} {f.title}")
@@ -1006,10 +1044,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {e}", file=sys.stderr)
             return 1
     if a.json:
-        print(json.dumps([{
-            "id": t.id, "title": t.title, "milestone": t.milestone, "assignee": t.assignee, "risk": t.risk,
-            "issue": t.issue, "pr": t.pr, "risk_class": t.risk_class, **derived[t.id], **({"chain": chains[t.id]} if chains else {}),
-        } for t in rows], indent=2))
+        print(
+            json.dumps(
+                [
+                    {
+                        "id": t.id,
+                        "title": t.title,
+                        "milestone": t.milestone,
+                        "assignee": t.assignee,
+                        "risk": t.risk,
+                        "issue": t.issue,
+                        "pr": t.pr,
+                        "risk_class": t.risk_class,
+                        **derived[t.id],
+                        **({"chain": chains[t.id]} if chains else {}),
+                    }
+                    for t in rows
+                ],
+                indent=2,
+            )
+        )
         return 0
     for t in rows:
         d = derived[t.id]
