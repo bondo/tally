@@ -749,10 +749,10 @@ class ShortPromptTest(Base):
         self.assertIn(f"--pr 7 --expect-head {HEAD} --comments-through 11", line)
 
     def test_the_command_prints_the_message_of_spawn_time_even_after_later_comments(self):
-        for role in ("reviewer", "recheck", "fixround", "approver"):
+        for role in ("reviewer", "recheck", "fixround"):
             with self.subTest(role=role):
                 write_review_dir(self.dir, comments=[comment(11, 1, findings=[finding("R1-01")])])
-                full, short = self.both(role, *(("--state-issue", "1430") if role == "approver" else ()))
+                full, short = self.both(role)
                 write_review_dir(self.dir, comments=[comment(11, 1, findings=[finding("R1-01")]), comment(12, 2)])
                 self.assertEqual(self.worker(short), (0, full, ""))
 
@@ -772,10 +772,10 @@ class ShortPromptTest(Base):
         self.assertNotIn("without --expect-head", self.both("reviewer")[1])
 
     def test_a_moved_head_stops_the_worker_with_nothing_on_stdout(self):
-        for role in ("reviewer", "fixround", "approver", "implementer"):
+        for role in ("reviewer", "fixround", "implementer"):
             with self.subTest(role=role):
                 write_review_dir(self.dir, comments=[comment(11, 1, findings=[finding("R1-01")])])
-                extra = {"approver": ("--state-issue", "1430"), "implementer": ARGS}.get(role, ())
+                extra = ARGS if role == "implementer" else ()
                 _, short = self.both(role, *extra)
                 moved = pr_json()
                 moved["head"]["sha"] = MID
@@ -847,20 +847,16 @@ class ShortPromptTest(Base):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("id", err)
 
-    def test_an_approver_batch_prints_one_command_per_pr(self):
-        def fetch(dest, run_, slug, number):
-            write_review_dir(dest, comments=[comment(number, 1)])
-            data = pr_json()
-            data["number"] = number
-            (Path(dest) / "pr.json").write_text(json.dumps(data), encoding="utf-8")
-
-        with mock.patch.object(spawn_msg, "fetch", fetch), mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="bondo/tally"):
-            code, out, err = run("approver", "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--pr", "7", "--pr", "8", "--state-issue", "1430", "--short")
-        self.assertEqual((code, err), (0, ""), out)
-        first, second = command_args(out)
-        self.assertEqual((first[first.index("--pr") + 1], second[second.index("--pr") + 1]), ("7", "8"))
-        self.assertIn("PR #7", out)
-        self.assertIn("PR #8", out)
+    def test_the_approver_has_no_short_form_because_its_message_is_already_shorter_than_one(self):
+        base = ("approver", "--offline", str(self.dir), "--orchestrator", ORCH, "--doc", str(REAL_DOC), "--state-issue", "1430")
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as cm, redirect_stderr(err):
+            run(*base, "--short")
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn("send it whole", err.getvalue())
+        _, full, _ = run(*base)
+        _, reviewer_short = self.both("reviewer")
+        self.assertLess(len(full), len(reviewer_short))
 
     def test_the_command_passes_the_guard_of_a_normal_environment(self):
         _, short = self.both("implementer", "--branch", "m1/new-1", "--task", "M1-9", "--inputs", "scripts/hooks/x.py and agents/", offline=False)
@@ -911,7 +907,6 @@ class ShortPromptTest(Base):
         for text in (section, card):
             self.assertIn("--short", text)
             self.assertIn("8034374024", text)
-        self.assertIn("--short", doc.partition("### 8.7")[2].partition("### 8.8")[0])
 
 
 class FetchTest(unittest.TestCase):
