@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,8 @@ import androidx.compose.ui.window.DialogProperties
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.contentWidth
+import dk.bjarkebjarke.tally.sideInsets
 
 private const val SLIDE_MILLIS = 300
 private const val SCRIM_ALPHA = 0.32f
@@ -94,7 +97,8 @@ internal fun ItemSheet(
             Surface(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
+                    .windowInsetsPadding(sideInsets())
+                    .contentWidth()
                     .imePadding()
                     .statusBarsPadding()
                     .onSizeChanged { height = it.height }

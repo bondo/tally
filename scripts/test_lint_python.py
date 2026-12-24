@@ -128,7 +128,6 @@ STRICT_MODULES = [
     "guards_reformat",
     "test_google_services_release_gate",
     "gh_pages",
-    "shard_tests",
     "check_action_pins",
     "trace_check",
     "review_block",
@@ -195,6 +194,11 @@ STRICT_MODULES = [
     "findings",
     "test_check_prompt_labels",
     "approve_facts",
+    "usage_gate",
+    "test_guard_mark_ready",
+    "test_wireframes_safety",
+    "test_lint_workflows",
+    "test_check_pit_config",
 ]
 
 

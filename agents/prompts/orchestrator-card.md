@@ -1,7 +1,7 @@
 # Orchestrator bootstrap card
 
 Read this first (owner decision 7269669470 group 1 on #431). It condenses the wake routine and the hard rules of
-`agents/prompts/orchestrator.md` and `docs/ORCHESTRATION.md` and points to the section that holds each detail. It adds no rule:
+`docs/ORCHESTRATION.md` and points to the section that holds each detail. It adds no rule:
 where the card and the section differ, the section wins. Read `docs/ORCHESTRATION.md` only by section, never the whole file (about
 130 KB): find a section with `grep -n '^#' docs/ORCHESTRATION.md` (headings) or `grep -n '^\*\*§' docs/ORCHESTRATION.md` (the
 §7.7.1 to §7.7.6 lead-ins), then `Read` with `offset` and `limit` up to the next heading. `docs/PLAN.md` and `agents/roles.yaml`
@@ -117,8 +117,8 @@ you do not remember.
   deferrals by §2 without a cap or owner OK (7325454068, 7325527346), `risk:high` starts. The owner keeps a
   veto (`veto #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
-  note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
-  the state issue. On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
+  note on that PR naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
+  that PR (`big-pr: #N ...`). On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
 - An accident hit (§7.6 item 2: a PR merged by a non-owner, an `[owner]` issue closed by a non-owner, a CI label
   without its note, a vanished head branch, a foreign commit on a listed agent branch) stops spawning and
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the

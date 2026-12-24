@@ -2,7 +2,8 @@
 """CI scope (issue 229, see 216): can this pull request affect the slow Gradle gate self-tests, or the emulator tests?
 
 Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no `if:`, see test_ci_scope.py):
-    python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none
+    python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none,
+                                                                     or only the release gate for a change of the Hilt graph (M2-217)
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
     python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
                                                                      and for a skip writes why to the job summary
@@ -35,6 +36,13 @@ SELFTESTS = (
     "scripts/test_spotless_gate.py",
     "scripts/test_release_build_gate.py",
 )
+# M2-217 (#1004): the release gate reads the Hilt graph that the release and benchmark builds generate, so a changed source file that
+# names Dagger, Hilt or inject, before or after the change, runs that gate. By content, not by file name: a module or an entry point
+# cannot be declared without such a name (an import or a qualified one; test_ci_scope.py refuses a typealias in a file with one, which could hide it).
+# CI only: local-scope stays by path.
+RELEASE_GATE = "scripts/test_google_services_release_gate.py"
+HILT_NAME = r"(dagger|javax\.inject|jakarta\.inject|androidx\.hilt)\."
+NOT_IN_GRAPH = ("test", "androidTest", "debug")  # source sets of no release or benchmark build
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
 RUN_PREFIXES = (
@@ -61,7 +69,7 @@ RUN_FILES = {
     "scripts/ci_scope.py",
     "firebase/firebase.json",  # M2-42: the benchmark build's emulator ports
 }
-# Locations that cannot (docs, tooling, firebase) or only via sources the gates never read (module `src` trees).
+# Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (HILT_NAME below).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
@@ -95,6 +103,27 @@ def gradle_selftests(paths: list[str] | None) -> str:
             continue
         return "run"
     return "skip"
+
+
+def graph_source(p: str) -> bool:
+    """True for a Kotlin or Java file in a module source set that a release or benchmark build may compile."""
+    parts = p.split("/")
+    if "src" not in parts[1:3] or not p.endswith((".kt", ".java")):
+        return False
+    rest = parts[parts.index("src", 1) + 1 :]
+    return len(rest) > 1 and rest[0] not in NOT_IN_GRAPH
+
+
+def hilt_in(paths: list[str], trees: Sequence[tuple[str, ...]], top: str | None = None) -> bool:
+    """True when one of `paths` holds a Hilt name in one of `trees` (`git grep` arguments). Raises ValueError when git cannot tell."""
+    specs = [":(top,literal)" + p for p in paths]
+    for tree in trees:
+        code = subprocess.run(["git", "grep", "-q", "-E", "-e", HILT_NAME, *tree, "--", *specs], cwd=top, capture_output=True).returncode
+        if code == 0:
+            return True
+        if code != 1:  # 1: no match
+            raise ValueError(f"git grep exited {code}")
+    return False
 
 
 def emulator_scope(paths: list[str] | None) -> str:
@@ -268,14 +297,28 @@ def local_steps() -> str:
 
 
 def scope() -> str:
+    """CI's answer: `run` (every gate self-test), `release-gate` (only RELEASE_GATE) or `skip`."""
     paths = changed_paths()
-    return gradle_selftests(paths) if paths is not None else "run"
+    if paths is None:
+        return "run"
+    answer = gradle_selftests(paths)
+    sources = [p for p in paths if graph_source(p)]
+    if answer != "skip" or not sources:
+        return answer
+    try:
+        return "release-gate" if hilt_in(sources, (("HEAD^1",), ("HEAD",))) else "skip"
+    except (OSError, ValueError):
+        return "run"
 
 
 def selftests(scripts: Sequence[str]) -> int:
-    if scope() == "skip":
+    answer = scope()
+    if answer == "skip":
         print("gradle gate self-tests skipped: this PR changes nothing they inspect (see scripts/ci_scope.py)")
         return 0
+    if answer == "release-gate":
+        print("this PR may change the Hilt graph: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
+        scripts = [s for s in scripts if os.path.basename(s) == os.path.basename(RELEASE_GATE)]
     failed = []
     for script in scripts:
         path = script if os.path.isabs(script) else os.path.join(ROOT, script)
@@ -308,7 +351,7 @@ def emulator() -> int:
 
 def main(argv: list[str]) -> int:
     if argv[1:2] == ["gradle-exclude"] and len(argv) == 2:
-        print("-x testLicenseeGate" if scope() == "skip" else "")
+        print("" if scope() == "run" else "-x testLicenseeGate")
         return 0
     if argv[1:] == ["emulator"]:
         return emulator()

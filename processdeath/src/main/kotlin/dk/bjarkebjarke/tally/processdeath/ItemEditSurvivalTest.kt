@@ -48,7 +48,7 @@ class ItemEditSurvivalTest {
     fun theEditedFieldsSurviveProcessDeath() {
         val before = app.pid()
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         assertNotEquals("the app must run in a new process", before, app.pid())
         app.text(EDIT_TITLE)
         assertEquals(edited, app.fieldTexts())
@@ -59,7 +59,8 @@ class ItemEditSurvivalTest {
     fun theServersItemIsUnchangedUntilSave() {
         app.rotateAndBack()
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
+        app.text(EDIT_TITLE) // restored and on the screen before the server is read
         assertOriginalOnTheServer()
     }
 
@@ -67,7 +68,7 @@ class ItemEditSurvivalTest {
     @Test
     fun aRestoredEditThatIsCancelledWritesNothing() {
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         app.text(EDIT_TITLE)
         app.clickReachable(CANCEL)
         Thread.sleep(SETTLE_MS)
@@ -78,7 +79,7 @@ class ItemEditSurvivalTest {
     @Test
     fun saveOnTheRestoredSheetWritesTheEdit() {
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         app.text(EDIT_TITLE)
         app.clickReachable(SAVE)
         val deadline = System.currentTimeMillis() + SAVE_MS
