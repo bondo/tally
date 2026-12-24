@@ -146,6 +146,21 @@ class OpenListHouseholdEmulatorTest {
             }
         }
 
+    /** The listeners on the household go with the connection, and come back with it. */
+    @Test
+    fun aMemberRemovedAfterALostConnectionCameBackLosesTheOpenList() =
+        atHome { home ->
+            val db = on.session.firestore()
+            opened(home.annsList) { shown ->
+                shown.until("the list") { it is OpenList.Open }
+                db.disableNetwork().await()
+                db.enableNetwork().await()
+                shown.assertFollowsTheServer(home.annsList)
+                annRemoves(home, home.bob)
+                shown.until("access lost") { it == OpenList.AccessLost }
+            }
+        }
+
     @Test
     fun aHouseholdDeletedWhileAListIsOpenEndsItBeforeTheCleanup() =
         atHome { home ->

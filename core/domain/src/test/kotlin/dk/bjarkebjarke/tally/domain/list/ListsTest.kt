@@ -21,7 +21,7 @@ import java.time.Instant
 // trace: M2-18 LIST-01.1 LIST-02.3 LIST-02.4 LIST-03.1 LIST-03.2
 // trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1 LIST-04.1
 // trace: M2-21.1 LIST-04.1
-// trace: M2-225 SYNC-02.4
+// trace: M2-225
 
 private fun seeded(
     id: String,

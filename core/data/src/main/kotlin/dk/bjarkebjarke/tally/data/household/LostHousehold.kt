@@ -27,8 +27,8 @@ internal fun FirebaseFirestore.membersOf(householdId: String): CollectionReferen
  * Tells, online, that [uid] is no longer in [householdId] (M2-225, #790): the household is deleted, which its doc
  * tells before the cleanup, or the member doc is gone, which only the members query tells. The server refuses a
  * listener then, or first sends what changed; the phone's copy of the members says nothing, as it may hold only some of
- * them. Any other failure is no answer. The client sends one listen per query however many listeners it has, so beside
- * the open list's names, which come from the same two, this reads nothing more (PLAN 3.3).
+ * them. Any other failure is no answer, and ends that listener. The client sends one listen per query however many
+ * listeners it has, so beside the open list's names, which come from the same two, this reads nothing more (PLAN 3.3).
  */
 internal fun FirestoreSession.lostHousehold(
     householdId: String,
