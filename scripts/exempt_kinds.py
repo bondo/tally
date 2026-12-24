@@ -27,6 +27,7 @@ VERSION_RE = re.compile(r"(?!.*\.[xX]\b)\d[\w.-]*(?:\+[\w.-]+)?")  # one version
 NPM_VERSION_RE = re.compile(r"[\^~]?" + VERSION_RE.pattern)
 NPM_SECTIONS = ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides")
 
+
 class Unproven(Exception):
     """The script cannot prove that the commit is one of the kinds."""
 
