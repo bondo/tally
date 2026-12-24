@@ -19,6 +19,9 @@ fails. A `tc` that is missing or refused (--tc takes the command, e.g. `sudo -n 
 P-RTT is dropped with the reason like the others. Loopback only: an emulator whose traffic leaves the host by another route is not delayed,
 which the delay check then shows.
 
+A wait that ends on a failed dump also reads the device's state for the failure message (M2-252, #1204: device_state), after the wait,
+so it is in no figure.
+
 Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
 on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
 phone may run a build without test tags, so a start on the wrong screen still counts when its Fully drawn line shows.
@@ -57,6 +60,20 @@ SCREEN_WAIT_S = 30
 TAGS_SHOWN = 20  # of the screen in a failure message
 SHOWN_CHARS = 200  # and of a dialog's title or a failed dump's output
 DIALOG_TITLE_ID = "android:id/alertTitle"  # a system dialog, as "isn't responding", names what it is about here
+# What the device is asked when a wait ends on a failed dump (M2-252, #1204): `null root node` names no reason, and a CI run keeps nothing
+# else of the device. (label, adb shell command, the output lines kept); the log is apart, its latest lines are the ones kept.
+STATE_COMMANDS = (
+    ("window", ("dumpsys", "window"), r"mCurrentFocus=|mFocusedApp=|mDreamingLockscreen=|isKeyguardShowing="),
+    ("power", ("dumpsys", "power"), r"mWakefulness="),
+    ("activity", ("dumpsys", "activity", "activities"), r"isSleeping=true|topResumedActivity=|\bResumedActivity:"),
+    ("load", ("uptime",), r"load average:"),
+)
+STATE_LOG = (
+    r"E ActivityManager: (?:ANR in |Reason: )|FATAL EXCEPTION|E AndroidRuntime: Process: |WATCHDOG KILLING|\b[WE] Accessibility\w*:"
+    rf"|Process {re.escape(PACKAGE)} \(pid \d+\) has died"
+)
+STATE_LINES = 6  # of one command's matches, the first ones
+STATE_LOG_LINES = 8  # of the log's matches, the last ones
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
@@ -249,8 +266,37 @@ def describe_screen(xml):
     return shown + "".join(f'; dialog title: "{title}"' for title in titles if title)
 
 
+def _failed(rc, out):
+    return f"failed (exit {rc}: {_one_line(out)})"
+
+
+def _kept(adb, command, pattern, keep):
+    """The lines of a shell command's output that match, `keep` choosing among them, or why there are none."""
+    rc, out = adb.shell(*command)
+    if rc != 0:
+        return _failed(rc, out)
+    lines = [_one_line(line) for line in out.splitlines() if re.search(pattern, line)]
+    return " / ".join(keep(lines)) if lines else "nothing matched"
+
+
+def device_state(adb):
+    """The focused window, the power state, the resumed activity, the load, the app's process and the latest ANR, crash, watchdog and
+    accessibility lines of the log, on one line. Read only when a wait has already failed, so it is in no figure."""
+    parts = [f"{label}: {_kept(adb, command, pattern, lambda lines: lines[:STATE_LINES])}" for label, command, pattern in STATE_COMMANDS]
+    rc, out = adb.shell("pidof", PACKAGE)
+    pids = _one_line(out)
+    if rc == 1 and not pids:  # pidof's own answer for no such process
+        pids = "none"
+    elif rc != 0:
+        pids = _failed(rc, out)
+    parts.append(f"app process: {pids}")
+    parts.append(f"log: {_kept(adb, ('logcat', '-d'), STATE_LOG, lambda lines: lines[-STATE_LOG_LINES:])}")
+    return " | ".join(parts)
+
+
 class Screen:
-    """The dumps of one wait: `dump` as dump_screen, and `seen` says for a failure what the last dump that worked showed."""
+    """The dumps of one wait: `dump` as dump_screen, and `seen` says for a failure what the last dump that worked showed, with the
+    device's state when the last dump failed."""
 
     def __init__(self, adb):
         self.adb = adb
@@ -258,10 +304,12 @@ class Screen:
         self.failed = 0
         self.last = None
         self.error = ""
+        self.ended_failed = False
 
     def dump(self):
         rc, out, worked = _dump(self.adb)
         self.dumps += 1
+        self.ended_failed = not worked
         if worked:
             self.last = out
             return out
@@ -270,6 +318,10 @@ class Screen:
         return None
 
     def seen(self):
+        state = f"; device state: {device_state(self.adb)}" if self.ended_failed else ""
+        return self._dumps_showed() + state
+
+    def _dumps_showed(self):
         if self.last is None:
             return f"nothing to show of the screen: all {self.dumps} uiautomator dumps failed (the last, {self.error})"
         shown = describe_screen(self.last)
