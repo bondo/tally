@@ -322,7 +322,7 @@ private fun NoticeOverHome(
 ) {
     HomeScreen(
         state = lists,
-        actions = ListsActions({}, {}, {}, {}),
+        actions = ListsActions({}, {}, {}, {}, {}),
         onOpenList = {},
         onHousehold = {},
         avatarInitial = avatarInitial,
@@ -391,7 +391,7 @@ private fun SignInPreview() {
         onInviteClose = {},
         onAcknowledgeNotice = {},
         onDismissTransferFirst = {},
-        listsActions = ListsActions({}, {}, {}, {}),
+        listsActions = ListsActions({}, {}, {}, {}, {}),
         finishActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     )
 }

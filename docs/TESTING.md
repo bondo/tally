@@ -128,7 +128,8 @@ total mutants on `core/domain`; the trend is read from it. At each milestone R8 
 (a clean checkout, `./gradlew koverXmlReport :core:domain:pitest`, then at once
 `python3 -I scripts/coverage_impact.py --figures`; `scripts/test_coverage_impact.py` checks the file) and reports the drop or rise
 against the previous milestone's rows. M1 was never measured, so the first baseline is the rows of `main` at `b464d36` (during M2),
-which M2's R8 compares with. The new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
+which M2's R8 compares with; for `core/data` it compares with 127/1468 lines and 56/983 branches, the baseline without two
+test-only files that left `src/main` since (M2-149.2). The new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
 80 % floor. The `core/data` row is in no floor: it counts its JVM tests only, and Kover does not measure the emulator tests
 that cover its Firestore and Auth layer.
 

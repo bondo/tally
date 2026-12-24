@@ -65,10 +65,9 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.OfflineBanner
-import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.openlist.HomeNotice
@@ -109,7 +108,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
                 actions = {
-                    SortMenu((state as? ListsUiState.Loaded)?.sort ?: ListSort.LAST_OPENED, actions.onSort)
+                    SortMenu(state as? ListsUiState.Loaded, actions)
                     IconButton(onHousehold) {
                         Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home_household))
                     }
@@ -140,17 +139,16 @@ fun HomeScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            (state as? ListsUiState.Loaded)?.banner?.takeIf { it != BannerState.None }?.let { OfflineBanner(it) }
+            (state as? ListsUiState.Loaded)?.let { ListsHeader(it, actions.onShowType) }
             Box(Modifier.weight(1f)) {
                 when (state) {
-                    ListsUiState.Loading -> {
-                        Box(Modifier.fillMaxSize())
-                    }
+                    ListsUiState.Loading -> {}
 
                     is ListsUiState.Loaded -> {
                         when {
                             state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
                             state.failed -> UnreadLists(actions.onRetry)
+                            state.allHidden -> NoListOfType(state.type) { actions.onShowType(ListTypeFilter.ALL) }
                             else -> EmptyLists()
                         }
                     }
@@ -160,12 +158,13 @@ fun HomeScreen(
     }
 }
 
-/** The sort icon and its menu (LIST-01.6): Last opened and Name, the current one marked and selected. */
+/** The sort and filter icon and menu: the orders (LIST-01.6), then the types (LIST-07), the current ones marked. */
 @Composable
 private fun SortMenu(
-    current: ListSort,
-    onSort: (ListSort) -> Unit,
+    state: ListsUiState.Loaded?,
+    actions: ListsActions,
 ) {
+    val current = state?.sort ?: ListSort.LAST_OPENED
     var open by remember { mutableStateOf(false) }
     IconButton({ open = true }) {
         Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.lists_sort))
@@ -182,13 +181,17 @@ private fun SortMenu(
                 },
                 onClick = {
                     open = false
-                    onSort(sort)
+                    actions.onSort(sort)
                 },
                 modifier = Modifier.semantics { selected = sort == current },
                 trailingIcon = {
                     if (sort == current) Icon(painterResource(R.drawable.ic_check), null)
                 },
             )
+        }
+        ListTypeMenuGroup(state?.type ?: ListTypeFilter.ALL) {
+            open = false
+            actions.onShowType(it)
         }
     }
 }
@@ -334,7 +337,7 @@ private fun UnreadLists(onRetry: () -> Unit) {
 
 /** The centred column of the screen's states without rows: it scrolls, clear of the Create list button. */
 @Composable
-private fun CentredMessage(
+internal fun CentredMessage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -374,7 +377,7 @@ private fun Modifier.centredAboveButton(
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}, {}), onOpenList = {}, onHousehold = {}) }
+    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onHousehold = {}) }
 }
 
 @Preview(locale = "da")
@@ -391,7 +394,7 @@ private fun HomeScreenListsPreview() {
     TallyTheme {
         HomeScreen(
             state = ListsUiState.Loaded(rows),
-            actions = ListsActions({}, {}, {}, {}),
+            actions = ListsActions({}, {}, {}, {}, {}),
             onOpenList = {},
             onHousehold = {},
         )
