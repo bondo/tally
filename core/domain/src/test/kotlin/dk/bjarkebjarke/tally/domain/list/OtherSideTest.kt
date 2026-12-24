@@ -80,6 +80,12 @@ class OtherSideTest :
             val year = BO to Edit(OAT, OAT.copy(releaseYear = 1979))
             replaced(hers, year, mine)?.by shouldBe setOf(HER)
             replaced(hers, year, MY to Edit(SAW, ItemFields("Skimmed", 1980)))?.by shouldBe setOf(HER, BO)
+            // She had not seen his name when she set the year: the name stays.
+            replaced(BO to Edit(SAW, OAT), HER to Edit(SAW, SAW.copy(releaseYear = 1979)), mine) shouldBe
+                OtherSide(OAT.copy(releaseYear = 1979), NAME, by = setOf(BO))
+            // A tick cannot conflict, and who ticked wrote no name (H3).
+            replaced(BO to SetHave(true), mine) shouldBe null
+            replaced(hers, BO to SetHave(true), mine) shouldBe oat
         }
 
         // H3: of two offline renames in a row only the first is the conflict.
@@ -97,6 +103,8 @@ class OtherSideTest :
                 replaced(mine, *again, undo, seen = 1, names = names) shouldBe
                     OtherSide(SKIMMED, NAME, by = setOf(HER))
                 replaced(mine, undo, names = names) shouldBe null
+                replaced(mine, MY to Edit(SKIMMED, OAT), undo, seen = 1, names = names) shouldBe
+                    OtherSide(OAT, NAME, mine = NAME)
             }
             replaced(mine, *again, undo, seen = 1) shouldBe null
         }
@@ -110,6 +118,8 @@ class OtherSideTest :
             replaced(tick, removal) shouldBe OtherSide(SAW, emptySet(), have = true, by = setOf(BO))
             replaced(tick, removal, seen = 1) shouldBe null
             replaced(tick, BO to SetHave(false), removal) shouldBe null
+            replaced(BO to SetHave(false), MY to Remove(seen.copy(have = true), mine = false)) shouldBe
+                OtherSide(SAW, emptySet(), have = false, by = setOf(BO))
             replaced(hers, HER to Edit(OAT, SAW), removal) shouldBe null
             // Once one field of hers counts all do, as the item comes back as a whole.
             val back = HER to Edit(OAT.copy(releaseYear = 1979), OAT)
@@ -125,6 +135,8 @@ class OtherSideTest :
             val year = SAW.copy(releaseYear = 1979)
             replaced(HER to Edit(SAW, year), HER to Edit(year, SAW), MY to Edit(SAW, OAT), removal) shouldBe
                 OtherSide(OAT, NAME, mine = NAME)
+            replaced(MY to Edit(SAW, OAT), HER to Edit(OAT, OAT.copy(releaseYear = 1979)), removal) shouldBe
+                OtherSide(OAT.copy(releaseYear = 1979), NAME + ItemField.ReleaseYear, mine = NAME, by = setOf(HER))
         }
 
         test("before the server confirmed my edit, all that it holds comes before it; what came later never counts") {
@@ -158,6 +170,9 @@ class OtherSideTest :
             find(listOf(edit, showed(undo, ConflictHalf.Before, "5"))) shouldBe null
             find(listOf(edit, showed(undo, null, "5"))) shouldBe null
             find(listOf(edit, showed(undo, ConflictHalf.Other, "4"))) shouldBe null
+            // My late Undo landed on her name, the same as the one it took back.
+            val late = entry(MY, 5, Edit(SKIMMED, SAW)).run { copy(second = second.copy(undoes = "1")) }
+            find(listOf(late, showed(Edit(SAW, SKIMMED), ConflictHalf.Other, "5"))) shouldBe OtherSide(SKIMMED, NAME)
 
             // Hers with the name is gone, Bo's with the year is there.
             val both = entry(MY, 5, Edit(SAW, ItemFields("Skimmed", 1980)))
