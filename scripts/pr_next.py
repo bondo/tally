@@ -353,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
         if path:
             f = load_facts(path)
         else:
-            assert digest is not None and pr is not None  # parse() gives both when there is no facts path
+            assert digest is not None and pr is not None  # parse() gives both unless a facts path was given
             f = digest_facts(digest, pr)
         text = ""
         if mode == "refusal":
