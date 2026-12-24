@@ -45,11 +45,11 @@ sealed interface StepPlan {
 object StepPlans {
     /**
      * What others wrote to the item of [step] since it. [item] is the phone's copy (null: not there), [me] my uid and
-     * [logs] the others' entries of the list from [HistoryStep.since] to [item]'s last write: empty when nobody else
-     * has a log on the list, null when the server has not answered or only an older lookup is there. Then the phone's
-     * own notes, [noted], decide. Nobody wrote since when the item's last write is still the step's, or, without
-     * notes, when the step is not confirmed yet. When someone else wrote the item last and no entry has that time (an
-     * older app version), they count as having written all of it.
+     * [logs] the others' entries from its `since` to [item]'s last write: empty when nobody else has a log on
+     * the list, null when the server has not answered or only an older lookup is there. Then the phone's own notes,
+     * [noted], decide. Nobody wrote since when the item's last write is still the step's, or, without notes, when the
+     * step is not confirmed yet. When someone else wrote the item last and no entry has that time (an older app
+     * version), they count as having written all of it.
      */
     fun othersSince(
         step: HistoryStep,

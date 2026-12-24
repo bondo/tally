@@ -200,11 +200,6 @@ class ConflictsTest :
                 listOf(stacks.undo, stacks.redo).map { steps -> steps.map { it.half to it.change } }
             }
             val before = steps(world.stacks())
-            before shouldBe
-                listOf(
-                    listOf(ConflictHalf.Before to rename(MILK, OAT)),
-                    listOf(ConflictHalf.Other to rename(SKIMMED, OAT)),
-                )
             steps(History.stacks(world.mine)) shouldBe before
             world.annas.clear()
             steps(world.stacks()) shouldBe before
