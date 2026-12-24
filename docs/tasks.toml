@@ -10371,7 +10371,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.1"]
-notes = "Start from commit 4912c40b of the M2-219.1 PR (git fetch origin pull/<PR>/head). Its wrong PASSes to fix, tests first: a private on a parameter or member hides the next top-level name; a string template breaks the brace count; a test counts as of deleted code through a destructured val, a receiver type or a local val; unknown or qualified test annotations are skipped; a function type in a receiver gives the wrong name; search_checkout and several guards have no failing-input test. A deleted Python test stays by hand (verify.sh names every one). Tooling env"
+notes = "Start from commit 4912c40b of PR #1488 (git fetch origin pull/1488/head). Its wrong PASSes to fix, tests first: a private on a parameter or member hides the next top-level name; a string template breaks the brace count; a test counts as of deleted code through a destructured val, a receiver type or a local val; unknown or qualified test annotations are skipped; a function type in a receiver gives the wrong name; search_checkout and several guards have no failing-input test. A deleted Python test stays by hand (verify.sh names every one). Tooling env"
 
 [[task]]
 id = "M2-219.2"
