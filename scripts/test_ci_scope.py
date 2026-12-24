@@ -1841,9 +1841,37 @@ def places_in_plain(source):
     return places_in_values("\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#")))
 
 
+# It names documents to tell them apart and reads none of them.
+NAMES_DOCUMENTS_ONLY = {"scripts/ci_scope.py"}
+IMPORTED = re.compile(r"(?m)^\s*(?:import|from)\s+(\w+)")
+
+
+def scan(path, text):
+    """The places a file names: quoted strings in code, any word in a shell or properties file."""
+    return places_in_plain(text) if path.endswith((".sh", ".pro", ".properties")) else places_in(text)
+
+
 def scripts_run(start, read):
-    """The scripts that `start` leads to."""
-    return set(start)
+    """`start` and every script that one of them names or imports; `read` gives a script's text, or None when there is none."""
+    found, todo = set(), set(start)
+    while todo:
+        path = todo.pop()
+        text = read(path)
+        if text is None:
+            continue
+        found.add(path)
+        if path in NAMES_DOCUMENTS_ONLY:
+            continue
+        next_ones = {p for p in scan(path, text) if p.startswith("scripts/")}
+        if path.endswith(".py"):
+            next_ones |= {f"scripts/{module}.py" for module in IMPORTED.findall(text)}
+        todo |= next_ones - found
+    return found
+
+
+def read_script(path):
+    file = ROOT / path
+    return file.read_text(encoding="utf-8") if file.is_file() else None
 
 
 # trace: M2-278
@@ -1854,19 +1882,22 @@ class DocumentsInputs(unittest.TestCase):
         self.assertEqual(places_in_plain("# see docs/a.md\ncp docs/tasks.toml build/"), {"docs/tasks.toml"})
 
     def document_reads(self, jobs):
+        """(file or job, document) for every document named by what the two jobs run."""
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
-        sources = re.compile(r"\.gradle(\.kts)?$|\.(pro|properties)$|^build-logic/src/|^app/src/(main|test|debug|release)/|^core/[\w-]+/src/main/|"
-                             r"^scripts/(screenshots\.sh|(release_launch|failing_tests|check_test_results|check_java_api_level)\.py)$")
-        plain = (".sh", ".pro", ".properties")
-        files = [p for p in tracked if sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java", ".xml", ".py", *plain))]
-        for p in ("app/build.gradle.kts", "scripts/release_launch.py", "scripts/screenshots.sh", "scripts/check_test_results.py",
-                  "scripts/check_java_api_level.py", "app/proguard-rules.pro", "gradle.properties"):
+        sources = re.compile(r"\.gradle(\.kts)?$|\.(pro|properties)$|^build-logic/src/|^app/src/(main|test|debug|release)/|^core/[\w-]+/src/main/")
+        files = [p for p in tracked if sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java", ".xml", ".pro", ".properties"))]
+        for p in ("app/build.gradle.kts", "app/proguard-rules.pro", "gradle.properties"):
             self.assertIn(p, files)
         self.assertTrue([p for p in files if p.startswith("app/src/test/") and p.endswith("ScreenshotTest.kt")])
-        scan = {p: places_in_plain if p.endswith(plain) else places_in for p in files}
-        found = {(p, m) for p in files for m in scan[p]((ROOT / p).read_text(encoding="utf-8")) if is_document(m)}
-        found |= {(name, m) for name in DOCUMENTS_JOBS for m in places_in_job(jobs[name]) if is_document(m)}
-        return found - IN_A_MESSAGE
+        named = {(p, m) for p in files for m in scan(p, (ROOT / p).read_text(encoding="utf-8"))}
+        named |= {(name, m) for name in DOCUMENTS_JOBS for m in places_in_job(jobs[name])}
+        # The scripts are those that the jobs and the build name, and the ones those lead to; no list to keep up.
+        scripts = scripts_run({m for _, m in named if m.startswith("scripts/")}, read_script)
+        for p in ("scripts/release_launch.py", "scripts/screenshots.sh", "scripts/failing_tests.py", "scripts/check_test_results.py",
+                  "scripts/check_java_api_level.py"):
+            self.assertIn(p, scripts)
+        named |= {(p, m) for p in scripts - NAMES_DOCUMENTS_ONLY for m in scan(p, read_script(p))}
+        return {(p, m) for p, m in named if is_document(m)} - IN_A_MESSAGE
 
     def test_no_document_is_named_by_what_the_two_jobs_run(self):
         self.assertEqual(self.document_reads(yaml_load.safe_load(ci_text())["jobs"]), set())

@@ -95,11 +95,11 @@ def _runs(step: str, command: str) -> bool:
     return any(ln.removeprefix("- ") == f"run: {command}" for ln in _active_lines(step))
 
 
-def _folded(step: str, command: str) -> bool:
-    """True if the line after `run: <command>` is indented further: YAML folds it into the run value (`|| true`, extra flags)."""
+def _folded(step: str, entry: str) -> bool:
+    """True if the line after `<entry>` is indented further: YAML folds it into the value (`|| true`, extra flags, `&& false`)."""
     lines = step.splitlines()
     for i, ln in enumerate(lines[:-1]):
-        if ln.strip().removeprefix("- ") == f"run: {command}":
+        if ln.strip().removeprefix("- ") == entry:
             indent = len(ln) - len(ln.lstrip())
             nxt = lines[i + 1]
             if nxt.strip() and len(nxt) - len(nxt.lstrip()) > indent:
@@ -137,7 +137,7 @@ def wiring_problems(root: str | Path) -> list[str]:
                 conditions = [ln for ln in _active_lines(step) if ln == "if:" or ln.startswith(("if: ", "- if: "))]
                 if conditions and not (cmd == GATE_CMD and conditions == [f"if: {SKIP_IF}"]):
                     problems.append(f"{name} step running {cmd} has if:")
-                if _folded(step, cmd):
+                if _folded(step, f"run: {cmd}"):
                     problems.append(f"{name} step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)")
     steps = _job_steps(text, "screenshots")
     gate = next((i for i, s in enumerate(steps) if _runs(s, GATE_CMD)), None)
@@ -145,6 +145,8 @@ def wiring_problems(root: str | Path) -> list[str]:
         problems.append(f"{home} screenshot gate step has continue-on-error")
     if gate is not None and f"if: {SKIP_IF}" in _active_lines(steps[gate]):
         problems += _scope_problems(home, steps[:gate], steps)
+        if _folded(steps[gate], f"if: {SKIP_IF}"):
+            problems.append(f"{home} screenshot gate's if: is followed by a more-indented line, which adds to the condition")
 
     upload = next((i for i, s in enumerate(steps) if "uses: actions/upload-artifact@" in s), None)
     if upload is None:
