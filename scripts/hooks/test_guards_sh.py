@@ -2230,6 +2230,17 @@ class RemovedExemptionLines(DiffCase):
                 self.pr((line, "x = 1", line), ("x = 1",))
                 self.assertRefused(line)
 
+    def test_a_line_changed_in_place_to_a_lower_number_is_still_refused(self):
+        """The key is in the added lines too: a change of the line is no removal."""
+        for line, old, new in ((self.COUNT, "80", "70"), (self.LOOP, "90", "70"), (self.CHECK, "check(1", "check(0")):
+            changed = line.replace(old, new)
+            with self.subTest(line=line):
+                self.assertNotEqual(changed, line)
+                self.pr((line,), (changed,))
+                rc, out = self.repo.guards()
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("guard: lowered threshold: " + changed.strip(), out)
+
     def test_another_setting_removed_from_the_file_is_still_refused(self):
         for other in ('        self.check(1, ["min_threshold = 80"] * 2)', '        self.check(self.LINES, ["min_threshold = 80"])',
                       '    BODY = "min_threshold = 80\\n"'):
