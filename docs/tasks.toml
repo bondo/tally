@@ -8501,7 +8501,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-224.1"]
+depends_on = ["M2-224.1", "M2-224.2"]
 notes = "#1207 comment 7973387338, proposal 6. Three PRs from the branch m2/tasks-parallel-224, one at a time: the runner (M2-224.1), how the checks read its list, then the `tasks` job of ci.yml (finishes this row). Tooling env"
 
 [[task]]
@@ -8514,6 +8514,17 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartable or never-started command fails the run, each output in its own block. Tooling env"
+
+[[task]]
+id = "M2-224.2"
+title = "Tooling: the CI checks read the parallel runner's command list as one step per command"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224.1"]
+notes = "Part 2 of M2-224. ci_jobs.expand reads only the exact runner step, with plain scripts/ commands as its list lines; any other form stays as it is, so the checks find none of its commands. No effect until ci.yml has the step (part 3). Tooling env"
 
 # slot 5
 [[task]]
