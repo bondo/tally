@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val FILE = "crash_reports"
@@ -16,6 +19,10 @@ private const val SENDING = "sending"
  * collection is turned on, so while the choice is off [deleteUnsent] (deleteUnsentReports) runs: a crash from the
  * switched-off period is never sent (privacy text section 5: reports go only when the switch is on). Nothing here sets
  * a user id or custom keys (privacy Q13).
+ *
+ * Reads and writes run on [io] (#867), except [applyStored]. Choices are saved and applied one at a time, in the order
+ * made, also when the caller is gone before the save ends. Once read or set, the latest choice is answered from memory
+ * without suspending, so a screen that opens shows it at once.
  */
 class PreferencesCrashReports(
     context: Context,
@@ -25,22 +32,40 @@ class PreferencesCrashReports(
 ) : CrashReports {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    override suspend fun isSending(): Boolean = withContext(io) { stored() }
+    /** Taken in the order asked for (a [Mutex] is fair). */
+    private val saves = Mutex()
+
+    /** The latest choice; null until it is read or set. */
+    @Volatile
+    private var choice: Boolean? = null
+
+    override suspend fun isSending(): Boolean =
+        choice ?: withContext(io) { stored() }.let { read ->
+            // A choice made while the file was read is newer than what was read.
+            choice ?: read.also { choice = it }
+        }
 
     private fun stored(): Boolean = prefs.getBoolean(SENDING, false)
 
     @SuppressLint("UseKtx") // justified: the KTX edit drops the commit result the clear needs
-    override suspend fun setSending(on: Boolean): Boolean =
-        withContext(io) {
-            val saved = prefs.edit().putBoolean(SENDING, on).commit()
-            collection(on)
-            if (!on) deleteUnsent()
-            saved
+    override suspend fun setSending(on: Boolean): Boolean {
+        choice = on
+        return withContext(NonCancellable) {
+            saves.withLock {
+                withContext(io) {
+                    val saved = prefs.edit().putBoolean(SENDING, on).commit()
+                    collection(on)
+                    if (!on) deleteUnsent()
+                    saved
+                }
+            }
         }
+    }
 
     /** At start-up, before anything can crash: Crashlytics follows the stored choice. */
     fun applyStored() {
         val on = stored()
+        choice = on
         collection(on)
         if (!on) deleteUnsent()
     }

@@ -68,10 +68,8 @@ class AccountViewModel
 
         /** The "Send crash reports" switch (privacy Q3): the choice is stored and Crashlytics follows it. */
         fun setCrashReports(on: Boolean) {
-            viewModelScope.launch {
-                crashReports.setSending(on)
-                state.update { it.copy(sendCrashReports = on) }
-            }
+            state.update { it.copy(sendCrashReports = on) }
+            viewModelScope.launch { crashReports.setSending(on) }
         }
 
         /** "Sign out": with an unfinished deletion it asks first, as signing out cancels it (M2-133). */
