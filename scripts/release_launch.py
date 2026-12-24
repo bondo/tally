@@ -5,7 +5,8 @@ The R8-minified APK is what ships, and nothing else runs it: a missing keep rule
 build time. The `release-smoke` job signs a copy with a throwaway key and runs this inside the emulator runner. It passes only when all
 hold: the install works; `am start -W` starts the launcher activity; within --wait seconds (60) a uiautomator dump holds the sign-in
 screen's test tag (the app sets testTagsAsResourceId, so tags are resource ids); the app process is alive; and logcat holds no
-FATAL EXCEPTION or native crash of the package (a crash of another package does not count). Once the tag shows, the process and logcat
+FATAL EXCEPTION or native crash of the package (a crash of another package does not count). A process that is gone with no crash line
+fails too, and the message then says what the device knows about it (M2-281, #1481: death_report). Once the tag shows, the process and logcat
 are watched SETTLE_S (5) more seconds, so a crash right after the first frame still fails it. The emulator keeps its default network and the
 stand-in project has no backend, so every server call fails and the sign-in screen must show anyway (F8). A launch stuck on Loading is a
 finding to report, not an assertion to change. Python standard library only; tests in test_release_launch.py use a fake adb.
@@ -27,6 +28,10 @@ SIGN_IN_TAG = "signin_email_button"  # SIGN_IN_EMAIL_BUTTON_TAG in signin/SignIn
 WAIT_S = 60
 SETTLE_S = 5  # after the sign-in tag first shows, the process and logcat are watched this long before the launch passes (S2-02)
 LOG_LINES = 30  # the most of a crash report the failure message carries (no full logs)
+# A process that is gone with no crash line (M2-281, #1481). The log tags of who starts, kills and reaps a process:
+SYSTEM_TAGS = re.compile(r"\b[VDIWEF] (?:ActivityManager|Zygote|lowmemorykiller|lmkd) *:")
+DEATH_LINES = 12  # of the system log the last ones, of exit-info the first ones (it lists the newest first)
+LINE_CHARS = 300
 
 
 Runner = Callable[[list[str]], tuple[int, str]]
@@ -104,16 +109,64 @@ def _failure(what: str, log: str = "") -> LaunchError:
     return LaunchError(what + ("\n" + "\n".join(log.splitlines()[:LOG_LINES]) if log else ""))
 
 
+def _crashed(package: str, lines: list[str]) -> LaunchError:
+    return _failure(f"{package} crashed at launch (FATAL EXCEPTION or Fatal signal in logcat):", "\n".join(lines))
+
+
 def _check_crash(adb: Adb, package: str) -> None:
     _, log = adb.shell("logcat", "-d")
     crashed = crash_lines(log, package)
     if crashed:
-        raise _failure(f"{package} crashed at launch (FATAL EXCEPTION or Fatal signal in logcat):", "\n".join(crashed))
+        raise _crashed(package, crashed)
 
 
-def _alive(adb: Adb, package: str) -> bool:
+def _pidof(adb: Adb, package: str) -> tuple[bool, str]:
+    """Whether the process is there, and pidof's answer in words."""
     rc, out = adb.shell("pidof", package)
-    return rc == 0 and out.strip() != ""
+    return rc == 0 and out.strip() != "", f"exit {rc}, {out.strip()[:LINE_CHARS] or 'no output'}"
+
+
+def system_lines(log: str, package: str) -> list[str]:
+    """The lines of ActivityManager, Zygote and the low memory killer that name the package, or a pid it was given: Zygote names only that."""
+    lines = [line for line in log.splitlines() if SYSTEM_TAGS.search(line)]
+    name = rf"(?<![\w.]){re.escape(package)}(?![\w.])"
+    given = re.compile(rf"(?:Start proc |Killing )(\d+):{name}|{name} \(pid (\d+)\)")
+    pids = sorted({pid for line in lines for match in given.finditer(line) for pid in match.groups() if pid})
+    named = re.compile("|".join([name] + [rf"\b[Pp]rocess {pid}\b|\({pid}\)" for pid in pids]))
+    return [line for line in lines if named.search(line)]
+
+
+def exit_section(adb: Adb, package: str) -> str:
+    """What `dumpsys activity exit-info` recorded of the package's processes (the uninstall before the install clears older records)."""
+    rc, out = adb.shell("dumpsys", "activity", "exit-info", package)
+    if rc != 0:
+        return f"exit-info: failed (exit {rc}: {' '.join(out.split())[:LINE_CHARS]})"
+    records = [line.strip() for line in out.splitlines() if re.search(r"\b(?:pid|reason|description)=", line)]
+    return _section("exit-info", records[:DEATH_LINES], "no record")
+
+
+def _section(label: str, lines: list[str], empty: str) -> str:
+    if not lines:
+        return f"{label}: {empty}"
+    return "\n".join([f"{label}:"] + [f"  {line[:LINE_CHARS]}" for line in lines])
+
+
+def death_report(adb: Adb, package: str, first_pidof: str, started: str, sleep: Callable[[float], None]) -> str:
+    """Why the process is gone, as far as the device says. Read once the launch has already failed: nothing here changes that."""
+    sleep(1)  # the system's lines about a death can land after pidof first misses the process
+    again = _pidof(adb, package)[1]
+    _, log = adb.shell("logcat", "-d")
+    crashed = crash_lines(log, package)
+    if crashed:  # it landed after the first read of the log
+        raise _crashed(package, crashed)
+    return "\n".join(
+        [
+            f"pidof: {first_pidof}; pidof again 1 s later: {again}",
+            f"am start: {' '.join(started.split())[:LINE_CHARS]}",
+            _section("system log", system_lines(log, package)[-DEATH_LINES:], "no lines of ActivityManager, Zygote or lmkd about it"),
+            exit_section(adb, package),
+        ]
+    )
 
 
 def launch(
@@ -135,15 +188,18 @@ def launch(
     rc, out = adb.shell("am", "start", "-W", "-n", f"{package}/{ACTIVITY}")
     if rc != 0 or "Error" in out or "Status: ok" not in out:
         raise _failure(f"am start of {package}/{ACTIVITY} failed: {out.strip()[:300]}")
+    started = out
     deadline = clock() + wait
     seen: list[str] = []
     readable = False
     shown_at: float | None = None
     while shown_at is not None or clock() < deadline:
-        if not _alive(adb, package):
+        alive, pidof = _pidof(adb, package)
+        if not alive:
             _check_crash(adb, package)  # a crash line is the better cause when there is one
             when = "before" if shown_at is None else "right after"
-            raise LaunchError(f"the app process {package} died {when} the sign-in screen showed")
+            report = death_report(adb, package, pidof, started, sleep)
+            raise LaunchError(f"the app process {package} died {when} the sign-in screen showed\n{report}")
         if shown_at is not None:
             # S2-02: the screen showing is not the end of the launch; a crash a few seconds later (a server call that fails with no
             # backend, a lazily started component) must still fail it, so watch SETTLE_S more seconds.
