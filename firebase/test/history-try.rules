@@ -74,8 +74,7 @@ service cloud.firestore {
     }
 
     // Read an entry (H10): another's log as seesFrom, a closed one too; one's own open log whole, on the list and
-    // the log alone, so also after leaving. `list` is read in the argument: one call; two more for a member, or
-    // one for one's own.
+    // the log alone, so also after leaving. `list` is read in the argument: one call.
     function readsEntry(lid, log, list) {
       return (seesFrom(list, resource.data.at) && followsList(list))
         || get(logDoc(lid, log)).data.uid == request.auth.uid;
@@ -86,17 +85,17 @@ service cloud.firestore {
     function opensLog(log, doc, list) {
       return log.matches('^[A-Za-z0-9]{20}$')
         && doc.keys().hasOnly(['uid', 'since']) && doc.uid == request.auth.uid
-        && doc.since == request.time && hasHistory(list) && followsList(list);
+        && doc.since == request.time && keepsLog(list) && followsList(list);
     }
 
-    function hasHistory(list) {
+    function keepsLog(list) {
       return 'historyFrom' in list && !deleting(list);
     }
 
-    // Write an entry (H7): only in one's own open log that counts, at the request time, on a list that has a
-    // history and is not deleting; `after` is what the item holds after the batch, null when it is gone. An
+    // Write an entry (H7): only in one's own log, whose document is there, at the request time, on a list that
+    // has a history and is not deleting; `after` is what the item holds after the batch, null when it is gone. An
     // Undo or Redo only of a change in that log, so that of a refused change is refused too. Five calls: the
-    // list, the log, a member's two, the item after the batch; one more for an Undo or Redo.
+    // list, a member's two, the log document, the item after the batch; one more for an Undo or Redo.
     function writesEntry(lid, log, entry) {
       let back = entry.get('undoes', entry.get('redoes', null));
       return entry.at == request.time
@@ -108,7 +107,7 @@ service cloud.firestore {
 
     // A log from before the share or before its writer joined takes no more entries (H9); the creator's always.
     function addsTo(log, list) {
-      return log.uid == request.auth.uid && hasHistory(list)
+      return log.uid == request.auth.uid && keepsLog(list)
         && (list.createdBy == request.auth.uid
           || (log.since >= list.historyFrom && joinedBy(list.sharedWith, log.since)));
     }

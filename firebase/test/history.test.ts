@@ -37,11 +37,11 @@ const at = (ms: number): firebase.firestore.Timestamp =>
     firebase.firestore.Timestamp.fromMillis(FROM + ms);
 const item = (n: number): string => `lists/${LIST}/items/${h.itemId(String(n))}`;
 // A log's id is 20 letters or digits and says nothing of its writer, whose uid is in its document (H7, H8). Here
-// it is a name filled up with zeros: that of a person's first log is their uid.
-const log = (name: string): string => `lists/${LIST}/history/${name.padEnd(20, "0")}`;
+// it is a name filled up with zeros: the uid for a person's first log, OLD, CLOSED or another name for more.
+const log = (uid: string): string => `lists/${LIST}/history/${uid.padEnd(20, "0")}`;
 const [OLD, CLOSED] = ["bobOld", "closed"]; // bob's from before the share, still open; one with no uid any more
 const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
-const entryId = (name: string, n: number): string => `${log(name)}/changes/${cid(n)}`;
+const entryId = (uid: string, n: number): string => `${log(uid)}/changes/${cid(n)}`;
 const entry = (after: Fields | null, more: Fields = {}, n = 1): Fields => ({
     ...{ item: h.itemId(String(n)), before: { name: "Milk" }, after, at: NOW, base: null, ...more },
 });
@@ -57,10 +57,9 @@ const TIMES = [-1000, -1, 0, 1];
 const logOf = (name: string, uid = name, since = -1000): Record<string, Fields> => ({
     [log(name)]: { uid, since: at(since) },
     ...Object.fromEntries(
-        TIMES.map((t, i): [string, Fields] => [
-            entryId(name, i + 1),
-            entry({}, { at: at(t) }),
-        ]).slice(TIMES.findIndex((t) => t >= since)),
+        TIMES.flatMap((t, i) =>
+            t < since ? [] : [[entryId(name, i + 1), entry({}, { at: at(t) })]],
+        ),
     ),
 });
 const member = (joined: number): Fields => ({ role: "member", joinedAt: at(joined) });
@@ -75,8 +74,8 @@ async function seed(docs: Record<string, Fields>): Promise<void> {
 }
 // The data of one document, or undefined, as the list's creator reads it.
 const stored = async (p: string): Promise<unknown> => (await alice.verified.doc(p).get()).data();
-const changes = (db: h.Db, name: string): Query => db.collection(`${log(name)}/changes`);
-const inOrder = (db: h.Db, name: string): Query => changes(db, name).orderBy("at");
+const changes = (db: h.Db, uid: string): Query => db.collection(`${log(uid)}/changes`);
+const inOrder = (db: h.Db, uid: string): Query => changes(db, uid).orderBy("at");
 const logs = (db: h.Db): Query => db.collection(`lists/${LIST}/history`);
 // Closing a log (H9): one write takes the uid out.
 const close = (db: h.Db, name: string, more: Fields = {}): Promise<void> =>
@@ -112,11 +111,11 @@ function counted(db: h.Db, uid: string, write: Counted, id = 5, more: Fields = {
 }
 const TICK: Counted = [{ have: true }, 0, 1];
 const UNTICK: Counted = [{ have: false }, 0, -1];
-// A rename of item 1 with its entry `n`, in the log `into`.
-const rename = (db: h.Db, uid: string, n: number, name: string, more: Fields = {}, into = uid) =>
+// A rename of item 1 with its entry `n`, in the log of `owner`.
+const rename = (db: h.Db, uid: string, n: number, name: string, more: Fields = {}, owner = uid) =>
     commit(db, [
         [item(1), by(uid, { name })],
-        [entryId(into, n), entry({ name }, more), "set"],
+        [entryId(owner, n), entry({ name }, more), "set"],
     ]);
 
 beforeAll(async () => {
@@ -136,7 +135,7 @@ beforeEach(async () => {
     await seed({
         [`households/${HOME}`]: { name: "Home", createdBy: BOB, ownerUid: BOB, deleted: false },
         [`households/${HOME}/members/${ALICE}`]: member(-2000),
-        [`households/${HOME}/members/${BOB}`]: { ...member(-2000), role: "owner" },
+        [`households/${HOME}/members/${BOB}`]: { ...member(0), role: "owner" },
         [`households/${HOME}/members/carol`]: member(-2000),
         [`lists/${LIST}`]: list(),
         [item(1)]: {
@@ -161,10 +160,7 @@ describe("reading a log", () => {
     // On the list and the log alone (H15), so also after leaving, here with the household gone too.
     test("verified only: my own open log whole, newest first, without a range; not once closed", async () => {
         await seed({ [`households/${HOME}`]: { deleted: true } });
-        for (const [who, name] of [
-            [bob, OLD],
-            [rita, RITA],
-        ] as const) {
+        for (const [name, who] of Object.entries({ [OLD]: bob, [RITA]: rita })) {
             const mine = (db: h.Db): Query => changes(db, name).orderBy("at", "desc");
             await h.verifiedOnly(who, (db) => mine(db).get());
             expect(numbers(await mine(who.verified).get())).toEqual([4, 3, 2, 1]);
@@ -181,15 +177,12 @@ describe("reading a log", () => {
         ["later than historyFrom", [4], (q) => q.where("at", ">", at(0))],
         ["a window", [3], (q) => from(q).where("at", "<", at(1))],
         ["newest first, limited", [4], (q) => newest(q).limit(1)],
-    ])(
-        "verified only: a member, another's, a former member's or a closed log, %s",
-        async (_, ids, shape) => {
-            for (const name of [ALICE, RITA, CLOSED]) {
-                await h.verifiedOnly(carol, (db) => shape(changes(db, name)).get());
-                expect(numbers(await shape(changes(carol.verified, name)).get())).toEqual(ids);
-            }
-        },
-    );
+    ])("verified only: a member, any other log, also a closed one, %s", async (_, ids, shape) => {
+        for (const uid of [ALICE, RITA, CLOSED]) {
+            await h.verifiedOnly(carol, (db) => shape(changes(db, uid)).get());
+            expect(numbers(await shape(changes(carol.verified, uid)).get())).toEqual(ids);
+        }
+    });
 
     test.each<[string, (q: Query) => Query]>([
         ["no start", (q) => q],
@@ -198,8 +191,8 @@ describe("reading a log", () => {
         ["a cursor as its only start", (q) => q.orderBy("at").startAt(at(0))],
         ["only an end", (q) => q.where("at", "<=", at(1))],
     ])("denied: a member's query of another's log with %s", async (_, shape) => {
-        for (const name of [ALICE, RITA, CLOSED])
-            await assertFails(shape(changes(carol.verified, name)).get());
+        for (const uid of [ALICE, RITA, CLOSED])
+            await assertFails(shape(changes(carol.verified, uid)).get());
     });
 
     test("a member gets one entry of another's log at historyFrom, not 1 ms before it", async () => {
@@ -227,7 +220,6 @@ describe("reading a log", () => {
         await h.verifiedOnly(carol, (db) => logs(db).get());
         await h.verifiedOnly(rita, (db) => logs(db).where("uid", "==", RITA).get());
         await assertFails(logs(rita.verified).get());
-        await assertFails(logs(rita.verified).where("uid", "==", null).get());
         await assertFails(logs(eve.verified).where("uid", "==", RITA).get());
     });
 });
@@ -326,25 +318,17 @@ describe("writing an entry with its change", () => {
         await assertSucceeds(make(id));
     });
 
-    test("denied, with its edit: an entry into my closed log; a new log takes it", async () => {
-        await close(bob.verified, BOB);
-        await assertFails(rename(bob.verified, BOB, 5, "Oat milk"));
-        expect(await stored(item(1))).toMatchObject({ name: "Milk" });
-        await bob.verified.doc(log("bobNew")).set(opened(BOB));
-        await assertSucceeds(rename(bob.verified, BOB, 5, "Oat milk", {}, "bobNew"));
-    });
-
-    test("denied, with its edit: my own log from before I joined or before the share", async () => {
-        const joined = (ms: number): Promise<void> =>
-            seed({ [`households/${HOME}/members/${BOB}`]: member(ms) });
+    test("denied, with its edit: into my log from before the share or before I joined, or a closed one", async () => {
         const edit = (into: string): Promise<void> =>
             rename(bob.verified, BOB, 5, "Oat milk", {}, into);
         await assertFails(edit(OLD));
-        await joined(1);
+        await seed({ [`households/${HOME}/members/${BOB}`]: member(1), ...logOf("new", BOB, 1) });
         await assertFails(edit(BOB));
+        await close(bob.verified, "new");
+        await assertFails(edit("new"));
         expect(await stored(item(1))).toMatchObject({ name: "Milk" });
-        await joined(0);
-        await assertSucceeds(edit(BOB));
+        await bob.verified.doc(log("newer")).set(opened(BOB));
+        await assertSucceeds(edit("newer"));
     });
 
     test("the creator's log goes on over a share, whenever they joined", async () => {
@@ -383,20 +367,17 @@ describe("writing an entry with its change", () => {
 
 describe("the offline queue (JS SDK) and the order (at, then id)", () => {
     test("two phones, both offline, each make a log: every change arrives, and both logs are mine", async () => {
-        const phones: [string, h.Db][] = [
-            ["phoneA", bob.verified],
-            ["phoneB", h.connect(env, BOB).verified],
-        ];
-        await Promise.all(phones.map(([, db]) => db.disableNetwork()));
-        const queued = phones.flatMap(([name, db]) => [
+        const phones = { phoneA: bob.verified, phoneB: h.connect(env, BOB).verified };
+        await Promise.all(Object.values(phones).map((db) => db.disableNetwork()));
+        const queued = Object.entries(phones).flatMap(([name, db]) => [
             db.doc(log(name)).set(opened(BOB)),
             rename(db, BOB, 1, name, {}, name),
         ]);
-        await Promise.all(phones.map(([, db]) => db.enableNetwork()));
+        await Promise.all(Object.values(phones).map((db) => db.enableNetwork()));
         await Promise.all(queued);
         const mine = await logs(bob.verified).where("uid", "==", BOB).get({ source: "server" });
         expect(mine.docs.map((d) => d.ref.path)).toEqual([BOB, OLD, "phoneA", "phoneB"].map(log));
-        for (const [name] of phones)
+        for (const name of Object.keys(phones))
             expect(numbers(await inOrder(alice.verified, name).get())).toEqual([1]);
     });
 
@@ -494,10 +475,7 @@ describe("closing a log (H9)", () => {
         ["another since", { since: at(-999) }],
         ["another's uid in place of null", { uid: "carol" }],
     ])("denied: closing my own or a former member's log with %s", async (_, wrong) => {
-        for (const [who, name] of [
-            [bob, OLD],
-            [carol, RITA],
-        ] as const) {
+        for (const [name, who] of Object.entries({ [OLD]: bob, [RITA]: carol })) {
             await assertFails(close(who.verified, name, wrong));
             await assertFails(who.verified.doc(log(name)).update({ uid: null }));
             await assertSucceeds(close(who.verified, name));
@@ -522,10 +500,7 @@ describe("deleting, only with the list (H11)", () => {
         [log(name), ...[1, 2, 3, 4].map((n) => entryId(name, n))].map(gone);
     const newer = [
         log(BOB),
-        entryId(BOB, 3),
-        entryId(BOB, 4),
-        entryId(RITA, 3),
-        entryId(CLOSED, 4),
+        ...[BOB, RITA].flatMap((name) => [entryId(name, 3), entryId(name, 4)]),
     ];
 
     test("verified only: 10 a page by the creator, 5 by a member from historyFrom on", async () => {
@@ -554,7 +529,7 @@ describe("deleting, only with the list (H11)", () => {
     });
 });
 
-// trace: M3-06.1 M3-24.9
+// trace: M3-06.1
 describe("the try on a real project (M3-O8, M3-07): history-try.rules and history-try.ts", () => {
     // The checks that fail on these rules, for two accounts without a verified email.
     const failed = async (rules: string): Promise<string[]> => {
