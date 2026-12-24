@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
@@ -11,8 +12,10 @@ import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -28,9 +31,8 @@ import org.junit.runner.RunWith
 
 /**
  * M2-156.1.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: a Leave and a Delete
- * household on a phone whose connection is lost or hangs ([LinkedPhone]), while the person leaves or cleans up on
- * their other device (the fixture's), is in a household again and shares the list again. The phone then
- * changes nothing.
+ * household on a phone whose connection is lost or hangs ([LinkedPhone]) change nothing once the person left or cleaned
+ * up on their other device (the fixture's), is in a household again and shared the list again.
  */
 @RunWith(AndroidJUnit4::class)
 class LateLeaveEmulatorTest {
@@ -78,6 +80,20 @@ class LateLeaveEmulatorTest {
     }
 
     @Test
+    fun aDeleteHouseholdThatLosesTheConnectionAtItsClearDoesNotWaitForIt() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            on.withLinkedPhone("Ann") { phone ->
+                val lost = phone.asItSends("/users/$ann") { phone.link.cut() } // no list, so no page before it
+                assertEquals(Deletion.Deleted, withTimeout(LEAVE_TIMEOUT_MS) { phone.households.deleteHousehold(home) })
+                lost.await()
+                phone.reconnected()
+            }
+            assertEquals(listOf(home), on.fields("users/$ann", "householdId")) // nothing queued: the next start's
+        }
+
+    @Test
     fun aLeavesPageLostWithTheConnectionDoesNotLandAfterARejoinAndAShare() =
         lateLeave(SlowLink::cut) { "/lists/${it.list}" }
 
@@ -97,10 +113,10 @@ class LateLeaveEmulatorTest {
     fun aLeavesBatchStalledOnItsWayIsRefusedAfterARejoinAndAShare() =
         lateLeave(SlowLink::stall) { "/invites/${it.bobsInvite}" }
 
-    /** The old household's member doc is gone then, as before a rejoin. */
+    /** The old household's member doc is gone then, as before a rejoin: only the users doc names the new one. */
     @Test
     fun aReadStalledBeforeTheLeavesPageSendsNoPageAfterAShareWithANewHousehold() =
-        lateLeave(SlowLink::stall, afterTheHouseholdRead = true, intoANewOne = true) { "/members/${it.bob}" }
+        lateLeave(SlowLink::stall, afterTheHouseholdRead = true, intoANewOne = true) { "/users/${it.bob}" }
 
     private fun lateLeave(
         interrupt: SlowLink.() -> Unit,
@@ -144,19 +160,29 @@ class LateLeaveEmulatorTest {
 
             assertEquals(Leaving.Left, phone.households.leave(home.id))
             assertEquals(listOf(null), on.fields("users/${home.bob}", "householdId"))
-            val cached =
-                phone.session
-                    .firestore()
-                    .document("users/${home.bob}")
-                    .get(Source.CACHE)
-                    .await()
-            assertNull(cached["householdId"]) // what the phone's next screen reads
+            val user = phone.session.firestore().document("users/${home.bob}")
+            assertNull(user.get(Source.CACHE).await()["householdId"]) // what the phone's next screen reads
+        }
+
+    /** The Leave's writes go past the phone's queue, and the rules deny a member's change that comes after them. */
+    @Test
+    fun aLeaveDoesNotOvertakeAChangeToAnothersListThatThisPhoneHasQueued() =
+        onBobsPhone { phone, home ->
+            val anns = phone.session.firestore().document("lists/${home.anns}")
+            HeldDocument("lists/${home.anns}").use {
+                anns.update(mapOf("name" to "Renamed", "updatedAt" to FieldValue.serverTimestamp()))
+                assertEquals(Leaving.Failed, phone.households.leave(home.id))
+            }
+            assertEquals(Leaving.Left, phone.households.leave(home.id))
+            on.signIn("Ann")
+            assertEquals(listOf("Renamed"), on.fields("lists/${home.anns}", "name"))
         }
 
     private class Home(
         val id: String,
         val bob: String,
         val list: String,
+        val anns: String,
         val bobsInvite: String,
         val nextInvite: String,
     )
@@ -166,10 +192,11 @@ class LateLeaveEmulatorTest {
         on.emulatorTest {
             on.signIn("Ann")
             val id = on.member(on.households.create("Home"))
+            val anns = on.shared()
             val (toBob, nextInvite) = List(2) { checkNotNull(on.households.inviteCode(id)) }
             val bob = on.signIn("Bob")
             assertEquals(Membership.Member(id), on.households.join(toBob))
-            val home = Home(id, bob, on.shared(), checkNotNull(on.households.inviteCode(id)), nextInvite)
+            val home = Home(id, bob, on.shared(), anns, checkNotNull(on.households.inviteCode(id)), nextInvite)
             on.withLinkedPhone("Bob") { block(it, home) }
         }
 
@@ -183,12 +210,7 @@ class LateLeaveEmulatorTest {
     ): T =
         coroutineScope {
             val gone = CompletableDeferred<Unit>()
-            val arm = {
-                link.beforeSending(text) {
-                    link.interrupt()
-                    gone.complete(Unit)
-                }
-            }
+            val arm = { link.beforeSending(text) { gone.completeWith(runCatching { link.interrupt() }) } }
             if (afterTheHouseholdRead) names.onSave = { arm() } else arm()
             val written = async { write() }
             gone.await()
