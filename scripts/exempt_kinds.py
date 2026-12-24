@@ -43,6 +43,7 @@ DIRECTIVE_RE = re.compile(
     r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter|justified:|gitleaks:allow|trace:"
     r"|(?i:\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck|ktlint)\b)"
 )
+READ_BY_FOLDER = {"fixtures", "fixture", "testdata"}  # a gate or a test reads what is in such a folder by path or glob
 PLAIN_ANNOTATIONS = ("Composable", "Deprecated", "JvmInline", "OptIn", "Suppress")  # Kotlin annotations that register nothing
 DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
 OPENING, CLOSING = ("{", "(", "[", "${"), ("}", ")", "]")
@@ -312,6 +313,8 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
         texts[f["filename"]] = "\n".join(removed)
     if tests := [p for p in texts if kind_of(p) != "code"]:
         raise Unproven(f"{tests[0]}: a deleted test is not proven yet (M2-219.1.2)")
+    if by_folder := [p for p in texts if READ_BY_FOLDER & set(p.split("/")[:-1])]:
+        raise Unproven(f"{by_folder[0]} is read by its folder, so it can be in use with no mention of a name")
     wanted = set().union(*(declared_names(p, text) for p, text in texts.items()))
     if used := search(sorted(wanted)):
         raise Unproven(f"{used[0]} still mentions a deleted name")
@@ -350,7 +353,7 @@ def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read, sear
     code = [f for f in files if kind_of(f["filename"]) != "doc"]
     if any(f.get("status") == "removed" and f["filename"].endswith(TEXT_SUFFIXES) for f in code):
         unused_deletion(code, kind_of, read, search)
-        return "kind 3 (unused code deleted with its tests)"
+        return "kind 3 (unused code deleted)"
     for f in code:
         prove_file(f, read)
     dropped = any(f["filename"] == METADATA and any("<sha" in x for x in changed_lines(f)[0]) for f in files)
