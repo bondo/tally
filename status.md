@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 357/389 (91%) | 32 |
+| M2 | Inventory lists | 358/389 (92%) | 31 |
 | M3 | Undo and redo | 12/42 (28%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 357/389 done (91%), 32 open.
+**Progress:** 358/389 done (92%), 31 open.
 
 ### Tasks
 
@@ -768,7 +768,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | done | M2-154 | implementer |  |
 | M2-144 | Tooling&#58; the size count and the removed-check-setting guard leave out the whole-file deletion of … | done | none | implementer |  |
 | M2-144.1 | Tooling&#58; scripts/pr_size.py is a protected process file | done | M2-144 | implementer |  |
-| M2-144.1.1 | firebase/ dev dependencies&#58; bump minimatch to 11.0.10 and glob 13 to 14.0.6 (alerts #54 and #25) | in progress | none | implementer | [#1460](https://github.com/bondo/tally/issues/1460) |
+| M2-144.1.1 | firebase/ dev dependencies&#58; bump minimatch to 11.0.10 and glob 13 to 14.0.6 (alerts #54 and #25) | done | none | implementer |  |
 | M2-104 | Fix main ui&#58; HouseholdManagementTest, a removed member stays in members (#1077) | done | M2-101 | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
@@ -907,32 +907,31 @@ flowchart LR
     n7["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n8["M2-213 One general message at the next start … (ready)"]:::ready
     n9["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
-    n10["M2-144.1.1 firebase/ dev dependencies: bump mini… (in progress)"]:::progress
-    n11["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
-    n12["M2-135.5 Tooling: take the exemption for the th… (in progress)"]:::progress
-    n13["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
-    n14["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n15["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
-    n16["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
-    n17["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n18["M2-197.1.2 Data: the pins in my users doc, read a… (ready)"]:::ready
-    n19["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n20["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n21["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n23["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n24["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
-    n25["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n26["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n27["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n28["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
-    n29["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n31["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
-    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n33["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n10["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
+    n11["M2-135.5 Tooling: take the exemption for the th… (in progress)"]:::progress
+    n12["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
+    n13["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n14["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
+    n15["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
+    n16["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n17["M2-197.1.2 Data: the pins in my users doc, read a… (ready)"]:::ready
+    n18["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n19["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n20["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n21["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n22["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
+    n23["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
+    n24["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n25["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n26["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n27["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
+    n28["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n30["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
+    n31["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n32["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n31 --> n1
     n32 --> n1
-    n33 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -965,17 +964,16 @@ flowchart LR
     n28 --> n6
     n29 --> n6
     n30 --> n6
-    n31 --> n6
-    n18 --> n17
-    n17 --> n19
-    n20 --> n22
-    n24 --> n25
-    n28 --> n26
-    n26 --> n27
-    n17 --> n27
-    n27 --> n29
-    n28 --> n29
-    n19 --> n29
+    n17 --> n16
+    n16 --> n18
+    n19 --> n21
+    n23 --> n24
+    n27 --> n25
+    n25 --> n26
+    n16 --> n26
+    n26 --> n28
+    n27 --> n28
+    n18 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1462,7 +1460,7 @@ flowchart LR
 |---|---|---|
 | Class A | 63 | 27 |
 | Class B | 39 | 7 |
-| Class C | 63 | 82 |
+| Class C | 64 | 82 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1503,13 +1501,12 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1431](https://github.com/bondo/tally/issues/1431): M2-206.1&#58; marking a PR ready starts only the slow CI jobs
 - **PR to merge** [#1450](https://github.com/bondo/tally/issues/1450): M6-05.1.5&#58; mypy --strict, step 2p (five modules)
-- **PR to merge** [#1460](https://github.com/bondo/tally/issues/1460): M2-144.1.1&#58; firebase/ dev dependencies&#58; minimatch 11.0.10, glob 14.0.6
 - **PR to merge** [#1462](https://github.com/bondo/tally/issues/1462): M2-135.5&#58; take the exemption for the three removed test lines out of guards.sh
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
 - **task** M2-197.1: waits on M2-197.1.2
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
