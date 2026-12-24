@@ -2026,14 +2026,17 @@ class SkipCommands(unittest.TestCase):
 
 PIT_MODULES = ("core/domain", "core/testing")
 # Ways a test or a helper reads a file; the mutation tests have none, so they read nothing outside their classpath.
-FILE_READ = re.compile(r"(?<![\w.])(?:File|FileInputStream|FileReader|Paths)\s*\(|Path\.of\(|Paths\.get|getResource|user\.dir")
+FILE_READ = re.compile(r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessFile|Path)\s*\(|Path\.of\(|Paths\.get|FileSystems|"
+                       r"get(?:System)?Resource|user\.dir")
 # Places the PIT build files name that the PIT task does not read: a message, and the inputs of the domain module's `test` task.
 NAMED_NOT_READ_BY_PIT = {"app", "app/src/**", "core/data/src/**", "core/testing-android/src/**", "processdeath/src/**", "docs/SECURITY.md"}
 
 
 # trace: M2-207.1
 class PitInputs(unittest.TestCase):
-    """What holds ci_scope.pit_scope to what `:core:domain:pitest` reads: its modules, its tests' file reads and the files named."""
+    """What holds ci_scope.pit_scope to what `:core:domain:pitest` reads: its modules, its tests' file reads and the files named.
+    Not scanned: the build files of the other modules, which Gradle only configures here; a read of theirs cannot change which mutants
+    die, and the other Gradle jobs run the same configuration."""
 
     def tracked(self, pattern):
         out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
@@ -2058,7 +2061,9 @@ class PitInputs(unittest.TestCase):
         sources = self.tracked(r"^core/domain/src/(test|main)/(kotlin|java)/dk/bjarkebjarke/tally/domain/|^core/testing/src/")
         self.assertGreater(len(sources), 40)
         self.assertEqual([p for p in sources if FILE_READ.search(self.read(p))], [])
-        for line in ('val f = File("../../app/x")', "Paths.get(name)", "javaClass.getResource(n)", 'System.getProperty("user.dir")'):
+        for line in ('val f = File("../../app/x")', 'java.io.File("../../app/x")', 'Path("../../docs/x").readText()', "RandomAccessFile(n, m)",
+                     "Paths.get(name)", "javaClass.getResource(n)", "ClassLoader.getSystemResource(n)", "FileSystems.getDefault().getPath(n)",
+                     'System.getProperty("user.dir")'):
             self.assertRegex(line, FILE_READ)
         for line in ('ExportFile("a.json", "b", c)', "val profile = load()"):
             self.assertNotRegex(line, FILE_READ)

@@ -132,7 +132,8 @@ class TestsAreWired(unittest.TestCase):
         self.assertIn("scripts/hooks/run_hook_tests.py", ci_job("guards"))
 
     def test_ci_guards_job_runs_the_full_hook_suite_in_eight_shards(self):
-        """Owner decision 7075952806 item 3 on #15. CI runs the whole suite on every PR: no scope script in the guards job."""
+        """Owner decision 7075952806 item 3 on #15: the whole suite in eight shards, never a part of it. Since decision 7985599125 a PR
+        that changes none of its inputs skips it as a whole (scripts/test_ci_scope.py holds how); every run on main runs it."""
         job = ci_job("guards")
         self.assertIn("python3 -I scripts/hooks/run_hook_tests.py --jobs 8\n", job)
         self.assertNotIn("prepush_scope.py", job)

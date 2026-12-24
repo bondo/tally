@@ -555,8 +555,7 @@ enforce the rules rather than goodwill.
    and pre-push runs the guards, the hook tests and the unit tests (it skips the Gradle unit tests for pushes that only touch
    docs, scripts, hooks, CI, agents or firebase files; unknown paths still build). It runs the hook tests (`--jobs 4`) only
    when the push changes a file they read, run or import (`scripts/hooks/prepush_scope.py --hook-tests`; unknown ranges
-   run them); CI's `guards` job asks the same list and every run on `main` runs the full suite (M2-207.1). CI's `pit` job
-   likewise skips PIT on a PR that changes none of its inputs (`scripts/ci_scope.py`).
+   run them); CI's `guards` job asks the same list and every run on `main` runs the full suite (M2-207.1).
    What `docs/tasks.toml`, this plan and `docs/ORCHESTRATION.md` must say is checked by `scripts/test_process_docs.py`,
    which `verify.sh`, CI's `tasks` job and every pre-push run; no hook test reads those three documents.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
@@ -584,7 +583,8 @@ enforce the rules rather than goodwill.
      30 minutes for the Gradle checks
    * `unit`: JVM tests + Kover verify (PIT is left out of it with `-x :core:domain:pitest`)
    * `pit`: PIT mutation testing on `core/domain` (threshold 80), its own job since M1-213.5 so it runs beside `unit`; a pull request reuses
-     main's history of unchanged classes and tests (M1-213.4)
+     main's history of unchanged classes and tests (M1-213.4). On a PR that changes none of its inputs (`scripts/ci_scope.py pit`) the job
+     reports without running PIT; always on `main` (M2-207.1)
    * `firebase`: Firebase emulator (project `demo-tally`, **no secrets needed**) → the Jest rules tests
    * `firebase-tooling`: runs beside `firebase` (M1-213.6): `tsc --noEmit` (strict), ESLint `strictTypeChecked` and Prettier over the
      TypeScript rules tests, their tooling tests, and the Nix dev shell check (`scripts/check_nix_shell.py --live`, M1-96)
