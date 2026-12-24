@@ -21,7 +21,8 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 
 ## How to work
 - Test-first for ALL code, tooling included (hooks, guards, scripts, CI checks, metrics, status line): commit a failing test
-  first (the commit order shows it), with negative cases, wired into `scripts/verify.sh` and CI. A bug fix starts with a
+  first (the commit order shows it), with negative cases, wired into `scripts/verify.sh` and CI (four kinds of commit need
+  none: `docs/ORCHESTRATION.md` §2.0). A bug fix starts with a
   test that fails for the right reason. Domain logic gets property tests. Reviewers flag untested changes.
 - One PR = one concern, about 400 changed lines or fewer.
 - Strings only in resources, always English and Danish (`values/` and `values-da/`). Plurals use `<plurals>`.

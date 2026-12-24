@@ -83,12 +83,6 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   into ORCHESTRATION §1.1 and §7.5, the orchestrator and approver prompts, the card and `merge_ready.py`. Dependabot bumps keep the
   7412178313 item 2 note until the owner decides.
   (7680868799; widens 7412178313 item 2.)
-* **RA5 Test-only dependency.** A test-only dependency (`testImplementation` or `androidTestImplementation` with its
-  version-catalog and verification-metadata entries) added in the same commit as the first test that uses it counts as
-  test-first. `approve_facts.py` accepts that shape, and a compile stub (7688187519 item 1) when a later commit changes
-  code. To the script, a commit with tests that edits a build file, the version catalog or the verification metadata in
-  any other way is no compile stub, a harmless edit too (a new module's build file, say): that takes an RA6 exception
-  (M2-174). (7804682580, extending 7688187519.)
 * **RA6 Test-first exceptions.** The orchestrator, or an agent it delegates the decision to (for example the approver),
   may make an exception to the test-first rule; each exception is a one-line `decision` comment on the state issue
   naming the PR, the commit and the reason, and the approver applies an `approve_facts.py` test-first FAIL by hand for a
@@ -153,7 +147,8 @@ rules (§7.2, `agents/roles.yaml`, REVIEW.md); deferrals (FOLLOW-UPS.md); implem
 orchestrator wakes, lease, subscriptions and lineage depth (§1.1, §5, the card); state issue shape, rotation trigger and
 pruning (§3, §5.4); the Google SDK terms acceptance; `golden-update` and `big-pr` labels (§1.1); parked tasks
 (`tasks.py`); the MO milestone (`docs/milestones/MO.md`); the CodeQL merge case (`merge_ready.py`); local verify skips
-(`ci_scope.py`); a compile stub in the failing-test commit counts as test-first (`approve_facts.py`, 7688187519 item 1);
+(`ci_scope.py`); the test-first rule, its four kinds of commit, the test-only dependency and the compile stub (ORCHESTRATION §2.0,
+`approve_facts.py`);
 the dropped closing-keyword rule (7695898772 item 1: gone from the approver prompt and `approve_facts.py`); the slim state
 body, with no `expects` or `checked` rows (ORCHESTRATION §3, 7714596259); the Opus orchestrator (§1 table, 7795928328);
 the owner starting the successor at lineage depth 6 (§5.1 step 5, §9 F3, 7829945878 item 4; HO2). The full mapping is section 2.9 and section 3 of `docs/proposals/decision-cleanup.md`.
