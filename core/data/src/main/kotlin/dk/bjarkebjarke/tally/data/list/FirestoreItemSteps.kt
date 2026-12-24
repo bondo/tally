@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
@@ -74,7 +76,8 @@ internal class FirestoreItemSteps(
         try {
             commits.commit(listId, batch, fields, uid, made.was)
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
-            copy.addOnCompleteListener { history.settled(id) }
+            // in the turn of the answer: one turn later, snapshots from after it may have been seen
+            copy.addOnCompleteListener({ it.run() }) { history.settled(id) }
         } catch (terminated: IllegalStateException) {
             session.histories.end(listId)
             history.settled(id) // a tap that waits for it goes on, and finds no history
@@ -126,7 +129,14 @@ internal class FirestoreItemSteps(
             .continueWith { copy ->
                 val same = session.histories.of(uid, list.id) === this && quiet.value && stacks().next(redo) == step
                 val doc = if (copy.isSuccessful) copy.result.takeIf { it.exists() } else null // failed: not in the copy
-                if (same) take(step, redo, list, doc, uid) else null
+                when {
+                    !same -> null
+
+                    (copy.exception as? FirebaseFirestoreException)?.code == Code.ABORTED -> ItemStep.Failed
+
+                    // [started]
+                    else -> take(step, redo, list, doc, uid)
+                }
             }.await()
 
     private fun OpenHistory.take(
