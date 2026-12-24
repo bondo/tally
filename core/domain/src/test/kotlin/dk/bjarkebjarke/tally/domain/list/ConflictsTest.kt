@@ -41,6 +41,17 @@ private fun World.offline(
     redoes: String? = null,
 ) = by(ME, MILK, change, START) { it.copy(undoes = undoes, redoes = redoes) }.id
 
+/** A phone that is offline from the start: some edits of the name and the year, with an Undo or a Redo in between. */
+private fun offlinePhone(rnd: Random): World {
+    val phone = World()
+    repeat(rnd.nextInt(1, 6)) {
+        val now = phone.values(MILK).fields
+        val next = ItemFields("ABC".random(rnd).toString(), listOf(null, 1979).random(rnd))
+        if (rnd.nextInt(3) == 0 || next == now) phone.tap(rnd.nextBoolean()) else phone.offline(Edit(now, next))
+    }
+    return phone
+}
+
 class ConflictsTest :
     FunSpec({
         test("H3: two offline renames after one of hers: Undo shows her name once, then the one before both") {
@@ -135,6 +146,46 @@ class ConflictsTest :
                 world.all().toSet() shouldBe setOf("${StepPlan.ChangedSince}")
                 world.name() shouldBe "Soy milk"
             }
+        }
+
+        test("H4: her name was shown, then the one I had left is written without an entry: Undo leaves that alone") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.offline(rename(MILK, SKIMMED))
+            world.tap()
+            world.annas -= world.by(ANNA, MILK, rename(OAT, SKIMMED))
+            world.by(ME, MILK, rename(SKIMMED, "Rye milk"))
+            world.all() shouldBe listOf(SKIMMED, "${StepPlan.ChangedSince}")
+            world.name() shouldBe SKIMMED
+        }
+
+        // World.tap checks that no step writes over the name without an entry.
+        test("random: early Undos and Redos after her edit: undo all, redo all and undo all ends where undo all did") {
+            var unlogged = 0
+            checkAll(1000, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val world = World()
+                world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields("ABC".random(rnd).toString(), 1979)))
+                val ids = mutableMapOf<String?, String>()
+                for (next in offlinePhone(rnd).mine) {
+                    ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
+                }
+                withClue("${world.mine} ${world.annas}") {
+                    if (rnd.nextBoolean()) {
+                        world.annas -= world.by(ANNA, MILK, rename(world.name(), "Soy milk"))
+                        world.by(ME, MILK, rename("Soy milk", "Rye milk"))
+                        world.all()
+                        world.name() shouldBe "Soy milk"
+                        unlogged++
+                    }
+                    world.all()
+                    val first = world.state()
+                    world.all(undo = false)
+                    world.all()
+                    world.state() shouldBe first
+                }
+            }
+            unlogged shouldBeGreaterThan 100
         }
 
         test("a tick of mine after the edit in conflict leaves its two steps there") {
@@ -285,18 +336,7 @@ class ConflictsTest :
             checkAll(1000, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val name = { "ABC".random(rnd).toString() }
-                val phone = World()
-                repeat(rnd.nextInt(1, 6)) {
-                    val now = phone.values(MILK).fields
-                    val next = ItemFields(name(), listOf(null, 1979).random(rnd))
-                    if (rnd.nextInt(3) == 0 ||
-                        next == now
-                    ) {
-                        phone.tap(rnd.nextBoolean())
-                    } else {
-                        phone.offline(Edit(now, next))
-                    }
-                }
+                val phone = offlinePhone(rnd)
                 val world = World()
                 val ids = mutableMapOf<String?, String>()
                 var hers: String? = null // her name, while it is on the list
