@@ -271,7 +271,7 @@ class FirestoreItems internal constructor(
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null -> ItemSave.Failed
-            list == null -> ItemSave.Failed.also { refused(listId, opened, plan) }
+            list == null -> ItemSave.Failed.also { toldAsRefused(listId, opened, plan) }
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened, plan)
@@ -282,14 +282,14 @@ class FirestoreItems internal constructor(
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
-     * Nor is an item [refused] here removed.
+     * Nor is an item the server refused removed ([toldAsRefused]).
      */
     private suspend fun removed(
         listId: String,
         opened: ListItem,
         plan: ItemSavePlan,
     ): ItemSave {
-        if (refused(listId, opened, plan) || session.cachedList(listId) == null) return ItemSave.Failed
+        if (toldAsRefused(listId, opened, plan) || session.cachedList(listId) == null) return ItemSave.Failed
         session.told.tryEmit(ItemDenial.gone(listId, opened))
         return ItemSave.Removed
     }
@@ -299,7 +299,7 @@ class FirestoreItems internal constructor(
      * (M2-128.4.2): its Save is lost, and what [plan] changes is told of as not saved (R1-02 of #1502). A list found by
      * its read-back is no longer held, but its items wait for read-backs of their own (R1-03).
      */
-    private fun refused(
+    private fun toldAsRefused(
         listId: String,
         opened: ListItem,
         plan: ItemSavePlan,

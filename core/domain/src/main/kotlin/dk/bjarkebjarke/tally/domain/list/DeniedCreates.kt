@@ -188,8 +188,9 @@ class DeniedCreates<T : Any> {
     }
 
     /**
-     * R1-03 of #1502: whether [itemId]'s last create was denied and is not answered, or [found] and waiting. Missing
-     * from the phone's copy, the item was not removed then: it is sent again, or the listener is about to show it.
+     * R1-03 of #1502: whether [itemId]'s last create was denied and is not answered, or [found] and still waiting for
+     * its ticks and edits. The phone's copy may miss the item then though nobody removed it. False once it gave [back],
+     * also in the moment till the listener shows an item found there.
      */
     @Synchronized
     fun waiting(

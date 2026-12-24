@@ -100,7 +100,7 @@ sealed interface ItemSave {
         val error: YearsError,
     ) : ItemSave
 
-    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    /** The phone's copy of the list does not hold the item, nor was it refused: "this item was removed" (PLAN 3.2). */
     data object Removed : ItemSave
 
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
@@ -109,7 +109,7 @@ sealed interface ItemSave {
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
      * sign-out terminated; or the server refused the item, made here, or its new list, and that is not settled yet:
-     * [Items.denials] tells of the change (M2-128.4.2).
+     * [Items.denials] then tells of what the Save changes (M2-128.4.2).
      */
     data object Failed : ItemSave
 }
@@ -244,8 +244,8 @@ interface Items {
      * Saves [fields] and [have] as [ItemSavePlan.of] splits them from [opened], the item as the edit sheet opened it
      * (M2-19.1): only what the user changed is written, so a field another phone changed meanwhile is kept (PLAN 3.2,
      * last write wins per field). Checked as [add] checks, then queued at once, also offline; [ItemSave.Removed] when
-     * the phone's copy no longer holds the item. A queued edit the server denies is classified as the counted writes
-     * are (M2-20.2).
+     * the phone's copy no longer holds the item, but [ItemSave.Failed] when the server refused it. A queued edit the
+     * server denies is classified as the counted writes are (M2-20.2).
      */
     suspend fun save(
         listId: String,

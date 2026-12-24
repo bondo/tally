@@ -235,9 +235,9 @@ class NewListItemsEmulatorTest {
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
-    // R1-01 of #1502: refused for the reason of the test above; the phone's copy has no list to delete.
+    // R1-01 of #1502: the list landed, the phone was not told and has no list in its copy to delete.
     @Test
-    fun aNewListDeletedWhileItIsRefusedIsDeletedOnTheServerWhereItsReadBackFindsIt() =
+    fun aRefusedNewListThatIsOnTheServerAllTheSameIsDeletedThere() =
         refusedTillReadBack { id, answer ->
             val made = listOf("kind" to str("PLAIN"), "name" to str("Films"), "createdBy" to str(uid))
             val rest = listOf("schemaVersion" to int(1), "itemCount" to int(0), "haveCount" to int(0))

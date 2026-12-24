@@ -178,10 +178,11 @@ class FirestoreLists internal constructor(
 
     override suspend fun delete(listId: String): ListDeletion {
         val user = auth.currentUser
-        val snapshot = user?.let { visible(listId) }
         // R1-01 of #1502: a new list refused here is not in the copy till it is sent again. It may be on the server all
-        // the same, or be sent just now, so it is flagged too; the rules deny that where there is none.
+        // the same, or be sent just now, so it is flagged too; the rules deny that where there is none. Read before the
+        // copy, as it may be found or land meanwhile.
         val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
+        val snapshot = user?.let { visible(listId) }
         val document = snapshot?.reference ?: if (refused) session.list(listId) else null
         return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
             ListDeletion.ReadOnly // M2-80: nothing queued
