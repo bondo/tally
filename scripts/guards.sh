@@ -1430,6 +1430,18 @@ if [ "$STAGED" = 0 ]; then
       # M2-171 (#1310): in a Kotlin source file of the app or a core module, `error =` and `error +=` are named arguments
       # (`copy(error = ...)`), not lint or detekt settings. Only that word is set aside; every other one on the line still counts.
       function appkt(p) { return p ~ /^[ab]\/(app|core\/[^\/]+)\/src\/.*\.kt$/ }
+      # M2-135.4 (decision 8025959796 item 3 on #1430): three lines of scripts/test_pr_size.py that only test the removed deletion
+      # exemption may be removed (#1424): these bytes, from that file, one copy each. Take out once #1424 is on main: this comment, BEGIN,
+      # fixture(), the ispr and prrm lines, the END branch and the class RemovedExemptionLines of test_guards_sh.py.
+      BEGIN {
+        GONE["                self.assertEqual(out.count(\"removed check setting: min_threshold = 80\"), 2, out)"] = 1
+        GONE["        for rel, also in ((\"gate.toml\", \"removed check setting: fail_under = 90\"), (\"big.txt\", \"\")):"] = 1
+        GONE["        self.check(1, [\"fail_under = 90\"])"] = 1
+      }
+      function fixture(k,   r, n) {  # every line removed under key k is one of the three, once
+        for (r in prrm) if (prkey[r] == k) { if (!(r in GONE) || prrm[r] > 1) return 0; n++ }
+        return n > 0
+      }
       # M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes when this diff adds the same line, byte for byte and
       # copy for copy, to ci-slow.yml. The copies are the added lines of ci-slow.yml less its removed ones, counted twice: by the exact
       # text, and under the key of the line rules (trimmed, numbers blanked), so reindenting or renumbering a line it already had is no
@@ -1446,6 +1458,7 @@ if [ "$STAGED" = 0 ]; then
         ispy = (NF == 4 && $3 ~ /\.py$/ && $4 ~ /\.py$/ && !testpath($3) && !testpath($4))
         isci = (NF == 4 && $3 == "a/.github/workflows/ci.yml" && $4 == "b/.github/workflows/ci.yml")
         isslow = (NF == 4 && $3 == "a/.github/workflows/ci-slow.yml" && $4 == "b/.github/workflows/ci-slow.yml")
+        ispr = (NF == 4 && $3 == "a/scripts/test_pr_size.py" && $4 == "b/scripts/test_pr_size.py")
         next
       }
       /^@@/ { hk++ }
@@ -1505,12 +1518,14 @@ if [ "$STAGED" = 0 ]; then
         l = norm($0); key = file "|" l; gsub(/[0-9]+/, "N", key); n = num(norm(body))
         if (mkey != "") { key = file "|" mkey; n = -1; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
         if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk ","
+          if (ispr) { r = substr($0, 2); prrm[r]++; prkey[r] = key }
           if (isci) { r = substr($0, 2); cirm[r]++; cikey[r] = key } } else { add[key] = l; addn[key] = n }
       }
       END {
         for (k in rem) {
           if (!(k in add) && moved(remf[k], rem[k])) print "guard: note: check setting moved into build-logic: " rem[k]
           else if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0" && D2WHY == "") print "guard: note: maxIssues: 0 removed with the detekt 2 config"
+          else if (!(k in add) && fixture(k)) print "guard: note: line of the removed deletion exemption: " rem[k]
           else if (!(k in add) && toslow(k)) { for (r in cirm) if (cikey[r] == k) print "guard: note: check setting moved to ci-slow.yml: " norm("-" r) }
           else if ((!(k in add) || mc[k] > 0) && reformat(k)) print "guard: note: check setting kept through a reformat: " rem[k]
           else if (!(k in add) || mc[k] > 0) {

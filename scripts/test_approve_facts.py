@@ -327,6 +327,20 @@ class Items(unittest.TestCase):
         self.assertEqual(status, "FAIL")
         self.assertIn("ui: skipped", text)
 
+    def test_the_checks_item_follows_the_newest_workflow_run(self):  # #1338: a replaced run's skip has the higher check run id
+        key = f"repos/{REPO}/commits/{HEAD}/check-runs"
+
+        def ui(wf, rid, conclusion="success"):
+            return {"id": rid, "name": "ui", "status": "completed", "conclusion": conclusion, "app": {"id": 15368},
+                    "details_url": f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}"}
+
+        base = [r for r in world()[key] if r["name"] != "ui"]
+        status, text = fact(facts(world(**{key: [*base, ui(101, 10), ui(100, 99, "skipped")]})), "5", "checks")
+        self.assertEqual(status, "PASS", text)
+        status, text = fact(facts(world(**{key: [*base, ui(101, 10, "cancelled"), ui(100, 99)]})), "5", "checks")
+        self.assertEqual(status, "FAIL", text)
+        self.assertIn("ui: cancelled", text)
+
     def test_checks(self):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]
         self.assertEqual(fact(facts(world(**{f"repos/{REPO}/commits/{HEAD}/check-runs": red})), "5", "checks")[0], "FAIL")
