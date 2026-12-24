@@ -8,7 +8,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 349/352 (99%) | 3 |
+| M1 | Accounts and households | 350/353 (99%) | 3 |
 | M2 | Inventory lists | 328/368 (89%) | 40 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 349/352 done (99%), 3 open.
+**Progress:** 350/353 done (99%), 3 open.
 
 ### Tasks
 
@@ -371,6 +371,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-220 | Process&#58; merge_ready.py refuses a merge when main changed a file the PR also changes since the … | done | none | implementer |  |
 | M1-260 | Tooling&#58; review round 1 reports the counted PR size (approve_facts item 3), so a PR above 500 cou… | done | M1-245 | implementer |  |
 | M1-270 | Tooling&#58; session_sweep.py plan carries a predecessor orchestrator's handover-metrics into its ses… | done | none | implementer |  |
+| M1-291 | M1-FU batch&#58; golden-update and big-pr notes on the PR they label (#1027, #886) | done | none | implementer |  |
 | M1-231 | Tooling&#58; scripts/round_rows.py writes the metrics&#58;round rows and the PR review table from the… | done | M1-228, M1-229, M1-230 | implementer |  |
 | M1-241 | Tooling&#58; merge_ready.py&#58; a main change since the merge base that touched only docs/tasks.toml, … | done | M1-228, M1-229, M1-230 | implementer |  |
 | M1-191 | Tooling&#58; the daily pacing target is 1.00 within 24 h of the weekly reset (was 0.95; 0.90 before … | done | none | implementer |  |
@@ -1454,7 +1455,7 @@ flowchart LR
 |---|---|---|
 | Class A | 55 | 25 |
 | Class B | 30 | 6 |
-| Class C | 58 | 72 |
+| Class C | 58 | 73 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 
@@ -1492,9 +1493,7 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1389](https://github.com/bondo/tally/issues/1389): M2-207&#58; Tooling&#58; the document checks move out of the hook suite
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
-- **PR to merge** [#1408](https://github.com/bondo/tally/issues/1408): M1-291&#58; golden-update and big-pr notes on the PR they label (#1027, #886)
 - **PR to merge** [#1414](https://github.com/bondo/tally/issues/1414): M2-218.1&#58; This needs a connection in forms is the inline line (#786)
 - **PR to merge** [#1415](https://github.com/bondo/tally/issues/1415): M2-210.1&#58; remove the unused Recents return helpers
 - **PR to merge** [#1417](https://github.com/bondo/tally/issues/1417): M6-05.1.4&#58; mypy --strict, step 2o (five modules)
