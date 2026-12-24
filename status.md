@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 352/355 (99%) | 3 |
-| M2 | Inventory lists | 344/380 (90%) | 36 |
+| M2 | Inventory lists | 346/380 (91%) | 34 |
 | M3 | Undo and redo | 11/42 (26%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -496,7 +496,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 344/380 done (90%), 36 open.
+**Progress:** 346/380 done (91%), 34 open.
 
 ### Tasks
 
@@ -837,7 +837,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-87 | Fix&#58; ItemFields.kt year-field width uses the Spacing token, not a raw .dp (bug #932) | done | none | implementer |  |
 | M2-157 | The name typed on the create-household form survives process death (#1266) | done | none | implementer |  |
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
-| M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | in progress | M2-217 | implementer | [#1436](https://github.com/bondo/tally/issues/1436) |
+| M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
 | M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
 | M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | in progress | M2-198.1 | implementer | [#1447](https://github.com/bondo/tally/issues/1447) |
@@ -862,7 +862,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | done | M2-138, M2-143 | implementer |  |
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
 | M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | done | M2-218 | implementer |  |
-| M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | in progress | M2-218 | implementer | [#1445](https://github.com/bondo/tally/issues/1445) |
+| M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | done | M2-218 | implementer |  |
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | in progress | M2-218.1 | implementer | [#1443](https://github.com/bondo/tally/issues/1443) |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
@@ -913,22 +913,20 @@ flowchart LR
     n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n22["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n23["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n24["M2-217.1 Tooling: CI runs the release-gate self-… (in progress)"]:::progress
-    n25["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n26["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
-    n27["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n28["M2-218.1.1 Too-many-attempts card on the code st… (in progress)"]:::progress
-    n29["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
-    n30["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n31["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n32["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
-    n33["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n35["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n36 --> n1
-    n37 --> n1
+    n24["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
+    n25["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
+    n26["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n27["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
+    n28["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n29["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n30["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
+    n31["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n33["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n34["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n35["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n34 --> n1
+    n35 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -964,19 +962,17 @@ flowchart LR
     n31 --> n6
     n32 --> n6
     n33 --> n6
-    n34 --> n6
-    n35 --> n6
     n9 --> n8
     n13 --> n14
     n19 --> n20
     n21 --> n23
-    n26 --> n27
-    n32 --> n30
+    n25 --> n26
+    n30 --> n28
+    n28 --> n29
+    n19 --> n29
+    n29 --> n31
     n30 --> n31
-    n19 --> n31
-    n31 --> n33
-    n32 --> n33
-    n20 --> n33
+    n20 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1465,8 +1461,8 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 61 | 28 |
-| Class B | 34 | 6 |
-| Class C | 60 | 78 |
+| Class B | 35 | 6 |
+| Class C | 61 | 78 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1504,4 +1500,5 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
+- **PR to merge** [#1424](https://github.com/bondo/tally/issues/1424): M2-135.3&#58; remove the deletion exemption for the two prompt-wording checker files
+- **PR to merge** [#1451](https://github.com/bondo/tally/issues/1451): M2-144.1&#58; scripts/pr_size.py and its tests are protected process files
