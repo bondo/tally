@@ -91,7 +91,7 @@ class ConflictsTest :
             world.name() shouldBe MILK
         }
 
-        // trace: M3-11.1.2 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.5 SYNC-04.6
+        // trace: M3-11.1.2 SYNC-04.1 SYNC-04.3 SYNC-04.6
         test("H5: two offline renames, undone and redone before my phone saw hers: the next Undo shows her name") {
             val world = World(MILK, "Bread")
             world.by(ANNA, MILK, rename(MILK, OAT))
@@ -124,7 +124,7 @@ class ConflictsTest :
             val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980))
             world.offline(Edit(save.after, save.before), undoes = world.offline(save))
             world.by(ANNA, MILK, rename(MILK, "Soy milk"))
-            world.all() shouldBe List(2) { "${StepPlan.ChangedSince}" }
+            world.all() shouldBe listOf("${StepPlan.ChangedSince}")
             world.tap(undo = false)
             world.values(MILK).fields shouldBe ItemFields("Soy milk", 1980)
             world.tap()
@@ -224,6 +224,7 @@ class ConflictsTest :
             world.values(MILK).fields shouldBe ItemFields(MILK, 1980)
         }
 
+        // trace: M3-11.1.2 SYNC-04.2
         test("H4: the same after an early Undo, when the Redo of the whole edit puts on only the other year") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
@@ -236,6 +237,41 @@ class ConflictsTest :
             world.values(MILK).fields shouldBe ItemFields(SKIMMED, 1980, 2003)
             world.all()
             world.values(MILK).fields shouldBe ItemFields(MILK, 1980)
+        }
+
+        test("H4: her name is written again without an entry before I was shown it: no step puts the old one over it") {
+            for (who in listOf(ANNA, ME)) {
+                val world = World()
+                world.by(ANNA, MILK, rename(MILK, OAT))
+                world.offline(rename(MILK, SKIMMED))
+                world.annas -= world.by(ANNA, MILK, rename(SKIMMED, OAT))
+                world.by(who, MILK, HistoryChange.SetHave(true)) // hides who wrote the item last
+                world.all().last() shouldBe "${StepPlan.ChangedSince}"
+                world.name() shouldBe OAT
+            }
+        }
+
+        test("H5: a name and a year, her name shown and mine put on again: undoing all takes the year too") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
+            world.tap()
+            world.tap(undo = false)
+            world.all() shouldBe listOf(OAT, MILK)
+            world.values(MILK).fields shouldBe ItemFields(MILK)
+        }
+
+        test("H4: her name and year are dropped, an early Redo writes only the year: the next Undo shows her year") {
+            val world = World()
+            world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(OAT, 1979)))
+            val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980))
+            world.offline(Edit(save.after, save.before), undoes = world.offline(save))
+            world.dropped += world.stacks().undo.map { it.key }
+            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
+            world.tap(undo = false)
+            world.values(MILK).fields shouldBe ItemFields("Soy milk", 1980)
+            world.tap()
+            world.values(MILK).fields shouldBe ItemFields("Soy milk", 1979)
         }
 
         // World.tap checks that no step writes over the name without an entry.
