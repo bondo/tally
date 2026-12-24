@@ -33,33 +33,39 @@ internal class ListCommits(
 ) {
     private val changes = ListChanges()
 
-    /** [change] of [listId] by [uid], queued and not awaited. */
+    /** [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. */
     fun commit(
         listId: String,
         change: ListChange,
         uid: String,
-    ) = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1))
+    ): Boolean = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1))
 
     /** This client deletes [listId]: what is denied of it from before is no longer wanted. */
     fun deleted(listId: String) = changes.note(listId, null)
 
-    /** [sent] queued, and its denial followed; nothing on the instance a sign-out terminated ([started]). */
-    private fun queue(sent: Sent) {
+    /** [sent] queued, and its denial followed; false and nothing queued on the instance a sign-out terminated. */
+    private fun queue(sent: Sent): Boolean {
         val (listId, change) = sent
         val db = session.firestore()
         val kind = change.kind?.name
-        started {
-            if (kind == null) {
-                session.list(listId).update(ListPayloads.listName(change.name).toFirestore())
-            } else {
-                val new = ListPayloads.list(kind, change.name, sent.uid, ListSchema.KNOWN_VERSION)
-                session.list(listId).set(new.toFirestore())
+        val write =
+            try {
+                // nothing in here suspends, so the IllegalStateException is never a CancellationException
+                if (kind == null) {
+                    session.list(listId).update(ListPayloads.listName(change.name).toFirestore())
+                } else {
+                    val new = ListPayloads.list(kind, change.name, sent.uid, ListSchema.KNOWN_VERSION)
+                    session.list(listId).set(new.toFirestore())
+                }
+            } catch (expected: IllegalStateException) {
+                return false
             }
-        }.addOnCompleteListener { done ->
+        write.addOnCompleteListener { done ->
             val denied = done.exception.isDenial()
             if (kind != null) changes.createAnswered(listId, denied)
             if (denied) denied(sent, db)
         }
+        return true
     }
 
     /**
