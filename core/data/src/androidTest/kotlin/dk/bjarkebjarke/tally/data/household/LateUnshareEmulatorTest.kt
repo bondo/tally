@@ -1,15 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.FirebaseEmulator
-import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
@@ -21,13 +13,11 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
-import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.completeWith
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import org.junit.After
@@ -38,14 +28,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
 
 // trace: M2-156.1 HH-06.8
 
 /**
  * M2-156.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: Bob, removed, says OK on a
- * phone whose connection is lost between the unshare's query and its page ([SlowLink]). The page does not land later,
- * over a rejoin and a share on his other device, which is the fixture's. M2-173.1: a list deleted on the phone in that
- * moment does not keep the others shared.
+ * phone whose connection is lost between the unshare's query and its page ([LinkedPhone]). The page does not land
+ * later, over a rejoin and a share on his other device, which is the fixture's. M2-173.1: a list deleted on
+ * the phone in that moment does not keep the others shared.
  */
 @RunWith(AndroidJUnit4::class)
 class LateUnshareEmulatorTest {
@@ -136,15 +127,12 @@ class LateUnshareEmulatorTest {
     fun aListDeletedAsThePageLeavesThePhoneDoesNotStopTheRestOfTheSelfHeal() =
         onBobsPhone(shares = 3, householdDeleted = true) { phone, bobs ->
             val gone = bobs.lists.first()
-            val deleted = CompletableDeferred<Unit>()
-            phone.link.beforeSending("/lists/$gone") {
-                deleteAsTheResume(gone)
-                deleted.complete(Unit)
-            }
+            val deleted = phone.phone.asItSends("/lists/$gone") { deleteAsTheResume(gone) }
             val notices = phone.notices()
             assertTrue(notices.startCheck() is HouseholdNotice.HouseholdDeleted)
             notices.acknowledge()
             assertTrue(deleted.isCompleted) // after the query, before the page got to the server
+            deleted.await()
             assertEquals(listOf(null, null), bobs.lists.drop(1).map { read("lists/$it")["sharedWith"] })
             assertEquals(true, phone.start.unshared)
             assertFalse(read("households/${bobs.home}/members/${bobs.bob}").exists()) // P6
@@ -171,19 +159,13 @@ class LateUnshareEmulatorTest {
         onBobsPhone(shares = 1) { phone, removed ->
             val notices = phone.notices()
             assertTrue(notices.startCheck() is HouseholdNotice.Removed)
-            val shared = CompletableDeferred<Unit>()
-            phone.link.beforeSending("/lists/${removed.lists.single()}") {
-                // the page is held back meanwhile
-                shared.completeWith(
-                    runCatching {
-                        runBlocking {
-                            cleanUp()
-                            assertEquals(Membership.Member(removed.home), households.join(removed.nextInvite))
-                            assertEquals(ListSharing.Done, lists.share(removed.lists.single()))
-                        }
-                    },
-                )
-            }
+            val shared =
+                phone.phone.asItSends("/lists/${removed.lists.single()}") {
+                    // the page is held back meanwhile
+                    cleanUp()
+                    assertEquals(Membership.Member(removed.home), households.join(removed.nextInvite))
+                    assertEquals(ListSharing.Done, lists.share(removed.lists.single()))
+                }
             notices.acknowledge()
             shared.await()
             assertEquals(false, phone.start.unshared) // refused within the time limit, not given up on
@@ -196,18 +178,21 @@ class LateUnshareEmulatorTest {
         onBobsPhone(shares = 4, householdDeleted = true) { phone, bobs ->
             val flagged = bobs.lists.dropLast(1)
             flagged.forEach { flag(session, it).await() }
+            val deletes = CopyOnWriteArrayList<Deferred<Unit>>()
 
             fun deleteAsItsPageLeaves(next: Int) {
                 val id = flagged.getOrNull(next) ?: return
-                phone.link.beforeSending("/lists/$id") {
-                    deleteAsTheResume(id)
-                    deleteAsItsPageLeaves(next + 1)
-                }
+                deletes +=
+                    phone.phone.asItSends("/lists/$id") {
+                        deleteAsTheResume(id)
+                        deleteAsItsPageLeaves(next + 1)
+                    }
             }
             deleteAsItsPageLeaves(0)
             val notices = phone.notices()
             assertTrue(notices.startCheck() is HouseholdNotice.HouseholdDeleted)
             notices.acknowledge()
+            deletes.filter { it.isCompleted }.awaitAll() // none ran while a flagged list is on no page
             assertEquals(true, phone.start.unshared)
             assertNull(read("lists/${bobs.lists.last()}")["sharedWith"])
             assertEquals(listOf(null), fields("users/${bobs.bob}", "householdId"))
@@ -299,16 +284,17 @@ class LateUnshareEmulatorTest {
         }
     }
 
-    /** Bob's phone behind [link]. */
+    /** Bob's [phone], with what [start] says of its unshare. */
     private inner class Phone(
-        val link: SlowLink,
-        val session: FirestoreSession,
-        auth: FirebaseAuth,
+        val phone: LinkedPhone,
     ) {
-        private val names = HouseholdsEmulatorFixture.MemoryNameStore()
-        val start = Recording(FirestoreHouseholdStart(session, auth, names, AndroidSectionTracer))
+        val link = phone.link
+        val session = phone.session
+        val start = Recording(phone.start)
 
-        fun notices() = SelfHealNotices(start, names, on.appScope)
+        fun notices() = SelfHealNotices(start, phone.names, on.appScope)
+
+        suspend fun reconnected() = phone.reconnected()
 
         /** OK on the removal notice; the connection is lost as the phone sends the unshare of the first list. */
         suspend fun okThatLosesTheConnection(removed: Removed) {
@@ -341,21 +327,6 @@ class LateUnshareEmulatorTest {
             }
             assertNull(start.unshared) // no answer yet
         }
-
-        /** The connection is back, and what the phone had queued was sent. */
-        suspend fun reconnected() {
-            link.restore()
-            while (!online()) delay(RETRY_MS)
-            assertTrue(session.awaitPendingWrites())
-        }
-
-        private suspend fun online() =
-            try {
-                val user = checkNotNull(start.signedInUid())
-                started { session.firestore().document("users/$user").get(Source.SERVER) }.await().exists()
-            } catch (expected: FirebaseFirestoreException) {
-                false
-            }
     }
 
     private fun onBobsPhone(
@@ -364,22 +335,6 @@ class LateUnshareEmulatorTest {
         block: suspend HouseholdsEmulatorFixture.(Phone, Removed) -> Unit,
     ) = on.emulatorTest {
         val removed = on.removedBob(shares, householdDeleted)
-        SlowLink(FirebaseEmulator.HOST, FirebaseEmulator.FIRESTORE_PORT, delayMs = 0).use { link ->
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            val app = FirebaseEmulator.slowApp(context, link.localPort)
-            val auth = FirebaseAuth.getInstance(app)
-            auth.signInWithCredential(GoogleAuthProvider.getCredential(on.googleToken("Bob"), null)).await()
-            val session = FirestoreSession { FirebaseFirestore.getInstance(app) }
-            try {
-                on.block(Phone(link, session, auth), removed)
-            } finally {
-                session.clear()
-                auth.signOut()
-            }
-        }
-    }
-
-    private companion object {
-        const val RETRY_MS = 200L
+        on.withLinkedPhone("Bob") { on.block(Phone(it), removed) }
     }
 }
