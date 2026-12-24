@@ -231,14 +231,15 @@ class FirestoreItems internal constructor(
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val item = if (ok) session.cachedItem(listId, opened.id) else null
+        val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, fields, uid)
         }
     }
 
@@ -264,11 +265,13 @@ class FirestoreItems internal constructor(
     private fun send(
         listId: String,
         plan: ItemSavePlan,
-        item: ListItem,
+        doc: DocumentSnapshot,
         fields: ItemFields,
         uid: String,
     ): ItemSave =
         try {
+            val item = checkNotNull(item(doc))
+            val was = ListDocs.written(doc)
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val edit =
                 CountedWrites
@@ -276,7 +279,7 @@ class FirestoreItems internal constructor(
                         ItemChange.Edit(item.id, plan.changed),
                         item.have,
                     ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid) }
+            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid, was) }
             plan.flip?.let { flip ->
                 CountedWrites
                     .batch(
