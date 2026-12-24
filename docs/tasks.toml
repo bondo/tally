@@ -8099,6 +8099,17 @@ risk_class = "A"
 depends_on = ["M2-137", "M2-165"]
 notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
 
+[[task]]
+id = "M2-223"
+title = "Tooling: the hook tests get one combined isolation run instead of two (CI speed review, proposal 11)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Proposal 11 of the CI speed review (7973387338 on #1207), owner yes 7996694984 on #1088: every test kept; accepted that a failure no longer says which of the two git settings (GIT_DIR, hostile global config) caused it. The normal run stays. Tooling env"
+
 # slot 4
 [[task]]
 id = "MO-O24"
