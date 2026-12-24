@@ -116,7 +116,7 @@ object StepPlans {
         wrote: OthersSince.Wrote,
         createdAt: Instant?,
     ): HistoryChange? {
-        val now = item?.let { ItemFields(it.name, it.releaseYear, it.reReleaseYear) }
+        val now = item?.fields
         val untouched = wrote == OthersSince.NOTHING
         return when (change) {
             is HistoryChange.Remove -> {
