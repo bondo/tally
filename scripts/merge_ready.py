@@ -717,11 +717,16 @@ def general_content_problems(api, repo, base, sha, files):
             + sign_off_problems(api, repo, base, sha, "general", files) + res_xml_problems(api, repo, sha, files))
 
 
+def approval_notes(body):
+    """The (notes) of a record's first non-empty line."""
+    first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    return [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
+
+
 def low_risk_problems(body, labels=(), files=(), content=None):
     """7680868799 (#884): an orchestrator's own note is approve_facts.py --low-risk's line or a Dependabot bump's 7412178313 item 2 note, and its scope and
     labels hold at merge (low_risk_scope); any other low-risk or orchestrator-session note refuses (`owner approval in orchestrator session` is the owner's)."""
-    first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    notes = [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
+    notes = approval_notes(body)
     own = [x for x in notes if re.search(r"low.?risk", x, re.I) or re.search(r"orchestrator session", x, re.I)
            and not re.match(r"owner approval in orchestrator session", x, re.I)]  # the owner-relayed form (7378458193 item 2) is not its own
     if not own:
@@ -737,20 +742,23 @@ class MergeCheckError(Exception):
     """git or a check script could not answer (fetch, merge-tree or the run failed): the check refuses rather than guesses."""
 
 
-APPROVE_FACTS_TIMEOUT = 300  # seconds for the run: about one API call per commit and deferral
+APPROVE_FACTS_TIMEOUT = 90  # seconds for the run; a --wait call is cut off at 600 s, of which WAIT_SECONDS may be spent waiting
 # The facts that must appear in the run's answer, and the two this script judges itself: the head (an update-branch head is not the approved commit,
 # update_branch_problems) and the required checks (check_problems, which --wait waits for).
 FACTS_REQUIRED = ("goldens", "task rows", "round", "veto")
 FACTS_OWN = ("head", "checks")
-FACT_RE = re.compile(r"^  [1-6] ([^:\n]+): (PASS|FAIL|INFO) (.*)$", re.M)
+FACT_RE = re.compile(r"^  \S+ ([^:\n]+): (PASS|FAIL|INFO) (.*)$", re.M)
 
 
 def approve_facts_run(n, sha):
     """(exit status, stdout, stderr) of this checkout's `approve_facts.py --low-risk` for PR n at sha: a process of its own, as the
-    DOCUMENT_CHECKS scripts are, from the clean checkout of origin/main the guard requires."""
-    argv = [sys.executable, "-I", "-X", "utf8", os.path.join(SCRIPTS_DIR, "approve_facts.py"), "--low-risk", "--pr", str(n), "--sha", sha]
+    DOCUMENT_CHECKS scripts are, from the clean checkout of origin/main the guard requires. It reads no cache file from __pycache__: git
+    ignores those, so that check does not see a forged one."""
     try:
-        res = subprocess.run(argv, cwd=os.path.dirname(SCRIPTS_DIR), capture_output=True, encoding="utf-8", timeout=APPROVE_FACTS_TIMEOUT)
+        with tempfile.TemporaryDirectory(prefix="merge-ready-") as cache:
+            argv = [sys.executable, "-I", "-X", "utf8", "-X", f"pycache_prefix={cache}", os.path.join(SCRIPTS_DIR, "approve_facts.py"),
+                    "--low-risk", "--pr", str(n), "--sha", sha]
+            res = subprocess.run(argv, cwd=os.path.dirname(SCRIPTS_DIR), capture_output=True, encoding="utf-8", timeout=APPROVE_FACTS_TIMEOUT)
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         raise MergeCheckError(f"scripts/approve_facts.py failed to run: {type(e).__name__}") from e
     return res.returncode, res.stdout, res.stderr
@@ -765,9 +773,10 @@ def low_risk_fact_problems(n, sha, run):
     except MergeCheckError as e:
         return [f"low-risk record: {e}"]
     facts = FACT_RE.findall(out)
+    unread = any(line.startswith("  ") and not FACT_RE.match(line) for line in out.split("\n"))
     failed = [(label, text) for label, status, text in facts if status == "FAIL"]
     missing = [x for x in FACTS_REQUIRED if x not in {label for label, _, _ in facts}]
-    if code not in (0, 1) or code != bool(failed) or out.split("\n", 1)[0] != f"PR #{n} @ {sha}" or missing:
+    if code not in (0, 1) or code != bool(failed) or unread or out.split("\n", 1)[0] != f"PR #{n} @ {sha}" or missing:
         said = (err or "").strip().replace("\n", " | ")[:200]
         return [f"low-risk record: approve_facts.py --low-risk gave no readable answer for {sha[:7]} (exit {code}{': ' + said if said else ''})"]
     return [f"low-risk record: {label} fails on {sha[:7]}: {text}" for label, text in failed if label not in FACTS_OWN]
@@ -968,7 +977,7 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, l
     if len(approved) != 1:
         return [f"approved sha {prefix} is not exactly one of the commits of PR {n}"]
     problems = []
-    if any(LOW_RISK_NOTE_RE.fullmatch(x.strip()) for x in re.findall(r"\(([^()]*)\)", (comment.get("body") or "").strip().split("\n", 1)[0])):
+    if any(LOW_RISK_NOTE_RE.fullmatch(x) for x in approval_notes(comment.get("body") or "")):
         problems += low_risk_fact_problems(n, approved[0], facts_run)
     for earlier in numbers[: numbers.index(n)]:
         if not api.get(f"repos/{repo}/pulls/{earlier}").get("merged"):
