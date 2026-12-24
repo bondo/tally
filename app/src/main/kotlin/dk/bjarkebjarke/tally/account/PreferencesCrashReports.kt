@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.account
 import android.annotation.SuppressLint
 import android.content.Context
 import dk.bjarkebjarke.tally.domain.account.CrashReports
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 private const val FILE = "crash_reports"
 private const val SENDING = "sending"
@@ -19,22 +21,26 @@ class PreferencesCrashReports(
     context: Context,
     private val collection: (Boolean) -> Unit,
     private val deleteUnsent: () -> Unit,
+    private val io: CoroutineDispatcher,
 ) : CrashReports {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    override fun isSending(): Boolean = prefs.getBoolean(SENDING, false)
+    override suspend fun isSending(): Boolean = withContext(io) { stored() }
+
+    private fun stored(): Boolean = prefs.getBoolean(SENDING, false)
 
     @SuppressLint("UseKtx") // justified: the KTX edit drops the commit result the clear needs
-    override fun setSending(on: Boolean): Boolean {
-        val saved = prefs.edit().putBoolean(SENDING, on).commit()
-        collection(on)
-        if (!on) deleteUnsent()
-        return saved
-    }
+    override suspend fun setSending(on: Boolean): Boolean =
+        withContext(io) {
+            val saved = prefs.edit().putBoolean(SENDING, on).commit()
+            collection(on)
+            if (!on) deleteUnsent()
+            saved
+        }
 
     /** At start-up, before anything can crash: Crashlytics follows the stored choice. */
     fun applyStored() {
-        val on = isSending()
+        val on = stored()
         collection(on)
         if (!on) deleteUnsent()
     }

@@ -33,7 +33,7 @@ class AccountViewModel
         session: SessionState,
     ) : ViewModel() {
         private val state =
-            MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
+            MutableStateFlow(AccountUiState(profiles.current()))
         val uiState: StateFlow<AccountUiState> = state.asStateFlow()
 
         /** How often nobody was signed in: a step's answer from before the last time is dropped. */
@@ -43,6 +43,7 @@ class AccountViewModel
         private var cancels = 0
 
         init {
+            opened()
             // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
             viewModelScope.launch {
                 session.signedIn().collect { signedIn ->
@@ -57,15 +58,20 @@ class AccountViewModel
         }
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
-        fun opened() =
-            state.update {
-                it.copy(profile = profiles.current(), sendCrashReports = crashReports.isSending())
+        fun opened() {
+            state.update { it.copy(profile = profiles.current()) }
+            viewModelScope.launch {
+                val sending = crashReports.isSending()
+                state.update { it.copy(sendCrashReports = sending) }
             }
+        }
 
         /** The "Send crash reports" switch (privacy Q3): the choice is stored and Crashlytics follows it. */
         fun setCrashReports(on: Boolean) {
-            crashReports.setSending(on)
-            state.update { it.copy(sendCrashReports = on) }
+            viewModelScope.launch {
+                crashReports.setSending(on)
+                state.update { it.copy(sendCrashReports = on) }
+            }
         }
 
         /** "Sign out": with an unfinished deletion it asks first, as signing out cancels it (M2-133). */
@@ -113,6 +119,7 @@ class AccountViewModel
             val cancelled = cancels
             viewModelScope.launch {
                 val result = step()
+                val sending = crashReports.isSending()
                 if (asked != signOuts) return@launch
                 val left = cancelled != cancels
                 state.update {
@@ -130,7 +137,7 @@ class AccountViewModel
 
                         SignOutResult.Failed -> {
                             // M2-132: the failed clear turned "Send crash reports" off already.
-                            it.copy(signingOut = false, failed = true, sendCrashReports = crashReports.isSending())
+                            it.copy(signingOut = false, failed = true, sendCrashReports = sending)
                         }
 
                         is SignOutResult.ConfirmUnsentChanges -> {
