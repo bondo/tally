@@ -14,6 +14,8 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -26,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
 
 // trace: M2-156.1 HH-06.8
 
@@ -124,15 +127,12 @@ class LateUnshareEmulatorTest {
     fun aListDeletedAsThePageLeavesThePhoneDoesNotStopTheRestOfTheSelfHeal() =
         onBobsPhone(shares = 3, householdDeleted = true) { phone, bobs ->
             val gone = bobs.lists.first()
-            val deleted = CompletableDeferred<Unit>()
-            phone.link.beforeSending("/lists/$gone") {
-                deleteAsTheResume(gone)
-                deleted.complete(Unit)
-            }
+            val deleted = phone.phone.asItSends("/lists/$gone") { deleteAsTheResume(gone) }
             val notices = phone.notices()
             assertTrue(notices.startCheck() is HouseholdNotice.HouseholdDeleted)
             notices.acknowledge()
             assertTrue(deleted.isCompleted) // after the query, before the page got to the server
+            deleted.await()
             assertEquals(listOf(null, null), bobs.lists.drop(1).map { read("lists/$it")["sharedWith"] })
             assertEquals(true, phone.start.unshared)
             assertFalse(read("households/${bobs.home}/members/${bobs.bob}").exists()) // P6
@@ -178,18 +178,21 @@ class LateUnshareEmulatorTest {
         onBobsPhone(shares = 4, householdDeleted = true) { phone, bobs ->
             val flagged = bobs.lists.dropLast(1)
             flagged.forEach { flag(session, it).await() }
+            val deletes = CopyOnWriteArrayList<Deferred<Unit>>()
 
             fun deleteAsItsPageLeaves(next: Int) {
                 val id = flagged.getOrNull(next) ?: return
-                phone.link.beforeSending("/lists/$id") {
-                    deleteAsTheResume(id)
-                    deleteAsItsPageLeaves(next + 1)
-                }
+                deletes +=
+                    phone.phone.asItSends("/lists/$id") {
+                        deleteAsTheResume(id)
+                        deleteAsItsPageLeaves(next + 1)
+                    }
             }
             deleteAsItsPageLeaves(0)
             val notices = phone.notices()
             assertTrue(notices.startCheck() is HouseholdNotice.HouseholdDeleted)
             notices.acknowledge()
+            deletes.filter { it.isCompleted }.awaitAll() // none ran while a flagged list is on no page
             assertEquals(true, phone.start.unshared)
             assertNull(read("lists/${bobs.lists.last()}")["sharedWith"])
             assertEquals(listOf(null), fields("users/${bobs.bob}", "householdId"))

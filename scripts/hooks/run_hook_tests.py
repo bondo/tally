@@ -24,7 +24,6 @@ from collections.abc import Iterable
 # item 3 on #15); unlisted files count 1. Only balances the shards: a stale entry costs time, never coverage (test_run_hook_tests).
 WEIGHTS = {
     "test_gitenv_isolation.py": 171,
-    "test_gitenv_hostile_config.py": 170,
     "test_guards_sh.py": 164,
     "test_guards_cli_flags.py": 77,
     "test_guard_hardening4.py": 18,
@@ -41,6 +40,7 @@ WEIGHTS = {
     "test_pretooluse_guard.py": 6,
     "test_guard_linter_dir.py": 5,
     "test_run_hook_tests.py": 4,
+    "test_run_parallel.py": 5,
     "test_context_guard.py": 3,
     "test_stop_verify_guard.py": 4,
 }

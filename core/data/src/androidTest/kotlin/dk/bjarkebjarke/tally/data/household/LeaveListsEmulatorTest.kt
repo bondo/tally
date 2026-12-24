@@ -15,7 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
@@ -96,14 +96,11 @@ class LeaveListsEmulatorTest {
             val home = withBob(bobShares = 1)
             val late = List(2) { created("Late $it") } // on one page, which the deleted one denies as a whole
             withLinkedPhone("Bob") { phone ->
-                val deleted = CompletableDeferred<Unit>()
+                lateinit var deleted: Deferred<Unit>
                 val shared =
                     phone.asItSends(page(home.bobs.single())) {
                         late.forEach { assertEquals(ListSharing.Done, lists.share(it)) }
-                        phone.link.beforeSending(page(late.first())) {
-                            deleteAsTheResume(late.first())
-                            deleted.complete(Unit)
-                        }
+                        deleted = phone.asItSends(page(late.first())) { deleteAsTheResume(late.first()) }
                     }
                 assertEquals(Leaving.Left, phone.households.leave(home.id))
                 shared.await()

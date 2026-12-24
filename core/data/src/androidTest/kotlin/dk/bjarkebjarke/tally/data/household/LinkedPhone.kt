@@ -10,8 +10,6 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.trace.AndroidSectionTracer
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -31,17 +29,12 @@ internal class LinkedPhone(
     /**
      * Runs [change] once, on another device, as the phone sends [text] and before the server gets it. Await the answer:
      * it throws what [change] threw, and hangs into the test's timeout when [text] was never sent.
+     * One at a time: a second call replaces one that still waits, so register the next one inside [change].
      */
     fun asItSends(
         text: String,
         change: suspend () -> Unit,
-    ): CompletableDeferred<Unit> {
-        val changed = CompletableDeferred<Unit>()
-        link.beforeSending(text) {
-            changed.completeWith(runCatching { runBlocking { withTimeout(CHANGE_TIMEOUT_MS) { change() } } })
-        }
-        return changed
-    }
+    ) = link.beforeSending(text) { runBlocking { withTimeout(CHANGE_TIMEOUT_MS) { change() } } }
 
     /** The connection is back, and what the phone had queued was sent. */
     suspend fun reconnected() {

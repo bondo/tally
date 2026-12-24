@@ -12,7 +12,9 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent / "hooks"))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (M2-207.2)
 import spawn_msg  # noqa: E402  # justified: must follow the sys.path insert above
 
 ORCH = "session_013srDQhuy3KCgMbvJ2QBvqw"
@@ -1042,15 +1044,44 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_a_process_file_path_forces_tooling_over_the_notes(self):
         for path in ("agents/prompts/x.md", ".claude/settings.json", ".github/workflows/ci.yml", ".githooks/pre-commit", "scripts/guards.sh",
-                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md", "scripts/test_process_docs.py"):
+                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md", "scripts/test_process_docs.py", "scripts/pr_size.py", "scripts/test_pr_size.py"):
             env, why = spawn_msg.pick_environment(["Environment: normal"], ["app/Main.kt", path])
             self.assertEqual(env, "tooling", path)
             self.assertIn(path, why)
 
     def test_other_paths_do_not(self):
         for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "scripts/test_process_docs_x.py",
-                     "app/src/main/kotlin/A.kt"):
+                     "scripts/pr_size_x.py", "app/src/main/kotlin/A.kt"):
             self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
+
+    # trace: M2-207.2
+    def test_every_protected_path_of_the_guard_picks_tooling(self):
+        for entry in pretooluse_guard.PROTECTED:
+            path = entry + "x.py" if entry.endswith("/") else entry
+            env, why = spawn_msg.pick_environment(["Strings only."], [path])
+            self.assertEqual((env, why), ("tooling", f"changed path {path}"), entry)
+
+    def test_a_near_miss_of_a_protected_path_does_not(self):
+        for entry in pretooluse_guard.PROTECTED:
+            near = ["app/" + entry.rstrip("/") + "_x", entry.rstrip("/") + ".bak"]
+            for path in near:
+                self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
+
+    def test_notes_that_say_tooling_environment_in_full_pick_tooling(self):
+        notes = "Found in a fix round (R1-01). Tooling environment. PROCESS_RE misses entries."
+        self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling")
+
+    def test_tooling_in_passing_does_not(self):
+        for notes in ("Adds a test to the tooling suite.", "The tooling envelope is unchanged.", "No tooling or environment change."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
+
+    def test_a_negated_tooling_environment_does_not(self):
+        for notes in ("No tooling environment needed.", "Not a tooling environment task.", "It runs without the tooling env."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
+
+    def test_a_negation_of_something_else_keeps_tooling(self):
+        for notes in ("No data impact. Tooling environment.", "Not the app: tooling env, tests first."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling", notes)
 
 
 class ApproverProfileTest(unittest.TestCase):
@@ -1121,6 +1152,204 @@ class ProfileTest(Base):
         for name in picked:
             self.assertIn(name, roles)
             self.assertEqual(set(roles[name]), {"model", "effort"})
+
+
+AREA_TOML = PROFILE_TOML + '''
+[[task]]
+id = "M2-60"
+title = "Row 60"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "area:security-rules. M2.md 8.2."
+
+[[task]]
+id = "M2-61"
+title = "Row 61"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Older than it. area:sync-merge. (1) The unshare."
+
+[[task]]
+id = "M2-62"
+title = "Row 62"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Tooling environment. Release area (second reviewer): the ci.yml run."
+
+[[task]]
+id = "M2-63"
+title = "Row 63"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk class A, area security-rules (first reviewer at max effort)."
+
+[[task]]
+id = "M2-64"
+title = "Row 64"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No data impact, release area (second reviewer)."
+
+[[task]]
+id = "M2-70"
+title = "Row 70"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk high: a release build beside the security rules, which stay."
+
+[[task]]
+id = "M2-71"
+title = "Row 71"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "A label such as area:sync-merge-docs is not an area."
+
+[[task]]
+id = "M2-72"
+title = "Row 72"
+milestone = "M2"
+status = "todo"
+risk = "normal"
+notes = "area:security-rules. A text fix."
+
+[[task]]
+id = "M2-73"
+title = "Row 73"
+milestone = "M2"
+status = "todo"
+notes = "area:sync-merge. No risk key."
+
+[[task]]
+id = "M2-74"
+title = "Row 74"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "area:sync-merge. Profile implementer-sonnet."
+
+[[task]]
+id = "M2-75"
+title = "Row 75"
+milestone = "M2"
+status = "todo"
+notes = "Strings only. Profile implementer-sonnet."
+
+[[task]]
+id = "M2-80"
+title = "Row 80"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk high, outside the release area."
+
+[[task]]
+id = "M2-81"
+title = "Row 81"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Not in the security-rules, sync-merge or release area."
+
+[[task]]
+id = "M2-82"
+title = "Row 82"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No sync-merge area change."
+
+[[task]]
+id = "M2-83"
+title = "Row 83"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No data impact, release area (second reviewer)."
+'''
+
+
+# trace: M2-207.2
+class AreaProfileTest(Base):
+    """M2-207.2: a risk:high task in the security-rules, sync-merge or release area gets the `implementer` profile (roles.yaml use_when)."""
+
+    def setUp(self):
+        super().setUp()
+        (self.dir / "tasks.toml").write_text(AREA_TOML, encoding="utf-8")
+
+    def pick(self, *tasks):
+        flags = [x for t in tasks for x in ("--task", t)]
+        code, out, err = run("implementer", "--profile", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), "--branch", "b",
+                             *flags, "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        return out
+
+    def pr_pick(self, task, *labels):
+        pr = pr_json()
+        pr["labels"] = [{"name": n} for n in labels]
+        write_review_dir(self.dir, **{"pr.json": json.dumps(pr)})
+        code, out, err = run("implementer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH,
+                             "--tasks-toml", str(self.dir / "tasks.toml"), "--task", task, "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        return out
+
+    def test_a_high_risk_task_in_one_of_the_three_areas_gets_opus_high(self):
+        for task in ("M2-60", "M2-61", "M2-62", "M2-63", "M2-64"):
+            self.assertIn("profile: implementer model=opus effort=high ", self.pick(task), task)
+
+    def test_the_area_rule_and_the_environment_are_separate(self):
+        self.assertIn(" environment=normal ", self.pick("M2-60"))
+        self.assertIn(" environment=tooling ", self.pick("M2-62"))
+
+    def test_outside_the_areas_or_below_high_risk_keeps_the_normal_pick(self):
+        for task in ("M2-70", "M2-71", "M2-72", "M2-73"):
+            self.assertIn("profile: implementer-sonnet model=sonnet effort=medium ", self.pick(task), task)
+
+    def test_an_area_the_notes_rule_out_keeps_the_normal_pick(self):
+        for task in ("M2-80", "M2-81", "M2-82"):
+            self.assertIn("profile: implementer-sonnet ", self.pick(task), task)
+
+    def test_a_negation_of_something_else_keeps_the_area(self):
+        self.assertIn("profile: implementer model=opus ", self.pick("M2-83"))
+
+    def test_the_labels_are_read_only_for_a_high_risk_task(self):
+        pr = pr_json()
+        del pr["labels"]
+        write_review_dir(self.dir, **{"pr.json": json.dumps(pr)})
+        args = ("implementer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"),
+                "--inputs", "x", "--task")
+        code, out, err = run(*args, "M2-72")
+        self.assertEqual((code, err), (0, ""), out)
+        code, out, err = run(*args, "M2-70")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("labels missing", err)
+
+    def test_a_profile_named_in_the_notes_still_wins(self):
+        self.assertIn("profile: implementer-sonnet ", self.pick("M2-74"))
+
+    def test_a_batch_takes_the_stronger_pick_in_either_order(self):
+        for tasks in (("M2-75", "M2-60"), ("M2-60", "M2-75"), ("M2-5", "M2-60"), ("M2-75", "M1-41")):
+            self.assertIn("profile: implementer model=opus ", self.pick(*tasks), tasks)
+
+    def test_the_area_label_of_the_pr_counts_for_a_high_risk_task(self):
+        for label in ("area:security-rules", "area:sync-merge", "area:release"):
+            self.assertIn("profile: implementer model=opus effort=high ", self.pr_pick("M2-70", label), label)
+
+    def test_the_label_alone_or_another_label_does_not(self):
+        self.assertIn("profile: implementer-sonnet ", self.pr_pick("M2-72", "area:release"))
+        self.assertIn("profile: implementer-sonnet ", self.pr_pick("M2-70", "risk:high", "area:sync-merge-docs"))
+
+    def test_a_oneoff_implementer_follows_the_same_rule(self):
+        code, out, err = run("oneoff", "--profile", "--role", "implementer", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"),
+                             "--branch", "b", "--task", "M2-61", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("profile: implementer model=opus effort=high ", out)
 
 
 class ProfileTagsTest(Base):
@@ -1263,9 +1492,10 @@ class BatchRoundTest(Base):
         more = rounds + [comment(13, 7, findings=ROUND1, head=MID)]
         self.assertTrue(self.batch_line(comments=more).startswith("Batch round: 4."))
 
-    def test_an_opus_check_after_the_last_marked_round_takes_no_batch_round(self):
+    # trace: M2-164.1
+    def test_an_old_opus_check_line_takes_a_batch_round_like_any_round(self):
         rounds = [comment(11, 5, findings=ROUND1, head=MID, prefix="batch: 1\n"), comment(12, 6, findings=ROUND1, head=MID, prefix="trial: opus-check\n")]
-        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 2."))
+        self.assertTrue(self.batch_line(comments=rounds).startswith("Batch round: 3."))
 
     def test_a_round_that_cannot_be_read_still_counts(self):  # R1-02 of #1275
         broken = owner_comment(12, 'ROUND\n```json\n{"round": 6, "findings": [],}\n```\n\nWORKER-RESULT\nrole: reviewer\n')
@@ -1395,7 +1625,7 @@ class ReviewerProfileTest(Base):
         (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
         return run(role, "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
 
-    def test_an_ordinary_pr_gets_the_sonnet_reviewer_at_high_with_the_reviewer_tag(self):  # M1-274
+    def test_an_ordinary_pr_gets_the_sonnet_reviewer_at_high_with_the_reviewer_tag(self):
         code, out, err = self.go()
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(out, "profile: reviewer-sonnet model=sonnet effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R1\n")
@@ -1608,14 +1838,13 @@ class GoldenStepTest(Base):
         self.assertNotIn("which goldens changed", source)
 
 
-SONNET_LINE = "Write the line `trial: sonnet`"
-CHECK_LINE = "Write the line `trial: opus-check`"
 AREAS = ("area:security-rules", "area:sync-merge", "area:release")
 
 
-# trace: M1-274
-class SonnetTrialTest(Base):
-    """M1-274 (owner decision 7928611659 on #1088): ordinary full rounds run on Sonnet, an Opus check on a trial PR."""
+# trace: M2-164.1
+class SonnetTrialRemovedTest(Base):
+    """M2-164.1 (owner decision 7956655498 on #1088): the Sonnet review trial is over, its line and its Opus check are gone.
+    Ordinary full rounds stay on Sonnet."""
 
     def go(self, role="reviewer", comments=(), labels=(), extra=(), files=None):
         write_review_dir(self.dir, comments=comments, files=files)
@@ -1628,99 +1857,41 @@ class SonnetTrialTest(Base):
         self.assertNotRegex(out, r"[{}]")
         return out
 
-    def rounds(self, prefix, finds=(), head=MID, cid=11, rnd=1, **kw):
-        return comment(cid, rnd, findings=finds, head=head, prefix=prefix, **kw)
+    def test_no_message_carries_a_trial_line(self):
+        old = [comment(11, 1, findings=[finding("R1-01")], head=MID, prefix="trial: sonnet")]
+        for role, comments in (("reviewer", ()), ("reviewer", old), ("recheck", old), ("second", ())):
+            for labels in ((), *((label,) for label in AREAS)):
+                self.assertNotIn("trial", self.out(role=role, comments=comments, labels=labels).lower(), (role, comments, labels))
 
-    def test_round_1_of_an_ordinary_pr_is_told_to_mark_itself_a_trial_round(self):
-        self.assertIn(SONNET_LINE, self.out())
+    def test_the_opus_check_is_no_role(self):
+        for extra in ((), ("--profile",)):
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+                self.go(role="opus-check", comments=[comment(11, 1, head=HEAD, prefix="trial: sonnet")], extra=extra)
+            self.assertEqual(stop.exception.code, 2)
 
-    def test_a_pr_in_one_of_the_three_areas_is_not_in_the_trial(self):
-        for label in AREAS:
-            self.assertNotIn("trial:", self.out(labels=(label,)), label)
-
-    def test_a_plan_review_is_the_opus_reviewer_without_the_trial_line(self):  # R1-03
-        def both(*names):
-            args = {"files": [{"filename": n, "patch": STATUS_PATCH} for n in names]}
-            return self.out(**args), self.out(extra=("--profile",), **args)
+    def test_a_plan_review_is_still_the_opus_reviewer(self):
+        def profile(*names):
+            return self.out(extra=("--profile",), files=[{"filename": n, "patch": STATUS_PATCH} for n in names])
 
         for names in (("docs/milestones/M3.md",), ("docs/milestones/M3.md", "docs/tasks.toml", "handoff/m3-plan.md")):
-            message, profile = both(*names)
-            self.assertNotIn("trial:", message, names)
-            self.assertIn("profile: reviewer model=opus effort=high ", profile, names)
+            self.assertIn("profile: reviewer model=opus effort=high ", profile(*names), names)
         for names in (("docs/PLAN.md",), ("docs/milestones/M2.md", "scripts/x.py"), ("docs/milestones/notes/a.txt",), ("handoff/x.md",)):
-            message, profile = both(*names)
-            self.assertIn(SONNET_LINE, message, names)
-            self.assertIn("profile: reviewer-sonnet model=sonnet ", profile, names)
+            self.assertIn("profile: reviewer-sonnet model=sonnet ", profile(*names), names)
 
-    def test_later_rounds_and_rechecks_of_a_trial_pr_keep_the_line(self):
-        r1 = [self.rounds("trial: sonnet", [finding("R1-01")])]
-        self.assertIn(SONNET_LINE, self.out(comments=r1))
-        self.assertIn(SONNET_LINE, self.out(role="recheck", comments=r1))
-
-    def test_a_pr_whose_round_1_did_not_run_on_sonnet_stays_out(self):
-        for prefix in ("ROUND", "the line `trial: sonnet` is missing", "trial: sonnet-ish"):
-            r1 = [self.rounds(prefix, [finding("R1-01")])]
-            self.assertNotIn("trial:", self.out(comments=r1), prefix)
-            self.assertNotIn("trial:", self.out(role="recheck", comments=r1), prefix)
-
-    def test_a_strangers_comment_cannot_put_a_pr_in_the_trial(self):
-        r1 = [self.rounds("ROUND", [finding("R1-01")]), self.rounds("trial: sonnet", assoc="NONE", cid=12)]
-        self.assertNotIn("trial:", self.out(comments=r1))
-
-    def test_the_second_reviewer_and_design_messages_carry_no_trial_line(self):
-        self.assertNotIn("trial:", self.out(role="second"))
-        write_review_dir(self.dir)
-        code, out, err = run("design", "--offline", str(self.dir), "--orchestrator", ORCH, "--owner-handle", "bondo")
-        self.assertEqual((code, err), (0, ""), out)
-        self.assertNotIn("trial:", out)
-
-    def test_the_opus_check_message_is_the_reviewer_message_with_the_opus_check_line(self):
-        r1 = [self.rounds("batch: 1\ntrial: sonnet", head=HEAD, verdict="ready_nits_only")]
-        out = self.out(role="opus-check", comments=r1)
-        self.assertIn(f"Role: agents/prompts/reviewer.md. PR #7, round 2, whole diff {BASE}..{HEAD}, focus since {HEAD}.", out)
-        self.assertIn(CHECK_LINE, out)
-        self.assertNotIn(SONNET_LINE, out)
-
-    def test_the_opus_check_takes_no_round_of_the_batch(self):
-        r = [self.rounds("batch: 1\ntrial: sonnet", [finding("R1-01", "fixed")]),
-             self.rounds("batch: 2\ntrial: sonnet", cid=12, rnd=2, head=HEAD, verdict="ready_nits_only")]
-        self.assertIn("Batch round: 2. Write the line `batch: 2`", self.out(role="opus-check", comments=r))
-        self.assertIn("Batch round: 3. ", self.out(comments=r))  # an ordinary round counts
-        checked = [*r, self.rounds("batch: 2\ntrial: opus-check", [finding("R3-01")], cid=13, rnd=3, head=HEAD)]
-        self.assertIn("Batch round: 3. ", self.out(role="recheck", comments=checked))  # the fix re-check after it is round 3, not 4
-
-    def test_a_one_batch_pr_without_batch_lines_keeps_its_round_number(self):
-        r1 = [self.rounds("trial: sonnet", head=HEAD)]
-        self.assertIn("round 2, ", self.out(role="opus-check", comments=r1))
-        self.assertIn("Batch round: 1. ", self.out(role="opus-check", comments=r1))
-
-    def test_an_opus_check_needs_an_earlier_round_and_an_ordinary_pr(self):
-        code, out, err = self.go(role="opus-check")
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("earlier round", err)
-        for label in AREAS:
-            code, out, err = self.go(role="opus-check", comments=[self.rounds("trial: sonnet")], labels=(label,))
-            self.assertEqual((code, out), (1, ""), label)
-            self.assertIn("opus-check", err)
-
-    def test_an_opus_check_never_starts_a_batch(self):
-        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
-            self.go(role="opus-check", comments=[self.rounds("trial: sonnet")], extra=("--new-batch",))
-        self.assertEqual(stop.exception.code, 2)
-
-    def test_the_opus_check_profile_is_the_opus_reviewer_at_high_with_the_reviewer_tag(self):
-        r1 = [self.rounds("trial: sonnet", head=HEAD)]
-        out = self.out(role="opus-check", comments=r1, extra=("--profile",))
-        self.assertEqual(out, "profile: reviewer model=opus effort=high environment=normal tags=tally:M1,role:reviewer,pr:7,round:R2\n")
-
-    def test_a_reviewer_message_without_labels_is_an_error_never_a_guess(self):
+    def test_a_reviewer_profile_without_labels_is_an_error_never_a_guess(self):
         write_review_dir(self.dir)
         pr = pr_json()
         del pr["labels"]
         (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
-        code, out, err = run("reviewer", "--offline", str(self.dir), "--orchestrator", ORCH)
+        code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("labels", err)
+
+    def test_the_docs_have_no_trial_block_and_no_opus_check_command(self):
+        text = (Path(__file__).resolve().parent.parent / "docs" / "ORCHESTRATION.md").read_text(encoding="utf-8")
+        for gone in ("{trial line}", "trial: sonnet", "trial: opus-check", "opus-check", "Trial ended"):
+            self.assertNotIn(gone, text)
+        self.assertIn("### 7.2.4 Sonnet for ordinary review rounds", text)
 
     def test_roles_yaml_has_the_two_reviewer_profiles(self):
         path = Path(__file__).resolve().parent.parent / "agents" / "roles.yaml"
@@ -1733,7 +1904,8 @@ class SonnetTrialTest(Base):
             self.assertIn("session: fresh, one per review round", block, name)
             self.assertIn("prompt: agents/prompts/reviewer.md", block, name)
             self.assertIn("use_when:", block, name)
-            self.assertIn("7928611659", block, name)
+            self.assertIn("7956655498", block, name)
+            self.assertNotIn("7928611659", block, name)
         self.assertIn("max_effort_when:", blocks["reviewer"])
         self.assertNotIn("max_effort_when:", blocks["reviewer-sonnet"])
 

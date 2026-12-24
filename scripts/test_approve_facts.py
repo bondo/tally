@@ -272,16 +272,9 @@ class Items(unittest.TestCase):
         with self.assertRaises(gh_pages.PageError):  # a files list shorter than changed_files is never counted as small
             facts(world(**{f"repos/{REPO}/pulls/7": dict(world()[f"repos/{REPO}/pulls/7"], changed_files=9)}))
 
-    def test_size_leaves_out_only_the_whole_deletion_of_the_named_files(self):  # M2-144, as pr_size.count does
+    def test_size_counts_a_whole_file_deletion(self):  # M2-135.3: no path is exempt, as in pr_size.count
         gone = {"filename": "scripts/prompt_rules.py", "status": "removed", "additions": 0, "deletions": 900}
-        rest = {"filename": "a.kt", "status": "modified", "additions": 3, "deletions": 1}
-        self.assertEqual(approve_facts.counted_lines([gone, dict(gone, filename="scripts/test_prompt_rules.py"), rest]), 4)
-        for name, files, n in (("edited", [dict(gone, status="modified")], 900), ("moved", [dict(gone, status="renamed", filename="scripts/x.py",
-                                previous_filename="scripts/prompt_rules.py")], 900), ("no status", [{**gone, "status": None}], 900),
-                               ("other folder", [dict(gone, filename="tools/prompt_rules.py")], 900),
-                               ("a directory in its place", [gone, dict(rest, filename="scripts/prompt_rules.py/x.py", status="added")], 904)):
-            with self.subTest(name=name):
-                self.assertEqual(approve_facts.counted_lines(files), n)
+        self.assertEqual(approve_facts.counted_lines([gone, dict(gone, filename="scripts/test_prompt_rules.py")]), 1800)
 
     def test_size_excludes_are_pr_sizes(self):  # the one pathspec (M1-237): pr_size.py, which guards.sh runs
         self.assertIs(approve_facts.SIZE_EXCLUDES, pr_size.EXCLUDES)
@@ -326,6 +319,20 @@ class Items(unittest.TestCase):
         status, text = fact(facts(world(**{key: [*world()[key][:1], *slow_runs(ui="skipped")]})), "5", "checks")
         self.assertEqual(status, "FAIL")
         self.assertIn("ui: skipped", text)
+
+    def test_the_checks_item_follows_the_newest_workflow_run(self):  # #1338: a replaced run's skip has the higher check run id
+        key = f"repos/{REPO}/commits/{HEAD}/check-runs"
+
+        def ui(wf, rid, conclusion="success"):
+            return {"id": rid, "name": "ui", "status": "completed", "conclusion": conclusion, "app": {"id": 15368},
+                    "details_url": f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}"}
+
+        base = [r for r in world()[key] if r["name"] != "ui"]
+        status, text = fact(facts(world(**{key: [*base, ui(101, 10), ui(100, 99, "skipped")]})), "5", "checks")
+        self.assertEqual(status, "PASS", text)
+        status, text = fact(facts(world(**{key: [*base, ui(101, 10, "cancelled"), ui(100, 99)]})), "5", "checks")
+        self.assertEqual(status, "FAIL", text)
+        self.assertIn("ui: cancelled", text)
 
     def test_checks(self):
         red = [{"id": 1, "name": "unit", "status": "completed", "conclusion": "failure", "app": {"id": 1}}]

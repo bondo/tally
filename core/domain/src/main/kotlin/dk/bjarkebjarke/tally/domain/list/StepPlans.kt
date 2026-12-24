@@ -149,7 +149,7 @@ object StepPlans {
 }
 
 /** These fields with [fields] as in [from]. */
-private fun ItemFields.with(
+internal fun ItemFields.with(
     fields: Collection<ItemField>,
     from: ItemFields,
 ) = ItemFields(

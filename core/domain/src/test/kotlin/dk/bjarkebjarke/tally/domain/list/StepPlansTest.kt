@@ -29,10 +29,10 @@ private val TO_OAT = Edit(ItemFields(MILK), ItemFields("Oat milk"))
 
 private fun time(n: Int) = Instant.ofEpochMilli(n.toLong())
 
-private val ListItem.values get() = ItemValues(ItemFields(name, releaseYear, reReleaseYear), have, createdAt)
+internal val ListItem.values get() = ItemValues(ItemFields(name, releaseYear, reReleaseYear), have, createdAt)
 
 /** What [change] writes; null: the check. */
-private fun written(change: HistoryChange): Set<ItemField?> =
+internal fun written(change: HistoryChange): Set<ItemField?> =
     when (change) {
         is Edit -> change.fields
         is SetHave -> setOf(null)
@@ -231,7 +231,7 @@ class StepPlansTest :
             world.by(ANNA, MILK, Add(milk))
             world.tap() shouldBe StepPlan.ChangedSince
             world.by(ME, MILK, Remove(milk, mine = false))
-            world.by(ANNA, MILK, Add(milk))
+            world.annas -= world.by(ANNA, MILK, Add(milk)) // by an older version: no entry
             world.by(ANNA, MILK, Remove(milk, mine = true))
             world.tap() shouldBe StepPlan.ChangedSince
             world.items.keys shouldBe setOf("new")
