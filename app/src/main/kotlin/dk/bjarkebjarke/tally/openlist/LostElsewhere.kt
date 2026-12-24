@@ -26,7 +26,8 @@ class HomeNotice(
 /**
  * The SYNC-02 messages that wait for the home (#964, M2-128): the open list is gone, or a change was lost on a list
  * that is not open. In the order they came: one per kind however many changes were lost, with the dropped changes
- * counted (SYNC-02.6), and one per name where [names] has it (M2-266).
+ * counted (SYNC-02.6), and one per name where [names] has it (M2-266). A lost list and dropped changes do not wait
+ * behind the named ones.
  */
 internal class LostElsewhere(
     private val names: SeenNames,
@@ -75,7 +76,7 @@ internal class LostElsewhere(
                 }
             val counted = (same?.notice as? OpenListNotice.ChangesDropped)?.count
             when {
-                same == null -> now + entry(notice)
+                same == null -> now.withNew(entry(notice))
                 notice !is OpenListNotice.ChangesDropped || counted == null -> now
                 else -> now.map { if (it == same) entry(notice.copy(count = counted + notice.count)) else it }
             }
@@ -98,6 +99,21 @@ internal class LostElsewhere(
             .distinctUntilChanged()
             .flatMapLatest { if (it) me.current() else emptyFlow() }
             .collect { if (it == null) waiting.value = emptyList() }
+}
+
+/**
+ * [this] with [added] in its place: at the end, but a lost list and dropped changes go ahead of the named messages that
+ * are not showing yet, that is all but the first.
+ */
+private fun List<HomeNotice>.withNew(added: HomeNotice): List<HomeNotice> {
+    val goesAhead = added.notice == OpenListNotice.ListGone || added.notice is OpenListNotice.ChangesDropped
+    val named =
+        indices.drop(1).firstOrNull {
+            val waiting = this[it].notice
+            waiting is OpenListNotice.ItemRemovedFrom || waiting is OpenListNotice.NamedListFull
+        }
+    val at = named.takeIf { goesAhead } ?: size
+    return take(at) + added + drop(at)
 }
 
 /**
