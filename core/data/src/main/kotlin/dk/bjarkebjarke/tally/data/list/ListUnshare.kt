@@ -12,7 +12,7 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.UNSHARE_PAGE
-import dk.bjarkebjarke.tally.domain.household.WRITE_ATTEMPTS
+import dk.bjarkebjarke.tally.domain.household.triesUntilAllowed
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.tasks.await
@@ -47,19 +47,22 @@ internal suspend fun unshareListsInTries(
 ) = inTries { unshareListsOf(db, uid, householdId) }
 
 /**
- * [unshare], which lists and sends its pages, again when one is denied, up to [WRITE_ATTEMPTS] tries (M2-173.1, #873):
- * the start's list delete runs beside it on this phone, and a list deleted after the query needs no unshare but denies
- * its whole page. Throws the last try's denial (the next start unshares the rest), and any other failure at once.
+ * [unshare], which lists and sends its pages, again when one is denied, in [triesUntilAllowed] (M2-173.1, #873): the
+ * start's list delete runs beside it on this phone, and a list deleted after the query needs no unshare but denies its
+ * whole page. Throws the last try's denial, and any other failure at once; the next start unshares the rest, except
+ * after a Leave ([unshareLateShares]).
  */
 private suspend fun inTries(unshare: suspend () -> Unit) {
-    repeat(WRITE_ATTEMPTS - 1) {
-        try {
-            return unshare()
-        } catch (denied: FirebaseFirestoreException) {
-            if (denied.code != PERMISSION_DENIED) throw denied
+    val lastDenial =
+        triesUntilAllowed {
+            try {
+                unshare()
+                null
+            } catch (denied: FirebaseFirestoreException) {
+                if (denied.code == PERMISSION_DENIED) denied else throw denied
+            }
         }
-    }
-    unshare()
+    if (lastDenial != null) throw lastDenial
 }
 
 /**

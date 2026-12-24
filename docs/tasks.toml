@@ -7965,7 +7965,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-173", "M2-22", "M2-147", "M2-156.1"]
-notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. A list the start's resume deletes between the unshare's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, waited for the next process start. ListUnshare.kt lists and sends again, up to WRITE_ATTEMPTS, on a denial (inTries): the self-heal's and an account deletion's transactions (unshareListsUnqueued), Delete household and the Leave's last unshare (unshareListsInTries). The Leave's first unshare keeps leaveOnce's own tries. Tests: LateUnshareEmulatorTest (self-heal, SlowLink.beforeSending), LeaveListsEmulatorTest (Delete household, duringTheUnshareOf), HH-06.6."
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. A list the start's resume deletes between the unshare's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, waited for the next process start. ListUnshare.kt lists and sends again, up to WRITE_ATTEMPTS, on a denial (triesUntilAllowed): the self-heal's and an account deletion's transactions (unshareListsUnqueued), Delete household and the Leave's last unshare (unshareListsInTries). The Leave's first unshare keeps leaveOnce's own tries. Tests: LateUnshareEmulatorTest (self-heal, SlowLink.beforeSending), LeaveListsEmulatorTest (Delete household, duringTheUnshareOf), HH-06.6; HouseholdsTest (the tries)."
 
 [[task]]
 id = "M2-193"
