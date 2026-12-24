@@ -6,7 +6,8 @@ branch change. `inputs` maps a file name (without .json) to what the fetch saved
   open-prs        single-PR objects of every open PR (draft, mergeable_state, labels, head.sha/ref/repo)
   merged-prs      single-PR objects of the PRs merged since the cursor (merged_by, labels and head.sha for (c))
   closed-issues   single-issue objects of the `[owner]` issues closed since the cursor (closed_by)
-  state-comments  the comments of the current and the previous state issue (the records of 7.6 item 2(c))
+  state-comments  the comments of the current and the previous state issue (records of 7.6 item 2(c))
+  pr-notes        {pr number: comments of the PR}, for the PRs with a CI-steering label: the records on the PR itself (label_notes.py)
   pr-checks       {pr number: check runs of the head}
   pr-commits      {pr number: API commit list}, for the PRs whose head branch is an agent branch
   agent-branches  the names of the state issue body's `branches` rows (listed_branches); not a file, orch_wake.py reads them from state.md
@@ -25,6 +26,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collab_inbox  # noqa: E402  # justified: must follow the sys.path insert above
+import label_notes  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 
 AGENT_NAME = "Claude"
@@ -156,6 +158,47 @@ def _ancestors(start: str, by: dict[str, dict[str, Any]]) -> set[str]:
     return seen
 
 
+def _golden_push(noted: str, head: str, commits: list[dict[str, Any]] | None, follow: dict[str, Any], owner: str, problems: list[str], number: object) -> bool:
+    """#886: the label and its note come before the held goldens can be pushed, so the note names the reviewed head. True only when the
+    head is one commit (not a merge, not foreign) on the noted one that changes goldens only, and the PR changed no golden at the noted
+    head. Goldens pushed before the note, or a second push, stay a hit."""
+    by = {c["sha"]: c for c in commits or []}
+    tip = by.get(head) or {}
+    parents = tip.get("parents")
+    parent = parents[0] if isinstance(parents, list) and len(parents) == 1 else None
+    before = str(parent.get("sha", "")) if isinstance(parent, dict) else ""
+    if not before.startswith(noted) or foreign(tip, owner):
+        return False
+
+    def names(span: str) -> list[str]:
+        files = follow["api"].get(f"repos/{follow['repo']}/compare/{span}").get("files")
+        if not isinstance(files, list) or len(files) >= merge_ready.COMPARE_FILES_CAP:
+            raise merge_ready.MergeCheckError(f"the file list of {span[:20]} is missing or may be cut off")
+        return [str(n) for f in files for n in (f.get("filename"), f.get("previous_filename")) if n is not None]
+
+    try:
+        pushed = names(f"{before}...{head}")
+        return bool(pushed) and all(GOLDEN_RE.search(n) for n in pushed) and not any(GOLDEN_RE.search(n) for n in names(f"{follow['base']}...{before}"))
+    except (merge_ready.MergeCheckError, merge_ready.ApiError, KeyError, TypeError, AttributeError) as e:
+        problems.append(f"(c) PR #{number}: cannot judge the golden push on the noted {noted[:7]}: {str(e)[:100]}")
+        return False
+
+
+def _pr_records(label: str, number: object, notes: list[dict[str, Any]], owner: str) -> list[dict[str, Any]]:
+    """The notes of one PR thread for `label`, cut to what the note itself names (a later SHA in its text records nothing)."""
+    out = []
+    for c in notes:
+        if _login(c.get("user")) != owner or not isinstance(number, int):
+            continue
+        if label == "golden-update":
+            head = label_notes.golden_head(c, number)
+            if head:
+                out.append({**c, "body": f"golden-update: #{number} at {head}, round 1"})
+        elif label_notes.big_note(c, number):
+            out.append({**c, "body": f"big-pr: #{number}"})
+    return out
+
+
 def _recorded(
     label: str,
     number: object,
@@ -166,9 +209,15 @@ def _recorded(
     follow: dict[str, Any] | None = None,
     problems: list[str] | None = None,
     head_only: bool = False,
+    held_push: bool = False,
 ) -> bool:
-    """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA. With `follow` (M1-228) the
-    SHA may also be an earlier commit of the PR whose later commits are only update-branch merges of main (see _follows)."""
+    """7.6 item 2(c): an owner comment on the state issue naming the label, `#number` and (golden-update) the head SHA, or a note on the PR
+    (_pr_records). With `follow` (M1-228) the SHA may also be an earlier commit of the PR whose later commits are only update-branch merges of
+    main (see _follows), or, for a strict golden note, the parent of the held golden push (see _golden_push)."""
+    newest = None  # the latest strict golden note: only it can allow a held push, a later one (the re-check) ends that
+    if held_push and isinstance(number, int):
+        strict = [(c.get("id", 0), h) for c in comments if _login(c.get("user")) == owner and (h := label_notes.golden_head(c, number))]
+        newest = max(strict, default=(0, None))[1]
     for c in comments:
         body = str(c.get("body", ""))
         if _login(c.get("user")) != owner or label not in body or not re.search(rf"#{number}(?!\d)", body):
@@ -179,7 +228,7 @@ def _recorded(
             for t in _noted(sha, body):
                 if _follows(t, sha, commits, follow, problems, number):
                     return True
-    return False
+    return bool(newest and follow and problems is not None and _golden_push(newest, sha, commits, follow, owner, problems, number))
 
 
 SHAPES: dict[str, Any] = {
@@ -187,12 +236,13 @@ SHAPES: dict[str, Any] = {
     "merged-prs": list,
     "closed-issues": list,
     "state-comments": list,
+    "pr-notes": dict,
     "pr-checks": dict,
     "pr-commits": dict,
     "pr-branches": dict,
     "agent-branches": list,
 }
-VALUE_TYPES: dict[str, type] = {"pr-checks": list, "pr-commits": list, "pr-branches": int, "agent-branches": str}
+VALUE_TYPES: dict[str, type] = {"pr-notes": list, "pr-checks": list, "pr-commits": list, "pr-branches": int, "agent-branches": str}
 
 
 def _entry_problem(name: str, x: object) -> str | None:
@@ -269,13 +319,18 @@ def _labelled(
     commits: dict[str, list[dict[str, Any]]] | None = None,
     follow: dict[str, Any] | None = None,
     problems: list[str] | None = None,
+    notes: dict[str, list[dict[str, Any]]] | None = None,
 ) -> None:
-    """7.6 item 2(c): each CI-steering label on these PRs needs an owner note on the state issue."""
+    """7.6 item 2(c): each CI-steering label on these PRs needs an owner note on the PR or on a state issue."""
     for p in prs:
         n, sha = p.get("number"), str((p.get("head") or {}).get("sha", "")).lower()
         for label in (x.get("name") for x in p.get("labels") or []):
-            if label in STEERING_LABELS and not _recorded(label, n, sha, comments, owner, (commits or {}).get(str(n)), follow, problems):
-                hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the state issue records")
+            if label not in STEERING_LABELS:
+                continue
+            records = [*comments, *_pr_records(label, n, (notes or {}).get(str(n), []), owner)]
+            open_ = not p.get("merged_at")  # the held push is allowed before the merge only: a merged PR needs the re-note
+            if not _recorded(label, n, sha, records, owner, (commits or {}).get(str(n)), follow, problems, held_push=open_ and label == "golden-update"):
+                hits.append(f"(c) PR #{n} has the label {label}, which no owner note on the PR or the state issue records")
 
 
 def check(
@@ -309,6 +364,7 @@ def check(
             inputs.get("pr-commits"),
             follow,
             problems,
+            inputs.get("pr-notes"),
         )
     for p in inputs.get("open-prs", []):
         n, head = p.get("number"), p.get("head") or {}

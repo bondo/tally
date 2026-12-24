@@ -5181,8 +5181,8 @@ milestone = "M3"
 status = "todo"
 assignee = "planner"
 risk = "normal"
-depends_on = ["M3-O3"]
-notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
+depends_on = ["M3-O3", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170.1. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
 
 [[task]]
 id = "M3-04"
@@ -5203,8 +5203,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-04", "M3-O4"]
-notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170, which changes the same screen (add it to depends_on once its row is on main). As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+depends_on = ["M3-04", "M3-O4", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-06"
@@ -6588,6 +6588,28 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-170"
+title = "Missing and Have, part 1: wireframes, docs, the filter and its per-list store"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-169"]
+notes = "Owner request 7960090627, decisions 7960339699 item 2 and 7960457991 item 2 on #1088; brief in #1303. Chips Missing and Have (Mangler, Har) in place of Show only missing: one at a time, the active one again shows everything; the progress counts the whole list; an empty result says so; remembered per list on this phone, deleted with the account's local data. OQ-8, ITEM-05.6, flow.md, PLAN and wireframes 05, 06 and 22. The screen is M2-170.1's (split before review, 632 counted lines)"
+
+[[task]]
+id = "M2-170.1"
+title = "Missing and Have, part 2: the two chips on the open list, remembered per list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-170"]
+notes = "Scope #1303. Built and unit-tested in commit 15cee950 of branch m2/missing-have-filter-170, reverted there for size (after a squash merge: git fetch origin refs/pull/<n>/head, n being the M2-170 PR): restore app/ from it (ItemFilterChips.kt, the screen, view model, route, strings en+da, app tests; merge by hand what main changed since). Then: record the goldens (every open list with items, plus OpenListNoneHad_en_light and _da_dark_font200) with scripts/screenshots.sh record, committed last. In the same PR, privacy section 2 'On your phone' names the remembered filter, en and da (owner decision 7996694470 on #1088)"
+
+[[task]]
 id = "M2-200"
 title = "Tooling: guards.sh accepts a production .only( call"
 milestone = "M2"
@@ -6701,7 +6723,7 @@ notes = "Part 2 of #863 (ADR 0005). Test first: sign out by the session, not the
 id = "M2-180.6"
 title = "An answer that comes after Back opens no old dialog and is not lost (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6942,6 +6964,17 @@ depends_on = ["M2-210"]
 notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, RecentsFailureMessage and ActOnFresh and their four test files have had no caller since M2-210 (about 300 lines with the tests). Delete them; nothing else. Normal env"
 
 # slot 1
+
+[[task]]
+id = "M1-291"
+title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1027 (owner decision 7800520301 on #1012) and #886. Tooling env, owner merge. Files: scripts/label_notes.py, accident_check.py, approve_facts.py, handover_check.py, orch_wake.py"
 
 [[task]]
 id = "M2-211"
@@ -7943,7 +7976,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-173", "M2-22"]
-notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. Since M2-156.1 the self-heal's pages are transactions (unshareListsUnqueued), which that hook does not see before they land: there use SlowLink.beforeSending as LateUnshareEmulatorTest does; the hook still works for the Leave and Delete household. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
 [[task]]
 id = "M2-193"
@@ -8700,12 +8733,23 @@ notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by th
 id = "M2-156.1"
 title = "The self-heal's unshare cannot land late, after a rejoin: no page left in the offline queue"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-156"]
-notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines"
+notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines. Done: the self-heal's pages are one-attempt transactions (unshareListsUnqueued) that read users/{uid} first, so a page still on its way is refused after a rejoin; the Leave and Delete household keep plain batches (M2-156.1.1). What stays: a rejoin and a share between the self-heal's read and the page's"
+
+[[task]]
+id = "M2-156.1.1"
+title = "The unshare of Delete household and of the Leave cannot land late, after a new share on another device"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156.1"]
+notes = "Found by M2-156.1 and its review (R1-04 of #1409), older than it. area:sync-merge. (1) FirestoreDeleteHousehold.cleanedUpAndCleared sends the owner's unshare as plain batches (unshareListsOf). A page queued as the connection drops waits on the phone; meanwhile the owner's other device can finish the cleanup, create a new household and share the same lists with it, and the page then takes them out of sharing. unshareListsUnqueued and a one-attempt clear avoid it, and the owner's next start already resumes a failed one. (2) The Leave waits with no time limit, also while the app stays open: when the connection drops at its unshare page or at its batch (FirestoreHouseholds.leaveOnce) and the person leaves, rejoins and shares again on another device, the reconnected phone goes on with the old Leave, which takes the lists out of sharing and the person out of the household. So the batch needs the same as the pages (and as unshareLateShares), or a reason why not: a Leave that loses the connection then ends Failed instead of waiting. A test for each of Delete household, the Leave's page and the Leave's batch, as LateUnshareEmulatorTest (SlowLink.beforeSending). The tests that use duringTheUnshareOf for these pages (LeaveListsEmulatorTest) move to SlowLink.beforeSending with it, and M2-173.1's note on that hook changes too. About 200 changed lines"
 
 [[task]]
 id = "M2-116"
