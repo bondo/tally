@@ -10,10 +10,12 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
@@ -28,13 +30,13 @@ import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.time.Instant
 
@@ -84,32 +86,21 @@ class FirestoreLists internal constructor(
             }
         }
 
-    /** One query's lists; null when the listener failed (access lost, or a server error): it then says no more. */
+    /**
+     * One query's lists; null when the listener failed (access lost, or a server error) or a sign-out terminated the
+     * instance: it then says no more. [key] is one per query: every registration of it reads the same copy, so a later
+     * one overwrites what an earlier one left (a detach keeps a pending write seen, L19), and one's close never erases
+     * another's.
+     */
     private fun listener(
-        name: String,
+        key: String,
         query: (Query) -> Query,
     ): Flow<List<TallyList>?> =
-        callbackFlow {
-            // One key per query: every registration of it reads the same copy, so a later one overwrites what an
-            // earlier one left (a detach keeps a pending write seen, L19), and one's close never erases another's.
-            val key = name
-            val registration =
-                query(
-                    session.firestore().collection(LISTS),
-                ).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
-                    if (snap == null || error != null) {
-                        session.detachUnsent(key)
-                        trySend(null)
-                    } else {
-                        session.unsent.report(key, snap.metadata.hasPendingWrites())
-                        trySend(snap.documents.mapNotNull(ListDocs::toList))
-                    }
-                }
-            awaitClose {
-                registration.remove()
-                session.detachUnsent(key)
-            }
-        }
+        session
+            .reportedSnapshots(key, QuerySnapshot::getMetadata) {
+                query(session.firestore().collection(LISTS)).addSnapshotListener(MetadataChanges.INCLUDE, it)
+            }.map<QuerySnapshot, List<TallyList>?> { it.documents.mapNotNull(ListDocs::toList) }
+            .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
 
     override suspend fun create(
         kind: ListKind,
@@ -119,8 +110,8 @@ class FirestoreLists internal constructor(
         val invalid = ListValidation.listName(name)
         if (invalid != null || uid == null) return invalid?.let { ListCreation.InvalidName(it) } ?: ListCreation.Failed
         val document = session.firestore().collection(LISTS).document()
-        commits.commit(document.id, ListChange(ListValidation.normalizedListName(name), kind), uid)
-        return ListCreation.Created(document.id)
+        val queued = commits.commit(document.id, ListChange(ListValidation.normalizedListName(name), kind), uid)
+        return if (queued) ListCreation.Created(document.id) else ListCreation.Failed
     }
 
     override suspend fun rename(
@@ -144,8 +135,8 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                commits.commit(listId, ListChange(ListValidation.normalizedListName(name)), uid)
-                ListRename.Renamed
+                val queued = commits.commit(listId, ListChange(ListValidation.normalizedListName(name)), uid)
+                if (queued) ListRename.Renamed else ListRename.Failed
             }
         }
     }

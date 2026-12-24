@@ -10,7 +10,9 @@ DIFFS=app/build/outputs/roborazzi
 case "${1:-} ${2:-}" in
   "verify ")
     rm -rf "$DIFFS"
-    if ! ./gradlew -q --console=plain :app:verifyRoborazziDebug; then
+    # M2-209: only the screenshot tests; the unit job runs every app test. verifyRoborazziDebug takes no --tests, so the test task
+    # runs in verify mode. A class that compares a golden must match a filter (scripts/check_screenshots.py).
+    if ! ./gradlew -q --console=plain :app:testDebugUnitTest -Proborazzi.test.verify=true --tests '*ScreenshotTest' --tests '*.LauncherIconRenderTest'; then
       echo "screenshots: verify failed; actual and compare images are in $DIFFS (CI uploads them as screenshot-diffs)"
       # M1-137, see #436: name the failing tests (class.method) in the log and, in CI, the job summary.
       python3 -I scripts/failing_tests.py ${GITHUB_STEP_SUMMARY:+--summary "$GITHUB_STEP_SUMMARY"} app/build/test-results || true

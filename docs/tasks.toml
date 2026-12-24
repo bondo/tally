@@ -5167,7 +5167,7 @@ notes = "area:sync-merge. M3.md H1, H2, H7. Pure Kotlin in core/domain: the entr
 id = "M3-02.1"
 title = "Domain: what the next Undo or Redo may write, and when it is left alone"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5181,8 +5181,8 @@ milestone = "M3"
 status = "todo"
 assignee = "planner"
 risk = "normal"
-depends_on = ["M3-O3"]
-notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
+depends_on = ["M3-O3", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170.1. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
 
 [[task]]
 id = "M3-04"
@@ -5203,8 +5203,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-04", "M3-O4"]
-notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170, which changes the same screen (add it to depends_on once its row is on main). As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+depends_on = ["M3-04", "M3-O4", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-06"
@@ -6588,6 +6588,28 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-170"
+title = "Missing and Have, part 1: wireframes, docs, the filter and its per-list store"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-169"]
+notes = "Owner request 7960090627, decisions 7960339699 item 2 and 7960457991 item 2 on #1088; brief in #1303. Chips Missing and Have (Mangler, Har) in place of Show only missing: one at a time, the active one again shows everything; the progress counts the whole list; an empty result says so; remembered per list on this phone, deleted with the account's local data. OQ-8, ITEM-05.6, flow.md, PLAN and wireframes 05, 06 and 22. The screen is M2-170.1's (split before review, 632 counted lines)"
+
+[[task]]
+id = "M2-170.1"
+title = "Missing and Have, part 2: the two chips on the open list, remembered per list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-170"]
+notes = "Scope #1303. Built and unit-tested in commit 15cee950 of branch m2/missing-have-filter-170, reverted there for size (after a squash merge: git fetch origin refs/pull/<n>/head, n being the M2-170 PR): restore app/ from it (ItemFilterChips.kt, the screen, view model, route, strings en+da, app tests; merge by hand what main changed since). Then: record the goldens (every open list with items, plus OpenListNoneHad_en_light and _da_dark_font200) with scripts/screenshots.sh record, committed last. In the same PR, privacy section 2 'On your phone' names the remembered filter, en and da (owner decision 7996694470 on #1088)"
+
+[[task]]
 id = "M2-200"
 title = "Tooling: guards.sh accepts a production .only( call"
 milestone = "M2"
@@ -7556,7 +7578,7 @@ notes = "Follow-up #869 (R8-08). Docs only: docs/ANDROID-BEST-PRACTICES.md and t
 id = "M2-163.1"
 title = "Adaptive layouts: screens follow the window size class (#869, checklist section 10)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -7943,7 +7965,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-173", "M2-22"]
-notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
+notes = "Split from M2-173 for size. area:sync-merge, follow-up #873 of #861. WAITS for PR #1263 (M2-147): do not start it before that PR is on main, also when tasks.py ready lists it (depends_on cannot name M2-147 until its row is on main). It changes ListUnshare.kt as that PR leaves it and uses its test hook duringTheUnshareOf. Since M2-156.1 the self-heal's pages are transactions (unshareListsUnqueued), which that hook does not see before they land: there use SlowLink.beforeSending as LateUnshareEmulatorTest does; the hook still works for the Leave and Delete household. A list the resume deletes between unshareListsOf's query and its page denies the whole page, so the self-heal's member-doc delete and clear, and the clear after Delete household, wait for the next process start. unshareListsInTries lists and sends again, up to WRITE_ATTEMPTS, on a denial; Leave needs no change (leaveOnce already tries again). Two tests in LeaveListsEmulatorTest (HH-06.6) and one sentence in PLAN 3.1 self-heal order. Written and tested on #1263's head: both patches are in a comment on M2-173's PR. ~95"
 
 [[task]]
 id = "M2-193"
@@ -7968,6 +7990,39 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "CI speed review (comment 7973387338 on #1207), sections 2 and 4 part B, the YAML bullet. One helper, scripts/yaml_load.py: libyaml (CSafeLoader) where it reads like the Python parser, the Python parser for the texts where the two differ and when PyYAML has no libyaml. Every check script and script test reads through it. Tests first in scripts/test_yaml_load.py (verify.sh and the CI tasks job): same result as yaml.safe_load, the fallback, and no script with a reader of its own. Performance change (MT1): before and after step times. Every test case is kept. The test servers and test_orch_wake.py are M2-195. Tooling env"
+
+[[task]]
+id = "M2-214"
+title = "One Firestore listener helper: when a sign-out closes the connection the Lists overview no longer throws, and create and rename no longer say they were done (review C-08, first half)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128", "M2-176.1"]
+notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the listener half. area:sync-merge. The four copies of 'follow this document or query' that C-08 names become one helper, which keeps the unsent-changes reports, the open list's second question after an old denial (M2-176.1) and the registering again of the user's doc (M2-107.1). A create or rename on the instance a sign-out terminated answers Failed: since M2-128.2 it no longer threw, but said that it was done. The unshare half is M2-214.1, a fifth copy M2-214.2"
+
+[[task]]
+id = "M2-214.1"
+title = "One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (review C-08, second half)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156.1", "M2-214"]
+notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the half M2-214 left. area:sync-merge. unshareListsOf (ListUnshare.kt) and unshareRemovedMembersLists (RemovedMemberLists.kt) run the same query and the same write and differ in the page size, which the rules set (UNSHARE_PAGE, REMOVE_UNSHARE_PAGE: keep both). After M2-156.1, which changes how unshareListsOf writes its pages: if the two still differ then only in the page size, one helper takes it; if not, share the query only or drop this row with the reason. No behaviour change: the emulator tests of the Leave, the self-heal and Remove member stay as they are"
+
+[[task]]
+id = "M2-214.2"
+title = "The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-214"]
+notes = "Split from M2-214 for its size. area:sync-merge. C-08 names four copies; FirestoreServerListIds.listening (M2-175, core/data) is a fifth, which already throws nothing on the instance a sign-out terminated. Replace it with snapshots() (data/session/Snapshots.kt) and an end that says null. The flow then ends once its listeners were refused, where it stayed silent before: LastOpenedPrune takes firstOrNull, so it stops waiting. ServerListIdsEmulatorTest stays as it is. About 70 changed lines"
 
 [[task]]
 id = "M2-164"
@@ -8355,7 +8410,7 @@ notes = "Finding C-01 of #1207 (comment 7929133630); the owner said to start it 
 id = "M2-135.1"
 title = "Cut agents/prompts/orchestrator.md to what the card and ORCHESTRATION do not say (review C-01, second part)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8667,12 +8722,23 @@ notes = "Issue #1240 (R3-02 of #1227). SelfHealNotices.acknowledge() wrote by th
 id = "M2-156.1"
 title = "The self-heal's unshare cannot land late, after a rejoin: no page left in the offline queue"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-156"]
-notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines"
+notes = "Found by the self-review of M2-156; older than that PR. unshareListsOf (ListUnshare.kt) commits plain batches: when the connection drops after the list query, the page stays in Firestore's queue although the self-heal's time limit has passed, and lands once the phone is online. If the user has cleaned up, rejoined and shared again on another device meanwhile, it takes the lists out of sharing. FirestoreHouseholdStart.write avoids this for the clear with a one-attempt transaction. Do the same for the self-heal's pages, or say why not; the Leave uses the same function, so check that its order still holds. After PR #1263 (M2-147), which changes ListUnshare.kt. Tests first: an emulator test with the connection dropped between the query and the commit, then a rejoin and a share, then the reconnect. About 120 changed lines. Done: the self-heal's pages are one-attempt transactions (unshareListsUnqueued) that read users/{uid} first, so a page still on its way is refused after a rejoin; the Leave and Delete household keep plain batches (M2-156.1.1). What stays: a rejoin and a share between the self-heal's read and the page's"
+
+[[task]]
+id = "M2-156.1.1"
+title = "The unshare of Delete household and of the Leave cannot land late, after a new share on another device"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156.1"]
+notes = "Found by M2-156.1 and its review (R1-04 of #1409), older than it. area:sync-merge. (1) FirestoreDeleteHousehold.cleanedUpAndCleared sends the owner's unshare as plain batches (unshareListsOf). A page queued as the connection drops waits on the phone; meanwhile the owner's other device can finish the cleanup, create a new household and share the same lists with it, and the page then takes them out of sharing. unshareListsUnqueued and a one-attempt clear avoid it, and the owner's next start already resumes a failed one. (2) The Leave waits with no time limit, also while the app stays open: when the connection drops at its unshare page or at its batch (FirestoreHouseholds.leaveOnce) and the person leaves, rejoins and shares again on another device, the reconnected phone goes on with the old Leave, which takes the lists out of sharing and the person out of the household. So the batch needs the same as the pages (and as unshareLateShares), or a reason why not: a Leave that loses the connection then ends Failed instead of waiting. A test for each of Delete household, the Leave's page and the Leave's batch, as LateUnshareEmulatorTest (SlowLink.beforeSending). The tests that use duringTheUnshareOf for these pages (LeaveListsEmulatorTest) move to SlowLink.beforeSending with it, and M2-173.1's note on that hook changes too. About 200 changed lines"
 
 [[task]]
 id = "M2-116"
@@ -9260,6 +9326,17 @@ depends_on = ["M2-198.1"]
 notes = "M2.md 8.5 N17, N20, N21. The sort menu gets a second group, Show, with All types, Plain lists and Collections, the current one marked and selected; the icon's label becomes Sort and filter. The chip above the lists while a filter is on, with a TalkBack text that a tap shows all; the message and Show all when no list has the type; the first-use text without the chip when there are no lists. Strings en and da, wireframe 03 with the filter on, light and dark, flow.md section 4. An androidTest step on the M2-57 harness: filter, restart, show all. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]
+id = "M2-208"
+title = "Tooling: the Play upload waits for main's tests without holding a runner (CI speed review, proposal 7)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-193"]
+notes = "area:release (second reviewer from round 1). Owner decision 7996694984 on #1207 (proposal 7 of comment 7973387338). Tooling environment. play-internal.yml is started by dispatch only: the last job (play-wake, actions: write, main only) of each workflow in play_ci_green.AWAITED starts it with its commit, which is checked against the API as untrusted data. The commit is claimed (artifact play-commit-<sha>) before the build: one build per commit, never an older one after a newer one. Not workflow_run (the pinned zizmor refuses it, no ignores; see M2-137) and not a schedule (the */30 one of status.yml ran every 3 to 8 hours). A workflow split off ci.yml (M2-206) goes into AWAITED and ends with play-wake; check_play_internal.py says so. MT1: runner minutes of the green job."
+
+[[task]]
 id = "M2-168"
 title = "Turn on two-step verification with the authenticator app on the same phone"
 milestone = "M2"
@@ -9456,7 +9533,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.1"]
-notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4"
+notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4 to M2-128.4.2"
 
 [[task]]
 id = "M2-128.2.1"
@@ -9482,14 +9559,36 @@ notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merg
 
 [[task]]
 id = "M2-128.4"
-title = "A new list refused once keeps its items and stays open while it is sent again (follow-up of M2-128.2)"
+title = "Domain: what is denied behind a refused new list is held and given back once the list is there (part 1 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.2"]
+notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. DeniedLists holds their denials while the list's create is denied, gives them back in order once it lands, as DeniedCreates does for the ticks of an item, gives them to be told of when it is lost and drops them when the user deletes it. Domain only, component tests: nothing calls it before M2-128.4.1, whose emulator tests are its integration level; the open list is M2-128.4.2"
+
+[[task]]
+id = "M2-128.4.1"
+title = "Data: the items of a new list refused once are sent again once the list lands (part 2 of the follow-up of M2-128.2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128.2"]
-notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. The app opens a list as it is made, so its listener can be denied before the second send: the user leaves with the same message, and may get the dropped-change one too. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name.. Split before coding: the domain half (hold and give back, as DeniedCreates) first, then the data layer and the open list"
+depends_on = ["M2-128.4", "M2-176.1", "M2-192"]
+notes = "area:sync-merge. One DeniedLists shared by ListCommits and ItemCommits (both app singletons; FirestoreSession can hold it, cleared with its instance); a payload that says what to do when it is given back and when it is lost keeps the private Sent of ItemCommits its own. ItemCommits.commit notes each change's number (changed); ItemCommits.denied asks changeDenied before anything of DeniedCreates: Held, Lost and Dropped return, with no read-back. ListCommits: a create denied is createDenied before its read-back; its commit landing, or a read-back that finds the list, is back; a read-back that follows() refuses, or a commit that fails otherwise than denied, is back too, as the items' own read-backs may still tell of the loss; a create told of as Rejected is lost; one Superseded is gone, and so is ListCommits.deleted at once, or a create sent again and landing after the delete gives its items back and tells of a list the user deleted; gone also after a read-back that follows() refuses when the list was deleted here before the first denial, which DeniedLists does not note (S1-02 of #1393; ListChanges knows it); a Resend changes nothing. What back gives is followed as ItemCommits.denied does, in order, for the same user on the same instance: the add is resent, its ticks are held by DeniedCreates. When the create's own commit landed, the list is new and empty: each change is classified on ServerView.Readable(0, null) with no read-back of its own, or a long list loses items unseen (R1-03 of #1393: each read-back is a transaction on the one list doc that the resends keep changing; 25 of 80 items came through, all 80 without); read back only on the other ways back. Of what lost gives, and of a change denied as Lost, each add still wanted is told of as Rejected beside the list (classified on that empty view: Rejected, not Superseded by a delete), its ticks and edits not, as for a lost add on any list, so the message counts the list and its items (SYNC-02.6, R1-02 of #1393). Emulator tests: a new list with one item and a tick, refused once, then allowed under its last name: all there, no message; refused twice with 3 items, one ticked: one message, 4 changes; deleted here before the first answer, and while it is sent again: none; at least 80 items on a list refused once: all there. These tests carry the trace tag M2-128.4 too, as the integration level of that class A row; this row also needs a component test under its own tag"
+
+[[task]]
+id = "M2-128.4.2"
+title = "Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.1"]
+notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked"
 
 [[task]]
 id = "M2-118"
@@ -9580,6 +9679,17 @@ depends_on = ["M2-218.1"]
 notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
+[[task]]
+id = "M2-209"
+title = "Tooling: the screenshots job runs only the screenshot tests (CI speed review, proposal 14)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M1-03"]
+notes = "Proposal 14 of the CI speed review (comment 7973387338 on #1207). screenshots.sh verify runs :app:testDebugUnitTest in Roborazzi's verify mode with --tests filters (*ScreenshotTest, LauncherIconRenderTest); the unit job still runs every app test. check_screenshots.py fails a golden comparison in a class the filters miss or beside a top-level declaration another class could share (members of a test class are not judged), and a filtered unit job or test task. No golden, threshold or workflow change. Performance change (MT1): job times before and after in the PR."
+
 [[task]]
 id = "M2-199"
 title = "Rules: my archived lists, as list ids in my own users doc"
