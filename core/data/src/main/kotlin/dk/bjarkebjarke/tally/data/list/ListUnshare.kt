@@ -75,9 +75,9 @@ internal suspend fun unshareListsOf(
 }
 
 /**
- * The lists [creator] created that are shared with [householdId], listed from the server, for [unshareListsOf] and for
- * Remove member's end (`finishRemoval`). Only the query is one (M2-214.1), as their writes differ: that one sends plain
- * batches of its own page size, and takes the lists flagged `deleting` too.
+ * The lists [creator] created that are shared with [householdId], listed from the server, for [unshareListsOf],
+ * [cacheUnshared] and Remove member's end (`finishRemoval`). Only the query is shared (M2-214.1), as the writes differ:
+ * Remove member's are plain batches of its own page size, and take the lists flagged `deleting` too.
  */
 internal suspend fun listsSharedWith(
     db: FirebaseFirestore,
