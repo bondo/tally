@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -78,12 +78,14 @@ class ListsViewModel
 
         private val retries = MutableStateFlow(0)
 
-        // A failing check counts as unverified, as at the start gate: errors become state.
+        // A failing check counts as unverified, as at the start gate: errors become state. The answer is kept, so a
+        // return to the screen does not wait for it again.
         private val verified =
             account.email
                 .verified()
                 .catch { emit(false) }
-                .distinctUntilChanged()
+                .stateIn(viewModelScope, SharingStarted.Lazily, null)
+                .filterNotNull()
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ListsUiState> =
