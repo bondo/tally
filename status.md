@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 360/391 (92%) | 31 |
+| M2 | Inventory lists | 362/394 (91%) | 32 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 360/391 done (92%), 31 open.
+**Progress:** 362/394 done (91%), 32 open.
 
 ### Tasks
 
@@ -792,7 +792,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-135.2 | Delete the shard runner that only the prompt rule tests used | done | M2-135 | implementer |  |
 | M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | done | M2-135, M2-135.4 | implementer |  |
 | M2-135.4 | Tooling&#58; guards.sh accepts the removal of the three test lines of the removed deletion exemption | done | M2-135 | implementer |  |
-| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | ready | M2-135.3 | implementer |  |
+| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | done | M2-135.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
@@ -892,6 +892,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-149 | Kover figures per module are recorded, and &#58;core&#58;data is measured (issue 865) | done | none | implementer |  |
 | M2-149.1 | &#58;core&#58;data coverage counts its emulator tests and has a floor | in progress | M2-149 | implementer | [#1467](https://github.com/bondo/tally/issues/1467) |
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
+| M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
+| M2-219.1 | Tooling&#58; approve_facts.py proves test-first kinds 3 and 4 | ready | M2-219 | implementer |  |
+| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | blocked | M2-219.1 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -910,30 +913,31 @@ flowchart LR
     n8["M2-213 One general message at the next start … (ready)"]:::ready
     n9["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n10["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
-    n11["M2-135.5 Tooling: take the exemption for the th… (ready)"]:::ready
-    n12["M2-206.1.1 Check the call of ci-slow.yml on mai… (ready)"]:::ready
-    n13["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n14["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
-    n15["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
-    n16["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n17["M2-197.1.2 Data: the pins in my users doc, read a… (ready)"]:::ready
-    n18["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n19["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n20["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n21["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n22["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n23["M2-128.4.1 Data: the items of a new list refused… (in progress)"]:::progress
-    n24["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n25["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n26["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n27["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
-    n28["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n30["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
-    n31["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n32["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n31 --> n1
+    n11["M2-206.1.1 Check the call of ci-slow.yml on mai… (ready)"]:::ready
+    n12["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n13["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
+    n14["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
+    n15["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n16["M2-197.1.2 Data: the pins in my users doc, read a… (ready)"]:::ready
+    n17["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n18["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n19["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n20["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n21["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
+    n22["M2-128.4.1 Data: the items of a new list refused… (in progress)"]:::progress
+    n23["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n24["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n25["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n26["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
+    n27["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n28["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n29["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
+    n30["M2-219.1 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n31["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
+    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n33["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n32 --> n1
+    n33 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -966,16 +970,18 @@ flowchart LR
     n28 --> n6
     n29 --> n6
     n30 --> n6
-    n17 --> n16
-    n16 --> n18
-    n19 --> n21
-    n23 --> n24
-    n27 --> n25
-    n25 --> n26
-    n16 --> n26
-    n26 --> n28
-    n27 --> n28
-    n18 --> n28
+    n31 --> n6
+    n16 --> n15
+    n15 --> n17
+    n18 --> n20
+    n22 --> n23
+    n26 --> n24
+    n24 --> n25
+    n15 --> n25
+    n25 --> n27
+    n26 --> n27
+    n17 --> n27
+    n30 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1471,7 +1477,7 @@ flowchart LR
 |---|---|---|
 | Class A | 66 | 26 |
 | Class B | 39 | 7 |
-| Class C | 65 | 82 |
+| Class C | 65 | 84 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1510,12 +1516,11 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1437](https://github.com/bondo/tally/issues/1437): M2-219&#58; four kinds of commit need no test-first exception (rule; script proves dependency update…
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
 - **task** M2-197.1: waits on M2-197.1.2
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
@@ -1523,3 +1528,4 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **task** M2-199: waits on M2-199.2
 - **task** M2-199.1: waits on M2-199, M2-197.1
 - **task** M2-199.3: waits on M2-199.1, M2-199.2, M2-197.3
+- **task** M2-219.2: waits on M2-219.1
