@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.household
 
+import java.time.Instant
+
 /**
  * Create a household, invite to it, join it and leave it (HH-01, HH-02, HH-03, HH-05): the writes of PLAN 3.1 and the
  * invite's read, which the Firestore rules check. Each needs a connection (SYNC-03, OQ-22), so a screen runs it through
@@ -209,6 +211,24 @@ fun leaveRefusal(
         HouseholdState.Gone -> Leaving.NotMember
         HouseholdState.Failed -> Leaving.Failed
     }
+
+/** The user's own member doc in a household as one read shows it; [joinedAt] is null in a doc without the field. */
+data class OwnMember(
+    val joinedAt: Instant?,
+)
+
+/**
+ * Whether a write of the user's way out of [householdId] (PLAN 3.1 Leave, Delete household, the self-heal's unshare)
+ * is still meant, by the docs read right before it (M2-156.1.1): the user's `householdId`, [current], names no other
+ * household, and their own member doc there, [now], is gone or the one the way out began with, [then]. Another one
+ * means they left and joined again on another device. Delete household and the self-heal read no member doc: both null.
+ */
+fun wayOutStands(
+    householdId: String,
+    current: String?,
+    then: OwnMember? = null,
+    now: OwnMember? = null,
+): Boolean = (current ?: householdId) == householdId || now == then
 
 /**
  * What the household doc read before a Remove member says (PLAN 3.1 Remove member, `O(uid)`, the target not the owner):
