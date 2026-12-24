@@ -35,7 +35,7 @@ class Running:
     """The process groups that are alive, so a cancelled run can kill them and start no more."""
 
     def __init__(self) -> None:
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.processes: set[subprocess.Popen[bytes]] = set()
         self.cancelled: str | None = None
 
@@ -52,10 +52,12 @@ class Running:
             self.processes.discard(p)
 
     def cancel(self, name: str) -> None:
-        # No lock: this runs in the signal handler, on the main thread, which starts no process itself.
-        self.cancelled = name
-        for p in list(self.processes):
-            kill_group(p)
+        # Runs in the signal handler, on the main thread, which starts no process itself. The lock waits out a start in progress, so
+        # that command is killed too; it is re-entrant for a second signal that lands while the handler holds it.
+        with self.lock:
+            self.cancelled = name
+            for p in self.processes:
+                kill_group(p)
 
 
 def kill_group(p: subprocess.Popen[bytes]) -> None:
