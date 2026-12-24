@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -161,11 +162,15 @@ class SignedOutStartTest {
      */
     private val gateAnswers = CompletableDeferred<Unit>()
 
+    /** The stored minimum, read at once unless a test holds it back to keep the start Loading (M2-47). */
+    private var storedMinimum = CompletableDeferred(Unit)
+
     @BindValue
     @JvmField
     val update: UpdateGate =
         UpdateGate {
             flow {
+                storedMinimum.await()
                 emit(false)
                 gateAnswers.await()
             }
@@ -244,6 +249,20 @@ class SignedOutStartTest {
         }
         compose.onNodeWithText(compose.activity.getString(R.string.app_tag)).assertExists()
         compose.onNodeWithText(compose.activity.getString(R.string.lists_empty_title)).assertDoesNotExist()
+    }
+
+    // trace: M2-47
+
+    /** M2-47: the real activity keeps the system splash while the start is Loading, and drops it on the first step. */
+    @Test
+    fun theSplashStaysOverTheLoadingStartOfTheRealActivity() {
+        storedMinimum = CompletableDeferred()
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val content = controller.get().findViewById<View>(android.R.id.content)
+            content.viewTreeObserver.dispatchOnPreDraw() shouldBe true
+            storedMinimum.complete(Unit)
+            compose.waitUntil(START_TIMEOUT_MS) { !content.viewTreeObserver.dispatchOnPreDraw() }
+        }
     }
 
     /** M1-139: "Use email and password" opens the email screen in the real activity, and its Back returns. */

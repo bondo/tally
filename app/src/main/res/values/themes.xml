@@ -2,4 +2,5 @@
 <resources>
     <!-- Window background before Compose draws; follows the system light/dark setting. -->
     <style name="Theme.Tally" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Tally.Starting" parent="Theme.SplashScreen" />
 </resources>
