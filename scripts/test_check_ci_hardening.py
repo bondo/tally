@@ -974,7 +974,9 @@ class RunnerList(unittest.TestCase):
     def test_an_expression_where_expand_drops_text_is_still_reported(self):
         Rules.setUp(self)
         listed = fixture.listed((ROOT / CI).read_text())
-        line, name = "          python3 -I scripts/test_check_ci_hardening.py\n", "- name: script tests"
+        self.assertEqual(fixture.listed(listed), listed)  # part 3 on, the repository's ci.yml has the list itself
+        line = "          python3 -I scripts/test_check_ci_hardening.py\n"
+        name = re.search(r"- name: [^\n]*(?=\n        run: \|\n          " + re.escape(ci_jobs.RUNNER) + ")", listed)[0]
         for expression in ("${{ secrets.ANY_NAME }}", "${{ toJSON(secrets) }}"):
             for old, new in ((line, f"          # {expression}\n{line}"), (name, f"{name} {expression}")):
                 with self.subTest(new):
