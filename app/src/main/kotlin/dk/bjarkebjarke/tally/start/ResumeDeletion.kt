@@ -9,10 +9,12 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Where the start's finish of an unfinished account deletion (M1-32.8) is. */
@@ -73,8 +75,12 @@ class ResumeDeletion
             ) { checkNotNull(scope) }
 
         /** Runs the resume once, in [scope] (the start view model's). */
-        fun begin(scope: CoroutineScope) {
+        fun begin(
+            scope: CoroutineScope,
+            session: SessionState,
+        ) {
             this.scope = scope
+            scope.launch { session.signedIn().collect {} }
             steps.run(DeleteAccountUiState(required = true)) { deleteAccount.resume() }
         }
 
