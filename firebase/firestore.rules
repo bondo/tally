@@ -100,7 +100,7 @@ service cloud.firestore {
 
     // The users doc (PLAN 3.1, P9): householdId, always present, and name and pinned, optional.
     // One-way (M2.md N3): never deploy rules without `pinned` again, since they would refuse every
-    // write to the users doc of someone with a pin.
+    // update of the users doc of someone with a pin.
     function validUser(data) {
       return data.keys().hasAll(['householdId'])
         && data.keys().hasOnly(['householdId', 'name', 'pinned'])

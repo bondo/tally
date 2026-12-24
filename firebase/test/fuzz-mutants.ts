@@ -50,6 +50,8 @@ export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); 
 // Three item mutants need more cases than before it: two items with one count 5148, 1980, 537 (10,
 // 1877, 482); a name of 201 code points 4915, 1389, 527 (522, 1388, 239); the 2,001st item 2866,
 // 2295, 1571 (98, 1200, 126).
+// M2-197's pins (variants of "users doc: name", so the draws of the others stay): on seed 1 an empty text
+// for a list 2678, an id with a _ 951, ids of 19 and 21 characters 510, two ids in one entry 240, 501 ids 1.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
@@ -59,6 +61,23 @@ export const MUTANTS: [string, string, string][] = [
         "hid.matches('^[A-Za-z0-9]{20,21}",
     ],
     ["users doc: from one household to another (P5)", "(before == null && after", "(after"],
+    ["Pins: an empty text, not a list (N1)", "return ids is list && ids", "return ids"],
+    ["Pins: 501 list ids (N1)", "ids.size() <= 500", "ids.size() <= 501"],
+    [
+        "Pins: two ids in one entry (N1)",
+        "ids.join(',').size() == ids.size() * 21 - 1\n            && ",
+        "",
+    ],
+    [
+        "Pins: ids of 19 and 21 characters (N1)",
+        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "'[A-Za-z0-9]{19,21}(,[A-Za-z0-9]{19,21})*'",
+    ],
+    [
+        "Pins: an id with a _ (N1)",
+        "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
+        "'[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
+    ],
     ["Display name: any value (P4)", "&& validName(doc.displayName))", ")"],
     ["Display name update: the role too (P4)", "['displayName'])", "['displayName', 'role'])"],
     [
