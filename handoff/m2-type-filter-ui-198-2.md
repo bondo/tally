@@ -15,7 +15,7 @@ The app is wrong, not the filter. The failing wait is the FIRST `awaitOnlyTheCol
 
 ## Next
 1. Failing test first in `ListsViewModelTest`: the overview gives null until verification, then rows, without `retry()`.
-2. Likely fix: inject `EmailGate` (`core/domain/.../start/StartGates.kt`, `verified()`, fake in `FakeStartGates.kt`) into `ListsViewModel`
+2. Likely fix: inject `EmailVerification` (`core/domain/.../start/StartGates.kt`, `verified()`, fake in `FakeStartGates.kt`) into `ListsViewModel`
    and restart the overview when it turns true (beside `retries`). Check the negative case (stays unverified) and that a signed-in verified
    start reads once. Alternative: collect the state only on the Lists route (larger: `TallyApp` takes the value).
 3. Keep `TypeFilterTest` as it is; do not raise the timeout or sign out and in to hide this. Goldens should not change.
