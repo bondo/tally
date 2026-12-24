@@ -765,7 +765,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | done | M2-154 | implementer |  |
 | M2-144 | Tooling&#58; the size count and the removed-check-setting guard leave out the whole-file deletion of … | done | none | implementer |  |
 | M2-144.1 | Tooling&#58; scripts/pr_size.py is a protected process file | done | M2-144 | implementer |  |
-| M2-144.1.1 | firebase/ dev dependencies&#58; bump minimatch to 11.0.10 and glob 13 to 14.0.6 (alerts #54 and #25) | ready | none | implementer |  |
+| M2-144.1.1 | firebase/ dev dependencies&#58; bump minimatch to 11.0.10 and glob 13 to 14.0.6 (alerts #54 and #25) | in progress | none | implementer | [#1460](https://github.com/bondo/tally/issues/1460) |
 | M2-104 | Fix main ui&#58; HouseholdManagementTest, a removed member stays in members (#1077) | done | M2-101 | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
@@ -787,7 +787,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-135.2 | Delete the shard runner that only the prompt rule tests used | done | M2-135 | implementer |  |
 | M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | done | M2-135, M2-135.4 | implementer |  |
 | M2-135.4 | Tooling&#58; guards.sh accepts the removal of the three test lines of the removed deletion exemption | done | M2-135 | implementer |  |
-| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | ready | M2-135.3 | implementer |  |
+| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | in progress | M2-135.3 | implementer | [#1462](https://github.com/bondo/tally/issues/1462) |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
@@ -816,7 +816,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-207 | Tooling&#58; the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI s… | done | M2-193 | implementer |  |
-| M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | ready | M2-207 | implementer |  |
+| M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | in progress | M2-207 | implementer | [#1463](https://github.com/bondo/tally/issues/1463) |
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
 | M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | done | M2-197.2 | implementer |  |
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | ready | M2-197 | implementer |  |
@@ -902,12 +902,12 @@ flowchart LR
     n9["M2-213.2 Data layer of M2-213: note each queued… (in progress)"]:::progress
     n10["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n11["M2-164.1 Tooling: remove the unused Sonnet revi… (in progress)"]:::progress
-    n12["M2-144.1.1 firebase/ dev dependencies: bump mini… (ready)"]:::ready
-    n13["M2-135.5 Tooling: take the exemption for the th… (ready)"]:::ready
+    n12["M2-144.1.1 firebase/ dev dependencies: bump mini… (in progress)"]:::progress
+    n13["M2-135.5 Tooling: take the exemption for the th… (in progress)"]:::progress
     n14["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
     n15["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n16["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
-    n17["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
+    n17["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
     n18["M2-197.1 Data: pin and unpin a list#59; pinned list… (ready)"]:::ready
     n19["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
     n20["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
@@ -1010,7 +1010,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-09 | Rules 2&#58; the logs when a list is shared, left or deleted | blocked | M3-08 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
 | M3-11 | Domain&#58; the other side of a conflict | done | M3-02.1 | implementer |  |
-| M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | ready | M3-11 | implementer |  |
+| M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | in progress | M3-11 | implementer | [#1461](https://github.com/bondo/tally/issues/1461) |
 | M3-11.1.1 | Domain&#58; a removal, a late Undo and a late Redo through a conflict | blocked | M3-11.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.1 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
@@ -1048,7 +1048,7 @@ flowchart LR
     n9["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n10["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
     n11["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
-    n12["M3-11.1 Domain: the two steps of Undo and Red… (ready)"]:::ready
+    n12["M3-11.1 Domain: the two steps of Undo and Red… (in progress)"]:::progress
     n13["M3-11.1.1 Domain: a removal, a late Undo and a … (blocked)"]:::blocked
     n14["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n15["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
@@ -1496,6 +1496,11 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1428](https://github.com/bondo/tally/issues/1428): M2-213.2&#58; note each queued write, and read back what landed (review D-03, data layer)
+- **PR to merge** [#1439](https://github.com/bondo/tally/issues/1439): M2-222&#58; the lowered-threshold check compares every number of a line, not the first one only (#1…
+- **PR to merge** [#1455](https://github.com/bondo/tally/issues/1455): Status sync&#58; M3-O4 done
+- **PR to merge** [#1456](https://github.com/bondo/tally/issues/1456): M2-197.1.1&#58; pinned lists come first (domain)
+- **PR to merge** [#1458](https://github.com/bondo/tally/issues/1458): M2-164.1&#58; remove the unused Sonnet review trial code and lines
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
