@@ -93,11 +93,11 @@ class UpdateBranchGuard(unittest.TestCase):
             self.assertEqual(run("Write", {"file_path": p}, self.d), 0, p)
 
     def test_content_pin(self) -> None:
-        pin = getattr(pretooluse_guard, "UPDATE_BRANCH_SHA256", "")
+        pin = (pretooluse_guard.read_pins() or {}).get("scripts/update-branch.sh", "")
         self.assertRegex(pin, r"^[0-9a-f]{64}$")
         self.assertEqual(pin, hashlib.sha256(read_bytes(REAL)).hexdigest(), "a legitimate edit of the wrapper updates the pin in the same PR")
-        src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pretooluse_guard.py")).decode("utf-8")
-        self.assertEqual(len(re.findall(r'(?m)^UPDATE_BRANCH_SHA256 = "[0-9a-f]{64}"', src)), 1)
+        src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pins")).decode("utf-8")
+        self.assertEqual(len(re.findall(r"(?m)^[0-9a-f]{64}  scripts/update-branch\.sh$", src)), 1)
         real = read_bytes(REAL)
         for name, content in (("appended", real + b"gh pr merge 5\n"), ("crlf", real.replace(b"\n", b"\r\n")), ("empty", b""), ("truncated", real[:-5])):
             d = fresh(content)

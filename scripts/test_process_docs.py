@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(HERE, "hooks"))
 
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files
 import run_hook_tests  # noqa: E402  # justified: the same skip gate as the hook suite (R12-04)
+from test_guard_pins import RECOVERY  # noqa: E402  # justified: the command its tests run is the one the document must quote
 from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, WRAPPER_RULE  # noqa: E402  # justified: one source for the rules
 
 PLAN = "docs/PLAN.md"
@@ -163,6 +164,17 @@ class Permissions(Has):
             self.assertIn(needle, bullet, needle)
 
 
+class GuardConflict(Has):
+    # trace: M2-244
+    def test_orchestration_gives_the_way_out_of_a_merge_that_conflicts_in_the_guard(self):
+        m = re.search(r"^\* \*\*A merge that may conflict in the guard\b.*?(?=^\* \*\*|^### )", read(ORCHESTRATION), re.S | re.M)
+        self.assertIsNotNone(m, "section 7.1 needs an 'A merge that may conflict in the guard' bullet")
+        bullet = m.group(0)
+        self.assertIn(RECOVERY, bullet)  # the exact command scripts/hooks/test_guard_pins.py runs
+        for needle in ("scripts/hooks/guard.pins", "`git merge --abort`", "one command", "sha256sum", "fresh session", "/tmp/pretooluse_guard.conflict"):
+            self.assertIn(needle, " ".join(bullet.split()), needle)
+
+
 class ProcessFileLists(Has):
     # trace: M2-144.1
     def test_the_documented_lists_name_every_process_file(self):
@@ -209,6 +221,8 @@ BROKEN = {
     "test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits": [(ORCHESTRATION, drop("`refs/remotes/origin/main`"))],
     "test_add_repo_bullet_names_the_rule_and_its_limits": [(ORCHESTRATION, drop("**Attaching the repository"))],
     "test_orchestration_names_the_rules_and_their_limits": [(ORCHESTRATION, drop("install_linters.sh"))],
+    "test_orchestration_gives_the_way_out_of_a_merge_that_conflicts_in_the_guard": [
+        (ORCHESTRATION, drop("git show origin/main:scripts/hooks/pretooluse_guard.py"))],
     "test_the_documented_lists_name_every_process_file": [
         ("CLAUDE.md", drop("`scripts/linters.pins`")), (ORCHESTRATION, drop("`scripts/linters.pins`"))],
 }

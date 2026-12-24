@@ -8134,6 +8134,17 @@ depends_on = []
 notes = "Proposal 11 of the CI speed review (7973387338 on #1207), owner yes 7996694984 on #1088: every test kept; accepted that a failure no longer says which of the two git settings (GIT_DIR, hostile global config) caused it. The normal run stays. Tooling env"
 
 # slot 4
+
+[[task]]
+id = "M2-244"
+title = "M2-FU: a merge conflict on a pin line no longer locks the session that merges (#1343)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "#1343. The guard's SHA-256 pins move to scripts/hooks/guard.pins (data, read beside the guard): a conflicted, missing or unreadable pin file refuses only the pinned calls. ORCHESTRATION 7.1 gives the one command for a merge that may conflict in the guard's code. Tooling env"
 [[task]]
 id = "MO-O24"
 title = "Approve the pinned-list line of the privacy text (en, da)"

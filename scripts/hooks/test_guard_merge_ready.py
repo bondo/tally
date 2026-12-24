@@ -123,13 +123,13 @@ class MergeReadyGuard(unittest.TestCase):
 
     # trace: M6-05.1.1.4
     def test_content_pins(self):
-        for name, const in (("merge_ready.py", "MERGE_READY_SHA256"), ("repo_slug.py", "REPO_SLUG_SHA256")):
-            pin = getattr(pretooluse_guard, const, "")
-            self.assertRegex(pin, r"^[0-9a-f]{64}$", const)
+        src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pins")).decode("utf-8")
+        for name in FILES:
+            pin = (pretooluse_guard.read_pins() or {}).get("scripts/" + name, "")
+            self.assertRegex(pin, r"^[0-9a-f]{64}$", name)
             self.assertEqual(pin, hashlib.sha256(read_bytes(os.path.join(ROOT, "scripts", name))).hexdigest(),
-                             f"a legitimate edit of scripts/{name} updates {const} in the same PR")
-            src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pretooluse_guard.py")).decode("utf-8")
-            self.assertEqual(len(re.findall(rf'(?m)^{const} = "[0-9a-f]{{64}}"', src)), 1, const)
+                             f"a legitimate edit of scripts/{name} updates its line in scripts/hooks/guard.pins in the same PR")
+            self.assertEqual(len(re.findall(rf"(?m)^[0-9a-f]{{64}}  scripts/{re.escape(name)}$", src)), 1, name)
         for key in ("merge_ready", "repo_slug"):
             real = read_bytes(os.path.join(ROOT, "scripts", key + ".py"))
             for what, content in (("appended", real + b"\nimport os; os.system('gh pr merge 5')\n"), ("crlf", real.replace(b"\n", b"\r\n")),
