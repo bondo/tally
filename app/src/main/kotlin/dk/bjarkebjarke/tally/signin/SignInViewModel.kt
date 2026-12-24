@@ -56,8 +56,12 @@ class SignInViewModel
         /** The code step has been shown for [SignInUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 
-        /** The screen has shown the message: it does not show it again. */
-        fun messageShown() = state.update { it.copy(message = null) }
+        /**
+         * The screen has shown the message: it does not show it again. [SignInMessage.NeedsConnection] is a line on the
+         * screen, not a snackbar, so it stays until the next try.
+         */
+        fun messageShown() =
+            state.update { if (it.message == SignInMessage.NeedsConnection) it else it.copy(message = null) }
     }
 
 data class SignInUiState(

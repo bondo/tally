@@ -76,24 +76,6 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun theOtherMessagesAreSpentOnceShown() {
-        val others =
-            listOf(
-                GoogleSignInResult.NoAccount,
-                GoogleSignInResult.EmailHasPasswordAccount,
-                GoogleSignInResult.Failed,
-            )
-        for (result in others) {
-            authentication.googleResult = result
-            val viewModel = viewModel()
-            viewModel.continueWithGoogle()
-            viewModel.uiState.value.message shouldNotBe null
-            viewModel.messageShown()
-            viewModel.uiState.value shouldBe SignInUiState()
-        }
-    }
-
-    @Test
     fun aNeededSecondFactorAsksForTheCodeStepOnceWithNoMessage() {
         authentication.googleResult = GoogleSignInResult.SecondFactorNeeded
         val viewModel = viewModel()
@@ -163,11 +145,20 @@ class SignInViewModelTest {
 
     @Test
     fun aShownMessageIsCleared() {
-        connectivity.online = false
-        val viewModel = viewModel()
-        viewModel.continueWithGoogle()
-        viewModel.messageShown()
-        viewModel.uiState.value shouldBe SignInUiState()
+        val others =
+            listOf(
+                GoogleSignInResult.NoAccount,
+                GoogleSignInResult.EmailHasPasswordAccount,
+                GoogleSignInResult.Failed,
+            )
+        for (result in others) {
+            authentication.googleResult = result
+            val viewModel = viewModel()
+            viewModel.continueWithGoogle()
+            viewModel.uiState.value.message shouldNotBe null
+            viewModel.messageShown()
+            viewModel.uiState.value shouldBe SignInUiState()
+        }
     }
 
     @Test
