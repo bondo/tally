@@ -7076,6 +7076,17 @@ notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, Re
 # slot 1
 
 [[task]]
+id = "M2-251"
+title = "Flaky test: the app journey tests wait for a new list to reach the server before sharing it (#1434)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1434, after M2-220. Test only: JourneySteps.shareList waits for pending writes. The app is right when a user shares before the create lands (clear message, a retry works): evidence on #1434"
+
+[[task]]
 id = "M2-221"
 title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
 milestone = "M2"
