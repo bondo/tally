@@ -957,13 +957,14 @@ class SlowWorkflow(unittest.TestCase):
                 self.flagged(self.moved(old, old + "    defaults: {run: {shell: 'true {0}'}}\n", name), f"{name.rsplit('/', 1)[1]} job {job}: `defaults`")
 
     def test_ci_yml_must_call_the_slow_workflow_exactly_so(self):
-        caller = "    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"
+        caller = "    if: github.event_name == 'push'\n    uses: $/.github/workflows/ci-slow.yml\n"
         cases = (
             (fixture.CALLER, ""),
             (caller, caller + "    secrets: inherit\n"),
             (caller, caller.replace("push", "pull_request")),
             (caller, caller.replace("    if: github.event_name == 'push'\n", "")),
-            (caller, caller.replace("./.github/workflows/ci-slow.yml", "./.github/workflows/guards.yml")),
+            (caller, caller.replace("ci-slow.yml", "guards.yml")),
+            (caller, caller.replace("$/", "./")),  # zizmor refuses it (self-repository)
             (fixture.CALLER, fixture.CALLER.replace("  slow:", "  later:")),
         )
         for old, new in cases:

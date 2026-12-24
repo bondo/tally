@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import java.util.UUID
 
 /**
  * The Firebase emulators of the `ui` job (`firebase emulators:exec --only auth,firestore`, project `demo-tally`) on the
@@ -101,14 +102,15 @@ object FirebaseEmulator {
 
     /**
      * A phone on a slow link (M2-166): its own app, with Auth on the emulator and Firestore pointed at [port] on this
-     * device, where a [SlowLink] forwards to the emulator. One app per port, never deleted, as [app].
+     * device, where a [SlowLink] forwards to the emulator. A new app per call, never deleted, as [app], so its name is
+     * not the port, which a later link can get again.
      */
     @Synchronized
     fun slowApp(
         context: Context,
         port: Int,
     ): FirebaseApp {
-        val app = FirebaseApp.initializeApp(context, app(context).options, "$SLOW_APP_NAME-$port")
+        val app = FirebaseApp.initializeApp(context, app(context).options, "$SLOW_APP_NAME-${UUID.randomUUID()}")
         auth(app)
         FirebaseFirestore.getInstance(app).useEmulator(LOOPBACK, port)
         return app

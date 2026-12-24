@@ -29,7 +29,8 @@
     "@firebase/firestore": {
       "@grpc/grpc-js": "1.14.7"
     },
-    "minimatch@>=7 <11": "11.0.8",
+    "glob@>=13 <14": "14.0.6",
+    "minimatch@>=7 <11": "11.0.10",
     "tar": "8.0.2",
     "uuid": "11.1.1"
   }

@@ -29,7 +29,7 @@ private val TO_OAT = Edit(ItemFields(MILK), ItemFields("Oat milk"))
 
 private fun time(n: Int) = Instant.ofEpochMilli(n.toLong())
 
-internal val ListItem.values get() = ItemValues(ItemFields(name, releaseYear, reReleaseYear), have, createdAt)
+internal val ListItem.values get() = kept(createdAt)
 
 /** What [change] writes; null: the check. */
 internal fun written(change: HistoryChange): Set<ItemField?> =

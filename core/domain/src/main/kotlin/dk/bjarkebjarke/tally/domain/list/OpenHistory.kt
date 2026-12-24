@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.time.Instant
 
 /**
@@ -7,26 +10,35 @@ import java.time.Instant
  * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
- * write of mine; what only the earlier of two snapshots showed that both waited for a write of mine ([settled]); and a
- * write of mine that the server denied counts as changed by others only when a snapshot shows its value gone. If I
- * wrote the item again, or someone else's same value comes at once, it still looks like mine (for M3-04.1).
- * Every entry's `at` is null: one phone's changes are in the order of their ids.
+ * write of mine; and what only the earlier of two snapshots showed that both waited for a write of mine ([settled]).
+ * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
+ * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
  * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
- * passes the snapshots and those answers in the order the copy gave them, and [plan]s once all are settled. When a
- * write cannot be sent (signed out) the whole history goes. Thread-safe.
+ * passes the snapshots and those answers in the order the copy gave them, and [plan]s the next step once all are
+ * settled ([quiet]). When a write cannot be sent (signed out) the whole history goes ([OpenHistories.end]).
+ * Thread-safe.
  */
 class OpenHistory(
-    private val me: String,
+    val me: String,
 ) {
     private val entries = mutableListOf<HistoryEntry>()
     private val dropped = mutableSetOf<String>()
+    private val denied = mutableSetOf<String>()
     private val items = HashMap<String, Noted>()
+    private val allSettled = MutableStateFlow(true)
+    private val steps = MutableStateFlow(StepsOffered())
+
+    /** Whether Undo and Redo have a step to take: their buttons are on. */
+    val offered: StateFlow<StepsOffered> = steps.asStateFlow()
+
+    /** Whether every write noted is [settled]. */
+    val quiet: StateFlow<Boolean> = allSettled.asStateFlow()
 
     /**
      * Notes [change] of [itemId], its values as stored (a trimmed name), before it is sent; [item]: the phone's copy it
      * was planned on, null when not there. An Undo or Redo names its step ([HistoryStep.id]) as [undoes] or [redoes].
-     * The entry's id, for [settled].
+     * The entry's id, for [settled], [denied] and [resent].
      */
     @Synchronized
     fun note(
@@ -39,6 +51,8 @@ class OpenHistory(
         val entry = HistoryEntry(id(entries.size + 1), null, itemId, change, undoes, redoes)
         entries += entry
         items.getOrPut(itemId) { Noted(Shown.of(item)) }.unsettled += entry
+        allSettled.value = false
+        steps.value = stacks().offered
         return entry.id
     }
 
@@ -50,6 +64,34 @@ class OpenHistory(
         noted.unsettled -= entry
         noted.shown = noted.shown.after(entry.change)
         if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
+        // Last: who waits for quiet may be resumed in place, and plans at once.
+        allSettled.value = items.values.all { it.unsettled.isEmpty() }
+    }
+
+    /**
+     * The server refused the write noted as [id], so it is as if never made (M3.md H2: a denied batch leaves no entry):
+     * no step, and an Undo or Redo gives its step back. What it wrote counts as changed by others since all the same:
+     * the server may hold someone else's value there, which looks like mine if I wrote the item again (S1-01 of #1420).
+     * So an older step of mine of the same field, or the one given back, is dropped at its tap, also when nobody did.
+     */
+    @Synchronized
+    fun denied(id: String) {
+        denied += id
+        val entry = entries.first { it.id == id }
+        val others = items.getValue(entry.itemId).others
+        entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
+        steps.value = stacks().offered
+    }
+
+    /**
+     * The write noted as [id], once [denied], is sent again, planned on what the server held then, so it is a step
+     * again. What it wrote still counts as changed by others since: it may have landed on a change of someone else that
+     * this phone never showed, which its Undo would write over.
+     */
+    @Synchronized
+    fun resent(id: String) {
+        denied -= id
+        steps.value = stacks().offered
     }
 
     /** A snapshot of the open list: [read] answers those of the given items, the ones I changed, that it holds. */
@@ -61,7 +103,22 @@ class OpenHistory(
 
     /** What Undo and Redo do next, without the steps [plan] dropped. */
     @Synchronized
-    fun stacks(): HistoryStacks = History.stacks(entries, dropped)
+    fun stacks(): HistoryStacks = History.stacks(entries.filter { it.id !in denied }, dropped)
+
+    /**
+     * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
+     * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted.
+     */
+    @Synchronized
+    fun removal(itemId: String): HistoryStep? {
+        val mine = entries.filter { it.itemId == itemId && it.id !in denied }
+        val made = mine.lastOrNull { it.change is HistoryChange.Remove && it.undoes == null && it.redoes == null }
+        return made?.let { HistoryStep(it.id, mine.last { last -> it.id in setOf(last.id, last.undoes, last.redoes) }) }
+    }
+
+    /** The last name the item [itemId], one I changed, was seen with. */
+    @Synchronized
+    fun name(itemId: String): String = items.getValue(itemId).name
 
     /**
      * What the Undo or Redo of [step] writes ([StepPlans.plan]), by the phone's copy of its [item] (null: not there),
@@ -82,6 +139,7 @@ class OpenHistory(
         val timed = step.copy(last = step.last.copy(at = createdAt)) // an item's createdAt is the time of its add
         return StepPlans.plan(timed, item, itemCount, me, others).also {
             if (it == StepPlan.ChangedSince) dropped += step.last.id
+            steps.value = stacks().offered
         }
     }
 
@@ -114,8 +172,15 @@ class OpenHistory(
 
     /** An item I changed: what others wrote last after which entry of mine ([others]; null: its have). */
     private class Noted(
-        var shown: Shown,
+        first: Shown,
     ) {
+        var name = first.fields?.name.orEmpty()
+            private set
+        var shown = first
+            set(now) {
+                field = now
+                now.fields?.let { name = it.name }
+            }
         val unsettled = mutableListOf<HistoryEntry>()
         val others = HashMap<ItemField?, String>()
         var held: Shown? = null
@@ -140,7 +205,7 @@ class OpenHistory(
 
         companion object {
             fun of(item: ListItem?): Shown =
-                item?.run { Shown(ItemFields(name, releaseYear, reReleaseYear), have, updatedAt, updatedBy) }
+                item?.run { Shown(fields, have, updatedAt, updatedBy) }
                     ?: Shown(null)
         }
     }

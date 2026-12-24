@@ -40,6 +40,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.submitOnDone
 
 const val SECOND_FACTOR_TITLE_TAG = "second_factor_title"
@@ -88,7 +89,10 @@ fun SecondFactorRoute(
     )
 }
 
-/** Wireframe 31: the note, the code field (a field error for a wrong or short code), one error line, "Verify". */
+/**
+ * Wireframe 31: the note, the code field (a field error for a wrong or short code), one error line, "Verify". "Too many
+ * attempts" is a card that replaces the line and disables "Verify" (wireframe 25).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SecondFactorScreen(
@@ -99,6 +103,7 @@ fun SecondFactorScreen(
     modifier: Modifier = Modifier,
 ) {
     val wrong = if (state.codeWrong) stringResource(R.string.second_factor_code_wrong) else null
+    val canVerify = !state.busy && state.error != SecondFactorError.TooManyAttempts
     Scaffold(
         modifier,
         topBar = {
@@ -138,23 +143,32 @@ fun SecondFactorScreen(
                 keyboardOptions =
                     KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                 keyboardActions =
-                    submitOnDone(!state.busy, onVerify),
+                    submitOnDone(canVerify, onVerify),
             )
-            state.error?.let {
-                Text(
-                    stringResource(it.text()),
-                    Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            ErrorLine(state.error)
             Button(
                 onVerify,
                 Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(SECOND_FACTOR_VERIFY_TAG),
-                enabled = !state.busy,
+                enabled = canVerify,
             ) { Text(stringResource(R.string.second_factor_verify)) }
         }
     }
+}
+
+/** The one error under the field, or the too-many-attempts card; nothing when there is none. */
+@Composable
+private fun ErrorLine(error: SecondFactorError?) {
+    if (error == null) return
+    if (error == SecondFactorError.TooManyAttempts) {
+        TooManyAttemptsCard()
+        return
+    }
+    Text(
+        stringResource(error.text()),
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @StringRes

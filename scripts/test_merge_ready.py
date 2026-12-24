@@ -21,6 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
 import ci_scope  # noqa: E402  # justified: its SELFTESTS are the gate self-tests CI runs without naming them
+import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (R1-03)
@@ -1084,15 +1085,23 @@ class GeneralKindTests(unittest.TestCase):
         self.assertIn("scripts/test_process_docs.py", merge_ready.OWNER_ONLY_FILES)
         self.assertNotIn("scripts/test_process_docs_x.py", merge_ready.OWNER_ONLY_FILES)
 
+    # trace: M2-144.1
+    def test_the_size_count_is_named_in_the_second_layer_and_a_general_pr_that_changes_it_is_refused(self):  # R1-01 of #1259
+        for name in ("scripts/pr_size.py", "scripts/test_pr_size.py"):
+            with self.subTest(name=name):
+                self.assertIn(name, merge_ready.OWNER_ONLY_FILES)
+                self.refused(make_api(files=[file_entry("README.md"), file_entry(name)]), r"outside kind general.*" + re.escape(name))
+        self.assertNotIn("scripts/pr_size_x.py", merge_ready.OWNER_ONLY_FILES)
+
     def test_approved_product_docs_and_gate_docs_are_owner_only(self):  # R1-04: only the real drafts are not
         for name in ("docs/product/flow.md", "docs/product/stories.md", "docs/product/rubric.md", "docs/product/wireframes/01-sign-in-dark.png",
                      "docs/ANDROID-BEST-PRACTICES.md"):
             self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
 
     def test_every_script_a_required_ci_job_runs_is_owner_only(self):  # R1-05: still true, now because every scripts/ path is
-        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        ci = ci_jobs_fixture.read_single(ROOT)  # M2-206: with the jobs of ci-slow.yml
         found = set(re.findall(r"scripts/[\w./-]+\.(?:py|sh)", ci))
-        self.assertIn("scripts/check_gradle_repos.py", found)
+        self.assertLessEqual({"scripts/check_gradle_repos.py", "scripts/release_launch.py"}, found)
         for name in sorted(found):
             with self.subTest(name=name):
                 self.assertTrue(merge_ready.owner_only(name))

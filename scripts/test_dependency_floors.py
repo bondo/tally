@@ -78,8 +78,29 @@ class NpmRules(unittest.TestCase):
     def test_minimatch_range_edges(self):
         for bad in ("7.0.0", "9.0.9", "10.2.6", "11.0.0"):
             self.assertEqual(len(self.flagged(minimatch=bad)), 1, bad)
-        for ok in ("3.1.5", "5.1.9", "6.2.3", "11.0.1", "11.0.8"):
+        for ok in ("3.1.5", "5.1.9", "6.2.3", "11.0.1", "11.0.5"):
             self.assertEqual(self.flagged(minimatch=ok), [], ok)
+
+    # trace: M2-144.1.1
+    def test_minimatch_11_0_range_edges(self):
+        # GHSA-3924-r96c-gp9w: >=11.0.6 <=11.0.9, first fixed in 11.0.10.
+        for bad in ("11.0.6", "11.0.8", "11.0.9"):
+            problems = self.flagged(minimatch=bad)
+            self.assertEqual(len(problems), 1, bad)
+            self.assertIn("11.0.10", problems[0])
+        for ok in ("11.0.5", "11.0.10", "11.0.11", "11.1.0"):
+            self.assertEqual(self.flagged(minimatch=ok), [], ok)
+
+    # trace: M2-144.1.1
+    def test_glob_range_edges(self):
+        # GHSA-qxr8-q827-836c: >=13.0.5 <=14.0.5, first fixed in 14.0.6.
+        for bad in ("13.0.5", "13.0.7", "14.0.0", "14.0.5"):
+            problems = self.flagged(glob=bad)
+            self.assertEqual(len(problems), 1, bad)
+            self.assertIn("14.0.6", problems[0])
+        for ok in ("10.5.0", "13.0.4", "14.0.6", "14.0.9"):
+            self.assertEqual(self.flagged(glob=ok), [], ok)
+        self.assertEqual(self.flagged(**{"glob-parent": "13.0.7"}), [])
 
     def test_uuid(self):
         self.assertEqual(len(self.flagged(uuid="9.0.1")), 1)
@@ -190,6 +211,8 @@ ALERT_VERSIONS = [
     ("npm", "@grpc/grpc-js", "1.9.16", "1.13.5", "1.13.6"),
     ("npm", "minimatch", "9.0.9", "11.0.0", "11.0.1"),
     ("npm", "minimatch", "10.2.6", "11.0.0", "11.0.1"),
+    ("npm", "minimatch", "11.0.8", "11.0.9", "11.0.10"),
+    ("npm", "glob", "13.0.7", "14.0.5", "14.0.6"),
     ("npm", "uuid", "9.0.1", "11.1.0", "11.1.1"),
     ("npm", "tar", "7.5.22", "8.0.1", "8.0.2"),
     ("gradle", "org.freemarker:freemarker", "2.3.32", "2.3.34", "2.3.35"),
@@ -268,7 +291,7 @@ class RuleTable(unittest.TestCase):
         self.assertTrue(df.version_key("1.13.10") > df.version_key("1.13.6"))
         self.assertTrue(df.version_key("2.0.6.1") > df.version_key("2.0.6"))
         self.assertTrue(df.version_key("33.7.2-jre") > df.version_key("33.7.1-jre"))
-        self.assertTrue(df.version_key("11.0.8") > df.version_key("11.0.1"))
+        self.assertTrue(df.version_key("11.0.10") > df.version_key("11.0.8"))
 
 
 class Repo(unittest.TestCase):

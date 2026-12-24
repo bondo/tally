@@ -2,8 +2,11 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
+import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.list.detachUntilSent
@@ -33,12 +36,19 @@ import kotlinx.coroutines.withContext
  */
 class FirestoreSession(
     private val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
+    /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
+    internal val queued: QueuedRecord? = null,
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
     UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
-    constructor(emulator: FirestoreEmulator? = null, settling: CoroutineScope = CoroutineScope(SupervisorJob())) : this(
+    constructor(
+        emulator: FirestoreEmulator? = null,
+        settling: CoroutineScope = CoroutineScope(SupervisorJob()),
+        queued: QueuedRecord? = null,
+    ) : this(
         settling,
+        queued,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )
@@ -78,6 +88,10 @@ class FirestoreSession(
     @Volatile internal var unanswered = UnansweredListens(settling)
         private set
 
+    /** The item changes denied behind a new list's denied create (M2-128.4.1); [clear] forgets them. */
+    @Volatile internal var deniedLists = DeniedLists<HeldChange>()
+        private set
+
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
@@ -94,7 +108,7 @@ class FirestoreSession(
 
     /**
      * Once started it finishes, also for a cancelled caller, so it never leaves a terminated instance over files it has
-     * not deleted.
+     * not deleted. False when the files or the [queued] record could not be cleared.
      */
     override suspend fun clear(): Boolean {
         val instance = firestore()
@@ -103,9 +117,10 @@ class FirestoreSession(
                 unsent.clear()
                 instance.terminate().await()
                 unanswered = UnansweredListens(settling)
+                deniedLists = DeniedLists()
                 instance.clearPersistence().await()
+                queued?.clear() ?: true
             }
-            true
         } catch (expected: FirebaseFirestoreException) {
             // The files could not be deleted; the next try starts from a new instance.
             false

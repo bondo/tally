@@ -128,11 +128,23 @@ Rules that follow from the table:
 
 ### 2.0 Test-first rule (standing owner rule)
 
-Every code change is preceded by a failing test (only purely documentation changes are exempt): write the failing test, see it fail, change the code, see it pass.
+Every code change is preceded by a failing test (documentation changes and the four kinds below are exempt): write the failing test, see it fail, change the code, see it pass.
 Show this in commit order and messages (test commit first, or test and fix in one commit with the red run noted).
 It covers tooling as much as app code: hooks, guards, scripts, CI checks and `tasks.py`. Every tool has automated
 tests that run in `verify.sh` and CI, including **negative cases** (the tool must fail on a bad input). Reviewers flag
 code changes that lack tests (severity per `REVIEW.md`, which owns severities: an untested gate, guard or other tooling check is `major`, other untested changes `minor`).
+
+Four kinds of commit need no failing test and no exception (owner decision 8026202868 on #1430):
+
+1. **Dependency updates** that change only version, lock, checksum and licence-list files.
+2. **A new library added in the same commit as the failing tests that need it and an empty stub**; a later commit brings the behaviour.
+3. **Deleting unused code** together with its own tests: nothing that is left uses it, and a test goes only with the code it tests.
+4. **Formatting, comments and descriptive text** that no code reads.
+
+Everything that changes behaviour stays test-first; any other shape takes an exception (`docs/DECISIONS.md` RA6). Also test-first: a test-only
+dependency (`testImplementation`, `androidTestImplementation`) added with the first test that uses it (7804682580), and a compile stub in the
+failing-test commit when a later commit changes code (7688187519 item 1). `scripts/approve_facts.py` passes only what it can prove from the diff
+and names the kind (kind 1 so far; 3 and 4: M2-219.1, 2: M2-219.2); the approver may apply this rule by hand to a FAIL.
 
 ### 2.1 Session tags
 
@@ -389,7 +401,7 @@ One-off renumbering (old ids appear only in earlier commits, review comments and
   no `severity:` or `target:`; targeting a milestone whose burn-down is already done or dropped; more than one `severity:`/`target:` label)
 * owner issues closed without completion (not planned, duplicate, …) while the task is still `todo`
 * linked issues that disagree (one open, one closed)
-* owner-task issues (§4.5; needs `--issues`; not part of `--check`): a ready owner task with no open `[owner] <id>:` issue (an open
+* owner-task issues (§4.5; needs `--issues`): a ready owner task with no open `[owner] <id>:` issue (an open
   issue its `issue` field names also counts); more than one open `[owner] <id>:` issue for a task; an open `[owner]` issue without
   `owner-todo` (judged only when the issue item carries `labels`); a task `issue` field naming an issue whose title names another id
 
@@ -646,7 +658,7 @@ When a batch closes, record rounds, findings per round, total cost and incidents
   **Implementer profile (owner decision 7457791636 item 2 on #640):** use `implementer-sonnet` (Sonnet, medium) by default, and `implementer` (Opus, high) only for the cases in its `use_when` list: a `risk:high` task in the security-rules, sync-merge or release area, and guard, hook or command-parsing tooling (or other tooling) after a failed review round (a fix-round or respawned implementer). Name the pick in the spawn message.
   A running implementer keeps its model (owner decision, #15 comment 7032210967).
   **Effort and size (owner decision 7153510972, items 1-3):** a `risk:high` implementer runs at high effort, not max; max effort only for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge` (§7.2.3 item 4). An implementer hands off at about 30% context (status line), not at the hook stages: it writes `handoff/<branch>.md` at the next step boundary and ends the session. Plan PRs at about 400 counted lines; a PR above 500 counted lines is split before its first review round. The guard thresholds (600/1500) are unchanged and owner-only (§1.1).
-* **Pick the environment before `create_session`** (retro R8). Tasks that touch a process file, any path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/test_process_docs.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`), need the tooling environment
+* **Pick the environment before `create_session`** (retro R8). Tasks that touch a process file, any path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/pr_size.py`, `scripts/test_pr_size.py`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/test_process_docs.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`), need the tooling environment
   (`TALLY_TASK=tooling`); everything else uses the normal one. The task's `notes` names it. A wrong pick blocks the worker.
 * **Smoke task** (retro R10): whenever an environment's setup script changes, run a fresh-session smoke task first (SDK present,
   `scripts/verify.sh --fast` passes) before spawning real work on it.
@@ -654,6 +666,17 @@ When a batch closes, record rounds, findings per round, total cost and incidents
   short and separate from the orchestrator's own check-in, and skipped when your own check-in is due within 30 minutes of the spawn: that check-in does the post-spawn check (7289078829 item 2).
 * **Merge conflicts after a squash-merged stacked PR**: the worker takes `main` in with a **merge commit** (never a rebase
   or force-push). A worker prompt that asks for a force-push is denied by the auto-mode classifier; do not write one.
+* **A merge that may conflict in the guard (M2-244, #1343):** conflict markers in `scripts/hooks/pretooluse_guard.py` end it with a syntax error,
+  which blocks every Bash, Edit and Write call of that session, `git merge --abort` too. So a tooling session whose branch changes the guard merges
+  `main` with this one command (commit and push first, then `git fetch origin main`), which keeps the guard runnable:
+
+  `git merge --no-edit origin/main || { grep -q '^<<<<<<< ' scripts/hooks/pretooluse_guard.py && cp scripts/hooks/pretooluse_guard.py /tmp/pretooluse_guard.conflict && git show origin/main:scripts/hooks/pretooluse_guard.py > /tmp/pretooluse_guard.main && cp /tmp/pretooluse_guard.main scripts/hooks/pretooluse_guard.py; }`
+
+  When the guard conflicted, the command ends with exit 0 although the merge is unfinished (check `git status`): the checkout holds `main`'s guard
+  and `/tmp/pretooluse_guard.conflict` holds both sides. Read it, write the branch's own change into the guard again, and only then finish the merge.
+  A conflict in any other file under `scripts/`, the SHA-256 pins in `scripts/hooks/guard.pins` included, leaves the guard running: a pin file with
+  conflict markers only refuses the calls it pins until it is resolved (take each line from `sha256sum` of the merged file). A session that is already
+  blocked cannot recover itself: it reports and ends, and a fresh session starts from the pushed head.
 * **Branch lock**: before spawning a writer, set the branch's holder in the state body.
   Only one writer per branch at a time. Reviewers hold no lock and never push.
 * **Concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 %; docs/DECISIONS.md PC1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow.
@@ -730,7 +753,6 @@ The one home of these rules; `REVIEW.md` and `agents/roles.yaml` link here.
 
 * **On Sonnet:** ordinary full review rounds stay on `reviewer-sonnet` (Sonnet, high) for good (session tag `role:reviewer`; `spawn_msg.py reviewer --profile` picks it) (7956655498).
 * **Unchanged, on Opus:** PRs in the security-rules, sync-merge and release areas (role `reviewer`), plan review (role `reviewer`; the script takes a PR that changes a `docs/milestones/*.md` and nothing outside `docs/` and `handoff/` for one), second and escalation reviewers, the approver (except `approver-sonnet`, §7.5), the orchestrator (7956655498).
-* **Trial ended:** the trial of 7928611659 and its Opus check are over; M2-161 switched the check off and M2-164.1 removes the trial code and lines still left (7956655498).
 
 ### 7.3 Results
 
@@ -821,17 +843,18 @@ Measure (owner decision 7778294128): the next orchestrators' `handover-metrics` 
   `mark-ready.sh` as a process file and checks the command's first word (also after unquoting, and writes to such names): if it names `mark-ready.sh`, the command is allowed only as
   the **whole command**, exactly `scripts/mark-ready.sh <N>` and nothing before, after or beside it (no `;`, `&&`, `||`, `|`, `&`,
   newline, group, subshell, `cd`, env prefix, wrapper, redirect or substitution), from the project root, and only while
-  the script is a regular file, not a symlink, whose SHA-256 equals the pin in the guard, because edits that never name the file
+  the script is a regular file, not a symlink, whose SHA-256 equals its pin in `scripts/hooks/guard.pins` (data beside the guard, read only for
+  the pinned calls; a missing, unreadable or malformed pin file refuses them all), because edits that never name the file
   (`sed -i scripts/*.sh`, `cp -t scripts`) cannot all be caught. The hash is taken before the command runs, so a compound could
   rewrite the script after it (R4-01). Residual risks the owner accepts: a background process started by an earlier tool call can still
-  swap the file between the hash and the `exec`; the guard is loaded from the working tree, so a branch switch replaces guard and pin
+  swap the file between the hash and the `exec`; the guard and its pin file are loaded from the working tree, so a branch switch replaces guard and pin
   (owner review of the branch is the control); the auto-mode classifier and Claude Code's matcher semantics cannot be tested here; a `gh` (or `bash`) replaced in the fixed directories, which a root session can write; and a process environment (`LD_PRELOAD` and similar) injected by an earlier approved step through the shell snapshot or profile, which `bash -p` does not close (it does close `BASH_ENV`, `ENV` and exported functions); and a shell function named `scripts/mark-ready.sh` or `scripts/update-branch.sh` written into that snapshot or profile, which bash runs instead of the file (the guard's hash check and the shebang never see it). Interpreter forms such as `bash scripts/mark-ready.sh N` do not match
   the allow rule and go to the normal permission check. The script finds neither `bash` nor `gh` through `PATH` (R5-03: `#!/bin/bash -p`, fixed `gh` directories). A legitimate edit of the script updates the pin in the same tooling PR.
   Merging stays with the orchestrator and the owner (§1, §7.5), never with this rule. Changing the allow list or the script is an owner-only,
   tooling-session change (CODEOWNERS covers `/.claude/` and `/scripts/`); `scripts/hooks/test_settings_permissions.py` and
   `scripts/hooks/test_mark_ready.py` fail if the list holds anything else or the script accepts anything but a PR number.
 * **Updating a branch (owner decision, #15 comment 7008033864):** The orchestrator updates a PR's branch itself with `scripts/update-branch.sh <N> <expected head sha>` (owner decision, #15 comment 7008033864), then waits for the checks; the script is, with `scripts/merge_ready.py`, one of the two calls of its merge step. `scripts/update-branch.sh` makes one fixed PUT to `pulls/N/update-branch` with `expected_head_sha` (GitHub refuses a moved head). Same pattern as `mark-ready.sh`: exactly two arguments (digits, no leading zero; 40 lowercase hex), `/bin/bash -p`, `gh` only from fixed directories, fixed PATH; GH_HOST/GH_REPO cannot redirect the call.
-  `.claude/settings.json` pre-allows exactly one more rule for it, `Bash(scripts/update-branch.sh *)`; the PreToolUse guard treats every file named `update-branch.sh` as a process file, allows the command only as the whole command, exactly `scripts/update-branch.sh <PR number> <40-hex sha>` from the project root, and only while the script is a regular file whose SHA-256 equals its pin (`UPDATE_BRANCH_SHA256`); the residual risks are those of `mark-ready.sh`. Tests: `scripts/hooks/test_update_branch.py`, `test_guard_update_branch.py`, `test_settings_permissions.py`.
+  `.claude/settings.json` pre-allows exactly one more rule for it, `Bash(scripts/update-branch.sh *)`; the PreToolUse guard treats every file named `update-branch.sh` as a process file, allows the command only as the whole command, exactly `scripts/update-branch.sh <PR number> <40-hex sha>` from the project root, and only while the script is a regular file whose SHA-256 equals its pin in `scripts/hooks/guard.pins`; the residual risks are those of `mark-ready.sh`. Tests: `scripts/hooks/test_update_branch.py`, `test_guard_update_branch.py`, `test_settings_permissions.py`.
 * **Branches need not be up to date (docs/DECISIONS.md MG4, owner decision 7541568913 item 4):** "Require branches to be up to date before merging" stays off for good, so PRs merge one after another without an update in between. The orchestrator runs
   `scripts/update-branch.sh` (above) only when `merge_ready.py` refuses for another reason, never as a routine step after each merge; no server-side update-branch is used while one starts no CI. After an update it waits for CI on the new head (`--wait`)
   and only then sends the merge request. This is the single documented exception to "the orchestrator never commits or pushes" (§1 role table): it is a server-side merge of `main`,
@@ -843,7 +866,7 @@ Measure (owner decision 7778294128): the next orchestrators' `handover-metrics` 
   `uses: owner/repo@<sha> # <tag>` pin must carry its tag comment and its `<sha>` must equal the commit that tag points to in `owner/repo` (`git ls-remote`, annotated tags dereferenced; a failed lookup refuses, R2-06); else it squash-merges via REST with
   `<sha>` pinned. With `--wait` only pending or not-yet-reported required checks are waited for (up to 8 minutes, under the 600 s limit of a foreground call; only the checks are polled, and every check of this bullet runs again before a merge); anything else in the first evaluation refuses at once. On a refusal it stops and reports. After a successful merge it closes the open `follow-up` issues the PR body names (`Closes #N` and the like, or `see #N` on a line of its own), as completed with a one-line comment, and prints each close on stdout; a `warning:` line on stderr means a close failed (the merge stands): close that issue by hand (`docs/FOLLOW-UPS.md` §7, M1-271; GitHub's auto-close is off on purpose, this narrow close touches no `[owner]` issue). The script and its test are protected process files (PreToolUse guard); changing them is
   an owner-only tooling change (`scripts/test_merge_ready.py` runs in `verify.sh` and CI). Up to date stays off (MG4); when a branch had to be updated, `--wait` replaces the manual wait for CI. The race check above (M1-220) is what stops a green PR whose files `main` changed meanwhile.
-  Permission (owner request, 2026-11-24): `.claude/settings.json` pre-allows `Bash(python3 -I scripts/merge_ready.py *)`, so the orchestrator writes the call exactly `python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> <sha> <kind>` (`-I` keeps `PYTHONPATH`, `PYTHONHOME` and the user site out). The PreToolUse guard sends every run of a `merge_ready.py` (directly or as an interpreter's script) to one check: allowed only as the whole command in exactly that shape (`--wait` first, `--approval <digits>` with `owner-batch` and only with it, a kind from its list), from the project root, while `scripts/merge_ready.py` and `scripts/repo_slug.py` (which it imports) are regular files whose SHA-256 equals their pins (`MERGE_READY_SHA256`, `REPO_SLUG_SHA256`) and nothing in `scripts/` can be imported in its place (the script puts `scripts/` first on `sys.path`): no standard library module name, no `repo_slug` package, extension or `.pyc` beside `repo_slug.py`, and in the `__pycache__` directory under `scripts/` only this interpreter's cache file of the pinned `repo_slug.py` (compared as code in a child process; a stale one is removed with that directory). Any edit of either file updates its pin in the same tooling PR. Residual risks: those of `mark-ready.sh` (above); `python3` is found through `PATH`, so a `python3` planted earlier in `PATH` runs under the rule (a wrapper with a fixed interpreter would close that, but changes the documented call); the script finds `gh` and `git` through `PATH`; system site-packages `.pth` files still run under `-I`. The auto-mode classifier decides independently of allow rules, so the rule is not a guarantee. Tests: `scripts/hooks/test_guard_merge_ready.py`, `test_settings_permissions.py`.
+  Permission (owner request, 2026-11-24): `.claude/settings.json` pre-allows `Bash(python3 -I scripts/merge_ready.py *)`, so the orchestrator writes the call exactly `python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> <sha> <kind>` (`-I` keeps `PYTHONPATH`, `PYTHONHOME` and the user site out). The PreToolUse guard sends every run of a `merge_ready.py` (directly or as an interpreter's script) to one check: allowed only as the whole command in exactly that shape (`--wait` first, `--approval <digits>` with `owner-batch` and only with it, a kind from its list), from the project root, while `scripts/merge_ready.py` and `scripts/repo_slug.py` (which it imports) are regular files whose SHA-256 equals their pins in `scripts/hooks/guard.pins` and nothing in `scripts/` can be imported in its place (the script puts `scripts/` first on `sys.path`): no standard library module name, no `repo_slug` package, extension or `.pyc` beside `repo_slug.py`, and in the `__pycache__` directory under `scripts/` only this interpreter's cache file of the pinned `repo_slug.py` (compared as code in a child process; a stale one is removed with that directory). Any edit of either file updates its pin in the same tooling PR. Residual risks: those of `mark-ready.sh` (above); `python3` is found through `PATH`, so a `python3` planted earlier in `PATH` runs under the rule (a wrapper with a fixed interpreter would close that, but changes the documented call); the script finds `gh` and `git` through `PATH`; system site-packages `.pth` files still run under `-I`. The auto-mode classifier decides independently of allow rules, so the rule is not a guarantee. Tests: `scripts/hooks/test_guard_merge_ready.py`, `test_settings_permissions.py`.
 * **Attaching the repository (owner request, 2026-11-24):** orchestrator sessions attach `bondo/tally` with push access through `mcp__claude-code-remote__add_repo`, and `.claude/settings.json` pre-allows that one MCP tool by its exact name. An MCP rule names a tool and takes no argument pattern, and the PreToolUse guard does not see MCP calls, so the rule applies to every session in this project and to any repository and access level the call names; the backend's own authorization (the GitHub app's grant) still applies. The auto-mode classifier decides independently of allow rules, so the rule is not a guarantee. Changing it is owner-only; `test_settings_permissions.py` pins it.
 * **Dependabot weekly routine:** once a week one batch triage worker reads the open Dependabot PRs and groups the bumps
   into one new branch cut from `main` (never a feature branch, F6), opens a draft PR and posts a "ready" comment on it.
@@ -1015,7 +1038,7 @@ below still disagree, the bodies win. Placeholders are `{…}`.
 **`scripts/spawn_msg.py` writes the implementer (§8.2), reviewer (§8.3, and `recheck`, its delta re-check), fix round (§8.8) and approver (§8.7) messages from the PR's `gh api` data (M1-161, M1-179, M1-180; owner decision 7269669470 group 3 on #431).**
 The fenced blocks of those sections are the one home of that text: the script reads them and fills the placeholders (branch, head and base sha, round, `reviewed_through`, open findings, tasks, round history, deferral records, the quoted collaborator text);
 an unknown placeholder, a failed or empty `gh api` answer or a missing PR field is an error (`PROBLEM:` on stderr, nothing on stdout), so change a placeholder here and in the script together. The orchestrator pastes the script's output as the spawn prompt and never retypes a template.
-`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `recheck --pr N`, `opus-check --pr N` (unused since 7956655498; M2-164.1 removes it) and `fixround --pr N`, `approver [--state-issue N]` (default: the labelled state issue, §3.4; needed with `--offline`) and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`, `reviewer`, `opus-check` and `recheck`: `reviewer` is `reviewer-sonnet`, Sonnet high (§7.2.4, 7956655498), except for a PR in one of the three areas, which is `reviewer`, Opus high, max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`; `opus-check` is `reviewer`; `recheck` is `recheck-reviewer`, Sonnet medium; `fixround` has none) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, an implementer is the `Profile x` of its task notes, else `implementer` for a `risk:high` task in one of the three areas (its notes or the PR's label), else `implementer-sonnet`; the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
+`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `recheck --pr N`, `fixround --pr N`, `approver [--state-issue N]` (default: the labelled state issue, §3.4; needed with `--offline`) and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`, `reviewer` and `recheck`: `reviewer` is `reviewer-sonnet`, Sonnet high (§7.2.4, 7956655498), except for a PR in one of the three areas, which is `reviewer`, Opus high, max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`; `recheck` is `recheck-reviewer`, Sonnet medium; `fixround` has none) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, an implementer is the `Profile x` of its task notes, else `implementer` for a `risk:high` task in one of the three areas (its notes or the PR's label), else `implementer-sonnet`; the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
 For a new task whose branch has no PR yet (M1-201; owner decision 7453628849 item 2 on #593) the implementer message takes the branch instead of the PR data:
 `python3 -I scripts/spawn_msg.py implementer --branch B --task ID [--title TEXT] --inputs TEXT --orchestrator <your session id>`. `--branch` excludes `--pr` and `--offline` and is refused for the reviewer and approver;
 B must match the script's branch pattern; the PR is written "none yet" and the worker opens a draft PR on its first push; a task id that is not a row of `docs/tasks.toml` is allowed only here and only with `--title` (one task, the title of its new row).
@@ -1067,7 +1090,6 @@ Goldens: this task records screenshot goldens. Never add or remove any label on 
 ```
 Role: {role line}. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
 Batch round: {batch round}. Write the line `batch: {batch round}` (a line of its own, outside the JSON block) in your findings comment (agents/prompts/reviewer.md).
-{trial line}
 Open findings to re-check: {ids with one line each}. Tasks this PR claims to finish: {task ids}.
 Check that docs/tasks.toml marks exactly those as done (not on a PR whose branch is the tasks ref, §4.4; status-sync commits that mark other PRs' tasks are fine).
 Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: "check every new or changed row item by item (ids, dependencies, risk, notes, the PR-size rule) and say so in your findings comment" (owner decision, #431 comment 7254118509 item 3); otherwise omit this line}
@@ -1081,7 +1103,7 @@ When the round is done, remove that line: the final edit of that one comment hol
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
-`{batch round}` (M1-263.1.1) is this round's number within its batch: the latest marked round's `batch: N`, plus the round numbers after it (not the Opus check), plus 1; or the last round's number plus 1 when no round has the line; and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
+`{batch round}` (M1-263.1.1) is this round's number within its batch: the latest marked round's `batch: N`, plus the round numbers after it, plus 1; or the last round's number plus 1 when no round has the line; and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
 
 `{role line}` is the next block for `scripts/spawn_msg.py reviewer`, and the one after it for `recheck` (M1-265; owner decision 7861921972 on #1088): the §8.3 block for the delta re-check of §7.2.3, written only when the PR has an earlier round and an open finding. The fourth block is the role line of `scripts/spawn_msg.py second` (#1005): the second reviewer of §7.2.2, same whole-diff range and round as the reviewer, with `S` finding ids.
 
@@ -1095,16 +1117,6 @@ agents/prompts/reviewer.md, as the recheck-reviewer of agents/roles.yaml (delta 
 
 ```
 agents/prompts/second-reviewer.md (finding ids S<round>-<nn>, never R<round>-<nn>)
-```
-
-`{trial line}` (M1-274; the trial ended, 7956655498, and M2-164.1 removes the line) is the first of the next two blocks for `reviewer` and `recheck` on a trial PR, the second for `spawn_msg.py opus-check`, else the line is left out.
-
-```
-Sonnet review trial: Write the line `trial: sonnet` (a line of its own, outside the JSON block) in your findings comment.
-```
-
-```
-Opus check of the Sonnet review trial: review the whole PR diff afresh, not only the new commits. Write the line `trial: opus-check` (a line of its own, outside the JSON block) in your findings comment.
 ```
 
 ### 8.4 One-off task (planner, retro, process review)

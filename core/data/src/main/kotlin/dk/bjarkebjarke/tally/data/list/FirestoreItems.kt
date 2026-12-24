@@ -12,6 +12,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
@@ -35,14 +36,17 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transformWhile
@@ -55,8 +59,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * [Items] over Firestore (M2-19, PLAN 3.1 Items, 3.2). An open list is two snapshot listeners, the list doc and its
- * items, removed when the collector stops and the server has answered ([UnansweredListens]);
- * each reports its `hasPendingWrites` to the session as the overview's do
+ * items, removed when the collector stops and the server has answered ([UnansweredListens]), and for someone else's
+ * shared list two on its household ([lostHousehold], M2-225), removed at once;
+ * each of the first two reports its `hasPendingWrites` to the session as the overview's do
  * (M2.md L19), under a name of its own per list. Writes are queued and not awaited, as in [FirestoreLists]: an add is
  * M2-06's counted batch, which the open list's copy of the list doc plans (its `itemCount` for the cap of L8); a Save
  * is M2-19.1's split of [ItemSavePlan] on the open list's copy of the item; an Undo is a counted create of the deleted
@@ -90,6 +95,7 @@ class FirestoreItems internal constructor(
     /** `listId/itemId` of the items last deleted while the copy's `createdAt` was this phone's estimate: add unsent. */
     private val estimated: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenList> {
         val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
@@ -109,18 +115,39 @@ class FirestoreItems internal constructor(
         // unsent on the list doc, starts the anonymise of former members on the items the server holds, beside the
         // screen and never awaited: it ends with the collector, and a page it sent stays queued
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
+        // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
+        // list doc names that household: the phone's copy may name one the list has since left. The denials of the
+        // list's own listeners may be on their way then, so those stay till denied ([UnansweredListens.suspect]). A
+        // denial is caught in here: past the channel, one that comes while the collector takes a state would reach
+        // the collector.
         return channelFlow {
-            combine(list, items, ::Pair).collect { (doc, snap) ->
-                val state = openState(doc, snap)
-                val server = !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
-                if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
-                    // it catches every Firestore failure; anything else is a bug and fails the screen's flow
-                    launch { formerMembers.anonymise(state.list, serverItems(snap)) }
+            val uid = auth.currentUser?.uid.orEmpty()
+            val household = MutableStateFlow<String?>(null)
+            launch {
+                household
+                    .flatMapLatest { it?.let { id -> session.lostHousehold(id, uid) } ?: emptyFlow() }
+                    .collect {
+                        session.unanswered.suspect(listId)
+                        send(OpenList.AccessLost)
+                    }
+            }
+            try {
+                combine(list, items, ::Pair).collect { (doc, snap) ->
+                    val state = openState(doc, snap)
+                    val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
+                    household.value = read?.readThrough(uid)
+                    val server =
+                        !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites() && !snap.metadata.isFromCache
+                    if (server && state is OpenList.Open && anonymised.compareAndSet(false, true)) {
+                        // it catches every Firestore failure; anything else is a bug and fails the screen's flow
+                        launch { formerMembers.anonymise(state.list, serverItems(snap)) }
+                    }
+                    send(state)
                 }
-                send(state)
+            } catch (expected: FirebaseFirestoreException) {
+                send(OpenList.AccessLost)
             }
         }.buffer(Channel.RENDEZVOUS)
-            .catch { if (it is FirebaseFirestoreException) emit(OpenList.AccessLost) else throw it }
             .transformWhile {
                 emit(it)
                 it != OpenList.AccessLost
@@ -231,14 +258,15 @@ class FirestoreItems internal constructor(
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val item = if (ok) session.cachedItem(listId, opened.id) else null
+        val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, fields, uid)
         }
     }
 
@@ -264,11 +292,13 @@ class FirestoreItems internal constructor(
     private fun send(
         listId: String,
         plan: ItemSavePlan,
-        item: ListItem,
+        doc: DocumentSnapshot,
         fields: ItemFields,
         uid: String,
     ): ItemSave =
         try {
+            val item = checkNotNull(item(doc))
+            val was = ListDocs.written(doc)
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val edit =
                 CountedWrites
@@ -276,7 +306,7 @@ class FirestoreItems internal constructor(
                         ItemChange.Edit(item.id, plan.changed),
                         item.have,
                     ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid) }
+            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid, was) }
             plan.flip?.let { flip ->
                 CountedWrites
                     .batch(
