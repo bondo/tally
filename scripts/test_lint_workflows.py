@@ -165,7 +165,7 @@ class Behaviour(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("nowhere", out)
 
-    # trace: M2-206
+    # trace: M2-206.1
     def test_the_call_of_the_slow_workflow_passes_and_nothing_else_about_it_is_ignored(self) -> None:
         code, out = lint_wf(caller())
         self.assertEqual(code, 0, out)
@@ -259,7 +259,7 @@ class Wiring(unittest.TestCase):
         self.assertIn(f'"$bin/actionlint" {IGNORE} "${{files[@]}}" || rc=1 # justified: ', script)
         self.assertEqual(weakenings(script), [])
 
-    # trace: M2-206
+    # trace: M2-206.1
     def test_only_the_one_approved_ignore_is_allowed(self) -> None:
         self.assertEqual(weakenings(f"actionlint {IGNORE} x"), [])
         for bad in (

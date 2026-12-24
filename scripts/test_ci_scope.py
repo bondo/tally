@@ -471,7 +471,7 @@ def workflow(name):
 class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
-    # trace: M2-206
+    # trace: M2-206.1
     def test_marking_a_draft_ready_starts_the_slow_workflow_only_and_a_label_neither(self):
         types = ["opened", "synchronize", "reopened"]
         self.assertEqual(workflow("ci.yml")[1], {"pull_request": {"types": types}, "push": {"branches": ["main"]}})
