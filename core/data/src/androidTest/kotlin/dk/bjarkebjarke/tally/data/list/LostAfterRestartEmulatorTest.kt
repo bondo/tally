@@ -177,14 +177,18 @@ class LostAfterRestartEmulatorTest {
     @Test // #1432: told of, not sent again, as a newer app wrote the list meanwhile
     fun aTickHeldForItsAddOnAListReadOnlySinceLeavesTheRecordEmpty() =
         restarted(lost = false) { listId, _ ->
-            answer = { number, read ->
-                if (number == 2) EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(99)))
-                read()
-            }
+            val written = TaskCompletionSource<Unit>()
+            answer = { number, read -> if (number == 2) written.task.continueWithTask { read() } else read() }
             addTicked(listId, "Eggs")
             online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            withTimeout(WAIT_MS) { repeat(2) { reads.receive() } } // the check of the list began
+            newerAppWrote(listId) // not in [answer]: it runs on the main thread, where Android allows no HTTP call
+            written.setResult(Unit)
             forgotten()
         }
+
+    private fun newerAppWrote(listId: String) =
+        EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(99)))
 
     @Test // #1432: the server holds the tick already, by another member
     fun aTickHeldByAnUndoThatFoundItsItemLeavesTheRecordEmpty() =
@@ -195,6 +199,29 @@ class LostAfterRestartEmulatorTest {
             online({})
             forgotten()
         }
+
+    @Test // #1432: nor does it stay when it is answered only once the Undo found its item, already ticked
+    fun aTickAnsweredAfterItsUndoFoundTheItemTickedLeavesTheRecordEmpty() = lateTick(before = ::tickedElsewhere)
+
+    @Test // or not ticked, on a list a newer app wrote since
+    fun aTickAnsweredAfterItsUndoFoundTheItemOnAListReadOnlySinceLeavesTheRecordEmpty() =
+        lateTick(found = ::newerAppWrote)
+
+    /** Ann's delete, Undo and tick are denied; the tick's answer comes after the Undo found its item. */
+    private fun lateTick(
+        before: (listId: String, milk: ListItem) -> Unit = { _, _ -> },
+        found: (listId: String) -> Unit = {},
+    ) = restarted(lost = false) { listId, milk ->
+        val answered = TaskCompletionSource<Unit>().also { tickAnswer = it.task }
+        items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
+        assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+        before(listId, milk)
+        online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+        withTimeout(WAIT_MS) { repeat(2) { kinds.receive() } } // the delete's and the Undo's
+        found(listId)
+        answered.setResult(Unit)
+        forgotten()
+    }
 
     @Test // #1432, and S1-02 (b) of #1428: the check waits for the queue, and reads no change still in it
     fun theServersCopyWaitsForTheQueueAndShowsNoUnsentChange() =
