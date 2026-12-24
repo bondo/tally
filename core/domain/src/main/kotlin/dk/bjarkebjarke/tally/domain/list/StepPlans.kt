@@ -45,11 +45,11 @@ sealed interface StepPlan {
 object StepPlans {
     /**
      * What others wrote to the item of [step] since it. [item] is the phone's copy (null: not there), [me] my uid and
-     * [logs] the others' entries of the list from the step to [item]'s last write: empty when nobody else has a log on
-     * the list, null when the server has not answered or only an older lookup is there. Then the phone's own notes,
-     * [noted], decide. Nobody wrote since when the item's last write is still the step's, or, without notes, when the
-     * step is not confirmed yet. When someone else wrote the item last and no entry has that time (an older app
-     * version), they count as having written all of it.
+     * [logs] the others' entries of the list from [HistoryStep.since] to [item]'s last write: empty when nobody else
+     * has a log on the list, null when the server has not answered or only an older lookup is there. Then the phone's
+     * own notes, [noted], decide. Nobody wrote since when the item's last write is still the step's, or, without
+     * notes, when the step is not confirmed yet. When someone else wrote the item last and no entry has that time (an
+     * older app version), they count as having written all of it.
      */
     fun othersSince(
         step: HistoryStep,
@@ -58,7 +58,7 @@ object StepPlans {
         logs: Collection<HistoryEntry>?,
         noted: OthersSince = OthersSince.NotKnown,
     ): OthersSince {
-        val at = step.last.at
+        val at = step.since
         return when {
             item != null && item.updatedAt == at && item.updatedBy == me -> OthersSince.NOTHING
             logs == null && noted is OthersSince.Wrote -> noted
@@ -96,7 +96,7 @@ object StepPlans {
         me: String,
         others: OthersSince,
     ): StepPlan {
-        val change = step.last.change
+        val change = step.change
         val added = (change as? HistoryChange.Add)?.item?.createdAt ?: step.last.at // the item's may be an estimate
         val reverse = reverse(change, item, me, others as? OthersSince.Wrote ?: OthersSince.NOTHING, added)
         val batch = reverse?.let { CountedWrites.batch(it.on(step.last.itemId), item?.have) }

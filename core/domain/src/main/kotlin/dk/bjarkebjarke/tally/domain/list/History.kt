@@ -112,43 +112,18 @@ object History {
         dropped: Set<String> = emptySet(),
         others: Map<String, Collection<HistoryEntry>>? = null,
     ): HistoryStacks {
-        require(others.orEmpty().keys.none { it.isEmpty() }) { "no uid is empty" }
-        val undo = LinkedHashMap<String, HistoryStep>()
-        val redo = LinkedHashMap<String, HistoryStep>()
-        val undone = mutableSetOf<String>()
-        for (entry in entries.sortedWith(ORDER)) {
-            val id = entry.undoes ?: entry.redoes ?: entry.id
-            val step = HistoryStep(id, entry)
-            when {
-                entry.undoes != null -> {
-                    if (undo.remove(id) != null) {
-                        undone += id
-                        redo[id] = step
-                    }
-                }
-
-                entry.redoes != null -> {
-                    if (undone.remove(id)) {
-                        redo -= id
-                        undo[id] = step
-                    }
-                }
-
-                else -> {
-                    undo[id] = step
-                    redo.clear()
-                }
-            }
-        }
+        val fold = StackFold(entries.sortedWith(ORDER), others)
+        val shown = { step: HistoryStep -> step.key !in dropped && step.change.written().isNotEmpty() }
         val named = entries.mapNotNull { it.undoes ?: it.redoes }
         return HistoryStacks(
-            undo.values.filter { it.last.id !in dropped },
-            redo.values.filter { it.last.id !in dropped },
+            fold.undo.filter(shown),
+            fold.redo.filter(shown),
             named.toSet() - entries.map { it.id }.toSet(),
         )
     }
 
-    private val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
+    /** By time, then id, those the server has not confirmed last (H2, H7). */
+    internal val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
 }
 
 internal operator fun ItemFields.get(field: ItemField): Any? =

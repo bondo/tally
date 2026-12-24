@@ -23,7 +23,7 @@ data class OtherSide(
     val by: Set<String> = emptySet(),
 )
 
-/** The other side of a conflict (M3.md H3); M3-11.1 makes the two steps of its Undo from it (H5). */
+/** The other side of a conflict (M3.md H3), and what the two steps of its Undo reverse (H5). */
 internal object Conflicts {
     /**
      * What [write], an entry of mine, replaced unseen, by [log], all known entries of its item in order, each with its
@@ -110,6 +110,24 @@ internal object Conflicts {
     /** My phone had seen [entry] on the server when I made this one. */
     private fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
 
+    /** What the step that shows [side] reverses on the item as I [left] it: its Undo writes the other version. */
+    fun other(
+        left: ItemFields,
+        side: OtherSide,
+    ) = HistoryChange.Edit(left.with(side.changed, side.fields), left)
+
+    /**
+     * What the step below it reverses, once [side] is shown: its Undo gives the values from before both, of the fields
+     * of [edit] without a conflict and of those that someone else wrote. What I wrote myself has its own step.
+     */
+    fun before(
+        edit: HistoryChange.Edit,
+        side: OtherSide,
+    ): HistoryChange.Edit {
+        val after = edit.after.with(side.changed, side.fields)
+        return HistoryChange.Edit(edit.before.with(side.mine, after), after)
+    }
+
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
     private const val GONE = ""
 }
@@ -126,7 +144,7 @@ internal fun HistoryChange.written(): Set<ItemField?> =
 private operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
 
 /** This item after [change]; after a removal as it was removed. */
-private fun ItemValues.after(change: HistoryChange): ItemValues =
+internal fun ItemValues.after(change: HistoryChange): ItemValues =
     when (change) {
         is HistoryChange.Edit -> copy(fields = fields.with(change.fields, change.after))
         is HistoryChange.SetHave -> copy(have = change.have)
