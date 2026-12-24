@@ -85,6 +85,8 @@ CHUNK = [
     "exempt_kinds",
     "test_session_sweep_post",
     "test_exempt_kinds",
+    # chunk 17 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1)
+    "tasks",
 ]
 
 

@@ -6,7 +6,8 @@ With `--paths`, stdin is a list of newline-separated paths instead (the staged f
 all print `android` too, because unknown means build.
 With `--hook-tests`, stdin is the pre-push input again and the answer is `run` or `skip` for the hook suite (scripts/hooks, run by
 run_hook_tests.py; owner decision 7075952806 item 1 on #15): `skip` only when no pushed path can affect it. Unknown, unreadable or
-empty ranges print `run`. CI's guards job runs the full suite on every PR, which is what makes this local skip safe."""
+empty ranges print `run`. CI's guards job asks the same list (scripts/ci_scope.py hooks, M2-207.1) and every run on main runs the
+full suite, which is what makes this local skip safe."""
 
 import fnmatch
 import subprocess
@@ -31,9 +32,6 @@ HOOK_SUITE_FILES = {
     ".gitignore",
     ".gitattributes",
     ".gitmodules",
-    "docs/PLAN.md",
-    "docs/ORCHESTRATION.md",
-    "docs/tasks.toml",
     "handoff/TEMPLATE.md",
     "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/TallyAppTest.kt",
 }

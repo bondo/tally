@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import check_play_internal as c  # noqa: E402  # justified: must follow the sys.path insert above
 import play_ci_green  # noqa: E402  # justified: must follow the sys.path insert above
 import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
@@ -263,7 +264,7 @@ class Wiring(unittest.TestCase):
         self.root = Path(self._tmp.name)
         for n in (c.WORKFLOW, "scripts/verify.sh", *play_ci_green.AWAITED, "README.md"):
             (self.root / n).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / n).write_text((ROOT / n).read_text())
+            (self.root / n).write_text(ci_jobs.expand((ROOT / n).read_text()))  # M2-224: the list as one step per command
         self.addCleanup(self._tmp.cleanup)
 
     def edit(self, name, old, new):

@@ -245,7 +245,7 @@ def workflow_problems(root: Path) -> list[str]:
 def wiring_problems(root: Path) -> list[str]:
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     out = [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
-    tasks = _steps(_job((root / CI).read_text(), "tasks"))
+    tasks = _steps(_job(ci_jobs.expand((root / CI).read_text()), "tasks"))
     for cmd in CI_COMMANDS:
         if not any(ln.removeprefix("- ") == f"run: {cmd}" for s in tasks for ln in _active_lines(s)):
             out.append(f"ci.yml tasks job has no step running: {cmd}")

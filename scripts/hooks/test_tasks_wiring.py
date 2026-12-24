@@ -4,9 +4,13 @@ Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import os
 import re
+import sys
 import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+
 TASKS_TESTS = "python3 -I scripts/test_tasks.py"
 TASKS_VALIDATE = "python3 -I scripts/tasks.py validate"
 COVERAGE_MODEL_TESTS = "python3 -I scripts/test_coverage_model.py"
@@ -48,6 +52,11 @@ def top_level_step(text, command):
 def job(text, name):
     m = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S | re.M)
     return m.group(1) if m else None
+
+
+def tasks_job():
+    """The `tasks` job as the checks read it: its command list as one `run:` step per command (M2-224, ci_jobs.expand)."""
+    return job(ci_jobs.expand(read(".github", "workflows", "ci.yml")), "tasks")
 
 
 def github_reads(job_text):
@@ -150,8 +159,7 @@ class NoOwnerDriftGate(unittest.TestCase):
 
 class CiRunsTasks(unittest.TestCase):
     def setUp(self):
-        self.ci = read(".github", "workflows", "ci.yml")
-        self.tasks_job = job(self.ci, "tasks")
+        self.tasks_job = tasks_job()
 
     def test_ci_has_a_tasks_job(self):
         self.assertIsNotNone(self.tasks_job, "ci.yml needs a `tasks` job")
@@ -167,10 +175,10 @@ class CiRunsTasks(unittest.TestCase):
 
 
 class CiRunsCoverageModel(unittest.TestCase):
-    """M2-73.1: the coverage model tests and script run in the tasks job right after the trace steps, as in verify.sh."""
+    """M2-73.1: the tasks job lists the coverage model tests and script after the trace steps, in verify.sh's order (M2-224: it runs them side by side)."""
 
     def setUp(self):
-        self.tasks_job = job(read(".github", "workflows", "ci.yml"), "tasks")
+        self.tasks_job = tasks_job()
 
     def test_tasks_job_runs_the_model_tests_and_the_script(self):
         self.assertTrue(runs(self.tasks_job, COVERAGE_MODEL_TESTS))
@@ -204,7 +212,7 @@ class ProcessDocChecksRun(unittest.TestCase):
         self.assertTrue(top_level_step(read("scripts", "verify.sh"), PROCESS_DOC_TESTS))
 
     def test_ci_tasks_job_runs_them(self):
-        self.assertTrue(runs(job(read(".github", "workflows", "ci.yml"), "tasks"), PROCESS_DOC_TESTS))
+        self.assertTrue(runs(tasks_job(), PROCESS_DOC_TESTS))
 
     def test_a_softened_step_does_not_count(self):
         self.assertFalse(runs(f"        run: {PROCESS_DOC_TESTS} || true\n", PROCESS_DOC_TESTS))
