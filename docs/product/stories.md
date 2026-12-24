@@ -460,7 +460,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
 * Given I renamed a list, when I tap "Undo", then it has its old name again. Sharing and stopping a share are never undone this
   way. <!-- ac: ITEM-06.11 M3 -->
 * Given I leave the household, am removed, delete my account, or a list stops being shared with me, then I can no longer undo what I did in that list, and my account id is taken off my
-  changes there, at the latest when someone next opens the list; the changes stay without a name (owner, 8046639211). If I come back, my history starts again. <!-- ac: ITEM-06.12 M3 -->
+  changes there, at the latest when someone next opens the list (if I am back by then: when I open it); the changes stay without a name (owner, 8046639211). If I come back, my history starts again. <!-- ac: ITEM-06.12 M3 -->
 
 **ITEM-07 Redo** *(M3, owner-approved 2026-12-24, 8029096135)*. As a user, I want to put back what I undid, so that I can go too far without worry.
 * Given I undid a change, when I tap "Redo", then the change is back, and a message says what was redone. <!-- ac: ITEM-07.1 M3 -->
