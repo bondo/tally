@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
@@ -97,6 +98,9 @@ class FirestoreSession(
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
      */
     internal val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
+
+    /** What the user changed on each open list, for its Undo and Redo (M3-04.4); [clear] forgets it. */
+    internal val histories = OpenHistories()
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
 

@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
+import dk.bjarkebjarke.tally.domain.list.ItemSteps
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -89,6 +90,8 @@ class FirestoreItems internal constructor(
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
     private val commits = ItemCommits(session, auth, classified, seams)
+
+    override val steps: ItemSteps = FirestoreItemSteps(session)
 
     override val denials: Flow<ItemDenial> = session.told.asSharedFlow()
 
