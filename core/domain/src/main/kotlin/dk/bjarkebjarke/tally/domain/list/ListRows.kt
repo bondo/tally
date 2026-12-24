@@ -21,17 +21,17 @@ const val MAX_PINS = 500
 fun canPin(
     pinned: Set<String>,
     listId: String,
-): Boolean = listId in pinned
+): Boolean = listId in pinned || pinned.size < MAX_PINS
 
 /**
- * [rows] with the [pinned] lists first and marked (LIST-05.1), each half in the order it came in, the chosen one (the
- * sort is stable). An id of no row shows nothing, so a list that is gone or not shared any more counts for nothing
- * (LIST-05.6).
+ * [rows] with the [pinned] lists first and marked (LIST-05.1), each half in the order it came in (the sort is stable),
+ * so [rows] must come in the chosen order, as [ListRows.of] gives them: an unpinned list is back in its place only when
+ * they are built again. An id of no row shows nothing: a list that is gone or not shared any more (LIST-05.6).
  */
 fun pinnedFirst(
     rows: List<ListRow>,
     pinned: Set<String>,
-): List<ListRow> = rows + rows.filter { it.id in pinned }
+): List<ListRow> = rows.map { it.copy(pinned = it.id in pinned) }.sortedByDescending { it.pinned }
 
 /** Private, or shared with the household; [by] is the creator's display name on someone else's list. */
 sealed interface Sharing {
