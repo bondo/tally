@@ -433,12 +433,51 @@ flowchart LR
         m10["On check your email: if you already have an account,<br>no new email is sent, sign in the way you created it<br>AUTH-06, AUTH-10"]
         m11["Undo and Redo: what was undone, the other version, changed by someone else,<br>needs a connection: the texts are in section 5.1<br>ITEM-06, ITEM-07, SYNC-04, M3"]
     end
+    subgraph read ["Lists could not be read"]
+        r1{"Any list to show<br>from the other read?"}
+        r2["Lists, with the notice above them and Try again<br>wireframes 54 to 56<br>LIST-01"]
+        r3["Full screen: Could not read your lists, Try again<br>LIST-01"]
+        r1 -- "yes" --> r2
+        r1 -- "no" --> r3
+    end
 ```
 
 "This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
 dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
 delete-account dialogs (from Account and at the start) show it this way. This rule does not cover sharing from a list
 (wireframe 33), export or verify email (27), which keep their snackbar.
+
+The Lists screen reads two queries: my own lists and the lists shared with my household. When one fails (refused, or a
+server error) and the other gives lists, a notice stands above them (LIST-01.9 to LIST-01.15, issue #1284):
+
+| | English | Danish |
+|---|---|---|
+| Notice | Some lists could not be loaded | Nogle lister kunne ikke hentes |
+| Button (the existing string) | Try again | Prøv igen |
+
+* **Place and look:** the first item of the scrolling list, under the offline bar when that shows: a card with the error
+  icon, the text and a text button under it at the end, in the error container colours (built like the existing
+  too-many-attempts card, `TooManyAttemptsCard`, but with the corners of the list rows; the icon is centred on the
+  first line of the text at every font scale). With no list of the chosen type (LIST-07.4) it stands above that
+  message, below the type chip. Rows, sort, type filter and Create list work as always.
+* **Removed, or household deleted:** a refused read of the household's lists first checks the membership (HH-06.10).
+  The notice waits for that check and does not show when the answer is the removed or the household-deleted dialog
+  (HH-06.7, HH-06.8). If the check fails or finds nothing, the notice shows.
+* **Offline:** a list the phone holds is not a failed read, however old, so offline alone shows the offline bar and no
+  notice. A read that failed stays marked until the server answers a new one; what the phone holds is not enough, as
+  it may lack the very lists that failed.
+* **Retrying:** "Try again" starts both reads again. The button is off until the server has answered both or one has
+  failed, for one second at least and 10 seconds at most; the notice and the rows stay, so the notice does not blink off
+  and on. Without a network the button works again after the one second, so that a tap is always seen. No spinner, and
+  no new text.
+* **Going away:** a failed read does not start again on its own, and there is no timer that retries. A new read starts
+  on "Try again", on coming back to the app after more than a few seconds away, when the household changes and at the
+  next start. When the server answers it, the notice goes, with no message.
+* **TalkBack:** the notice text is a polite live region, read when it appears and again when a retry ends without success,
+  not when it is scrolled back into view. The icon is silent. The order is the top bar, the offline bar, the type chip
+  when it shows, the text, "Try again", the lists.
+* **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
+  (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
 
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
