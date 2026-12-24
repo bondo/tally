@@ -367,7 +367,10 @@ so that I know at a glance what I have.
 * Given a list with 30 or more items, then all can be reached by scrolling, and no name or year is cut off at the
   default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
-* Given I turn on "Show only missing", then only unchecked items are shown (OQ-8). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
+* Given I turn on "Missing" or "Have" on a list with items, then only its unchecked or only its checked items are
+  shown; turning one on turns the other off, and tapping the active one shows everything. The progress still counts the
+  whole list, a result with nothing in it says so, and the list opens the way I left it, on this phone only (OQ-8,
+  owner decisions 7960339699 item 2 and 7960457991 item 2). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
 * Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
@@ -509,7 +512,7 @@ Decided as not in v1 (Q1, Q2, Q4); the ones marked *later* are planned for a lat
 * Choosing an app theme (THEME-01, parked until after v1); v1 has one palette, Petrol (T1).
 * Notes and tags on items, barcode scanning and title lookup, packing templates and trips: in [the plan](../PLAN.md)
   (sections 1 and 7, M2-M5), but not in the v1 item of Q2 (OQ-15). Search and manual order are
-  not in v1; sorting and the "show only missing" filter are (OQ-8).
+  not in v1; sorting and the "Missing" and "Have" filters are (OQ-8).
 
 **THEME-01 Choose an app theme** (parked until after v1, like the packing and barcode items of OQ-36; not built, not tested
 and not shown in v1). As a user, I want to pick the app's colour theme, so that the app looks the way I like.
@@ -570,7 +573,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
-| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); a "show only missing" filter in v1; no search and no manual order. Checked items stay in place. | LIST-01, ITEM-05 |
+| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. | LIST-01, ITEM-05 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |

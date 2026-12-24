@@ -5181,8 +5181,8 @@ milestone = "M3"
 status = "todo"
 assignee = "planner"
 risk = "normal"
-depends_on = ["M3-O3"]
-notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
+depends_on = ["M3-O3", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start after they merge, and after M2-170.1. M3.md section 4: the two buttons on the open list (nothing to undo, offline, read-only), the messages for what was undone, for the other version with the name of who wrote it, for a step someone else changed since, for a step that needs a connection (H4), and for an account deletion that takes days (H16); light and dark, en and da; docs/product/flow.md sections 5 and 6. Design review, then M3-O4"
 
 [[task]]
 id = "M3-04"
@@ -5203,8 +5203,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-04", "M3-O4"]
-notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170, which changes the same screen (add it to depends_on once its row is on main). As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+depends_on = ["M3-04", "M3-O4", "M2-170", "M2-170.1"]
+notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-06"
@@ -6586,6 +6586,28 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M2-170"
+title = "Missing and Have, part 1: wireframes, docs, the filter and its per-list store"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-169"]
+notes = "Owner request 7960090627, decisions 7960339699 item 2 and 7960457991 item 2 on #1088; brief in #1303. Chips Missing and Have (Mangler, Har) in place of Show only missing: one at a time, the active one again shows everything; the progress counts the whole list; an empty result says so; remembered per list on this phone, deleted with the account's local data. OQ-8, ITEM-05.6, flow.md, PLAN and wireframes 05, 06 and 22. The screen is M2-170.1's (split before review, 632 counted lines)"
+
+[[task]]
+id = "M2-170.1"
+title = "Missing and Have, part 2: the two chips on the open list, remembered per list"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-170"]
+notes = "Scope #1303. Built and unit-tested in commit 15cee950 of branch m2/missing-have-filter-170, reverted there for size (after a squash merge: git fetch origin refs/pull/<n>/head, n being the M2-170 PR): restore app/ from it (ItemFilterChips.kt, the screen, view model, route, strings en+da, app tests; merge by hand what main changed since). Then: record the goldens (every open list with items, plus OpenListNoneHad_en_light and _da_dark_font200) with scripts/screenshots.sh record, committed last. In the same PR, privacy section 2 'On your phone' names the remembered filter, en and da (owner decision 7996694470 on #1088)"
 
 [[task]]
 id = "M2-200"
