@@ -10128,6 +10128,17 @@ notes = "Found in M2-217. test_google_services_release_gate.py also asserts on t
 # slot 8
 
 [[task]]
+id = "M2-298"
+title = "Tooling: retire the empty cost ledger"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8046639482 on #1430, item 3; finding T10 of docs/reviews/tooling-review-1.md. docs/ledger/cost-ledger.txt, agent_metrics.py ledger-add and pacing --ledger are removed; pacing reads the metrics issues and the state-issue chain. The review-run command agent_metrics.py ledger (M1-240) stays. Tooling env"
+
+[[task]]
 id = "M2-288"
 title = "Tooling: from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs at high effort"
 milestone = "M2"
