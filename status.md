@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 321/358 (89%) | 37 |
+| M2 | Inventory lists | 322/361 (89%) | 39 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 321/358 done (89%), 37 open.
+**Progress:** 322/361 done (89%), 39 open.
 
 ### Tasks
 
@@ -747,6 +747,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | ready | M2-173, M2-22 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
+| M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
+| M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | blocked | M2-156.1, M2-214 | implementer |  |
+| M2-214.2 | The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08) | ready | M2-214 | implementer |  |
 | M2-164 | Tooling&#58; write into the process docs that ordinary full review rounds stay on Sonnet (the trial h… | done | none | implementer |  |
 | M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | ready | M2-161, M2-164 | implementer |  |
 | M2-174 | Tooling&#58; approve_facts.py accepts a compile stub and a test-only dependency in the failing-test co… | done | none | implementer |  |
@@ -877,34 +880,36 @@ flowchart LR
     n10["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n11["M2-210.1 Remove the Recents return helpers that… (ready)"]:::ready
     n12["M2-173.1 The start-time list delete no longer f… (ready)"]:::ready
-    n13["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
-    n14["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
-    n15["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
-    n16["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
-    n17["M2-156.1 The self-heal's unshare cannot land lat… (in progress)"]:::progress
-    n18["M2-197 Rules: my pinned lists, as list ids in… (blocked)"]:::blocked
-    n19["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n20["M2-197.2 Stories, flow, wireframes and privac… (ready)"]:::ready
-    n21["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n22["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n23["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n25["M2-127.5 Dependency bump left out of M2-127: H… (in progress)"]:::progress
-    n26["M2-217.1 Tooling: CI runs the release-gate self-… (ready)"]:::ready
-    n27["M2-198.1 The Lists screen can show one type of … (in progress)"]:::progress
-    n28["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
-    n29["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
-    n30["M2-218.1 One presentation for This needs a conne… (ready)"]:::ready
-    n31["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n32["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n33["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
-    n34["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n36["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n37 --> n2
-    n38 --> n2
+    n13["M2-214.1 One paged unshare: unshareListsOf and u… (blocked)"]:::blocked
+    n14["M2-214.2 The last-opened prune's listeners use t… (ready)"]:::ready
+    n15["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
+    n16["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
+    n17["M2-135.3 Tooling: remove the deletion exemptio… (ready)"]:::ready
+    n18["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
+    n19["M2-156.1 The self-heal's unshare cannot land lat… (in progress)"]:::progress
+    n20["M2-197 Rules: my pinned lists, as list ids in… (blocked)"]:::blocked
+    n21["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n22["M2-197.2 Stories, flow, wireframes and privac… (ready)"]:::ready
+    n23["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n25["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n27["M2-127.5 Dependency bump left out of M2-127: H… (in progress)"]:::progress
+    n28["M2-217.1 Tooling: CI runs the release-gate self-… (ready)"]:::ready
+    n29["M2-198.1 The Lists screen can show one type of … (in progress)"]:::progress
+    n30["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
+    n31["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
+    n32["M2-218.1 One presentation for This needs a conne… (ready)"]:::ready
+    n33["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n34["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n35["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
+    n36["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n38["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n39 --> n2
+    n40 --> n2
     n4 --> n3
     n3 --> n5
     n5 --> n6
@@ -944,20 +949,23 @@ flowchart LR
     n34 --> n7
     n35 --> n7
     n36 --> n7
-    n20 --> n18
-    n18 --> n19
-    n19 --> n21
+    n37 --> n7
+    n38 --> n7
+    n19 --> n13
+    n22 --> n20
     n20 --> n21
-    n22 --> n24
-    n27 --> n28
-    n18 --> n31
-    n33 --> n31
-    n31 --> n32
-    n19 --> n32
+    n21 --> n23
+    n22 --> n23
+    n24 --> n26
+    n29 --> n30
     n20 --> n33
-    n32 --> n34
+    n35 --> n33
     n33 --> n34
     n21 --> n34
+    n22 --> n35
+    n34 --> n36
+    n35 --> n36
+    n23 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1432,7 +1440,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 52 | 23 |
+| Class A | 53 | 23 |
 | Class B | 28 | 6 |
 | Class C | 58 | 72 |
 
@@ -1472,5 +1480,4 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1398](https://github.com/bondo/tally/issues/1398): M2-214&#58; one Firestore listener helper, and the Lists overview no longer throws at a sign-out (re…
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
