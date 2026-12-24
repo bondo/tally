@@ -8,8 +8,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 |---|---|---|---|
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
-| M1 | Accounts and households | 352/355 (99%) | 3 |
-| M2 | Inventory lists | 346/380 (91%) | 34 |
+| M1 | Accounts and households | 353/355 (99%) | 2 |
+| M2 | Inventory lists | 347/381 (91%) | 34 |
 | M3 | Undo and redo | 11/42 (26%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -113,7 +113,7 @@ Nothing open.
 
 Google and email sign-in, households, invite links, members and ownership, with rules tests.
 
-**Progress:** 352/355 done (99%), 3 open.
+**Progress:** 353/355 done (99%), 2 open.
 
 ### Tasks
 
@@ -314,7 +314,7 @@ Google and email sign-in, households, invite links, members and ownership, with 
 | M1-79 | State issue part C&#58; ORCHESTRATION.md 2, 3, 4.3, 5 and orchestrator-state.md for the JSON block, r… | done | M1-77, M1-78, M1-80 | process | [#365](https://github.com/bondo/tally/issues/365) |
 | M1-222 | Guard burn-down&#58; runners of a command string or program, brace/glob/tilde expansion (#283, #284) | done | none | implementer |  |
 | M1-223 | Guard burn-down&#58; unevaluated expansions and stale values (#282) | done | none | implementer |  |
-| M1-FU | Follow-up burn-down for M1 | ready | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-89.1, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-143.1, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-31.6, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-22.6, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.2, M1-32.6.1, M1-32.7, M1-32.8, M1-32.8.1, M1-23, M1-25, M1-26, M1-27, M1-27.1, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-75.1, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-35.1, M1-35.2, M1-35.2.1, M1-36, M1-36.1, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-39.5, M1-195, M1-40, M1-40.1, M1-40.2, M1-40.3, M1-41, M1-41.1, M1-42, M1-42.1, M1-43, M1-44, M1-44.1, M1-73, M1-74, M1-45, M1-45.1, M1-46, M1-68, M1-84, M1-84.1, M1-69, M1-47, M1-48, M1-48.1, M1-48.2, M1-48.3, M1-34, M1-77, M1-80, M1-78, M1-79, M1-222, M1-223, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-122.1, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1… | implementer |  |
+| M1-FU | Follow-up burn-down for M1 | done | M1-01, M1-02, M1-03, M1-04, M1-05, M1-06, M1-07, M1-29, M1-08, M1-09, M1-10, M1-95, M1-11, M1-12, M1-30, M1-60, M1-62, M1-64, M1-65, M1-71, M1-81, M1-82, M1-13, M1-14, M1-67, M1-66, M1-88, M1-89, M1-89.1, M1-15, M1-121, M1-16, M1-99, M1-131, M1-134, M1-139, M1-140, M1-141, M1-135, M1-142, M1-136, M1-143, M1-143.1, M1-17, M1-24, M1-18, M1-100, M1-101, M1-132, M1-164, M1-150, M1-151, M1-152, M1-165, M1-166, M1-167, M1-168, M1-153, M1-154, M1-156, M1-169, M1-157, M1-158, M1-159, M1-160, M1-176, M1-161, M1-179, M1-180, M1-162, M1-163, M1-102, M1-186, M1-187, M1-31, M1-31.1, M1-31.2, M1-31.3, M1-31.3.1, M1-31.4, M1-31.5, M1-31.5.1, M1-31.6, M1-19, M1-19.1, M1-19.2, M1-19.3, M1-19.4, M1-170, M1-171, M1-172, M1-173, M1-175, M1-20, M1-20.1, M1-20.2, M1-20.3, M1-20.4, M1-21, M1-21.1, M1-21.2, M1-21.3, M1-22, M1-22.1, M1-22.2, M1-22.4, M1-22.5, M1-22.3, M1-22.6, M1-32, M1-32.1, M1-32.2, M1-32.3, M1-32.4, M1-32.5, M1-32.5.1, M1-32.6, M1-32.6.2, M1-32.6.1, M1-32.7, M1-32.8, M1-32.8.1, M1-23, M1-25, M1-26, M1-27, M1-27.1, M1-28, M1-33, M1-52, M1-53, M1-54, M1-83, M1-55, M1-49, M1-56, M1-61, M1-63, M1-70, M1-75, M1-75.1, M1-76, M1-50, M1-57, M1-51, M1-58, M1-59, M1-35, M1-35.1, M1-35.2, M1-35.2.1, M1-36, M1-36.1, M1-37, M1-38, M1-39, M1-39.1, M1-39.2, M1-39.3, M1-39.4, M1-39.5, M1-195, M1-40, M1-40.1, M1-40.2, M1-40.3, M1-41, M1-41.1, M1-42, M1-42.1, M1-43, M1-44, M1-44.1, M1-73, M1-74, M1-45, M1-45.1, M1-46, M1-68, M1-84, M1-84.1, M1-69, M1-47, M1-48, M1-48.1, M1-48.2, M1-48.3, M1-34, M1-77, M1-80, M1-78, M1-79, M1-222, M1-223, M1-129, M1-130, M1-85, M1-86, M1-87, M1-90, M1-91, M1-92, M1-97, M1-120, M1-126, M1-93, M1-94, M1-98, M1-124, M1-96, M1-122, M1-122.1, M1-123, M1-125, M1-127, M1-133, M1-138, M1-137, M1-174, M1-178, M1-177, M1-181, M1-183, M1-182, M1… | implementer |  |
 | M1-O1 | Create the Firebase project (Spark), Firestore in eur3, email sign-in, google-services.json secret | done | all of M0, M0.5-O2, M1-29, M1-O10 | owner |  |
 | M1-O2 | Register the SHA-1 and SHA-256 fingerprints of the debug key in Firebase (Google sign-in) | dropped | M1-O1, M1-O16 | owner |  |
 | M1-O3 | Check the Identity Platform upgrade needs no billing (OQ-25); if so, upgrade and enable TOTP via R… | done | M1-O1 | owner |  |
@@ -481,9 +481,8 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M1-FU Follow-up burn-down for M1 (ready)"]:::ready
-    n1["M1-138 Java API level check: also look up clas… (parked)"]:::parked
-    n2["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
+    n0["M1-138 Java API level check: also look up clas… (parked)"]:::parked
+    n1["M1-O23 TalkBack on a device: what is heard af… (parked)"]:::parked
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -496,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 346/380 done (91%), 34 open.
+**Progress:** 347/381 done (91%), 34 open.
 
 ### Tasks
 
@@ -764,7 +763,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-154 | Tooling&#58; approve_facts.py reads only a real golden note (#983) and more veto forms (#888); #1021 | done | none | implementer |  |
 | M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | done | M2-154 | implementer |  |
 | M2-144 | Tooling&#58; the size count and the removed-check-setting guard leave out the whole-file deletion of … | done | none | implementer |  |
-| M2-144.1 | Tooling&#58; scripts/pr_size.py is a protected process file | in progress | M2-144 | implementer | [#1451](https://github.com/bondo/tally/issues/1451) |
+| M2-144.1 | Tooling&#58; scripts/pr_size.py is a protected process file | done | M2-144 | implementer |  |
+| M2-144.1.1 | firebase/ dev dependencies&#58; bump minimatch to 11.0.10 and glob 13 to 14.0.6 (alerts #54 and #25) | ready | none | implementer |  |
 | M2-104 | Fix main ui&#58; HouseholdManagementTest, a removed member stays in members (#1077) | done | M2-101 | implementer |  |
 | M2-94 | Plan&#58; testing animations and transitions (docs/proposals/animation-testing.md and rows M2-94.1… | done | none | planner | [#961](https://github.com/bondo/tally/issues/961) |
 | M2-94.1 | Shared frame-stepped Compose test helper with self-tests, and a docs/TESTING.md paragraph | done | none | implementer |  |
@@ -901,7 +901,7 @@ flowchart LR
     n9["M2-213.2 Data layer of M2-213: note each queued… (in progress)"]:::progress
     n10["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n11["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
-    n12["M2-144.1 Tooling: scripts/pr_size.py is a protec… (in progress)"]:::progress
+    n12["M2-144.1.1 firebase/ dev dependencies: bump mini… (ready)"]:::ready
     n13["M2-135.3 Tooling: remove the deletion exemptio… (in progress)"]:::progress
     n14["M2-135.5 Tooling: take the exemption for the th… (blocked)"]:::blocked
     n15["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
@@ -1462,7 +1462,7 @@ flowchart LR
 |---|---|---|
 | Class A | 61 | 28 |
 | Class B | 35 | 6 |
-| Class C | 61 | 78 |
+| Class C | 62 | 79 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1500,5 +1500,16 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1424](https://github.com/bondo/tally/issues/1424): M2-135.3&#58; remove the deletion exemption for the two prompt-wording checker files
-- **PR to merge** [#1451](https://github.com/bondo/tally/issues/1451): M2-144.1&#58; scripts/pr_size.py and its tests are protected process files
+- **task** M2-78.1: waits on MO-O8, MO-O22
+- **task** M2-49: waits on M2-O4
+- **task** M2-38: waits on M2-49
+- **task** M2-39: waits on M2-38, M2-49
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
+- **task** M2-213: waits on M2-213.2
+- **task** M2-135.5: waits on M2-135.3
+- **task** M2-197.3: waits on M2-197.1
+- **task** M2-127.4: waits on M2-127.1
+- **task** M2-128.4.2: waits on M2-128.4.1
+- **task** M2-199: waits on M2-199.2
+- **task** M2-199.1: waits on M2-199, M2-197.1
+- **task** M2-199.3: waits on M2-199.1, M2-199.2, M2-197.3
