@@ -4148,7 +4148,7 @@ notes = "#713 fix 2b. Risk high: the start-up self-heal clears membership and de
 id = "M2-47"
 title = "Optional: SplashScreen over the Loading state, with a ceiling (#713 fix 3)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -8071,7 +8071,7 @@ notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed r
 id = "MO-O24"
 title = "Approve the pinned-list line of the privacy text (en, da)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-197.2"]
@@ -8545,8 +8545,30 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-135"]
+depends_on = ["M2-135", "M2-135.4"]
 notes = "The exemption of M2-144 (#1259) has no use once M2-135 is on main. Remove DELETABLE, whole_deletions, deleted_whole and --deleted from scripts/pr_size.py, their use in scripts/guards.sh and scripts/approve_facts.py, and their tests, so that every whole-file deletion is counted and checked again. Keep one test that such a deletion is counted. Tooling env, process file."
+
+[[task]]
+id = "M2-135.4"
+title = "Tooling: guards.sh accepts the removal of the three test lines of the removed deletion exemption"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135"]
+notes = "Decision 8025959796 item 3 on #1430. #1424 (M2-135.3) cannot remove three lines of scripts/test_pr_size.py that only test the old deletion exemption: guards.sh reports each as a removed check setting. It now accepts those bytes, from that path and not moved, one copy each, and nothing else. It goes once #1424 is on main (M2-135.5). Tooling env, process file."
+
+[[task]]
+id = "M2-135.5"
+title = "Tooling: take the exemption for the three removed test lines out of guards.sh"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-135.3"]
+notes = "M2-135.4 has no use once #1424 is on main. Remove the M2-135.4 comment, BEGIN, fixture(), the ispr and prrm lines and the END branch from scripts/guards.sh, and the class RemovedExemptionLines from scripts/hooks/test_guards_sh.py. Both files are outside the removed-setting check, so the removal needs no exception. Tooling env, process file."
 
 [[task]]
 id = "M2-95"
