@@ -21,6 +21,7 @@ import java.time.Instant
 // trace: M2-18 LIST-01.1 LIST-02.3 LIST-02.4 LIST-03.1 LIST-03.2
 // trace: M2-21 VIS-02.1 VIS-02.3 VIS-04.1 LIST-04.1
 // trace: M2-21.1 LIST-04.1
+// trace: M2-225 SYNC-02.4
 
 private fun seeded(
     id: String,
@@ -32,6 +33,14 @@ private fun seeded(
 /** The lists repository's contract (M2-18, M2-21) on [FakeLists], which the screens' tests use for Firestore. */
 class ListsTest :
     FunSpec({
+        test("a list is read through the household it is shared with, but not by its creator") {
+            val anns = seeded("l", createdBy = "ann", sharedWith = "home")
+            anns.readThrough("bob") shouldBe "home"
+            anns.readThrough("ann") shouldBe null
+            anns.copy(sharedWith = null).readThrough("bob") shouldBe null
+            anns.copy(createdBy = null).readThrough("bob") shouldBe "home"
+        }
+
         test("create stores a private list with counts 0 under a new id, the name trimmed") {
             val lists = FakeLists("me")
             val made = lists.create(ListKind.COLLECTION, "  Films  ") as ListCreation.Created

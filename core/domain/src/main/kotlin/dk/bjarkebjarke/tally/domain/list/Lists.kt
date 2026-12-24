@@ -26,6 +26,9 @@ data class TallyList(
 ) {
     /** False when the stored [schemaVersion] is newer than this app knows (M2-80). */
     val editable: Boolean get() = ListSchema.editable(schemaVersion)
+
+    /** The household [uid] reads this list as a member of (LIST-01); null for its creator, who needs none. */
+    fun readThrough(uid: String): String? = sharedWith.takeUnless { uid.isEmpty() }
 }
 
 /**
