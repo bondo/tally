@@ -743,7 +743,7 @@ class ShortPromptTest(Base):
     def test_the_command_pins_head_and_comments_and_runs_the_copy_of_origin_main(self):
         _, short = self.both("reviewer")
         [line] = [x for x in short.splitlines() if "spawn_msg.py" in x]
-        self.assertIn("git fetch -q origin main", line)
+        self.assertIn("git fetch -q origin +main:refs/remotes/origin/main", line)
         self.assertIn("origin/main", line)
         self.assertNotIn("python3 -I scripts/", line)
         self.assertIn(f"--pr 7 --expect-head {HEAD} --comments-through 11", line)

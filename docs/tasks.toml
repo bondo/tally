@@ -9181,6 +9181,7 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-237.1"]
 notes = "Owner decision 8034374024 on #1430, part 2. One command for the incoming checklist of ORCHESTRATION 5.2 that prints only what a new orchestrator needs in one short page (lock and handover facts, state rows, standing decisions to act on, triggers to recreate, drift and mismatches); the card and 5.2 point to it in place of the long reads; the docs also say that list_triggers is read only with enabled = true and that script help is not read as a routine. Metric (MT1): characters of the start-up reading before and after. The handover point (HO1) does not change. Tooling env"
+
 [[task]]
 id = "M2-207"
 title = "Tooling: the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI speed review, proposal 5, part 1)"
