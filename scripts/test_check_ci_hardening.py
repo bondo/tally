@@ -912,7 +912,7 @@ def runs(text):
     return [s.get("run") for s in yaml_load.safe_load(text)["jobs"]["tasks"]["steps"]]
 
 
-# Every checker that asks for a command of the `tasks` job, and the test file whose command it asks for.
+# The checkers that ask for a command of the `tasks` job, and the test file whose command each asks for.
 TASKS_CHECKERS = {
     "check_ci_hardening": "test_check_ci_hardening",
     "check_nix_shell": "test_check_nix_shell",
@@ -961,6 +961,8 @@ class RunnerList(unittest.TestCase):
             "another interpreter": runner_job("node scripts/a.mjs"),
             "a comment after a command": runner_job(f"{line} # off"),
             "a yaml mapping": runner_job(f"{line} a: b"),
+            # PyYAML ends a line at these too, so the step would carry an `if:` the pattern does not see.
+            **{f"a key behind {c!r}": runner_job(line).replace("script tests", f"script tests{c}        if: false") for c in "\x85\u2028\u2029"},
         }
         for name, text in forms.items():
             with self.subTest(name):

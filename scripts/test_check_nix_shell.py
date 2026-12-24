@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -207,6 +208,14 @@ class Static(unittest.TestCase):
         good = (GOOD_FLAKE, GOOD_SHELL, GOOD_LOCK, GOOD_PKG, GOOD_VERIFY, GOOD_CI)
         self.assertEqual(c.problems(*good, rules), [])
         self.assertEqual(c.problems(*good, live), c.live_job_problems(GOOD_CI, live))
+
+    def test_a_live_check_in_the_runner_list_of_another_job_is_reported(self):  # trace: M2-224
+        body = "".join(f"          {ln}\n" for ln in (ci_jobs.RUNNER, "python3 -I scripts/check_nix_shell.py --live", "EOF"))
+        listed = f"  tasks:\n    steps:\n      - name: script tests\n        run: |\n{body}"
+        for args in ((GOOD_CI + listed,), (GOOD_CI, "jobs:\n" + listed)):
+            with self.subTest(workflows=len(args)):
+                self.assertTrue(c.live_job_problems(*args))
+        self.assertTrue(self.check(ci=GOOD_CI + listed))
 
     def test_the_command_reads_the_slow_workflow_file(self):  # trace: M2-206
         with tempfile.TemporaryDirectory() as tmp:
