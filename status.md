@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 349/352 (99%) | 3 |
-| M2 | Inventory lists | 322/361 (89%) | 39 |
+| M2 | Inventory lists | 323/362 (89%) | 39 |
 | M3 | Undo and redo | 8/37 (21%) | 29 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -493,7 +493,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 322/361 done (89%), 39 open.
+**Progress:** 323/362 done (89%), 39 open.
 
 ### Tasks
 
@@ -842,7 +842,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
 | M2-138.1 | merge_ready.py and the veto check read the state issue by label; remove the pointer (review C-04… | done | M2-138, M2-143 | implementer |  |
 | M2-218 | Too many attempts looks and behaves the same on sign-in and Change password (#786, first half) | done | none | implementer |  |
-| M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | ready | M2-218 | implementer |  |
+| M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | in progress | M2-218 | implementer | [#1414](https://github.com/bondo/tally/issues/1414) |
+| M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | blocked | M2-197.2 | implementer |  |
@@ -899,7 +900,7 @@ flowchart LR
     n29["M2-198.1 The Lists screen can show one type of … (in progress)"]:::progress
     n30["M2-198.2 UI: the type filter in the sort menu, … (blocked)"]:::blocked
     n31["M2-128.4 A new list refused once keeps its ite… (in progress)"]:::progress
-    n32["M2-218.1 One presentation for This needs a conne… (ready)"]:::ready
+    n32["M2-218.1 One presentation for This needs a conne… (in progress)"]:::progress
     n33["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n34["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n35["M2-199.2 Stories, flow, wireframes and privac… (blocked)"]:::blocked
@@ -1441,7 +1442,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 53 | 23 |
-| Class B | 28 | 6 |
+| Class B | 29 | 6 |
 | Class C | 58 | 72 |
 
 Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
@@ -1480,4 +1481,7 @@ Apart, in no slice: 474 done rows without a class, 5 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
+- **PR to merge** [#1380](https://github.com/bondo/tally/issues/1380): M2-170&#58; Missing and Have, part 1&#58; docs, the filter and its per-list store
+- **PR to merge** [#1388](https://github.com/bondo/tally/issues/1388): M2-208&#58; a finished run on main starts the Play upload, so no runner waits for the tests
+- **PR to merge** [#1393](https://github.com/bondo/tally/issues/1393): M2-128.4&#58; hold what is denied behind a refused new list and give it back (domain half)
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
