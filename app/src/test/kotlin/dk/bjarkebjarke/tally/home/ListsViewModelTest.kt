@@ -24,6 +24,8 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
@@ -482,4 +484,26 @@ class ListsViewModelTest {
         email.isVerified = false
         lists.unreadable = true
     }
+
+    @Test
+    fun aTypeChosenOnReturnAppliesWithoutWaitingForTheEmailCheckAgain() =
+        runTest {
+            seedTypes()
+            var asked = 0
+            // As offline with an expired token: asking again takes seconds.
+            val slow =
+                EmailVerification {
+                    flow {
+                        if (asked++ > 0) delay(5_000)
+                        emitAll(email.verified())
+                    }
+                }
+            val model = viewModel(verification = slow)
+            val away = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+            away.cancel()
+            advanceTimeBy(5_001) // past the stop timeout: the screen's sources are dropped
+            val seen = states(model)
+            model.showType(ListTypeFilter.COLLECTION)
+            ids(seen.last()) shouldBe listOf("b")
+        }
 }
