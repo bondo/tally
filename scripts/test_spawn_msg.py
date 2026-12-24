@@ -1074,6 +1074,14 @@ class EnvironmentTest(unittest.TestCase):
         for notes in ("Adds a test to the tooling suite.", "The tooling envelope is unchanged.", "No tooling or environment change."):
             self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
 
+    def test_a_negated_tooling_environment_does_not(self):
+        for notes in ("No tooling environment needed.", "Not a tooling environment task.", "It runs without the tooling env."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
+
+    def test_a_negation_of_something_else_keeps_tooling(self):
+        for notes in ("No data impact. Tooling environment.", "Not the app: tooling env, tests first."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling", notes)
+
 
 class ApproverProfileTest(unittest.TestCase):
     def test_sonnet_only_when_tasks_toml_is_the_only_owner_only_path_in_every_pr(self):
@@ -1231,6 +1239,38 @@ title = "Row 75"
 milestone = "M2"
 status = "todo"
 notes = "Strings only. Profile implementer-sonnet."
+
+[[task]]
+id = "M2-80"
+title = "Row 80"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk high, outside the release area."
+
+[[task]]
+id = "M2-81"
+title = "Row 81"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Not in the security-rules, sync-merge or release area."
+
+[[task]]
+id = "M2-82"
+title = "Row 82"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No sync-merge area change."
+
+[[task]]
+id = "M2-83"
+title = "Row 83"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No data impact, release area (second reviewer)."
 '''
 
 
@@ -1268,6 +1308,25 @@ class AreaProfileTest(Base):
     def test_outside_the_areas_or_below_high_risk_keeps_the_normal_pick(self):
         for task in ("M2-70", "M2-71", "M2-72", "M2-73"):
             self.assertIn("profile: implementer-sonnet model=sonnet effort=medium ", self.pick(task), task)
+
+    def test_an_area_the_notes_rule_out_keeps_the_normal_pick(self):
+        for task in ("M2-80", "M2-81", "M2-82"):
+            self.assertIn("profile: implementer-sonnet ", self.pick(task), task)
+
+    def test_a_negation_of_something_else_keeps_the_area(self):
+        self.assertIn("profile: implementer model=opus ", self.pick("M2-83"))
+
+    def test_the_labels_are_read_only_for_a_high_risk_task(self):
+        pr = pr_json()
+        del pr["labels"]
+        write_review_dir(self.dir, **{"pr.json": json.dumps(pr)})
+        args = ("implementer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"),
+                "--inputs", "x", "--task")
+        code, out, err = run(*args, "M2-72")
+        self.assertEqual((code, err), (0, ""), out)
+        code, out, err = run(*args, "M2-70")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("labels missing", err)
 
     def test_a_profile_named_in_the_notes_still_wins(self):
         self.assertIn("profile: implementer-sonnet ", self.pick("M2-74"))
