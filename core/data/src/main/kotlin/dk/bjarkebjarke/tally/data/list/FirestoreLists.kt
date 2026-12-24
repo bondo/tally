@@ -22,6 +22,7 @@ import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
@@ -176,12 +177,17 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun delete(listId: String): ListDeletion {
-        val snapshot = auth.currentUser?.let { visible(listId) }
+        val user = auth.currentUser
+        val snapshot = user?.let { visible(listId) }
+        // R1-01 of #1502: a new list refused here is not in the copy till it is sent again. It may be on the server all
+        // the same, or be sent just now, so it is flagged too; the rules deny that where there is none.
+        val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
+        val document = snapshot?.reference ?: if (refused) session.list(listId) else null
         return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
             ListDeletion.ReadOnly // M2-80: nothing queued
         } else {
-            if (snapshot != null) commits.deleted(listId)
-            ListWrites.flagged(snapshot?.reference, afterStep)
+            if (document != null) commits.deleted(listId)
+            ListWrites.flagged(document, afterStep)
         }
     }
 
