@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import java.time.Instant
 
 // trace: M2-213.1 SYNC-02.5
+// trace: M2-213.2
 
 private val BEFORE = Instant.EPOCH
 private val NOW = BEFORE.plusSeconds(1)
@@ -130,7 +131,9 @@ class LostAfterRestartTest :
             phone.record.queued("b", "j", Wanted())
             phone.record.answered(phone.record.queued("b", "i", Wanted.by(tick)))
             phone.queued(edit)
-            phone.record.deleted("l")
+            phone.record.dropped("l")
+            phone.record.queued("b", "lost", Wanted())
+            phone.record.dropped("b", "lost") // M2-213.2: an add denied, and told of
             runCurrent()
             phone.store.changes.map { it.itemId } shouldBe listOf("j")
         }
