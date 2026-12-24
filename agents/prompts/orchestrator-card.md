@@ -7,10 +7,10 @@ where the card and the section differ, the section wins. Read `docs/ORCHESTRATIO
 §7.7.1 to §7.7.6 lead-ins), then `Read` with `offset` and `limit` up to the next heading. `docs/PLAN.md` and `agents/roles.yaml`
 are read the same way (the part you need).
 
-A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is
-§8.1): verify the state, recreate the reminders, post `handover-ack`, and take the lock only on the `handover-released` that
-names it (`scripts/handover_check.py incoming` prints only the mismatches of §5.2 step 2; give `--log` twice, the second for `agent_metrics.py metrics-issue comments | jq -r '.[].body'`). With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
-predecessor). Then the routine below. The standing owner rules are in `docs/DECISIONS.md` (read it with the state body).
+A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is §8.1). Its start-up reading is one page,
+`python3 -I scripts/handover_check.py start --me <your session id>`: it stands in for the state body, its comments, `docs/DECISIONS.md` and steps 2 to 4 of your first wake, so do not read or print those beside it (that is the §8.1 prompt's read of the state issue).
+Then verify the state, recreate the reminders (`list_triggers` only with `enabled: true`), post `handover-ack`, and take the lock only on the `handover-released` that names you. Do not read a script's help or source as a routine: this card and §5.2 give the commands.
+With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead predecessor). Then the routine below. The standing owner rules are `docs/DECISIONS.md`: the summary gives each one's first sentence; read a rule in full before you act on it.
 
 ## Wake routine
 
