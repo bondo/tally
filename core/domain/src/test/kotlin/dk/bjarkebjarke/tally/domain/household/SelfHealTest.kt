@@ -710,17 +710,20 @@ class SelfHealRecheckTest :
 
         // trace: M2-156.1.1
         test("a refusal, which the running deletion causes too, leaves its end to the next return, at once") {
-            runTest {
-                val start = FakeStart(member())
-                val notices = running(start)
-                notices.recheck() // answered just now
-                start.calls.clear()
-                start.facts = tombstone(ownMemberDoc = true, ownerUid = ME)
-                notices.recheck(householdRefused = true)
-                start.calls shouldBe listOf("read $ME")
-                notices.recheck()
-                start.calls.last() shouldBe "clear $ME"
-                start.facts shouldBe HouseholdFacts.NoHousehold
+            for (lost in listOf(false, true)) { // the refusal's own read met the lost connection too, or not
+                runTest {
+                    val start = FakeStart(member())
+                    val notices = running(start)
+                    notices.recheck() // answered just now
+                    start.calls.clear()
+                    start.facts = tombstone(ownMemberDoc = true, ownerUid = ME)
+                    if (lost) start.answers += null as HouseholdFacts?
+                    notices.recheck(householdRefused = true)
+                    start.calls shouldBe listOf("read $ME")
+                    notices.recheck()
+                    start.calls.last() shouldBe "clear $ME"
+                    start.facts shouldBe HouseholdFacts.NoHousehold
+                }
             }
         }
 
