@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_ui_emulators as c  # noqa: E402  # justified: must follow the sys.path insert above
+import coverage_impact  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -245,7 +246,7 @@ class Wiring(unittest.TestCase):
 
     # trace: M2-260
     def test_ui_downloads_the_coverage_each_half_uploads_by_name(self) -> None:
-        # A half that is not there fails its download; the floor alone could miss it (coverage_impact.py wants two JaCoCo sessions, not three).
+        # Into the folders where coverage_impact.py --device wants the data of each half.
         jobs = yaml_load.safe_load(fixture.read_single(ROOT))["jobs"]
         (upload,) = [s["with"] for s in jobs["ui-part"]["steps"] if s.get("with", {}).get("if-no-files-found") == "error"]
         halves = [p["part"] for p in jobs["ui-part"]["strategy"]["matrix"]["include"] if ":core:data:" in p["tasks"]]
@@ -253,6 +254,7 @@ class Wiring(unittest.TestCase):
         want = {upload["name"].replace("${{ matrix.part }}", h): f"{upload['path']}/{h}" for h in halves}
         self.assertEqual(len(want), 2)
         self.assertEqual(got, want)
+        self.assertEqual({f"{coverage_impact.DEVICE_OUTPUTS}/{folder}" for _kind, folder, glob in coverage_impact.DEVICE_DATA if glob == "*.ec"}, set(got.values()))
 
     # trace: M2-190.1
     def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:
