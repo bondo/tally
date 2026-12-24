@@ -88,7 +88,13 @@ PROCESS_RE = re.compile("|".join(re.escape(p) + (".*" if p.endswith("/") else ""
 TOOLING_NOTES_RE = re.compile(r"environment:\s*tooling|tooling env(?:ironment)?\b|TALLY_TASK=tooling", re.I)
 # M2-207.2: notes that name one of the three areas of roles.yaml's `implementer` use_when (`area:x`, `area x`, `X area`)
 _AREA = r"(?:security[- ]rules|sync[- ]merge|release)"
-AREA_NOTES_RE = re.compile(rf"\barea[: ]\s*{_AREA}(?![\w-])|\b{_AREA}[ -]areas?\b", re.I)
+_AREA_MENTION = rf"(?:\barea[: ]\s*{_AREA}(?![\w-])|\b{_AREA}[ -]areas?\b)"
+AREA_NOTES_RE = re.compile(_AREA_MENTION, re.I)
+# a mention the notes rule out ("outside the release area", "not in the security-rules, sync-merge or release area") is cut before the two searches;
+# only these small words and area names may stand between the negation and the mention, so "no data impact, release area" still counts
+NEGATED_RE = re.compile(
+    rf"\b(?:no|not|never|without|outside)(?:\s+(?:in|a|an|the|any|or|and|{_AREA},?))*\s+(?:{_AREA_MENTION}|tooling env(?:ironment)?\b)", re.I
+)
 # M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name, idioms and a negation ("no goldens") do not
 GOLDEN_NOTES_RE = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bnever )(?<!\bwithout )\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
 NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
@@ -503,7 +509,7 @@ def pick_environment(notes, paths):
     for path in paths:
         if PROCESS_RE.fullmatch(path):
             return "tooling", f"changed path {path}"
-    if any(TOOLING_NOTES_RE.search(n) for n in notes):
+    if any(TOOLING_NOTES_RE.search(NEGATED_RE.sub(" ", n)) for n in notes):
         return "tooling", "task notes name tooling"
     return "normal", "no process file, notes do not name tooling"
 
@@ -511,12 +517,13 @@ def pick_environment(notes, paths):
 def implementer_pick(tasks, rows, dest):
     """`implementer` or `implementer-sonnet` (roles.yaml use_when): a task's own "Profile x" note, else `implementer` for a risk:high task in the
     security-rules, sync-merge or release area (its notes, or the PR's label); a batch takes the stronger pick."""
-    labelled = dest is not None and bool(pr_next.SENSITIVE & set(pr_labels(dest)))
+    found = [rows[t] for t in tasks if t in rows]
+    labelled = dest is not None and any(r.get("risk") == "high" for r in found) and bool(pr_next.SENSITIVE & set(pr_labels(dest)))
     picks = []
-    for row in (rows[t] for t in tasks if t in rows):
+    for row in found:
         notes = str(row.get("notes", ""))
         named = NOTES_PROFILE_RE.search(notes)
-        sensitive = row.get("risk") == "high" and (labelled or AREA_NOTES_RE.search(notes))
+        sensitive = row.get("risk") == "high" and (labelled or AREA_NOTES_RE.search(NEGATED_RE.sub(" ", notes)))
         picks.append(named.group(1) if named else "implementer" if sensitive else "implementer-sonnet")
     return "implementer" if "implementer" in picks else "implementer-sonnet"
 
