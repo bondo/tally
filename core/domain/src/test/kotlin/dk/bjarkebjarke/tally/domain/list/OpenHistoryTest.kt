@@ -104,6 +104,18 @@ private class OpenPhone(
         return entry
     }
 
+    /** I tick [id] and rename it, but her same tick came first: mine is denied, and no snapshot shows that. */
+    fun deniedUnseen(id: String) {
+        val now = items.getValue(id)
+        val tick = history.note(id, now, SetHave(!now.have))
+        write(ME, id, SetHave(!now.have))
+        queue += { history.settled(tick) }
+        hers[id to null] = clock
+        mine(id, rename(now.values.fields, now.name + "x"))
+        queue += { history.denied(tick) }
+        denied += id
+    }
+
     fun anna(
         id: String,
         change: HistoryChange,
@@ -146,14 +158,23 @@ private class OpenPhone(
                 else -> Edit(now.values.fields, values.fields).takeIf { it.fields.isNotEmpty() } ?: return
             }
         if (who == ANNA) return anna(id, change)
-        if (rnd.nextInt(6) == 0) denied(id, change) else mine(id, change)
+        when (rnd.nextInt(6)) {
+            0 -> denied(id, change)
+            1 -> if (now == null) mine(id, change) else deniedUnseen(id)
+            else -> mine(id, change)
+        }
     }
 }
 
 private fun rename(
     from: String,
     to: String,
-) = Edit(ItemFields(from), ItemFields(to))
+) = rename(ItemFields(from), to)
+
+private fun rename(
+    from: ItemFields,
+    to: String,
+) = Edit(from, from.copy(name = to))
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpenHistoryTest :
@@ -301,26 +322,36 @@ class OpenHistoryTest :
 
         // trace: M3-04.1 ITEM-06.3
         // S1-01 of #1420: we both ticked Milk, mine is denied, and my copy then shows nothing but my rename.
-        test("a denied tick is no step, so two Undos leave her tick, and one of an Undo leaves its step") {
+        test("a denied tick is no step, and no Undo takes off her tick, also not one of an older tick of mine") {
             val phone = OpenPhone()
-            val tick = phone.history.note(MILK, phone.items[MILK], SetHave(true))
-            phone.anna(MILK, SetHave(true))
-            phone.history.settled(tick)
-            phone.mine(MILK, rename(MILK, OAT))
-            phone.history.denied(tick)
+            phone.deniedUnseen(MILK)
             phone.tap().shouldBeInstanceOf<StepPlan.Write>()
             phone.tap() shouldBe null
             phone.items.getValue(MILK).let { it.name to it.have } shouldBe (MILK to true)
 
             val second = OpenPhone()
             second.mine(MILK, SetHave(true))
-            second.deliver()
-            val step = second.undo().single()
-            val undo = second.history.note(MILK, second.items[MILK], SetHave(false), undoes = step.id)
-            second.undo() shouldBe emptyList()
-            second.history.settled(undo)
-            second.history.denied(undo)
-            second.undo() shouldBe listOf(step)
+            second.mine(MILK, SetHave(false))
+            second.deniedUnseen(MILK)
+            second.tap().shouldBeInstanceOf<StepPlan.Write>()
+            listOf(second.tap(), second.tap()) shouldBe List(2) { StepPlan.ChangedSince }
+            second.tap() shouldBe null
+            second.items.getValue(MILK).have shouldBe true
+        }
+
+        test("a denied Undo gives its step back, which then counts as changed since") {
+            val phone = OpenPhone()
+            val milk = phone.items.getValue(MILK).values
+            phone.mine(MILK, Remove(milk, mine = false))
+            phone.deliver()
+            val step = phone.undo().single()
+            val undo = phone.history.note(MILK, null, Add(milk), undoes = step.id)
+            phone.undo() shouldBe emptyList()
+            phone.history.settled(undo)
+            phone.history.seen { emptyList() }
+            phone.history.denied(undo)
+            phone.undo() shouldBe listOf(step)
+            phone.history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
         }
 
         test("a denied write sent again is a step again, which others changed in what it wrote only") {
