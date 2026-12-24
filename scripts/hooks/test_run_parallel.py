@@ -1,7 +1,7 @@
 """M2-224: scripts/hooks/run_parallel.py runs a list of commands side by side and fails when any of them did not pass.
 Run: python3 -I -m unittest discover -s scripts/hooks
 
-trace: M2-224
+trace: M2-224.1
 """
 
 import contextlib
@@ -177,14 +177,14 @@ class Failing(Fixture):
     def test_a_hung_command_fails_and_its_whole_process_group_is_killed(self):
         body = "import subprocess\np = subprocess.Popen(['sleep', '60']); say(str(p.pid)); time.sleep(60)\n"
         hung = self.command("hung", body)
-        rc, out = self.run_list([hung, self.command("after", "mark('after')\n")], "--jobs", "1", "--timeout", "2")
+        rc, out = self.run_list([hung, self.command("after", "mark('after')\n")], "--jobs", "1", "--timeout", "5")
         self.assertEqual(rc, 1, out)
-        self.assertIn(f"timed out after 2 s: {hung}", out)
+        self.assertIn(f"timed out after 5 s: {hung}", out)
         self.assertTrue(self.has("after"), out)
         self.assert_dies(int(self.block(out, hung)[0]))
 
     def test_a_command_that_cannot_start_fails_and_the_others_still_run(self):
-        for line in ("./no-such-program --flag", "python3 'unbalanced"):
+        for line in ("./no-such-program --flag", "python3 'unbalanced", "true && false", "true | false", "true; false"):
             with self.subTest(line=line):
                 rc, out = self.run_list([line, self.command("a", "mark('a')\n")], "--jobs", "1")
                 self.assertEqual(rc, 1, out)
@@ -264,7 +264,7 @@ class NeverStarted(Fixture):
         self.assertEqual(p.wait(timeout=5), -signal.SIGKILL)
 
     def test_a_cancelled_run_stops_its_commands_and_names_those_never_started(self):
-        for sig in (signal.SIGTERM, signal.SIGINT):
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             with self.subTest(sig=sig.name):
                 pid_file = os.path.join(self.dir, "pid")
                 first = self.command("first", "open(os.path.join(D, 'pid'), 'w').write(str(os.getpid())); mark('first'); time.sleep(60)\n")
