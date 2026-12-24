@@ -183,6 +183,8 @@ jobs:
           echo "ui-part: $PARTS"
           test "$PARTS" = success
 
+  # M2-278 (proposal 13): for a PR of documents only, `screenshots` and `release-smoke` report green without their work.
+  # Any other answer, or none, does it; so does every run on main.
   screenshots:
     name: screenshots
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
@@ -191,15 +193,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
       - name: PyYAML for the gate scripts (setup-python has none; M1-44)
         run: pip install --require-hashes -r scripts/requirements-ci.txt
+      - name: does this change need this job? (M2-278)
+        id: scope
+        run: python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.scope.outputs.documents != 'skip'
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.scope.outputs.documents != 'skip'
       - name: screenshots match the goldens exactly, light and dark, en and da (M1-03)
+        if: steps.scope.outputs.documents != 'skip'
         run: ./scripts/screenshots.sh verify
       - name: screenshot diffs
         if: failure()
@@ -223,21 +232,30 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
       - name: PyYAML for the gate scripts (setup-python has none; M1-44)
         run: pip install --require-hashes -r scripts/requirements-ci.txt
+      - name: does this change need this job? (M2-278)
+        id: scope
+        run: python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.scope.outputs.documents != 'skip'
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.scope.outputs.documents != 'skip'
       - name: release build with R8 (demo-tally stand-in config, unsigned; the one build that may pass the stand-in flag, M1-33)
+        if: steps.scope.outputs.documents != 'skip'
         run: ./gradlew -q --console=plain -Ptally.allowStandInRelease=true :app:assembleRelease
       - name: R8 ran (mapping file) and the build output is unsigned (it stays so)
+        if: steps.scope.outputs.documents != 'skip'
         run: |
           test -s app/build/outputs/mapping/release/mapping.txt
           ls app/build/outputs/apk/release/*-release-unsigned.apk
       - name: sign a copy with a throwaway key made here (no secret, nothing uploaded; M2-54)
+        if: steps.scope.outputs.documents != 'skip'
         run: |
           set -eu
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
@@ -248,11 +266,13 @@ jobs:
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass env:SMOKE_KEY_PASSWORD --out app/build/release-smoke/signed.apk app/build/outputs/apk/release/*-release-unsigned.apk
           "$tools/apksigner" verify app/build/release-smoke/signed.apk
       - name: enable KVM
+        if: steps.scope.outputs.documents != 'skip'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: install and launch the signed copy on the emulator (the sign-in screen shows, no crash; M2-54)
+        if: steps.scope.outputs.documents != 'skip'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34

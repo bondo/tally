@@ -55,8 +55,9 @@ class LaunchStep(unittest.TestCase):
 
     def test_kvm_is_enabled_as_in_the_ui_job_and_before_the_emulator(self):
         kvm = next(s for s in ui.EXPECTED_PART["steps"] if s.get("name") == "enable KVM")
-        self.assertIn(kvm, job_steps())
-        self.assertLess(job_steps().index(kvm), job_steps().index(emulator_step(job_steps())))
+        mine = [{k: v for k, v in s.items() if k != "if"} for s in job_steps()]  # M2-278: here the step also has the documents condition
+        self.assertIn(kvm, mine)
+        self.assertLess(mine.index(kvm), job_steps().index(emulator_step(job_steps())))
 
     def test_python_comes_from_setup_python_with_the_hash_locked_pyyaml_before_the_launch(self):
         # check_ci_hardening.py requires both of any job that runs python3 (M1-44); the launch script itself needs only the standard library.
@@ -156,6 +157,21 @@ class Wiring(unittest.TestCase):
         self.assertTrue(any("mapping.txt" in r for r in runs), "no step checks the R8 mapping file")
         self.assertTrue(any("-release-unsigned.apk" in r for r in runs), "no step checks the unsigned APK")
 
+    def test_the_work_skips_only_on_the_documents_answer(self):  # trace: M2-278
+        skip = "steps.scope.outputs.documents != 'skip'"
+        steps = c.EXPECTED_JOB["steps"]
+        at = [s.get("id") for s in steps].index("scope")
+        self.assertIn("ci_scope.py documents", steps[at]["run"])
+        self.assertEqual({s.get("if") for s in steps[at + 1 :]}, {skip})
+        build = "      - name: release build with R8"
+        for bad in ("steps.scope.outputs.documents == 'run'", "false"):
+            with self.subTest(bad):
+                self.setUp()
+                text = (self.root / CI).read_text()
+                start = text.index(build)
+                (self.root / CI).write_text(text[:start] + text[start:].replace(skip, bad, 1))
+                self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")
@@ -170,11 +186,13 @@ class Wiring(unittest.TestCase):
             "      - name: PyYAML for the gate scripts (setup-python has none; M1-44)\n"
             "        run: pip install --require-hashes -r scripts/requirements-ci.txt\n"
         )
-        nxt = "      - name: release build with R8"
-        self.assertIn(pin + install + nxt, (self.root / CI).read_text())
-        self.assertEqual(self.mutated(CI, pin + install + nxt, install + nxt), [JOB_PROBLEM])
-        self.setUp()
-        self.assertEqual(self.mutated(CI, pin + install + nxt, pin + nxt), [JOB_PROBLEM])
+        nxt = "      - name: does this change need this job? (M2-278)"
+        for without in (install + nxt, pin + nxt):
+            self.setUp()
+            head, job, tail = (self.root / CI).read_text().partition("  release-smoke:\n")  # `screenshots` has the same steps
+            self.assertIn(pin + install + nxt, tail)
+            (self.root / CI).write_text(head + job + tail.replace(pin + install + nxt, without, 1))
+            self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
 
     def test_dropping_the_flag_is_reported(self):
         self.assertEqual(self.mutated(CI, f"--console=plain {FLAG} :app:assembleRelease", "--console=plain :app:assembleRelease"), [JOB_PROBLEM])

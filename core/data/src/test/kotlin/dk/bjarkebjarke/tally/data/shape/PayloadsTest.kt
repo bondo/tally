@@ -27,6 +27,21 @@ class PayloadsTest {
         UserPayloads.memberName("Ann") shouldBe mapOf("displayName" to "Ann")
     }
 
+    // trace: M2-197.1.2
+    @Test
+    fun `a pin and an unpin change one id of pinned and nothing else`() {
+        UserPayloads.pin("l") shouldBe mapOf("pinned" to Sentinel.ArrayUnion("l"))
+        UserPayloads.unpin("l") shouldBe mapOf("pinned" to Sentinel.ArrayRemove("l"))
+    }
+
+    // trace: M2-197.1.2
+    @Test
+    fun `toFirestore turns an array union and remove into the SDK's values`() {
+        val sent = mapOf("a" to Sentinel.ArrayUnion("l"), "b" to Sentinel.ArrayRemove("l")).toFirestore()
+        (sent["a"] as FieldValue).javaClass shouldBe FieldValue.arrayUnion("l").javaClass
+        (sent["b"] as FieldValue).javaClass shouldBe FieldValue.arrayRemove("l").javaClass
+    }
+
     @Test
     fun `the household and member payloads`() {
         HouseholdPayloads.household("u", "Home") shouldBe

@@ -237,6 +237,29 @@ test.each([
     h.SETUP_TIMEOUT,
 );
 
+// trace: M2-197.1.2
+test(
+    "compat-2's pin and unpin are sent, and rules from before pinned fail their rows",
+    async () => {
+        const sets = ALL.filter((s) => s.shapeSet === "compat-2");
+        const only = ["user.pin", "user.unpin"];
+        expect(sets.flatMap((s) => c.sentWrites(s))).toEqual(expect.arrayContaining(only));
+        expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
+        const keys = "affectedKeys().hasOnly(['householdId', 'name', 'pinned'])";
+        expect(h.RULES.split(keys)).toHaveLength(2);
+        const rules = h.RULES.replace(keys, "affectedKeys().hasOnly(['householdId', 'name'])");
+        const failures = await c.runCompat(rules, sets, { only });
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-2 user.pin as its actor",
+            "compat-2 user.pin by someone without a household",
+            "compat-2 user.pin onto 499 pins, the last the limit allows",
+            "compat-2 user.unpin as its actor",
+            "compat-2 user.unpin by someone without a household",
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
@@ -686,7 +709,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "to users docs with a household, where it does not change",
         "return after == before\n        || (before == null",
         "return (after == before && before is string)\n        || (before == null",
-        ["user.saveName"],
+        ["user.saveName", "user.pin", "user.unpin"],
     ],
     [
         FOUNDERS,
@@ -783,9 +806,27 @@ const NARROWED: [string, string, string, string, string[]][] = [
     ],
     ["with the first year", "to years from 1901", "year >= 1900", "year >= 1901", YEARED],
     ["with the last year", "to 49 years ahead", "year() + 50", "year() + 49", YEARED],
+    // trace: M2-197.1.2
+    [
+        "onto 499 pins, the last the limit allows",
+        "to 499 pins",
+        "ids.size() <= 500",
+        "ids.size() <= 499",
+        ["user.pin"],
+    ],
+    [
+        "of someone with pins",
+        "to users docs without pins",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth != null && request.auth.uid == uid && (resource == null || !('pinned' in resource.data));",
+        [
+            ...["user.saveName", "user.rename", "user.clearHousehold", "user.delete"],
+            ...["household.create", "household.join", "household.leave"],
+        ],
+    ],
 ];
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
-    const writes = FIRST.flatMap((s) => s.writes);
+    const writes = ALL.flatMap((s) => s.writes);
     const cases = NARROWED.flatMap(([form, , , , only]) => only.map((g) => `${g} ${form}`));
     expect(c.FORMS.flatMap((f) => f.groups.map((g) => `${g} ${f.name}`)).sort()).toEqual(
         cases.sort(),
@@ -812,12 +853,16 @@ test.each(NARROWED)(
     async (form, _to, needle, narrowed, only) => {
         expect(h.RULES.split(needle)).toHaveLength(2);
         const rules = h.RULES.replace(needle, narrowed);
-        const failures = await c.runCompat(rules, FIRST, { only });
-        const rows = FIRST.flatMap((s) => c.groups(s))
+        // The first shape set that sends these groups: compat-1, or a later one for a write it does not have.
+        const set = ALL.find((s) => only.every((g) => c.groups(s).some((x) => x.key === g)));
+        if (set === undefined) throw new Error(`no shape set sends ${only.join(", ")}`);
+        const failures = await c.runCompat(rules, [set], { only });
+        const rows = c
+            .groups(set)
             .filter((g) => only.includes(g.key))
             // Only the alternative that names the adder from the item has the form.
             .filter((g) => !form.startsWith("of an item") || g.writes[0]?.id === "item.undo")
-            .map((g) => `compat-1 ${g.name} ${form}`);
+            .map((g) => `${set.shapeSet} ${g.name} ${form}`);
         expect(rows).not.toEqual([]);
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(rows);
     },
