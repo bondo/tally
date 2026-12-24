@@ -7,12 +7,16 @@ spaces and slashes; compound commands need every part allowed). The wrappers (te
 test_update_branch.py) validate their arguments; no rule may allow `gh api` directly. How the real matcher
 or the classifier behaves is NOT tested (see the residual risks in docs/ORCHESTRATION.md section 7.5).
 What ORCHESTRATION says about these rules is checked in scripts/test_process_docs.py (M2-207).
+Also pins the deny list (M2-287, finding T1 of docs/reviews/tooling-review-1.md): a whole tool name in `deny` takes the tool out of a session's
+context, so the list holds exactly the tools no Tally role uses. The pins cannot show that the context shrinks; a trial cloud session does (the PR).
 Owner-only change (CODEOWNERS covers /.claude/ and /scripts/). Run: python3 -I -m unittest discover -s scripts/hooks"""
 
+import fnmatch
 import json
 import os
 import re
 import unittest
+from collections.abc import Iterable
 from typing import Any, ClassVar
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -43,6 +47,29 @@ PINNED_ALLOW = frozenset({
     ADD_REPO_RULE,
     *TRIGGER_RULES,
 })
+ARTIFACTS_SERVER = "mcp__claude-artifacts"
+DOCS_SERVER = "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c"  # the Claude Docs connector: its server name is this id
+REMOTE = "mcp__claude-code-remote__"
+PINNED_DENY = frozenset({
+    f"{ARTIFACTS_SERVER}__*",
+    f"{DOCS_SERVER}__*",
+    *(REMOTE + name for name in (
+        "create_environment", "update_environment", "switch_environment", "get_environment", "request_credential", "list_computer_folders",
+        "request_computer_folder", "confirm_repository_trust", "watch_url", "unwatch_url")),
+    "SearchPlugins", "SuggestPluginInstall", "SuggestSkills", "ShowOnboardingRolePicker", "Workflow", "ScheduleWakeup",
+})
+# Tool names a server wildcard stands for and that a process text could name without the server prefix. The docs connector's (guide, batch,
+# update) are ordinary words, so only its prefix is searched for.
+ARTIFACT_TOOLS = ("publish_version", "publish_files", "edit_version", "get_artifact", "read_artifact", "list_artifacts", "describe_capabilities")
+# Tools a Tally role does use (the orchestrator's own list first); the deny list must leave every one of them.
+NEEDED_TOOLS = (
+    REMOTE + "send_later", REMOTE + "create_trigger", "mcp__github__subscribe_pr_activity", REMOTE + "subscribe_pr_activity", "AskUserQuestion",
+    "PushNotification", "WrapUp", "SendMessage",
+    *(REMOTE + name for name in (
+        "add_repo", "create_session", "send_message", "get_session", "list_sessions", "list_events", "archive_session", "interrupt_session",
+        "unsubscribe_pr_activity", "list_environments", "delete_trigger", "update_trigger", "list_triggers", "get_trigger")),
+    "Agent", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Skill", "ToolSearch", "Monitor", "TaskStop", "SendUserFile",
+)
 SEPARATORS = re.compile(r"&&|\|\||\|&|[;&|\n]")
 
 
@@ -84,6 +111,41 @@ def check_allow(rules: list[str]) -> list[str]:
     return dup + [f"unexpected rule: {r}" for r in sorted(set(rules) - PINNED_ALLOW)] + [f"missing rule: {r}" for r in sorted(PINNED_ALLOW - set(rules))]
 
 
+def check_deny(rules: list[str]) -> list[str]:
+    """Problems with a deny list; empty when it is exactly the pinned rules."""
+    dup = ["duplicate rule"] * (len(rules) != len(set(rules)))
+    return dup + [f"unexpected rule: {r}" for r in sorted(set(rules) - PINNED_DENY)] + [f"missing rule: {r}" for r in sorted(PINNED_DENY - set(rules))]
+
+
+def denies(rules: Iterable[str], tool: str) -> bool:
+    """Documented behaviour of a whole-name deny rule: the exact tool, `mcp__server` or `mcp__server__*` for every tool of a server."""
+    return any(fnmatch.fnmatchcase(tool, r) or tool.startswith(r + "__") for r in rules)
+
+
+def names_of(rule: str) -> list[str]:
+    """The words a process text would use for what `rule` denies."""
+    if rule.endswith("__*"):
+        server = rule[:-len("*")]
+        return [server, *(ARTIFACT_TOOLS if rule.startswith(ARTIFACTS_SERVER) else ())]
+    return [rule.rsplit("__", 1)[-1]]
+
+
+def named_in(rules: Iterable[str], text: str) -> list[str]:
+    """The names of denied tools that `text` uses, as whole words (a server prefix: anywhere)."""
+    names = sorted({n for r in rules for n in names_of(r)})
+    return [n for n in names if re.search(rf"(?<![A-Za-z0-9]){re.escape(n)}" + ("" if n.endswith("__") else r"(?![A-Za-z0-9_])"), text)]
+
+
+def process_texts() -> dict[str, str]:
+    """What tells a Tally role which tools to use: the role prompts and ORCHESTRATION sections 5, 7 and 8."""
+    prompts = os.path.join(ROOT, "agents", "prompts")
+    out = {f"agents/prompts/{n}": read("agents", "prompts", n) for n in sorted(os.listdir(prompts))}
+    sections = re.split(r"(?m)^(?=## )", read("docs", "ORCHESTRATION.md"))
+    for number in ("5", "7", "8"):
+        out[f"ORCHESTRATION section {number}"] = "".join(s for s in sections if s.startswith(f"## {number}. "))
+    return out
+
+
 def rule_regex(rule: str) -> re.Pattern[str]:
     """Claude Code matches `*` as any characters, spaces and slashes included; model that to see what a rule can match."""
     m = re.fullmatch(r"Bash\((.*)\)", rule)
@@ -95,7 +157,7 @@ def rule_regex(rule: str) -> re.Pattern[str]:
 class AllowList(unittest.TestCase):
     def test_settings_is_valid_json_with_only_the_pinned_allow_rules(self) -> None:
         s = settings()
-        self.assertEqual(set(s["permissions"]), {"allow"}, "no ask/deny/defaultMode/additionalDirectories here")
+        self.assertEqual(set(s["permissions"]), {"allow", "deny"}, "no ask/defaultMode/additionalDirectories here")
         self.assertEqual(check_allow(s["permissions"]["allow"]), [])
 
     def test_existing_hooks_and_status_line_kept(self) -> None:
@@ -228,6 +290,62 @@ class WrapperRule(unittest.TestCase):
         text = read(".github", "CODEOWNERS")
         self.assertRegex(text, r"(?m)^/\.claude/\s+@bondo\b")
         self.assertRegex(text, r"(?m)^/scripts/\s+@bondo\b")
+
+# trace: M2-287
+class DenyList(unittest.TestCase):
+    rules: ClassVar[list[str]]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.rules = settings()["permissions"].get("deny", [])
+
+    def test_the_deny_list_is_exactly_the_pinned_one(self) -> None:
+        self.assertEqual(check_deny(self.rules), [])
+
+    def test_every_rule_is_a_whole_tool_name(self) -> None:
+        """A rule with an argument pattern leaves the tool in the context, which is what this list is there to remove."""
+        for rule in self.rules:
+            self.assertRegex(rule, r"^(?:[A-Z][A-Za-z]+|mcp__[a-z0-9-]+__(?:\*|[a-z_]+))$", rule)
+
+    def test_checker_rejects_mutations(self) -> None:
+        base = sorted(PINNED_DENY)
+        for extra in ["Bash", "*", "mcp__*", "mcp__claude-code-remote", "mcp__claude-code-remote__*", "SendMessage", "Agent", "Skill",
+                      "mcp__claude-code-remote__send_later", "mcp__claude-code-remote__list_environments", "Bash(rm *)", "Workflow(*)"]:
+            self.assertTrue(check_deny(base + [extra]), extra)
+        for dropped in base:
+            self.assertTrue(check_deny([r for r in base if r != dropped]), dropped)
+        self.assertTrue(check_deny(base + [base[0]]), "duplicate")
+        self.assertTrue(check_deny([]))
+        self.assertEqual(check_deny(base), [])
+
+    def test_no_tool_a_role_uses_is_denied(self) -> None:
+        allow = [r for r in settings()["permissions"]["allow"] if not r.startswith("Bash(")]
+        for tool in [*NEEDED_TOOLS, *allow]:
+            self.assertFalse(denies(self.rules, tool), tool)
+
+    def test_no_denied_tool_is_named_in_the_prompts_or_the_orchestration_rules(self) -> None:
+        texts = process_texts()
+        for name, text in texts.items():
+            self.assertTrue(text.strip(), f"{name}: nothing to search")
+            self.assertEqual(named_in(PINNED_DENY, text), [], name)
+
+    def test_the_deny_model_is_not_vacuous(self) -> None:
+        self.assertTrue(denies(["mcp__a-b__*"], "mcp__a-b__publish"))
+        self.assertTrue(denies(["mcp__a-b"], "mcp__a-b__publish"))
+        self.assertTrue(denies(["Workflow"], "Workflow"))
+        self.assertFalse(denies(["mcp__a-b__*"], "mcp__a-bc__publish"))
+        self.assertFalse(denies(["Workflow"], "Workflows"))
+        self.assertFalse(denies([], "Bash"))
+        self.assertTrue(denies(["mcp__claude-code-remote__*"], REMOTE + "send_later"), "a server rule would take a needed tool")
+
+    def test_the_name_search_is_not_vacuous(self) -> None:
+        for text, rule in [("call `get_environment` first", REMOTE + "get_environment"), ("use the Workflow tool", "Workflow"),
+                           ("mcp__claude-code-remote__watch_url", REMOTE + "watch_url"), ("then publish_version", f"{ARTIFACTS_SERVER}__*"),
+                           (f"{DOCS_SERVER}__batch", f"{DOCS_SERVER}__*")]:
+            self.assertTrue(named_in([rule], text), text)
+        for text, rule in [("a CI workflow; Workflows", "Workflow"), ("unwatch_url", REMOTE + "watch_url"), ("guide the batch update", f"{DOCS_SERVER}__*")]:
+            self.assertEqual(named_in([rule], text), [], text)
+
 
 class RuleMatching(unittest.TestCase):
     rules: ClassVar[list[str]]
