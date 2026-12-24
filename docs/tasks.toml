@@ -5752,12 +5752,23 @@ notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 (chunk 14): re-rank 
 id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1"
 title = "ruff format, chunk 16: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 (chunk 15): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1"
+title = "ruff format, chunk 17: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1"]
+notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 (chunk 16): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.1"
@@ -7076,6 +7087,17 @@ notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, Re
 # slot 1
 
 [[task]]
+id = "M2-251"
+title = "Flaky test: the app journey tests wait for a new list to reach the server before sharing it (#1434)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1434, after M2-220. Test only: JourneySteps.shareList waits for pending writes. The app is right when a user shares before the create lands (clear message, a retry works): evidence on #1434"
+
+[[task]]
 id = "M2-221"
 title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
 milestone = "M2"
@@ -7386,6 +7408,28 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-242"
+title = "Flaky ui crash in the sign-out cleanup: find the cause; the flow harness joins the test's application scope (#1466)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown by a SignedOutCleanup clear. It needs a second user of the process's Firestore instance, which the shipped app does not have. Which one it was in the failed run is not proven (no logcat). Closed here: the flow harness cancelled a test's application scope without waiting for it. #1466 stays open. Tests: EndScopeTest, FlowHarnessScopeTest. Test and test-support code only"
+
+[[task]]
+id = "M2-242.1"
+title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui job). After M2-260, which splits that job: add it to depends_on once its row is on main"
+
+[[task]]
 id = "M2-222"
 title = "M2-FU batch: the lowered-threshold check compares every number of a line, not the first one only (#1411)"
 milestone = "M2"
@@ -7685,6 +7729,18 @@ depends_on = ["M2-150"]
 notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years or with one, an edit of one field, an anonymise of one uid, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 1 and of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year. From review rounds 1 to 3: the household has made an invite and its member joined by one, a form has a household that made none, a founder's member doc has no viaInvite, users docs have a name, with a form each for one without a name and one without a household; and the invite, join, leave and adderless item forms such households send."
 
 # slot 3
+[[task]]
+id = "M2-233"
+title = "The lists show without a tap after a new email account is verified"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+issue = 1465
+notes = "Bug #1465, found by the ui job of #1447. The overview is not read while the email is unverified (the rules refuse it, and a refused listener stays null); it starts when verification turns true. #1447 and #1454 wait for this"
+
 [[task]]
 id = "M2-213"
 title = "One general message at the next start when changes were refused after a restart (review D-03)"
@@ -8178,6 +8234,18 @@ depends_on = []
 notes = "Proposal 11 of the CI speed review (7973387338 on #1207), owner yes 7996694984 on #1088: every test kept; accepted that a failure no longer says which of the two git settings (GIT_DIR, hostile global config) caused it. The normal run stays. Tooling env"
 
 # slot 4
+
+[[task]]
+id = "M2-244"
+title = "M2-FU: a merge conflict on a pin line no longer locks the session that merges (#1343)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "#1343. The guard's SHA-256 pins move to scripts/hooks/guard.pins (data, read beside the guard): a conflicted, missing or unreadable pin file refuses only the pinned calls. ORCHESTRATION 7.1 gives the one command for a merge that may conflict in the guard's code. Tooling env"
+
 [[task]]
 id = "MO-O24"
 title = "Approve the pinned-list line of the privacy text (en, da)"
@@ -8560,6 +8628,17 @@ depends_on = []
 notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartable or never-started command fails the run, each output in its own block. Tooling env"
 
 # slot 5
+[[task]]
+id = "M2-225"
+title = "Data: an open list ends at AccessLost when the member is removed or the household is deleted, and stays live while it waits for queued writes (#790)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-176"]
+notes = "Follow-up #790 of PR #781 (R1-06, R2-04). area:sync-merge. M2-176 closed R2-04 (a denied list shows the phone's own copy, live, until the queued writes are sent) and the test of a list unshared while it is open. Left, and done here: R1-06, a member removed or a household deleted while someone else's list is open. FirestoreItems.open() also listens to the household doc and the members query of the list's household, the two the open list's names already listen to, so the client sends no listen of its own and the app reads nothing more (PLAN 3.3). No rules change"
+
 [[task]]
 id = "M2-215"
 title = "Rules tests: the three states the app can leave a list or an item in that no compatibility row sends (#1342)"
@@ -9008,7 +9087,7 @@ notes = "Finding C-02 of the review on #1207 (comment 7929133630): the CI gate o
 id = "M2-136.1"
 title = "Tooling: remove tasks.py drift --check, which lost its only caller with the owner drift gate"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9968,7 +10047,7 @@ notes = "area:sync-merge. A new list the server refuses is sent once more behind
 id = "M2-128.4.1"
 title = "Data: the items of a new list refused once are sent again once the list lands (part 2 of the follow-up of M2-128.2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -10344,7 +10423,7 @@ notes = "Issue #865 (R8 finding R8-04). docs/metrics/coverage.csv holds the base
 id = "M2-149.1"
 title = ":core:data coverage counts its emulator tests and has a floor"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
