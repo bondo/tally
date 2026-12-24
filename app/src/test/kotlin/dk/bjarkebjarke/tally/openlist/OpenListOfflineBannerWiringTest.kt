@@ -70,12 +70,15 @@ import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 /** The household reads of the delete-account step, which this test never reaches: nobody is signed in to them. */
 internal object SignedOutStart : HouseholdStart {
@@ -288,6 +291,19 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText(GONE).assertIsDisplayed()
     }
 
+    // trace: M3-24.6 LIST-01.1
+    @Test
+    fun theOverviewIsNotListenedToWhileAListIsOpenAndAListRenamedMeanwhileIsRightOnReturn() {
+        openTheList()
+        compose.waitForIdle()
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        check(fakeLists.listening == 0) { "the overview is listened to while a list is open" }
+        runBlocking { fakeLists.rename("l1", "Weekend") }
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Weekend").fetchSemanticsNodes().isNotEmpty() }
+        check(fakeLists.listening == 1) { "the overview is not listened to on the Lists screen" }
+    }
+
     // trace: M2-198.1 LIST-07.5
     @Test
     fun creatingAListOfATypeTheFilterHidesTurnsTheFilterOff() {
@@ -301,6 +317,7 @@ class OpenListOfflineBannerWiringTest {
 
     private companion object {
         const val GONE = "This list is no longer available"
+        const val PAST_GRACE_MS = 6_000L // the listeners are kept 5 s
         const val SHOWN_MS = 10_000L // longer than a short snackbar
         const val TIMEOUT_MS = 5_000L
         const val BANNER = "Offline: changes are sent when you are online again"

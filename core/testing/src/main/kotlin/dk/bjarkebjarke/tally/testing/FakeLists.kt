@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import java.time.Instant
 
 /**
@@ -47,8 +49,14 @@ class FakeLists(
     /** The server answers every write: no unsent change is left. */
     fun acknowledge() = unsent.report(OVERVIEW, false)
 
+    /** The [overview] collectors right now: the real one's listeners (M3-24.6). */
+    var listening = 0
+        private set
+
     override fun overview(): Flow<List<TallyList>?> =
         flow { if (unreadable) emit(null) else emitAll(combine(stored, household, ::visible)) }
+            .onStart { listening++ }
+            .onCompletion { listening-- }
 
     private fun visible(
         all: List<TallyList> = stored.value,

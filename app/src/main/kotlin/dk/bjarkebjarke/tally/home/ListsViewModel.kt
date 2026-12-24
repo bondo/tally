@@ -49,6 +49,8 @@ sealed interface ListsUiState {
         val type: ListTypeFilter = ListTypeFilter.ALL,
         /** There are lists, and none is of [type]. */
         val allHidden: Boolean = false,
+        /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
+        val stale: Boolean = false,
     ) : ListsUiState
 }
 
@@ -99,6 +101,13 @@ class ListsViewModel
                         flowOf(ListsUiState.Loading)
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        /** A Lists screen shows, or one of them no longer does (M3-24.6). */
+        fun shown(shown: Boolean) {
+            reports += shown
+        }
+
+        private val reports = mutableListOf<Boolean>()
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
         fun retry() {

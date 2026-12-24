@@ -50,4 +50,14 @@ class HeldListRowsTest {
         held.view(ListsUiState.Loading, running = true) shouldBe ListsUiState.Loading
         held.view(loaded(row("b"), row("a")), running = true).names() shouldBe listOf("b", "a")
     }
+
+    // trace: M3-24.6 LIST-01.1
+    @Test
+    fun rowsOfAnEarlierReadDoNotSetTheOrderATransitionHolds() {
+        val held = HeldListRows()
+        held.view(loaded(row("a"), row("b")).copy(stale = true), running = true).names() shouldBe listOf("a", "b")
+        held.view(loaded(row("b"), row("a")), running = true).names() shouldBe listOf("b", "a")
+        // the fresh order is the one held from here
+        held.view(loaded(row("a"), row("b")), running = true).names() shouldBe listOf("b", "a")
+    }
 }

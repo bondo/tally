@@ -75,6 +75,7 @@ class ListsViewModelTest {
         source: Lists = lists,
         verification: EmailVerification = email,
     ) = ListsViewModel(source, opened, ListsAccount(me, verification), details, banners, sortStore)
+        .also { it.shown(true) } // the Lists screen shows (M3-24.6)
 
     private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()

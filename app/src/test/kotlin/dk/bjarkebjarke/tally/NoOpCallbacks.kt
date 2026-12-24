@@ -136,6 +136,7 @@ fun TallyAppNoOps(
     finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
+    onListsShowing: (Boolean) -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) = TallyApp(
@@ -144,7 +145,7 @@ fun TallyAppNoOps(
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
-    listsActions = ListsActions(onCreateList, {}, {}),
+    listsActions = ListsActions(onCreateList, {}, {}, onListsShowing),
     modifier = modifier,
     darkTheme = darkTheme,
     signIn = signIn,
