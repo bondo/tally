@@ -166,7 +166,8 @@ private fun view(
 }
 
 /**
- * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
+ * Nothing until the first values of the overview and the [view] (signed out: nothing); the view waits for the pins too,
+ * so pinned rows do not jump at every start. Then the rows of [ListRows], again at every change
  * of the lists, the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
  */
 @OptIn(ExperimentalCoroutinesApi::class)

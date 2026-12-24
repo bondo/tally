@@ -10,6 +10,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -26,6 +27,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
@@ -77,9 +79,10 @@ class ListsViewModelTest {
     private fun viewModel(
         source: Lists = lists,
         verification: EmailVerification = email,
+        pinned: PinnedLists = pins,
     ) = ListsViewModel(
         source,
-        ListViewSources(opened, sortStore, pins),
+        ListViewSources(opened, sortStore, pinned),
         ListsAccount(me, verification),
         details,
         banners,
@@ -172,6 +175,37 @@ class ListsViewModelTest {
             lists.seed(list("b", "sam", updated = 2))
             pins.ids = setOf("a", "gone")
             states(viewModel()).pinnedRows() shouldBe listOf("a" to true, "b" to false)
+        }
+
+    // N11
+    @Test
+    fun aPinDoesNotReadTheListsAgain() =
+        runTest {
+            seedToPin()
+            var reads = 0
+            val counted =
+                object : Lists by lists {
+                    override fun overview() = lists.overview().onStart { reads++ }
+                }
+            val seen = states(viewModel(counted))
+            pins.pin("a")
+            seen.pinnedRows().first() shouldBe ("a" to true)
+            reads shouldBe 1
+        }
+
+    @Test
+    fun noRowsShowUntilThePinsAreKnown() =
+        runTest {
+            seedToPin()
+            val known = MutableSharedFlow<Set<String>>(replay = 1)
+            val late =
+                object : PinnedLists by pins {
+                    override fun pinned() = known
+                }
+            val seen = states(viewModel(pinned = late))
+            seen.last() shouldBe ListsUiState.Loading
+            known.emit(setOf("a"))
+            seen.pinnedRows().first() shouldBe ("a" to true)
         }
 
     @Test

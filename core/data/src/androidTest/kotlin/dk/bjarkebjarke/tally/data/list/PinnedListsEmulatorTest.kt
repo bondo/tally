@@ -13,10 +13,8 @@ import dk.bjarkebjarke.tally.domain.list.MAX_PINS
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
@@ -220,7 +218,8 @@ class PinnedListsEmulatorTest {
             assertEquals(Pinning.Sent, pins.pin(listId))
             synced()
 
-            suspend fun sees(shown: Boolean) = lists.overview().first { (listId in ids(it)) == shown }
+            // a failed overview (null) is not a list that is gone
+            suspend fun sees(shown: Boolean) = lists.overview().first { it != null && (listId in ids(it)) == shown }
             sees(true)
             on.signIn("Ann")
             assertEquals(ListSharing.Done, lists.stopSharing(listId))
@@ -240,16 +239,19 @@ class PinnedListsEmulatorTest {
     fun aPinDoesNotGiveTheMembershipAgainAndANewHouseholdDoes() =
         on.emulatorTest {
             val ann = on.signIn("Ann")
-            val seen = mutableListOf<CurrentUser?>()
+            val seen = Channel<CurrentUser?>(Channel.UNLIMITED)
             val membership = FirestoreCurrentMembership(on.session, on.auth).current()
-            val following = launch(start = CoroutineStart.UNDISPATCHED) { membership.onEach { seen += it }.toList() }
-            membership.first()
-            assertEquals(Pinning.Sent, pins.pin(one))
-            synced()
-            val home = on.member(on.households.create("Home"))
-            membership.first { it?.householdId == home }
-            pins.pinned().first { one in it }
-            following.cancel()
-            assertEquals(listOf(CurrentUser(ann, null), CurrentUser(ann, home)), seen)
+            val following = launch { membership.collect { seen.send(it) } }
+            try {
+                assertEquals(CurrentUser(ann, null), seen.receive())
+                assertEquals(Pinning.Sent, pins.pin(one))
+                synced()
+                pins.pinned().first { one in it }
+                val home = on.member(on.households.create("Home"))
+                // the next value is the household's: the pin gave none
+                assertEquals(CurrentUser(ann, home), seen.receive())
+            } finally {
+                following.cancel()
+            }
         }
 }
