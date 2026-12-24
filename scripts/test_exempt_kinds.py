@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -376,6 +377,164 @@ class Deletion(Case):  # kind 3
             for bad in ("0" * 40, "HEAD"):
                 with self.subTest(bad), self.assertRaises(exempt_kinds.Unproven):
                     exempt_kinds.git_search(Path(d), bad, ["Old"])
+
+
+def old_test(*members, head=""):
+    """DELETION with these members added to OldTest (which already has one good test), and `head` before the class."""
+    body = "\n".join(("class OldTest {", "    @Test fun good() { Old().go() }", *members, "}"))
+    return [DELETION[0], gone(UNIT + "OldTest.kt", f"package x\n\n{head}\n{body}")]
+
+
+KEPT = "@Test fun other() { Kept().go() }"
+
+
+class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
+    def names(self, *lines):
+        seen = []
+        self.passes([gone(MAIN + "Old.kt", "\n".join(("package x", *lines)))], search=lambda sha, names: seen.extend(names) or [])
+        return sorted(set(seen) - {"OldKt"})
+
+    def test_private_hides_only_the_declaration_it_is_on(self):
+        lines = (
+            "class A(private val x: Int)",
+            "fun b() = 1",
+            "class C { private fun y() {} }",
+            "fun d() = 2",
+            "var e = 1",
+            "    private set",
+            "fun f() = 3",
+            "class G private constructor()",
+            "fun h() = 4",
+            "private data class Hidden(val a: Int)",
+            "@OptIn(X::class)",
+            "private suspend fun hidden2() = 1",
+            "private",
+            "const val hidden3 = 1",
+            "fun i() = 5",
+        )
+        self.assertEqual(self.names(*lines), ["A", "C", "G", "b", "d", "e", "f", "h", "i"])
+
+    def test_a_string_template_leaves_the_brace_count_right(self):
+        self.assertEqual(self.names('val a = "${b} and ${run { "${c}" }}"', "fun d() = 1"), ["a", "d"])
+        for text in ("}\nfun used() = 1", "class A {\nfun used() = 1", "fun a() = )"):
+            with self.subTest(text):
+                self.assertIn("brackets", self.fails([gone(MAIN + "Old.kt", "package x\n" + text)]))
+
+    def test_a_function_type_in_a_receiver_gives_the_right_name(self):
+        lines = (
+            "fun List<(Int) -> Unit>.runAll() = 1",
+            "fun <T : () -> Unit> both(x: T) = 1",
+            "val Map<String, () -> Int>.first: Int get() = 1",
+        )
+        self.assertEqual(self.names(*lines), ["both", "first", "runAll"])
+
+    def test_a_test_of_kept_code_is_not_taken_for_one_of_deleted_code(self):
+        for what, members in (
+            ("a destructured val", ("private val (a, b) = Old().pair()", KEPT)),
+            ("a receiver type", ("private fun Kept.prepare() = Old()", KEPT)),
+            ("a generic receiver", ("private fun <T> T.prepare() = Old()", KEPT)),
+            ("a local val", ("@Test fun one() { Old().go(); val result = Old().go() }", "@Test fun other() { assertEquals(1, Kept().result) }")),
+            ("a local val over a property", ("private val old = Old()", "@Test fun other() { val old = Kept(); old.go() }")),
+            ("a lambda parameter", ("private val old = Old()", "@Test fun other() { Kept().let { old -> old.go() } }")),
+            ("one of two lambda parameters", ("private val old = Old()", "@Test fun other() { Kept().let { old, b -> old.go() } }")),
+            ("a destructured local", ("private val old = Old()", "@Test fun other() { val (old, b) = Kept().pair(); old.go() }")),
+            ("a loop variable", ("private val old = Old()", "@Test fun other() { for (old in Kept().all) old.go() }")),
+            ("a function parameter", ("private val old = Old()", "@Test fun other(old: Kept) { old.go() }")),
+            ("a member of something else", ("private val size = Old().size", "@Test fun other() { Kept().size }")),
+            ("a named argument", ("private val size = Old().size", "@Test fun other() { Kept(size = 1) }")),
+            (
+                "an annotation after a property",
+                ("private val kept = Kept()", "@Test(expected = Old.Failure::class) fun a() { Old() }", "@Test fun other() { kept.go() }"),
+            ),
+            ("a class after a property", ("private val kept = Kept()", "private class Fake : Old()", "@Test fun other() { kept.go() }")),
+            ("an init block after a property", ("private val kept = Kept()", "init { Old() }", "@Test fun other() { kept.go() }")),
+            ("a deleted name as a local", ("@Test fun other() { val Old = Kept(); Old.go() }",)),
+        ):
+            with self.subTest(what):
+                self.assertIn("not every test", self.fails(old_test(*members)))
+
+    def test_helpers_of_the_deleted_code_still_count(self):
+        members = (
+            "private val old by lazy { Old() }",
+            "private lateinit var subject: Old",
+            "private val typed: Old = make()",
+            "@get:Rule val rule = createComposeRule()",
+            "@Before fun setUp() { subject = Old() }",
+            "private fun drive() = old.go()",
+            "@Test fun a() = drive()",
+            "@Test fun b() { val x = subject; assertEquals(typed, x) }",
+            "@Test @Config(sdk = [34]) fun c() = runTest { this.subject.go() }",
+            "@org.junit.Test fun d() { Old().go() }",
+            "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
+        )
+        self.passes(old_test(*members, head="@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"), kind=3)
+
+    def test_a_test_it_cannot_tell_fails(self):
+        for what, members, head in (
+            ("a qualified annotation", ("@org.junit.Test fun other() { Kept().go() }",), ""),
+            ("an unknown annotation", ("@Stress fun other() { Kept().go() }",), ""),
+            ("an unknown test annotation", ("@FuzzTest fun other() { Kept().go() }",), ""),
+            ("an annotation list", ("@[Test Ignore] fun other() { Kept().go() }",), ""),
+            ("a test in an anonymous object", ("val o = object : Runnable { @Test override fun run() { Kept().go() } }",), ""),
+            ("a test annotation on no function", ("@Test val other = Kept()",), ""),
+            ("a module that replaces another", (), "@TestInstallIn(components = [C::class], replaces = [M::class])\nobject Fake"),
+            ("a Kotest spec beside it", (), 'class KeptSpec : FunSpec({ test("a") { Kept().go() } })'),
+            ("a Kotest spec with init", (), 'class KeptSpec : io.kotest.core.spec.style.StringSpec() { init { "a" { Kept() } } }'),
+        ):
+            with self.subTest(what):
+                self.fails(old_test(*members, head=head))
+
+
+class DeletionGuards(Case):  # kind 3: each guard has an input that only it refuses
+    def test_each_guard_refuses_its_input(self):
+        for why, commit in (
+            ("is not a deletion", [file(MAIN + "Old.kt", "-class Old", "+class New", status="removed")]),
+            ("only Kotlin and Python", [DELETION[0], gone("app/src/main/res/values/a.xml", "<a/>")]),
+            ("only a Kotlin test", PY_DELETION),
+            ("can run without", [gone("scripts/conftest.py", "a = 1")]),
+            ("does not go with the code", [DELETION[0], gone(UNIT + "KeptTest.kt", OLD_TEST)]),
+            ("changes beside", [*DELETION, file("app/src/main/kotlin/x/A.kt", "+a")]),
+            ("registers it", [gone(MAIN + "Old.kt", "package x\n@Module\nobject Old")]),
+            ("declares an operator", [gone(MAIN + "Old.kt", "package x\noperator fun Int.plus(a: String) = 1")]),
+            ("cannot read", [gone(MAIN + "Old.kt", "package x\nval (a, b) = pair()")]),
+        ):
+            with self.subTest(why):
+                self.assertIn(why.replace("registers it", "can register it"), self.fails(commit))
+
+    def repo(self, d):
+        """A git repository at `d` with one commit whose a.kt says Old(); its id."""
+
+        def git(*args):
+            return subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True, text=True)
+
+        git("init", "-q")
+        Path(d, "a.kt").write_text("Old()")
+        git("add", ".")
+        git("commit", "-qm", "m")
+        return git("rev-parse", "HEAD").stdout.strip()
+
+    def test_search_checkout_searches_this_checkout(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(approve_facts, "HERE", Path(d, "scripts")):
+            sha = self.repo(d)
+            self.assertEqual(approve_facts.search_checkout(sha, ["Old"]), ["a.kt"])
+            with self.assertRaisesRegex(exempt_kinds.Unproven, "cannot be fetched"):
+                approve_facts.search_checkout("0" * 40, ["Old"])
+            self.assertIn("cannot be fetched", self.fails(DELETION, search=None))  # with no search given, facts() searches the checkout
+
+    def test_git_search_refuses_what_it_cannot_search(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as other:
+            sha = self.repo(d)
+            with mock.patch.dict("os.environ", {"GIT_DIR": str(Path(other, ".git"))}):
+                self.assertEqual(exempt_kinds.git_search(Path(d), sha, ["Old"]), ["a.kt"])
+            with self.assertRaisesRegex(exempt_kinds.Unproven, "no commit id"):
+                exempt_kinds.git_search(Path(d), "HEAD", ["Old"])
+            for why, run in (
+                ("cannot run", mock.Mock(side_effect=OSError)),
+                ("cannot run", mock.Mock(side_effect=subprocess.TimeoutExpired("git", 1))),
+                ("search of .* failed", mock.Mock(side_effect=[subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 128, b"")])),
+            ):
+                with self.subTest(why), mock.patch.object(subprocess, "run", run), self.assertRaisesRegex(exempt_kinds.Unproven, why):
+                    exempt_kinds.git_search(Path(d), sha, ["Old"])
 
 
 def edit(name, before, after):
