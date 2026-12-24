@@ -420,8 +420,9 @@ class RoleTests(unittest.TestCase):
         self.assertIn(f"prompt: {SWEEP}", block)
         self.assertRegex(block, r"session: subagent")
 
-    def test_no_claude_directory_definition_is_needed(self):
-        self.assertNotIn(".claude/", self.role())
+    def test_the_role_names_one_definition_for_the_sweep_and_one_for_the_archive_run(self):  # M2-289
+        self.assertIn("definition: .claude/agents/session-sweep.md\n", self.role())
+        self.assertIn("archive_definition: .claude/agents/session-archive.md\n", self.role())
 
 
 class WiringTests(unittest.TestCase):
