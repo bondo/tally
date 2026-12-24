@@ -62,9 +62,10 @@ class OpenHistory(
         val entry = entries.first { it.id == id }
         val noted = items.getValue(entry.itemId)
         noted.unsettled -= entry
-        allSettled.value = items.values.all { it.unsettled.isEmpty() }
         noted.shown = noted.shown.after(entry.change)
         if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
+        // Last: who waits for quiet may be resumed in place, and plans at once.
+        allSettled.value = items.values.all { it.unsettled.isEmpty() }
     }
 
     /**
