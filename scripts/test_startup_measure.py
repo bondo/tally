@@ -665,7 +665,8 @@ class ScreenInFailures(unittest.TestCase):
 
 NULL_ROOT = (0, "ERROR: null root node returned by UiTestAutomationBridge.\n")
 
-# Lines as an API 34 emulator prints them (M2-252), each among lines of the same command that must not be kept.
+# The formats an API 34 emulator printed (M2-252), each among lines of the same command that must not be kept. Times and names are
+# edited, and the app's death (another process's line was seen) and the AccessibilityManagerService warning are made up.
 STATE_OUTPUT = {
     "dumpsys window": (
         0,
@@ -694,7 +695,8 @@ STATE_OUTPUT = {
         "12-24 14:25:30.103   885   885 E AndroidRuntime: Process: com.android.systemui, PID: 885\n"
         "12-24 14:42:15.523  3443  3443 W Looper  : Slow dispatch took 1518ms main h=com.android.server.accessibility.Handler\n"
         "12-24 14:42:18.010  5557  5557 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY\n"
-        "12-24 14:42:19.000  3443  3443 W AccessibilityManagerService: no interaction connection for window 12\n",
+        "12-24 14:42:19.000  3443  3443 W AccessibilityManagerService: no interaction connection for window 12\n"
+        "12-24 14:42:20.239  5557  5557 W AccessibilityNodeInfoDumper: Fetch time: 213ms\n",
     ),
 }
 
@@ -752,8 +754,7 @@ class DeviceStateInFailures(unittest.TestCase):
 
     def test_the_log_keeps_anr_crash_watchdog_accessibility_and_the_apps_death_only(self):
         outputs = {"logcat -d": STATE_OUTPUT["logcat -d"]}
-        with mock.patch.object(sm, "STATE_LOG_LINES", 20):
-            state = self.run_wait([NULL_ROOT], outputs)[0].split("; device state: ", 1)[1]
+        state = self.run_wait([NULL_ROOT], outputs)[0].split("; device state: ", 1)[1]
         for kept in (
             "ANR in com.android.systemui",
             "Reason: executing service",
@@ -764,8 +765,28 @@ class DeviceStateInFailures(unittest.TestCase):
             "W AccessibilityManagerService: no interaction connection",
         ):
             self.assertIn(kept, state)
-        for dropped in ("Slow operation", "WebViewLoader", "Slow dispatch", "UiAutomation:"):
+        for dropped in ("Slow operation", "WebViewLoader", "Slow dispatch", "UiAutomation:", "Fetch time"):
             self.assertNotIn(dropped, state)
+
+    def test_many_accessibility_lines_do_not_push_out_the_anr(self):
+        log = "E ActivityManager: ANR in com.android.systemui\n" + "".join(f"W AccessibilityCache: stale node {i:02}\n" for i in range(30))
+        message = self.run_wait([NULL_ROOT], {"logcat -d": (0, log)})[0]
+        self.assertIn("log: E ActivityManager: ANR in com.android.systemui", message)
+        self.assertIn("accessibility log: ", message)
+        self.assertIn("stale node 29", message)
+        self.assertNotIn(f"stale node {29 - sm.STATE_LOG_LINES:02}", message)
+
+    def test_a_service_that_did_not_answer_is_said_although_the_command_exits_0(self):
+        outputs = dict(
+            STATE_OUTPUT,
+            **{
+                "dumpsys window": (0, "\n*** SERVICE 'window' DUMP TIMEOUT (10000ms) EXPIRED ***\n\n"),
+                "dumpsys power": (0, "Can't find service: power\n"),
+            },
+        )
+        message = self.run_wait([NULL_ROOT], outputs)[0]
+        self.assertIn("window: *** SERVICE 'window' DUMP TIMEOUT (10000ms) EXPIRED ***", message)
+        self.assertIn("power: Can't find service: power", message)
 
     def test_only_the_last_matching_log_lines_are_kept_and_each_is_cut(self):
         log = "".join(f"E ActivityManager: ANR in app{i:02} " + "x" * 400 + "\n" for i in range(30))
