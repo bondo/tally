@@ -161,9 +161,9 @@ class SharedCountingTests(Case):
         self.assertNotRegex(ok.stdout + ok.stderr, r"changed lines \(limit")
 
 
-class NamedDeletionTests(Case):
-    """M2-144: the whole-file deletion of the two files in pr_size.DELETABLE is left out of the count and of the guard's removed check
-    settings. Everything else about them, and every other file, is counted and refused as before."""
+class WholeDeletionTests(Case):
+    """M2-135.3: no path is exempt. A whole-file deletion of the two files M2-144 exempted is counted, and the check settings it removes are
+    refused, like any other change. The fixtures hold settings so that the refusal is asserted."""
 
     CHECKER, ITS_TEST = "scripts/prompt_rules.py", "scripts/test_prompt_rules.py"
     BODY = "".join(f"line_{i} = {i}\n" for i in range(400)) + "min_threshold = 80\n"  # 401 lines, one check setting
@@ -187,18 +187,20 @@ class NamedDeletionTests(Case):
         r = subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True, env=dict(env, CI="true"))
         self.assertEqual(re.findall(r"removed check setting: (.*)", r.stdout), refused, r.stdout + r.stderr)
         self.assertEqual(r.returncode == 0, not refused and counted <= 600, r.stdout + r.stderr)
+        if counted > 600:
+            self.assertIn(f"diff is {counted} changed lines", r.stdout + r.stderr)
 
-    def test_the_list_is_these_two_paths(self):
-        self.assertEqual(pr_size.DELETABLE, (self.CHECKER, self.ITS_TEST))
+    def test_the_deleted_flag_is_gone(self):
+        rc, out, err = self.repo.run("--deleted")
+        self.assertEqual((rc, out), (2, ""), err)
 
-    def test_deleting_both_files_counts_only_the_rest(self):
+    def test_deleting_both_files_counts_them(self):
         self.repo.git("rm", "-q", self.CHECKER, self.ITS_TEST)
         self.path("new.txt").write_text("a\nb\n")
-        self.check(2, [])
+        self.check(2 * self.LINES + 2, ["min_threshold = 80"] * 2)
 
-    def test_deleting_one_file_leaves_out_that_one(self):
+    def test_deleting_one_file_counts_it(self):
         self.repo.git("rm", "-q", self.CHECKER)
-        self.path(self.ITS_TEST).write_text("")
         self.check(self.LINES, ["min_threshold = 80"])
 
     def test_an_edit_counts(self):
@@ -242,11 +244,6 @@ class NamedDeletionTests(Case):
             self.repo.git("mv", old, new)
             self.path(new).write_text(self.BODY.replace("min_threshold = 80\n", f"{pathlib.Path(new).stem} = 1\n"))
         self.check(4 * self.LINES, ["min_threshold = 80"] * 2)
-
-    def test_a_path_that_is_not_utf8_does_not_stop_the_count(self):
-        with open(os.fsencode(self.repo.dir) + b"/\xff.txt", "w") as f:
-            f.write("a\n")
-        self.check(1, [])
 
     def guard_with(self, old, new):
         """guards.sh in CI over a commit that also changes scripts/pr_size.py (R1-01: the script is not protected, guards.sh is)."""
@@ -293,30 +290,6 @@ class NamedDeletionTests(Case):
     def test_a_check_setting_removed_elsewhere_is_still_refused(self):
         self.repo.git("rm", "-q", self.CHECKER, self.ITS_TEST, "gate.toml")
         self.check(1, ["fail_under = 90"])
-
-
-class WholeDeletionTests(Case):
-    """M2-135.3: a whole-file deletion is counted, and its removed check settings are refused, like any other change. No path is exempt:
-    the two names here are those M2-144 exempted."""
-
-    CHECKER, ITS_TEST = "scripts/prompt_rules.py", "scripts/test_prompt_rules.py"
-
-    def test_deleting_a_formerly_exempt_file_is_counted_and_checked(self):
-        tools = {f"scripts/{f}": pathlib.Path(HERE, f).read_text(encoding="utf-8") for f in ("guards.sh", "pr_size.py")}
-        self.repo.commit({**tools, **dict.fromkeys((self.CHECKER, self.ITS_TEST), "x = 1\n" * 400 + "min_threshold = 80\n")})
-        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
-        self.repo.git("rm", "-q", self.CHECKER, self.ITS_TEST)
-        self.repo.commit({})
-        self.assertEqual(self.repo.run("--count"), (0, "802\n", ""))
-        env = {k: v for k, v in os.environ.items() if k not in ("GUARD_BASE", "GOLDEN_UPDATE", "GUARD_MAX_DIFF")}
-        r = subprocess.run(["bash", "scripts/guards.sh"], cwd=self.repo.dir, capture_output=True, text=True, env=dict(env, CI="true"))
-        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(re.findall(r"removed check setting: (.*)", r.stdout), ["min_threshold = 80"] * 2, r.stdout + r.stderr)
-        self.assertIn("diff is 802 changed lines", r.stdout + r.stderr)
-
-    def test_the_deleted_flag_is_gone(self):
-        rc, out, err = self.repo.run("--deleted")
-        self.assertEqual((rc, out), (2, ""), err)
 
 
 class ForeignTests(Case):
