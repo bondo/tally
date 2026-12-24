@@ -2,8 +2,8 @@
 """The approver's mechanical facts as PASS/FAIL lines, and the record line with a checked session id (M1-233; candidate 4 of
 docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, posts or edits anything.
 
-`big-pr` with its owner record lets the size pass in either mode (7710221310); a compile stub in the failing-test commit counts as
-test-first (7688187519 item 1), as does a test-only dependency added with its first test (7804682580);
+`big-pr` with its owner record lets the size pass in either mode (7710221310). The test-first order is ORCHESTRATION §2.0: a compile stub in the
+failing-test commit counts (7688187519 item 1), and four kinds of commit need no failing test (8026202868, exempt_kinds.py);
 a deferral matches only a follow-up whose `**Source:** PR #N` line names this PR (M1-247).
 
 Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6
@@ -33,18 +33,21 @@ from __future__ import annotations
 import argparse
 import base64
 import fnmatch
+import functools
 import os
 import re
 import sys
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Protocol, TextIO
+from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import defer  # noqa: E402  # justified: must follow the sys.path insert above
+import exempt_kinds  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
 import label_notes  # noqa: E402  # justified: must follow the sys.path insert above
@@ -58,20 +61,20 @@ SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guar
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
-BUILD_FILE, CATALOG, METADATA = "build.gradle.kts", "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
+BUILD_FILE, CATALOG, METADATA = "build.gradle.kts", exempt_kinds.CATALOG, exempt_kinds.METADATA
 # 7804682580 (DECISIONS RA5): the only lines an added test-only dependency brings, each matched whole.
 TEST_DEPENDENCY_RE = re.compile(
     r"\s*(testImplementation|androidTestImplementation)"
     r'\((?:libs\.([\w.]+)|platform\(libs\.([\w.]+)\)|project\("[\w:-]+"\)|testFixtures\(project\("[\w:-]+"\)\))\)\s*(?://.*)?'
 )
+# §2.0 kind 2: an added library may be a production one, when the same commit adds its catalog entry.
+LIBRARY_LINE_RE = re.compile(TEST_DEPENDENCY_RE.pattern.replace("(testImplementation|", "(implementation|api|compileOnly|runtimeOnly|testImplementation|"))
+TEST_SOURCES = {"testImplementation": ("test",), "androidTestImplementation": ("androidTest",)}
 LIBRARY_RE = re.compile(
     r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
     r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
 )
 VERSION_RE = re.compile(r'([\w-]+)\s*=\s*"[\w.+-]+"\s*(?:#.*)?')
-CHECKSUM_RE = re.compile(
-    r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*'
-)
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 WORKERS = 8  # concurrent commit lookups of one PR
@@ -93,6 +96,7 @@ class Api(Protocol):
 
 Fact = tuple[str, str, str, str]  # (item, label, PASS|FAIL|INFO, text)
 File = Mapping[str, Any]  # one entry of the PR files API
+Search = Callable[[str, Sequence[str]], Sequence[str]]  # (commit, names) -> the files left there that mention one of them
 
 
 def all_pages(api: Api, path: str, expected: int | None = None) -> list[Any]:
@@ -128,13 +132,14 @@ def dependency_file(name: str) -> bool:
     return name in (CATALOG, METADATA) or name.rsplit("/", 1)[-1] == BUILD_FILE
 
 
-def test_only_dependencies(changed: Sequence[File]) -> set[str]:
+def test_only_dependencies(changed: Sequence[File], line_re: re.Pattern[str] = TEST_DEPENDENCY_RE) -> set[str]:
     """The dependency files among `changed` (one commit's, or the PR's) when together they only add test-only dependencies (7804682580),
     else an empty set. Each added build.gradle.kts line declares a testImplementation or androidTestImplementation dependency, with a test
     of that module and source set in `changed`; each added catalog line is an entry such a line uses; each added verification-metadata line
     is a component or checksum. A removed line, a new file, a patch the API left out or an unprintable character is none of these.
     Not checked: that the test uses the library, and which components the checksums are (transitive ones cannot be told apart).
-    build-logic Kotlin and settings.gradle.kts are no dependency files here."""
+    build-logic Kotlin and settings.gradle.kts are no dependency files here. With LIBRARY_LINE_RE (§2.0 kind 2) a line may also add a
+    production library, whose catalog entry the same change adds; its test may be in either test source set of the module."""
     deps = [f for f in changed if dependency_file(f["filename"])]
     if any(f.get("status") != "modified" or not f.get("patch") or diff_lines(f, "-") for f in deps):
         return set()
@@ -143,30 +148,34 @@ def test_only_dependencies(changed: Sequence[File]) -> set[str]:
         return set()
     added = {name: [x.strip() for x in lines if x.strip()] for name, lines in raw.items()}
     tests = [f["filename"] for f in changed if f.get("status") != "removed" and f["filename"].endswith((".kt", ".java"))]
-    aliases, declared = set(), False
+    aliases, declared, production = set(), False, set()
     for name, lines in added.items():
         if name in (CATALOG, METADATA):
             continue
         for line in lines:
             if line.startswith("//"):
                 continue
-            m = TEST_DEPENDENCY_RE.fullmatch(line)
+            m = line_re.fullmatch(line)
             if not m:
                 return set()
-            source = name.removesuffix(BUILD_FILE) + ("src/test/" if m.group(1) == "testImplementation" else "src/androidTest/")
-            if not any(t.startswith(source) for t in tests):
+            sources = tuple(f"{name.removesuffix(BUILD_FILE)}src/{x}/" for x in TEST_SOURCES.get(m.group(1), ("test", "androidTest")))
+            if not any(t.startswith(sources) for t in tests):
                 return set()
             declared = True
             aliases.add(m.group(2) or m.group(3))
-    versions, referenced = set(), set()
+            if m.group(1) not in TEST_SOURCES:
+                production.add(m.group(2) or m.group(3))
+    versions, referenced, defined = set(), set(), set()
     for line in (x for x in added.get(CATALOG, []) if not x.startswith("#")):
         if (m := LIBRARY_RE.fullmatch(line)) and re.sub(r"[-_]", ".", m.group(1)) in aliases:
             referenced |= {m.group(3)} if m.group(2) else set()
+            defined.add(re.sub(r"[-_]", ".", m.group(1)))
         elif m := VERSION_RE.fullmatch(line):
             versions.add(m.group(1))
         else:
             return set()
-    if not declared or versions - referenced or not all(CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
+    checksums = all(exempt_kinds.CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, []))
+    if not declared or versions - referenced or production - defined or not checksums:
         return set()
     return set(added)
 
@@ -246,12 +255,74 @@ def low_risk_facts(
     return out
 
 
-def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File]) -> tuple[str, str]:
-    """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
+def new_library(changes: Sequence[Sequence[File]], i: int) -> None:
+    """§2.0 kind 2, for the commit `i` that changes tests and code and a dependency file: the dependency files only add a library its
+    module's tests can use, every other code file is a stub that removes nothing and that a later commit changes; else Unproven."""
+    deps = test_only_dependencies(changes[i], LIBRARY_LINE_RE)
+    if not deps:
+        raise exempt_kinds.Unproven("its dependency files do more than add a new library with tests in its module")
+    later = {f["filename"] for fs in changes[i + 1 :] for f in fs}
+    for f in changes[i]:
+        name = f["filename"]
+        if name in deps or kind_of(name) != "code":
+            continue
+        removed, added = exempt_kinds.changed_lines(f)
+        if removed or f.get("status") not in (None, "added", "modified"):
+            raise exempt_kinds.Unproven(f"{name} loses lines, so it is no empty stub")
+        if name == exempt_kinds.LICENCES:
+            if not all(exempt_kinds.LICENCE_RE.fullmatch(x) for x in added):
+                raise exempt_kinds.Unproven(f"{name} changes more than the licence list")
+        elif name not in later:
+            raise exempt_kinds.Unproven(f"no later commit changes the stub {name}")
+
+
+def text_at(api: Api, repo: str, path: str, ref: str) -> str:
+    try:
+        data = api.get(f"repos/{repo}/contents/{quote(path)}?ref={ref}")
+        if data.get("encoding") != "base64":  # a file above 1 MB comes without content
+            raise ValueError(path)
+        return base64.b64decode(data["content"]).decode()
+    except (merge_ready.ApiError, KeyError, ValueError, TypeError, AttributeError) as e:
+        raise exempt_kinds.Unproven(f"{path} cannot be read at {ref[:7]}") from e
+
+
+def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequence[File], exempt: Sequence[Sequence[File]], merged: bool) -> str:
+    """What the PR changes beyond its exempt commits ("" when nothing): a merge commit's own change shows in the PR's files only."""
+    touched = {f["filename"] for fs in exempt for f in fs}
+    removed = {f["filename"] for fs in exempt for f in fs if f.get("status") == "removed"}
+    refs: tuple[str, str] | None = None
+    if merged:
+        try:
+            refs = api.get(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"], head
+        except (merge_ready.ApiError, KeyError, TypeError) as e:
+            return f"the merge base is unreadable, with a merge commit in the PR ({type(e).__name__})"
+
+    def read(path: str, after: bool) -> str:
+        assert refs
+        return text_at(api, repo, path, refs[after])
+
+    for f in files:
+        name = f["filename"]
+        if kind_of(name) != "code":
+            continue
+        if name not in touched or f.get("status") == "removed" and name not in removed:
+            return f"the PR's change of {name} is in no commit's own files (a merge commit's?)"
+        if merged and f.get("status") != "removed":
+            try:
+                exempt_kinds.prove([f], kind_of, read, lambda names: [])
+            except exempt_kinds.Unproven as e:
+                return f"the PR's whole change of {name} is not proven, with a merge commit in it ({e})"
+    return ""
+
+
+def test_first(
+    api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File], base: str, head: str, search: Search
+) -> tuple[str, str]:
+    """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped), by
+    ORCHESTRATION §2.0. A commit of one of its four kinds needs no test and counts as none (exempt_kinds.py, new_library). Owner decision
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
-    Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
-    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception)."""
+    Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies)."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
     own = [c for c in commits if len(c.get("parents", [])) <= 1]
@@ -260,24 +331,65 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     test_only = [test_only_dependencies(fs) for fs in changes]
     names = [[f["filename"] for f in fs if f["filename"] not in t] for fs, t in zip(changes, test_only, strict=True)]
     kinds = [{kind_of(n) for n in ns} for ns in names]
+
+    def prove(i: int) -> tuple[str, str]:
+        """(the kind of commit `i`, "") or ("", why it is none)."""
+        sha, parents = own[i]["sha"], own[i].get("parents") or [{}]
+
+        def read(path: str, after: bool) -> str:
+            return text_at(api, repo, path, sha if after else str(parents[0].get("sha")))
+
+        try:
+            return exempt_kinds.prove(changes[i], kind_of, read, lambda words: search(sha, words)), ""
+        except exempt_kinds.Unproven as e:
+            return "", str(e)
+
     seen_test = False
+    exempt: list[int] = []
+    taken: list[str] = []  # "<sha> is kind N (...)" of each exempt commit
     for i, c in enumerate(own):
-        if "code" in kinds[i]:
-            code = next(n for n in names[i] if kind_of(n) == "code")
-            if seen_test:
-                return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}"
-            if "test" in kinds[i] and any("code" in k for k in kinds[i + 1 :]):
-                if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
-                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub (7804682580)"
+        wrote_test = any(kind_of(f["filename"]) == "test" and f.get("status") != "removed" for f in changes[i])
+        if "code" not in kinds[i]:
+            seen_test = seen_test or wrote_test
+            continue
+        code = next(n for n in names[i] if kind_of(n) == "code")
+        note = f"; {', '.join(taken)}" if taken else ""
+        if seen_test:
+            return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}{note}"
+        label, why = prove(i)
+        if label:
+            exempt.append(i)
+            taken.append(f"{c['sha'][:7]} is {label}")
+            continue
+        if wrote_test and any("code" in kinds[j] and not prove(j)[0] for j in range(i + 1, len(own))):
+            if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
+                try:
+                    new_library(changes, i)
+                except exempt_kinds.Unproven as e:
+                    return "FAIL", (
+                        f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub (7804682580), "
+                        f"and not proven kind 2 of ORCHESTRATION §2.0 ({e}); an approver may apply the rule by hand{note}"
+                    )
                 return "PASS", (
-                    f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
-                    "(7688187519 item 1: read it as a stub)"
+                    f"commit {c['sha'][:7]} is kind 2 (new library with its failing tests and a stub); the behaviour follows in a later commit "
+                    f"(that the tests need the library is not checked; read the other code as a stub){note}"
                 )
-            return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test"
-        seen_test = seen_test or "test" in kinds[i]
+            return "PASS", (
+                f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
+                f"(7688187519 item 1: read it as a stub){note}"
+            )
+        return "FAIL", (
+            f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test, and is not proven one of the four "
+            f"kinds of ORCHESTRATION §2.0 ({why}); an approver may apply the rule by hand{note}"
+        )
     pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
+    rest = [f for f in files if f["filename"] not in pr_level]
+    if exempt:
+        if problem := beyond_the_commits(api, repo, base, head, rest, [changes[i] for i in exempt], len(own) < len(commits)):
+            return "FAIL", f"{problem}; {', '.join(taken)}"
+        return "PASS", f"no commit needs an earlier test (ORCHESTRATION §2.0): {', '.join(taken)}"
     if any(test_only):
-        if other := [f["filename"] for f in files if kind_of(f["filename"]) == "code" and f["filename"] not in pr_level]:
+        if other := [f["filename"] for f in rest if kind_of(f["filename"]) == "code"]:
             return "FAIL", f"the PR's change of {other[0]} is more than a test-only dependency and in no commit's own files (a merge commit's?)"
         return "PASS", "besides tests and docs the PR only adds a test-only dependency (7804682580; that the test uses it is not checked)"
     return "FAIL", "no commit changes code or tests the files list shows"
@@ -397,8 +509,19 @@ def round_facts(
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
 
 
-def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_risk: bool = False, cache: dict[int, list[Any]] | None = None) -> list[Fact]:
-    """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given."""
+def facts(
+    api: Api,
+    repo: str,
+    n: int,
+    sha: str,
+    state_issue: int | None,
+    low_risk: bool = False,
+    cache: dict[int, list[Any]] | None = None,
+    search: Search | None = None,
+) -> list[Fact]:
+    """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given.
+    `search` finds names in a commit's files (§2.0 kind 3); by default it greps the checkout this script is in."""
+    search = search or functools.partial(exempt_kinds.git_search, HERE.parent)
     pr = api.get(f"repos/{repo}/pulls/{n}")
     head = pr["head"]["sha"]
     moved = f", not the {sha[:7]} you were given: a later commit needs a new approval"
@@ -421,7 +544,7 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
             f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})",
         )
     )
-    status, text = test_first(api, repo, commits, files)
+    status, text = test_first(api, repo, commits, files, pr["base"]["ref"], head, search)
     out.append(("3", "test-first", status, text))
     try:
         problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet

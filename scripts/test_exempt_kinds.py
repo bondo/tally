@@ -40,9 +40,10 @@ def contents(path, ref, text):
     return {f"repos/{REPO}/contents/{quote(path)}?ref={ref}": {"encoding": "base64", "content": base64.b64encode(text.encode()).decode()}}
 
 
-def first(*commits, pr_files=None, search=lambda sha, names: []):
-    """(status, text) of the test-first fact for a PR of these commits (lists of file entries); the PR's files are their union."""
-    shas = [*SHAS[: len(commits) - 1], HEAD]
+def first(*commits, pr_files=None, search=lambda sha, names: [], merged=None):
+    """(status, text) of the test-first fact for a PR of these commits (lists of file entries); the PR's files are their union.
+    `merged` (path -> text at the head) adds a merge commit after them that leaves these contents."""
+    shas = [*SHAS[: len(commits) - 1], HEAD] if merged is None else SHAS[: len(commits)]
     listed, data, union, parent = [], {}, {}, BASE
     for sha, files in zip(shas, commits, strict=True):
         listed.append({"sha": sha, "parents": [{"sha": parent}], "commit": {"message": "m"}})
@@ -59,6 +60,10 @@ def first(*commits, pr_files=None, search=lambda sha, names: []):
             if f.get(key) is not None:
                 data.update(contents(name, ref, f[key]))
     files = pr_files if pr_files is not None else [{k: v for k, v in f.items() if not k.startswith("_")} for f in union.values()]
+    if merged is not None:
+        listed.append({"sha": HEAD, "parents": [{"sha": parent}, {"sha": BASE}], "commit": {"message": "Merge main"}})
+        for name, text_ in merged.items():
+            data.update(contents(name, HEAD, text_))
     world = base.world(**data, **{f"repos/{REPO}/pulls/7/commits": listed, f"repos/{REPO}/pulls/7/files": files})
     return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None, search=search), "3", "test-first")
 
@@ -149,6 +154,11 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         files = [{"filename": "scripts/x.py", "status": "modified", "additions": 1, "deletions": 0}, {"filename": CATALOG, "status": "modified"}]
         self.assertIn("scripts/x.py", self.fails([file(CATALOG, before=TOML, after=BUMPED)], pr_files=files))
 
+    def test_with_a_merge_commit_the_whole_change_is_proven_too(self):
+        bump = [file(CATALOG, before=TOML, after=BUMPED)]
+        self.passes(bump, merged={CATALOG: BUMPED})
+        self.assertIn("merge commit", self.fails(bump, merged={CATALOG: BUMPED.replace('"a.b:bom"', '"evil:bom"')}))
+
     def test_a_cut_off_file_list_or_a_rename_is_not_proven(self):
         self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
         self.fails([file("docs/x.py", status="renamed", previous_filename="scripts/x.py"), *BUMP])
@@ -156,12 +166,11 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
 
 BUILD = "app/build.gradle.kts"
 LIB_LINE = "+    implementation(libs.androidx.core.splashscreen)"
-LIB_TOML = TOML + 'androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.2.0" }\n'
 LIB_ALIAS = '+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.2.0" }'
 UNIT_TEST = added("app/src/test/kotlin/x/SplashHoldTest.kt", "class SplashHoldTest")
 STUB = added("app/src/main/kotlin/x/SplashHold.kt", "fun hold() = Unit")
 THEMES = file("app/src/main/res/values/themes.xml", '+    <style name="S" />')
-SPLASH = [file(BUILD, LIB_LINE), file(CATALOG, LIB_ALIAS), file(METADATA, *SHA_LINES), STUB, THEMES, UNIT_TEST]
+SPLASH = [file(BUILD, LIB_LINE), file(CATALOG, LIB_ALIAS), file(METADATA, *SHA_LINES[:-1]), STUB, THEMES, UNIT_TEST]
 BEHAVIOUR = [file("app/src/main/kotlin/x/SplashHold.kt", "+real()"), file("app/src/main/res/values/themes.xml", "+<item/>")]
 
 
@@ -214,9 +223,10 @@ class UnusedDeletion(Case):  # kind 3; case #1415 commit 89e37690
         self.assertIn("unused code deleted", self.passes(DELETION, kind=3, search=search))
         sha, names = asked[0]
         self.assertEqual(sha, HEAD)
-        for name in ("actOnFresh", "ActOnFresh", "ActOnFreshKt", "ReturnStep", "ReturnOutcome", "first", "ActOnFreshTest"):
+        for name in ("actOnFresh", "ActOnFreshKt", "ReturnStep", "ReturnOutcome", "first", "ActOnFreshTest"):
             self.assertIn(name, names)
         self.assertNotIn("MAX", names)  # private to the file
+        self.assertNotIn("ActOnFresh", names)  # a Kotlin file's name is no symbol: HomeScreen.kt is not the app's HomeScreen (#1415)
 
     def test_code_that_is_still_used_fails(self):
         text = self.fails(DELETION, search=lambda sha, names: ["app/src/main/kotlin/x/User.kt"])
