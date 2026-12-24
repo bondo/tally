@@ -334,6 +334,20 @@ class Deletion(Case):  # kind 3
             with self.subTest(what):
                 self.fails([f])
 
+    def test_a_file_read_by_its_folder_stays_by_hand(self):  # a gate or a test reads it by path or glob, which no name search sees
+        for name in (
+            "config/detekt/fixtures/clean-typed/fixture/DispatcherClean.kt",
+            "app/src/main/kotlin/x/fixture/Old.kt",
+            "scripts/testdata/old.py",
+            "fixtures/old.py",
+        ):
+            with self.subTest(name):
+                self.assertIn("by its folder", self.fails([gone(name, "a = 1" if name.endswith(".py") else OLD)]))
+        self.passes([gone(MAIN + "Fixtures.kt", OLD)], kind=3)  # only a folder counts
+
+    def test_the_label_claims_no_deleted_test(self):
+        self.assertIn("kind 3 (unused code deleted)", self.passes(DELETION))
+
     def test_a_deleted_test_stays_by_hand(self):  # reading what it exercised is M2-219.1.2
         for what, commit in (
             ("with its code", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
