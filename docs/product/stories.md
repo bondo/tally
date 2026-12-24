@@ -332,6 +332,16 @@ lists stay tidy.
 * Given 500 pinned lists, when I pin one more, then a message says that no more can be pinned and nothing changes.
   <!-- ac: LIST-05.7 M2 -->
 
+**LIST-07 Show one type of list.** As a user with many lists, I want to see only one type, so that I find a list quickly.
+* Given the sort menu, when I choose "Plain lists" or "Collections", then only lists of that type are shown, in the
+  chosen order with pinned ones first, and a chip says which type. <!-- ac: LIST-07.1 M2 -->
+* Given a filter is on, when I tap the chip or choose "All types", then all lists are shown. <!-- ac: LIST-07.2 M2 -->
+* Given I restart the app, then the filter is as I left it; it is kept on this phone only, is not deleted at sign-out, and
+  with no choice stored all types are shown. <!-- ac: LIST-07.3 M2 -->
+* Given no list of the chosen type, then a message says so and offers "Show all". <!-- ac: LIST-07.4 M2 -->
+* Given a filter is on, when I create a list of another type, then the filter is off and the new list is on the Lists
+  screen. <!-- ac: LIST-07.5 M2 -->
+
 ## 4. Items
 
 **ITEM-01 Add an item.** As a user, I want to add an item with a name (and its years in a collection list), so that
@@ -588,7 +598,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
-| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). | LIST-01, LIST-05, ITEM-05 |
+| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). | LIST-01, LIST-05, LIST-07, ITEM-05 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |

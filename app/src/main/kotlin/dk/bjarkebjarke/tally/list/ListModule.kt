@@ -57,7 +57,7 @@ object ListModule {
             },
         )
 
-    /** The Lists screen's order choice (M2-96): a device setting in a file of its own, kept at sign-out. */
+    /** The Lists screen's order and type choices (M2-96): device settings in a file of their own, kept at sign-out. */
     @Provides
     @Singleton
     fun listSortStore(

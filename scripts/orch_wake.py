@@ -75,7 +75,16 @@ import state_body  # noqa: E402  # justified: must follow the sys.path insert ab
 STATE_ISSUES = "state-issues.json"  # [current] or [current, previous], found by label (M2-138)
 SEARCH_FILES = ("issues.json", "prs.json", "followups.json")
 INBOX_FILES = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json")
-ACCIDENT_FILES = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-checks.json", "pr-commits.json", "pr-branches.json")
+ACCIDENT_FILES = (
+    "open-prs.json",
+    "merged-prs.json",
+    "closed-issues.json",
+    "state-comments.json",
+    "pr-notes.json",
+    "pr-checks.json",
+    "pr-commits.json",
+    "pr-branches.json",
+)
 JSON_FILES = SEARCH_FILES + INBOX_FILES + ACCIDENT_FILES
 REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
 REF_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")
@@ -390,6 +399,11 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issu
             listed = _gp(gh_pages.check_count, _flat(get(f"repos/{slug}/pulls/{n}/commits", *PAGED)), pr.get("commits"), f"PR {n} commits")
         return checked, listed, _branch_status(run, (head.get("repo") or {}).get("full_name"), head["ref"])
 
+    merged = json.loads((dest / "merged-prs.json").read_text(encoding="utf-8"))
+    labelled = [p for p in [*prs, *merged] if any(m.get("name") in accident_check.STEERING_LABELS for m in p.get("labels") or [])]
+    notes = _each(lambda p: _listed(run, f"repos/{slug}/issues/{p['number']}/comments", p.get("comments")), labelled)  # #1027: the label notes
+    save("pr-notes.json", {str(p["number"]): found for p, found in zip(labelled, notes, strict=True)})
+
     checks, commits, branches = {}, {}, {}
     for pr, (checked, listed, status) in zip(prs, _each(per_pr, prs), strict=True):
         n = str(pr["number"])
@@ -398,7 +412,7 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issu
             commits[n] = listed
     golden = [
         p
-        for p in json.loads((dest / "merged-prs.json").read_text(encoding="utf-8"))  # M1-228: a merged golden-update PR's note may name an earlier head
+        for p in [*merged, *(p for p in prs if str(p["number"]) not in commits)]  # M1-228, #886: a golden-update note may name an earlier head
         if any(m.get("name") == "golden-update" for m in p.get("labels") or [])
     ]
     for p, listed in zip(
