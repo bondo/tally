@@ -146,6 +146,11 @@ class OpenListHouseholdEmulatorTest {
         idempotent = true,
     )
 
+    private fun item(
+        home: Home,
+        name: String,
+    ) = update("lists/${home.annsList}/items/another", "name" to str(name))
+
     private fun bool(value: Boolean) = JSONObject().put("booleanValue", value)
 
     @Test
@@ -175,8 +180,7 @@ class OpenListHouseholdEmulatorTest {
     @Test
     fun aListRefusedRightAfterItsHouseholdEndsAtAccessLostAndThrowsNothing() =
         atHome { home ->
-            val item = update("lists/${home.annsList}/items/another", "name" to str("Milk"))
-            EmulatorRest.commitAsAdmin(item, idempotent = true) // once it shows, the server answered both listeners
+            EmulatorRest.commitAsAdmin(item(home, "Milk"), idempotent = true) // shows once both listeners are answered
             val states =
                 withTimeout(2 * WAIT_MS) {
                     FirestoreItems(on.session, on.auth)
@@ -185,7 +189,8 @@ class OpenListHouseholdEmulatorTest {
                             if (state is OpenList.Open && state.items.size == 1) deleteMember(home.household, home.bob)
                             if (state == OpenList.AccessLost) {
                                 val list = update("lists/${home.annsList}", "name" to str("Food"))
-                                EmulatorRest.commitAsAdmin(list, idempotent = true) // the server checks the list again
+                                EmulatorRest.commitAsAdmin(list, item(home, "Bread"), idempotent = true)
+                                with(screen) { on.session.untilDenied(home.annsList) }
                                 delay(REFUSED_MS)
                             }
                         }.toList()
@@ -285,6 +290,6 @@ class OpenListHouseholdEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val MEMBERS = 3
-        const val REFUSED_MS = 500L // well above the emulator's answer
+        const val REFUSED_MS = 500L // for the flow to pass the refusal on
     }
 }

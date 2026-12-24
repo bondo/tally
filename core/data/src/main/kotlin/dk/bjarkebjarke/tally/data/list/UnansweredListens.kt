@@ -36,7 +36,7 @@ internal class UnansweredListens(
 
     /**
      * The household [listId] is read through is lost (M2-225), so the denials of the open list's listeners may be on
-     * their way: what the server told them so far is no answer.
+     * their way: what the server told them so far is no answer. One that is never denied stays for [limitMs].
      */
     fun suspect(listId: String) = suspectAll(listKey(listId).substringBeforeLast('.'))
 

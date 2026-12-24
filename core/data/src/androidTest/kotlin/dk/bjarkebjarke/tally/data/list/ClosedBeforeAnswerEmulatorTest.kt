@@ -192,7 +192,8 @@ class ClosedBeforeAnswerEmulatorTest {
                     shown.until("access lost") { it == OpenList.AccessLost }
                 }
             }
-            delay(SLOW_MS) // the denials have come
+            delay(SLOW_MS)
+            with(screen) { phone.session.untilDenied(listId) }
             EmulatorRest.commitAsAdmin(member, idempotent = true)
             assertOpens(phone, listId)
         }

@@ -117,8 +117,9 @@ class FirestoreItems internal constructor(
         // (FirestoreFormerMembers). A state waits for the collector, as combine's did.
         // Someone else's list is lost with its household, which the list doc does not tell (M2-225). Only the server's
         // list doc names that household: the phone's copy may name one the list has since left. The denials of the
-        // list's own listeners may be on their way then, so they wait for them ([UnansweredListens.suspect]). A denial
-        // is caught in here: past the channel, one that comes while the collector takes a state would reach it.
+        // list's own listeners may be on their way then, so those stay till denied ([UnansweredListens.suspect]). A
+        // denial is caught in here: past the channel, one that comes while the collector takes a state would reach
+        // the collector.
         return channelFlow {
             val uid = auth.currentUser?.uid.orEmpty()
             val household = MutableStateFlow<String?>(null)
