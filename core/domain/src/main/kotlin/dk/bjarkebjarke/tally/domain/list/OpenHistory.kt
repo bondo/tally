@@ -10,7 +10,8 @@ import java.time.Instant
  * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
- * write of mine; and what only the earlier of two snapshots showed that both waited for a write of mine ([settled]).
+ * write of mine; and a value that only the earlier of two snapshots showed that both waited for a write of mine
+ * ([settled]). A removal that was lost that way is noted when I add the item again.
  * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
  * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
@@ -61,9 +62,14 @@ class OpenHistory(
     fun settled(id: String) {
         val entry = entries.first { it.id == id }
         val noted = items.getValue(entry.itemId)
+        // I add an item only when it is not there, also when no snapshot told that someone else removed it.
+        if (entry.change is HistoryChange.Add) noted.compare(Shown(null))
         noted.unsettled -= entry
         noted.shown = noted.shown.after(entry.change)
-        if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
+        if (noted.unsettled.isEmpty()) {
+            noted.held?.let { noted.compare(it) }
+            noted.held = null
+        }
         // Last: who waits for quiet may be resumed in place, and plans at once.
         allSettled.value = items.values.all { it.unsettled.isEmpty() }
     }
@@ -153,6 +159,7 @@ class OpenHistory(
             held = Shown.of(now)
         } else {
             held?.let { compare(it) } // came before now, so it is without that write too
+            held = null
             compare(Shown.of(now))
         }
     }
@@ -167,7 +174,6 @@ class OpenHistory(
         val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
         (if (whole) SLOTS else changed).forEach { others[it] = id(last) }
         shown = now
-        held = null
     }
 
     /** An item I changed: what others wrote last after which entry of mine ([others]; null: its have). */
