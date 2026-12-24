@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -190,6 +191,7 @@ fun TallyApp(
                             entry<StartStep.VerifyEmail> { verifyEmail() }
                             entry<StartStep.EnterName> { enterName() }
                             entry<StartStep.Notice> { key ->
+                                ReportShown(listsActions.onShown)
                                 NoticeOverHome(key.notice, lists, avatarInitial(), account != null, onAcknowledgeNotice)
                             }
                             entry<StartStep.Home> {
@@ -273,6 +275,15 @@ private fun AccountEntry(
     )
 }
 
+/** Says that a Lists screen shows while this is on screen (M3-24.6). */
+@Composable
+private fun ReportShown(report: (Boolean) -> Unit) {
+    DisposableEffect(report) {
+        report(true)
+        onDispose { report(false) }
+    }
+}
+
 /** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */
 @Composable
 private fun HomeEntry(
@@ -286,6 +297,7 @@ private fun HomeEntry(
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
+    ReportShown(actions.onShown) // before the wait below: the read it waits for starts with this
     if (!draw) return
     HomeScreen(
         state = heldListRows(lists),
@@ -310,7 +322,7 @@ private fun NoticeOverHome(
 ) {
     HomeScreen(
         state = lists,
-        actions = ListsActions({}, {}, {}),
+        actions = ListsActions({}, {}, {}, {}),
         onOpenList = {},
         onHousehold = {},
         avatarInitial = avatarInitial,
@@ -379,7 +391,7 @@ private fun SignInPreview() {
         onInviteClose = {},
         onAcknowledgeNotice = {},
         onDismissTransferFirst = {},
-        listsActions = ListsActions({}, {}, {}),
+        listsActions = ListsActions({}, {}, {}, {}),
         finishActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     )
 }

@@ -40,7 +40,7 @@ fun HomeScreenNoOps(
     notice: HomeNotice? = null,
     onRetry: () -> Unit = {},
 ) = HomeScreen(
-    ListsActions(onCreateList, onSort, onRetry),
+    ListsActions(onCreateList, onSort, onRetry, {}),
     onOpenList,
     onHousehold,
     modifier,
@@ -207,7 +207,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
-    listsActions = ListsActions({}, {}, {}),
+    listsActions = ListsActions({}, {}, {}, {}),
     modifier = modifier,
     signIn = signIn,
     enterName = enterName,

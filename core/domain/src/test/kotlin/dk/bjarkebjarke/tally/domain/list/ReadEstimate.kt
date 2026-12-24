@@ -108,7 +108,7 @@ object ReadEstimate {
     }
 
     /** What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen. */
-    fun overviewChange(phones: Int): Int = 0 * phones
+    fun overviewChange(phones: Int): Int = phones * (1 + SHARED_RULES_READS)
 
     /** The resume at a signed-in start runs the overview's two queries with `deleting == true`, billed alike. */
     fun resumeStart(

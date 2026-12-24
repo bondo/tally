@@ -10,5 +10,5 @@ data class ListsActions(
     val onCreate: () -> Unit,
     val onSort: (ListSort) -> Unit,
     val onRetry: () -> Unit,
-    val onShown: (Boolean) -> Unit = {},
+    val onShown: (Boolean) -> Unit,
 )

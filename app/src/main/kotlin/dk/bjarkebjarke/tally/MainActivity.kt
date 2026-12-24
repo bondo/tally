@@ -210,7 +210,7 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry),
+                listsActions = listsActions(),
                 createList = { onCreated ->
                     CreateListRoute(createListModel) {
                         listsModel.listCreated(it.kind)
@@ -239,6 +239,9 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+
+    private fun listsActions() =
+        ListsActions(createListModel::open, listsModel::sortBy, listsModel::retry, onShown = listsModel::shown)
 
     /** The open list with the screens it opens over itself: rename, delete and share (M2-30, M2-34). */
     @Composable
