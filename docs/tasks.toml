@@ -10096,3 +10096,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1026 (owner decision 7800520301 on #1012). Rows are posted on the issue labelled orchestrator-metrics and read there and on the state issues; with no such issue they stay on the state issue. The orchestrator creates the label and the issue when the PR merges. Tooling env"
+
+[[task]]
+id = "M2-219"
+title = "Tooling: four kinds of commit need no test-first exception"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8026202868 on #1430. The rule is in ORCHESTRATION 2.0; approve_facts.py passes what it can prove from the diff (exempt_kinds.py) and names the kind. Tooling env"
