@@ -9,7 +9,7 @@ part 1 is merged.
 
 ## Done
 - The whole change is written and its targeted tests pass at commit `d201d1503639be54b10b4a4a339bfdd5225e350a`, in the history of the part 1 PR
-  (`git fetch origin pull/<part 1 PR>/head` still has it after the squash merge).
+  (#1485: `git fetch origin pull/1485/head` still has it after the squash merge).
 
 ## Next (in order)
 1. New branch from `main`. Failing tests first:
@@ -27,6 +27,8 @@ part 1 is merged.
 - Split into two PRs for size: 712 counted lines together (ORCHESTRATION 7.1).
 
 ## Facts that save time
+- `merge_ready.settled()` compares times, not ids (round 1 of #1485): a re-run of another job copies `ui` and its parts to new ids. Tag new
+  tests of part 2 `trace: M2-260`, on a line of its own; in the files checked out from `d201d150`, those of `ui_halves` are part 1's.
 - The pin of `merge_ready.py` is a line of `scripts/hooks/guard.pins` since #1477, not in the guard. Part 2 does not change either file.
 - Check on the first real run: the names GitHub gives the three legs (three alike would hide one in `latest_runs`), and that AGP passes
   `numShards` and `shardIndex` on. A mismatch fails the leg in the step "the half ran exactly its own tests".
