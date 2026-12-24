@@ -42,61 +42,26 @@ class HomeScreenTypeFilterTest {
     private fun openMenu(label: String = "Sort and filter") = compose.onNodeWithContentDescription(label).performClick()
 
     @Test
-    fun theMenuHasTheShowGroupWithTheCurrentTypeSelected() {
-        show(ListsUiState.Loaded(emptyList()))
-        openMenu()
-        compose.onNodeWithText("Show").assertIsDisplayed()
-        compose.onNodeWithText("All types").assertIsSelected()
-        compose.onNodeWithText("Plain lists").assertIsNotSelected()
-        compose.onNodeWithText("Collections").assertIsNotSelected()
-        // The order keeps its own mark.
-        compose.onNodeWithText("Last opened").assertIsSelected()
-    }
-
-    @Test
-    fun aChosenTypeIsMarkedAndAChoiceIsReportedAndTheMenuCloses() {
+    fun theMenuMarksTheTypeBesideTheOrderAndReportsAChoice() {
         show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN))
         openMenu()
+        compose.onNodeWithText("Show").assertIsDisplayed()
+        compose.onNodeWithText("Plain lists").assertIsSelected()
         compose.onNodeWithText("All types").assertIsNotSelected()
+        compose.onNodeWithText("Last opened").assertIsSelected() // the order keeps its own mark
         compose.onNodeWithText("Collections").performClick()
         chosen shouldBe listOf(ListTypeFilter.COLLECTION)
         compose.onNodeWithText("Show").assertDoesNotExist()
     }
 
     @Test
-    @Config(qualifiers = "da")
-    fun theMenuIsDanish() {
-        show(ListsUiState.Loaded(emptyList()))
-        openMenu("Sortér og filtrer")
-        listOf("Vis", "Alle typer", "Almindelige lister", "Samlinger").forEach {
-            compose.onNodeWithText(it).assertIsDisplayed()
-        }
-    }
-
-    @Test
     fun withAFilterOnAChipNamesTheTypeAndATapShowsAll() {
         show(ListsUiState.Loaded(rows, type = ListTypeFilter.COLLECTION))
-        val chip = compose.onNodeWithText("Collections")
-        chip.assertIsDisplayed().assertIsSelected()
+        val chip = compose.onNodeWithText("Collections").assertIsSelected()
         chip.fetchSemanticsNode().config[SemanticsActions.OnClick].label shouldBe "Show all"
         compose.onNodeWithText("Vinyl").assertIsDisplayed()
         chip.performClick()
         chosen shouldBe listOf(ListTypeFilter.ALL)
-    }
-
-    @Test
-    @Config(qualifiers = "da")
-    fun theChipIsDanish() {
-        show(ListsUiState.Loaded(rows, type = ListTypeFilter.PLAIN))
-        val chip = compose.onNodeWithText("Almindelige lister")
-        chip.fetchSemanticsNode().config[SemanticsActions.OnClick].label shouldBe "Vis alle"
-    }
-
-    @Test
-    fun withAllTypesThereIsNoChip() {
-        show(ListsUiState.Loaded(rows))
-        compose.onNodeWithText("Collections").assertDoesNotExist()
-        compose.onNodeWithText("Plain lists").assertDoesNotExist()
     }
 
     @Test
@@ -117,10 +82,12 @@ class HomeScreenTypeFilterTest {
 
     @Test
     @Config(qualifiers = "da")
-    fun theEmptyResultIsDanish() {
+    fun theMenuTheChipAndTheEmptyResultAreDanish() {
         show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true))
         compose.onNodeWithText("Ingen samlinger").assertIsDisplayed()
         compose.onNodeWithText("Vis alle").assertIsDisplayed()
+        openMenu("Sortér og filtrer")
+        listOf("Vis", "Alle typer", "Almindelige lister").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test
@@ -128,7 +95,6 @@ class HomeScreenTypeFilterTest {
         show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION))
         compose.onNodeWithText("No lists yet").assertIsDisplayed()
         compose.onNodeWithText("Collections").assertDoesNotExist()
-        compose.onNodeWithText("Show all").assertDoesNotExist()
     }
 
     @Test

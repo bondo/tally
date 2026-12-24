@@ -5,21 +5,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,50 +29,9 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.domain.list.ListSort
+import dk.bjarkebjarke.tally.connectivity.OfflineBanner
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
-
-/**
- * The sort and filter icon and its menu: Last opened and Name (LIST-01.6), then the types to show (LIST-07), the
- * current one of each group marked and selected.
- */
-@Composable
-internal fun SortMenu(
-    current: ListSort,
-    onSort: (ListSort) -> Unit,
-    type: ListTypeFilter,
-    onShowType: (ListTypeFilter) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    IconButton({ open = true }) {
-        Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.lists_sort))
-    }
-    DropdownMenu(open, { open = false }) {
-        ListSort.entries.forEach { sort ->
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(
-                            if (sort == ListSort.NAME) R.string.lists_sort_name else R.string.lists_sort_last_opened,
-                        ),
-                    )
-                },
-                onClick = {
-                    open = false
-                    onSort(sort)
-                },
-                modifier = Modifier.semantics { selected = sort == current },
-                trailingIcon = {
-                    if (sort == current) Icon(painterResource(R.drawable.ic_check), null)
-                },
-            )
-        }
-        ListTypeMenuGroup(type) {
-            open = false
-            onShowType(it)
-        }
-    }
-}
 
 private fun ListTypeFilter.label(): Int =
     when (this) {
@@ -112,17 +65,22 @@ internal fun ColumnScope.ListTypeMenuGroup(
     }
 }
 
-/** The chip above the lists while [filter] is on (LIST-07.1); a tap shows every type (LIST-07.2). */
+/**
+ * Between the top bar and the lists: the offline bar (SYNC-01), then the chip while a filter is on over lists, so not
+ * on first use or a failed read (LIST-07.1); a tap on it shows every type (LIST-07.2).
+ */
 @Composable
-internal fun ListTypeChip(
-    filter: ListTypeFilter,
-    onShowAll: () -> Unit,
+internal fun ColumnScope.ListsHeader(
+    state: ListsUiState.Loaded,
+    onShowType: (ListTypeFilter) -> Unit,
 ) {
+    if (state.banner != BannerState.None) OfflineBanner(state.banner)
+    if (state.type == ListTypeFilter.ALL || (state.rows.isEmpty() && !state.allHidden)) return
     val showAll = stringResource(R.string.lists_show_all)
     FilterChip(
         true,
-        onShowAll,
-        { Text(stringResource(filter.label())) },
+        { onShowType(ListTypeFilter.ALL) },
+        { Text(stringResource(state.type.label())) },
         // TalkBack reads the hint as "double-tap to Show all".
         Modifier.padding(horizontal = Spacing.l).semantics { onClick(showAll, null) },
         trailingIcon = { Icon(painterResource(R.drawable.ic_close), null, Modifier.size(SummaryIconSize)) },
@@ -133,7 +91,7 @@ internal fun ListTypeChip(
 @Composable
 internal fun NoListOfType(
     filter: ListTypeFilter,
-    onShowAll: () -> Unit,
+    onShowType: (ListTypeFilter) -> Unit,
 ) {
     CentredMessage {
         Text(
@@ -144,7 +102,9 @@ internal fun NoListOfType(
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        OutlinedButton(onShowAll, Modifier.fillMaxWidth()) { Text(stringResource(R.string.lists_show_all)) }
+        OutlinedButton({
+            onShowType(ListTypeFilter.ALL)
+        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.lists_show_all)) }
     }
 }
 
@@ -156,19 +116,10 @@ private fun ListTypeViewsPreview() {
     TallyTheme {
         Surface {
             Column {
-                ListTypeMenuGroup(ListTypeFilter.COLLECTION) {}
-                ListTypeChip(ListTypeFilter.COLLECTION) {}
+                ListTypeMenuGroup(ListTypeFilter.PLAIN) {}
+                ListsHeader(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true)) {}
+                NoListOfType(ListTypeFilter.PLAIN) {}
             }
         }
-    }
-}
-
-@Preview(locale = "da")
-@PreviewLightDark
-@PreviewFontScale
-@Composable
-private fun NoListOfTypePreview() {
-    TallyTheme {
-        Surface { NoListOfType(ListTypeFilter.PLAIN) {} }
     }
 }

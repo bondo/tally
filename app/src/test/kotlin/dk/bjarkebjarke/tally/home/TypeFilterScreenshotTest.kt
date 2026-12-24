@@ -21,10 +21,7 @@ import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-198.2 LIST-07.1 LIST-07.4
 
-/**
- * M2-198.2 goldens of the Lists screen with a filter on (the chip over the rows, and the message when no list has the
- * type), in the six cases of [GoldenCases.online].
- */
+/** M2-198.2 goldens with a filter on: the chip over a row, and no list of the type, in [GoldenCases.online]. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TypeFilterScreenshotTest(
@@ -34,21 +31,16 @@ class TypeFilterScreenshotTest(
     val compose = createComposeRule()
 
     @Test
-    fun chipOverTheRows() =
-        capture(
-            "ListsFiltered",
-            ListsUiState.Loaded(
-                listOf(ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna"))),
-                type = ListTypeFilter.COLLECTION,
-            ),
-        )
+    fun chipOverTheRows() {
+        val row = ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna"))
+        capture("ListsFiltered", ListsUiState.Loaded(listOf(row), type = ListTypeFilter.COLLECTION))
+    }
 
     @Test
-    fun noListOfTheType() =
-        capture(
-            "ListsNoneOfType",
-            ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true),
-        )
+    fun noListOfTheType() {
+        val state = ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true)
+        capture("ListsNoneOfType", state)
+    }
 
     private fun capture(
         screen: String,
