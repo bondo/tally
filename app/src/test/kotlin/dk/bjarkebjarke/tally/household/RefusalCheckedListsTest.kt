@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.household
 
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.ListsOverview
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLists
@@ -9,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -52,6 +54,25 @@ class RefusalCheckedListsTest {
         notices.rechecks shouldBe listOf(true)
         checking.drop(2) shouldBe listOf(false, false)
         seen.last()!!.partial shouldBe true
+        job.cancel()
+    }
+
+    @Test
+    fun aNewReadAnsweredFromTheCopyIsStillCheckingWhileTheCheckRuns() {
+        val check = CompletableDeferred<Unit>().also { notices.check = it }
+        var answer = ListsOverview(emptyList(), partial = true, householdFailed = true)
+        val source =
+            object : Lists by reads {
+                override fun overview() = flow { emit(answer) }
+            }
+        val checked = RefusalCheckedLists(source, notices, application)
+        CoroutineScope(UnconfinedTestDispatcher()).launch { checked.overview().collect {} }.cancel()
+        answer = ListsOverview(emptyList(), partial = true)
+        val job = CoroutineScope(UnconfinedTestDispatcher()).launch { checked.overview().collect { seen += it } }
+        checking shouldBe listOf(true)
+        check.complete(Unit)
+        checking shouldBe listOf(true, false)
+        notices.rechecks shouldBe listOf(true)
         job.cancel()
     }
 

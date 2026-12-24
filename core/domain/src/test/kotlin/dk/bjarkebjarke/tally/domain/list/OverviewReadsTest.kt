@@ -10,7 +10,7 @@ import io.kotest.property.checkAll
 import java.time.Instant
 
 // trace: M2-152 LIST-01.3
-// trace: M2-269.1 LIST-01.9 LIST-01.11 LIST-01.12 LIST-01.13
+// trace: M2-269.1 LIST-01.9 LIST-01.10 LIST-01.11 LIST-01.12 LIST-01.13
 
 private val mine = TallyList("a", ListKind.PLAIN, "a", "u", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
@@ -34,10 +34,13 @@ class OverviewReadsTest :
             checkAll(Arb.list(Arb.pair(said, said), 1..8), Arb.list(said, 0..1)) { run, ownHasList ->
                 val reads = OverviewReads()
                 val rows = ownHasList.map { mine }
+                val theirs = mine.copy(id = "b")
                 run.forEachIndexed { index, (own, shared) ->
                     val seen = run.take(index + 1)
                     val partial = unread(seen.map { it.first }) || unread(seen.map { it.second })
-                    val lists = if (own == Said.FAILED) emptyList() else rows
+                    val lists =
+                        (if (own == Said.FAILED) emptyList() else rows) +
+                            (if (shared == Said.FAILED) emptyList() else listOf(theirs))
                     val expected =
                         ListsOverview(
                             lists,
@@ -45,9 +48,14 @@ class OverviewReadsTest :
                             answered = Said.FAILED in listOf(own, shared) || (own == shared && own == Said.SERVER),
                             householdFailed = shared == Said.FAILED,
                         ).takeUnless { partial && lists.isEmpty() }
-                    reads.overview(read("own", own, rows), read("shared", shared)) shouldBe expected
+                    reads.overview(read("own", own, rows), read("shared", shared, listOf(theirs))) shouldBe expected
                 }
             }
+        }
+
+        test("a failed query with only a list being deleted beside it is no overview") {
+            val own = read("own", Said.SERVER, listOf(mine.copy(deleting = true)))
+            OverviewReads().overview(own, read("shared/h1", Said.FAILED)) shouldBe null
         }
 
         test("a mark is one query's: another household, or none, starts clean, and the first one's stays") {

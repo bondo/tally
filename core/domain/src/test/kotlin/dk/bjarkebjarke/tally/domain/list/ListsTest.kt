@@ -15,7 +15,6 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 
