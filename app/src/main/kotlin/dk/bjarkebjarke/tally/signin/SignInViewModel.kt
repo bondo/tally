@@ -53,6 +53,8 @@ class SignInViewModel
             }
         }
 
+        fun opened() = Unit
+
         /** The code step has been shown for [SignInUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
 

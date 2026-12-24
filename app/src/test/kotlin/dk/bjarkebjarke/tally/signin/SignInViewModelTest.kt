@@ -161,6 +161,26 @@ class SignInViewModelTest {
         }
     }
 
+    /** ADR 0005: the view model outlives the screen, so a new opening drops the line it was left with. */
+    @Test
+    fun openingTheScreenAgainClearsTheNeedsConnectionMessage() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.continueWithGoogle()
+        viewModel.opened()
+        viewModel.uiState.value shouldBe SignInUiState()
+    }
+
+    /** An answer that arrived while the screen was away is still told. */
+    @Test
+    fun openingTheScreenKeepsASnackbarMessageNotYetShown() {
+        authentication.googleResult = GoogleSignInResult.Failed
+        val viewModel = viewModel()
+        viewModel.continueWithGoogle()
+        viewModel.opened()
+        viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.Failed)
+    }
+
     @Test
     fun aNewTryClearsTheOldMessage() {
         connectivity.online = false
