@@ -4,7 +4,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -32,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 
 // trace: M1-16 AUTH-01.2 AUTH-01.7
 // trace: M1-130 AUTH-10.3
+// trace: M2-218.1.2 SYNC-03.1
 
 /** M1-16 (AUTH-01, wireframe 01): the sign-in screen in English and Danish, its two buttons and its messages. */
 @RunWith(RobolectricTestRunner::class)
@@ -98,9 +103,28 @@ class SignInScreenTest {
 
     @Test
     @Config(qualifiers = "en")
-    fun needsConnectionIsASnackbarAndIsReportedShown() {
-        show(SignInUiState(message = SignInMessage.NeedsConnection))
-        compose.onNodeWithText("This needs a connection").assertExists()
+    fun needsConnectionIsAnAnnouncedLineAboveTheButtonsAndNoSnackbar() {
+        var error = Color.Unspecified
+        compose.setContent {
+            TallyTheme(false) {
+                error = MaterialTheme.colorScheme.error
+                val state = SignInUiState(message = SignInMessage.NeedsConnection)
+                SignInScreen(state, {}, {}, { shown++ }, googleEnabled = true)
+            }
+        }
+        val line = compose.onNodeWithText("This needs a connection")
+        line.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        textStyle("This needs a connection").color shouldBe error
+        val button = compose.onNodeWithText("Continue with Google").getUnclippedBoundsInRoot()
+        (button.top - line.getUnclippedBoundsInRoot().bottom) shouldBeGreaterThan 0.dp
+        compose.waitForIdle()
+        shown shouldBe 0
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theOtherMessagesAreStillReportedShown() {
+        show(SignInUiState(message = SignInMessage.Failed))
         compose.waitUntil { shown == 1 }
     }
 
