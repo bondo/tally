@@ -1781,6 +1781,193 @@ class EmulatorInputs(unittest.TestCase):
             self.assertTrue((ROOT / p).is_file(), p)
 
 
+# M2-278 (owner decision 7996694984, proposal 13): `screenshots` and `release-smoke` skip their work only for a PR that changes documents.
+DOCUMENTS = ("docs/PLAN.md", "docs/tasks.toml", "docs/adr/x.md", "docs/metrics/coverage.csv", "handoff/x.md", "agents/prompts/reviewer.md",
+             "README.md", "CLAUDE.md", "REVIEW.md")
+DOCUMENTS_JOBS = ("release-smoke", "screenshots")
+DOCUMENTS_IF = "steps.scope.outputs.documents != 'skip'"
+DOCUMENTS_STEP = {"name": "does this change need this job? (M2-278)", "id": "scope",
+                  "run": 'python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"'}
+
+
+def is_document(place):
+    return place in ci_scope.DOCUMENT_FILES or (place.rstrip("/") + "/").startswith(ci_scope.DOCUMENT_PREFIXES)
+
+
+def single_commit_repo():
+    """A checkout whose HEAD is not a merge commit."""
+    d = tempfile.mkdtemp(prefix="ci-scope-")
+    git(d, "init", "-q", "-b", "main")
+    git(d, "commit", "-q", "--allow-empty", "-m", "only")
+    return d
+
+
+def run_documents(cwd, event="pull_request"):
+    """(exit code, stdout, job summary) of `ci_scope.py documents`."""
+    with tempfile.TemporaryDirectory() as tmp:
+        summary = Path(tmp, "summary.md")
+        env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GITHUB_EVENT_NAME")}
+        env["GITHUB_STEP_SUMMARY"] = str(summary)
+        if event is not None:
+            env["GITHUB_EVENT_NAME"] = event
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "documents"], cwd=cwd, env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout, summary.read_text(encoding="utf-8") if summary.exists() else ""
+
+
+# trace: M2-278
+class DocumentsScope(unittest.TestCase):
+    def test_documents_skip(self):
+        for p in DOCUMENTS:
+            self.assertEqual(ci_scope.documents_scope([p]), "skip", p)
+        self.assertEqual(ci_scope.documents_scope(list(DOCUMENTS)), "skip")
+
+    def test_everything_that_is_no_document_runs(self):
+        # Also the places the `ui` job's safe list holds that are not documents: these two jobs run scripts from there.
+        for p in ("scripts/screenshots.sh", "scripts/release_launch.py", "scripts/tasks.py", ".claude/settings.json", ".githooks/pre-push",
+                  "app/src/main/kotlin/A.kt", "app/src/test/screenshots/a.png", "core/domain/src/main/kotlin/A.kt", "design/tokens.json",
+                  "gradle/libs.versions.toml", "build.gradle.kts", "config/detekt/detekt.yml", "firebase/firestore.rules",
+                  ".github/workflows/ci-slow.yml", "site/index.html", "metrics/x.csv", "app/README.md", "notes.md", "new-folder/docs/x.md",
+                  "docs", "docsx/a.md", "Docs/a.md", "docs/../app/A.kt", "docs/./a.md", "/docs/a.md", "docs/x.properties",
+                  "docs/x.gradle", "docs/x.gradle.kts", ""):
+            self.assertEqual(ci_scope.documents_scope([p]), "run", repr(p))
+
+    def test_a_missing_answer_or_one_other_path_runs(self):
+        self.assertEqual(ci_scope.documents_scope([]), "run")
+        self.assertEqual(ci_scope.documents_scope(None), "run")
+        for p in ("app/src/main/kotlin/A.kt", "scripts/x.py", "new-folder/x"):
+            self.assertEqual(ci_scope.documents_scope(["docs/a.md", p, "handoff/b.md"]), "run", p)
+
+
+# trace: M2-278
+class DocumentsCommand(unittest.TestCase):
+    def test_a_documents_pr_skips_and_the_summary_says_why(self):
+        rc, out, summary = run_documents(merge_repo("docs/x.md"))
+        self.assertEqual((rc, out), (0, "documents=skip\n"))
+        for text in ("M2-278", "docs/", "scripts/ci_scope.py", "1 changed path"):
+            self.assertIn(text, summary)
+
+    def test_everything_else_runs_and_writes_no_summary(self):
+        unreadable = merge_repo("docs/x.md")
+        shutil.rmtree(Path(unreadable, ".git", "objects"))
+        Path(unreadable, ".git", "objects").mkdir()
+        cases = [("app PR", merge_repo("app/src/main/kotlin/A.kt"), "pull_request"),
+                 ("scripts PR", merge_repo("scripts/a.py"), "pull_request"),
+                 ("rename into a document", rename_merge_repo("Main.kt", "README.md"), "pull_request"),
+                 ("rename out of the documents", rename_merge_repo("docs/x.md", "moved.md"), "pull_request"),
+                 ("not a merge commit", single_commit_repo(), "pull_request"),
+                 ("no changed file", empty_merge_repo(), "pull_request"),
+                 ("a file name that is not UTF-8", merge_repo(os.fsdecode(b"docs/\xff.md")), "pull_request"),
+                 ("unreadable objects", unreadable, "pull_request"),
+                 ("push to main", merge_repo("docs/x.md"), "push"),
+                 ("no event", merge_repo("docs/x.md"), None),
+                 ("not a repository", tempfile.mkdtemp(prefix="ci-scope-nogit-"), "pull_request")]
+        for what, repo, event in cases:
+            with self.subTest(what):
+                self.assertEqual(run_documents(repo, event), (0, "documents=run\n", ""))
+
+
+def places_in_plain(source):
+    """The places named in a shell or properties file, quoted or not; `#` comment lines do not count."""
+    return places_in_values("\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#")))
+
+
+# It names documents to tell them apart and reads none of them.
+NAMES_DOCUMENTS_ONLY = {"scripts/ci_scope.py"}
+IMPORTED = re.compile(r"(?m)^\s*(?:import|from)\s+(\w+)")
+
+
+def scan(path, text):
+    """The places a file names: quoted strings in code, any word in a shell or properties file."""
+    return places_in_plain(text) if path.endswith((".sh", ".pro", ".properties")) else places_in(text)
+
+
+def scripts_run(start, read):
+    """`start` and every script that one of them names or imports; `read` gives a script's text, or None when there is none."""
+    found, todo = set(), set(start)
+    while todo:
+        path = todo.pop()
+        text = read(path)
+        if text is None:
+            continue
+        found.add(path)
+        if path in NAMES_DOCUMENTS_ONLY:
+            continue
+        next_ones = {p for p in scan(path, text) if p.startswith("scripts/")}
+        if path.endswith(".py"):
+            next_ones |= {f"scripts/{module}.py" for module in IMPORTED.findall(text)}
+        todo |= next_ones - found
+    return found
+
+
+def read_script(path):
+    file = ROOT / path
+    return file.read_text(encoding="utf-8") if file.is_file() else None
+
+
+# trace: M2-278
+class DocumentsInputs(unittest.TestCase):
+    """No document may be an input of the two jobs: the build, the app's tests and sources, the jobs and their scripts name none."""
+
+    def test_an_unquoted_path_in_a_shell_line_is_seen(self):
+        self.assertEqual(places_in_plain("# see docs/a.md\ncp docs/tasks.toml build/"), {"docs/tasks.toml"})
+
+    def document_reads(self, jobs):
+        """(file or job, document) for every document named by what the two jobs run."""
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        sources = re.compile(r"\.gradle(\.kts)?$|\.(pro|properties)$|^build-logic/src/|^app/src/(main|test|debug|release)/|^core/[\w-]+/src/main/")
+        files = [p for p in tracked if sources.search(p) and p.endswith((".kts", ".gradle", ".kt", ".java", ".xml", ".pro", ".properties"))]
+        for p in ("app/build.gradle.kts", "app/proguard-rules.pro", "gradle.properties"):
+            self.assertIn(p, files)
+        self.assertTrue([p for p in files if p.startswith("app/src/test/") and p.endswith("ScreenshotTest.kt")])
+        named = {(p, m) for p in files for m in scan(p, (ROOT / p).read_text(encoding="utf-8"))}
+        named |= {(name, m) for name in DOCUMENTS_JOBS for m in places_in_job(jobs[name])}
+        # The scripts are those that the jobs and the build name, and the ones those lead to; no list to keep up.
+        scripts = scripts_run({m for _, m in named if m.startswith("scripts/")}, read_script)
+        for p in ("scripts/release_launch.py", "scripts/screenshots.sh", "scripts/failing_tests.py", "scripts/check_test_results.py",
+                  "scripts/check_java_api_level.py"):
+            self.assertIn(p, scripts)
+        named |= {(p, m) for p in scripts - NAMES_DOCUMENTS_ONLY for m in scan(p, read_script(p))}
+        return {(p, m) for p, m in named if is_document(m)} - IN_A_MESSAGE
+
+    def test_no_document_is_named_by_what_the_two_jobs_run(self):
+        self.assertEqual(self.document_reads(yaml_load.safe_load(ci_text())["jobs"]), set())
+
+    def test_a_script_that_only_a_job_step_names_is_scanned(self):
+        for name in DOCUMENTS_JOBS:
+            with self.subTest(name):
+                jobs = yaml_load.safe_load(ci_text())["jobs"]
+                jobs[name]["steps"].append({"run": "python3 -I scripts/tasks.py validate"})  # it reads docs/tasks.toml
+                self.assertIn(("scripts/tasks.py", "docs/tasks.toml"), self.document_reads(jobs))
+
+    def test_a_script_named_or_imported_by_a_run_script_is_run_too(self):
+        texts = {"scripts/a.sh": "python3 -I scripts/b.py", "scripts/b.py": "import os\nimport c\n", "scripts/c.py": "from d import x\n",
+                 "scripts/d.py": "", "scripts/unused.py": ""}
+        self.assertEqual(scripts_run({"scripts/a.sh"}, texts.get), {"scripts/a.sh", "scripts/b.py", "scripts/c.py", "scripts/d.py"})
+
+
+# trace: M2-278
+class DocumentsSteps(unittest.TestCase):
+    """The two jobs still report under their own names; only their steps after the answer are skipped, and only on `skip`."""
+
+    def test_the_steps_after_the_answer_skip_only_on_skip(self):
+        jobs = yaml_load.safe_load((ROOT / ".github/workflows/ci-slow.yml").read_text(encoding="utf-8"))["jobs"]
+        for name in DOCUMENTS_JOBS:
+            with self.subTest(name):
+                job = jobs[name]
+                self.assertEqual((job["name"], job["if"], "needs" in job), (name, DRAFT_IF, False))
+                steps = job["steps"]
+                self.assertEqual(steps[0]["with"].get("fetch-depth"), 2)  # the merge commit's first parent
+                self.assertEqual(steps.count(DOCUMENTS_STEP), 1)
+                at = steps.index(DOCUMENTS_STEP)
+                self.assertEqual([s.get("id") for s in steps].count("scope"), 1)
+                for step in steps[:at]:  # before the answer: only what the answer itself needs
+                    self.assertNotIn("if", step)
+                    self.assertNotIn("setup-java", step.get("uses", ""))
+                for step in steps[at + 1 :]:
+                    want = "failure()" if "upload-artifact" in step.get("uses", "") else DOCUMENTS_IF
+                    self.assertEqual(step.get("if"), want, step)
+
+
 def aliased_hilt_names(root):
     """The Kotlin files under `root` that hold both a typealias and a Hilt name: such an alias, also of an imported annotation, would
     hide the name from ci_scope.HILT_NAME in the files that use it."""
