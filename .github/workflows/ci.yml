@@ -1,9 +1,10 @@
 name: CI
 
-# 7956734919 (M2-165): a draft skips firebase, pit, release-smoke, screenshots and ui; marking it ready runs everything on the same head. GitHub counts a skip as passed, scripts/merge_ready.py (SLOW_JOBS) does not. Labels restart only guards.yml.
+# M2-206.1: the slow jobs, which a draft skips (7956734919, M2-165), are in ci-slow.yml: marking a PR ready starts that file only, so there is no
+# ready_for_review here. On a push to main the job `slow` calls it. Labels restart only guards.yml.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 
@@ -130,65 +131,6 @@ jobs:
       - name: test-results gate tests (PR 239 R2-02)
         run: python3 -I scripts/test_check_test_results.py
 
-  # M1-213.5: PIT (415 to 812 s, most of what the unit job took) has its own job, so it runs beside the unit tests, not after them. The unit job
-  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. No `if:` or `needs:`
-  # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
-  # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
-  # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
-  # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
-  pit:
-    name: pit
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-        with:
-          path: core/domain/build/pit-history
-          key: pit-history-${{ github.run_id }}
-          restore-keys: pit-history-
-      - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)
-        run: ./gradlew -q --console=plain :core:domain:pitest
-
-  # M1-213.6 (check-speed item 7): the rules tests (about 10 min) have this job to themselves; the TypeScript checks and the Nix check run
-  # beside them in firebase-tooling. Both jobs install first. scripts/test_firebase_ts.py holds the split.
-  firebase:
-    name: firebase
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      # M2-77.1: full history, so the base branch is there for the floor test (it refuses a floor lower than the base's; CI=true makes a missing base fail it).
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: firebase/package-lock.json
-      - name: install
-        working-directory: firebase
-        run: npm ci --ignore-scripts --silent
-      - name: rules tests (emulator, no secrets)
-        working-directory: firebase
-        env:
-          GUARD_BASE: origin/${{ github.base_ref || 'main' }}
-        run: npm test --silent
-
   # M1-213.6: everything the firebase job ran before the rules tests, and the Nix check after them (a required check, see M1-O25).
   firebase-tooling:
     name: firebase-tooling
@@ -231,145 +173,6 @@ jobs:
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
       - name: the Nix shell runs the firebase-tools pinned in firebase/package-lock.json, with and without flakes (M1-96)
         run: python3 -I scripts/check_nix_shell.py --live
-
-  ui:
-    name: ui
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: firebase/package-lock.json
-      - name: install the Firebase CLI (the Auth and Firestore emulators the data-layer tests run against)
-        working-directory: firebase
-        run: npm ci --ignore-scripts --silent
-      - name: enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      # M2-121 (review T-04 on #1207): a PR that changes only docs, scripts, prompts and the like cannot affect the emulator tests. Decided
-      # here, inside the job, so the required check still reports; anything unknown and every run on main starts the emulator.
-      - name: does this change need the emulator? (M2-121)
-        id: scope
-        run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        if: steps.scope.outputs.emulator != 'skip'
-        # M2-190.1 (#1209): the Auth emulator closes an idle connection after about 6 s, Android keeps it for 5 minutes. The preload
-        # makes the emulator keep it longer; the script prints what it announces and fails unless that is the preload's 600 s.
-        env:
-          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
-      - name: emulator connect retries (M2-120.2, every run, also a passing one)
-        if: always() && steps.scope.outputs.emulator != 'skip'
-        run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
-      - name: connected test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: connected-test-reports
-          path: |
-            app/build/reports/androidTests
-            core/data/build/reports/androidTests
-            processdeath/build/reports/androidTests
-          if-no-files-found: ignore
-          retention-days: 14
-
-  screenshots:
-    name: screenshots
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: screenshots match the goldens exactly, light and dark, en and da (M1-03)
-        run: ./scripts/screenshots.sh verify
-      - name: screenshot diffs
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screenshot-diffs
-          path: app/build/outputs/roborazzi
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # M1-33: the release variant with R8 on must still build. No google-services.json in CI, so it gets the demo-tally stand-in, which
-  # only this job may allow (-Ptally.allowStandInRelease=true, M1-30). The build output stays unsigned. M2-54: a copy signed with a
-  # throwaway key made here is installed and launched on the emulator (scripts/release_launch.py): the sign-in screen must show, online
-  # with no backend (M2.md section 7 F7, F8). No secret, nothing published or uploaded. Frozen by scripts/check_release_smoke.py
-  # (EXPECTED_JOB); Baseline and Startup Profiles are M6.
-  release-smoke:
-    name: release-smoke
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.13" }
-      - name: PyYAML for the gate scripts (setup-python has none; M1-44)
-        run: pip install --require-hashes -r scripts/requirements-ci.txt
-      - name: release build with R8 (demo-tally stand-in config, unsigned; the one build that may pass the stand-in flag, M1-33)
-        run: ./gradlew -q --console=plain -Ptally.allowStandInRelease=true :app:assembleRelease
-      - name: R8 ran (mapping file) and the build output is unsigned (it stays so)
-        run: |
-          test -s app/build/outputs/mapping/release/mapping.txt
-          ls app/build/outputs/apk/release/*-release-unsigned.apk
-      - name: sign a copy with a throwaway key made here (no secret, nothing uploaded; M2-54)
-        run: |
-          set -eu
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-          SMOKE_KEY_PASSWORD=$(openssl rand -hex 16)
-          export SMOKE_KEY_PASSWORD
-          keytool -genkeypair -keystore "$RUNNER_TEMP/smoke.jks" -storepass:env SMOKE_KEY_PASSWORD -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname CN=tally-release-smoke
-          mkdir -p app/build/release-smoke
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/smoke.jks" --ks-pass env:SMOKE_KEY_PASSWORD --out app/build/release-smoke/signed.apk app/build/outputs/apk/release/*-release-unsigned.apk
-          "$tools/apksigner" verify app/build/release-smoke/signed.apk
-      - name: enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: install and launch the signed copy on the emulator (the sign-in screen shows, no crash; M2-54)
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          script: python3 -I scripts/release_launch.py --apk app/build/release-smoke/signed.apk
 
   tasks:
     name: tasks
@@ -635,9 +438,15 @@ jobs:
           tar -xzf "$f" gitleaks
           ./gitleaks git --redact --no-banner .
 
+  # M2-206.1: main only. A called job has no timeout of its own, and actionlint does not know `$/` yet (see scripts/lint_workflows.sh).
+  slow:
+    name: slow
+    if: github.event_name == 'push'
+    uses: $/.github/workflows/ci-slow.yml
+
   # M2-208: starts the Play upload for this commit once every job above is done, so no runner waits for them. Frozen by scripts/check_play_internal.py.
   play-wake:
-    needs: [wrapper, static, selftests, unit, pit, firebase, firebase-tooling, ui, screenshots, release-smoke, tasks, python-lint, workflow-lint, secrets]
+    needs: [wrapper, static, selftests, unit, firebase-tooling, slow, tasks, python-lint, workflow-lint, secrets]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork && !failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5

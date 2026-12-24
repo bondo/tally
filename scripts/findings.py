@@ -41,8 +41,6 @@ PRIMARY_ROLES = ("reviewer", "recheck-reviewer")
 ROUND_ROLES = PRIMARY_ROLES + ("second-reviewer", "design-reviewer")  # the only WORKER-RESULT roles whose comment's round block counts (#937 M2, M1-251)
 # M1-263.1.1: a reviewer's `batch: N` line, N the round's number within its batch
 BATCH_LINE_RE = re.compile(r"^[ \t]*`?batch:[ \t]+([1-9][0-9]*)`?[ \t]*$", re.M)
-# M1-274, the Sonnet review trial (ORCHESTRATION 7.2.4): a reviewer's `trial: sonnet` (a round of a trial PR) or `trial: opus-check` line
-TRIAL_LINE_RE = re.compile(r"^[ \t]*`?trial:[ \t]+(sonnet|opus-check)`?[ \t]*$", re.M)
 FINDINGS_HINT_RE = re.compile(r'"(?:round|reviewed_range|findings)"')
 MAX_PAGES = 30
 # A deferral line as the decider writes it (FOLLOW-UPS 6): `R9-03 minor -> #52 (target M1)` in the PR body list,
@@ -88,17 +86,13 @@ def batch_marks(body: str, rnd: int) -> list[int]:
 
 def batch_round(comments: Iterable[Any], history: Sequence[Round]) -> int | None:
     """The batch number of the last round of `history` (a Round list): the highest `batch: N` of the latest round that has one, plus the round
-    numbers after it (#1158; a round that cannot be read counts too; an Opus check, `trial: opus-check`, takes none, M1-274). None when no round has
+    numbers after it (#1158; a round that cannot be read counts too). None when no round has
     a line (a one-batch PR)."""
     bodies = {c.get("id"): str(c.get("body", "")) for c in comments if isinstance(c, dict)}
-    checks: set[int] = set()
     for n in sorted({r.round for r in history}, reverse=True):
-        texts = [bodies.get(r.cid, "") for r in history if r.round == n]
-        mark = max((m for t in texts for m in batch_marks(t, n)), default=None)
+        mark = max((m for r in history if r.round == n for m in batch_marks(bodies.get(r.cid, ""), n)), default=None)
         if mark is not None:
-            return mark + sum(k not in checks for k in range(n + 1, history[-1].round + 1))
-        if any("opus-check" in TRIAL_LINE_RE.findall(t) for t in texts):
-            checks.add(n)
+            return mark + history[-1].round - n
     return None
 
 

@@ -1,5 +1,5 @@
 """M2-206: a job of CI is in ci.yml or in ci-slow.yml (the jobs a draft PR skips), in exactly one. The checkers of single jobs ask `find`.
-ci-slow.yml need not exist; where it does, check_ci_hardening.py holds its layout. Tests: scripts/test_check_ci_hardening.py."""
+check_ci_hardening.py holds the layout of ci-slow.yml. Tests: scripts/test_check_ci_hardening.py."""
 
 import sys
 from collections.abc import Mapping
@@ -11,8 +11,9 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 CI = "ci.yml"
 SLOW = "ci-slow.yml"
 CALLER_ID = "slow"
-# ci.yml's only job that calls a workflow: no required check of its own (the called jobs are), skipped on a PR.
-CALLER = {"name": CALLER_ID, "if": "github.event_name == 'push'", "uses": f"./.github/workflows/{SLOW}"}
+# ci.yml's only job that calls a workflow: no required check of its own (the called jobs are), skipped on a PR. `$/` is this repository at the
+# running commit; zizmor refuses `./` here.
+CALLER = {"name": CALLER_ID, "if": "github.event_name == 'push'", "uses": f"$/.github/workflows/{SLOW}"}
 
 
 def read(root: str | Path) -> dict[str, str]:
