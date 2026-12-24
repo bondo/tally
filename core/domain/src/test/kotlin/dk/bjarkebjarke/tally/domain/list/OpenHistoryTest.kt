@@ -7,7 +7,6 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -31,6 +30,14 @@ private val ListItem.fields get() = ItemFields(name, releaseYear, reReleaseYear)
 
 private val ListItem.values get() = ItemValues(fields, have, createdAt)
 
+/** What [change] writes; null: the check. */
+private fun slots(change: HistoryChange): Collection<ItemField?> =
+    when (change) {
+        is Edit -> change.fields
+        is SetHave -> listOf(null)
+        else -> ItemField.entries + null
+    }
+
 /**
  * An open list on my phone: [items] is its copy, and each write of it queues what the phone's main thread gets, in
  * order: the snapshot and, for a write of mine, that it is settled. [hers]: when Anna last wrote what, by the clock.
@@ -47,6 +54,8 @@ private class Phone(
 
     fun state() = items.mapValues { it.value.values }
 
+    fun undo() = history.stacks().undo
+
     /** The next [n] things in the queue reach the history. */
     fun deliver(n: Int = queue.size) = repeat(minOf(n, queue.size)) { queue.removeFirst()() }
 
@@ -56,28 +65,19 @@ private class Phone(
         change: HistoryChange,
     ) {
         val at = time(++clock)
-        val now = items[id]
-        when (change) {
-            is Remove -> {
-                items -= id
+        val now = items.remove(id)
+        val next =
+            when (change) {
+                is Remove -> null
+                is Add -> change.item
+                is Edit -> now!!.values.copy(fields = now.fields.with(change.fields, change.after))
+                is SetHave -> now!!.values.copy(have = change.have)
             }
-
-            is Add -> {
-                val (name, release, reRelease) = change.item.fields
-                val created = change.item.createdAt ?: at
-                items[id] = ListItem(id, name, change.item.have, release, reRelease, who, created, at, who)
-            }
-
-            is Edit -> {
-                val (name, release, reRelease) = now!!.fields.with(change.fields, change.after)
-                items[id] = now.copy(name = name, releaseYear = release, reReleaseYear = reRelease)
-            }
-
-            is SetHave -> {
-                items[id] = now!!.copy(have = change.have)
-            }
+        if (next != null) {
+            val (name, release, reRelease) = next.fields
+            val by = if (now == null) who else now.createdBy
+            items[id] = ListItem(id, name, next.have, release, reRelease, by, next.createdAt ?: at, at, who)
         }
-        items[id]?.let { items[id] = it.copy(updatedAt = at, updatedBy = who) }
         val shown = items.toMap()
         queue += { history.seen { ids -> shown.values.filter { it.id in ids } } }
     }
@@ -99,16 +99,7 @@ private class Phone(
         change: HistoryChange,
     ) {
         write(ANNA, id, change)
-        val all = ItemField.entries + null
-        val slots =
-            if (change is Edit) {
-                change.fields
-            } else if (change is SetHave) {
-                listOf(null)
-            } else {
-                all
-            }
-        slots.forEach { hers[id to it] = clock }
+        slots(change).forEach { hers[id to it] = clock }
     }
 
     /** One tap on Undo or Redo, which the phone answers after what is queued; null: the button is off. */
@@ -119,13 +110,7 @@ private class Phone(
         val id = step.last.itemId
         val plan = history.plan(step, items[id], items[id]?.createdAt, items.size)
         if (plan is StepPlan.Write) {
-            val slots =
-                when (val change = plan.change) {
-                    is Edit -> change.fields
-                    is SetHave -> setOf(null)
-                    else -> ItemField.entries + null
-                }
-            val since = slots.filter { (hers[id to it] ?: 0) > wrote.getValue(step.last.id) }
+            val since = slots(plan.change).filter { (hers[id to it] ?: 0) > wrote.getValue(step.last.id) }
             withClue("$plan of $step over her") { since.shouldBeEmpty() }
             mine(id, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
         }
@@ -207,11 +192,7 @@ class OpenHistoryTest :
             phone.mine(MILK, rename(MILK, OAT))
             phone.deliver()
             val item = phone.items.getValue(MILK)
-            val step =
-                phone.history
-                    .stacks()
-                    .undo
-                    .single()
+            val step = phone.undo().single()
             val plan = { now: ListItem -> phone.history.plan(step, now, null, 1) }
             // The same item again, or a write of mine: nothing of others.
             plan(item).shouldBeInstanceOf<StepPlan.Write>()
@@ -219,53 +200,28 @@ class OpenHistoryTest :
             // Her uid taken off the item when she left does not move the time (M2.md L6).
             plan(item.copy(updatedAt = time(8), updatedBy = null)).shouldBeInstanceOf<StepPlan.Write>()
             plan(item.copy(updatedAt = time(9), updatedBy = ANNA)) shouldBe StepPlan.ChangedSince
-            phone.history
-                .stacks()
-                .undo
-                .shouldBeEmpty()
+            phone.undo().shouldBeEmpty()
         }
 
-        test("a snapshot from before my write does not count as someone else's change") {
-            val phone = Phone()
-            val before = phone.items.getValue(MILK)
-            val first = phone.history.note(MILK, before, rename(MILK, OAT))
-            phone.history.seen { listOf(before.copy(updatedBy = ME)) } // late: an earlier write of mine
-            val mine = before.copy(name = OAT, updatedAt = time(5), updatedBy = ME)
-            val second = phone.history.note(MILK, mine, SetHave(true))
-            phone.history.seen { listOf(mine) }
-            phone.history.settled(first)
-            phone.history.seen { listOf(mine.copy(have = true)) }
-            phone.history.settled(second)
-            val steps = phone.history.stacks().undo
-            steps shouldHaveSize 2
-            steps.forEach {
-                phone.history.plan(it, mine.copy(have = true), null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        test("my writes are mine with late snapshots and with none till later, and only their items are read") {
+            for (late in listOf(true, false)) {
+                val history = OpenHistory(ME)
+                val seen = { now: ListItem -> history.seen { ids -> listOf(now).also { ids shouldBe setOf(MILK) } } }
+                val before = Phone().items.getValue(MILK).copy(updatedBy = ME)
+                val mine = before.copy(name = OAT, updatedAt = time(5))
+                val both = mine.copy(have = true)
+                history.seen { ids -> emptyList<ListItem>().also { ids.shouldBeEmpty() } }
+                val first = history.note(MILK, before, rename(MILK, OAT))
+                if (late) seen(before)
+                val second = history.note(MILK, mine, SetHave(true))
+                if (late) seen(mine)
+                history.settled(first)
+                if (late) seen(both)
+                history.settled(second)
+                seen(both)
+                val plans = history.stacks().undo.map { history.plan(it, both, null, 1) is StepPlan.Write }
+                plans shouldBe listOf(true, true)
             }
-        }
-
-        test("a write made while no snapshots come is still mine when they come again") {
-            val phone = Phone()
-            val before = phone.items.getValue(MILK)
-            phone.history.settled(phone.history.note(MILK, before, rename(MILK, OAT)))
-            val mine = before.copy(name = OAT, updatedAt = time(5), updatedBy = ME)
-            phone.history.seen { listOf(mine) }
-            val step =
-                phone.history
-                    .stacks()
-                    .undo
-                    .single()
-            phone.history.plan(step, mine, null, 1).shouldBeInstanceOf<StepPlan.Write>()
-        }
-
-        test("only the items I changed are read from a snapshot") {
-            val phone = Phone(MILK, "Bread")
-            var asked = emptySet<String>()
-            val read = { ids: Set<String> -> emptyList<ListItem>().also { asked = ids } }
-            phone.history.seen(read)
-            asked.shouldBeEmpty()
-            phone.mine("Bread", SetHave(true))
-            phone.history.seen(read)
-            asked shouldBe setOf("Bread")
         }
 
         test("an item she removed and put back is not mine to change, nor does mine come back over hers") {
@@ -289,11 +245,7 @@ class OpenHistoryTest :
             val milk = phone.items.getValue(MILK).values
             phone.mine(MILK, Remove(milk, mine = true))
             phone.deliver()
-            val step =
-                phone.history
-                    .stacks()
-                    .undo
-                    .single()
+            val step = phone.undo().single()
             phone.history.plan(step, null, null, CountedWrites.MAX_ITEMS) shouldBe StepPlan.ListFull
             val back = phone.history.plan(step, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
             back.change to back.createdBy shouldBe (Add(milk) to ME)
