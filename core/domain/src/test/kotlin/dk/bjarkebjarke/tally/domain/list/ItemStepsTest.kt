@@ -49,7 +49,7 @@ private fun opened(test: suspend TestScope.(FakeItems) -> Unit) =
 /** A change of mine of a random item, or none when it would write nothing. */
 private suspend fun FakeItems.random(rnd: Random) {
     val item = now().items.randomOrNull(rnd)
-    val fields = ItemFields("Film ${rnd.nextInt(3)}", rnd.nextInt(1979, 1981))
+    val fields = ItemFields("Film ${rnd.nextInt(3)}", rnd.nextInt(1979, 1981), rnd.nextInt(2003, 2005))
     when {
         item == null || rnd.nextInt(4) == 0 -> add("l1", fields, rnd.nextBoolean())
         rnd.nextInt(4) == 0 -> delete("l1", item.id)
@@ -184,7 +184,8 @@ class ItemStepsTest :
                     items.now() shouldBe full
                     items.offered() shouldBe StepsOffered(undo = !redo, redo = redo)
                     items.seed(list.copy(itemCount = CountedWrites.MAX_ITEMS - 1), left)
-                    tap().shouldBeInstanceOf<ItemStep.Done>()
+                    (tap() as ItemStep.Done).name shouldBe if (redo) "Aliens" else "Alien"
+                    if (!redo) items.item().createdBy shouldBe null // Anna added it (M3.md H8)
                     items.now().list.itemCount shouldBe CountedWrites.MAX_ITEMS
                 }
             }
