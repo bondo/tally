@@ -79,11 +79,25 @@ class LostAfterRestartEmulatorTest {
     fun aDeleteOfAnItemAnotherMemberTickedMeanwhileIsToldOf() =
         restarted(lost = true) { listId, milk ->
             assertEquals(milk.id, (items.delete(listId, milk.id) as ItemDelete.Deleted).item.id)
-            EmulatorRest.commitAsAdmin(
-                update("lists/$listId/items/${milk.id}", "have" to JSONObject().put("booleanValue", true)),
-                update("lists/$listId", "haveCount" to int(1)),
-            )
+            tickedElsewhere("lists/$listId/items/${milk.id}")
         }
+
+    @Test // the refused Undo takes nothing along: the delete after it, whose read-back fails, is still wanted
+    fun aDeleteMadeAgainAfterAnUndoIsToldOf() =
+        restarted(lost = true) { listId, milk ->
+            answer = { number, read -> if (number == 3) offline() else read() }
+            items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
+            items.delete(listId, milk.id) as ItemDelete.Deleted
+            tickedElsewhere("lists/$listId/items/${milk.id}")
+            online({})
+            withTimeout(WAIT_MS) { repeat(2) { kinds.receive() } } // the first delete's and the Undo's
+        }
+
+    private fun tickedElsewhere(item: String) =
+        EmulatorRest.commitAsAdmin(
+            update(item, "have" to JSONObject().put("booleanValue", true)),
+            update(item.substringBefore("/items"), "haveCount" to int(1)),
+        )
 
     @Test
     fun anAddToAListDeletedMeanwhileIsToldOf() =
