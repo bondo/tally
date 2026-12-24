@@ -2,11 +2,13 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +69,7 @@ class TypeFilterTest {
         compose.onNodeWithContentDescription(context.getString(R.string.lists_sort)).performClick()
         steps.text(R.string.lists_type_collection).performClick()
         awaitOnlyTheCollection()
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
 
         scenario?.close()
         scenario = ActivityScenario.launch(MainActivity::class.java)

@@ -189,10 +189,10 @@ flowchart TD
     lists -- "Sort and filter: All types, Plain lists, Collections<br>(kept on this phone)" --> ftype{"Lists, but none<br>of that type?"}
     ftype -- "no" --> fshown["Only that type, pinned first; a chip names it<br>LIST-07"] -- "tap the chip" --> lists
     ftype -- "yes" --> fnone["'No collections' or 'No plain lists', with Show all<br>LIST-07"] -- "Show all" --> lists
-    lists["Lists<br>LIST-01"] -- "Create list (of a hidden type: the filter goes off)" --> name["Enter name; type Plain (default) or Collection,<br>cannot be changed in v1 (OQ-32)<br>LIST-02"]
+    lists["Lists<br>LIST-01"] -- "Create list" --> name["Enter name; type Plain (default) or Collection,<br>cannot be changed in v1 (OQ-32)<br>LIST-02"]
     name -- "confirm" --> nvalid{"Empty or<br>only spaces?"}
     nvalid -- "yes" --> nerr["Field error, no list<br>LIST-02"] --> name
-    nvalid -- "no" --> newlist["Name trimmed; list is private, has its type and opens empty<br>LIST-02, VIS-01"]
+    nvalid -- "no" --> newlist["Name trimmed; list is private, has its type and opens empty; a filter that hides it goes off<br>LIST-02, VIS-01"]
     open["Open list"] -- "Rename (creator or shared with me)" --> rn{"New name empty?"}
     rn -- "yes" --> rnerr["Old name kept, field error<br>LIST-03"]
     rn -- "no" --> renamed["New name shown everywhere, also to members<br>LIST-03, OQ-3"]

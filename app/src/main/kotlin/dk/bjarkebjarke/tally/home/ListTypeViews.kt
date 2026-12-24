@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -94,11 +96,22 @@ internal fun NoListOfType(
     onShowType: (ListTypeFilter) -> Unit,
 ) {
     CentredMessage {
+        val message =
+            when (filter) {
+                ListTypeFilter.ALL -> R.string.lists_empty_title
+
+                // not asked for: All hides no list
+                ListTypeFilter.PLAIN -> R.string.lists_none_plain
+
+                ListTypeFilter.COLLECTION -> R.string.lists_none_collection
+            }
         Text(
-            stringResource(
-                if (filter == ListTypeFilter.PLAIN) R.string.lists_none_plain else R.string.lists_none_collection,
-            ),
-            Modifier.semantics { heading() },
+            stringResource(message),
+            // Announced, as the lists were just replaced by it.
+            Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            },
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )

@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -67,7 +69,8 @@ class HomeScreenTypeFilterTest {
     @Test
     fun noCollectionsSaysSoAndOffersShowAll() {
         show(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true))
-        compose.onNodeWithText("No collections").assertIsDisplayed()
+        val message = compose.onNodeWithText("No collections").assertIsDisplayed()
+        message.fetchSemanticsNode().config[SemanticsProperties.LiveRegion] shouldBe LiveRegionMode.Polite
         compose.onNodeWithText("Collections").assertIsDisplayed()
         compose.onNodeWithText("No lists yet").assertDoesNotExist()
         compose.onNodeWithText("Show all").performClick()
