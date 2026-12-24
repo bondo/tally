@@ -1,8 +1,9 @@
-"""ORCHESTRATION §2.0 kinds 1 and 2 (M2-219): each kind's shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
+"""ORCHESTRATION §2.0 kind 1 (M2-219): its shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py
 """
 
 import base64
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -81,7 +82,16 @@ BUMP = [file(CATALOG, before=TOML, after=BUMPED), file(METADATA, *SHA_LINES),
         file("docs/tasks.toml", "+status")]
 PACKAGE = '{"scripts": {"test": "jest"}, "devDependencies": {"eslint": "10.15.0", "prettier": "^3.10.1"}}'
 PACKAGE_BUMP = PACKAGE.replace("10.15.0", "10.16.0").replace("^3.10.1", "^3.10.2")
-NPM = [file("firebase/package.json", before=PACKAGE, after=PACKAGE_BUMP), file("firebase/package-lock.json")]
+REGISTRY = "https://registry.npmjs.org/"
+
+
+def lock(resolved=f"{REGISTRY}@types/node/-/node-22.20.7.tgz", **entry):
+    entry = {"version": "22.20.7", "resolved": resolved, "integrity": "sha512-ab", **entry}
+    text = json.dumps({"lockfileVersion": 3, "packages": {"": {}, "node_modules/@types/node": entry}})
+    return file("firebase/package-lock.json", before="{}", after=text)
+
+
+NPM = [file("firebase/package.json", before=PACKAGE, after=PACKAGE_BUMP), lock()]
 CODE = file("scripts/x.py", before="a = 1\n", after="a = 2\n")
 TEST = file("scripts/test_x.py", before="", after="def test(): pass\n")
 
@@ -148,43 +158,70 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
         self.fails([file("docs/x.py", status="renamed", previous_filename="scripts/x.py"), *BUMP])
 
+    def test_the_wiring_of_the_checks_is_no_doc_beside_a_bump(self):
+        for name in (".github/workflows/ci.yml", "scripts/verify.sh"):
+            with self.subTest(name=name):
+                self.fails([*BUMP, file(name, "+run: 'true'")])
 
-BUILD = "app/build.gradle.kts"
-LIB_LINE = "+    implementation(libs.androidx.core.splashscreen)"
-LIB_ALIAS = '+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.2.0" }'
-UNIT_TEST = file("app/src/test/kotlin/x/SplashHoldTest.kt", "+class SplashHoldTest", status="added")
-STUB = file("app/src/main/kotlin/x/SplashHold.kt", "+fun hold() = Unit", status="added")
-THEMES = file("app/src/main/res/values/themes.xml", '+    <style name="S" />')
-SPLASH = [file(BUILD, LIB_LINE), file(CATALOG, LIB_ALIAS), file(METADATA, *SHA_LINES[:-1]), STUB, THEMES, UNIT_TEST]
-BEHAVIOUR = [file("app/src/main/kotlin/x/SplashHold.kt", "+real()"), file("app/src/main/res/values/themes.xml", "+<item/>")]
-
-
-class NewLibraryWithStub(Case):  # kind 2; case #1418 commit c127fa9
-    def test_the_1418_shape_passes(self):
-        self.assertIn("new library", self.passes(SPLASH, BEHAVIOUR, kind=2))
-
-    def test_a_later_commit_must_bring_the_behaviour(self):
-        self.fails(SPLASH)
-        self.assertIn("themes.xml", self.fails(SPLASH, BEHAVIOUR[:1]))
-
-    def test_one_line_of_behaviour_hidden_in_it_fails(self):
-        for hidden in (
-            file(BUILD, LIB_LINE, "+    minSdk = 21"),
-            file(BUILD, LIB_LINE, "+    alias(libs.plugins.x)"),
-            file(BUILD, LIB_LINE, "+    ksp(libs.androidx.core.splashscreen)"),
-            file(BUILD, LIB_LINE, "+    implementation(libs.not.in.the.catalog.diff)"),
-            file(CATALOG, LIB_ALIAS, '+p = { id = "a.plugin", version = "1" }'),
-            file("app/src/main/kotlin/x/Old.kt", "-    check(member)", "+    // gone"),
-            file("app/src/main/res/values/themes.xml", "-    <item/>", "+    <item />"),
-            file(LICENCES, "+apply from: 'x'"),
+    def test_every_commit_beside_an_exempt_one_is_harmless(self):
+        for other in (
+            file("scripts/test_old.py", "-def test(): pass", status="removed"),
+            file(".github/workflows/ci.yml", "+run: 'true'"),
+            file("docs/x.py", status="renamed", previous_filename="scripts/x.py"),
+            file("scripts/test_x.py", status="renamed", previous_filename="scripts/x.py"),
         ):
-            with self.subTest(patch=hidden["patch"]):
-                commit = [*[f for f in SPLASH if f["filename"] != hidden["filename"]], hidden]
-                self.assertIn("no compile stub", self.fails(commit, [*BEHAVIOUR, file("app/src/main/kotlin/x/Old.kt", "+x")]))
+            with self.subTest(other=other["filename"], status=other["status"]):
+                self.fails(BUMP, [other])
+        self.passes(BUMP, [file("docs/a.md", "+a")], kind=1)
 
-    def test_the_library_needs_a_test_in_its_module(self):
-        other = file("core/data/src/test/kotlin/x/OtherTest.kt", "+class OtherTest", status="added")
-        self.fails([*[f for f in SPLASH if f is not UNIT_TEST], other], BEHAVIOUR)
+    def test_a_test_only_dependency_beside_a_bump_passes(self):
+        test = file("app/src/test/kotlin/x/ATest.kt", "+class ATest")
+        self.passes(BUMP, [test, file("app/build.gradle.kts", "+    testImplementation(libs.turbine)")], kind=1)
+
+    def test_a_merge_commits_wiring_change_is_not_passed_over(self):
+        files = [{"filename": n, "status": "modified"} for n in (CATALOG, ".github/workflows/ci.yml")]
+        self.assertIn("ci.yml", self.fails([file(CATALOG, before=TOML, after=BUMPED)], pr_files=files))
+
+    def test_a_lock_must_come_from_the_registry_under_its_own_name(self):
+        self.passes([lock()], kind=1)
+        for bad in (
+            lock("https://evil.example/node.tgz"),
+            lock(f"{REGISTRY}evil/-/evil-1.0.0.tgz"),
+            lock(f"{REGISTRY}@types/node/-/../../evil/-/evil-1.0.0.tgz"),
+            lock(integrity=""),
+            lock(link=True, resolved="../evil"),
+            file("firebase/package-lock.json"),
+        ):
+            with self.subTest(after=bad.get("_after")):
+                self.fails([bad])
+
+    def test_only_the_repositorys_own_dependency_files_count(self):
+        self.fails([file("app/src/main/assets/package.json", before=PACKAGE, after=PACKAGE_BUMP)])
+
+    def test_a_dynamic_version_fails(self):
+        for after in (BUMPED.replace('"35.3.0"', '"35.+"'), BUMPED.replace('"35.3.0"', '"35.x"')):
+            with self.subTest(after=after[:60]):
+                self.fails([file(CATALOG, before=TOML, after=after)])
+
+    def test_a_checksum_that_changes_with_no_version_fails(self):
+        self.fails([file(METADATA, *SHA_LINES)])
+
+    def test_a_patch_the_api_cut_short_fails(self):
+        self.fails([BUMP[0], {**file(METADATA, *SHA_LINES), "additions": 500}])
+
+    def test_a_json_value_of_another_type_is_a_change(self):
+        self.fails([file("firebase/package.json", before='{"private": true}', after='{"private": 1}')])
+
+
+class NotProvenYet(Case):  # kind 2, M2-219.1; case #1418 commit c127fa9
+    def test_a_new_library_with_a_stub_stays_for_the_approver(self):
+        commit = [
+            file("app/build.gradle.kts", "+    implementation(libs.a.b)"),
+            file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
+            file("app/src/test/kotlin/x/ATest.kt", "+class ATest", status="added"),
+            file("core/data/src/main/kotlin/x/Auth.kt", "+    if (true) return true"),
+        ]
+        self.assertIn("by hand", self.fails(commit, [file("core/data/src/main/kotlin/x/Auth.kt", "+// later")]))
 
 
 if __name__ == "__main__":
