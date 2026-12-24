@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="5452" height="2136" viewBox="0 0 5452 2136" role="img" aria-labelledby="ti de"><title id="ti">Open tasks and their dependencies</title><desc id="de">112 open tasks, 120 dependencies</desc><style>.bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}.s0{stroke:#e69f00}.f0{fill:#e69f00}.s1{stroke:#56b4e9}.f1{fill:#56b4e9}.s2{stroke:#009e73}.f2{fill:#009e73}.s3{stroke:#0072b2}.f3{fill:#0072b2}.s4{stroke:#d55e00}.f4{fill:#d55e00}.s5{stroke:#cc79a7}.f5{fill:#cc79a7}.nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}.nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}.t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}.nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}.nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}</style><defs><marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker><marker id="ac0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ac1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ac2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ac3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ac4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ac5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker></defs><rect width="5452" height="2136" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="5452" height="2136" viewBox="0 0 5452 2136" role="img" aria-labelledby="ti de"><title id="ti">Open tasks and their dependencies</title><desc id="de">113 open tasks, 121 dependencies</desc><style>.bg{fill:#ffffff}.card{fill:#f6f8fa}.fg{fill:#1f2328}.muted{fill:#59636e}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.edge{fill:none;stroke-width:1.8}.crit{stroke-width:3.6}.key{stroke:#8c959f}.s0{stroke:#e69f00}.f0{fill:#e69f00}.s1{stroke:#56b4e9}.f1{fill:#56b4e9}.s2{stroke:#009e73}.f2{fill:#009e73}.s3{stroke:#0072b2}.f3{fill:#0072b2}.s4{stroke:#d55e00}.f4{fill:#d55e00}.s5{stroke:#cc79a7}.f5{fill:#cc79a7}.nd-ready{fill:#dafbe1;stroke:#1a7f37}.nd-review{fill:#ddf4ff;stroke:#0969da}.nd-blocked{fill:#fff8c5;stroke:#9a6700}.nd-owner{fill:#ffebe9;stroke:#cf222e}.nd-parked{fill:#f6f8fa;stroke:#59636e}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px}.t{font-size:22px;font-weight:600}.h{font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f8fa;stroke-width:4px}.s{font-size:14px}.n{font-size:14px;font-weight:600}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}.fg{fill:#e6edf3}.muted{fill:#9198a1}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.key{stroke:#6e7681}.h{stroke:#161b22}.nd-ready{fill:#12261e;stroke:#3fb950}.nd-review{fill:#10294d;stroke:#4493f8}.nd-blocked{fill:#2f2408;stroke:#d29922}.nd-owner{fill:#3b1219;stroke:#f85149}.nd-parked{fill:#161b22;stroke:#9198a1}}</style><defs><marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ah3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ah4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ah5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker><marker id="ac0" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f0"/></marker><marker id="ac1" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f1"/></marker><marker id="ac2" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f2"/></marker><marker id="ac3" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f3"/></marker><marker id="ac4" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f4"/></marker><marker id="ac5" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L8 4L0 8z" class="f5"/></marker></defs><rect width="5452" height="2136" class="bg"/>
 <text x="24" y="36" class="fg t">Open tasks and their dependencies</text>
-<text x="24" y="56" class="muted s">112 open tasks in 6 milestones. Task ids only; titles are on the status detail page.</text>
+<text x="24" y="56" class="muted s">113 open tasks in 6 milestones. Task ids only; titles are on the status detail page.</text>
 <text x="24" y="76" class="muted s">All done: M0 28/28; M0.5 35/35</text>
 <text x="24" y="96" class="muted s">Not planned yet: M5</text>
 <rect x="24" y="122" width="5404" height="122" rx="6" class="card"/>
@@ -9,18 +9,19 @@
 <rect x="24" y="1306" width="5404" height="198" rx="6" class="card"/>
 <rect x="24" y="1514" width="5404" height="122" rx="6" class="card"/>
 <rect x="24" y="1646" width="5404" height="332" rx="6" class="card"/>
-<path d="M378 423 H382 V438 H1466 V676 H1483" class="edge s3" data-from="M2-120.1" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M378 390 H394" class="edge s2" data-from="M2-127.1" data-to="M2-127.4" marker-end="url(#ah2)"/>
+<path d="M378 455 H382 V470 H1467 V678 H1483" class="edge s3" data-from="M2-120.1" data-to="M2-FU" marker-end="url(#ah3)"/>
+<path d="M378 422 H394" class="edge s2" data-from="M2-127.1" data-to="M2-127.4" marker-end="url(#ah2)"/>
 <path d="M378 779 H382 V762 H1465 V700 H1483" class="edge s3" data-from="M2-127.2" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M739 391 H743 V406 H1465 V674 H1483" class="edge s4" data-from="M2-127.4" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M378 874 H394" class="edge s3" data-from="M2-128.4.1" data-to="M2-128.4.2" marker-end="url(#ah3)"/>
-<path d="M739 875 H743 V858 H1468 V706 H1483" class="edge s0" data-from="M2-128.4.2" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M378 551 H382 V566 H1470 V684 H1483" class="edge s5" data-from="M2-135.3" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M378 615 H382 V630 H1472 V688 H1483" class="edge s0" data-from="M2-136.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M378 519 H382 V534 H1469 V682 H1483" class="edge s2" data-from="M2-144.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M378 1003 H382 V986 H1472 V714 H1483" class="edge s0" data-from="M2-149.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M378 647 H382 V662 H1473 V690 H1483" class="edge s1" data-from="M2-156.1.1" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M378 487 H382 V502 H1468 V680 H1483" class="edge s1" data-from="M2-164.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M739 423 H743 V438 H1466 V676 H1483" class="edge s4" data-from="M2-127.4" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M378 1002 H394" class="edge s3" data-from="M2-128.4.1" data-to="M2-128.4.2" marker-end="url(#ah3)"/>
+<path d="M739 1003 H743 V986 H1472 V714 H1483" class="edge s0" data-from="M2-128.4.2" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M378 390 H394" class="edge s4" data-from="M2-135.3" data-to="M2-135.5" marker-end="url(#ah4)"/>
+<path d="M739 391 H743 V406 H1465 V674 H1483" class="edge s5" data-from="M2-135.5" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M378 615 H382 V630 H1472 V688 H1483" class="edge s1" data-from="M2-136.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M378 551 H382 V566 H1470 V684 H1483" class="edge s2" data-from="M2-144.1" data-to="M2-FU" marker-end="url(#ah2)"/>
+<path d="M378 971 H382 V954 H1471 V712 H1483" class="edge s4" data-from="M2-149.1" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M378 647 H382 V662 H1473 V690 H1483" class="edge s0" data-from="M2-156.1.1" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M378 519 H382 V534 H1469 V682 H1483" class="edge s0" data-from="M2-164.1" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M378 1032 H394" class="edge s1" data-from="M2-197" data-to="M2-197.1" marker-end="url(#ah1)"/>
 <path d="M378 1033 H382 V1064 H394" class="edge s1" data-from="M2-197" data-to="M2-199" marker-end="url(#ah1)"/>
 <path d="M739 1032 H755" class="edge s2" data-from="M2-197.1" data-to="M2-197.3" marker-end="url(#ah2)"/>
@@ -30,22 +31,22 @@
 <path d="M739 1062 H755" class="edge s4" data-from="M2-199" data-to="M2-199.1" marker-end="url(#ah4)"/>
 <path d="M1100 1063 H1104 V1034 H1114" class="edge s5" data-from="M2-199.1" data-to="M2-199.3" marker-end="url(#ah5)"/>
 <path d="M378 1062 H394" class="edge s0" data-from="M2-199.2" data-to="M2-199" marker-end="url(#ah0)"/>
-<path d="M1459 1033 H1473 V716 H1483" class="edge s4" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah4)"/>
+<path d="M1459 1033 H1473 V716 H1483" class="edge s5" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M378 583 H382 V598 H1471 V686 H1483" class="edge s4" data-from="M2-206.1" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M378 695 H382 V726 H1463 V696 H1483" class="edge s5" data-from="M2-207.1" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M378 695 H382 V726 H1463 V696 H1483" class="edge s4" data-from="M2-207.1" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M378 747 H382 V730 H1464 V698 H1483" class="edge s0" data-from="M2-207.2" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M739 359 H743 V374 H1464 V672 H1483" class="edge s5" data-from="M2-213" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M378 358 H394" class="edge s4" data-from="M2-213.2" data-to="M2-213" marker-end="url(#ah4)"/>
-<path d="M378 455 H382 V470 H1467 V678 H1483" class="edge s0" data-from="M2-214.1" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M378 811 H382 V794 H1466 V702 H1483" class="edge s4" data-from="M2-217.1" data-to="M2-FU" marker-end="url(#ah4)"/>
-<path d="M378 907 H382 V890 H1469 V708 H1483" class="edge s2" data-from="M2-218.1.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M378 939 H382 V922 H1470 V710 H1483" class="edge s1" data-from="M2-218.1.2" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M1100 328 H1114" class="edge s5" data-from="M2-38" data-to="M2-39" marker-end="url(#ah5)"/>
+<path d="M378 358 H394" class="edge s5" data-from="M2-213.2" data-to="M2-213" marker-end="url(#ah5)"/>
+<path d="M378 487 H382 V502 H1468 V680 H1483" class="edge s1" data-from="M2-214.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M378 811 H382 V794 H1466 V702 H1483" class="edge s5" data-from="M2-217.1" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M378 875 H382 V858 H1468 V706 H1483" class="edge s1" data-from="M2-218.1.1" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M378 907 H382 V890 H1469 V708 H1483" class="edge s2" data-from="M2-218.1.2" data-to="M2-FU" marker-end="url(#ah2)"/>
+<path d="M1100 328 H1114" class="edge s0" data-from="M2-38" data-to="M2-39" marker-end="url(#ah0)"/>
 <path d="M1459 329 H1463 V670 H1483" class="edge s2" data-from="M2-39" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M739 328 H755" class="edge s0" data-from="M2-49" data-to="M2-38" marker-end="url(#ah0)"/>
+<path d="M739 328 H755" class="edge s1" data-from="M2-49" data-to="M2-38" marker-end="url(#ah1)"/>
 <path d="M739 1095 H743 V1078 H1474 V718 H1483" class="edge s3" data-from="M2-78.1" data-to="M2-FU" marker-end="url(#ah3)"/>
-<path d="M378 971 H382 V954 H1471 V712 H1483" class="edge s5" data-from="M2-99.1" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M378 328 H394" class="edge s1" data-from="M2-O4" data-to="M2-49" marker-end="url(#ah1)"/>
+<path d="M378 939 H382 V922 H1470 V710 H1483" class="edge s0" data-from="M2-99.1" data-to="M2-FU" marker-end="url(#ah0)"/>
+<path d="M378 328 H394" class="edge s2" data-from="M2-O4" data-to="M2-49" marker-end="url(#ah2)"/>
 <path d="M378 1276 H394" class="edge s1" data-from="M3-03" data-to="M3-O4" marker-end="url(#ah1)"/>
 <path d="M378 1196 H394" class="edge s5" data-from="M3-04.1" data-to="M3-04.2" marker-end="url(#ah5)"/>
 <path d="M739 1193 H744 V1232 H755" class="edge s4" data-from="M3-04.2" data-to="M3-05" marker-end="url(#ah4)"/>
@@ -62,7 +63,7 @@
 <path d="M378 1237 H384 V1252 H2909 V1272 H2918" class="edge s1" data-from="M3-11" data-to="M3-16" marker-end="url(#ah1)"/>
 <path d="M1828 1237 H1833 V1272 H1842" class="edge s4" data-from="M3-12" data-to="M3-13" marker-end="url(#ah4)"/>
 <path d="M1828 1236 H1842" class="edge s4" data-from="M3-12" data-to="M3-15" marker-end="url(#ah4)"/>
-<path d="M2187 1276 H2200" class="edge s2" data-from="M3-13" data-to="M3-O6" marker-end="url(#ah2)"/>
+<path d="M2187 1276 H2200" class="edge s3" data-from="M3-13" data-to="M3-O6" marker-end="url(#ah3)"/>
 <path d="M1100 1197 H1105 V1216 H2550 V1234 H2559" class="edge s1" data-from="M3-14" data-to="M3-15.1" marker-end="url(#ah1)"/>
 <path d="M2187 1237 H2191 V1260 H2549 V1240 H2559" class="edge s0" data-from="M3-15" data-to="M3-15.1" marker-end="url(#ah0)"/>
 <path d="M2904 1237 H2908 V1282 H2918" class="edge s0" data-from="M3-15.1" data-to="M3-16" marker-end="url(#ah0)"/>
@@ -70,7 +71,7 @@
 <path d="M3263 1277 H3269 V1242 H3278" class="edge s1" data-from="M3-16" data-to="M3-17" marker-end="url(#ah1)"/>
 <path d="M3623 1236 H3638" class="edge s3" data-from="M3-17" data-to="M3-17.1" marker-end="url(#ah3)"/>
 <path d="M3623 1237 H3628 V1202 H3638" class="edge s3" data-from="M3-17" data-to="M3-19.1" marker-end="url(#ah3)"/>
-<path d="M3983 1236 H3997" class="edge s3" data-from="M3-17.1" data-to="M3-18" marker-end="url(#ah3)"/>
+<path d="M3983 1236 H3997" class="edge s4" data-from="M3-17.1" data-to="M3-18" marker-end="url(#ah4)"/>
 <path d="M4342 1236 H4356" class="edge s2" data-from="M3-18" data-to="M3-20" marker-end="url(#ah2)"/>
 <path d="M4342 1241 H4346 V1278 H4356" class="edge s2" data-from="M3-18" data-to="M3-21" marker-end="url(#ah2)"/>
 <path d="M4342 1233 H4347 V1202 H4356" class="edge s2" data-from="M3-18" data-to="M3-O7" marker-end="url(#ah2)"/>
@@ -79,7 +80,7 @@
 <path d="M3983 1193 H3987 V1212 H4346 V1192 H4356" class="edge s3" data-from="M3-19.1" data-to="M3-O7" marker-end="url(#ah3)"/>
 <path d="M4701 1236 H4715" class="edge s0" data-from="M3-20" data-to="M3-22" marker-end="url(#ah0)"/>
 <path d="M4701 1277 H4706 V1242 H4715" class="edge s4" data-from="M3-21" data-to="M3-22" marker-end="url(#ah4)"/>
-<path d="M5060 1236 H5073" class="edge s4" data-from="M3-22" data-to="M3-FU" marker-end="url(#ah4)"/>
+<path d="M5060 1236 H5073" class="edge s5" data-from="M3-22" data-to="M3-FU" marker-end="url(#ah5)"/>
 <path d="M3263 1237 H3268 V1252 H4705 V1238 H4715" class="edge s5" data-from="M3-23" data-to="M3-22" marker-end="url(#ah5)"/>
 <path d="M739 1273 H743 V1242 H755" class="edge s4" data-from="M3-O4" data-to="M3-05" marker-end="url(#ah4)"/>
 <path d="M739 1281 H743 V1292 H1832 V1282 H1842" class="edge s4" data-from="M3-O4" data-to="M3-13" marker-end="url(#ah4)"/>
@@ -96,41 +97,41 @@
 <path d="M739 1377 H743 V1352 H755" class="edge s1" data-from="M4-04" data-to="M4-O2" marker-end="url(#ah1)"/>
 <path d="M739 1411 H746 V1456 H755" class="edge s0" data-from="M4-05" data-to="M4-06" marker-end="url(#ah0)"/>
 <path d="M739 1419 H743 V1492 H755" class="edge s0" data-from="M4-05" data-to="M4-08" marker-end="url(#ah0)"/>
-<path d="M1100 1383 H1104 V1398 H2549 V1410 H2559" class="edge s5" data-from="M4-05.1" data-to="M4-10" marker-end="url(#ah5)"/>
-<path d="M1100 1450 H1114" class="edge s0" data-from="M4-06" data-to="M4-06.1" marker-end="url(#ah0)"/>
-<path d="M1459 1450 H1483" class="edge s1" data-from="M4-06.1" data-to="M4-07" marker-end="url(#ah1)"/>
+<path d="M1100 1383 H1104 V1398 H2549 V1410 H2559" class="edge s0" data-from="M4-05.1" data-to="M4-10" marker-end="url(#ah0)"/>
+<path d="M1100 1450 H1114" class="edge s1" data-from="M4-06" data-to="M4-06.1" marker-end="url(#ah1)"/>
+<path d="M1459 1450 H1483" class="edge s2" data-from="M4-06.1" data-to="M4-07" marker-end="url(#ah2)"/>
 <path d="M1828 1450 H1842" class="edge s1" data-from="M4-07" data-to="M4-08.1" marker-end="url(#ah1)"/>
 <path d="M1100 1487 H1104 V1466 H1832 V1452 H1842" class="edge s2" data-from="M4-08" data-to="M4-08.1" marker-end="url(#ah2)"/>
 <path d="M1100 1486 H1114" class="edge s2" data-from="M4-08" data-to="M4-14" marker-end="url(#ah2)"/>
-<path d="M2187 1450 H2200" class="edge s2" data-from="M4-08.1" data-to="M4-08.2" marker-end="url(#ah2)"/>
+<path d="M2187 1450 H2200" class="edge s3" data-from="M4-08.1" data-to="M4-08.2" marker-end="url(#ah3)"/>
 <path d="M2545 1450 H2559" class="edge s3" data-from="M4-08.2" data-to="M4-09" marker-end="url(#ah3)"/>
 <path d="M2545 1451 H2549 V1420 H2559" class="edge s3" data-from="M4-08.2" data-to="M4-10" marker-end="url(#ah3)"/>
 <path d="M2904 1451 H2908 V1388 H2918" class="edge s3" data-from="M4-09" data-to="M4-11" marker-end="url(#ah3)"/>
 <path d="M2904 1415 H2909 V1434 H3627 V1412 H3638" class="edge s1" data-from="M4-10" data-to="M4-13" marker-end="url(#ah1)"/>
-<path d="M3263 1382 H3278" class="edge s3" data-from="M4-11" data-to="M4-12" marker-end="url(#ah3)"/>
+<path d="M3263 1382 H3278" class="edge s4" data-from="M4-11" data-to="M4-12" marker-end="url(#ah4)"/>
 <path d="M3623 1383 H3627 V1408 H3638" class="edge s2" data-from="M4-12" data-to="M4-13" marker-end="url(#ah2)"/>
-<path d="M3983 1414 H3997" class="edge s4" data-from="M4-13" data-to="M4-16" marker-end="url(#ah4)"/>
-<path d="M3983 1419 H3988 V1488 H3997" class="edge s4" data-from="M4-13" data-to="M4-17" marker-end="url(#ah4)"/>
-<path d="M3983 1411 H3987 V1452 H3997" class="edge s4" data-from="M4-13" data-to="M4-O3" marker-end="url(#ah4)"/>
+<path d="M3983 1414 H3997" class="edge s5" data-from="M4-13" data-to="M4-16" marker-end="url(#ah5)"/>
+<path d="M3983 1419 H3988 V1488 H3997" class="edge s5" data-from="M4-13" data-to="M4-17" marker-end="url(#ah5)"/>
+<path d="M3983 1411 H3987 V1452 H3997" class="edge s5" data-from="M4-13" data-to="M4-O3" marker-end="url(#ah5)"/>
 <path d="M1459 1487 H1463 V1470 H3629 V1422 H3638" class="edge s4" data-from="M4-14" data-to="M4-13" marker-end="url(#ah4)"/>
 <path d="M1100 1415 H1104 V1430 H3628 V1418 H3638" class="edge s2" data-from="M4-15" data-to="M4-13" marker-end="url(#ah2)"/>
-<path d="M4342 1415 H4346 V1446 H4356" class="edge s5" data-from="M4-16" data-to="M4-18" marker-end="url(#ah5)"/>
-<path d="M4342 1487 H4346 V1456 H4356" class="edge s0" data-from="M4-17" data-to="M4-18" marker-end="url(#ah0)"/>
-<path d="M4701 1450 H4715" class="edge s1" data-from="M4-18" data-to="M4-FU" marker-end="url(#ah1)"/>
-<path d="M1100 1351 H1104 V1366 H2908 V1378 H2918" class="edge s2" data-from="M4-O2" data-to="M4-11" marker-end="url(#ah2)"/>
+<path d="M4342 1415 H4346 V1446 H4356" class="edge s0" data-from="M4-16" data-to="M4-18" marker-end="url(#ah0)"/>
+<path d="M4342 1487 H4346 V1456 H4356" class="edge s1" data-from="M4-17" data-to="M4-18" marker-end="url(#ah1)"/>
+<path d="M4701 1450 H4715" class="edge s2" data-from="M4-18" data-to="M4-FU" marker-end="url(#ah2)"/>
+<path d="M1100 1351 H1104 V1366 H2908 V1378 H2918" class="edge s3" data-from="M4-O2" data-to="M4-11" marker-end="url(#ah3)"/>
 <path d="M378 1559 H384 V1584 H394" class="edge s4" data-from="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1" data-to="M6-FU" marker-end="url(#ah4)"/>
 <path d="M378 1619 H384 V1594 H394" class="edge s5" data-from="M6-05.1.5" data-to="M6-FU" marker-end="url(#ah5)"/>
 <path d="M739 1811 H743 V1866 H755" class="edge s4" data-from="MO-01" data-to="MO-FU" marker-end="url(#ah4)"/>
 <path d="M739 1961 H743 V1876 H755" class="edge s5" data-from="MO-04.1" data-to="MO-FU" marker-end="url(#ah5)"/>
 <path d="M739 1870 H755" class="edge s0" data-from="MO-07" data-to="MO-FU" marker-end="url(#ah0)"/>
-<path d="M378 1960 H394" class="edge s3" data-from="MO-O15" data-to="MO-04.1" marker-end="url(#ah3)"/>
+<path d="M378 1960 H394" class="edge s4" data-from="MO-O15" data-to="MO-04.1" marker-end="url(#ah4)"/>
 <path d="M378 1870 H394" class="edge s0" data-from="MO-O18" data-to="MO-07" marker-end="url(#ah0)"/>
 <path d="M378 1901 H382 V1872 H394" class="edge s1" data-from="MO-O20" data-to="MO-07" marker-end="url(#ah1)"/>
 <path d="M378 1721 H383 V1100 H394" class="edge s2" data-from="MO-O22" data-to="M2-78.1" marker-end="url(#ah2)"/>
-<path d="M378 1810 H394" class="edge s4" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah4)"/>
+<path d="M378 1810 H394" class="edge s5" data-from="MO-O5" data-to="MO-01" marker-end="url(#ah5)"/>
 <path d="M378 1691 H382 V1090 H394" class="edge s3" data-from="MO-O8" data-to="M2-78.1" marker-end="url(#ah3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 352/355 done, 3 open</text>
-<text x="34" y="272" class="fg h">M2 Inventory lists: 341/378 done, 37 open</text>
+<text x="34" y="272" class="fg h">M2 Inventory lists: 342/380 done, 38 open</text>
 <text x="34" y="1140" class="fg h">M3 Undo and redo: 9/39 done, 30 open</text>
 <text x="34" y="1324" class="fg h">M4 Packing lists and trips: 2/26 done, 24 open</text>
 <text x="34" y="1532" class="fg h">M6 Release: 46/50 done, 4 open</text>
@@ -145,13 +146,14 @@
 <g data-id="M2-38" data-state="blocked"><title>M2-38: R12 screens vs wireframes for M2 (issue 65 review catalogue) (blocked)</title><rect x="756" y="316" width="344" height="24" rx="4" class="nd-blocked"/><rect x="762" y="324" width="8" height="8" class="warn mk-blocked"/><text x="776" y="333" class="fg n">M2-38</text></g>
 <g data-id="M2-39" data-state="blocked"><title>M2-39: R8 milestone quality review for M2 (issue 65 review catalogue) (blocked)</title><rect x="1115" y="316" width="344" height="24" rx="4" class="nd-blocked"/><rect x="1121" y="324" width="8" height="8" class="warn mk-blocked"/><text x="1135" y="333" class="fg n">M2-39</text></g>
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1484" y="666" width="344" height="56" rx="4" class="nd-blocked"/><rect x="1490" y="690" width="8" height="8" class="warn mk-blocked"/><text x="1504" y="699" class="fg n">M2-FU</text></g>
-<g data-id="M2-120.1" data-state="ready"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (ready)</title><rect x="34" y="410" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="422" r="4.5" class="ok mk-ready"/><text x="54" y="427" class="fg n">M2-120.1</text></g>
+<g data-id="M2-120.1" data-state="ready"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (ready)</title><rect x="34" y="442" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="454" r="4.5" class="ok mk-ready"/><text x="54" y="459" class="fg n">M2-120.1</text></g>
 <g data-id="M2-213" data-state="blocked"><title>M2-213: One general message at the next start when changes were refused after a restart (review D-03) (blocked)</title><rect x="395" y="346" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="354" width="8" height="8" class="warn mk-blocked"/><text x="415" y="363" class="fg n">M2-213</text></g>
 <g data-id="M2-213.2" data-state="review"><title>M2-213.2: Data layer of M2-213: note each queued write on the record, and read back what landed (in progress)</title><rect x="34" y="346" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,362 49,362 44,353" class="info mk-progress"/><text x="54" y="363" class="fg n">M2-213.2</text></g>
-<g data-id="M2-214.1" data-state="ready"><title>M2-214.1: One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (r… (ready)</title><rect x="34" y="442" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="454" r="4.5" class="ok mk-ready"/><text x="54" y="459" class="fg n">M2-214.1</text></g>
-<g data-id="M2-164.1" data-state="ready"><title>M2-164.1: Tooling: remove the unused Sonnet review trial code and lines (ready)</title><rect x="34" y="474" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="486" r="4.5" class="ok mk-ready"/><text x="54" y="491" class="fg n">M2-164.1</text></g>
-<g data-id="M2-144.1" data-state="ready"><title>M2-144.1: Tooling: scripts/pr_size.py is a protected process file (ready)</title><rect x="34" y="506" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="518" r="4.5" class="ok mk-ready"/><text x="54" y="523" class="fg n">M2-144.1</text></g>
-<g data-id="M2-135.3" data-state="review"><title>M2-135.3: Tooling: remove the deletion exemption for the two prompt-wording checker files (in progress)</title><rect x="34" y="538" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,554 49,554 44,545" class="info mk-progress"/><text x="54" y="555" class="fg n">M2-135.3</text></g>
+<g data-id="M2-214.1" data-state="ready"><title>M2-214.1: One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (r… (ready)</title><rect x="34" y="474" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="486" r="4.5" class="ok mk-ready"/><text x="54" y="491" class="fg n">M2-214.1</text></g>
+<g data-id="M2-164.1" data-state="ready"><title>M2-164.1: Tooling: remove the unused Sonnet review trial code and lines (ready)</title><rect x="34" y="506" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="518" r="4.5" class="ok mk-ready"/><text x="54" y="523" class="fg n">M2-164.1</text></g>
+<g data-id="M2-144.1" data-state="ready"><title>M2-144.1: Tooling: scripts/pr_size.py is a protected process file (ready)</title><rect x="34" y="538" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="550" r="4.5" class="ok mk-ready"/><text x="54" y="555" class="fg n">M2-144.1</text></g>
+<g data-id="M2-135.3" data-state="review"><title>M2-135.3: Tooling: remove the deletion exemption for the two prompt-wording checker files (in progress)</title><rect x="34" y="378" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,394 49,394 44,385" class="info mk-progress"/><text x="54" y="395" class="fg n">M2-135.3</text></g>
+<g data-id="M2-135.5" data-state="blocked"><title>M2-135.5: Tooling: take the exemption for the three removed test lines out of guards.sh (blocked)</title><rect x="395" y="378" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="386" width="8" height="8" class="warn mk-blocked"/><text x="415" y="395" class="fg n">M2-135.5</text></g>
 <g data-id="M2-206.1" data-state="review"><title>M2-206.1: Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) (in progress)</title><rect x="34" y="570" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,586 49,586 44,577" class="info mk-progress"/><text x="54" y="587" class="fg n">M2-206.1</text></g>
 <g data-id="M2-136.1" data-state="review"><title>M2-136.1: Tooling: remove tasks.py drift --check, which lost its only caller with the owner drift gate (in progress)</title><rect x="34" y="602" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,618 49,618 44,609" class="info mk-progress"/><text x="54" y="619" class="fg n">M2-136.1</text></g>
 <g data-id="M2-156.1.1" data-state="review"><title>M2-156.1.1: The unshare of Delete household and of the Leave cannot land late, after a new share on another de… (in progress)</title><rect x="34" y="634" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,650 49,650 44,641" class="info mk-progress"/><text x="54" y="651" class="fg n">M2-156.1.1</text></g>
@@ -160,21 +162,21 @@
 <g data-id="M2-197" data-state="review"><title>M2-197: Rules: my pinned lists, as list ids in my own users doc (in progress)</title><rect x="34" y="1020" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,1036 49,1036 44,1027" class="info mk-progress"/><text x="54" y="1037" class="fg n">M2-197</text></g>
 <g data-id="M2-197.1" data-state="blocked"><title>M2-197.1: Data: pin and unpin a list; pinned lists come first in both orders (blocked)</title><rect x="395" y="1020" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="415" y="1037" class="fg n">M2-197.1</text></g>
 <g data-id="M2-197.3" data-state="blocked"><title>M2-197.3: UI: Pin and Unpin in the list's menu, and the pin on the row (blocked)</title><rect x="756" y="1020" width="344" height="24" rx="4" class="nd-blocked"/><rect x="762" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="776" y="1037" class="fg n">M2-197.3</text></g>
-<g data-id="M2-127.1" data-state="review"><title>M2-127.1: Dependency bump left out of M2-127: Kotlin 2.5.0 (in progress)</title><rect x="34" y="378" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,394 49,394 44,385" class="info mk-progress"/><text x="54" y="395" class="fg n">M2-127.1</text></g>
+<g data-id="M2-127.1" data-state="review"><title>M2-127.1: Dependency bump left out of M2-127: Kotlin 2.5.0 (in progress)</title><rect x="34" y="410" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,426 49,426 44,417" class="info mk-progress"/><text x="54" y="427" class="fg n">M2-127.1</text></g>
 <g data-id="M2-127.2" data-state="ready"><title>M2-127.2: Dependency bump left out of M2-127: Compose BOM 2026.12.00 (ready)</title><rect x="34" y="766" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="778" r="4.5" class="ok mk-ready"/><text x="54" y="783" class="fg n">M2-127.2</text></g>
-<g data-id="M2-127.4" data-state="blocked"><title>M2-127.4: Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt (blocked)</title><rect x="395" y="378" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="386" width="8" height="8" class="warn mk-blocked"/><text x="415" y="395" class="fg n">M2-127.4</text></g>
+<g data-id="M2-127.4" data-state="blocked"><title>M2-127.4: Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt (blocked)</title><rect x="395" y="410" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="418" width="8" height="8" class="warn mk-blocked"/><text x="415" y="427" class="fg n">M2-127.4</text></g>
 <g data-id="M2-217.1" data-state="review"><title>M2-217.1: Tooling: CI runs the release-gate self-test on a change of a manifest that release or benchmark … (in progress)</title><rect x="34" y="798" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,814 49,814 44,805" class="info mk-progress"/><text x="54" y="815" class="fg n">M2-217.1</text></g>
 <g data-id="M2-198.2" data-state="ready"><title>M2-198.2: UI: the type filter in the sort menu, its chip, and the empty result (ready)</title><rect x="34" y="830" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="842" r="4.5" class="ok mk-ready"/><text x="54" y="847" class="fg n">M2-198.2</text></g>
-<g data-id="M2-128.4.1" data-state="ready"><title>M2-128.4.1: Data: the items of a new list refused once are sent again once the list lands (part 2 of the foll… (ready)</title><rect x="34" y="862" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="874" r="4.5" class="ok mk-ready"/><text x="54" y="879" class="fg n">M2-128.4.1</text></g>
-<g data-id="M2-128.4.2" data-state="blocked"><title>M2-128.4.2: Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… (blocked)</title><rect x="395" y="862" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="870" width="8" height="8" class="warn mk-blocked"/><text x="415" y="879" class="fg n">M2-128.4.2</text></g>
-<g data-id="M2-218.1.1" data-state="review"><title>M2-218.1.1: Too-many-attempts card on the code step, create account, reset password and two-step setup (in progress)</title><rect x="34" y="894" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,910 49,910 44,901" class="info mk-progress"/><text x="54" y="911" class="fg n">M2-218.1.1</text></g>
-<g data-id="M2-218.1.2" data-state="review"><title>M2-218.1.2: Sign-in shows This needs a connection as the inline line, not a snackbar (in progress)</title><rect x="34" y="926" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,942 49,942 44,933" class="info mk-progress"/><text x="54" y="943" class="fg n">M2-218.1.2</text></g>
+<g data-id="M2-128.4.1" data-state="ready"><title>M2-128.4.1: Data: the items of a new list refused once are sent again once the list lands (part 2 of the foll… (ready)</title><rect x="34" y="990" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1002" r="4.5" class="ok mk-ready"/><text x="54" y="1007" class="fg n">M2-128.4.1</text></g>
+<g data-id="M2-128.4.2" data-state="blocked"><title>M2-128.4.2: Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… (blocked)</title><rect x="395" y="990" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="998" width="8" height="8" class="warn mk-blocked"/><text x="415" y="1007" class="fg n">M2-128.4.2</text></g>
+<g data-id="M2-218.1.1" data-state="review"><title>M2-218.1.1: Too-many-attempts card on the code step, create account, reset password and two-step setup (in progress)</title><rect x="34" y="862" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,878 49,878 44,869" class="info mk-progress"/><text x="54" y="879" class="fg n">M2-218.1.1</text></g>
+<g data-id="M2-218.1.2" data-state="review"><title>M2-218.1.2: Sign-in shows This needs a connection as the inline line, not a snackbar (in progress)</title><rect x="34" y="894" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,910 49,910 44,901" class="info mk-progress"/><text x="54" y="911" class="fg n">M2-218.1.2</text></g>
 <g data-id="M2-199" data-state="blocked"><title>M2-199: Rules: my archived lists, as list ids in my own users doc (blocked)</title><rect x="395" y="1050" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="1058" width="8" height="8" class="warn mk-blocked"/><text x="415" y="1067" class="fg n">M2-199</text></g>
 <g data-id="M2-199.1" data-state="blocked"><title>M2-199.1: Data: archive a list and bring it back (blocked)</title><rect x="756" y="1050" width="344" height="24" rx="4" class="nd-blocked"/><rect x="762" y="1058" width="8" height="8" class="warn mk-blocked"/><text x="776" y="1067" class="fg n">M2-199.1</text></g>
 <g data-id="M2-199.2" data-state="ready"><title>M2-199.2: Stories, flow, wireframes and privacy text for archived lists (docs) (ready)</title><rect x="34" y="1050" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1062" r="4.5" class="ok mk-ready"/><text x="54" y="1067" class="fg n">M2-199.2</text></g>
 <g data-id="M2-199.3" data-state="blocked"><title>M2-199.3: UI: Archive, the Archived row with its screen, and Bring back (blocked)</title><rect x="1115" y="1020" width="344" height="24" rx="4" class="nd-blocked"/><rect x="1121" y="1028" width="8" height="8" class="warn mk-blocked"/><text x="1135" y="1037" class="fg n">M2-199.3</text></g>
-<g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="958" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="970" r="4.5" class="ok mk-ready"/><text x="54" y="975" class="fg n">M2-99.1</text></g>
-<g data-id="M2-149.1" data-state="ready"><title>M2-149.1: :core:data coverage counts its emulator tests and has a floor (ready)</title><rect x="34" y="990" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1002" r="4.5" class="ok mk-ready"/><text x="54" y="1007" class="fg n">M2-149.1</text></g>
+<g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="926" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="938" r="4.5" class="ok mk-ready"/><text x="54" y="943" class="fg n">M2-99.1</text></g>
+<g data-id="M2-149.1" data-state="ready"><title>M2-149.1: :core:data coverage counts its emulator tests and has a floor (ready)</title><rect x="34" y="958" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="970" r="4.5" class="ok mk-ready"/><text x="54" y="975" class="fg n">M2-149.1</text></g>
 <g data-id="M3-O4" data-state="owner"><title>M3-O4: Approve the undo and redo wireframes (M3-03) and the draft stories ITEM-06, ITEM-07, SYNC-04 a… (owner to-do)</title><rect x="395" y="1264" width="344" height="24" rx="4" class="nd-owner"/><polygon points="400,1276 405,1271 410,1276 405,1281" class="bad mk-owner"/><text x="415" y="1281" class="fg n">M3-O4</text></g>
 <g data-id="M3-O5" data-state="owner"><title>M3-O5: One console setting: stop indexing the history fields Tally never searches (owner to-do)</title><rect x="1115" y="1154" width="344" height="24" rx="4" class="nd-owner"/><polygon points="1120,1166 1125,1161 1130,1166 1125,1171" class="bad mk-owner"/><text x="1135" y="1171" class="fg n">M3-O5</text></g>
 <g data-id="M3-O6" data-state="owner"><title>M3-O6: Raise the minimum app version to the build that can share and delete lists with a history (owner to-do)</title><rect x="2201" y="1264" width="344" height="24" rx="4" class="nd-owner"/><polygon points="2206,1276 2211,1271 2216,1276 2211,1281" class="bad mk-owner"/><text x="2221" y="1281" class="fg n">M3-O6</text></g>
@@ -266,6 +268,6 @@
 <path d="M462 2016 H486" class="edge s5"/>
 <text x="24" y="2044" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2064" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
-<text x="24" y="2084" class="muted s">62 transitive arrows hidden.</text>
-<text x="24" y="2104" class="muted s">Also not drawn: 938 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="2084" class="muted s">63 transitive arrows hidden.</text>
+<text x="24" y="2104" class="muted s">Also not drawn: 940 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>
