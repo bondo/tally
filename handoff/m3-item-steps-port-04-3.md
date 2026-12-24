@@ -30,7 +30,7 @@ scripts/verify.sh
 ```
 
 ## Facts that save time
-- `kspDebugKotlin` failing with "Number of loaded files in snapshots differs" after a change in `core/`, also in the pre-commit hook: delete `app/build/kspCaches` and run again.
+- `kspDebugKotlin` failing with "Number of loaded files in snapshots differs" after a change in `core/`, also in the pre-commit hook: delete the folder kspCaches in the build folder of the app module and run again.
 - `OpenHistoryTest`, "random changes of two people, snapshots late", fails on rare seeds (M3-04.1.1). Kotest then replays the seed from `~/.kotest/seeds` on that machine till its file is moved away. The mutation step writes files there too, for its mutants.
 - Full `scripts/verify.sh`: 40 to 46 minutes. The pre-push hook: 5 to 7 minutes.
 
