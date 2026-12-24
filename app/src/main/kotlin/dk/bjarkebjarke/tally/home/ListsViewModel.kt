@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -33,7 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the Lists screen shows (LIST-01): nothing until the overview's first value, then the rows. */
+/** What the Lists screen shows (LIST-01): nothing until verified and the overview's first value, then the rows. */
 sealed interface ListsUiState {
     data object Loading : ListsUiState
 
@@ -78,15 +79,15 @@ class ListsViewModel
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ListsUiState> =
-            retries
-                .flatMapLatest {
-                    listsState(
-                        lists,
-                        account.me,
-                        details,
-                        banners.updates(),
-                        view(lastOpened, sortStore, chosen, chosenType),
-                    )
+            combine(retries, account.email.verified().distinctUntilChanged()) { _, verified -> verified }
+                .flatMapLatest { verified ->
+                    // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
+                    if (verified) {
+                        val view = view(lastOpened, sortStore, chosen, chosenType)
+                        listsState(lists, account.me, details, banners.updates(), view)
+                    } else {
+                        flowOf(ListsUiState.Loading)
+                    }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
