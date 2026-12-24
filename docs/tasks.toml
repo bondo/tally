@@ -5186,14 +5186,36 @@ notes = "Files of open PRs #1308 and #1309 (wireframes.html, flow.md): start aft
 
 [[task]]
 id = "M3-04"
-title = "Data, step 1: undo and redo of my own changes since the list was opened, in memory"
+title = "Domain, step 1: my changes and what others wrote while a list is open, noted in memory"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-O3", "M3-02.1", "M2-128"]
+notes = "area:sync-merge. Pure Kotlin in core/domain (OpenHistory): the entries of one open list, the fields others wrote since each step, from the open list's snapshots (H4 without logs: all fields when only updatedAt moved), and the steps dropped as nothing is left. ITEM-06.1, .3, .4, .5, .7, .8, ITEM-07.1, .2, .3. Property tests: no step writes a field someone else wrote since, also with late snapshots; undoing all and redoing all. Split on size: its use by Items is M3-04.1, the two-phone tests M3-04.2. Its integration level comes with those"
+
+[[task]]
+id = "M3-04.1"
+title = "Data, step 1: undo and redo of my own changes since the list was opened"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-O3", "M3-02.1", "M2-128"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324: start after they merge. In memory behind Items (FirestoreItems, FakeItems, the Items contract tests): add, save, setHave and delete note an entry; undo and redo go through ItemCommits as the same batches. H4 without logs: each step is checked per field against the value I left and the fields others changed while the list is open (all fields when only updatedAt moved); a step with nothing left is dropped with a typed answer. A share made while the list is open changes nothing: earlier steps can still be undone, without a question (H10). Accepted limits: what others did unseen before a later write of mine; and until M3-17.1 an Undo after a conflict gives the value before both and never shows the other version (M3.md section 5). Cleared on close and sign-out. ITEM-06.1, .3, .4, .5, .7, .8, ITEM-07.1, .2, .3. ITEM-06.6. Emulator tests: each change kind undone and redone, offline too; an item removed before the share is back for a second member after Undo; H4 (a) and (b) with a second phone; a full list; the snackbar Undo and the new Undo do not both act on one removal. They are also the integration level of the class A rows M3-02 and M3-02.1, which nothing in core/data uses before: tag them trace: M3-02 and trace: M3-02.1 too"
+depends_on = ["M3-04"]
+notes = "area:sync-merge. Split from M3-04. In memory behind Items (FirestoreItems, FakeItems, the Items contract tests): add, save, setHave and delete note an entry in M3-04's OpenHistory; undo and redo go through ItemCommits as the same batches, one tap at a time, with a typed answer for a step dropped as someone else changed it, a full and a read-only list; a flow says whether each is on. An OpenHistory per uid and list on the session: begun by open, gone at a sign-out (FirestoreSession.clear) and at a close the screen calls, not when its collector stops, which it does after 5 s in the background; M3-05 calls it. Order (OpenHistory's KDoc): note, then commit, then at once a cache read of the item whose listener on the main thread calls settled; a tap plans once every write is settled; a commit that throws discards the history; seen in the raw items listener, before it is conflated, reading only the items asked for (M2-129). An edit's before is the item as its sheet opened, so until M3-17.1 an Undo after a conflict gives the value before both (M3.md section 5). An item back gets me as adder or null (H8), and its createdAt, or the server's time when that was an estimate. The snackbar Undo and the new Undo do not both act on one removal: the snackbar's names the removal's step, and sends nothing once that is taken back. A denied write of mine counts as changed by others only when a snapshot shows its value gone: after a denied tick, a later accepted write of mine, or her tick and rename in one snapshot, leaves the step on the stack, and its Undo would take off her tick (S1-01 on #1420). So tell OpenHistory of each denial from ItemCommits, for example denied(id), test-first in core/domain, that drops that entry's step, and decide what a resend by ItemCommits does to it. Emulator tests: both phones tick one item offline and mine is also renamed, then two Undos leave her tick; a stale delete. Emulator tests, one phone: each change kind undone and redone, offline too; a full list; the snackbar. ITEM-06.1, .4, .5, .7, .8, ITEM-07.1, .2. They are also the integration level of the class A rows M3-02, M3-02.1 and M3-04, which nothing in core/data uses before: tag them trace: M3-02, M3-02.1 and M3-04 too. About 450 lines; split point: the snackbar"
+
+[[task]]
+id = "M3-04.2"
+title = "Emulator tests, step 1: undo and redo with a second phone, and across a share"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.1"]
+notes = "area:sync-merge. Split from M3-04. On the two phones of CountedRacesEmulatorTest: H4 (a) and (b); a step dropped as the other phone changed it, and her change of another field that stays; my Redo after her change of another item; an item removed before the share is back for a second member after Undo, without a question (H10). ITEM-06.3, .6, ITEM-07.3. Accepted limits, not tested: what others did unseen before a later write of mine. Tag trace: M3-02.1 and M3-04 too, and add trace: M3-04.2 to OpenHistoryTest's cases for H4 (a), (b) and ITEM-07.3, its component level"
 
 [[task]]
 id = "M3-05"
@@ -5203,8 +5225,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-04", "M3-O4", "M2-170", "M2-170.1"]
-notes = "Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+depends_on = ["M3-04.2", "M3-O4", "M2-170", "M2-170.1"]
+notes = "Calls the close of M3-04.1 when the screen leaves the list. Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M3-06"
@@ -5335,7 +5357,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-04", "M3-13", "M3-14", "M3-15", "M3-O6"]
+depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-15", "M3-O6"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of one of the first two because it is already there is harmless and silent (H7); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); ItemCommits puts the entry in the change batch, also in a resend. Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person: every change and its entry arrive; a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
 
 [[task]]
