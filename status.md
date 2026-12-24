@@ -13,7 +13,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
-| M6 | Release | 46/50 (92%) | 4 |
+| M6 | Release | 47/51 (92%) | 4 |
 | MO | Owner backlog | 18/32 (56%) | 14 |
 
 ## M0 Foundation and process
@@ -1304,7 +1304,7 @@ Not planned yet.
 
 Play internal track from main once CI is green; App Check enforcement after the monitoring period.
 
-**Progress:** 46/50 done (92%), 4 open.
+**Progress:** 47/51 done (92%), 4 open.
 
 ### Tasks
 
@@ -1356,10 +1356,11 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.2.2.4 | mypy --strict&#58; play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; about 27 errors) | done | M6-05.1.2.2, M6-05.1.1.3 | implementer |  |
 | M6-05.1.3 | mypy --strict, step 2n&#58; the next five modules, one per-module section each (issue 40; about 366 … | done | M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.4 | mypy --strict, step 2o&#58; the next five modules, one per-module section each (issue 40; about 366 … | done | M6-05.1.3 | implementer |  |
-| M6-05.1.5 | mypy --strict, step 2p&#58; the next five modules, one per-module section each (issue 40; about 410 … | in progress | M6-05.1.4 | implementer | [#1450](https://github.com/bondo/tally/issues/1450) |
+| M6-05.1.5 | mypy --strict, step 2p&#58; the next five modules, one per-module section each (issue 40; about 410 … | done | M6-05.1.4 | implementer |  |
+| M6-05.1.6 | mypy --strict, step 2q&#58; the next five modules, one per-module section each (issue 40; about 418 … | ready | M6-05.1.5 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
 | M6-06 | Version name shows the Play build number | done | M6-01 | implementer |  |
-| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-03, M6-06 | implementer |  |
+| M6-FU | Follow-up burn-down for M6 | blocked | M6-01, M6-02, M6-05, M6-05.1, M6-05.1.1, M6-05.1.1.1, M6-05.1.1.1.1, M6-05.1.1.1.1.1, M6-05.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2, M6-05.1.1.1.1.1.1.1.1.2.1, M6-05.1.1.1.1.1.1.1.1.2.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.1.1.1.1.1.1.1.1, M6-05.1.1.3, M6-05.1.1.4, M6-05.1.1.4.1, M6-05.1.1.5, M6-05.1.1.2, M6-05.1.2, M6-05.1.2.1, M6-05.1.2.2, M6-05.1.2.2.1, M6-05.1.2.2.1.1, M6-05.1.2.2.1.1.1, M6-05.1.2.2.1.1.1.1, M6-05.1.2.2.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1, M6-05.1.2.2.2, M6-05.1.2.2.3, M6-05.1.2.2.4, M6-05.1.3, M6-05.1.4, M6-05.1.5, M6-05.1.6, M6-03, M6-06 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1369,7 +1370,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 ruff format, chunk 16: the smallest s… (ready)"]:::ready
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n2["M6-05.1.5 mypy --strict, step 2p: the next five … (in progress)"]:::progress
+    n2["M6-05.1.6 mypy --strict, step 2q: the next five … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n0 --> n3
     n2 --> n3
@@ -1477,7 +1478,7 @@ flowchart LR
 |---|---|---|
 | Class A | 66 | 26 |
 | Class B | 39 | 7 |
-| Class C | 65 | 84 |
+| Class C | 65 | 85 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3310" viewBox="0 0 880 3310" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 362/394; M3 Undo and redo 13/44; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 46/50; MO Owner backlog 18/32), 9 PRs waiting, 29 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3310" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3310" viewBox="0 0 880 3310" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 362/394; M3 Undo and redo 13/44; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 47/51; MO Owner backlog 18/32), 9 PRs waiting, 29 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3310" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-24 15:22 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-24 15:38 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 16. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -241,12 +241,12 @@
 <text x="40" y="2012" class="muted s">(After v1.) Camera scanning, product lookup with a fallback to manual entry, duplicate warning.</text>
 <rect x="24" y="2048" width="832" height="192" rx="6" class="card"/>
 <text x="40" y="2072" class="fg h">M6 Release</text>
-<text x="840" y="2072" class="fg" text-anchor="end">92%  46/50</text>
+<text x="840" y="2072" class="fg" text-anchor="end">92%  47/51</text>
 <text x="40" y="2090" class="muted s">Play internal track from main once CI is green; App Check enforcement after the monitoring period.</text>
 <rect x="40" y="2102" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="2102" width="588" height="8" rx="3" class="bar"/>
+<rect x="40" y="2102" width="589" height="8" rx="3" class="bar"/>
 <polyline points="40,2130 43,2133 48,2126" class="tick mk-done"/>
-<text x="60" y="2134" class="ok">46 done</text>
+<text x="60" y="2134" class="ok">47 done</text>
 <circle cx="44" cy="2150" r="4.5" class="ok mk-ready"/>
 <text x="60" y="2154" class="ok">ready</text>
 <text x="180" y="2154" class="fg h">M6-05.1.…</text>
@@ -255,15 +255,15 @@
 <text x="60" y="2174" class="muted">parked</text>
 <text x="180" y="2174" class="fg h">M6-05.1.…</text>
 <text x="262" y="2174" class="fg">ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflo…</text>
-<polygon points="39,2194 49,2194 44,2185" class="info mk-progress"/>
-<text x="60" y="2194" class="info">in progress #1450</text>
-<text x="180" y="2194" class="fg h">M6-05.1.5</text>
-<text x="262" y="2194" class="fg">mypy --strict, step 2p: the next five modules, one per-module section each (…</text>
+<circle cx="44" cy="2190" r="4.5" class="ok mk-ready"/>
+<text x="60" y="2194" class="ok">ready</text>
+<text x="180" y="2194" class="fg h">M6-05.1.6</text>
+<text x="262" y="2194" class="fg">mypy --strict, step 2q: the next five modules, one per-module section each (…</text>
 <rect x="40" y="2206" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="2214" class="warn">blocked</text>
 <text x="180" y="2214" class="fg h">M6-FU</text>
 <text x="262" y="2214" class="fg">Follow-up burn-down for M6</text>
-<text x="262" y="2228" class="muted s">waits on M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.5</text>
+<text x="262" y="2228" class="muted s">waits on M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1, M6-05.1.6</text>
 <rect x="24" y="2252" width="832" height="414" rx="6" class="card"/>
 <text x="40" y="2276" class="fg h">MO Owner backlog</text>
 <text x="840" y="2276" class="fg" text-anchor="end">56%  18/32</text>
@@ -346,12 +346,12 @@
 <text x="24" y="2842" class="fg h">#1447</text>
 <text x="80" y="2842" class="fg">M2-198.2: the type filter in the sort menu, its chip and …</text>
 <text x="856" y="2842" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2864" class="fg h">#1450</text>
-<text x="80" y="2864" class="fg">M6-05.1.5: mypy --strict, step 2p (five modules)</text>
+<text x="24" y="2864" class="fg h">#1464</text>
+<text x="80" y="2864" class="fg">M2-228: say why a Create household failed (diagnostics fo…</text>
 <text x="856" y="2864" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2886" class="fg h">#1464</text>
-<text x="80" y="2886" class="fg">M2-228: say why a Create household failed (diagnostics fo…</text>
-<text x="856" y="2886" class="warn" text-anchor="end">CI pending</text>
+<text x="24" y="2886" class="fg h">#1467</text>
+<text x="80" y="2886" class="fg">M2-149.1: :core:data coverage counts its emulator tests a…</text>
+<text x="856" y="2886" class="muted" text-anchor="end">CI none</text>
 <text x="24" y="2908" class="muted">+1 more</text>
 <text x="24" y="2942" class="fg h">BLOCKERS</text>
 <text x="856" y="2942" class="muted s" text-anchor="end">29 open</text>
