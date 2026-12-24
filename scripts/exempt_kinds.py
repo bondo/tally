@@ -119,8 +119,9 @@ def prove_file(f: File, read: Read) -> None:
 
 
 def kotlin_tokens(text: str) -> tuple[list[str], list[tuple[str, int, int]]]:
-    """(code, comments with their offset and the number of code tokens before each) of Kotlin source. Code is a token list: strings verbatim, a run of spaces one " " and a run of line breaks one "\\n",
-    so that indentation, blank lines and comments leave it equal, and a split or joined line does not."""
+    """(code, comments) of Kotlin source, each comment with its offset and the number of code tokens before it. Code is a token list: strings
+    verbatim, a run of spaces one " " and a run of line breaks one "\\n", so that indentation, blank lines and comments leave it equal, and a
+    split or joined line does not."""
     if re.search(r'\$\$+"', text):
         raise Unproven("a multi-dollar string is not read")
     code: list[str] = []
