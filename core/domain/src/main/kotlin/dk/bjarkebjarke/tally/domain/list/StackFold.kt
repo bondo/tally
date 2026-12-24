@@ -162,8 +162,8 @@ internal class StackFold(
                 .filter { seen[it] != now[it] && last[entry.itemId to it]?.let { mine -> entry.saw(mine) } == true }
                 .toSet()
         for ((id, side) in sides) {
-            val shows = byId.getValue(id).itemId == entry.itemId && stands[Key(id, ConflictHalf.Other)] == true
-            if (shows) sides[id] = side.copy(changed = side.changed - theirs)
+            if (byId.getValue(id).itemId != entry.itemId) continue
+            sides[id] = side.copy(changed = side.changed - (theirs - put[id].orEmpty()))
         }
     }
 
