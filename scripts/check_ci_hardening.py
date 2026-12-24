@@ -1,6 +1,9 @@
 """CI hardening rules (M1-44, issues 189 and 127). Fails closed: a rule that cannot be read is a problem.
 
-  * every job in ci.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
+  * every job in ci.yml, ci-slow.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
+  * M2-206: ci-slow.yml need not exist. Where it does, it holds exactly the jobs a draft skips, held to the rules of ci.yml below, no
+    job is in both, a ready PR starts it, ci.yml calls it on a push to main in exactly one job (which alone needs no timeout), and it
+    has its own concurrency group and ci.yml's `env`. Neither file has a top-level key outside TOP_LEVEL, or `defaults` on a job,
   * python and node come from actions/setup-python and actions/setup-node, not from the runner image: a job that runs python3, pip,
     a shell script that runs python3, node, npm or npx (or a script that runs node) has the setup step before its first such step,
     one python minor and one node major in every job,
@@ -41,10 +44,13 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI_NAME = ".github/workflows/ci.yml"
+SLOW_NAME = ".github/workflows/ci-slow.yml"  # M2-206: held to the rules of ci.yml when it exists
 GUARDS_NAME = ".github/workflows/guards.yml"
 WORKFLOWS = (CI_NAME, GUARDS_NAME, ".github/workflows/status.yml")
 CODEQL = ".github/workflows/codeql.yml"
@@ -130,6 +136,10 @@ def _needs_node(code):
 
 def _load(root, name):
     return yaml_load.safe_load((root / name).read_text()) or {}
+
+
+def _ci_names(root):
+    return (CI_NAME, SLOW_NAME) if (root / SLOW_NAME).is_file() else (CI_NAME,)
 
 
 def _setup_problems(where, steps, prefix, tool, want, version_key, needs, install=None):
@@ -293,7 +303,7 @@ def debug_apk_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*.y*ml")):
         text = path.read_text()
-        dropped = DROPPED_EVERYWHERE + (DROPPED_IN_CI if path.name == "ci.yml" else ())
+        dropped = DROPPED_EVERYWHERE + (DROPPED_IN_CI if path.name in (ci_jobs.CI, ci_jobs.SLOW) else ())
         problems += [f"{path.name}: names {word} (the debug APK is dropped, M1-217)" for word in dropped if word in text]
     if "## Debug APK" in (root / README).read_text().splitlines():
         problems.append(f"{README} has a 'Debug APK' section (the debug APK is dropped, M1-217)")
@@ -301,9 +311,9 @@ def debug_apk_problems(root):
 
 
 def ci_context_problems(root):
-    """ci.yml and guards.yml run repository scripts on pull requests: neither names a secret, at the workflow level, in a job or in a step."""
+    """ci.yml, ci-slow.yml and guards.yml run repository scripts on pull requests: none names a secret, at the workflow level, in a job or in a step."""
     problems = []
-    for path in (CI_NAME, GUARDS_NAME):
+    for path in (*_ci_names(root), GUARDS_NAME):
         workflow, name = _load(root, path), path.rsplit("/", 1)[1]
         inherit = any(isinstance(j, dict) and "secrets" in j for j in (workflow.get("jobs") or {}).values())
         if inherit or _names_context(workflow):
@@ -314,7 +324,7 @@ def ci_context_problems(root):
 def other_workflow_context_problems(root):
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*")):
-        if path.suffix not in (".yml", ".yaml") or path.name == "ci.yml":
+        if path.suffix not in (".yml", ".yaml") or path.name in (ci_jobs.CI, ci_jobs.SLOW):
             continue
         try:
             workflow = yaml_load.safe_load(path.read_text()) or {}
@@ -334,6 +344,35 @@ def other_workflow_context_problems(root):
 CONCURRENCY = {"group": "ci-${{ github.ref }}", "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}
 
 
+SLOW_CONCURRENCY = {**CONCURRENCY, "group": "ci-slow-${{ github.ref }}"}  # M2-206: its own group, or the call on main would wait for itself
+SLOW_ON = {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "workflow_call": None}
+
+
+def slow_problems(root):
+    """M2-206: the layout of ci-slow.yml, when it exists. A ready PR starts it and ci.yml calls it on a push to main, so main has one run."""
+    if not (root / SLOW_NAME).is_file():
+        return []
+    ci, slow = _load(root, CI_NAME), _load(root, SLOW_NAME)
+    jobs = [job or {} for job in (slow.get("jobs") or {}).values()]
+    problems = [f"job {name} is in both ci.yml and ci-slow.yml: it must be in exactly one" for name in ci_jobs.duplicates(ci_jobs.read(root))]
+    if (ci.get("jobs") or {}).get(ci_jobs.CALLER_ID) != ci_jobs.CALLER:
+        problems.append(f"ci.yml must call ci-slow.yml in exactly the job `{ci_jobs.CALLER_ID}`: {ci_jobs.CALLER}")
+    if {k: (v or {}).get("name") for k, v in (slow.get("jobs") or {}).items()} != {k: k for k in merge_ready.SLOW_JOBS}:
+        problems.append(f"ci-slow.yml must hold exactly the jobs a draft skips, each named as its id: {', '.join(merge_ready.SLOW_JOBS)}")
+    if slow.get("on", slow.get(True)) != SLOW_ON:
+        problems.append(f"ci-slow.yml trigger must be exactly {SLOW_ON}: a push to main comes through ci.yml's call")
+    if slow.get("concurrency") != SLOW_CONCURRENCY or any("concurrency" in job for job in jobs):
+        problems.append(f"ci-slow.yml concurrency must be exactly {SLOW_CONCURRENCY}, with none on a job")
+    if slow.get("permissions") != {"contents": "read"} or any("permissions" in job for job in jobs):
+        problems.append("ci-slow.yml must keep the workflow `permissions: contents: read`, with none on a job")
+    if slow.get("env") != ci.get("env"):
+        problems.append("ci-slow.yml `env` must equal ci.yml's: a called workflow does not get its caller's")
+    return problems
+
+
+TOP_LEVEL = {"name", "on", True, "permissions", "concurrency", "env", "jobs"}  # YAML 1.1 reads the key `on` as True
+
+
 def ci_surface_problems(root):
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
@@ -347,11 +386,17 @@ def ci_surface_problems(root):
         problems.append("ci.yml must trigger on pull_request and on push to main only (no pull_request_target, no release or other trigger)")
     if ci.get("concurrency") != CONCURRENCY or any("concurrency" in (job or {}) for job in jobs.values()):
         problems.append(f"ci.yml concurrency must be exactly {CONCURRENCY}, with none on a job: main is tested one run at a time")
-    for name, job in jobs.items():
-        if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
-            problems.append(
-                "ci.yml: artifact upload outside the unit test reports, the screenshots diffs and the ui job's connected test reports (once each; never an APK)"
-            )
+    for path in _ci_names(root):
+        for key in sorted(set(_load(root, path)) - TOP_LEVEL, key=str):
+            problems.append(f"{path.rsplit('/', 1)[1]}: top-level key `{key}` is not allowed (`defaults` could make every step do nothing)")
+        for name, job in (_load(root, path).get("jobs") or {}).items():
+            if "defaults" in (job or {}):
+                problems.append(f"{path.rsplit('/', 1)[1]} job {name}: `defaults` is not allowed (it could make every step do nothing)")
+            if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
+                problems.append(
+                    f"{path.rsplit('/', 1)[1]}: artifact upload outside the unit test reports, the screenshots diffs and the ui job's "
+                    "connected test reports (once each; never an APK)"
+                )
     if any(_is_upload(s) for job in (_load(root, GUARDS_NAME).get("jobs") or {}).values() for s in _steps(job)):
         problems.append("guards.yml: artifact upload (it runs repository scripts on pull requests and publishes nothing)")
     if steps.count(EXPECTED_REPORTS) != 1:
@@ -365,12 +410,14 @@ def ci_surface_problems(root):
 
 def workflow_problems(root):
     problems = []
-    for name in (*WORKFLOWS, CODEQL):
+    for name in (*WORKFLOWS, *_ci_names(root)[1:], CODEQL):
         if name == CODEQL and not (root / name).is_file():
             continue  # codeql_problems reports the missing file
         base = name.rsplit("/", 1)[1]
         for job_name, job in (_load(root, name).get("jobs") or {}).items():
             where = f"{base} job {job_name}"
+            if (name, job_name, job) == (CI_NAME, ci_jobs.CALLER_ID, ci_jobs.CALLER) and SLOW_NAME in _ci_names(root):
+                continue  # M2-206: a job that calls a workflow takes no timeout; the called jobs have theirs
             timeout = (job or {}).get("timeout-minutes")
             if type(timeout) is not int or not 1 <= timeout <= MAX_TIMEOUT:
                 problems.append(f"{where}: timeout-minutes must be a whole number from 1 to {MAX_TIMEOUT}, not {timeout!r}")
@@ -549,6 +596,7 @@ def problems(root=ROOT):
         + ci_context_problems(root)
         + other_workflow_context_problems(root)
         + ci_surface_problems(root)
+        + slow_problems(root)
     )
 
 

@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_release_smoke as c  # noqa: E402  # justified: must follow the sys.path insert above
 import check_ui_emulators as ui  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -119,6 +120,7 @@ class Wiring(unittest.TestCase):
         for name in (CI, STATUS, VERIFY, SCREENSHOTS, APP_BUILD, PROPERTIES):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.single(ROOT, self.root)
 
     def mutated(self, name, old, new, count=1):
         path = self.root / name
@@ -136,6 +138,17 @@ class Wiring(unittest.TestCase):
     def test_the_repository_wiring_is_complete(self):
         self.assertEqual(c.problems(ROOT), [])
 
+    def test_the_job_may_be_in_ci_slow_yml_and_never_in_both(self):  # trace: M2-206
+        fixture.move(self.root, "pit", "release-smoke")
+        self.assertEqual(c.problems(self.root), [])
+        flagged = self.mutated(fixture.SLOW, "  pit:\n    name: pit\n", f"  pit:\n    name: pit\n    env:\n      X: {FLAG}\n")
+        self.assertIn(c.flag_problem("ci-slow.yml job pit"), flagged)
+        flagged = self.mutated(fixture.SLOW, "name: CI slow\n", f"name: CI slow\nrun-name: {FLAG}\n")
+        self.assertIn(c.flag_problem("ci-slow.yml workflow-level keys"), flagged)
+        self.assertIn(JOB_PROBLEM, self.mutated(fixture.SLOW, ":app:assembleRelease", ":app:assembleDebug"))
+        fixture.copy_job(self.root, "release-smoke")
+        self.assertIn("job release-smoke is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
+
     def test_the_job_builds_release_with_the_flag_and_checks_that_r8_ran(self):
         job = c.EXPECTED_JOB
         runs = [s["run"] for s in job["steps"] if "run" in s]
@@ -148,7 +161,7 @@ class Wiring(unittest.TestCase):
         start = text.index("  release-smoke:\n")
         end = text.index("\n  tasks:\n")  # the job is placed before `tasks`; the next job key ends it
         (self.root / CI).write_text(text[:start] + text[end + 1 :])
-        self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+        self.assertEqual(c.problems(self.root), ["job release-smoke is in neither ci.yml nor ci-slow.yml: it must be in exactly one", JOB_PROBLEM])
 
     def test_dropping_the_python_pin_or_its_pyyaml_install_is_reported(self):
         """#336: any gradlew needs the python pin (check_ci_hardening.py), so the frozen job carries both steps."""

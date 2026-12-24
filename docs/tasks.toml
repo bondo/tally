@@ -8719,6 +8719,28 @@ depends_on = []
 notes = "Docs only. Owner decision on #204 (#1088 comment 7972565311 item 1): the shared-quota risk is accepted for people the owner invites, App Check enforced before anyone else joins (PLAN 3.3, 7). Follow-up #706: PLAN 3.1's P3 residual names the household's last counted invite code as the exception. #716 keeps tracking App Check"
 
 [[task]]
+id = "M2-206"
+title = "Tooling: the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-165", "M2-193"]
+notes = "Proposal 4 of the CI speed review, comment 7973387338 on #1207. No job moved. scripts/ci_jobs.py: a job is in ci.yml or ci-slow.yml, in exactly one; the checkers of the slow jobs read the file that has it. Where ci-slow.yml exists, check_ci_hardening.py holds its jobs to the rules of ci.yml and pins its layout: a ready PR starts it, ci.yml calls it on a push to main. The move is M2-206.1."
+
+[[task]]
+id = "M2-206.1"
+title = "Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206", "M2-211"]
+notes = "Proposal 4, comment 7973387338 on #1207. Tooling environment. Release area (second reviewer): the ci.yml run that gates the Play upload gets its slow jobs through a call. Settle first, the call form (tested with scripts/linters.pins): `uses: ./.github/workflows/ci-slow.yml` passes actionlint 1.7.12 (exit 0) and fails zizmor 1.32.0 (self-repository, low, exit 12); `uses: $/.github/workflows/ci-slow.yml` passes zizmor (exit 0) and fails actionlint (exit 1). Nothing approved (orchestrator, 2026-12-23): no config file that switches the rule off, --no-ignores is there on purpose. Try in this order: (1) an actionlint release that reads $/ (then a pin bump in a PR of its own); (2) another way to one run per commit on main that both linters accept; (3) only if neither works, the narrowest exception (this rule, this one line of ci.yml), put to the owner before it is written; under --no-ignores neither an inline ignore nor a config ignore of ci.yml:<line> takes effect (both exit 12). ci_jobs.CALLER pins ./. For the reviewer to judge: check_ci_hardening.py lets that one caller job have no timeout-minutes (the key is not allowed on a call). Do: add ci-slow.yml from commit 399983bb with pull_request (incl. ready_for_review) and workflow_call, no push; move firebase, pit, release-smoke, screenshots and ui with their comments, byte for byte; in ci.yml drop ready_for_review and add job `slow`, exactly ci_jobs.CALLER; take pr_next.py's message and the docs from 399983bb, corrected to one run on main. play_ci_green.py and play-internal.yml stay. ci.yml's job play-wake (M2-208) then needs `slow` in place of the five jobs; ci-slow.yml has no push trigger, so it needs no play-wake and no place in AWAITED: its jobs on main are part of the ci.yml run. The checkers and tests passed with the move applied to the head of M2-206; only test_lint_workflows.py failed (the zizmor finding). Also: test_merge_ready.py (the scripts required jobs run are owner-only) and the one-job-only case of test_check_nix_shell.py read ci.yml alone; make both read ci_jobs_fixture.read_single. Before relying on the Play gate, see on main that a red called job turns the ci.yml run red. Not verified: check names are `slow / <job>` on main and a PR shows a skipped check `slow` (community reports); check the Gradle cache hits of the first ci-slow.yml run. Size: a moved line counts twice, so the five jobs alone count 388, and about 450 with their comments, the header and the docs, before new tests (review of #1412, the total is an estimate); the exact-set rule of check_ci_hardening.py rules out a move job by job, so above 500 it needs the big-pr record. MT1 before: the quick jobs a READY repeated, median 26.8 runner minutes (mean 25.5, min 13.9, max 43.3; 30 READY runs, 2026-12-22 to 23; tasks 9.0, unit 7.8, static 5.8); after: 0 expected."
+
+[[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
 milestone = "M2"

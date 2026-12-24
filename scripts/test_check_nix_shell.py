@@ -8,8 +8,16 @@ network; the live check runs both entry points and compares `firebase --version`
 import json
 import os
 import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
 import types
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -64,6 +72,10 @@ GOOD_CI = (
     "  firebase-tooling:\n    steps:\n" + INSTALL_STEP + "      - name: nix shell tests\n        run: python3 -I scripts/test_check_nix_shell.py\n"
     "      - name: nix shell static\n        run: python3 -I scripts/check_nix_shell.py\n"
     "      - name: nix shell live\n        run: python3 -I scripts/check_nix_shell.py --live\n"
+)
+CLI_FILES = (
+    *("scripts/check_nix_shell.py", "scripts/verify.sh", "flake.nix", "shell.nix", "flake.lock"),
+    *("firebase/package-lock.json", "firebase/.firebaserc", "docs/milestones/M1.md"),
 )
 PIN_SLOT = "packages = [ pkgs.nodejs_22 ];"
 
@@ -186,6 +198,37 @@ class Static(unittest.TestCase):
         for name, ci in (("rules job only", in_rules_job), ("another job", elsewhere), ("both jobs", both)):
             with self.subTest(name):
                 self.assertTrue(self.check(ci=ci))
+
+    def test_the_live_check_runs_in_no_job_of_the_slow_workflow_either(self):  # trace: M2-206
+        rules = "jobs:\n  firebase:\n    steps:\n      - run: npm test\n"
+        self.assertEqual(c.live_job_problems(GOOD_CI, rules), [])
+        live = rules.replace("npm test", "python3 -I scripts/check_nix_shell.py --live")
+        self.assertTrue(c.live_job_problems(GOOD_CI, live))
+        good = (GOOD_FLAKE, GOOD_SHELL, GOOD_LOCK, GOOD_PKG, GOOD_VERIFY, GOOD_CI)
+        self.assertEqual(c.problems(*good, rules), [])
+        self.assertEqual(c.problems(*good, live), c.live_job_problems(GOOD_CI, live))
+
+    def test_the_command_reads_the_slow_workflow_file(self):  # trace: M2-206
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in (*CLI_FILES, fixture.CI):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(Path(ROOT) / name, root / name)
+            fixture.single(Path(ROOT), root)
+
+            def run():
+                command = [sys.executable, "-I", str(root / "scripts/check_nix_shell.py")]
+                done = subprocess.run(command, capture_output=True, text=True, check=False)
+                return done.returncode, done.stdout + done.stderr
+
+            self.assertEqual(run(), (0, ""))  # with no ci-slow.yml
+            fixture.move(root)
+            self.assertEqual(run(), (0, ""))
+            with (root / fixture.SLOW).open("a") as slow:
+                slow.write("\n  nix:\n    steps:\n      - run: python3 -I scripts/check_nix_shell.py --live\n")
+            code, output = run()
+            self.assertEqual(code, 1)
+            self.assertIn("must run in the firebase-tooling job only, not in: firebase-tooling, nix", output)
 
     def test_the_real_ci_runs_the_live_check_in_firebase_tooling_only(self):
         ci = read(".github", "workflows", "ci.yml")
