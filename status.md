@@ -840,7 +840,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | in progress | M2-217 | implementer | [#1436](https://github.com/bondo/tally/issues/1436) |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
 | M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
-| M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | ready | M2-198.1 | implementer |  |
+| M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | in progress | M2-198.1 | implementer | [#1447](https://github.com/bondo/tally/issues/1447) |
 | M2-208 | Tooling&#58; the Play upload waits for main's tests without holding a runner (CI speed review, prop… | done | M2-193 | implementer |  |
 | M2-168 | Turn on two-step verification with the authenticator app on the same phone | done | M2-49.5 | implementer |  |
 | M2-178 | Crash reports of the release build name the app's own classes and methods (#540) | done | none | implementer |  |
@@ -916,7 +916,7 @@ flowchart LR
     n24["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n26["M2-217.1 Tooling: CI runs the release-gate self-… (in progress)"]:::progress
-    n27["M2-198.2 UI: the type filter in the sort menu, … (ready)"]:::ready
+    n27["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
     n28["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
     n29["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
     n30["M2-218.1.1 Too-many-attempts card on the code st… (in progress)"]:::progress
