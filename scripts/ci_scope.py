@@ -3,7 +3,8 @@
 
 Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no `if:`, see test_ci_scope.py):
     python3 -I scripts/ci_scope.py selftests [--scripts a.py b.py]   the selftests job (M1-198): runs the Gradle gate self-tests, or none,
-                                                                     or only the release gate for a change of the Hilt graph (M2-217)
+                                                                     or only the release gate for a change of the Hilt graph (M2-217),
+                                                                     of a merged manifest or of app/src/release (M2-217.1)
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
     python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
                                                                      and for a skip writes why to the job summary
@@ -43,6 +44,12 @@ SELFTESTS = (
 RELEASE_GATE = "scripts/test_google_services_release_gate.py"
 HILT_NAME = r"(dagger|javax\.inject|jakarta\.inject|androidx\.hilt)\."
 NOT_IN_GRAPH = ("test", "androidTest", "debug")  # source sets of no release or benchmark build
+# M2-217.1: the release gate also asserts on the release and benchmark merged manifests, so a manifest of any module's source set that
+# such a build may merge runs it, and so does every other file of app/src/release (code goes by HILT_NAME). By path, not by a module
+# list: a new module needs no edit, at the price that test-only modules (processdeath, core/testing-android) run it too. CI only.
+MANIFEST = "AndroidManifest.xml"
+RELEASE_SRC = "app/src/release/"
+CODE = (".kt", ".java")
 # Anything that can change what the gate self-tests inspect or how the build is configured.
 RUN_SUFFIXES = (".gradle.kts", ".gradle", ".properties")
 RUN_PREFIXES = (
@@ -69,7 +76,7 @@ RUN_FILES = {
     "scripts/ci_scope.py",
     "firebase/firebase.json",  # M2-42: the benchmark build's emulator ports
 }
-# Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (HILT_NAME below).
+# Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (see above).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
@@ -106,13 +113,24 @@ def gradle_selftests(paths: list[str] | None) -> str:
     return "skip"
 
 
-def graph_source(p: str) -> bool:
-    """True for a Kotlin or Java file in a module source set that a release or benchmark build may compile."""
+def in_release_source_set(p: str) -> bool:
+    """True for a file in a module source set that a release or benchmark build may compile or merge."""
     parts = p.split("/")
-    if "src" not in parts[1:3] or not p.endswith((".kt", ".java")):
+    if "src" not in parts[1:3]:
         return False
     rest = parts[parts.index("src", 1) + 1 :]
     return len(rest) > 1 and rest[0] not in NOT_IN_GRAPH
+
+
+def graph_source(p: str) -> bool:
+    """True for a Kotlin or Java file that such a build may compile."""
+    return p.endswith(CODE) and in_release_source_set(p)
+
+
+def release_gate_file(p: str) -> bool:
+    """True for a file that runs RELEASE_GATE by its path: a manifest such a build may merge, or a file of app/src/release but code."""
+    by_path = p.split("/")[-1] == MANIFEST or (p.startswith(RELEASE_SRC) and not p.endswith(CODE))
+    return by_path and in_release_source_set(p)
 
 
 def hilt_in(paths: list[str], trees: Sequence[tuple[str, ...]], top: str | None = None) -> bool:
@@ -303,9 +321,13 @@ def scope() -> str:
     if paths is None:
         return "run"
     answer = gradle_selftests(paths)
-    sources = [p for p in paths if graph_source(p)]
-    if answer != "skip" or not sources:
+    if answer != "skip":
         return answer
+    if any(release_gate_file(p) for p in paths):
+        return "release-gate"
+    sources = [p for p in paths if graph_source(p)]
+    if not sources:
+        return "skip"
     try:
         return "release-gate" if hilt_in(sources, (("HEAD^1",), ("HEAD",))) else "skip"
     except (OSError, ValueError):
@@ -318,7 +340,8 @@ def selftests(scripts: Sequence[str]) -> int:
         print("gradle gate self-tests skipped: this PR changes nothing they inspect (see scripts/ci_scope.py)")
         return 0
     if answer == "release-gate":
-        print("this PR may change the Hilt graph: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
+        why = "the Hilt graph, a merged manifest or app/src/release"
+        print(f"this PR may change {why}: only the release gate self-test runs (see scripts/ci_scope.py)", flush=True)
         scripts = [s for s in scripts if os.path.basename(s) == os.path.basename(RELEASE_GATE)]
     failed = []
     for script in scripts:
