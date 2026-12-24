@@ -3,10 +3,12 @@ package dk.bjarkebjarke.tally.data.list
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toSet
 import kotlinx.coroutines.tasks.await
@@ -14,6 +16,8 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +67,29 @@ class ServerListIdsEndEmulatorTest {
             assertEquals(setOf(setOf(id)), ended)
         }
 
+    @Test
+    fun oneRefusedReadLeavesItOpenAndItAnswersOnceTheUsersDocNamesNoHousehold() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            val code = checkNotNull(on.households.inviteCode(home))
+            val bob = on.signIn("Bob")
+            on.households.join(code)
+            val own = (lists.create(ListKind.PLAIN, "Own") as ListCreation.Created).id
+            assertTrue(on.session.awaitPendingWrites()) // the next sign-in drops what is not sent
+            on.signIn("Ann")
+            on.removeMember(home, bob)
+            on.signIn("Bob") // the users doc still names the household; its lists are refused now
+            val ids = async { server.ids().firstOrNull() }
+
+            assertNull(withTimeoutOrNull(QUIET_MS) { ids.join() }) // null: the wait goes on
+            assertTrue(on.start.clear(bob)) // the self-heal
+
+            assertEquals(setOf(own), withTimeout(WAIT_MS) { ids.await() })
+        }
+
     private companion object {
         const val WAIT_MS = 10_000L
+        const val QUIET_MS = 3_000L
     }
 }
