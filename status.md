@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 367/400 (91%) | 33 |
+| M2 | Inventory lists | 368/400 (92%) | 32 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 367/400 done (91%), 33 open.
+**Progress:** 368/400 done (92%), 32 open.
 
 ### Tasks
 
@@ -870,8 +870,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | done | M2-128.2 | implementer |  |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-128.4 | Domain&#58; what is denied behind a refused new list is held and given back once the list is there (… | done | M2-128.2 | implementer |  |
-| M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | in progress | M2-128.4, M2-176.1, M2-192 | implementer | [#1472](https://github.com/bondo/tally/issues/1472) |
-| M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | blocked | M2-128.4.1 | implementer |  |
+| M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
+| M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | ready | M2-128.4.1 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
@@ -931,20 +931,19 @@ flowchart LR
     n20["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n21["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
     n22["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n23["M2-128.4.1 Data: the items of a new list refused… (in progress)"]:::progress
-    n24["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n25["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n26["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n27["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
-    n28["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n30["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
-    n31["M2-219.1 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n32["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
-    n33["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n34["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n23["M2-128.4.2 Data: a new list that is open stays op… (ready)"]:::ready
+    n24["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n25["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n26["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
+    n27["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n28["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n29["M2-149.1 :core:data coverage counts its emulato… (in progress)"]:::progress
+    n30["M2-219.1 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n31["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
+    n32["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n33["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n32 --> n1
     n33 --> n1
-    n34 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -978,18 +977,16 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n32 --> n6
     n16 --> n15
     n15 --> n17
     n18 --> n20
-    n23 --> n24
-    n27 --> n25
-    n25 --> n26
-    n15 --> n26
-    n26 --> n28
-    n27 --> n28
-    n17 --> n28
-    n31 --> n32
+    n26 --> n24
+    n24 --> n25
+    n15 --> n25
+    n25 --> n27
+    n26 --> n27
+    n17 --> n27
+    n30 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1484,7 +1481,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 67 | 26 |
+| Class A | 69 | 25 |
 | Class B | 40 | 7 |
 | Class C | 67 | 86 |
 
@@ -1524,17 +1521,19 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1461](https://github.com/bondo/tally/issues/1461): M3-11.1&#58; the two steps of Undo and Redo through a conflict of an edit
 - **PR to merge** [#1467](https://github.com/bondo/tally/issues/1467): M2-149.1&#58; &#58;core&#58;data coverage counts its emulator tests and has a floor
 - **PR to merge** [#1469](https://github.com/bondo/tally/issues/1469): M2-213.3&#58; SYNC-02.7 and the privacy text for the record of unsettled changes (docs)
+- **PR to merge** [#1475](https://github.com/bondo/tally/issues/1475): M2-237.1&#58; worker spawn prompts of a few lines (spawn_msg.py --short)
+- **PR to merge** [#1484](https://github.com/bondo/tally/issues/1484): M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1&#58; ruff format, chunk 16
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
 - **task** M2-197.1: waits on M2-197.1.2
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-128.4.2: waits on M2-128.4.1
 - **task** M2-199: waits on M2-199.2
 - **task** M2-199.1: waits on M2-199, M2-197.1
 - **task** M2-199.3: waits on M2-199.1, M2-199.2, M2-197.3
