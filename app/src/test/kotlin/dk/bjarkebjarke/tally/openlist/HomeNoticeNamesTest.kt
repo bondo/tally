@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
@@ -191,5 +192,57 @@ class HomeNoticeNamesTest {
             model.open("l2")
             model.close()
             told() shouldBe emptyList()
+        }
+
+    @Test
+    fun anUndoThatFindsTheListFullIsToldByNameOnTheHome() =
+        runTest {
+            collecting()
+            items.seed(list("l1", "Groceries"), listOf(item("1", "Milk")))
+            model.open("l1")
+            model.remove("1")
+            items.seed(list("l1", "Groceries").copy(itemCount = CountedWrites.MAX_ITEMS))
+            model.undo()
+            model.notice.value shouldBe OpenListNotice.ListFull
+            model.close()
+            told() shouldBe listOf(OpenListNotice.NamedListFull("Groceries"))
+        }
+
+    @Test
+    fun aLostListAndDroppedChangesGoAheadOfTheNamedMessagesNotShowingYet() =
+        runTest {
+            collecting()
+            visit("l1", "Groceries", item("1", "Milk"), item("2", "Eggs"), item("3", "Rice"))
+            listOf("1", "2", "3").forEach { denied(DeniedWrite.ItemRemoved, "l1", it) }
+            denied(DeniedWrite.AccessLost, "l2", "1")
+            denied(DeniedWrite.Rejected, "l1", "1")
+            denied(DeniedWrite.Rejected, "l1", "2")
+            told() shouldBe
+                listOf(
+                    OpenListNotice.ItemRemovedFrom("Milk", "Groceries"), // it may be showing: it is not cut off
+                    OpenListNotice.ListGone,
+                    OpenListNotice.ChangesDropped(2),
+                    OpenListNotice.ItemRemovedFrom("Eggs", "Groceries"),
+                    OpenListNotice.ItemRemovedFrom("Rice", "Groceries"),
+                )
+        }
+
+    @Test
+    fun aNamedFullListAlsoLetsALostListGoAheadAndMessagesWithoutNamesKeepTheirTurn() =
+        runTest {
+            collecting()
+            visit("l1", "Groceries")
+            visit("l2", "Hardware")
+            denied(DeniedWrite.ItemRemoved, "l3", "1") // no name known
+            denied(DeniedWrite.ListFull, "l1", "1")
+            denied(DeniedWrite.ListFull, "l2", "1")
+            denied(DeniedWrite.AccessLost, "l3", "1")
+            told() shouldBe
+                listOf(
+                    OpenListNotice.ItemRemoved,
+                    OpenListNotice.ListGone,
+                    OpenListNotice.NamedListFull("Groceries"),
+                    OpenListNotice.NamedListFull("Hardware"),
+                )
         }
 }
