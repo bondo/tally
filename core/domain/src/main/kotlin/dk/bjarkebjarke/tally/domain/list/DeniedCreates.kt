@@ -174,17 +174,19 @@ class DeniedCreates<T : Any> {
         return ready.map { (at, create) -> GivenBack(create.have, back(listId, itemId, at)) }
     }
 
-    /** The create numbered [number] will not be sent again, its item not there: what it held is dropped. */
+    /** The create numbered [number] will not be sent again, its item not there: what it held, now dropped. */
     @Synchronized
     fun gone(
         listId: String,
         itemId: String,
         number: Long,
-    ) {
-        val create = creates[listId to itemId]?.get(number) ?: return
+    ): List<T> {
+        val create = creates[listId to itemId]?.get(number) ?: return emptyList()
         create.state = State.Gone
         create.lostAt = latest
-        create.held.clear()
+        return create.held.values
+            .map { (payload, _) -> payload }
+            .also { create.held.clear() }
     }
 
     /** What of [change] the [later] ticks and edits leave to send; null when they change it all again. */

@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.list.detachUntilSent
@@ -33,12 +34,19 @@ import kotlinx.coroutines.withContext
  */
 class FirestoreSession(
     private val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
+    /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
+    internal val queued: QueuedRecord? = null,
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
     UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
-    constructor(emulator: FirestoreEmulator? = null, settling: CoroutineScope = CoroutineScope(SupervisorJob())) : this(
+    constructor(
+        emulator: FirestoreEmulator? = null,
+        settling: CoroutineScope = CoroutineScope(SupervisorJob()),
+        queued: QueuedRecord? = null,
+    ) : this(
         settling,
+        queued,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )
@@ -94,7 +102,7 @@ class FirestoreSession(
 
     /**
      * Once started it finishes, also for a cancelled caller, so it never leaves a terminated instance over files it has
-     * not deleted.
+     * not deleted. False when the files or the [queued] record could not be cleared.
      */
     override suspend fun clear(): Boolean {
         val instance = firestore()
@@ -104,8 +112,8 @@ class FirestoreSession(
                 instance.terminate().await()
                 unanswered = UnansweredListens(settling)
                 instance.clearPersistence().await()
+                queued?.clear() ?: true
             }
-            true
         } catch (expected: FirebaseFirestoreException) {
             // The files could not be deleted; the next try starts from a new instance.
             false

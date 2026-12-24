@@ -15,6 +15,8 @@ import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListChanges
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.Wanted
+import java.time.Instant
 
 /** The read of the list after a denial of a write on it: its Firestore instance, list id; null when it is not there. */
 internal typealias ListReadBack = (FirebaseFirestore, String) -> Task<TallyList?>
@@ -23,7 +25,8 @@ internal typealias ListReadBack = (FirebaseFirestore, String) -> Task<TallyList?
  * The new lists and renames of [FirestoreLists] and what follows a denial (M2-128.2, SYNC-02.6), as [ItemCommits] does
  * for items: the list read back, [ListChanges.classify], then a drop, one resend (none on a list read-only for this
  * app, LIST-01.8) or an [ItemDenial] of the list itself on the session's denials ([CountedWrites.after]). Only while
- * the process lives, as there. [classified], [readBack]: the tests' seams.
+ * the process lives, as there; the next start checks the rest ([noted], M2-213). [classified], [readBack]: the tests'
+ * seams.
  */
 internal class ListCommits(
     private val session: FirestoreSession,
@@ -33,15 +36,22 @@ internal class ListCommits(
 ) {
     private val changes = ListChanges()
 
-    /** [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. */
+    /**
+     * [change] of [listId] by [uid], not awaited; whether it was queued, as [queue] says. [was]: the server's
+     * `updatedAt` of a renamed list, null while a write of it is unsent.
+     */
     fun commit(
         listId: String,
         change: ListChange,
         uid: String,
-    ): Boolean = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1))
+        was: Instant? = null,
+    ): Boolean = queue(Sent(listId, change, uid, changes.note(listId, change.name), 1, was))
 
     /** This client deletes [listId]: what is denied of it from before is no longer wanted. */
-    fun deleted(listId: String) = changes.note(listId, null)
+    fun deleted(listId: String) {
+        changes.note(listId, null)
+        session.queued?.deleted(listId)
+    }
 
     /** [sent] queued, and its denial followed; false and nothing queued on the instance a sign-out terminated. */
     private fun queue(sent: Sent): Boolean {
@@ -60,21 +70,24 @@ internal class ListCommits(
             } catch (expected: IllegalStateException) {
                 return false
             }
+        val entry = session.noted(listId, null, Wanted(was = sent.was))
         write.addOnCompleteListener { done ->
             val denied = done.exception.isDenial()
             if (kind != null) changes.createAnswered(listId, denied)
-            if (denied) denied(sent, db)
+            if (done.isSuccessful) session.followed(listOf(entry))
+            if (denied) denied(sent, db, entry)
         }
         return true
     }
 
     /**
      * [sent], denied: classified on the list as the server holds it ([serverList]; null: not there or being deleted),
-     * and followed, if [follows] says so.
+     * and followed, if [follows] says so; its [entry] in the record is then forgotten, a resend having its own.
      */
     private fun denied(
         sent: Sent,
         db: FirebaseFirestore,
+        entry: String?,
     ) {
         started { readBack(db, sent.listId) }.addOnCompleteListener { read ->
             if (session.follows(read, auth, sent.uid, db)) {
@@ -87,6 +100,7 @@ internal class ListCommits(
                     AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
                     AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
                 }
+                session.followed(listOf(entry))
                 classified(kind)
             }
         }
@@ -99,6 +113,7 @@ internal class ListCommits(
         val uid: String,
         val number: Long,
         val sends: Int,
+        val was: Instant?,
     )
 }
 

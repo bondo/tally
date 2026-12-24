@@ -231,14 +231,15 @@ class FirestoreItems internal constructor(
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val item = if (ok) session.cachedItem(listId, opened.id) else null
+        val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, fields, uid)
         }
     }
 
@@ -258,30 +259,39 @@ class FirestoreItems internal constructor(
     /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
      * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
-     * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
+     * counted on the have of [doc], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
      * Both queued, not awaited.
      */
     private fun send(
         listId: String,
         plan: ItemSavePlan,
-        item: ListItem,
+        doc: DocumentSnapshot,
         fields: ItemFields,
         uid: String,
     ): ItemSave =
         try {
+            val have = doc.getBoolean(HAVE) ?: false
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val edit =
                 CountedWrites
                     .batch(
-                        ItemChange.Edit(item.id, plan.changed),
-                        item.have,
+                        ItemChange.Edit(doc.id, plan.changed),
+                        have,
                     ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid) }
+            edit?.let {
+                commits.commit(
+                    listId,
+                    it,
+                    ItemPayloads.edit(plan.changed, fields),
+                    uid,
+                    ListDocs.written(doc),
+                )
+            }
             plan.flip?.let { flip ->
                 CountedWrites
                     .batch(
                         flip,
-                        item.have,
+                        have,
                     )?.let { commits.commit(listId, it, ItemPayloads.have(flip.have), uid) }
             }
             ItemSave.Saved

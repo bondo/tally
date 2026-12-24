@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.MetadataChanges
@@ -135,7 +136,8 @@ class FirestoreLists internal constructor(
             }
 
             else -> {
-                val queued = commits.commit(listId, ListChange(ListValidation.normalizedListName(name)), uid)
+                val change = ListChange(ListValidation.normalizedListName(name))
+                val queued = commits.commit(listId, change, uid, ListDocs.written(snapshot))
                 if (queued) ListRename.Renamed else ListRename.Failed
             }
         }
@@ -239,8 +241,11 @@ internal object ListDocs {
     fun instant(
         doc: DocumentSnapshot,
         field: String,
-    ): Instant =
-        (doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now()).let {
-            Instant.ofEpochSecond(it.seconds, it.nanoseconds.toLong())
-        } // toDate() drops the microseconds an Undo restores (OQ-37)
+    ): Instant = instant(doc.getTimestamp(field, ESTIMATE) ?: Timestamp.now())
+
+    /** The server's `updatedAt` of [doc]; null while a write of it is unsent, as the copy has only an estimate then. */
+    fun written(doc: DocumentSnapshot): Instant? = doc.getTimestamp(UPDATED_AT, NONE)?.let(::instant)
+
+    /** Not by toDate(), which drops the microseconds an Undo restores (OQ-37). */
+    private fun instant(time: Timestamp) = Instant.ofEpochSecond(time.seconds, time.nanoseconds.toLong())
 }
