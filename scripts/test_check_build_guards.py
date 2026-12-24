@@ -16,6 +16,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 
 cbg = importlib.import_module("check_build_guards")
 
@@ -1921,7 +1922,7 @@ class Wiring(unittest.TestCase):
         self.assertRegex(text, r"(?m)^step build-guards python3 -I scripts/check_build_guards\.py$")
 
     def test_ci_runs_the_tests_and_the_check_in_the_tasks_job(self):
-        text = self.read(".github", "workflows", "ci.yml")
+        text = ci_jobs.expand(self.read(".github", "workflows", "ci.yml"))
         m = re.search(r"(?m)^  tasks:\n(.*?)(?=^  [A-Za-z][\w-]*:\n|\Z)", text, re.S)
         self.assertIsNotNone(m)
         for cmd in ("python3 -I scripts/test_check_build_guards.py", "python3 -I scripts/check_build_guards.py"):

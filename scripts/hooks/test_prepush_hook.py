@@ -260,13 +260,22 @@ class PrePushHook(unittest.TestCase):
         for i in range(2, 6):  # five units, so the shard count shows the job count
             with open(os.path.join(self.repo, "scripts", "hooks", f"test_stub{i}.py"), "w") as f:
                 f.write("import unittest\n\nclass T(unittest.TestCase):\n    def test_y(self):\n        pass\n")
-        for path in ("scripts/hooks/x.py", "scripts/verify.sh", ".githooks/pre-commit", ".claude/settings.json", "docs/PLAN.md"):
+        for path in ("scripts/hooks/x.py", "scripts/verify.sh", ".githooks/pre-commit", ".claude/settings.json", "agents/roles.yaml"):
             with self.subTest(path):  # .githooks/pre-push and scripts/guards.sh are the hook and stub under test, so not rewritten here
                 self.base = self.rev()
                 self.commit(path, "#" + path)
                 rc, out = self.push()
                 self.assertEqual(rc, 0, out)
                 self.assertIn("hook tests: ran 5 tests in 4 shards", out)  # serial mode prints no shard line
+
+    # trace: M2-207.1
+    def test_a_push_of_only_the_shared_documents_skips_the_hook_tests(self):
+        for path in ("docs/tasks.toml", "docs/PLAN.md", "docs/ORCHESTRATION.md"):
+            self.commit(path, "x")
+        self.hook_test(passes=False)
+        rc, out = self.push()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("hook-tests=skip", out)
 
     def test_a_deleted_hook_file_runs_the_hook_tests(self):
         self.commit("scripts/hooks/old_helper.py", "x")
