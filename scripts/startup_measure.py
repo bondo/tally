@@ -197,7 +197,8 @@ def subprocess_runner(adb="adb", serial=None):
 
     def run(args):
         try:
-            done = subprocess.run(prefix + args, capture_output=True, text=True, timeout=180, check=False)
+            # errors="replace": a log can hold a character cut in the middle, and raising on it would lose the failure being reported
+            done = subprocess.run(prefix + args, capture_output=True, text=True, errors="replace", timeout=180, check=False)
         except (OSError, subprocess.TimeoutExpired) as error:
             return 255, str(error)
         return done.returncode, done.stdout + done.stderr
