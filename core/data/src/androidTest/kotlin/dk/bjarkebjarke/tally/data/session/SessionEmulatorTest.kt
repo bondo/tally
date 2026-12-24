@@ -481,9 +481,9 @@ class SessionEmulatorTest {
     private class CrashReportsChoice(
         private var on: Boolean,
     ) : CrashReports {
-        override fun isSending(): Boolean = on
+        override suspend fun isSending(): Boolean = on
 
-        override fun setSending(on: Boolean): Boolean {
+        override suspend fun setSending(on: Boolean): Boolean {
             this.on = on
             return true
         }

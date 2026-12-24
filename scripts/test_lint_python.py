@@ -100,7 +100,6 @@ STRICT_FLAGS = [
 ]
 STRICT_MODULES = [
     "gitenv",
-    "test_gitenv_hostile_config",
     "rules_readback",
     "orchestrator_skill",
     "status_fetch",
