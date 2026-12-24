@@ -121,11 +121,23 @@ class Split(Tree):
                 for line, word in zip(got, words, strict=True):
                     self.assertRegex(line, rf"\w+\(dk\.bjarkebjarke\.tally\.data\.[\w.]+\) .*{word}")
 
+    # trace: M2-260
+    def test_the_coverage_flag_is_the_one_other_argument(self) -> None:
+        covered = [{**p, "tasks": p["tasks"].replace(h.TASK, f"{h.TASK} -Ptally.deviceCoverage=true")} for p in HALVES]
+        self.assertIn("-Ptally.deviceCoverage=true", covered[0]["tasks"])
+        self.assertEqual([h.shard(p["tasks"]) for p in covered[:2]], [(2, 0), (2, 1)])
+        self.assertEqual(h.problems(self.root, covered), [])
+
     def test_arguments_it_does_not_know_are_refused(self) -> None:
+        flag = " -Ptally.deviceCoverage=true"
+        covered = part("data-1", 0)["tasks"].replace(h.TASK, h.TASK + flag, 1)
         cases = (
             ("no arguments", {"part": "data-1", "tasks": h.TASK}),
             ("another filter", part("data-1", 0, more=f" {h.ARG}notClass=a.b.One")),
             ("another option", part("data-1", 0, more=" --dry-run")),
+            ("the coverage flag off", {"part": "data-1", "tasks": covered.replace("=true", "=false", 1)}),
+            ("the coverage flag twice", {"part": "data-1", "tasks": covered.replace(flag, flag + flag, 1)}),
+            ("another property", {"part": "data-1", "tasks": covered.replace("tally.deviceCoverage", "tally.other", 1)}),
             ("an index twice", part("data-1", 0, more=f" {h.ARG}shardIndex=1")),
             ("an index past the end", part("data-1", 2)),
             ("no number", part("data-1", "x")),
