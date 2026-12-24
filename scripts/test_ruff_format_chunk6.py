@@ -81,6 +81,10 @@ CHUNK = [
     "check_prompt_labels",
     "test_approver_rules",
     "test_status_visual",
+    # chunk 16 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1)
+    "exempt_kinds",
+    "test_session_sweep_post",
+    "test_exempt_kinds",
 ]
 
 
