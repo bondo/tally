@@ -5207,6 +5207,17 @@ depends_on = ["M3-04"]
 notes = "area:sync-merge. Split before review (section 7.1): with the port, FakeItems and Firestore it was about 1,370 counted lines, so not only the snackbar is split off but M3-04.3 and M3-04.4. Pure Kotlin in core/domain. OpenHistory: denied(id), so a write the server refused is no step (S1-01 on #1420: two Undos after a denied tick and an accepted rename leave her tick), a denied Undo gives its step back, and what the write wrote counts as changed by others since, so an older tick of mine does not take hers off either; resent(id), so a denied write that ItemCommits sends again is a step again, still with that mark, as it may have landed on a change of hers that this phone never showed; whether each button is on; whether every write is settled; an item's last name, for the messages; the removal that a snackbar's Undo takes back. OpenHistories: one per open list and user, from begin to end or clear. Its integration level comes with M3-04.4"
 
 [[task]]
+id = "M3-04.1.1"
+title = "Domain, step 1: another person's removal that a later snapshot hides, and the random test that meets it"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.1"]
+notes = "area:sync-merge. Found in round 1 of #1480; on main since #1452. OpenHistoryTest's 'random changes of two people, snapshots late' fails on rare seeds (0 of 256,009 tried in a row, but Random(-5214685618231853231) does), so CI can go red on any PR; Kotest then replays the seed from ~/.kotest/seeds, so that machine stays red. Cause, traced: OpenHistory.look holds one snapshot while a write of mine waits, and a second one that waits too replaces it, the limit its KDoc names. In that seed I tick an item, she removes it, I add it again and remove that: the held snapshot without the item is lost, so after two Undos the third takes off a tick from before her removal. Test first: that order as a named case. Then either compare a held snapshot that cannot be from my waiting writes before it is replaced, or, if the limit stays, the test's own record of hers leaves out just what no single snapshot showed; no seed is fixed and no check removed. ITEM-06.3"
+
+[[task]]
 id = "M3-04.3"
 title = "Domain and fake, step 1: the ItemSteps port, FakeItems and its contract tests"
 milestone = "M3"
