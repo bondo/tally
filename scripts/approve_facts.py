@@ -338,7 +338,8 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     rest = [f for f in files if f["filename"] not in pr_level]
     if exempt:
         for i in (i for i in range(len(own)) if i not in exempt):
-            if other := [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
+            cut = ["a file list that may be cut off"] * (len(changes[i]) >= exempt_kinds.FILE_LIMIT)
+            if other := cut + [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
                 return "FAIL", f"commit {own[i]['sha'][:7]} also changes {other[0]}, which is no document or test; {', '.join(taken)}"
         covered = {f["filename"] for i in exempt for f in changes[i]}.union(*test_only)
         if problem := beyond_the_commits(api, repo, base, head, rest, covered, len(own) < len(commits)):

@@ -71,7 +71,8 @@ def from_registry(before: str, after: str) -> None:
     """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum."""
     old = json.loads(before)["packages"]
     for key, entry in json.loads(after)["packages"].items():
-        url = rf"https://registry\.npmjs\.org/{re.escape(key.rsplit('node_modules/', 1)[-1])}/-/[\w.+-]+\.tgz"
+        name = old.get(key, {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
+        url = re.escape(f"https://registry.npmjs.org/{name}/-/{name.rsplit('/', 1)[-1]}-{entry.get('version')}.tgz")
         if key and entry != old.get(key) and not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):
             raise Unproven(f"{NPM_LOCK}: {key} is not the registry's own package")
 
@@ -86,8 +87,7 @@ def prove_file(f: File, read: Read) -> None:
     if path in (CATALOG, NPM_MANIFEST, NPM_LOCK):
         try:
             if path == NPM_LOCK:
-                from_registry(read(path, False), read(path, True))
-                return
+                return from_registry(read(path, False), read(path, True))
             before, after = (json.dumps(without_versions(path, read(path, side)), sort_keys=True, default=str) for side in (False, True))
         except (ValueError, KeyError, TypeError, AttributeError) as e:
             raise Unproven(f"{path} cannot be parsed ({type(e).__name__})") from e
@@ -107,11 +107,11 @@ def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read) -> s
     for f in files:
         if f["filename"].startswith(WIRING):
             raise Unproven(f"{f['filename']} runs the checks")
-        if f.get("status") == "renamed" and kind_of(f.get("previous_filename") or "") != "doc":
+        if f.get("status") == "renamed":
             raise Unproven(f"{f['filename']} is renamed")
         if kind_of(f["filename"]) != "doc":
             prove_file(f, read)
     dropped = any(f["filename"] == METADATA and any("<sha" in x for x in changed_lines(f)[0]) for f in files)
-    if dropped and not any(f["filename"] == CATALOG for f in files):
+    if dropped and tomllib.loads(read(CATALOG, False)) == tomllib.loads(read(CATALOG, True)):
         raise Unproven(f"{METADATA} replaces or drops a checksum and no version changes")
     return "kind 1 (dependency update)"

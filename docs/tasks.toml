@@ -10117,4 +10117,4 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219"]
-notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: kinds 3 and 4, pip requirements locks, and kind 2 with a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Tooling env"
+notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: kinds 3 and 4, pip requirements locks, and kind 2 with a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Also from #1437's self-review: kind 1 still passes a checksum swapped by a merge commit, a changed lock root or removed entry, `10` or `-SNAPSHOT` as a version. Tooling env"
