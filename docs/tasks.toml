@@ -6731,6 +6731,17 @@ depends_on = ["M2-260"]
 notes = "Second part of owner decision 8031249234 on #1430. The result XML of each half (core/data/build/outputs/androidTest-results) has the time of every test; scripts/ui_halves.py already reads those files. List the slowest, then shorten them (waits, repeated set-up) with every check kept. MT1: minutes of the two data parts of ui-part, before and after."
 
 [[task]]
+id = "M2-290"
+title = "Tooling: session_sweep.py takes the get_session replies from the transcript, nobody retypes them"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T4 of docs/reviews/tooling-review-1.md. A command session_sweep.py collect --dir DIR ID... finds the newest get_session reply for each id in the transcript files of this session and its subagents and writes it unchanged to DIR/<id>.json; the prompt drops the save step. Tests first with made-up transcript files. Negative cases: no reply, a reply older than POST_SECONDS, a reply of another id, an error reply, a transcript line that is no JSON, a text that only quotes a reply. The transcript format is not documented by Claude Code: anything unexpected is an error that names the id, never a guess, and the old way stays in the prompt as the fallback. Metric (MT1): tokens per archive run (105,000 to 135,000 now) and copying errors named in handovers (15 of 54). Tooling env"
+
+[[task]]
 id = "M2-220"
 title = "Flaky test: sharing a new list no longer races its own create in the list emulator tests (#1434)"
 milestone = "M2"
@@ -7120,6 +7131,17 @@ notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, Re
 # slot 1
 
 [[task]]
+id = "M2-291"
+title = "Tooling: merge_ready.py waits out mergeable_state unknown"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T5 of docs/reviews/tooling-review-1.md. GitHub reports unknown for some seconds after another merge and merge_ready.py refuses; 16 of 54 handovers say to call again. When unknown is the only reason, evaluate again every few seconds, for at most one minute, also without --wait; every check runs again before a merge. Tests first in scripts/test_merge_ready.py: unknown then clean merges; unknown to the end refuses; unknown beside any other reason refuses at once (except a pending required check under --wait, which waits as today); a head that moves during the wait refuses. Owner merge (process file). Tooling env"
+
+[[task]]
 id = "M2-251"
 title = "Flaky test: the app journey tests wait for a new list to reach the server before sharing it (#1434)"
 milestone = "M2"
@@ -7450,6 +7472,17 @@ depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
+
+[[task]]
+id = "M2-292"
+title = "Tooling: the wake digest knows the last review round of every open PR"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T6 of docs/reviews/tooling-review-1.md. orch_wake.py reads comments only since Inbox since:, so PR next says round 1, no round comment found for a PR whose rounds are older (9 of 54 handovers). For an open PR with no round comment in the window, read the comments of that PR. Tests first in scripts/test_orch_wake.py: an older round 2 gives round 3 or the merge step; a PR with no rounds still gives round 1; a failed read is a PROBLEM line, never round 1. Tooling env"
 
 [[task]]
 id = "M2-252"
@@ -7784,6 +7817,17 @@ depends_on = ["M2-150"]
 notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years or with one, an edit of one field, an anonymise of one uid, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 1 and of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year. From review rounds 1 to 3: the household has made an invite and its member joined by one, a form has a household that made none, a founder's member doc has no viaInvite, users docs have a name, with a form each for one without a name and one without a household; and the invite, join, leave and adderless item forms such households send."
 
 # slot 3
+
+[[task]]
+id = "M2-293"
+title = "Tooling: one command shows which ready PRs share files with main and with each other"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T7 of docs/reviews/tooling-review-1.md. For the open non-draft PRs it prints the files each shares with main since its merge base (without the two documents merge_ready.py merges itself), the pairs that conflict by git merge-tree, and a merge order with the fewest updates. The orchestrator runs it before it starts an approver and before it merges. Read only. Tests first on a small made-up repository: no overlap, an overlap without a conflict, a conflict, a renamed file, a PR behind by a moved head. Metric (MT1): approval records at a second head, 39 of 360 from 2026-12-18 to 24. Tooling env"
 [[task]]
 id = "M2-233"
 title = "The lists show without a tap after a new email account is verified"
@@ -8313,6 +8357,17 @@ notes = "Follow-up #1432 (finding R1-03 of #1428, with part (b) of its second re
 # slot 4
 
 [[task]]
+id = "M2-294"
+title = "Tooling: format the remaining Python files in about ten mechanical PRs, then check it in CI (issue 40)"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T9 of docs/reviews/tooling-review-1.md. Replaces the chain of about 400 lines per PR: when this row starts, its first PR sets the open chunk row (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1) dropped, so the two never run side by side. 46 files, 12,657 changed lines; the guard allows 1,500 per PR with big-pr, so about three PRs for the 11 files that are not process files (4,323 lines) and seven for the 35 process files (8,334; owner merge), one derived row each, with nothing but the output of ruff format and, for scripts/merge_ready.py, its line in scripts/hooks/guard.pins. scripts/hooks/test_guards_sh.py alone is 1,645 lines: format it in two PRs with ruff format --range. Test first: a script compares the syntax trees before and after and fails on any difference (tried on 2026-12-24: no difference in 46 files). The last PR wires ruff format --check. M6-05.1.1.5 (one file that guards.sh refuses) stays parked and is left out unless the owner decides it. Start when few PRs that change scripts/ are open. Tooling env"
+
+[[task]]
 id = "M2-244"
 title = "M2-FU: a merge conflict on a pin line no longer locks the session that merges (#1343)"
 milestone = "M2"
@@ -8716,6 +8771,27 @@ depends_on = ["M2-224.1"]
 notes = "Part 2 of M2-224. ci_jobs.expand reads only the exact runner step, with plain scripts/ commands as its list lines; any other form stays as it is, so the checks find none of its commands. No effect until ci.yml has the step (part 3). Tooling env"
 
 # slot 5
+
+[[task]]
+id = "M2-285"
+title = "Tooling review 1: fewer tokens, more reliability (docs)"
+milestone = "M2"
+status = "done"
+assignee = "process"
+risk = "normal"
+depends_on = []
+notes = "Plan: comment 7865240221 on #1088. Report: docs/reviews/tooling-review-1.md. It proposes M2-287 to M2-296, all parked; the owner picks which start, and the orchestrator then sets those to todo."
+
+[[task]]
+id = "M2-295"
+title = "Tooling: spawn_msg.py prints the three messages the orchestrator still writes by hand"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. Three refusals: a task id longer than 30 characters (TASK_ID_RE; the live ruff chunk row has 41), a re-check of a head that only took main when no finding is open, and one approver message for several PRs (today only with --profile). Tests first in scripts/test_spawn_msg.py, one failing case per refusal; negative cases: an id with a space or a quote, a re-check whose delta holds more than a merge of main, a security-rules, sync-merge or release PR inside an approver batch (7368963250 item 2). Tooling env"
 [[task]]
 id = "MO-O25"
 title = "Approve the privacy text on the record of unsettled changes (en, da)"
@@ -9093,6 +9169,28 @@ depends_on = []
 notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
 
 # slot 6
+
+[[task]]
+id = "M2-296"
+title = "Tooling: session_sweep.py plan accepts an approver of several PRs"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. An approver row with two pr: tags makes plan refuse the whole archive run (8 of 54 handovers). For the role approver only, several pr: tags give a row with an empty pr column and the PRs in tasks or batch as agent_metrics.py allows. Tests first in scripts/test_session_sweep_plan.py: two tags on an approver pass, two on a reviewer or implementer still refuse, one row with a problem names only itself. Tooling env"
+[[task]]
+id = "M2-266"
+title = "The messages on the Lists screen name the item and the list (#1341)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-128.1"]
+notes = "Follow-up #1341; wording by owner decision 8038508439 item 3 on #1430. A removed item is named with its list and a full list by its name, as last seen on this phone, else the text without names; one message per name. The open list keeps its texts"
+
 [[task]]
 id = "M2-216"
 title = "Tooling: a class A row whose code is in app/ can have an integration-level test (#1367)"
@@ -9436,6 +9534,17 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+
+[[task]]
+id = "M2-287"
+title = "Tooling: sessions start without the tools that no Tally role uses"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T1 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). permissions.deny in .claude/settings.json with whole tool names: the artifacts and docs connectors, the environment, credential and computer-folder tools, plugin and skill suggestions, Workflow, ScheduleWakeup and the URL watch (list and sizes in the report). Test first in scripts/hooks/test_settings_permissions.py: exactly this deny list, and no tool named in agents/prompts/, docs/ORCHESTRATION.md section 5, 7 or 8 or the allow list is in it. The first step is a trial on a branch: one cloud session started from it must show the smaller first turn. Metric (MT1): tokens of the first turn, 79,735 on 2026-12-24, expected about 50,000. Stop if the trial shows no drop. Tooling env"
 
 [[task]]
 id = "M2-237"
@@ -9889,6 +9998,17 @@ depends_on = ["M2-217"]
 notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips the AndroidManifest.xml of module source sets that a release or benchmark build merges: app/src/main, app/src/release and library modules such as core/data/src/main (app/src/benchmark already runs). Also app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
 
 # slot 8
+
+[[task]]
+id = "M2-288"
+title = "Tooling: from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs at high effort"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T2 of docs/reviews/tooling-review-1.md. Start only after an owner decision: it amends 7158603054 item 1 (max effort in every round). Round 1 stays at max, the second reviewer stays in every round. agents/roles.yaml, ORCHESTRATION 7.2.3, docs/reviews/README.md (R7) and spawn_msg.py --profile. Tests first: round 1 gives max, round 2 gives high, a new batch (--new-batch) gives max again, an unlabelled PR is unchanged. Metric (MT1): cost per later round (9.72 USD now), findings above nit per later round (0.94 now) and escaped defects over the next 20 later rounds; go back to max when a major that was in the diff of a later round is found after the merge. Tooling env"
 [[task]]
 id = "M2-228"
 title = "Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453)"
@@ -10286,6 +10406,17 @@ depends_on = ["M2-218.1"]
 notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
+
+[[task]]
+id = "M2-289"
+title = "Tooling: the orchestrator helpers get agent definitions with only the tools they need"
+milestone = "M2"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T3 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). Definitions for the session sweep (Bash, Read, Write, get_session, and list_sessions for the full listing of ORCHESTRATION 5.3), the archive run (Bash, Read, Write, get_session, archive_session) and the read-only lookups (section-lookup, rules-check, ci-red-check: Bash, Read, Grep). agents/roles.yaml and ORCHESTRATION 7.3 and 7.3a name them in place of general-purpose. Test first: each definition has exactly its tools, only the archive one has archive_session, none has send_message, interrupt_session or a trigger tool. Check in one real run that the connector tools load in a definition. Metric (MT1): tokens at the start of a helper, 61,713 for general-purpose and 7,369 for explorer on 2026-12-24. Tooling env"
 [[task]]
 id = "M2-209"
 title = "Tooling: the screenshots job runs only the screenshot tests (CI speed review, proposal 14)"
