@@ -6695,7 +6695,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-206.1", "M2-260.2"]
-notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. The switch itself, split from M2-260.2 for size (712 counted lines together). It is written: commit d201d150 in the history of the M2-260.2 PR; the steps are in handoff/m2-ui-job-split-260.md of that branch. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
+notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. The switch itself, split from M2-260.2 for size (712 counted lines together). It is written: commit d201d150 in the history of #1485 (`git fetch origin pull/1485/head`); the steps: `git show 0d08446c:handoff/m2-ui-job-split-260.md`. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
 
 [[task]]
 id = "M2-260.2"
