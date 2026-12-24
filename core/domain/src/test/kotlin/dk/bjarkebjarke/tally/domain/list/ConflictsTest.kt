@@ -68,14 +68,29 @@ class ConflictsTest :
             world.all() shouldBe listOf(OAT, MILK)
         }
 
-        test("H5: offline I rename, undo and redo that: the next Undo shows her name, then the one before both") {
+        test("H5: her name is shown before my other phone's early Redo lands: the next Undo takes that back") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
             val mine = world.offline(rename(MILK, SKIMMED))
             world.offline(rename(SKIMMED, MILK), undoes = mine)
+            world.tap()
+            world.name() shouldBe OAT
             world.offline(rename(MILK, SKIMMED), redoes = mine)
-            world.all() shouldBe listOf(OAT, MILK)
-            world.all(undo = false) shouldBe listOf(OAT, SKIMMED)
+            world.tap()
+            world.name() shouldBe MILK
+        }
+
+        test("only the other members' entries of that item count, and a new change of mine ends the redo") {
+            val world = World(MILK, "Bread")
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.by(ANNA, "Bread", rename("Bread", "Rye"))
+            world.offline(rename(MILK, SKIMMED))
+            world.by(ME, "Bread", rename("Rye", "Rye bread"))
+            world.all() shouldBe listOf(SKIMMED, OAT, MILK)
+            val all = mapOf("bo" to emptyList(), ANNA to world.annas)
+            History.stacks(world.mine.take(1), others = all).undo.map { it.by } shouldBe listOf(emptySet(), setOf(ANNA))
+            world.by(ME, "Bread", rename("Rye", "Bun"))
+            world.stacks().redo shouldBe emptyList()
         }
 
         test("no conflict: we wrote the same name, I had seen hers, or hers has no entry (an older version)") {
@@ -109,7 +124,8 @@ class ConflictsTest :
             fields() shouldBe ItemFields("Soy milk", 1980, 2003)
         }
 
-        test("H4: a step that is dropped leaves the other one of its conflict there") {
+        // My log alone says that the other half is undone, when hers is gone (H9) or nobody has looked.
+        test("H4: a dropped step leaves the other one of its conflict there, and Redo puts that one on again") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
             world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
@@ -117,6 +133,28 @@ class ConflictsTest :
             world.tap() shouldBe StepPlan.ChangedSince
             world.tap()
             world.values(MILK).fields shouldBe ItemFields("Soy milk")
+            History.stacks(world.mine).run { undo.size to redo.map { it.half } } shouldBe
+                (0 to listOf(ConflictHalf.Before))
+            world.annas.clear()
+            world.tap() shouldBe null
+            world.tap(undo = false)
+            world.values(MILK).fields shouldBe ItemFields("Soy milk", 1980)
+            world.stacks().undo.map { it.half } shouldBe listOf(ConflictHalf.Before)
+        }
+
+        test("H4: a dropped step is there again once my other phone's Undo and Redo wrote it") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(rename(MILK, SKIMMED))
+            world.dropped +=
+                world
+                    .stacks()
+                    .undo
+                    .last()
+                    .key
+            world.by(ME, MILK, rename(SKIMMED, OAT)) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+            world.by(ME, MILK, rename(OAT, SKIMMED)) { it.copy(redoes = mine, half = ConflictHalf.Other) }
+            world.all() shouldBe listOf(OAT, MILK)
         }
 
         test("H4: she renamed it before my Redo landed: no Undo puts her earlier name over that one") {
@@ -171,19 +209,6 @@ class ConflictsTest :
             world.annas.clear()
             steps(world.stacks()) shouldBe before
             world.all() shouldBe listOf(MILK)
-        }
-
-        test("H9: a part of the logs is gone after an Undo showed both: the next one gives the values before both") {
-            val world = World()
-            val name = world.by(ANNA, MILK, rename(MILK, OAT))
-            world.by(ANNA, MILK, Edit(ItemFields(OAT), ItemFields(OAT, 1979)))
-            world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
-            world.tap()
-            world.values(MILK).fields shouldBe ItemFields(OAT, 1979)
-            world.annas -= name
-            world.tap()
-            world.values(MILK).fields shouldBe ItemFields(MILK)
-            world.tap() shouldBe null
         }
 
         test("nobody looked for a conflict: none is found, and each change is one step") {
