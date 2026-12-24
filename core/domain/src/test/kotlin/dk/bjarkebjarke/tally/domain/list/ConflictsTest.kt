@@ -266,6 +266,30 @@ class ConflictsTest :
             }
         }
 
+        test("H4: only her year was shown, then I changed the later name without an entry: that name stays") {
+            val world = World()
+            world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(OAT, 1979)))
+            world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
+            world.annas -= world.by(ANNA, MILK, rename(SKIMMED, "Soy milk"))
+            world.by(ANNA, MILK, HistoryChange.SetHave(true)) // hides who wrote the item last
+            world.tap()
+            world.values(MILK).fields shouldBe ItemFields("Soy milk", 1979)
+            world.by(ME, MILK, rename("Soy milk", "Rye milk"))
+            world.all()
+            world.values(MILK).fields shouldBe ItemFields("Soy milk")
+        }
+
+        test("H4: the same when her name was shown and I put mine on again before that") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.offline(rename(MILK, SKIMMED))
+            listOf(true, false).forEach { world.tap(undo = it) }
+            world.annas -= world.by(ANNA, MILK, rename(SKIMMED, OAT))
+            world.by(ANNA, MILK, HistoryChange.SetHave(true)) // hides who wrote the item last
+            world.all().last() shouldBe "${StepPlan.ChangedSince}"
+            world.name() shouldBe OAT
+        }
+
         test("H5: a name and a year, her name shown and mine put on again: undoing all takes the year too") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
