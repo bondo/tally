@@ -56,13 +56,14 @@ class Sources(Tree):
                 self.source("Two", f"class Two {{\n    val glob = {value}{after}")
                 self.assertEqual(h.tests(self.root), ["a(a.b.One)", "b(a.b.One)", "c(a.b.Two)", "d(a.b.Two)"])
 
-    def test_a_test_inside_a_block_comment_is_an_error_not_a_missing_line(self) -> None:
+    def test_a_test_inside_a_block_comment_or_a_string_is_an_error_not_a_missing_line(self) -> None:
         """A `/*` that is none (a string in the template of a string) would hide it the same way."""
         test = "    @Test\n    fun c() = check()\n"
-        for body in (f"    /*\n{test}    */\n", f'    val glob = "${{if (all) "/*" else "a"}}"\n\n{test}\n    /** Why. */\n'):
+        template = f'    val glob = "${{if (all) "/*" else "a"}}"\n\n{test}\n    /** Why. */\n'
+        for body in (f"    /*\n{test}    */\n", template, f'    val code = """\n{test}"""\n'):
             with self.subTest(body):
                 self.source("Two", f"class Two {{\n{body}    @Test\n    fun d() = check()\n}}\n")
-                with self.assertRaisesRegex(ValueError, r"Two\.kt.*comment"):
+                with self.assertRaisesRegex(ValueError, r"Two\.kt.*inside"):
                     h.tests(self.root)
 
     def test_a_test_it_cannot_name_is_an_error_not_a_missing_line(self) -> None:

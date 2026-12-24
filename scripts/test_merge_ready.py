@@ -1766,6 +1766,7 @@ class ReplacedRunTests(unittest.TestCase):
             "a part without a suffix": (job("ui", 100, 10, (20, 21), conclusion="failure"), job("ui-part", 100, 20, **running), "pending"),
             "a part that names no workflow run": (job("ui", 100, 10, (20, 21)), job(data, None, 20, **running), "pending"),
             "the replaced run's ui came last": (job("ui", 100, 30, (31, 32), conclusion="failure"), job(data, 101, 20, **running), "pending"),
+            "a part of the newer run ended while the older run's ui ran": (job("ui", 100, 30, (20, 22)), job(data, 101, 20, (1, 21)), "pending"),
             "a part without times": (job("ui", 100, 20, (20, 21)), job(data, 100, 10), "pending"),
             "ui without times": (job("ui", 100, 20), job(data, 100, 10, (1, 19)), "pending"),
             "ui answered after its parts": (job("ui", 100, 20, (20, 21), conclusion="failure"), job(data, 100, 10, (1, 19)), "failure"),
