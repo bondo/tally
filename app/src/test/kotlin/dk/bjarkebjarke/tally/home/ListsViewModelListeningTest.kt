@@ -120,13 +120,15 @@ class ListsViewModelListeningTest {
         }
 
     @Test
-    fun neverShownAsWithAListRestoredOpenThereIsNoListener() =
+    fun neverShownAsWithAListRestoredOpenItReadsOnceAndListensNoMore() =
         runTest {
             seedTwo()
             collect()
-            advanceTimeBy(PAST_GRACE_MS)
             lists.listening shouldBe 0
-            seen.last() shouldBe ListsUiState.Loading
+            ids() shouldBe listOf("a", "b") // Back shows rows, and the start knows what is unsent
+            latest().stale shouldBe true
+            lists.rename("a", "Weekend")
+            latest().rows.first().name shouldBe "na"
         }
 
     @Test
@@ -177,18 +179,31 @@ class ListsViewModelListeningTest {
         }
 
     @Test
-    fun coveredAnotherUserOrHouseholdSeesNoneOfTheOldRows() =
+    fun coveredAHouseholdChangeKeepsOnlyTheOwnRowsAndNoLoading() =
         runTest {
             seedTwo()
             model.shown(true)
             collect()
             cover()
+            seen.clear()
             me.user = CurrentUser("sam", null) // left the household
-            seen.last() shouldBe ListsUiState.Loading
-            me.user = null // signed out
-            seen.last() shouldBe ListsUiState.Loading
-            me.user = CurrentUser("eve", null)
-            seen.last() shouldBe ListsUiState.Loading
+            ids() shouldBe listOf("a")
+            seen shouldNotContain ListsUiState.Loading
             lists.listening shouldBe 0
+        }
+
+    @Test
+    fun coveredSignedOutAndAnotherUserSeeNoneOfTheOldRows() =
+        runTest {
+            seedTwo()
+            model.shown(true)
+            collect()
+            cover()
+            me.user = null
+            seen.last() shouldBe ListsUiState.Loading
+            seen.clear()
+            lists.unreadable = true // whatever shows now was not read for them
+            me.user = CurrentUser("eve", null)
+            latest().rows shouldBe emptyList()
         }
 }

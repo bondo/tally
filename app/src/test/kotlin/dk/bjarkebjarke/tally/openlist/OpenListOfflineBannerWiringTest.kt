@@ -304,6 +304,16 @@ class OpenListOfflineBannerWiringTest {
         check(fakeLists.listening == 1) { "the overview is not listened to on the Lists screen" }
     }
 
+    // trace: M3-24.6 SYNC-02.4
+    @Test
+    fun aListGoneAfterALongStayInItIsStillSaidOnTheHome() {
+        openTheList()
+        compose.waitForIdle()
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost))
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(GONE).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     // trace: M2-198.1 LIST-07.5
     @Test
     fun creatingAListOfATypeTheFilterHidesTurnsTheFilterOff() {
