@@ -156,6 +156,21 @@ class Wiring(unittest.TestCase):
         self.assertTrue(any("mapping.txt" in r for r in runs), "no step checks the R8 mapping file")
         self.assertTrue(any("-release-unsigned.apk" in r for r in runs), "no step checks the unsigned APK")
 
+    def test_the_work_skips_only_on_the_documents_answer(self):  # trace: M2-278
+        skip = "steps.scope.outputs.documents != 'skip'"
+        steps = c.EXPECTED_JOB["steps"]
+        at = [s.get("id") for s in steps].index("scope")
+        self.assertIn("ci_scope.py documents", steps[at]["run"])
+        self.assertEqual({s.get("if") for s in steps[at + 1 :]}, {skip})
+        build = "      - name: release build with R8"
+        for bad in ("steps.scope.outputs.documents == 'run'", "false"):
+            with self.subTest(bad):
+                self.setUp()
+                text = (self.root / CI).read_text()
+                start = text.index(build)
+                (self.root / CI).write_text(text[:start] + text[start:].replace(skip, bad, 1))
+                self.assertEqual(c.problems(self.root), [JOB_PROBLEM])
+
     def test_no_job_means_no_smoke_build(self):
         text = (self.root / CI).read_text()
         start = text.index("  release-smoke:\n")

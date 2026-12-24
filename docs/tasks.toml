@@ -9668,6 +9668,17 @@ notes = "Found in M2-217. test_google_services_release_gate.py also asserts on t
 
 # slot 8
 [[task]]
+id = "M2-278"
+title = "Tooling: a PR that changes only documents skips `screenshots` and `release-smoke` (CI speed review, proposal 13)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206.1"]
+notes = "Owner decision 7996694984 (last item), proposal 13 of comment 7973387338 on #1207. `ci_scope.py documents`: `skip` only for a PR whose changed paths are all documents (docs/, handoff/, agents/, README.md, CLAUDE.md, REVIEW.md) and `skip` by #1225's rules too; scripts/ is no document, the two jobs run scripts from it. The check names stay and report green; an empty or unreadable answer runs the jobs; main runs both. A test keeps any document from becoming an input of the two jobs. Tooling env"
+
+[[task]]
 id = "M2-228"
 title = "Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453)"
 milestone = "M2"

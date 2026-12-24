@@ -165,6 +165,41 @@ class Wiring(unittest.TestCase):
         fixture.copy_job(self.root, "screenshots")
         self.assertIn("job screenshots is in both ci.yml and ci-slow.yml: it must be in exactly one", c.wiring_problems(self.root))
 
+    # M2-278: the gate step may skip on the documents-only answer, and on nothing else.
+    def test_the_gate_may_skip_only_on_the_documents_answer(self):  # trace: M2-278
+        ci = ".github/workflows/ci.yml"
+        text = (self.root / ci).read_text()
+        skip = f"        if: {c.SKIP_IF}\n"
+        gate = "      - name: screenshots match the goldens exactly, light and dark, en and da (M1-03)\n"
+        answer = c.SCOPE_STEP
+        self.assertIn(gate + skip, text)
+        self.assertIn(answer, text)
+        self.assertEqual(c.wiring_problems(self.root), [])
+        for what, old, new in (
+            ("a missing answer would skip", gate + skip, gate + "        if: steps.scope.outputs.documents == 'run'\n"),
+            ("another condition", gate + skip, gate + "        if: false\n"),
+            ("no answer step", answer, ""),
+            ("another command", "ci_scope.py documents >>", "ci_scope.py emulator >>"),
+            ("the answer may fail", answer, answer + "        continue-on-error: true\n"),
+            ("the answer itself skips", answer, answer + "        if: false\n"),
+            ("a second step takes the id", answer, answer + "      - id: scope\n        run: true\n"),
+            ("no first parent", "          fetch-depth: 2\n", ""),
+        ):
+            with self.subTest(what):
+                head, job, tail = text.partition("  screenshots:\n")
+                self.assertIn(old, tail)
+                (self.root / ci).write_text(head + job + tail.replace(old, new, 1))
+                self.assertNotEqual(c.wiring_problems(self.root), [])
+
+    def test_the_answer_must_come_before_the_gate(self):  # trace: M2-278
+        ci = ".github/workflows/ci.yml"
+        head, job, tail = (self.root / ci).read_text().partition("  screenshots:\n")
+        self.assertIn(c.SCOPE_STEP, tail)
+        upload = "      - name: screenshot diffs\n"
+        tail = tail.replace(c.SCOPE_STEP, "", 1).replace(upload, c.SCOPE_STEP + upload, 1)
+        (self.root / ci).write_text(head + job + tail)
+        self.assertNotEqual(c.wiring_problems(self.root), [])
+
     def test_verify_sh_must_run_the_screenshot_gate(self):
         got = self.mutated("scripts/verify.sh", "step screenshots ./scripts/screenshots.sh verify\n", "")
         self.assertEqual(got, ["verify.sh has no active step: step screenshots ./scripts/screenshots.sh verify"])
