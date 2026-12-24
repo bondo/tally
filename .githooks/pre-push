@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Full guards on every push; hook tests (with --jobs 4) and Android unit tests only when the push can affect them.
 # scripts/hooks/prepush_scope.py decides both from the pushed range: Gradle is skipped for docs/scripts/hooks/CI/firebase-only pushes,
-# the hook tests for pushes that change none of their inputs (--hook-tests). Unknown means run. CI runs the full hook suite on every PR.
+# the hook tests for pushes that change none of their inputs (--hook-tests). Unknown means run. CI's guards job asks the same list; main runs the full suite.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # Pushing from a linked worktree exports GIT_DIR and friends; the guards and tests below must not inherit them (R11-51).
 while read -r v; do unset "$v"; done < <(git rev-parse --local-env-vars)
@@ -23,7 +23,7 @@ printf '%s\n' "$input" | ./scripts/guards.sh --pre-push "${2:-}" || exit 1  # th
 # What tasks.toml, PLAN and ORCHESTRATION must say (M2-207): under a second, so every push runs it, also without the hook tests.
 docs_out=$(python3 -I scripts/test_process_docs.py 2>&1) || { printf '%s\n' "$docs_out" | tail -25; exit 1; }
 if [ "$hooks" = skip ]; then
-  echo "pre-push: no change to a hook-suite input, skipping the hook tests (CI runs them on every PR)"
+  echo "pre-push: no change to a hook-suite input, skipping the hook tests (CI runs them on main)"
 else
   python3 -I scripts/hooks/run_hook_tests.py --jobs 4 2>&1 | tail -15
   [ "${PIPESTATUS[0]}" = 0 ] || exit 1

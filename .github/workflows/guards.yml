@@ -35,7 +35,13 @@ jobs:
           GOLDEN_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'golden-update') && '1' || '0' }}
           GUARD_MAX_DIFF: ${{ contains(github.event.pull_request.labels.*.name, 'big-pr') && '1500' || '600' }}
         run: ./scripts/guards.sh
-      - name: hook tests (full suite on every PR, eight shards in parallel)
+      # M2-207.1 (owner decision 7985599125): a PR that changes no input of the hook tests skips them; anything unknown and every run on
+      # main runs them. guards.sh above runs on every PR.
+      - name: does this change reach the hook tests? (M2-207.1)
+        id: scope
+        run: python3 -I scripts/ci_scope.py hooks >> "$GITHUB_OUTPUT"
+      - name: hook tests (full suite, eight shards in parallel)
+        if: steps.scope.outputs.hooks != 'skip'
         run: python3 -I scripts/hooks/run_hook_tests.py --jobs 8
 
   play-wake:

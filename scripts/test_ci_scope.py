@@ -1140,12 +1140,12 @@ SLOW_CASES = (
     ("docs/product/wireframes.md", SLOW), ("docs/milestones/M2.md", SLOW), ("handoff/x.md", SLOW), ("app/src/main/kotlin/A.kt", SLOW),
     ("core/domain/src/test/kotlin/B.kt", SLOW), ("app/src/main/res/values-da/strings.xml", SLOW), ("gradle/libs.versions.toml", SLOW),
     ("config/detekt/detekt.yml", SLOW), ("build.gradle.kts", SLOW), ("site/index.html", SLOW), ("README.md", SLOW),
-    (".github/workflows/ci.yml", ONLY_FIREBASE), ("docs/PLAN.md", ()),
+    (".github/workflows/ci.yml", ONLY_FIREBASE), ("docs/PLAN.md", ONLY_HOOKS),
     ("firebase/firestore.rules", ONLY_HOOKS), ("firebase/test/rules.test.ts", ONLY_HOOKS), ("firebase/package-lock.json", ONLY_HOOKS),
     ("firebase/firebase.json", ONLY_HOOKS), ("firebase/test/spike.rules", ONLY_HOOKS), ("firebase/jest.config.cjs", ONLY_HOOKS),
     (".githooks/pre-push", ONLY_FIREBASE), (".claude/settings.json", ONLY_FIREBASE), (".gitattributes", ONLY_FIREBASE),
     ("scripts/hooks/pretooluse_guard.py", ONLY_FIREBASE), ("scripts/guards.sh", ONLY_FIREBASE), ("scripts/tasks.py", ONLY_FIREBASE),
-    ("agents/roles.yaml", ONLY_FIREBASE), ("docs/ORCHESTRATION.md", ONLY_FIREBASE), ("docs/tasks.toml", ONLY_FIREBASE), ("REVIEW.md", ONLY_FIREBASE),
+    ("agents/roles.yaml", ONLY_FIREBASE), ("docs/ORCHESTRATION.md", SLOW), ("docs/tasks.toml", SLOW), ("REVIEW.md", ONLY_FIREBASE),
     ("scripts/verify.sh", ()), ("scripts/ci_scope.py", ()),
 )
 

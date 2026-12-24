@@ -476,7 +476,7 @@ class HookSuiteInputs(unittest.TestCase):
     (test_guards_sh's self-check), which pre-push runs on every push anyway. Nor reads that reach the repo other than through a root
     name, __file__, the cwd or PWD, such as OLDPWD, getattr(m, name) with a computed name, inspect.getfile(m),
     importlib.util.find_spec(...).origin or a frame's co_filename; no hook file uses one (escalation 7079064229). CI runs the full
-    suite on every PR as the backstop."""
+    suite on every push to main as the backstop (a PR skips it by this list, M2-207.1)."""
 
     def test_every_repo_path_the_hook_code_reads_runs_the_suite(self):
         paths, unreadable, root_uses = hook_code_reads(hook_sources())

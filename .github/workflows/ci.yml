@@ -131,11 +131,11 @@ jobs:
         run: python3 -I scripts/test_check_test_results.py
 
   # M1-213.5: PIT (415 to 812 s, most of what the unit job took) has its own job, so it runs beside the unit tests, not after them. The unit job
-  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. No `if:` or `needs:`
+  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. No `needs:`
   # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
   # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
-  # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
+  # 7956734919, M2-207.1: the only `if:`s are the draft one and the Gradle step's, which a PR that changes no PIT input skips.
   pit:
     name: pit
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
@@ -144,6 +144,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 21 }
@@ -152,12 +153,18 @@ jobs:
         with: { python-version: "3.13" }
       - name: PyYAML for the gate scripts (setup-python has none; M1-44)
         run: pip install --require-hashes -r scripts/requirements-ci.txt
+      # M2-207.1 (owner decision 7985599125): decided inside the job, so the required check still reports; anything unknown and every
+      # run on main runs PIT.
+      - name: does this change reach PIT? (M2-207.1)
+        id: scope
+        run: python3 -I scripts/ci_scope.py pit >> "$GITHUB_OUTPUT"
       - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: core/domain/build/pit-history
           key: pit-history-${{ github.run_id }}
           restore-keys: pit-history-
       - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)
+        if: steps.scope.outputs.pit != 'skip'
         run: ./gradlew -q --console=plain :core:domain:pitest
 
   # M1-213.6 (check-speed item 7): the rules tests (about 10 min) have this job to themselves; the TypeScript checks and the Nix check run
