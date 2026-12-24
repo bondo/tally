@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
-import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture.EndsBeforeTheClear
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.household.Deletion
@@ -16,7 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
@@ -44,17 +43,11 @@ class LeaveListsEmulatorTest {
     private val on = HouseholdsEmulatorFixture()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
 
-    private var phone: SecondPhone? = null
-    private val phone2 get() = phone ?: SecondPhone(on).also { phone = it }
-
     @Before
     fun setUp() = on.setUp()
 
     @After
-    fun tearDown() {
-        phone?.tearDown()
-        on.tearDown()
-    }
+    fun tearDown() = on.tearDown()
 
     private fun fixture(block: suspend HouseholdsEmulatorFixture.() -> Unit) = on.emulatorTest { on.block() }
 
@@ -75,11 +68,8 @@ class LeaveListsEmulatorTest {
             assertEquals(listOf(home.id), sharedWith(home.anns)) // only the leaver's lists
         }
 
-    /** Bob's lists as his second phone writes them, signed in there. */
-    private suspend fun secondPhonesLists(): FirestoreLists {
-        phone2.signIn("Bob")
-        return FirestoreLists(phone2.session, phone2.auth, FirestoreCurrentMembership(phone2.session, phone2.auth))
-    }
+    /** What an unshare's page that has [listId] holds, for [LinkedPhone.asItSends] (the queries before it do not). */
+    private fun page(listId: String) = "/lists/$listId"
 
     // trace: M2-147 HH-05.2
     @Test
@@ -87,12 +77,12 @@ class LeaveListsEmulatorTest {
         fixture {
             val home = withBob(bobShares = 1)
             val late = created("Late")
-            val lists2 = secondPhonesLists()
-            val shared =
-                duringTheUnshareOf(home.bobs.single()) { assertEquals(ListSharing.Done, lists2.share(late)) }
-
-            assertEquals(Leaving.Left, households.leave(home.id))
-            shared.await() // the rules let it through: Bob was still a member
+            withLinkedPhone("Bob") { phone ->
+                val shared =
+                    phone.asItSends(page(home.bobs.single())) { assertEquals(ListSharing.Done, lists.share(late)) }
+                assertEquals(Leaving.Left, phone.households.leave(home.id))
+                shared.await() // the rules let it through: Bob was still a member
+            }
             assertEquals(listOf(null, null), sharedWith(home.bobs + late))
             signIn("Ann")
             assertFalse(readable(late))
@@ -105,16 +95,20 @@ class LeaveListsEmulatorTest {
         fixture {
             val home = withBob(bobShares = 1)
             val late = List(2) { created("Late $it") } // on one page, which the deleted one denies as a whole
-            val lists2 = secondPhonesLists()
-            val deleted = duringTheUnshareOf(late.first()) { deleteAsTheResume(late.first()) }
-            val shared =
-                duringTheUnshareOf(home.bobs.single()) {
-                    late.forEach { assertEquals(ListSharing.Done, lists2.share(it)) }
-                }
-
-            assertEquals(Leaving.Left, households.leave(home.id))
-            shared.await()
-            deleted.await()
+            withLinkedPhone("Bob") { phone ->
+                val deleted = CompletableDeferred<Unit>()
+                val shared =
+                    phone.asItSends(page(home.bobs.single())) {
+                        late.forEach { assertEquals(ListSharing.Done, lists.share(it)) }
+                        phone.link.beforeSending(page(late.first())) {
+                            deleteAsTheResume(late.first())
+                            deleted.complete(Unit)
+                        }
+                    }
+                assertEquals(Leaving.Left, phone.households.leave(home.id))
+                shared.await()
+                deleted.await()
+            }
             assertEquals(listOf(null), sharedWith(late.drop(1)))
         }
 
@@ -124,15 +118,15 @@ class LeaveListsEmulatorTest {
         fixture {
             val home = withBob(bobShares = 1)
             val late = created("Late")
-            val lists2 = secondPhonesLists()
-            val shared =
-                duringTheUnshareOf(home.bobs.single()) {
-                    assertEquals(ListSharing.Done, lists2.share(late))
-                    schemaVersion(late, JSONObject().put("stringValue", "1")) // the rules deny its update
-                }
-
-            assertEquals(Leaving.Left, households.leave(home.id))
-            shared.await()
+            withLinkedPhone("Bob") { phone ->
+                val shared =
+                    phone.asItSends(page(home.bobs.single())) {
+                        assertEquals(ListSharing.Done, lists.share(late))
+                        schemaVersion(late, JSONObject().put("stringValue", "1")) // the rules deny its update
+                    }
+                assertEquals(Leaving.Left, phone.households.leave(home.id))
+                shared.await()
+            }
             assertEquals(listOf(home.id), sharedWith(listOf(late))) // the accepted residual of PLAN 3.1 Leave
             assertNull(read("users/${home.bob}")["householdId"])
         }
@@ -240,9 +234,11 @@ class LeaveListsEmulatorTest {
             val ann = signIn("Ann")
             val home = member(households.create("Home"))
             val anns = shared(2)
-            val deleted = duringTheUnshareOf(anns.first()) { deleteAsTheResume(anns.first()) }
-            assertEquals(Deletion.Deleted, households.deleteHousehold(home))
-            deleted.await()
+            withLinkedPhone("Ann") { phone ->
+                val deleted = phone.asItSends(page(anns.first())) { deleteAsTheResume(anns.first()) }
+                assertEquals(Deletion.Deleted, phone.households.deleteHousehold(home))
+                deleted.await()
+            }
             assertEquals(listOf(null), sharedWith(anns.drop(1)))
             assertNull(read("users/$ann")["householdId"])
         }
