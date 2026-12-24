@@ -5331,7 +5331,7 @@ notes = "area:sync-merge. H3 to H5. What an edit, a removal, an Undo or a Redo o
 id = "M3-11.1"
 title = "Domain: the two steps of Undo and Redo through a conflict of an edit"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -5347,7 +5347,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-11.1"]
-notes = "area:sync-merge. H3 to H5: what is not shown yet stays, whichever write of mine landed on it. SYNC-04.1 to .6. Named tests, all offline after an unseen rename (H5): a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version; an item removed that she renamed and ticked comes back as she left it, also when only the tick was unseen; an Undo that was to show her name lands on a newer one, the next Undo shows that; the fields shown only in part. An Undo of my removal that knew only Bo's tick, which he had taken back: the next Undo takes the tick off again; Conflicts.otherSide gives no check then, so that needs a change too (R2-01 (b) of #1423). Random: undoing all shows her last name that a write of mine replaced unseen (for a plain edit or removal, not when it was the value I had seen: H3); the worked-out test lacks that exception and fails about 1 run in 8. Worked-out code and tests, the rest of M3-11.1's, about 250 lines: 0845bc97 (git fetch origin refs/pull/1423/head; Conflicts.otherSide from main)"
+notes = "area:sync-merge. H3 to H5: what is not shown yet stays, whichever write of mine landed on it. SYNC-04.1 to .6. Named tests, all offline after an unseen rename (H5): a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version; an item removed that she renamed and ticked comes back as she left it, also when only the tick was unseen; an Undo that was to show her name lands on a newer one, the next Undo shows that; the fields shown only in part; my other phone's unseen name that it has undone since, where the late Undo lands last, does not come back for good (found in M3-11.1's self-review: Undo shows it and then is off). An Undo of my removal that knew only Bo's tick, which he had taken back: the next Undo takes the tick off again; Conflicts.otherSide gives no check then, so that needs a change too (R2-01 (b) of #1423). Random: undoing all shows her last name that a write of mine replaced unseen (for a plain edit or removal, not when it was the value I had seen: H3); the worked-out test lacks that exception and fails about 1 run in 8. Worked-out code and tests, the rest of M3-11.1's, about 250 lines: 0845bc97 (git fetch origin refs/pull/1423/head; Conflicts.otherSide from main; the fold is in StackFold.kt since M3-11.1). Take along: the six test cases of S3-01 and the one of R3-01 for OtherSideTest, in comments 8026566339 and 8026700403 on #1423, worked out in b99bea98 (git fetch origin refs/pull/1461/head; an early commit of the PR of M3-11.1)"
 
 [[task]]
 id = "M3-11.2"
@@ -7890,8 +7890,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128", "M2-213.1", "M2-213.2"]
-notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown"
+depends_on = ["M2-128", "M2-213.1", "M2-213.2", "M2-213.3", "MO-O25"]
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown. Danish string proposed for the message: 'Nogle ændringer kunne ikke gemmes'"
 
 [[task]]
 id = "M2-213.1"
@@ -7914,6 +7914,17 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-213.1"]
 notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list commits, the session's clear, LostAfterRestartEmulatorTest; a patch is in comment 8009423512 on #1404, from before #1363 (merged), which also changed ItemCommits.kt. Pass null, not the estimated updatedAt, as the time before an edit of an item or list with an unsent write (S1-05 of #1404). A denial forgets the entry at once, so a process that ends before what follows it is queued again (the read-back, a tick or edit held for its item's create) tells nothing: close that or state it as accepted. Tests to add (R2-04 of #1404): a change denied while the app lives leaves the record empty, and a component test, as class A needs one; tag these two and the emulator tests with M2-213.2 as well"
+
+[[task]]
+id = "M2-213.3"
+title = "Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (docs)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-213.2"]
+notes = "Docs only. stories.md SYNC-02.7 with the wording of 7929668571 item 3; docs/privacy section 2 (en and da) names the record that M2-213.2 writes; owner row MO-O25 approves that text"
 
 [[task]]
 id = "M2-203"
@@ -8803,6 +8814,16 @@ depends_on = ["M3-25.1", "M3-17.1"]
 notes = "area:sync-merge. Dropped if the owner says no to 9.7 item 1. M2.md section 9. K16. The entry in the move's batch, its write shape in the next free compat fixture, and the step read back from the log in place of the phone's memory (M3-25). For M3-16 an entry with move is no step and no change of the item: from here my own are steps, others' still count for nothing in H3 and H4 (K17). Named test: I add Milk, rename it and undo that, Anna moves it, and my next Undo takes back the add. docs/privacy, en and da, before the build that writes them: moves are among the stored changes (K20; approver). The log of changes still shows no move (test on its reader). Emulator tests: a move undone after a restart and on another phone of mine; one that someone moved since stays. Tag ITEM-08.16. About 250 lines"
 
 [[task]]
+id = "MO-O25"
+title = "Approve the privacy text on the record of unsettled changes (en, da)"
+milestone = "MO"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-213.3"]
+notes = "Section 2 of docs/privacy, the lines on the record the phone keeps of changes not yet settled, or say what to change. In before the first build that keeps the record, so M2-213 waits for this. The PR that records the approval dates it in the header and footer of both files. Approved 2026-12-24 (8038508439 item 1 on #1430), as quoted in #1469 at 4bc169cd"
+
+[[task]]
 id = "M2-225"
 title = "Data: an open list ends at AccessLost when the member is removed or the household is deleted, and stays live while it waits for queued writes (#790)"
 milestone = "M2"
@@ -9522,6 +9543,40 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+
+[[task]]
+id = "M2-237"
+title = "Tooling: the orchestrator's context fills more slowly"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-237.1", "M2-237.2"]
+notes = "Owner decision 8034374024 on #1430. Split into two PRs: M2-237.1 (short spawn prompts) and M2-237.2 (start-up summary). This row has no work of its own: the PR of M2-237.2 sets it done. Tooling env"
+
+[[task]]
+id = "M2-237.1"
+title = "Tooling: worker spawn prompts of a few lines"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8034374024 on #1430 (the orchestrator's context fills more slowly), part 1. `scripts/spawn_msg.py ... --short` prints a prompt of a few lines with the command the worker runs to print its full message from origin/main, pinned to the PR head and the comments of spawn time, plus the profile line. Metric (MT1): characters of a spawn prompt before and after. Tests first in scripts/test_spawn_msg.py. Tooling env (it edits the orchestrator card)"
+
+[[task]]
+id = "M2-237.2"
+title = "Tooling: a one-page start-up summary for a new orchestrator"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-237.1"]
+notes = "Owner decision 8034374024 on #1430, part 2. One command for the incoming checklist of ORCHESTRATION 5.2 that prints only what a new orchestrator needs in one short page (lock and handover facts, state rows, standing decisions to act on, triggers to recreate, drift and mismatches); the card and 5.2 point to it in place of the long reads; the docs also say that list_triggers is read only with enabled = true and that script help is not read as a routine. Metric (MT1): characters of the start-up reading before and after. Decision 8034374024 also names context % at the first check-in (baseline 26 % in #214, 41 % in #213): the first orchestrator that uses both parts reports it in its `handover-metrics:` line (ORCHESTRATION 5.1), and the PR body says so. This PR also sets M2-237 done. The handover point (HO1) does not change. Tooling env"
+
 [[task]]
 id = "M4-27"
 title = "Tooling: drop the actionlint ignore for the call of ci-slow.yml once a release reads $/"
