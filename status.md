@@ -1520,6 +1520,7 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1473](https://github.com/bondo/tally/issues/1473): M2-251&#58; the journey tests wait for a new list to reach the server before sharing it
+- **PR to merge** [#1477](https://github.com/bondo/tally/issues/1477): M2-244&#58; a merge conflict on a pin line no longer locks the session that merges (#1343)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
