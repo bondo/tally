@@ -8671,6 +8671,17 @@ risk_class = "B"
 depends_on = ["M2-224.1"]
 notes = "Part 2 of M2-224. ci_jobs.expand reads only the exact runner step, with plain scripts/ commands as its list lines; any other form stays as it is, so the checks find none of its commands. No effect until ci.yml has the step (part 3). Tooling env"
 
+[[task]]
+id = "M2-224.3"
+title = "Tooling: a test of scripts/test_merge_ready.py runs a real `git fetch` in the checkout"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224"]
+notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made passes no docs_merge, so merge_ready fetches from origin (--unshallow in a depth-1 checkout) and rewrites .git/FETCH_HEAD. Stub it; then `tasks.py validate` could join the tasks job's list. Found in M2-224. Tooling env"
+
 # slot 5
 [[task]]
 id = "MO-O25"

@@ -979,7 +979,6 @@ class RunnerList(unittest.TestCase):
                 self.assertEqual(ci_jobs.expand(text), text)
 
     def test_an_expression_where_expand_drops_text_is_still_reported(self):
-        Rules.setUp(self)
         listed = (ROOT / CI).read_text()
         line = "          python3 -I scripts/test_check_ci_hardening.py\n"
         name = re.search(r"- name: [^\n]*(?=\n        run: \|\n          " + re.escape(ci_jobs.RUNNER) + ")", listed)[0]
@@ -1033,16 +1032,16 @@ class RunnerList(unittest.TestCase):
     def test_the_tasks_job_runs_its_commands_through_the_runner(self):
         ci = (ROOT / CI).read_text()
         self.assertEqual(ci.count(ci_jobs.RUNNER), 1)
-        commands = [r for r in runs_of(ci_jobs.expand(ci), "tasks") if r and r.startswith("python3 -I scripts/")]
+        commands = [r for r in runs(ci_jobs.expand(ci)) if r and r.startswith("python3 -I scripts/")]
         self.assertGreater(len(commands), 80)
         self.assertEqual(len(commands), len(set(commands)))
-        outside = [r for r in runs_of(ci, "tasks") if r and r.startswith("python3 -I scripts/") and "\n" not in r]
+        outside = [r for r in runs(ci) if r and r.startswith("python3 -I scripts/") and "\n" not in r]
         self.assertEqual(outside, [ALONE], "a script test runs outside the list")
 
     def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
         # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
         # `git fetch` in the same checkout rewrites that file.
-        steps = runs_of((ROOT / CI).read_text(), "tasks")
+        steps = runs((ROOT / CI).read_text())
         listed = next((i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER)), None)
         self.assertIsNotNone(listed, "the tasks job has no runner step")
         self.assertIn(ALONE, steps[:listed])
@@ -1061,10 +1060,6 @@ class RunnerList(unittest.TestCase):
 
 
 ALONE = "python3 -I scripts/tasks.py validate"
-
-
-def runs_of(text, job):
-    return [s.get("run") for s in yaml_load.safe_load(text)["jobs"][job]["steps"]]
 
 
 class SlowWorkflow(unittest.TestCase):
