@@ -413,7 +413,7 @@ class Start(unittest.TestCase):
     def section(self, out, name):
         parts = out.split(f"\n## {name}")
         self.assertEqual(len(parts), 2, f"one `## {name}` section in:\n{out}")
-        return parts[1].split("\n## ", 1)[0]
+        return parts[1].split("\n## ", 1)[0].split("\n\nFetched files:", 1)[0]
 
     def test_the_lock_the_state_issue_and_the_orchestrator_come_first(self):
         code, out, err = self.start()
