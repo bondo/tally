@@ -131,7 +131,7 @@ private class LogWorld(
             Stored("log$i", uid, entries)
         }
 
-    fun phone(stored: List<Stored> = logs) = LogReader(viewer, stored, chunk)
+    fun phone() = LogReader(viewer, logs, chunk)
 }
 
 /** Closes the logs [which], at a time after all their entries; a log with an unsent entry stays open. */
@@ -209,9 +209,10 @@ class ChangeLogTest :
                         .filter { world.rnd.nextBoolean() }
                         .toSet()
                 val closed = world.logs.close(which)
-                val open = world.phone()
-                val shut = world.phone(closed)
-                val later = world.phone()
+                // Full reads: with small ones the 5-read limit can end a page short, closed or not.
+                val open = LogReader(world.viewer, world.logs)
+                val shut = LogReader(world.viewer, closed)
+                val later = LogReader(world.viewer, world.logs)
                 open.load()
                 shut.load()
                 later.load()
