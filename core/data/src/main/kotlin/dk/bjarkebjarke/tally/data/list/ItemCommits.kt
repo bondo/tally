@@ -58,9 +58,9 @@ internal class CommitSeams(
  * the ticks and edits queued before are answered. #1137: a denied write whose read-back finds the list read-only for
  * this app (LIST-01.8) is not resent and gives nothing back; what is dropped so is told of. #1326, #1327: a give-back
  * that comes later than such a read-back reads the list again first ([checkedBack]). Only while the process lives: a
- * write queued before a restart is resent by Firestore, unseen here, and checked at the next start (M2-213): each is
- * noted in the session's record till it landed, or till what follows its denial, a held change's give-back too, is
- * done. One whose read-back got no answer stays there. [classified], [seams]: the tests' seams.
+ * write queued before a restart is resent by Firestore, unseen here, and checked at the next start (M2-213): the
+ * session's record holds it till it landed or what follows its denial is done, so also when a read-back got no answer.
+ * [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
@@ -354,8 +354,7 @@ internal class ItemCommits(
         val sends: Int,
         val was: Instant?,
     ) {
-        /** Its entry in the session's record, once queued; a copy sent again gets its own. */
-        var entry: String? = null
+        var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
     }
 }
 

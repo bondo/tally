@@ -36,7 +36,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Year
 
 // trace: M2-213.1
 // trace: M2-213.2 SYNC-02.3 SYNC-02.5 SYNC-02.6
@@ -50,8 +49,8 @@ import java.time.Year
 class LostAfterRestartEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val kept = FakeQueuedChangeStore()
-    private val reads = Channel<Unit>(Channel.UNLIMITED) // the read-backs that began
-    private var answered = Int.MAX_VALUE // how many of those get an answer before the process ends
+    private val reads = Channel<Unit>(Channel.UNLIMITED) // the read-backs that began, of which
+    private var answered = Int.MAX_VALUE // get an answer before the process ends
 
     @Before
     fun setUp() = on.setUp()
@@ -115,8 +114,7 @@ class LostAfterRestartEmulatorTest {
             deletedElsewhere(listId)
             online({})
             forgotten()
-            val read = FirestoreServerCopy(session, on.auth).read(listId, setOf(milk.id))
-            assertEquals(emptyMap<Any, Any>(), read) // as a list that is gone
+            assertEquals(emptyMap<Any, Any>(), FirestoreServerCopy(session, on.auth).read(listId, setOf(milk.id)))
         }
 
     @Test // R2-04 of #1404
@@ -162,7 +160,7 @@ class LostAfterRestartEmulatorTest {
         val lists = FirestoreLists(session, on.auth, FirestoreCurrentMembership(session, on.auth))
         private val former = FirestoreFormerMembers(session, on.auth)
         private val seams = CommitSeams(::readBack, checkSeconds = NEVER_S)
-        val items = FirestoreItems(session, on.auth, { Year.now().value }, former, seams)
+        val items = FirestoreItems(session, on.auth, { 0 }, former, seams)
         private val sent = TaskCompletionSource<Unit>()
 
         /** Waits till [online] sent the queue; past the [answered] first ones, none is answered. */
