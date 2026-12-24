@@ -183,11 +183,11 @@ class ClosedBeforeAnswerEmulatorTest {
             with(screen) {
                 opened(listId, phone.items) { shown ->
                     shown.until("the server's answers") { (it as? OpenList.Open)?.items?.size == 1 }
-                    delay(HOUSEHOLD_ANSWERS_MS)
+                    delay(3 * SLOW_MS) // the listens on the household, which start now, are answered
                     val path = EmulatorRest.document("households/$home/members/${phone.uid}")
                     EmulatorRest.commitAsAdmin(JSONObject().put("delete", path), idempotent = true)
                     delay(BEFORE_ANSWER_MS)
-                    EmulatorRest.commitAsAdmin(update("lists/$listId", "name" to str("Food")), idempotent = true)
+                    access(listId, "cleo")
                     item(listId, "Bread") // the server checks both of the list's listeners
                     shown.until("access lost") { it == OpenList.AccessLost }
                 }
@@ -262,9 +262,6 @@ class ClosedBeforeAnswerEmulatorTest {
 
         /** The listens are sent, and [SLOW_MS] still holds their denials. */
         const val BEFORE_ANSWER_MS = 200L
-
-        /** The listens on the household start after the list's answer, and are answered [SLOW_MS] later. */
-        const val HOUSEHOLD_ANSWERS_MS = 3 * SLOW_MS
         const val LISTS = 25
         const val POLL_MS = 20L
     }

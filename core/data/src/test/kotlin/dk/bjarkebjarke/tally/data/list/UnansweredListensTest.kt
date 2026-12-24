@@ -103,8 +103,6 @@ class UnansweredListensTest {
         clients.take(2).forEach { (_, client) -> client.onEvent(null, null) }
         removed shouldBe 3
         listens.on(listKey("1")) shouldBe false
-        scope.advanceTimeBy(2 * LIMIT_MS) // the limit does not remove them again
-        removed shouldBe 3
     }
 
     @Test

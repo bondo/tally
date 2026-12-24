@@ -285,8 +285,6 @@ class OpenListHouseholdEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val MEMBERS = 3
-
-        /** Well above the emulator's answer. */
-        const val REFUSED_MS = 500L
+        const val REFUSED_MS = 500L // well above the emulator's answer
     }
 }
