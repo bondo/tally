@@ -101,6 +101,7 @@ private class Phone(
             mine(id, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
         } else {
             withClue("$plan of $step, an item she left alone") { (ItemField.entries + null).any(since) shouldBe true }
+            withClue("$step, dropped") { history.stacks().run { undo + redo }.none { it == step } shouldBe true }
         }
         return plan
     }
@@ -297,7 +298,7 @@ class OpenHistoryTest :
             plans.count { it == StepPlan.ChangedSince } shouldBeGreaterThan 100
         }
 
-        test("undoing all gives back every value she did not write, and redoing all the last state") {
+        test("undoing all gives back the items she left alone, and redoing all the last state") {
             checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val phone = Phone("A", "B", "C")
