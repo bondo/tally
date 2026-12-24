@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
+import dk.bjarkebjarke.tally.domain.list.pinnedFirst
 import dk.bjarkebjarke.tally.domain.list.shownBy
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,7 +103,7 @@ class ListsViewModel
                 .flatMapLatest { verified ->
                     // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
                     if (verified) {
-                        val view = view(viewSources.lastOpened, viewSources.choices, chosen, chosenType)
+                        val view = view(viewSources, chosen, chosenType)
                         listsState(lists, account.me, details, banners.updates(), view)
                     } else {
                         flowOf(ListsUiState.Loading)
@@ -137,23 +138,32 @@ class ListsViewModel
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
-/** What picks and orders the rows: the last-opened times (epoch ms by list id), the [sort] and the [type] shown. */
+/**
+ * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] lists, the [sort] and the
+ * [type] shown.
+ */
 private data class View(
     val opened: Map<String, Long>,
+    val pinned: Set<String>,
     val sort: ListSort,
     val type: ListTypeFilter,
 )
 
 /** The stored choices, or those made on this screen since: they apply at once, also when they are not saved. */
 private fun view(
-    lastOpened: LastOpenedStore,
-    store: ListSortStore,
+    sources: ListViewSources,
     sort: Flow<ListSort?>,
     type: Flow<ListTypeFilter?>,
-): Flow<View> =
-    combine(lastOpened.times(), store.choice(), sort, store.shownType(), type) { opened, kept, now, keptType, nowType ->
-        View(opened, now ?: kept, nowType ?: keptType)
+): Flow<View> {
+    val store = sources.choices
+    val chosen =
+        combine(store.choice(), sort, store.shownType(), type) { kept, now, keptType, nowType ->
+            (now ?: kept) to (nowType ?: keptType)
+        }
+    return combine(sources.lastOpened.times(), sources.pins.pinned(), chosen) { opened, pinned, (order, shown) ->
+        View(opened, pinned, order, shown)
     }
+}
 
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
@@ -180,16 +190,17 @@ private fun listsState(
                 } ?: flowOf(emptyMap())
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
-            combine(lists.overview(), names, view, shown) { visible, byUid, (opened, sort, type), bar ->
+            combine(lists.overview(), names, view, shown) { visible, byUid, picked, bar ->
                 val all = visible.orEmpty()
-                val rows = ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort)
+                val listed = ListRows.of(all.shownBy(picked.type), picked.opened, user.uid, byUid, picked.sort)
+                val rows = pinnedFirst(listed, picked.pinned)
                 ListsUiState.Loaded(
                     rows,
                     bar,
-                    sort,
+                    picked.sort,
                     failed = visible == null,
-                    type = type,
-                    allHidden = hidesEveryList(all, type),
+                    type = picked.type,
+                    allHidden = hidesEveryList(all, picked.type),
                 )
             }
         }
