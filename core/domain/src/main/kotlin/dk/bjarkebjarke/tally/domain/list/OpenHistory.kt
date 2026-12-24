@@ -38,7 +38,7 @@ class OpenHistory(
     /**
      * Notes [change] of [itemId], its values as stored (a trimmed name), before it is sent; [item]: the phone's copy it
      * was planned on, null when not there. An Undo or Redo names its step ([HistoryStep.id]) as [undoes] or [redoes].
-     * The entry's id, for [settled].
+     * The entry's id, for [settled], [denied] and [resent].
      */
     @Synchronized
     fun note(
@@ -68,27 +68,28 @@ class OpenHistory(
     }
 
     /**
-     * The server refused the write noted as [id], so it is as if never made: no step, and an Undo or Redo leaves its
-     * step as it was (M3.md H2: a denied batch leaves no entry). An older step of the same field may then count as
-     * changed by others, as the copy goes back to a value from before that write.
+     * The server refused the write noted as [id], so it is as if never made (M3.md H2: a denied batch leaves no entry):
+     * no step, and an Undo or Redo gives its step back. What it wrote counts as changed by others since all the same:
+     * the server may hold someone else's value there, which looks like mine if I wrote the item again (S1-01 of #1420).
+     * So an older step of mine of the same field, or the one given back, is dropped at its tap, also when nobody did.
      */
     @Synchronized
     fun denied(id: String) {
         denied += id
+        val entry = entries.first { it.id == id }
+        val others = items.getValue(entry.itemId).others
+        entry.change.slots().forEach { others[it] = maxOf(others[it] ?: id, id) }
         steps.value = stacks().offered
     }
 
     /**
-     * The write noted as [id], once [denied], is sent again, planned on what the server held then. That may be a change
-     * of someone else that this phone never showed, which an Undo would write over, so what it wrote counts as changed
-     * by others since.
+     * The write noted as [id], once [denied], is sent again, planned on what the server held then, so it is a step
+     * again. What it wrote still counts as changed by others since: it may have landed on a change of someone else that
+     * this phone never showed, which its Undo would write over.
      */
     @Synchronized
     fun resent(id: String) {
         denied -= id
-        val entry = entries.first { it.id == id }
-        val others = items.getValue(entry.itemId).others
-        entry.change.slots().forEach { others[it] = maxOf(others[it] ?: id, id) }
         steps.value = stacks().offered
     }
 
