@@ -22,3 +22,10 @@ fun createFacts(
     val lines = (own + others).joinToString(" | ").ifEmpty { "no Firestore warning" }
     return "create log: ${lines.take(LINE_CHARS)}\nserver: ${server.lines().joinToString(" ").take(LINE_CHARS)}"
 }
+
+/** Which outcome of a create the household screen says it shows. */
+fun createMessageFact(
+    createFailed: Boolean,
+    needsConnection: Boolean,
+    alreadyInHousehold: Boolean,
+): String = "$createFailed $needsConnection $alreadyInHousehold"
