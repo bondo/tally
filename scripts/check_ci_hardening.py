@@ -3,7 +3,7 @@
   * every job in ci.yml, ci-slow.yml, guards.yml and status.yml has `timeout-minutes`, a whole number from 1 to 60 (GitHub's default is 6 hours),
   * M2-206: ci-slow.yml need not exist. Where it does, it holds exactly the jobs a draft skips, held to the rules of ci.yml below, no
     job is in both, a ready PR starts it, ci.yml calls it on a push to main in exactly one job (which alone needs no timeout), and it
-    has its own concurrency group and ci.yml's `env`,
+    has its own concurrency group and ci.yml's `env`. Neither file has a top-level key outside TOP_LEVEL, or `defaults` on a job,
   * python and node come from actions/setup-python and actions/setup-node, not from the runner image: a job that runs python3, pip,
     a shell script that runs python3, node, npm or npx (or a script that runs node) has the setup step before its first such step,
     one python minor and one node major in every job,
@@ -390,6 +390,8 @@ def ci_surface_problems(root):
         for key in sorted(set(_load(root, path)) - TOP_LEVEL, key=str):
             problems.append(f"{path.rsplit('/', 1)[1]}: top-level key `{key}` is not allowed (`defaults` could make every step do nothing)")
         for name, job in (_load(root, path).get("jobs") or {}).items():
+            if "defaults" in (job or {}):
+                problems.append(f"{path.rsplit('/', 1)[1]} job {name}: `defaults` is not allowed (it could make every step do nothing)")
             if sum(_is_upload(s) for s in _steps(job)) > {"unit": 1, "screenshots": 1, "ui": 1}.get(name, 0):
                 problems.append(
                     f"{path.rsplit('/', 1)[1]}: artifact upload outside the unit test reports, the screenshots diffs and the ui job's "
