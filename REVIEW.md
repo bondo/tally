@@ -30,7 +30,7 @@ author and reviewer. Source of the process: `docs/PLAN.md` section 6.
 8. **Process files and suppressions**: every `// justified:` reason is true and specific (the guard only requires 3 words); no disabled tests,
    baselines or lowered thresholds (`scripts/guards.sh` catches the mechanical cases; check intent).
 9. **Scope**: one concern per PR; flag unrelated changes.
-10. **Test-first**: every code change, tooling included (hooks, scripts, guards, CI checks, metrics, status line), needs
+10. **Test-first** (four kinds of commit need none: ORCHESTRATION §2.0): every code change, tooling included (hooks, scripts, guards, CI checks, metrics, status line), needs
     automated tests wired into `scripts/verify.sh` and CI, including negative cases (the check must fail on bad input).
     The commit order must show the failing test first, then the fix. Flag any untested change or untested tooling
     (`major` when it is a gate or guard, otherwise `minor`; see Severity).

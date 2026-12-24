@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -162,6 +163,40 @@ class ClosedBeforeAnswerEmulatorTest {
             }
             delay(SLOW_MS) // the other denial has come
             access(listId, phone.uid)
+            assertOpens(phone, listId)
+        }
+
+    // trace: M2-225 SYNC-02.4
+
+    /** Ann's removal from the household ends the list; the denials of its own listeners are on their way. */
+    @Test
+    fun aListLostWithItsHouseholdOpensOnceItsMemberIsBack() =
+        onSlowPhone(SLOW_MS) { phone ->
+            val listId = othersList()
+            val home = "household-$listId"
+            val member = update("households/$home/members/${phone.uid}", "displayName" to str("Ann"))
+            val live = JSONObject().put("booleanValue", false)
+            EmulatorRest.commitAsAdmin(
+                update("households/$home", "deleted" to live, "name" to str("Home"), "ownerUid" to str("bob")),
+                member,
+                update("lists/$listId", "sharedWith" to str(home)),
+                idempotent = true,
+            )
+            with(screen) {
+                opened(listId, phone.items) { shown ->
+                    shown.until("the server's answers") { (it as? OpenList.Open)?.items?.size == 1 }
+                    delay(3 * SLOW_MS) // the listens on the household, which start now, are answered
+                    val path = EmulatorRest.document("households/$home/members/${phone.uid}")
+                    EmulatorRest.commitAsAdmin(JSONObject().put("delete", path), idempotent = true)
+                    delay(BEFORE_ANSWER_MS)
+                    access(listId, "cleo")
+                    item(listId, "Bread") // the server checks both of the list's listeners
+                    shown.until("access lost") { it == OpenList.AccessLost }
+                }
+            }
+            delay(SLOW_MS)
+            with(screen) { phone.session.untilDenied(listId) }
+            EmulatorRest.commitAsAdmin(member, idempotent = true)
             assertOpens(phone, listId)
         }
 

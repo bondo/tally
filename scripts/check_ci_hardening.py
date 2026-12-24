@@ -445,7 +445,7 @@ def _parsed_uses(workflow):
 
 
 def pin_problems(root):
-    """Every `uses:` of a remote action is `owner/repo@<40 hex> # vX.Y` on a line of its own (a local ./ action has no sha).
+    """Every `uses:` of a remote action is `owner/repo@<40 hex> # vX.Y` on a line of its own (a local ./ or $/ one has no sha).
     The line rule accepts refs; every `uses` the YAML parser sees must be one of them, so anything the line rule cannot read
     (flow style, quoted key, a value on the next line) fails closed."""
     problems = []
@@ -453,14 +453,14 @@ def pin_problems(root):
         accepted = []
         for line in path.read_text().splitlines():
             m = USES_LINE.match(line)
-            if not m or m["ref"].startswith("./"):
+            if not m or m["ref"].startswith(("./", "$/")):
                 continue
             if PINNED.fullmatch(m["ref"]) and TAG_COMMENT.match(m["rest"]):
                 accepted.append(m["ref"])
             else:
                 problems.append(f"{path.name}: {m['ref']} must be pinned to a commit sha with a version tag comment (`@<40 hex> # v1.2.3`)")
         for ref in _parsed_uses(yaml_load.safe_load(path.read_text()) or {}):
-            if str(ref).startswith("./"):
+            if str(ref).startswith(("./", "$/")):
                 continue
             if str(ref) in accepted:
                 accepted.remove(str(ref))
