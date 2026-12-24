@@ -40,6 +40,7 @@ WEIGHTS = {
     "test_pretooluse_guard.py": 6,
     "test_guard_linter_dir.py": 5,
     "test_run_hook_tests.py": 4,
+    "test_run_parallel.py": 5,
     "test_context_guard.py": 3,
     "test_stop_verify_guard.py": 4,
 }

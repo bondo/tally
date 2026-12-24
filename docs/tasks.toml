@@ -5106,7 +5106,7 @@ notes = "Answered 2026-12-22: 7960339699 items 3 and 4 (only my own changes; sho
 id = "M3-O4"
 title = "Approve the undo and redo wireframes (M3-03) and the draft stories ITEM-06, ITEM-07, SYNC-04 and AUTH-04.5"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-03"]
@@ -7032,6 +7032,17 @@ notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, Re
 # slot 1
 
 [[task]]
+id = "M2-221"
+title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Follow-up #867 (R8-06). CrashReports is suspend; PreferencesCrashReports writes, switches Crashlytics and deletes unsent reports on the IO dispatcher, one choice at a time in the order made, and answers the latest choice from memory once read, so the switch does not jump when Account opens. applyStored() at start-up stays on the main thread. Tests: PreferencesCrashReportsTest, AccountViewModelTest."
+
+[[task]]
 id = "M1-291"
 title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
 milestone = "M1"
@@ -7329,6 +7340,18 @@ depends_on = []
 notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/DeleteAccountSteps.kt holds the confirm, password, code step and run for both; the dialog that can be cancelled (Account) and the one that cannot (the start) differ in the host it is given. One wanted change of behaviour: typing a new password clears the old error at the start of the app too. DeleteAccountViewModel.errorShown (dead, see M2-175.1) is removed"
 
 # slot 2
+
+[[task]]
+id = "M2-222"
+title = "M2-FU batch: the lowered-threshold check compares every number of a line, not the first one only (#1411)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "#1411. guards.sh read the first number of a line. It now also refuses any other lowered number on a check-setting line, so what cannot be told from the threshold is refused (docs/guards-known-gaps.md). Tooling env"
+
 [[task]]
 id = "M1-292"
 title = "M1-FU batch: merge_ready.py --wait ends before the foreground limit, and a replaced CI run hides no result (#1023, #1338)"
@@ -7627,7 +7650,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128", "M2-213.1", "M2-213.2"]
-notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text)"
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown"
 
 [[task]]
 id = "M2-213.1"
@@ -7644,7 +7667,7 @@ notes = "area:sync-merge. QueuedRecord, LostAfterRestart and their fakes in core
 id = "M2-213.2"
 title = "Data layer of M2-213: note each queued write on the record, and read back what landed"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -8181,7 +8204,7 @@ notes = "Owner decision 7956655498 on #1088. Words only: ORCHESTRATION 7.2.4 bec
 id = "M2-164.1"
 title = "Tooling: remove the unused Sonnet review trial code and lines"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8469,6 +8492,28 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M2-49.5"]
 notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and the Google re-auth before a deletion keep Firebase's second-factor resolver where the password path keeps it, and show the same code screen. Change password re-auths with the password only. The Auth emulator does not exercise TOTP, so the resolver is hand-made in tests; that Firebase joins the two sign-ins into one account is for the owner's try-out M2-O4 (#1211)."
+
+[[task]]
+id = "M2-224"
+title = "Tooling: the `tasks` CI job runs its script tests four at a time (CI speed review, proposal 6)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224.1"]
+notes = "#1207 comment 7973387338, proposal 6. Three PRs from the branch m2/tasks-parallel-224, one at a time: the runner (M2-224.1), how the checks read its list, then the `tasks` job of ci.yml (finishes this row). Tooling env"
+
+[[task]]
+id = "M2-224.1"
+title = "Tooling: scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one did not pass"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartable or never-started command fails the run, each output in its own block. Tooling env"
 
 # slot 5
 [[task]]
@@ -9200,8 +9245,30 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
+depends_on = ["M2-197", "M2-197.1.1", "M2-197.1.2"]
+notes = "Split into M2-197.1.1 (domain) and M2-197.1.2 (data); done when M2-197.1.2 merges. M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the deploy of M2-197. Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. Domain: pinnedFirst puts pinned ids first in both sort orders (property tests: nothing lost or doubled, each half in the chosen order, unknown ids ignored, also under the type filter when M2-198.1 is in), ListRow says pinned. Data: a repository over usersDoc, no new document; update() with arrayUnion or arrayRemove; a field of a wrong type or with a wrong entry reads as none; a refusal at 500 before anything is queued; a fake. FirestoreCurrentMembership.current() gets distinctUntilChanged: first a failing test that a pin does not start the overview's listeners again. Write shapes user.pin and user.unpin with the next free compat fixture, OldShape for a users doc without pinned, label test:upgrade. Emulator tests: two phones pin offline and both stay, a list no longer shared and shared again, a pin queued before the account is deleted does not bring the doc back. File of open PR #1344 (ListModule). About 400 changed lines; split point: the domain part first"
+
+[[task]]
+id = "M2-197.1.1"
+title = "Domain: pinned lists come first in both orders"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
 depends_on = ["M2-197"]
-notes = "M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the deploy of M2-197. Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. Domain: pinnedFirst puts pinned ids first in both sort orders (property tests: nothing lost or doubled, each half in the chosen order, unknown ids ignored, also under the type filter when M2-198.1 is in), ListRow says pinned. Data: a repository over usersDoc, no new document; update() with arrayUnion or arrayRemove; a field of a wrong type or with a wrong entry reads as none; a refusal at 500 before anything is queued; a fake. FirestoreCurrentMembership.current() gets distinctUntilChanged: first a failing test that a pin does not start the overview's listeners again. Write shapes user.pin and user.unpin with the next free compat fixture, OldShape for a users doc without pinned, label test:upgrade. Emulator tests: two phones pin offline and both stay, a list no longer shared and shared again, a pin queued before the account is deleted does not bring the doc back. File of open PR #1344 (ListModule). About 400 changed lines; split point: the domain part first"
+notes = "Split of M2-197.1 at the point its row names: pinnedFirst, ListRow.pinned and the limit of 500 (canPin), with property tests, under the type filter too. No behaviour change: nothing calls it yet. About 120 changed lines"
+
+[[task]]
+id = "M2-197.1.2"
+title = "Data: the pins in my users doc, read and written, and the Lists screen's order from them"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-197.1.1"]
+notes = "The rest of M2-197.1 (its row has the details). Merge after the owner approved the deploy of M2-197. It has: the repository over usersDoc and its interface and fake, ListsViewModel with its test, distinctUntilChanged with a failing test first, the write shapes user.pin and user.unpin with the next compat fixture, OldShape and the emulator tests. The fixture repeats every shape (about 600 generated lines), so the PR needs the big-pr label (orchestrator) as well as test:upgrade. M2-197.1 is done when this merges. About 350 changed lines by hand"
 
 [[task]]
 id = "M2-197.2"
