@@ -293,6 +293,9 @@ suspend fun <T : Any> writeTries(
     attempt: suspend () -> T?,
 ): T = (1..WRITE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: failed
 
+/** M2-173.1: [attempt], an unshare of the user's own lists, which answers null, or its denial. */
+suspend fun <E : Any> triesUntilAllowed(attempt: suspend () -> E?): E? = attempt()
+
 /**
  * Whether a denied page of the owner's unshare in Remove member (PLAN 3.1, M2-147) ends it, so that the marker is
  * deleted: the person is a [memberAgain] of the live household, or it was deleted. Otherwise a list changed after the

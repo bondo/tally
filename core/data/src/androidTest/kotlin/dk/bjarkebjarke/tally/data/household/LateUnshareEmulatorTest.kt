@@ -147,7 +147,7 @@ class LateUnshareEmulatorTest {
             assertEquals(listOf(null), fields("users/${bobs.bob}", "householdId"))
         }
 
-    // trace: M2-173.1 HH-06.6
+    // trace: M2-173.1
     @Test
     fun aPageDeniedInEveryTryStopsTheSelfHealBeforeP6AndTheClear() =
         onBobsPhone(shares = 1, householdDeleted = true) { phone, bobs ->
