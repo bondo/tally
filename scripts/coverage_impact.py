@@ -258,6 +258,9 @@ def device() -> tuple[str, list[str]]:
         if not any(f.stat().st_size for f in (Path(DEVICE_OUTPUTS) / directory).rglob(pattern)):
             raise CoverageError(f"no execution data of the {kind} under {DEVICE_OUTPUTS}/{directory}: the report does not hold both")
     counts = totals(DEVICE_REPORT)
+    # The files alone do not show what went into the report: one session is the JVM tests without the device.
+    if len(read_xml(DEVICE_REPORT, "report").findall("sessioninfo")) < 2:
+        raise CoverageError(f"{DEVICE_REPORT} holds fewer than one JaCoCo session of the JVM tests and one of the emulator tests")
     try:
         floors = parse_floor(Path(DEVICE_FLOOR).read_text(encoding="utf-8"))
     except OSError as e:
@@ -294,7 +297,9 @@ def figure_problems(text: str) -> list[str]:
     if not scopes:
         problems.append("no measured commit")
     for commit, found in scopes.items():
-        if found.count(DEVICE_SCOPE) > 1 or sorted(s for s in found if s != DEVICE_SCOPE) != sorted(FIGURE_REPORTS):
+        if found.count(DEVICE_SCOPE) > 1:
+            problems.append(f"{commit} has more than one {DEVICE_SCOPE} row")
+        if sorted(s for s in found if s != DEVICE_SCOPE) != sorted(FIGURE_REPORTS):
             problems.append(f"{commit} needs one row for each of {', '.join(FIGURE_REPORTS)}")
     return problems
 

@@ -635,7 +635,8 @@ class DeviceCoverage(unittest.TestCase):
             "enableUnitTestCoverage",
             'dependsOn("testDebugUnitTest")',
             # The JVM tests run after the emulator tests: beside them they would share the CPU, before them a failure would stop them.
-            'it.name == "testDebugUnitTest" }.configureEach { mustRunAfter("connectedDebugAndroidTest") }',
+            'val jvmTests = tasks.matching { it.name == "testDebugUnitTest" }',
+            'jvmTests.configureEach { mustRunAfter("connectedDebugAndroidTest") }',
             'mustRunAfter("connectedDebugAndroidTest")\n                    executionData',
             '"unit_test_code_coverage/debugUnitTest/*.exec"',
             '"code_coverage/**/*.ec"',

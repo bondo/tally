@@ -83,7 +83,7 @@ EXPECTED_UI = {
                 "&& ./gradlew --console=plain :app:connectedDebugAndroidTest "
                 ":core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest :core:data:deviceCoverageReport -Ptally.deviceCoverage=true "
                 "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs "
-                'processdeath/build/outputs ; false)"',
+                'processdeath/build/outputs core/data/build/test-results ; false)"',
             },
         },
         # M2-149.1: :core:data's coverage floor, on the report the build above wrote.

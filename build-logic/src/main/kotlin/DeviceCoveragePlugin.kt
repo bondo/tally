@@ -54,6 +54,9 @@ class DeviceCoveragePlugin : Plugin<Project> {
                 enableUnitTestCoverage = true
             }
         }
+        // After the emulator tests: beside them the JVM tests share the CPU, and a failure before them stops them.
+        val jvmTests = tasks.matching { it.name == "testDebugUnitTest" }
+        jvmTests.configureEach { mustRunAfter("connectedDebugAndroidTest") }
         val components = extensions.getByType<LibraryAndroidComponentsExtension>()
         components.onVariants(components.selector().withBuildType("debug")) { variant ->
             val report =
