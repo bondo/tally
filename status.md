@@ -9,8 +9,8 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 379/422 (89%) | 43 |
-| M3 | Undo and redo | 14/44 (31%) | 30 |
+| M2 | Inventory lists | 380/423 (89%) | 43 |
+| M3 | Undo, redo and a log of changes | 15/54 (27%) | 39 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 48/52 (92%) | 4 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 379/422 done (89%), 43 open.
+**Progress:** 380/423 done (89%), 43 open.
 
 ### Tasks
 
@@ -921,8 +921,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-149.1 | &#58;core&#58;data coverage counts its emulator tests and has a floor | done | M2-149 | implementer |  |
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
-| M2-219.1 | Tooling&#58; approve_facts.py proves test-first kinds 3 and 4 | in progress | M2-219 | implementer | [#1488](https://github.com/bondo/tally/issues/1488) |
-| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | blocked | M2-219.1 | implementer |  |
+| M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
+| M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 | ready | M2-219.1 | implementer |  |
+| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | blocked | M2-219.1.1 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -971,7 +972,7 @@ flowchart LR
     n38["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
     n39["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n41["M2-219.1 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n41["M2-219.1.1 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
     n42["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
     n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1030,11 +1031,11 @@ flowchart LR
     classDef ext fill:#eaeef2,stroke:#59636e,color:#1f2328,stroke-dasharray:2 2
 ```
 
-## M3 Undo and redo
+## M3 Undo, redo and a log of changes
 
-Undo and redo of my own changes in each list, without a step limit; a conflict shows its other side.
+Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 14/44 done (31%), 30 open.
+**Progress:** 15/54 done (27%), 39 open.
 
 ### Tasks
 
@@ -1047,7 +1048,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-O4 | Approve the undo and redo wireframes (M3-03) and the draft stories ITEM-06, ITEM-07, SYNC-04 a… | done | M3-03 | owner |  |
 | M3-O5 | One console setting&#58; stop indexing the history fields Tally never searches | owner to-do | M3-08 | owner |  |
 | M3-O6 | Raise the minimum app version to the build that can share and delete lists with a history | owner to-do | M3-12, M3-13 | owner |  |
-| M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1 | owner |  |
+| M3-O7 | R10 device notes for M3 (docs/reviews/README.md 3.5) | owner to-do | M3-18, M3-19.1, M3-24.7 | owner |  |
 | M3-O8 | A throwaway Firebase project to try the history query for real | owner to-do | M3-06.1 | owner |  |
 | M3-02 | Domain&#58; history entries, their order, and the Undo and Redo stacks | done | none | implementer |  |
 | M3-02.1 | Domain&#58; what the next Undo or Redo may write, and when it is left alone | done | M3-02 | implementer |  |
@@ -1080,10 +1081,20 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-19 | Rules&#58; the list's name in the history | blocked | M3-10 | implementer |  |
 | M3-19.1 | Data&#58; undo and redo of a list's rename, with its message | blocked | M3-15.1, M3-17, M3-19 | implementer |  |
 | M3-20 | Done-when&#58; two phones, one conflict, Undo shows the other side | blocked | M3-18 | implementer |  |
-| M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18 | process |  |
-| M3-22 | R8 milestone quality review for M3 (issue 65 review catalogue) | blocked | M3-14, M3-19.1, M3-20, M3-21, M3-23 | process |  |
+| M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18, M3-24.7 | process |  |
+| M3-22 | R8 milestone quality review for M3 (issue 65 review catalogue) | blocked | M3-14, M3-19.1, M3-20, M3-21, M3-23, M3-24.7 | process |  |
 | M3-23 | A monthly look at the stored size (docs) | blocked | M3-15.1 | process |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23 | implementer |  |
+| M3-O9 | Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08 | owner to-do | M3-24.1 | owner |  |
+| M3-24 | Plan&#58; a screen with the log of changes of a list (docs) | done | M3-01 | planner |  |
+| M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | ready | M3-24 | planner |  |
+| M3-24.2 | Domain&#58; the changes of several people in one order, a page at a time | ready | M3-24 | implementer |  |
+| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | blocked | M3-24.2, M3-O9 | implementer |  |
+| M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
+| M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
+| M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
+| M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | ready | M3-24 | implementer |  |
+| M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1120,12 +1131,22 @@ flowchart LR
     n26["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
     n27["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n28["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n29["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n29["M3-O9 Approve the wireframes and texts of t… (owner to-do)"]:::owner
+    n30["M3-24.1 Wireframes, flow and texts for the l… (ready)"]:::ready
+    n31["M3-24.2 Domain: the changes of several people … (ready)"]:::ready
+    n32["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
+    n33["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
+    n34["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n35["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
+    n36["M3-24.6 UI: the Lists screen stops listening w… (ready)"]:::ready
+    n37["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n38["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
     n9 --> n0
     n14 --> n1
     n15 --> n1
     n22 --> n2
     n24 --> n2
+    n37 --> n2
     n4 --> n5
     n5 --> n6
     n6 --> n7
@@ -1157,37 +1178,60 @@ flowchart LR
     n22 --> n25
     n7 --> n26
     n22 --> n26
+    n37 --> n26
     n16 --> n27
     n24 --> n27
     n25 --> n27
     n26 --> n27
     n28 --> n27
+    n37 --> n27
     n18 --> n28
-    n4 --> n29
-    n5 --> n29
-    n6 --> n29
-    n7 --> n29
-    n8 --> n29
-    n9 --> n29
-    n10 --> n29
-    n11 --> n29
-    n12 --> n29
-    n13 --> n29
-    n14 --> n29
-    n15 --> n29
-    n16 --> n29
-    n17 --> n29
-    n18 --> n29
-    n19 --> n29
-    n20 --> n29
-    n21 --> n29
-    n22 --> n29
-    n23 --> n29
-    n24 --> n29
-    n25 --> n29
-    n26 --> n29
-    n27 --> n29
-    n28 --> n29
+    n30 --> n29
+    n31 --> n32
+    n29 --> n32
+    n32 --> n33
+    n19 --> n34
+    n33 --> n34
+    n33 --> n35
+    n29 --> n35
+    n21 --> n37
+    n24 --> n37
+    n34 --> n37
+    n35 --> n37
+    n36 --> n37
+    n4 --> n38
+    n5 --> n38
+    n6 --> n38
+    n7 --> n38
+    n8 --> n38
+    n9 --> n38
+    n10 --> n38
+    n11 --> n38
+    n12 --> n38
+    n13 --> n38
+    n14 --> n38
+    n15 --> n38
+    n16 --> n38
+    n17 --> n38
+    n18 --> n38
+    n19 --> n38
+    n20 --> n38
+    n21 --> n38
+    n22 --> n38
+    n23 --> n38
+    n24 --> n38
+    n25 --> n38
+    n26 --> n38
+    n27 --> n38
+    n28 --> n38
+    n30 --> n38
+    n31 --> n38
+    n32 --> n38
+    n33 --> n38
+    n34 --> n38
+    n35 --> n38
+    n36 --> n38
+    n37 --> n38
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1509,7 +1553,7 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 77 | 1 | 15 | Inventory lists |
-| M3 | 16 | 0 | 7 | Undo and redo |
+| M3 | 16 | 0 | 18 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
 
@@ -1517,7 +1561,7 @@ flowchart LR
 |---|---|---|
 | Class A | 71 | 26 |
 | Class B | 42 | 8 |
-| Class C | 70 | 88 |
+| Class C | 70 | 89 |
 
 Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 
@@ -1555,8 +1599,7 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1486](https://github.com/bondo/tally/issues/1486): M3-24&#58; Plan&#58; a screen with the log of changes of a list (docs)
-- **PR to merge** [#1488](https://github.com/bondo/tally/issues/1488): M2-219.1&#58; approve_facts.py proves test-first kind 4
+- **PR to merge** [#1482](https://github.com/bondo/tally/issues/1482): M2-197.1.2&#58; the pins in my users doc, read and written
 - **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
@@ -1570,4 +1613,4 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **task** M2-199: waits on M2-199.2
 - **task** M2-199.1: waits on M2-199, M2-197.1
 - **task** M2-199.3: waits on M2-199.1, M2-199.2, M2-197.3
-- **task** M2-219.2: waits on M2-219.1
+- **task** M2-219.2: waits on M2-219.1.1
