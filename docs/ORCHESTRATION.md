@@ -658,12 +658,13 @@ When a batch closes, record rounds, findings per round, total cost and incidents
   which blocks every Bash, Edit and Write call of that session, `git merge --abort` too. So a tooling session whose branch changes the guard merges
   `main` with this one command (commit and push first, then `git fetch origin main`), which keeps the guard runnable:
 
-  `git merge --no-edit origin/main || { grep -q '^<<<<<<< ' scripts/hooks/pretooluse_guard.py && cp scripts/hooks/pretooluse_guard.py /tmp/pretooluse_guard.conflict && git show origin/main:scripts/hooks/pretooluse_guard.py > scripts/hooks/pretooluse_guard.py; }`
+  `git merge --no-edit origin/main || { grep -q '^<<<<<<< ' scripts/hooks/pretooluse_guard.py && cp scripts/hooks/pretooluse_guard.py /tmp/pretooluse_guard.conflict && git show origin/main:scripts/hooks/pretooluse_guard.py > /tmp/pretooluse_guard.main && cp /tmp/pretooluse_guard.main scripts/hooks/pretooluse_guard.py; }`
 
-  When the guard conflicted, the checkout now holds `main`'s guard and `/tmp/pretooluse_guard.conflict` holds both sides: read it, write the
-  branch's own change into the guard again, and finish the merge. Every other conflict, the SHA-256 pins in `scripts/hooks/guard.pins` included,
-  leaves the guard running: a pin file with conflict markers only refuses the calls it pins until it is resolved (take each line from `sha256sum`
-  of the merged file). A session that is already blocked cannot recover itself: it reports and ends, and a fresh session starts from the pushed head.
+  When the guard conflicted, the command ends with exit 0 although the merge is unfinished (check `git status`): the checkout holds `main`'s guard
+  and `/tmp/pretooluse_guard.conflict` holds both sides. Read it, write the branch's own change into the guard again, and only then finish the merge.
+  A conflict in any other file under `scripts/`, the SHA-256 pins in `scripts/hooks/guard.pins` included, leaves the guard running: a pin file with
+  conflict markers only refuses the calls it pins until it is resolved (take each line from `sha256sum` of the merged file). A session that is already
+  blocked cannot recover itself: it reports and ends, and a fresh session starts from the pushed head.
 * **Branch lock**: before spawning a writer, set the branch's holder in the state body.
   Only one writer per branch at a time. Reviewers hold no lock and never push.
 * **Concurrency** (§7.7.6): the worker cap is the pacing cap of the next bullet (1 to 10 while weekly usage is below 90 %; docs/DECISIONS.md PC1), not a fixed 10: it paces spend to the weekly limit, besides serving pipeline flow.

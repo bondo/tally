@@ -8178,6 +8178,7 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "#1343. The guard's SHA-256 pins move to scripts/hooks/guard.pins (data, read beside the guard): a conflicted, missing or unreadable pin file refuses only the pinned calls. ORCHESTRATION 7.1 gives the one command for a merge that may conflict in the guard's code. Tooling env"
+
 [[task]]
 id = "MO-O24"
 title = "Approve the pinned-list line of the privacy text (en, da)"
