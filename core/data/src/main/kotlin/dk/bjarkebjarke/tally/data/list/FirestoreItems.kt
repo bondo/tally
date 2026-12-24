@@ -295,15 +295,17 @@ class FirestoreItems internal constructor(
     }
 
     /**
-     * Whether [opened] is not in the copy as the server refused its list, which is sent again, the item after it
-     * (M2-128.4.2). Its Save is lost: what [plan] changes is told of as not saved (R1-02 of #1502).
+     * Whether [opened], not in the copy, was refused by the server, or its new list was, and that is not settled yet
+     * (M2-128.4.2): its Save is lost, and what [plan] changes is told of as not saved (R1-02 of #1502). A list found by
+     * its read-back is no longer held, but its items wait for read-backs of their own (R1-03).
      */
     private fun refused(
         listId: String,
         opened: ListItem,
         plan: ItemSavePlan,
     ): Boolean {
-        val refused = session.deniedLists.creates.value[listId] == ListDenial.Held
+        val list = session.deniedLists.creates.value[listId]
+        val refused = list == ListDenial.Held || commits.made.waiting(listId, opened.id)
         if (refused && (plan.changed.isNotEmpty() || plan.flip != null)) {
             session.told.tryEmit(ItemDenial(listId, opened.id, DeniedWrite.Rejected))
         }

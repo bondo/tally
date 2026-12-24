@@ -74,6 +74,9 @@ internal class ItemCommits(
     private val record = ChangeRecord()
     private val creates = DeniedCreates<Sent>()
 
+    /** [creates], for its [DeniedCreates.waiting] (M2-128.4.2). */
+    val made: DeniedCreates<*> get() = creates
+
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
      * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited;
