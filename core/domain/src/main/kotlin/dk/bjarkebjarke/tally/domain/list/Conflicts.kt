@@ -12,7 +12,8 @@ enum class ConflictHalf {
 /**
  * What an edit or a removal of mine replaced unseen (M3.md H3): the values in [fields] of those it [changed], and the
  * check, [have], if I removed an item whose check was not as I saw it, else null. [mine]: the fields that I had
- * changed myself on another phone, also to the same value; [by]: who wrote the rest, empty when that log is gone.
+ * changed myself on another phone, also to the same value; [by]: the uids of who else wrote the rest and the check, as
+ * far as their logs are still there.
  */
 data class OtherSide(
     val fields: ItemFields,
@@ -22,14 +23,14 @@ data class OtherSide(
     val by: Set<String> = emptySet(),
 )
 
-/** The other side of a conflict and the two steps of its Undo (M3.md H3, H5). */
+/** The other side of a conflict (M3.md H3); M3-11.1 makes the two steps of its Undo from it (H5). */
 internal object Conflicts {
     /**
      * What [write], an entry of mine, replaced unseen, by [log], all known entries of its item in order, each with its
      * writer's uid, null for mine: what the last entries between its base and it left. Null: nothing. A value other
      * than the one I saw, after an Undo or Redo also the same one if someone else wrote it; never the one [write] left.
-     * A write without an entry (an older app version) is not a conflict. When their log is gone, my Undo that showed
-     * their version says what it was.
+     * A write without an entry (an older app version) is not a conflict. When their log is gone, or a part of it, my
+     * Undo that showed their version says what it was.
      */
     fun otherSide(
         write: HistoryEntry,
@@ -42,34 +43,38 @@ internal object Conflicts {
                 is HistoryChange.Remove -> change.item
                 else -> null
             } ?: return null
-        val unseen = log.takeWhile { it.second !== write }.filterNot { it.second.seenBy(write) }
+        val unseen = unseen(write, log)
         val now = unseen.fold(seen) { item, (_, entry) -> item.after(entry.change) }
         val writers = unseen.flatMap { (uid, entry) -> entry.change.written().map { it to uid } }.toMap()
-        val shown = log.map { it.second }.find { it.undoes == write.id && it.half == ConflictHalf.Other }?.change
 
         val wrote = change.written().filterNotNull().filter { it in writers }
         val differ = wrote.filter { now.fields[it] != seen.fields[it] }.toSet()
-        val all = write.countsAll(differ.isNotEmpty() || shown != null)
-        val found = differ + wrote.filter { all && writers[it] != null }
+        val theirs = wrote.filter { writers[it] != null }
+        // An item comes back as a whole. What I have been shown, or took back, may be as I saw it at first.
+        val whole = change is HistoryChange.Remove && differ.any { it in theirs }
+        val all = whole || unseen.any { it.first == GONE } || write.undoes != null || write.redoes != null
+        val found = if (all) differ + theirs else differ
         val changed = found.filter { change !is HistoryChange.Edit || now.fields[it] != change.after[it] }.toSet()
         val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
-        val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet()
         val mine = differ.filter { writers[it] == null }.toSet()
-        return if (changed.isNotEmpty() || mine.isNotEmpty() || have != null) {
-            OtherSide(now.fields, changed, have, mine, by)
-        } else {
-            shown?.leaves()?.let { OtherSide(it, shown.written().filterNotNull().toSet()) }
-        }
+        val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE
+        return OtherSide(now.fields, changed, have, mine, by)
+            .takeIf { changed.isNotEmpty() || mine.isNotEmpty() || have != null }
     }
 
-    private fun HistoryEntry.seenBy(write: HistoryEntry) = at != null && write.base != null && at <= write.base
-
     /**
-     * Whether all that others wrote counts, also a value like the one I saw: for an Undo or Redo, and for a removal
-     * once [any] of it counts, as the item comes back as a whole.
+     * The entries of [log] that landed before [write] and that my phone had not seen when I made it. First, so that
+     * what is left of their logs says more, my Undo that showed their version, as written by [GONE].
      */
-    private fun HistoryEntry.countsAll(any: Boolean) =
-        undoes != null || redoes != null || (change is HistoryChange.Remove && any)
+    private fun unseen(
+        write: HistoryEntry,
+        log: List<Pair<String?, HistoryEntry>>,
+    ): List<Pair<String?, HistoryEntry>> {
+        val shown = log.find { (_, entry) -> entry.undoes == write.id && entry.half == ConflictHalf.Other }
+        val before = log.takeWhile { (uid, entry) -> uid != null || entry.id != write.id }
+        return listOfNotNull(shown?.copy(first = GONE)) +
+            before.filterNot { (_, entry) -> entry.at != null && write.base != null && entry.at <= write.base }
+    }
 
     /**
      * The step whose Undo shows [side], which [write] replaced, on the item that my [last] entry about it left as
@@ -112,6 +117,9 @@ internal object Conflicts {
         val change = HistoryChange.Edit(edit.before.with(side.mine, after), after)
         return HistoryStep(write.id, write, ConflictHalf.Before, change)
     }
+
+    /** Stands for who wrote what only my Undo still shows; no uid is empty. */
+    private const val GONE = ""
 }
 
 /** What this change wrote; null is the check. */

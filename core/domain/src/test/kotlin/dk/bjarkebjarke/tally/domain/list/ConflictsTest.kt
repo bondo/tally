@@ -187,6 +187,28 @@ class ConflictsTest :
             }
         }
 
+        test(
+            "only a part of the logs is gone after an Undo showed both: the next Undo still gives the name before both",
+        ) {
+            val world = World()
+            val name = world.by(ANNA, MILK, rename(MILK, OAT))
+            world.by(ANNA, MILK, Edit(ItemFields(OAT), ItemFields(OAT, 1979)))
+            world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
+            world.tap()
+            world.values(MILK).fields shouldBe ItemFields(OAT, 1979)
+            world.annas -= name
+            world.all() shouldBe listOf(MILK)
+        }
+
+        test("her tick, shown by an Undo of its own, can be redone when her log is gone") {
+            val world = World()
+            world.by(ANNA, MILK, SetHave(true))
+            world.offline(Add(SEEN), undoes = world.offline(Remove(SEEN, mine = false)))
+            world.all() shouldBe listOf(MILK)
+            world.annas.clear()
+            world.stacks().redo.map { it.change } shouldBe listOf(Add(SEEN), SetHave(true))
+        }
+
         test("an Undo that was to show her name lands on a newer one: the next Undo shows that") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
