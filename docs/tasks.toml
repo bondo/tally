@@ -6826,6 +6826,39 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-260"
+title = "Tooling: the `ui` job runs as three parallel jobs behind a final `ui` job"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206.1", "M2-260.2"]
+notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. The switch itself, split from M2-260.2 for size (712 counted lines together). It is written, but for an older main: commit d201d150 in the history of #1485 (`git fetch origin pull/1485/head`); the steps: `git show 217e5862:handoff/m2-ui-job-split-260.md`. Take it over with a three-way merge, the test files too, never by checking files out whole: main has changed files of both steps since (#1463, #1467, #1471), and whole files would drop its tests. Part of this task since #1467: each half runs with -Ptally.deviceCoverage=true, which shard() in scripts/ui_halves.py must accept (test first), and uploads its coverage data; the final `ui` job merges both and checks the floor, by the steps in the description of #1467. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
+
+[[task]]
+id = "M2-260.2"
+title = "Tooling: prove that the two halves of the :core:data tests run every test, and wait for a `ui` behind its parts"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206.1"]
+notes = "First part of M2-260 (owner decision 8031249234 on #1430); no job changes. scripts/ui_halves.py computes the split of the test runner (numShards, shardIndex) from the sources: each test is in exactly one half, and after a half its results hold exactly its tests. merge_ready.py, and orch_wake.py and status_fetch.py through latest_runs, count a finished `ui` as pending while one of its parts (ui-part) is newer, because GitHub lists a job with needs only when those jobs have ended."
+
+[[task]]
+id = "M2-260.1"
+title = "Tooling: time each :core:data emulator test and shorten the slow ones without losing a check"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-260"]
+notes = "Second part of owner decision 8031249234 on #1430. The result XML of each half (core/data/build/outputs/androidTest-results) has the time of every test; scripts/ui_halves.py already reads those files. List the slowest, then shorten them (waits, repeated set-up) with every check kept. MT1: minutes of the two data parts of ui-part, before and after."
+
+[[task]]
 id = "M2-290"
 title = "Tooling: session_sweep.py takes the get_session replies from the transcript, nobody retypes them"
 milestone = "M2"
