@@ -2028,11 +2028,14 @@ class SkipCommands(unittest.TestCase):
 
 
 PIT_MODULES = ("core/domain", "core/testing")
-# Ways a test or a helper reads a file; the mutation tests have none, so they read nothing outside their classpath.
+# Ways a test or a helper reads a file; the mutation tests have none, so they read nothing outside their classpath. The architecture tests
+# do and are no mutation tests, so nothing else may use their helpers.
 FILE_READ = re.compile(r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessFile|Path)\s*\(|Path\.of\(|Paths\.get|FileSystems|"
-                       r"get(?:System)?Resource|user\.dir")
-# Places the PIT build files name that the PIT task does not read: a message, and the inputs of the domain module's `test` task.
-NAMED_NOT_READ_BY_PIT = {"app", "app/src/**", "core/data/src/**", "core/testing-android/src/**", "processdeath/src/**", "docs/SECURITY.md"}
+                       r"get(?:System)?Resource|user\.dir|tally\.architecture\b")
+# Places the PIT build files name that the PIT task does not read: a message, modules that the root build files only include or configure,
+# and the inputs of the domain module's `test` task.
+NAMED_NOT_READ_BY_PIT = {"app", "processdeath", "app/src/**", "core/data/src/**", "core/testing-android/src/**", "processdeath/src/**",
+                         "docs/SECURITY.md"}
 
 
 # trace: M2-207.1
@@ -2072,7 +2075,8 @@ class PitInputs(unittest.TestCase):
             self.assertNotRegex(line, FILE_READ)
 
     def build_files(self):
-        return self.tracked(r"^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$|^config/licensee/policy\.gradle$")
+        return self.tracked(r"^(build-logic/)?(settings|build)\.gradle\.kts$|^build-logic/src/|^core/(domain|testing)/build\.gradle\.kts$"
+                            r"|^config/licensee/policy\.gradle$")
 
     def test_the_scan_reads_every_build_file_that_can_change_the_pit_run(self):
         files = self.build_files()
