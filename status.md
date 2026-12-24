@@ -795,7 +795,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
-| M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | ready | M2-206, M2-211 | implementer |  |
+| M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | in progress | M2-206, M2-211 | implementer | [#1431](https://github.com/bondo/tally/issues/1431) |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | done | M2-176 | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
@@ -901,7 +901,7 @@ flowchart LR
     n12["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
     n13["M2-144.1 Tooling: scripts/pr_size.py is a protec… (ready)"]:::ready
     n14["M2-135.3 Tooling: remove the deletion exemptio… (in progress)"]:::progress
-    n15["M2-206.1 Tooling: marking a PR ready starts onl… (ready)"]:::ready
+    n15["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
     n16["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n17["M2-156.1.1 The unshare of Delete household and of … (ready)"]:::ready
     n18["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
@@ -1497,4 +1497,3 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1405](https://github.com/bondo/tally/issues/1405): M2-216&#58; an app test on the emulators counts at the integration level (#1367)
-- **PR to merge** [#1418](https://github.com/bondo/tally/issues/1418): M2-47&#58; keep the system splash over the Loading state, at most 2 s (#713 fix 3)
