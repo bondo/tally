@@ -138,6 +138,7 @@ class SessionEmulatorTest {
         }
 
     // trace: M2-180.5
+    // trace: M2-180.7
     @Test
     fun aRunningCollectorSeesFirebaseEndTheSessionAndTheNextSignIn() =
         emulatorTest {

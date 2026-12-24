@@ -48,7 +48,7 @@ The result of something the user asked for may still be told then (a changed pas
 
 | View model | Reset needed on opening again | Evidence | Row |
 |---|---|---|---|
-| `StartViewModel` | Missing: the root is never left, but after a forced sign-out the start's deletion prompt and its typed password stay | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/ResumeDeletion.kt` | M2-180.7 |
+| `StartViewModel` | Yes: the root is never left, and the start's deletion prompt and its typed password go when nobody is signed in | `app/src/main/kotlin/dk/bjarkebjarke/tally/start/ResumeDeletion.kt` | |
 | `SignInViewModel` | No: message and code flag are spent when shown, `busy` ends with the answer | `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInViewModel.kt:48-60`, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/SignInScreen.kt:72`, `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:263` | |
 | `EmailSignInViewModel` | Missing: password and error stay after Back; after a failed try and a Google sign-in the form stays filled | only a successful password sign-in empties it, `app/src/main/kotlin/dk/bjarkebjarke/tally/signin/EmailSignInViewModel.kt:55-57` | M2-180.2 |
 | `SecondFactorViewModel` | Yes: `reset()` at the start of every code step | `app/src/main/kotlin/dk/bjarkebjarke/tally/secondfactor/SecondFactorViewModel.kt:52`; `app/src/main/kotlin/dk/bjarkebjarke/tally/MainActivity.kt:111`, `:261`; `app/src/main/kotlin/dk/bjarkebjarke/tally/account/AccountScreens.kt:163` | |
@@ -76,9 +76,9 @@ The result of something the user asked for may still be told then (a changed pas
 
 A forced sign-out is one that Firebase does by itself
 (`core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/session/SignedOutCleanup.kt:12-16`): the screen goes away
-without its Back or Cancel. The view models of the create-list, share, join, Delete account and sign-out dialogs watch
-the session for it (M2-180.5), as the export and rename view models do; `YourNameViewModel` drops its dialog when the
-saved name goes. A route that closes in `onDispose` (the open list with its item sheet and its rename,
+without its Back or Cancel. The view models of the create-list, share, join, Delete account and sign-out dialogs
+(M2-180.5) and the start's deletion prompt (M2-180.7) watch the session for it, as the export and rename view models
+do; `YourNameViewModel` drops its dialog when the saved name goes. A route that closes in `onDispose` (the open list with its item sheet and its rename,
 delete and share dialogs, two-step enrolment) still resets (`app/src/main/kotlin/dk/bjarkebjarke/tally/openlist/OpenListRoute.kt:48-56`, `app/src/main/kotlin/dk/bjarkebjarke/tally/totp/TotpEnrolScreen.kt:90`).
 
 ## Open pull request that changes this
