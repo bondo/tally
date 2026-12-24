@@ -126,6 +126,7 @@ private class Server :
 // trace: M2-49.3.3 AUTH-04.4 AUTH-09.3
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 // trace: M2-180.5
+// trace: M2-180.6
 
 /** M1-32.5 (AUTH-04, SYNC-03): what the Delete account dialogs show and what each button runs, over fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -734,5 +735,39 @@ class DeleteAccountViewModelTest {
         model.secondFactorDone()
         server.steps shouldBe emptyList()
         model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun leavingAccountForgetsAnAnsweredCheck() {
+        val model = viewModel().also { it.start() }
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState()
+    }
+
+    @Test
+    fun leavingAccountKeepsThePasswordPrompt() {
+        val model = viewModel().atPasswordPrompt()
+        model.passwordChanged(PASSWORD)
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Password, password = PASSWORD)
+    }
+
+    @Test
+    fun leavingAccountKeepsAGoogleRunAndItsCodeStep() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.googleAnswer = DeletionAnswer.SecondFactorRequired
+        val model = viewModel().also { it.start() }
+        model.confirm()
+        model.secondFactorShown()
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm)
+    }
+
+    @Test
+    fun leavingAccountKeepsAGoogleRunThatStillGoesOn() {
+        server.gate = CompletableDeferred()
+        val model = googleConfirm()
+        model.closed()
+        model.state() shouldBe DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true)
     }
 }
