@@ -60,7 +60,8 @@ PINNED_DENY = frozenset({
 })
 # Tool names a server wildcard stands for and that a process text could name without the server prefix. The docs connector's (guide, batch,
 # update) are ordinary words, so only its prefix is searched for.
-ARTIFACT_TOOLS = ("publish_version", "publish_files", "edit_version", "get_artifact", "read_artifact", "list_artifacts", "describe_capabilities")
+ARTIFACT_TOOLS = ("publish_version", "publish_files", "edit_version", "get_artifact", "read_artifact", "list_artifacts", "describe_capabilities",
+                  "delete_artifact", "db_get", "db_list", "db_query", "db_write")
 # Tools a Tally role does use (the orchestrator's own list first); the deny list must leave every one of them.
 NEEDED_TOOLS = (
     REMOTE + "send_later", REMOTE + "create_trigger", "mcp__github__subscribe_pr_activity", REMOTE + "subscribe_pr_activity", "AskUserQuestion",
@@ -125,15 +126,15 @@ def denies(rules: Iterable[str], tool: str) -> bool:
 def names_of(rule: str) -> list[str]:
     """The words a process text would use for what `rule` denies."""
     if rule.endswith("__*"):
-        server = rule[:-len("*")]
+        server = rule[:-len("__*")]
         return [server, *(ARTIFACT_TOOLS if rule.startswith(ARTIFACTS_SERVER) else ())]
     return [rule.rsplit("__", 1)[-1]]
 
 
 def named_in(rules: Iterable[str], text: str) -> list[str]:
-    """The names of denied tools that `text` uses, as whole words (a server prefix: anywhere)."""
+    """The names of denied tools that `text` uses, as whole words (a server: with or without a tool after it)."""
     names = sorted({n for r in rules for n in names_of(r)})
-    return [n for n in names if re.search(rf"(?<![A-Za-z0-9]){re.escape(n)}" + ("" if n.endswith("__") else r"(?![A-Za-z0-9_])"), text)]
+    return [n for n in names if re.search(rf"(?<![A-Za-z0-9]){re.escape(n)}" + ("" if n.startswith("mcp__") else r"(?![A-Za-z0-9_])"), text)]
 
 
 def prompt_texts() -> dict[str, str]:
@@ -286,6 +287,7 @@ class WrapperRule(unittest.TestCase):
         self.assertRegex(text, r"(?m)^/\.claude/\s+@bondo\b")
         self.assertRegex(text, r"(?m)^/scripts/\s+@bondo\b")
 
+
 # trace: M2-287
 class DenyList(unittest.TestCase):
     rules: ClassVar[list[str]]
@@ -337,7 +339,8 @@ class DenyList(unittest.TestCase):
     def test_the_name_search_is_not_vacuous(self) -> None:
         for text, rule in [("call `get_environment` first", REMOTE + "get_environment"), ("use the Workflow tool", "Workflow"),
                            ("mcp__claude-code-remote__watch_url", REMOTE + "watch_url"), ("then publish_version", f"{ARTIFACTS_SERVER}__*"),
-                           (f"{DOCS_SERVER}__batch", f"{DOCS_SERVER}__*")]:
+                           (f"{DOCS_SERVER}__batch", f"{DOCS_SERVER}__*"), (f"the {ARTIFACTS_SERVER} connector", f"{ARTIFACTS_SERVER}__*"),
+                           ("call delete_artifact", f"{ARTIFACTS_SERVER}__*"), ("db_query it", f"{ARTIFACTS_SERVER}__*")]:
             self.assertTrue(named_in([rule], text), text)
         for text, rule in [("a CI workflow; Workflows", "Workflow"), ("unwatch_url", REMOTE + "watch_url"), ("guide the batch update", f"{DOCS_SERVER}__*")]:
             self.assertEqual(named_in([rule], text), [], text)
