@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 352/355 (99%) | 3 |
-| M2 | Inventory lists | 342/380 (90%) | 38 |
+| M2 | Inventory lists | 343/380 (90%) | 37 |
 | M3 | Undo and redo | 9/39 (23%) | 30 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -496,7 +496,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 342/380 done (90%), 38 open.
+**Progress:** 343/380 done (90%), 37 open.
 
 ### Tasks
 
@@ -816,7 +816,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
 | M2-207 | Tooling&#58; the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI s… | done | M2-193 | implementer |  |
 | M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | ready | M2-207 | implementer |  |
-| M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | in progress | M2-207 | implementer | [#1446](https://github.com/bondo/tally/issues/1446) |
+| M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
 | M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | in progress | M2-197.2 | implementer | [#1433](https://github.com/bondo/tally/issues/1433) |
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | blocked | M2-197 | implementer |  |
 | M2-197.2 | Stories, flow, wireframes and privacy text for pinned lists (docs) | done | none | implementer |  |
@@ -908,29 +908,28 @@ flowchart LR
     n16["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n17["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
     n18["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (ready)"]:::ready
-    n19["M2-207.2 Tooling: spawn_msg.py picks the tooli… (in progress)"]:::progress
-    n20["M2-197 Rules: my pinned lists, as list ids in… (in progress)"]:::progress
-    n21["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n22["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n23["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n24["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n26["M2-217.1 Tooling: CI runs the release-gate self-… (in progress)"]:::progress
-    n27["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n28["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
-    n29["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
-    n30["M2-218.1.1 Too-many-attempts card on the code st… (in progress)"]:::progress
-    n31["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
-    n32["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
-    n33["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n34["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
-    n35["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
-    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n19["M2-197 Rules: my pinned lists, as list ids in… (in progress)"]:::progress
+    n20["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n21["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n22["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n23["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n24["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n25["M2-217.1 Tooling: CI runs the release-gate self-… (in progress)"]:::progress
+    n26["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
+    n27["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
+    n28["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
+    n29["M2-218.1.1 Too-many-attempts card on the code st… (in progress)"]:::progress
+    n30["M2-218.1.2 Sign-in shows This needs a connection … (in progress)"]:::progress
+    n31["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n32["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n33["M2-199.2 Stories, flow, wireframes and privac… (ready)"]:::ready
+    n34["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n36["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
+    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n37 --> n1
     n38 --> n1
-    n39 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -969,20 +968,19 @@ flowchart LR
     n34 --> n6
     n35 --> n6
     n36 --> n6
-    n37 --> n6
     n9 --> n8
     n13 --> n14
+    n19 --> n20
     n20 --> n21
-    n21 --> n22
-    n23 --> n25
-    n28 --> n29
+    n22 --> n24
+    n27 --> n28
+    n19 --> n31
+    n33 --> n31
+    n31 --> n32
     n20 --> n32
-    n34 --> n32
-    n32 --> n33
-    n21 --> n33
-    n33 --> n35
-    n34 --> n35
-    n22 --> n35
+    n32 --> n34
+    n33 --> n34
+    n21 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1465,7 +1463,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 60 | 27 |
-| Class B | 33 | 6 |
+| Class B | 34 | 6 |
 | Class C | 60 | 78 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
