@@ -8,6 +8,8 @@ Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
     python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
                                                                      and for a skip writes why to the job summary
+    python3 -I scripts/ci_scope.py documents                         the screenshots and release-smoke jobs (M2-278): prints
+                                                                     `documents=skip|run`, and for a skip writes why to the job summary
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
     python3 -I scripts/ci_scope.py local-steps                       prints `skip <steps>` or `run` for hook-tests and
@@ -93,6 +95,11 @@ EMULATOR_READS = {
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }
+# M2-278 (owner decision 7996694984, proposal 13): `screenshots` and `release-smoke` skip for a PR that changes only documents. Narrower
+# than the emulator list: these jobs run scripts from scripts/. A document is also `skip` by the emulator rules (no odd path, no build file).
+# No build input of the two jobs is a document; test_ci_scope.DocumentsInputs keeps it so.
+DOCUMENT_PREFIXES = ("docs/", "handoff/", "agents/")
+DOCUMENT_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 
 
 def gradle_selftests(paths: list[str] | None) -> str:
@@ -154,6 +161,13 @@ def emulator_scope(paths: list[str] | None) -> str:
         if {"", ".", ".."} & set(p.split("/")) or p in EMULATOR_READS or p.endswith(RUN_SUFFIXES):
             return "run"
     return "skip"
+
+
+def documents_scope(paths: list[str] | None) -> str:
+    """`skip` when every path is a document, else `run` (fail closed)."""
+    if not paths or emulator_scope(paths) != "skip":
+        return "run"
+    return "skip" if all(p in DOCUMENT_FILES or p.startswith(DOCUMENT_PREFIXES) for p in paths) else "run"
 
 
 def changed_paths() -> list[str] | None:
@@ -352,18 +366,12 @@ def selftests(scripts: Sequence[str]) -> int:
     return 1 if failed else 0
 
 
-def emulator() -> int:
-    """The ui job's step output. A skip is also written to the job summary, with why; only safe-list names go into it."""
-    paths = changed_paths()
-    answer = emulator_scope(paths)
-    print(f"emulator={answer}")
+def step_output(name: str, answer: str, paths: list[str] | None, title: str, why: str) -> int:
+    """Prints the step output `name=answer`. A skip is also written to the job summary; only skippable names go into it."""
+    print(f"{name}={answer}")
     if answer == "skip" and paths:
         places = ", ".join(sorted({p.split("/")[0] + "/" if "/" in p else p for p in paths}))
-        text = (
-            "### Emulator tests skipped (M2-121)\n\n"
-            f"The emulator was not started: all {len(paths)} changed path(s) of this pull request are on the safe list in "
-            f"scripts/ci_scope.py ({places}), so no emulator test can be affected. Every run on main starts the emulator.\n"
-        )
+        text = f"### {title}\n\n" + why.format(count=len(paths), places=places) + "\n"
         print(text, file=sys.stderr)
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
@@ -372,12 +380,34 @@ def emulator() -> int:
     return 0
 
 
+def emulator() -> int:
+    """The ui job's step output."""
+    paths = changed_paths()
+    why = (
+        "The emulator was not started: all {count} changed path(s) of this pull request are on the safe list in "
+        "scripts/ci_scope.py ({places}), so no emulator test can be affected. Every run on main starts the emulator."
+    )
+    return step_output("emulator", emulator_scope(paths), paths, "Emulator tests skipped (M2-121)", why)
+
+
+def documents() -> int:
+    """The step output of the screenshots and release-smoke jobs."""
+    paths = changed_paths()
+    why = (
+        "All {count} changed path(s) of this pull request are documents ({places}; scripts/ci_scope.py), so the work of this job was "
+        "not done: nothing it builds or tests can be affected. Every run on main does it."
+    )
+    return step_output("documents", documents_scope(paths), paths, "Skipped: only documents changed (M2-278)", why)
+
+
 def main(argv: list[str]) -> int:
     if argv[1:2] == ["gradle-exclude"] and len(argv) == 2:
         print("" if scope() == "run" else "-x testLicenseeGate")
         return 0
     if argv[1:] == ["emulator"]:
         return emulator()
+    if argv[1:] == ["documents"]:
+        return documents()
     if argv[1:] == ["local-scope"]:
         print(local_scope())
         return 0
@@ -389,7 +419,7 @@ def main(argv: list[str]) -> int:
             return selftests(SELFTESTS)
         if argv[2] == "--scripts" and len(argv) > 3:
             return selftests(argv[3:])
-    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | local-scope | local-steps", file=sys.stderr)
+    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | documents | local-scope | local-steps", file=sys.stderr)
     return 2
 
 
