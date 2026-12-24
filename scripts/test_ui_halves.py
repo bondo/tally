@@ -153,6 +153,13 @@ class Ran(Tree):
                 self.assertEqual(code, 1, out)
                 self.assertIn(word, out)
 
+    def test_a_test_reported_as_skipped_did_not_run(self) -> None:
+        self.ran(self.share(0))
+        path = self.root / RESULTS
+        path.write_text(path.read_text().replace(" />", "><skipped /></testcase>", 1))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(h.ran(self.root, HALVES[0]["tasks"], self.root / "core/data/build/outputs"), 1)
+
     def test_no_results_an_unreadable_file_and_unknown_arguments_fail(self) -> None:
         self.assertEqual(self.ran(None)[0], 1)
         self.assertEqual(self.ran([])[0], 1)

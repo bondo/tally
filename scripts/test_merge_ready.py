@@ -1750,25 +1750,36 @@ class ReplacedRunTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [20])
 
     # trace: M2-260
-    def test_a_drafts_skip_is_pending_while_a_newer_run_of_the_slow_jobs_has_not_reported_the_check(self):
-        """GitHub creates the check run of a job with `needs` (`ui`) only when those jobs end, so after READY the draft's skip is the only one."""
-        skip = job("ui", 100, 10, conclusion="skipped")
-        cases = {
-            "a newer run of a slow job": ([job("pit", 101, 20, status="in_progress", conclusion=None)], "pending"),
-            "a newer run that already ended for the others": ([job("pit", 101, 20)], "pending"),
-            "the same run": ([job("pit", 100, 20)], "skipped"),
-            "an older run": ([job("pit", 99, 20)], "skipped"),
-            "a newer run of a check that is no slow job": ([job("pit", 100, 20), job("static", 101, 30)], "skipped"),
-            "a newer run that names no workflow run": ([job("pit", None, 20)], "skipped"),
-            "the newer run skipped it too": ([job("pit", 101, 20), job("ui", 101, 21, conclusion="skipped")], "skipped"),
+    def test_a_finished_ui_is_pending_while_its_parts_are_newer(self):
+        """GitHub creates the check run of a job with `needs` (`ui`) only when those jobs end, so until then the answer of an earlier run is the latest."""
+        running = dict(status="in_progress", conclusion=None)
+        cases = {  # (the run, id and conclusion of `ui`; its part; what the check is)
+            "ready after a draft": ((100, 10, "skipped"), job("ui-part (data-1)", 101, 20, **running), "pending"),
+            "the parts ended, ui is not there yet": ((100, 10, "skipped"), job("ui-part (data-1)", 101, 20), "pending"),
+            "failed jobs run again": ((100, 10, "failure"), job("ui-part (data-1)", 100, 20, **running), "pending"),
+            "a pass is not merged while the parts run again": ((100, 10, "success"), job("ui-part (data-1)", 101, 20, **running), "pending"),
+            "a part without a suffix": ((100, 10, "failure"), job("ui-part", 100, 20, **running), "pending"),
+            "ui answered after its parts": ((100, 20, "failure"), job("ui-part (data-1)", 100, 10), "failure"),
+            "a skipped part of a draft": ((100, 10, "skipped"), job("ui-part", 100, 20, conclusion="skipped"), "skipped"),
+            "a part of a replaced run": ((101, 10, "failure"), job("ui-part (data-1)", 100, 20, conclusion="cancelled"), "failure"),
+            "another app's part": ((100, 10, "failure"), job("ui-part (data-1)", 101, 20, app=999, **running), "failure"),
+            "another job": ((100, 10, "failure"), job("ui-party", 101, 20, **running), "failure"),
         }
-        for label, (newer, want) in cases.items():
+        for label, ((run_id, rid, conclusion), part, want) in cases.items():
             with self.subTest(label):
-                others = [c for c in self.checks("ui", skip) if c["name"] not in {r["name"] for r in newer} - {"ui"}]
-                api = make_api(checks=[*others, *newer], slow=False)
+                ui = job("ui", run_id, rid, conclusion=conclusion)
+                api = make_api(checks=[*self.checks("ui", ui), part], slow=False)
                 code, text = go(api)
                 self.assertEqual((code, api.merged), (1, []), text)
                 self.assertRegex(text, rf"required check ui: {want}")
+                (latest,) = [r for r in merge_ready.latest_runs([ui, part]) if r["name"] == "ui"]  # orch_wake.py and status_fetch.py read this
+                self.assertEqual(latest["status"] != "completed", want == "pending")
+                self.assertEqual(ui["conclusion"], conclusion)  # the given run is not changed
+
+    def test_a_ui_newer_than_its_parts_merges(self):  # trace: M2-260
+        parts = [job(f"ui-part ({p})", 101, i) for i, p in enumerate(("data-1", "data-2", "app"), 20)]
+        checks = [*self.checks("ui", job("ui", 100, 10, conclusion="skipped"), job("ui", 101, 30)), job("ui-part", 100, 9, conclusion="skipped"), *parts]
+        self.assertEqual(go(make_api(checks=checks, slow=False))[0], 0)
 
     def test_latest_runs_and_slow_unrun_follow_the_workflow_run(self):  # status_fetch.py and orch_wake.py read them
         runs = [job("ui", 101, 10), job("ui", 100, 20, conclusion="skipped")]
