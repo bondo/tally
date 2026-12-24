@@ -4,7 +4,8 @@ The MCP session tools cannot be called from a script, so the sweep subagent make
   session_sweep.py collect --dir DIR ID...  the newest get_session reply for each ID in the transcript files of this session and its subagents,
                                         written unchanged to DIR/<id>.json with the time of the reply (M2-290); prints `ID | saved`. The
                                         transcript format is not documented by Claude Code, so anything unexpected prints `ID | reason`
-                                        and exits 1 (the other ids are still saved); the subagent then saves those replies by hand
+                                        and exits 1 (the other ids are still saved), leaving no DIR/<id>.json of a refused one; the subagent then
+                                        saves those replies by hand
   session_sweep.py ids --state BODY     the default sweep (#1010): the id of every session row of the saved state issue body, one per line
   session_sweep.py ids PAGE_JSON...     only with no usable state (ORCHESTRATION §5.3): the ids to fetch from the saved list_sessions
                                         pages: rows tagged tally:* or listicles:* whose bucket is not completed, one per line, each once
@@ -217,7 +218,7 @@ def transcript_blocks(path):
             continue
         try:
             entry = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             entry = None
         if not isinstance(entry, dict):
             raise SweepError(f"{path}:{number}: not a JSON object")
@@ -260,7 +261,11 @@ def newest_reply(sid, calls, results):
     own = [(instant(at), call) for call, (asked, at) in calls.items() if asked == sid]
     if not own:
         raise SweepError("no get_session call for it in the transcript")
-    answers = results.get(max(own)[1])
+    newest = max(at for at, _ in own)
+    latest = [call for at, call in own if at == newest]
+    if len(latest) > 1:
+        raise SweepError("two get_session calls for it at the same time, so neither is the newest")
+    answers = results.get(latest[0])
     if not answers:
         raise SweepError("the newest get_session call has no reply in the transcript")
     if len({json.dumps(a[1:], sort_keys=True) for a in answers}) > 1:
@@ -275,7 +280,7 @@ def newest_reply(sid, calls, results):
         raise SweepError("the newest get_session reply has an unexpected shape")
     try:
         data = unwrap(json.loads(agent_metrics.reply_json_text(content)))
-    except ValueError as e:
+    except (ValueError, RecursionError) as e:
         raise SweepError(f"the newest get_session reply is not one JSON reply ({e})") from e
     if not isinstance(data, dict) or not isinstance(data.get("id"), str):
         raise SweepError("the newest reply is not a get_session reply (no id)")
@@ -298,6 +303,11 @@ def collect_main(args):
     out_dir, ids = Path(args[1]), list(dict.fromkeys(args[2:]))
     if not out_dir.is_dir() or not all(ID_RE.fullmatch(i) for i in ids):
         raise SweepError(f"{COLLECT_USAGE} (DIR is a directory, an ID has letters, digits, _ and - only)")
+    for sid in ids:  # an earlier file must not stand in for a reply that is refused below
+        try:
+            (out_dir / f"{sid}.json").unlink(missing_ok=True)
+        except OSError as e:
+            raise SweepError(f"{sid} | cannot remove the earlier file ({e.strerror})") from e
     try:
         calls, results = get_session_calls(transcript_files(), ids)
     except SweepError as e:
@@ -381,7 +391,7 @@ def re_archives(label, text, posted_files):
     return "".join(f"{line}\n" for line in lines)
 
 
-# Mode: archive (M1-262): every flag, row and comment is built from the orchestrator's JSON spec and the saved replies, so the agent only saves.
+# Mode: archive (M1-262): every flag, row and comment is built from the orchestrator's JSON spec and the saved replies, so the agent only calls.
 REQUIRED = ("date", "batch", "role", "result")
 HANDOVER = ("context_pct_first_checkin", "context_pct_handover", "checkin_turns")
 OPTIONAL = ("pr", "tasks", "env", "effort", "handoffs", "verify_fails", "ci_red_runs", "post_cap_commits", "owner_interventions", *HANDOVER)
@@ -725,7 +735,7 @@ def post_main(args, run):
     replies = {s["id"]: out_dir / f"{s['id']}.json" for s in spec["sessions"]}
     missing = [str(p) for p in replies.values() if not p.is_file()]
     if missing:
-        raise SweepError("no saved get_session reply for: " + ", ".join(missing) + "; call get_session and save the reply unchanged first")
+        raise SweepError("no saved get_session reply for: " + ", ".join(missing) + "; call get_session, then collect (by hand, unchanged, only if it refuses)")
     wrong = []
     for sid, path in replies.items():
         body = unwrap(load(path))
@@ -733,10 +743,10 @@ def post_main(args, run):
         if got != sid:
             wrong.append(f"{path} holds the reply of {got!r}, not {sid}")
     if wrong:
-        raise SweepError("; ".join(wrong) + "; save each get_session reply under its own id, unchanged")
+        raise SweepError("; ".join(wrong) + "; run collect, and save a reply by hand only if it refuses, unchanged and under its own id")
     old = [str(p) for p in replies.values() if time.time() - p.stat().st_mtime > POST_SECONDS]
     if old:
-        raise SweepError(f"saved more than {POST_SECONDS // 60} minutes ago: {', '.join(old)}; call get_session again and save the reply")
+        raise SweepError(f"saved more than {POST_SECONDS // 60} minutes ago: {', '.join(old)}; call get_session again and run collect")
     repo = state_repo(spec.get("repo"))
     lines, rows, rounds, notes, failures, want = [], [], [], {}, [], 0
     for s in spec["sessions"]:
