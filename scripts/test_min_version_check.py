@@ -13,7 +13,9 @@ import tempfile
 import unittest
 import unittest.mock
 import urllib.error
+import urllib.request
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import min_version_check as m  # noqa: E402  # justified: must follow the sys.path insert above
@@ -24,50 +26,51 @@ URL = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(defaul
 SECRET = "SECRET-RESPONSE-BODY-4f1c"  # a marker that must never reach the output
 
 
-def doc(value):
+def doc(value: object) -> dict[str, Any]:
     """What the Firestore REST API returns for config/app with minVersionCode = `value` (a typed Value)."""
     return {"name": f"projects/{PROJECT}/databases/(default)/documents/config/app", "fields": {"minVersionCode": value}}
 
 
-def integer(n):
+def integer(n: int) -> dict[str, Any]:
     return doc({"integerValue": str(n)})
 
 
 class Opener:
     """A fake urlopen: returns `body` (JSON) or raises `error`; remembers the requests."""
 
-    def __init__(self, body=None, error=None):
-        self.body, self.error, self.requests = body, error, []
+    def __init__(self, body: object = None, error: BaseException | None = None) -> None:
+        self.body, self.error = body, error
+        self.requests: list[tuple[urllib.request.Request, float | None]] = []
 
-    def __call__(self, req, timeout=None):
+    def __call__(self, req: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
         self.requests.append((req, timeout))
         if self.error:
             raise self.error
         return io.BytesIO(self.body if isinstance(self.body, bytes) else json.dumps(self.body).encode())
 
 
-def http_error(code):
+def http_error(code: int) -> urllib.error.HTTPError:
     return urllib.error.HTTPError(URL, code, SECRET, email.message.Message(), io.BytesIO(SECRET.encode()))
 
 
 class Run(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
 
-    def floor(self, text):
+    def floor(self, text: object) -> str:
         path = Path(self.tmp.name) / "floor.json"
         path.write_text(text if isinstance(text, str) else json.dumps(text))
         return str(path)
 
-    def run_main(self, opener, floor=None, project=PROJECT):
+    def run_main(self, opener: Opener, floor: str | None = None, project: str = PROJECT) -> tuple[int, str, str]:
         floor = floor if floor is not None else self.floor({"shapeSet": "compat-1", "versionCode": 42})
         out, err = io.StringIO(), io.StringIO()
         with unittest.mock.patch("sys.stdout", out), unittest.mock.patch("sys.stderr", err):
             code = m.main([f"--project={project}", f"--floor={floor}"], opener)
         return code, out.getvalue(), err.getvalue()
 
-    def refused(self, opener, floor=None, project=PROJECT):
+    def refused(self, opener: Opener, floor: str | None = None, project: str = PROJECT) -> str:
         code, out, err = self.run_main(opener, floor, project)
         self.assertEqual(code, 1, (out, err))
         self.assertEqual(out, "")
@@ -77,7 +80,7 @@ class Run(unittest.TestCase):
 
 
 class Passes(Run):
-    def test_equal_and_above_the_floor_pass_with_one_line(self):
+    def test_equal_and_above_the_floor_pass_with_one_line(self) -> None:
         for live in (42, 43, 10**12):
             with self.subTest(live):
                 code, out, err = self.run_main(Opener(integer(live)))
@@ -86,14 +89,14 @@ class Passes(Run):
                 self.assertIn(str(live), out)
                 self.assertIn("42", out)
 
-    def test_it_passes_exactly_when_the_live_code_is_not_below_the_floor(self):
+    def test_it_passes_exactly_when_the_live_code_is_not_below_the_floor(self) -> None:
         for floor in (1, 2, 41, 42, 1000):
             for live in (0, 1, 2, 40, 41, 42, 43, 999, 1000, 1001):
                 with self.subTest(floor=floor, live=live):
                     code, _, _ = self.run_main(Opener(integer(live)), self.floor({"shapeSet": "compat-1", "versionCode": floor}))
                     self.assertEqual(code, 0 if live >= floor else 1)
 
-    def test_the_read_is_one_anonymous_get_of_config_app_with_a_timeout(self):
+    def test_the_read_is_one_anonymous_get_of_config_app_with_a_timeout(self) -> None:
         opener = Opener(integer(42))
         self.run_main(opener)
         ((req, timeout),) = opener.requests
@@ -102,7 +105,7 @@ class Passes(Run):
         self.assertEqual({k.lower() for k in req.headers}, {"accept"}, "the document is world-readable: no token")
         self.assertTrue(timeout and 0 < timeout <= 60)
 
-    def test_a_floor_without_a_version_code_passes_with_a_line_that_says_so_and_reads_nothing(self):
+    def test_a_floor_without_a_version_code_passes_with_a_line_that_says_so_and_reads_nothing(self) -> None:
         opener = Opener(error=AssertionError("no read is needed"))
         code, out, err = self.run_main(opener, self.floor({"shapeSet": "compat-1", "versionCode": None}))
         self.assertEqual((code, err, opener.requests), (0, "", []))
@@ -110,7 +113,7 @@ class Passes(Run):
         self.assertIn("no version code", out)
         self.assertIn("MO-O21", out)
 
-    def test_the_real_floor_file_is_accepted_whatever_version_code_it_records(self):
+    def test_the_real_floor_file_is_accepted_whatever_version_code_it_records(self) -> None:
         """R1-01: the live code is far above any floor, so this keeps passing when MO-O21 records a version code."""
         real = ROOT / "firebase/test/compat/floor.json"
         code, out, err = self.run_main(Opener(integer(10**12)), str(real))
@@ -127,21 +130,22 @@ class Passes(Run):
 
 
 class Refuses(Run):
-    def test_below_the_floor(self):
+    def test_below_the_floor(self) -> None:
         err = self.refused(Opener(integer(41)))
         self.assertIn("41", err)
         self.assertIn("42", err)
         self.assertIn("below", err)
 
-    def test_a_missing_document(self):
+    def test_a_missing_document(self) -> None:
         self.assertIn("404", self.refused(Opener(error=http_error(404))))
 
-    def test_a_document_without_fields_or_without_the_field(self):
+    def test_a_document_without_fields_or_without_the_field(self) -> None:
         for body in ({"name": "x"}, {"name": "x", "fields": {}}, {"fields": {"other": {"integerValue": "99"}}}):
             with self.subTest(body):
                 self.assertIn("minVersionCode", self.refused(Opener(body)))
 
-    def test_a_value_that_is_not_an_integer(self):
+    def test_a_value_that_is_not_an_integer(self) -> None:
+        value: object
         for value in (
             {"stringValue": "42"},
             {"doubleValue": 42.0},
@@ -164,12 +168,12 @@ class Refuses(Run):
             with self.subTest(value):
                 self.assertIn("integer", self.refused(Opener(doc(value))))
 
-    def test_http_errors_print_no_response_body(self):
+    def test_http_errors_print_no_response_body(self) -> None:
         for code in (400, 401, 403, 404, 429, 500, 503):
             with self.subTest(code):
                 self.assertIn(str(code), self.refused(Opener(error=http_error(code))))
 
-    def test_a_timeout_or_a_network_error(self):
+    def test_a_timeout_or_a_network_error(self) -> None:
         errors = (
             TimeoutError(SECRET),
             OSError(SECRET),
@@ -183,12 +187,13 @@ class Refuses(Run):
             with self.subTest(type(error).__name__):
                 self.refused(Opener(error=error))
 
-    def test_an_answer_that_is_not_a_document(self):
+    def test_an_answer_that_is_not_a_document(self) -> None:
+        body: object
         for body in (b"", b"not json " + SECRET.encode(), b"\xff\xfe", [], "x", 3, None, {"error": {"code": 403, "message": SECRET}}):
             with self.subTest(body):
                 self.refused(Opener(body))
 
-    def test_a_floor_file_that_cannot_be_trusted_refuses_before_any_read(self):
+    def test_a_floor_file_that_cannot_be_trusted_refuses_before_any_read(self) -> None:
         bad = (
             "",
             "{",
@@ -212,14 +217,14 @@ class Refuses(Run):
         self.refused(opener, str(Path(self.tmp.name) / "missing.json"))
         self.assertEqual(opener.requests, [])
 
-    def test_a_project_that_is_not_a_project_id(self):
+    def test_a_project_that_is_not_a_project_id(self) -> None:
         for project in ("", "x", "Tally-Prod", "a/b", "tally-prod-1/../x", "tally prod", "tally-prod-1?x=1", "-tally-prod", "tally-prod-"):
             with self.subTest(project):
                 opener = Opener(integer(10**9))
                 self.refused(opener, project=project)
                 self.assertEqual(opener.requests, [])
 
-    def test_the_arguments_are_required(self):
+    def test_the_arguments_are_required(self) -> None:
         for argv in ([], ["--project", PROJECT], ["--floor", "f.json"]):
             with self.subTest(argv), unittest.mock.patch("sys.stderr", io.StringIO()):
                 with self.assertRaises(SystemExit) as stop:
