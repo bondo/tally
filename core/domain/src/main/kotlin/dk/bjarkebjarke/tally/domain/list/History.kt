@@ -57,12 +57,26 @@ data class HistoryEntry(
  * A change of mine that Undo can take back or Redo put on again: [id], the change's entry, which the next Undo or Redo
  * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
- * really took.
+ * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
+ * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. [reverses]: what the next step
+ * reverses when that is not [last]'s change. [first]: the edit in conflict.
  */
 data class HistoryStep(
     val id: String,
     val last: HistoryEntry,
-)
+    val half: ConflictHalf? = null,
+    val reverses: HistoryChange? = null,
+    val first: HistoryEntry? = null,
+    val by: Set<String> = emptySet(),
+) {
+    val change: HistoryChange get() = reverses ?: last.change
+
+    /** What others wrote from here on stops the step (H4): a half of a conflict also after its Undo and Redo. */
+    val since: Instant? get() = (first ?: last).at
+
+    /** What a dropped step is known by: the halves of a conflict can have the same [last]. */
+    val key: String get() = if (half == null) last.id else "${last.id} $half"
+}
 
 /**
  * What Undo and Redo do next: the last of [undo] and of [redo]; empty: the button is off. [unknown]: the changes that
@@ -85,13 +99,20 @@ object History {
      * not confirmed last (H2, H7). A change goes on the undo stack and ends the redo; its Undo moves it to the redo
      * stack, its Redo back. A second Undo or Redo of the same change counts once, and one that names no known change
      * does nothing. A Redo that lands after a new change ended the redo still puts its change back on the undo stack,
-     * as it wrote the item. [dropped]: the ids of [HistoryStep.last] of the steps with nothing left to take back (H4),
-     * left out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     * as it wrote the item. [dropped]: the [HistoryStep.key]s of the steps with nothing left to take back (H4), left
+     * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
+     *
+     * [others]: the other members' logs of the list by uid, at least from each edit's base to the edit; null when
+     * nobody has looked: then no conflict is found, not with my other phone either, but one that an Undo of mine has
+     * shown. What an edit of mine replaced unseen is a step above it, and below that one the step to the value from
+     * before both (H5). For M3-11.1.1: what a removal, a late Undo or a late Redo of mine replaced.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,
         dropped: Set<String> = emptySet(),
+        others: Map<String, Collection<HistoryEntry>>? = null,
     ): HistoryStacks {
+        require(others.orEmpty().keys.none { it.isEmpty() }) { "no uid is empty" }
         val undo = LinkedHashMap<String, HistoryStep>()
         val redo = LinkedHashMap<String, HistoryStep>()
         val undone = mutableSetOf<String>()

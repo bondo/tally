@@ -40,7 +40,7 @@ internal fun written(change: HistoryChange): Set<ItemField?> =
     }
 
 /** The list on the server, my log and Anna's, and [hers], the test's own record of when she last wrote what. */
-private class World(
+internal class World(
     vararg names: String = arrayOf(MILK),
 ) {
     val items = names.associateWith { ListItem(it, it, false, null, null, ANNA, time(0), time(0), ANNA) }.toMutableMap()
@@ -59,15 +59,15 @@ private class World(
         who: String,
         id: String,
         change: HistoryChange,
-        undoes: String? = null,
-        redoes: String? = null,
+        seen: Int = clock,
+        names: (HistoryEntry) -> HistoryEntry = { it },
     ): HistoryEntry {
         val at = time(++clock)
         val next =
             when (change) {
                 is Add -> change.item.copy(createdAt = change.item.createdAt ?: at)
                 is Remove -> null
-                is Edit -> values(id).copy(fields = change.after)
+                is Edit -> values(id).let { it.copy(fields = it.fields.with(change.fields, change.after)) }
                 is SetHave -> values(id).copy(have = change.have)
             }
         if (next == null) {
@@ -79,8 +79,11 @@ private class World(
             items[id] = ListItem(id, name, next.have, release, reRelease, by, next.createdAt!!, at, who)
         }
         if (who != ME) written(change).forEach { hers[id to it] = clock }
-        return HistoryEntry("$clock", at, id, change, undoes, redoes).also { (if (who == ME) mine else annas) += it }
+        val entry = names(HistoryEntry("$clock", at, id, change, base = time(seen)))
+        return entry.also { (if (who == ME) mine else annas) += it }
     }
+
+    fun stacks() = History.stacks(mine, dropped, mapOf(ANNA to annas))
 
     /** What she wrote to [id] after [at]. */
     fun since(
@@ -93,8 +96,7 @@ private class World(
         undo: Boolean = true,
         online: Boolean = true,
     ): StepPlan? {
-        val stacks = History.stacks(mine, dropped)
-        val step = (if (undo) stacks.undo else stacks.redo).lastOrNull() ?: return null
+        val step = stacks().let { if (undo) it.undo else it.redo }.lastOrNull() ?: return null
         val id = step.last.itemId
         val since = since(id, step.last.at)
         val noted = if (online) EVERYTHING else Wrote(since.filterNotNull().toSet(), null in since)
@@ -103,13 +105,15 @@ private class World(
         if (plan is StepPlan.Write) {
             withClue("$plan of $step, she wrote $since") { written(plan.change).none { it in since } shouldBe true }
             val (size, had) = items.size to items.values.count { it.have }
-            by(ME, id, plan.change, step.id.takeIf { undo }, step.id.takeIf { !undo })
+            by(ME, id, plan.change) {
+                it.copy(undoes = step.id.takeIf { undo }, redoes = step.id.takeIf { !undo }, half = step.half)
+            }
             if (plan.change is Add) items[id] = items.getValue(id).copy(createdBy = plan.createdBy)
             plan.batch.itemCountDelta shouldBe items.size - size
             plan.batch.haveCountDelta shouldBe items.values.count { it.have } - had
         } else {
             plan shouldBe StepPlan.ChangedSince
-            dropped += step.last.id
+            dropped += step.key
         }
         return plan
     }
