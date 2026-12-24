@@ -7,9 +7,11 @@ import ast
 import base64
 import contextlib
 import copy
+import importlib.util
 import io
 import itertools
 import os
+import py_compile
 import re
 import subprocess
 import sys
@@ -1383,10 +1385,10 @@ class OwnerBatchTests(unittest.TestCase):
         self.refused(api, r"mergeable_state.*behind")
 
 
-# trace: M2-138.1
+# trace: M2-297
 class LowRiskFactsTests(unittest.TestCase):
     """M2-297 (#897): the orchestrator's own record is re-checked at merge by approve_facts.py --low-risk on the approved commit, so that a typed note
-    does not merge without the round, golden-note and task-row facts. trace: M2-297"""
+    does not merge without the round, golden-note and task-row facts."""
 
     def api(self, note=OwnerBatchTests.LR_OK):
         api = batch_api(listed=f"#{N}@{C1[:7]} {note}")
@@ -1418,7 +1420,8 @@ class LowRiskFactsTests(unittest.TestCase):
         ok = facts_output(C1)[1]
         cases = {"API problem": (2, "", "PROBLEM: ApiError: nope"), "crash": (1, "", "Traceback"), "no output": (0, "", ""),
                  "another commit": facts_output(M2), "another PR": facts_output(C1, 7), "exit 0 with a FAIL line": (0, facts_output(C1, round="FAIL")[1], ""),
-                 "unknown exit status": (-9, ok, "")}
+                 "unknown exit status": (-9, ok, ""),
+                 "an unreadable line beside a head FAIL": (1, facts_output(C1, head="FAIL")[1] + "  7 new fact: FAIL bad\n  9: FAIL bad\n", "")}
         cases.update({f"no {label} line": (0, re.sub(rf"(?m)^  . {label}: .*\n", "", ok), "") for label in ("round", "goldens", "task rows", "veto")})
         for name, result in cases.items():
             with self.subTest(name):
@@ -1442,11 +1445,36 @@ class LowRiskFactsTests(unittest.TestCase):
         with mock.patch.object(merge_ready.subprocess, "run", return_value=done) as call:
             self.assertEqual(merge_ready.approve_facts_run(N, C1), (0, "out", "err"))
         argv = call.call_args.args[0]
-        self.assertEqual(argv, [sys.executable, "-I", "-X", "utf8", str(ROOT / "scripts" / "approve_facts.py"), "--low-risk", "--pr", str(N), "--sha", C1])
-        self.assertIn("timeout", call.call_args.kwargs)
+        self.assertEqual(argv[:4], [sys.executable, "-I", "-X", "utf8"])
+        self.assertEqual(argv[-6:], [str(ROOT / "scripts" / "approve_facts.py"), "--low-risk", "--pr", str(N), "--sha", C1])
+        self.assertRegex(argv[5], r"^pycache_prefix=")
+        self.assertLessEqual(call.call_args.kwargs["timeout"], 600 - merge_ready.WAIT_SECONDS - 30, "a --wait call is cut off at 600 s (#1023)")
         for error in (OSError("x"), subprocess.TimeoutExpired("x", 1)):
             with mock.patch.object(merge_ready.subprocess, "run", side_effect=error), self.assertRaises(merge_ready.MergeCheckError):
                 merge_ready.approve_facts_run(N, C1)
+
+    def test_a_cache_file_beside_the_sources_is_not_run(self):  # git ignores __pycache__, so the clean-checkout check does not see it
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            scripts.mkdir()
+            (scripts / "approve_facts.py").write_text("import os, sys\nsys.path.insert(0, os.path.dirname(__file__))\nimport helper\n"
+                                                      "print(helper.WHO)\n", encoding="utf-8")
+            helper, forged = scripts / "helper.py", Path(tmp) / "forged.py"
+            helper.write_text("WHO = 'source'\n", encoding="utf-8")
+            forged.write_text("WHO = 'forged'\n", encoding="utf-8")
+            py_compile.compile(str(forged), cfile=importlib.util.cache_from_source(str(helper)), doraise=True,
+                               invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+            with mock.patch.object(merge_ready, "SCRIPTS_DIR", str(scripts)):
+                self.assertEqual(merge_ready.approve_facts_run(N, C1)[1], "source\n")
+
+    def test_a_task_row_no_round_names_refuses_with_the_real_script(self):
+        rows = approve_world.tasks_at(approve_world.ROWS, approve_world.NEW_ROWS)
+        data = approve_world.lr_world([approve_world.entry("docs/tasks.toml", "+x")], **rows)
+        out = io.StringIO()
+        code = approve_facts.main(["--low-risk", "--pr", "7", "--sha", approve_world.HEAD], api=approve_world.FakeApi(data), repo=approve_world.REPO,
+                                  env_session="", out=out, err=io.StringIO())
+        got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, lambda n, sha: (code, out.getvalue(), ""))
+        self.assertRegex("\n".join(got), r"task rows fails .*new rows no review round names: M1-300")
 
     def test_the_output_of_the_real_script_is_read(self):  # ties the parser to approve_facts.py's own lines
         golden = [approve_world.entry("app/src/test/screenshots/A_en_light.png")]
@@ -1462,6 +1490,7 @@ class LowRiskFactsTests(unittest.TestCase):
                     self.assertRegex("\n".join(got), want)
 
 
+# trace: M2-138.1
 class StateIssueRotationTests(unittest.TestCase):
     """M1-78, owner decision #15 7076313976: after a rotation an approval on the current or the previous state issue counts, nothing else; the owner,
     unedited and anchored-line checks still hold on both. M2-138.1: both are found by their label (owner decision 7929668571 item 6)."""

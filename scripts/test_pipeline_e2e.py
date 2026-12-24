@@ -283,12 +283,14 @@ class Merge(World):
         self.post_record(self.line.replace("approve_facts.py PASS", "approve_facts.py FAIL"))
         self.refused(self.merge(), r"low-risk record")
 
-    def test_a_veto_after_the_record_refuses(self):  # trace: M2-297
+    # trace: M2-297
+    def test_a_veto_after_the_record_refuses(self):
         self.post_record(self.line)
         self.edit(lambda w: w["issue_comments"].update({str(STATE): [comment(9, "veto #7")]}))
         self.refused(self.merge(), r"low-risk record: veto fails")
 
-    def test_a_round_with_an_open_major_after_the_record_refuses(self):  # trace: M2-297
+    # trace: M2-297
+    def test_a_round_with_an_open_major_after_the_record_refuses(self):
         self.post_record(self.line)
         self.edit(lambda w: w["comments"].append(comment(2, block(2, [finding()]))))
         self.refused(self.merge(), r"low-risk record: round fails")

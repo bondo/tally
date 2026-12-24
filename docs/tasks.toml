@@ -9673,7 +9673,6 @@ risk_class = "C"
 depends_on = []
 notes = "Follow-up #897 (R1-01 remainder of PR #894). Tooling env. For the orchestrator's own note (7680868799) merge_ready.py runs approve_facts.py --low-risk again on the approved commit, from its clean checkout of origin/main, and refuses on any FAIL but the head and check facts, which it judges itself, and on an unreadable answer. approve_facts.py is unchanged. Renamed goldens (#899) are a separate PR"
 
-
 [[task]]
 id = "M2-287"
 title = "Tooling: sessions start without the tools that no Tally role uses"
