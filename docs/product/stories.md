@@ -298,6 +298,24 @@ ownership or delete the household, so that the household stays under control.
   read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
   known, an older or no version keeps every control (owner decision 7578582042). A read-only list can still be pinned
   and unpinned, as that writes nothing to the list (LIST-05). <!-- ac: LIST-01.8 M2 -->
+* Given my own lists or the lists shared with my household could not be read, and the other read gives at least one list,
+  then those lists show, with a notice above them: "Some lists could not be loaded", with a "Try again" button (issue
+  #1284; owner decision 8038508439). <!-- ac: LIST-01.9 M2 -->
+* Given that notice, when I tap "Try again", then the lists are read again and the button cannot be tapped until there is
+  an answer, or for 10 seconds at most; if the server answers both reads, the notice goes and all my lists show; if not,
+  and there is still a list to show, the notice stays and the button works again (with no list left, LIST-01.13).
+  The button stays off for at least one second, and without a network it works again after that second. <!-- ac: LIST-01.10 M2 -->
+* Given that notice, when the server answers a later read without my tapping (for example when I come back to the app
+  after more than a few seconds away), then the notice goes away by itself. <!-- ac: LIST-01.11 M2 -->
+* Given no read has failed, when there is no network and the lists shown are what the phone holds, then there is no
+  notice, however old they are. <!-- ac: LIST-01.12 M2 -->
+* Given a read failed and there is no list to show, then the screen says "Could not read your lists. Try again." with a
+  "Try again" button instead: not the empty state of LIST-01.3, and not the notice. <!-- ac: LIST-01.13 M2 -->
+* Given TalkBack, then the notice is read out when it appears and again when a "Try again" ends without success, and
+  "Try again" is announced as a button, unavailable while it retries. <!-- ac: LIST-01.14 M2 -->
+* Given the server refuses to read the household's lists, when I have been removed from the household or it has been
+  deleted, then there is no notice and only the dialog of HH-06.7 or HH-06.8: the notice waits for the membership check
+  of HH-06.10, and shows if that check fails or finds nothing. <!-- ac: LIST-01.15 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.

@@ -28,7 +28,10 @@ interface HouseholdNotices {
      */
     suspend fun acknowledge(notice: HouseholdNotice)
 
-    /** Checks again (M2-117): the app came to the front, or [householdRefused]. A notice arrives at [pending]. */
+    /**
+     * Checks again (M2-117): the app came to the front, or [householdRefused]. A notice arrives at [pending]. At the
+     * front it also ends the user's own Delete household that lost the connection (M2-156.1.1).
+     */
     suspend fun recheck(householdRefused: Boolean = false)
 }
 
