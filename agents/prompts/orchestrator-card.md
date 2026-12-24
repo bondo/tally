@@ -117,8 +117,8 @@ you do not remember.
   deferrals by §2 without a cap or owner OK (7325454068, 7325527346), `risk:high` starts. The owner keeps a
   veto (`veto #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
-  note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
-  the state issue. On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
+  note on that PR naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
+  that PR (`big-pr: #N ...`). On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
 - An accident hit (§7.6 item 2: a PR merged by a non-owner, an `[owner]` issue closed by a non-owner, a CI label
   without its note, a vanished head branch, a foreign commit on a listed agent branch) stops spawning and
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the

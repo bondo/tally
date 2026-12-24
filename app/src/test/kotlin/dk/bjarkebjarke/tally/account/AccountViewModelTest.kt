@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
@@ -29,6 +30,7 @@ import org.junit.Test
 // trace: M2-132
 // trace: M2-133 AUTH-03.1 AUTH-03.2
 // trace: M2-180.5
+// trace: M2-180.6
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,20 +53,22 @@ class AccountViewModelTest {
     private val marker = FakeDeletionMarker()
     private val session = FakeSessionState(signedIn = true)
 
-    private fun viewModel(copy: LocalUserData = userData) =
-        AccountViewModel(
-            profiles,
-            crashReports,
-            SignOut(
-                connectivity,
-                copy,
-                authentication,
-                credentials,
-                CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
-            ),
-            idleDeleteAccount(connectivity, marker = marker),
-            session,
-        )
+    private fun viewModel(
+        copy: LocalUserData = userData,
+        deletionMarker: DeletionMarker = marker,
+    ) = AccountViewModel(
+        profiles,
+        crashReports,
+        SignOut(
+            connectivity,
+            copy,
+            authentication,
+            credentials,
+            CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
+        ),
+        idleDeleteAccount(connectivity, marker = deletionMarker),
+        session,
+    )
 
     @Test
     fun showsTheSignedInProfileAndNoQuestion() {
@@ -288,6 +292,38 @@ class AccountViewModelTest {
         viewModel.uiState.value.signingOut shouldBe false
         gate.complete(Unit)
         viewModel.uiState.value.question shouldBe null
+    }
+
+    @Test
+    fun aDeletionQuestionStillToComeWhenTheScreenWasLeftIsNotAsked() {
+        marker.saved = "me"
+        val gate = CompletableDeferred<Unit>()
+        val slow =
+            object : DeletionMarker by marker {
+                override suspend fun uid(): String? {
+                    gate.await()
+                    return marker.uid()
+                }
+            }
+        val viewModel = viewModel(deletionMarker = slow)
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        gate.complete(Unit)
+        viewModel.uiState.value.question shouldBe null
+        viewModel.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun aSignOutThatFailsAfterTheScreenWasLeftIsStillTold() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        gate.complete(Unit)
+        viewModel.uiState.value.failed shouldBe true
+        viewModel.uiState.value.signingOut shouldBe false
     }
 
     @Test

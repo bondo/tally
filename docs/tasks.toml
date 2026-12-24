@@ -6723,7 +6723,7 @@ notes = "Part 2 of #863 (ADR 0005). Test first: sign out by the session, not the
 id = "M2-180.6"
 title = "An answer that comes after Back opens no old dialog and is not lost (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6964,6 +6964,17 @@ depends_on = ["M2-210"]
 notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, RecentsFailureMessage and ActOnFresh and their four test files have had no caller since M2-210 (about 300 lines with the tests). Delete them; nothing else. Normal env"
 
 # slot 1
+
+[[task]]
+id = "M1-291"
+title = "M1-FU batch: golden-update and big-pr notes on the PR they label (#1027, #886)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1027 (owner decision 7800520301 on #1012) and #886. Tooling env, owner merge. Files: scripts/label_notes.py, accident_check.py, approve_facts.py, handover_check.py, orch_wake.py"
 
 [[task]]
 id = "M2-211"

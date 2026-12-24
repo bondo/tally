@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -104,7 +105,7 @@ class IdleServer(
 fun idleDeleteAccount(
     connectivity: FakeConnectivity = FakeConnectivity(),
     answers: IdleServer = IdleServer(),
-    marker: FakeDeletionMarker = FakeDeletionMarker(),
+    marker: DeletionMarker = FakeDeletionMarker(),
     reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
 ): DeleteAccount {
     val google = if (reauthAnswer == PasswordAnswer.Done) DeletionAnswer.Done else DeletionAnswer.SecondFactorRequired
