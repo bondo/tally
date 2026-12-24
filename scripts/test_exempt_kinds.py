@@ -1,4 +1,5 @@
-"""ORCHESTRATION §2.0 kind 1 (M2-219): its shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
+"""ORCHESTRATION §2.0 kinds 1 and 4 (M2-219, M2-219.1): each shape passes the test-first fact, and the same shape with behaviour
+hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py"""
 
 import base64
@@ -244,6 +245,92 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
                 self.fails(commit)
         large = {f"repos/{REPO}/contents/{CATALOG}?ref={ref}": {"encoding": "none", "content": ""} for ref in (BASE, HEAD)}  # above 1 MB
         self.fails([file(CATALOG)], replies=large)
+
+
+def edit(name, before, after):
+    return file(name, "-a", "+b", before=before, after=after)
+
+
+class TextOnly(Case):  # kind 4
+    def test_formatting_and_comments_pass(self):
+        for name, before, after in (
+            ("A.kt", 'val a = "x" // old\n\n\nfun b() {\n  c()\n}', '/** New. */\nval a = "x"\nfun b() {\n    c() /* why */\n}\n'),
+            ("a.gradle.kts", "a()\n/* one\n two */\nb()", "a()\nb()"),
+            ("a.py", "a = (1,\n     2)\nb = 1  # type: int\n# old", "# new\na = (1, 2)\nb = 1  # type: int\n"),
+        ):
+            with self.subTest(name):
+                self.passes([edit("app/" + name, before, after)], kind=4)
+        self.passes([edit("app/A.kt", "a()", "a() // x"), file("docs/a.md", "+x")], kind=4)
+
+    def test_behaviour_hidden_in_it_fails(self):
+        for what, name, before, after in (
+            ("a value", "a.kt", "val a = 1 // x", "val a = 2 // y"),
+            ("spaces in a string", "a.kt", 'val a = "x y"', 'val a = "x  y"'),
+            ("a comment sign in a string", "a.kt", 'val a = "//x"', 'val a = "//y"'),
+            ("code in a template", "a.kt", 'val a = "${f("}")} // x"', 'val a = "${f("}")} // y"'),
+            ("a raw string", "a.kt", 'val a = """\\""" + 1', 'val a = """\\""" + 2'),
+            ("a multi-dollar string", "a.kt", 'val a = $$"""${ // a\n}"""', 'val a = $$"""${ // b\n}"""'),
+            ("a string in a template", "a.kt", 'val a = "${f("//x")}"', 'val a = "${f("//y")}"'),
+            ("braces in a template", "a.kt", 'val a = "${run { 1 }} //x"', 'val a = "${run { 1 }} //y"'),
+            ("an escaped quote", "a.kt", "f('\\'','\"'); g(\"http://a\")", "f('\\'','\"'); g(\"http://b\")"),
+            ("a stray quote", "a.kt", "val a = 1 ' // x", "val a = 1 ' // y"),
+            ("a lone carriage return", "a.kt", "a() // x", "a() // x\revil()"),
+            ("a joined line", "a.kt", "a\n-b", "a -b"),
+            ("a newline in a comment", "a.kt", "a -b", "a /*\n*/ -b"),
+            ("a newline in a comment on a later line", "a.kt", "x()\na -b", "x()\na/*\n*/ -b"),
+            ("no change of text", "a.kt", "a()", "a()"),
+            ("an unclosed comment", "a.kt", "a()", "a() /* /* */"),
+            ("a python value", "a.py", "a = 1", "a = 2"),
+            ("a docstring", "a.py", 'def f():\n    "old"', 'def f():\n    "new"'),
+            ("unparsable python", "a.py", "a = 1", "a = ("),
+            ("a shell comment", "a.sh", "# a", "# b"),
+            ("a yaml comment", "a.yml", "# a", "# b"),
+            ("a slash pair in an unread kind of file", "a.sh", "cp a b // x", "cp a b // y"),
+            ("a string after braces in a template", "a.kt", 'val a = "${run { 1 }.plus("//x")}"', 'val a = "${run { 1 }.plus("//y")}"'),
+            ("an unclosed string beside a comment", "a.kt", '// a\nval a = "', '// b\nval a = "'),
+        ):
+            with self.subTest(what):
+                self.fails([edit("app/" + name, before, after)])
+        self.fails([file("app/A.kt", "+x", status="added", after="// x")])
+        self.fails([edit("app/a.py", "a = 1", "a = 1  # x"), file(".github/workflows/a.yml", "+# x")])
+
+    def test_a_comment_a_tool_reads_fails(self):
+        for what, name, before, after in (
+            ("a trace tag", "a.kt", "// trace: A-1\nfun a() {}", "// trace: A-2\nfun a() {}"),
+            ("a moved justification", "a.py", "x = 0\ny = 0\na = 1  # justified: x y z\nb = 2", "x = 0\ny = 0\na = 1\nb = 2  # justified: x y z"),
+            ("a tag moved between twins", "a.kt", "// trace: A-1\n@Test\nfun a() {}\n@Test\nfun b() {}", "@Test\nfun a() {}\n// trace: A-1\n@Test\nfun b() {}"),
+            ("a switch moved down", "a.py", "x = 0\ny = 0\n# fmt: on\na = 1\nb = 2", "x = 0\ny = 0\na = 1\n# fmt: on\nb = 2"),
+            ("a justification pushed off its line", "a.kt", "a()\nb()\nc() // justified: x y z", "a()\nb()\nc()\n// justified: x y z"),
+            ("a capital switch", "a.py", "a = 1", "a = 1  # NOSEC"),
+            ("a linter switch", "a.kt", "val a = 1", "// ktlint rule x\nval a = 1"),
+            ("an upper-case tag", "a.kt", "val a = 1", "// SYNC-1\nval a = 1"),
+            ("a formatter word", "a.py", "a = 1", "a = 1  # pragma"),
+            ("a justification mid-comment", "a.py", "a = 1  # why", "a = 1  # why, justified: it is so"),
+            ("a secret-scan allowance mid-comment", "a.py", "a = 1  # fixture", "a = 1  # fixture, gitleaks:allow"),
+            ("a trace tag inside a block comment", "a.kt", "/*\n// trace: M2-1\n*/\na()", "/*\n// trace: M2-2\n*/\na()"),
+            ("an added scanner switch", "a.py", "a = 1", "a = 1  # nosec"),
+            ("an added type comment", "a.py", "a = 1", "a = 1  # type: int"),
+            ("a dropped marker", "a.kt", "// ledger-group: a\nval a = 1", "val a = 1"),
+            ("a shebang", "a.py", "#!/usr/bin/env python3\na = 1", "#!/bin/true\na = 1"),
+            ("a shebang moved down", "a.py", "#!/bin/sh\na = 1", "\n#!/bin/sh\na = 1"),
+            ("an encoding", "a.py", "a = 1", "# -*- coding: latin-1 -*-\na = 1"),
+            ("an encoding in a sentence", "a.py", "a = 1", "# set coding=latin-1\na = 1"),
+            ("a formatter switch", "a.kt", "val a = 1", "// @formatter\nval a = 1"),
+        ):
+            with self.subTest(what):
+                self.fails([edit("app/" + name, before, after)])
+
+    def test_an_exempt_commit_is_no_failing_test(self):
+        test = edit("app/src/test/kotlin/x/ATest.kt", "class ATest", "class ATest // why")
+        behaviour = [edit("app/A.kt", "val a = 1", "val a = 2")]
+        for what, first_commit in (("a bump", [*BUMP, test]), ("comments only", [edit("app/A.kt", "val a = 1 // x", "val a = 1"), test])):
+            with self.subTest(what):
+                self.assertNotIn("a test commit comes before", self.fails(first_commit, behaviour))
+
+    def test_a_merge_commit_proves_the_whole_change(self):
+        commit = [edit("app/A.kt", "a()", "a() // x")]
+        self.passes(commit, merged={"app/A.kt": "a() // x"}, kind=4)
+        self.assertIn("merge commit", self.fails(commit, merged={"app/A.kt": "b()"}))
 
 
 class NotProvenYet(Case):  # kind 2, M2-219.2; case #1418 commit c127fa9
