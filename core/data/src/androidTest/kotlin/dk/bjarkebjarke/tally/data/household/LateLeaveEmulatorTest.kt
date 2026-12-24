@@ -81,7 +81,7 @@ class LateLeaveEmulatorTest {
 
     @Test
     fun aDeleteHouseholdThatLosesTheConnectionAtItsClearEndsWhenTheAppIsBackAtTheFront() =
-        lostDeleteHousehold { ann -> "/users/$ann" } // no list, so no page before it
+        lostDeleteHousehold { ann -> "/users/$ann" } // the read the clear begins with; no list, so no page before it
 
     @Test
     fun aDeleteHouseholdThatLosesTheConnectionAtItsPageEndsWhenTheAppIsBackAtTheFront() {

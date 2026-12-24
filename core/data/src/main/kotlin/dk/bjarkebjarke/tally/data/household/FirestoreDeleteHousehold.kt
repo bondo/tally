@@ -38,7 +38,10 @@ internal class FirestoreDeleteHousehold(
         householdId: String,
     ): Deletion {
         val outcome = writeTries(Deletion.Failed) { softDeleteOnce(uid, householdId) }
-        if (outcome == Deletion.Deleted && cleanedUpAndCleared(uid, householdId)) names.delete()
+        if (outcome == Deletion.Deleted && cleanedUpAndCleared(uid, householdId)) {
+            names.delete() // before the last read, as the user can be in a new household from the clear on
+            cacheUnshared(session.firestore(), uid, householdId)
+        }
         return outcome
     }
 
@@ -68,7 +71,7 @@ internal class FirestoreDeleteHousehold(
      * The cleanup, then the unshare of the owner's own lists ([unshareListsInTries], PLAN 3.1 Delete household), then
      * the owner's clear, which the rules allow once their own member doc is gone (M1-08); false when one failed. The
      * last two are never queued ([sendIfStillMeant]): the owner can do them on another device and share the lists anew.
-     * They skip the phone's copy, so what they changed is read again after them.
+     * They skip the phone's copy, so what they changed is read again after them ([cacheUnshared] in [delete]).
      */
     private suspend fun cleanedUpAndCleared(
         uid: String,
@@ -83,7 +86,6 @@ internal class FirestoreDeleteHousehold(
                 it.update(user, UserPayloads.userHousehold(null).toFirestore())
             }
             cacheFromServer(user)
-            cacheUnshared(db, uid, householdId)
             true
         } catch (expected: FirebaseFirestoreException) {
             false

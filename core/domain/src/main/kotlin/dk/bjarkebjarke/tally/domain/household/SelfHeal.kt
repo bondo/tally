@@ -199,8 +199,8 @@ private class Checked {
     var uid: String? = null // the user whose start's own check ran
 
     /**
-     * The clock when the last check ended with an answer, a notice's two reads agreeing; null when a recheck left the
-     * end of the user's own deletion to the next return to the front.
+     * The clock when the last check ended with an answer, a notice's two reads agreeing; null when a refusal came since
+     * and got none, or a recheck left the end of the user's own deletion to the next return to the front.
      */
     var answeredAt: Long? = null
     var refusals = 0 // the last refused recheck that a recheck's reads begun after it have answered
@@ -289,6 +289,8 @@ class SelfHealNotices(
                     healed == uid && !checked.lately(now())
                 }
             if (!due || held.value?.uid == uid) return@withLock
+            // a refusal says that the last answer is old: when its own reads fail, the next return asks again at once
+            checked.answeredAt = checked.answeredAt.takeIf { !householdRefused }
             val before = refused.get() // a refusal from here on can be of a change these reads miss
             val facts = read(uid)?.takeIf(::settled) ?: return@withLock // a failed read, the second too, is no answer
             val copy = names.copy()
@@ -343,8 +345,8 @@ class SelfHealNotices(
      * For the sign-out (M1-186): drops the notice without the clear, deletes the household-name copy, and lets the next
      * collection read again; false when the copy could not be deleted. It cancels a start's check and a marker delete
      * still running (the home is in use while they run, M2-46) and waits for that check's end, a recheck or an
-     * acknowledgement (each read bounded by [timeoutMs] on the server, as are an acknowledgement's writes after its
-     * read), so a copy their reads save goes too (R1-01).
+     * acknowledgement (each read bounded by [timeoutMs] on the server, as are the writes of either after its reads),
+     * so a copy their reads save goes too (R1-01).
      */
     suspend fun forget(): Boolean {
         checking.getAndSet(null)?.cancel()
@@ -424,8 +426,8 @@ class SelfHealNotices(
 
     companion object {
         /**
-         * How long the start's check waits for each read and again for the owner's marker delete or cleanup, unshare
-         * and clear, and an acknowledgement for its read and again for its writes.
+         * How long the start's check or a recheck waits for each read and again for the owner's cleanup, unshare and
+         * clear (the start's also for the marker delete), and an acknowledgement for its read and again for its writes.
          */
         const val TIMEOUT_MS = 5_000L
 
