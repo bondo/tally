@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 368/400 (92%) | 32 |
+| M2 | Inventory lists | 369/401 (92%) | 32 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 368/400 done (92%), 32 open.
+**Progress:** 369/401 done (92%), 32 open.
 
 ### Tasks
 
@@ -734,6 +734,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
+| M2-233 | The lists show without a tap after a new email account is verified | done | none | implementer |  |
 | M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | ready | M2-128, M2-213.1, M2-213.2 | implementer |  |
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
 | M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | done | M2-213.1 | implementer |  |
@@ -1482,7 +1483,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 69 | 25 |
-| Class B | 40 | 7 |
+| Class B | 41 | 7 |
 | Class C | 67 | 86 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
@@ -1521,7 +1522,6 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1461](https://github.com/bondo/tally/issues/1461): M3-11.1&#58; the two steps of Undo and Redo through a conflict of an edit
 - **PR to merge** [#1467](https://github.com/bondo/tally/issues/1467): M2-149.1&#58; &#58;core&#58;data coverage counts its emulator tests and has a floor
 - **PR to merge** [#1469](https://github.com/bondo/tally/issues/1469): M2-213.3&#58; SYNC-02.7 and the privacy text for the record of unsettled changes (docs)
 - **PR to merge** [#1475](https://github.com/bondo/tally/issues/1475): M2-237.1&#58; worker spawn prompts of a few lines (spawn_msg.py --short)
