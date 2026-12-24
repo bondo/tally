@@ -20,7 +20,7 @@ import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import kotlin.random.Random
 
-// trace: M3-04.3 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-07.1 ITEM-07.2
+// trace: M3-04.3 ITEM-06.1 ITEM-06.4 ITEM-06.7 ITEM-07.1 ITEM-07.2 ITEM-07.4
 
 private val LIST = TallyList("l1", ListKind.COLLECTION, "L", "me", null, Instant.EPOCH, Instant.EPOCH, 1, 0)
 private val ALIEN = ListItem("i1", "Alien", false, 1979, null, "anna", Instant.EPOCH, Instant.EPOCH, "anna")
@@ -31,10 +31,11 @@ private suspend fun FakeItems.item(id: String = "i1") = now().items.single { it.
 
 private suspend fun FakeItems.offered() = steps.offered("l1").first()
 
-/** What a user sees of the list: each item's id, fields, have and createdAt, and the counts. */
+/** What a user sees of the list, by id: each item's values, and whether I added it (M3.md H8); and the counts. */
 private suspend fun FakeItems.state() =
     now().let { (list, items) ->
-        Triple(items.associate { it.id to it.kept(it.createdAt) }, list.itemCount, list.haveCount)
+        val shown = items.associate { it.id to (it.kept(it.createdAt) to (it.createdBy == "me")) }
+        Triple(shown, list.itemCount, list.haveCount)
     }
 
 private fun opened(test: suspend TestScope.(FakeItems) -> Unit) =
@@ -65,34 +66,30 @@ class ItemStepsTest :
                 val states = mutableListOf(items.state())
                 items.steps.undo("l1") shouldBe ItemStep.Nothing
                 val id = (items.add("l1", ItemFields(" Aliens ", 1986), have = true) as ItemAdd.Added).id
+                val added = items.item(id).run { kept(createdAt) }
                 states += items.state()
                 items.save("l1", ALIEN, ItemFields(" Alien 1 "), have = true)
                 states += items.state()
-                items.delete("l1", "i1")
+                items.delete("l1", id)
                 states += items.state()
                 items.offered() shouldBe StepsOffered(undo = true)
 
-                val old = ItemFields("Alien", 1979)
                 val new = ItemFields("Alien 1")
-                val gone = ALIEN.copy(name = "Alien 1", releaseYear = null, have = true).kept(Instant.EPOCH)
-                items.steps.undo("l1") shouldBe ItemStep.Done(Add(gone), "Alien 1")
-                items.item().createdBy shouldBe null // Anna added it (M3.md H8)
-                items.state() shouldBe states[2]
+                items.steps.undo("l1") shouldBe ItemStep.Done(Add(added), "Aliens")
+                items.state() shouldBe states[2] // I am its adder again (M3.md H8)
                 items.steps.undo("l1") shouldBe ItemStep.Done(SetHave(false), "Alien 1")
-                items.steps.undo("l1") shouldBe ItemStep.Done(Edit(new, old), "Alien 1")
+                items.steps.undo("l1") shouldBe ItemStep.Done(Edit(new, ALIEN.fields), "Alien 1")
                 items.state() shouldBe states[1]
-                val added = items.item(id).run { kept(createdAt) }
                 items.steps.undo("l1") shouldBe ItemStep.Done(Remove(added, mine = true), "Aliens")
                 items.state() shouldBe states[0]
                 items.steps.undo("l1") shouldBe ItemStep.Nothing
                 items.offered() shouldBe StepsOffered(redo = true)
 
                 items.steps.redo("l1") shouldBe ItemStep.Done(Add(added), "Aliens")
-                items.item(id).createdBy shouldBe "me"
-                items.steps.redo("l1") shouldBe ItemStep.Done(Edit(old, new), "Alien")
+                items.steps.redo("l1") shouldBe ItemStep.Done(Edit(ALIEN.fields, new), "Alien")
                 items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Alien 1")
                 items.state() shouldBe states[2]
-                items.steps.redo("l1") shouldBe ItemStep.Done(Remove(gone, mine = false), "Alien 1")
+                items.steps.redo("l1") shouldBe ItemStep.Done(Remove(added, mine = true), "Aliens")
                 items.state() shouldBe states[3]
                 items.steps.redo("l1") shouldBe ItemStep.Nothing
             }
@@ -105,7 +102,7 @@ class ItemStepsTest :
                     repeat(8) { items.random(rnd) }
                     val states = mutableListOf(items.state())
                     while (items.steps.undo("l1") != ItemStep.Nothing) states += items.state()
-                    states.last() shouldBe Triple(mapOf("i1" to ALIEN.kept(Instant.EPOCH)), 1, 0)
+                    states.last() shouldBe Triple(mapOf("i1" to (ALIEN.kept(Instant.EPOCH) to false)), 1, 0)
                     states.dropLast(1).reversed().forEach {
                         items.steps.redo("l1").shouldBeInstanceOf<ItemStep.Done>()
                         items.state() shouldBe it
@@ -138,6 +135,7 @@ class ItemStepsTest :
                 items.steps.undo("l1") shouldBe ItemStep.ChangedSince("Alien 2")
                 items.now().items shouldBe listOf(hers)
                 items.steps.undo("l1") shouldBe ItemStep.Done(SetHave(false), "Alien 2")
+                items.item().updatedAt shouldBe items.now().list.updatedAt // both moved on, as a tick does
                 items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Alien 2")
                 items.steps.undo("l1")
                 items.setHave("l1", "i1", true) // a new change of mine ends the redo
@@ -160,13 +158,15 @@ class ItemStepsTest :
             }
         }
 
-        test("an edit goes back to the item as its sheet opened it") {
+        test("an edit goes back to the item as its sheet opened it, but for a field someone else changed since") {
             opened { items ->
-                items.seed(LIST, listOf(ALIEN.copy(name = "Alien 2", updatedBy = "anna"))) // while my sheet was open
-                items.save("l1", ALIEN, ItemFields("Alien 3", 1979), have = false)
-                val back = Edit(ItemFields("Alien 3", 1979), ItemFields("Alien", 1979))
-                items.steps.undo("l1") shouldBe ItemStep.Done(back, "Alien 3")
-                items.now().list shouldBe LIST // an edit is not counted
+                val ticked = LIST.copy(haveCount = 1) // and renamed, by Anna while my sheet was open
+                items.seed(ticked, listOf(ALIEN.copy(name = "Alien 2", have = true, updatedBy = "anna")))
+                items.save("l1", ALIEN, ItemFields("Aliens", 1980), have = true) // her tick, so no step of mine
+                items.seed(ticked, listOf(items.item().copy(releaseYear = 1985, updatedBy = "anna"))) // and her year
+                val back = Edit(ItemFields("Aliens", 1985), ItemFields("Alien", 1985))
+                items.steps.undo("l1") shouldBe ItemStep.Done(back, "Aliens")
+                items.now().list to items.item().fields shouldBe (ticked to back.after) // an edit is not counted
             }
         }
 
@@ -244,11 +244,12 @@ class ItemStepsTest :
 
         // Who waits on the main thread is resumed in place, before the write returns.
         @OptIn(ExperimentalCoroutinesApi::class)
-        test("a tap as soon as the button is on, or the list shows the write, waits for that write") {
+        test("a tap as soon as the button is on, or the list shows my write or hers, takes back my newest change") {
             val waits =
                 listOf<suspend (FakeItems) -> Unit>(
                     { items -> items.steps.offered("l1").first { it.undo } },
                     { items -> items.open("l1").first { (it as OpenList.Open).items.single().have } },
+                    { items -> items.open("l1").first { (it as OpenList.Open).items.single().reReleaseYear == 2003 } },
                 )
             for (wait in waits) {
                 opened { items ->
@@ -257,9 +258,10 @@ class ItemStepsTest :
                         wait(items)
                         tap = items.steps.undo("l1")
                     }
-                    items.setHave("l1", "i1", true)
-                    tap shouldBe ItemStep.Done(SetHave(false), "Alien")
-                    items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Alien")
+                    items.save("l1", ALIEN, ItemFields("Alien 1", 1979), have = true)
+                    items.seed(items.now().list, listOf(items.item().copy(reReleaseYear = 2003, updatedBy = "anna")))
+                    tap shouldBe ItemStep.Done(SetHave(false), "Alien 1") // the newest, noted last
+                    items.steps.redo("l1") shouldBe ItemStep.Done(SetHave(true), "Alien 1")
                 }
             }
         }
