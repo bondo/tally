@@ -1,0 +1,62 @@
+"""Test helper (M2-206): the repository's CI jobs as one ci.yml (`single`, the start of the mutation tests) or in two files (`move`)."""
+
+import re
+from pathlib import Path
+
+CI = ".github/workflows/ci.yml"
+SLOW = ".github/workflows/ci-slow.yml"
+SLOW_JOBS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # in ci.yml's order
+CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: ./.github/workflows/ci-slow.yml\n"
+HEAD = """name: CI slow
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ci-slow-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+jobs:
+"""
+
+
+def block(text: str, job: str) -> str:
+    """The lines of one job: its key and every deeper or empty line after it; "" without the job."""
+    m = re.search(rf"(?m)^  {re.escape(job)}:\n(?:(?: {{4}}.*| *)\n)*", text)
+    return m.group(0) if m else ""
+
+
+def read_single(source: Path) -> str:
+    """The repository's ci.yml; with a ci-slow.yml, without the call of it and with its jobs back before `tasks`."""
+    ci = (source / CI).read_text()
+    if not (source / SLOW).is_file():
+        return ci
+    jobs = (source / SLOW).read_text().split("\njobs:\n", 1)[1].rstrip("\n") + "\n\n"
+    before, tasks, after = ci.replace(block(ci, "slow"), "").partition("  tasks:\n")
+    return before + jobs + tasks + after
+
+
+def single(source: Path, root: Path) -> None:
+    (root / CI).write_text(read_single(source))
+    (root / SLOW).unlink(missing_ok=True)
+
+
+def move(root: Path, *jobs: str) -> None:
+    """Move `jobs` (default: the slow jobs) of a `single` tree into ci-slow.yml and give ci.yml the calling job."""
+    ci, slow = (root / CI).read_text(), HEAD
+    for job in jobs or SLOW_JOBS:
+        body = block(ci, job)
+        if not body:
+            raise AssertionError(f"ci.yml has no job {job}")
+        ci = ci.replace(body, "", 1)
+        slow += "\n" + body.rstrip("\n") + "\n"
+    (root / CI).write_text(ci.rstrip("\n") + "\n\n" + CALLER)
+    (root / SLOW).write_text(slow)
+
+
+def copy_job(root: Path, job: str) -> None:
+    ci = (root / CI).read_text()
+    (root / CI).write_text(ci.rstrip("\n") + "\n\n" + block((root / SLOW).read_text(), job))

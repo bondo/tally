@@ -194,6 +194,11 @@ STRICT_MODULES = [
     "findings",
     "test_check_prompt_labels",
     "approve_facts",
+    "usage_gate",
+    "test_guard_mark_ready",
+    "test_wireframes_safety",
+    "test_lint_workflows",
+    "test_check_pit_config",
 ]
 
 

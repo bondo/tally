@@ -279,7 +279,10 @@ fun deletionRefusal(
         HouseholdState.Failed -> Deletion.Failed
     }
 
-/** A Leave's, a Remove member's, a Transfer ownership's or a Delete household's tries; each denied one re-reads. */
+/**
+ * The tries of a Leave, a Remove member, a Transfer ownership or a Delete household, and of an unshare of the user's
+ * own lists ([triesUntilAllowed]); each denied one re-reads.
+ */
 const val WRITE_ATTEMPTS = 3
 
 /**
@@ -292,6 +295,17 @@ suspend fun <T : Any> writeTries(
     failed: T,
     attempt: suspend () -> T?,
 ): T = (1..WRITE_ATTEMPTS).firstNotNullOfOrNull { attempt() } ?: failed
+
+/**
+ * M2-173.1 (#873): [attempt], an unshare that queries the user's own lists and sends its pages, until it answers null
+ * (done) or [WRITE_ATTEMPTS] were made; then the last denial. A list deleted after the query denies its whole page, and
+ * the next try's query no longer has it. What [attempt] throws ends the tries at once.
+ */
+suspend fun <E : Any> triesUntilAllowed(attempt: suspend () -> E?): E? {
+    var denied: E? = null
+    repeat(WRITE_ATTEMPTS) { denied = attempt() ?: return null }
+    return denied
+}
 
 /**
  * Whether a denied page of the owner's unshare in Remove member (PLAN 3.1, M2-147) ends it, so that the marker is

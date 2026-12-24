@@ -132,7 +132,10 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
-  re-share their lists, before the unsharing has finished (OQ-5).
+  re-share their lists, before the unsharing has finished (OQ-5). Each of these writes to the lists, the member doc and the users doc is a one-attempt transaction, not a
+  queued write: one that loses the connection fails and is done again at the next start, instead of waiting on the phone and landing after a rejoin and a share on another device (M2-156.1). A write still on its way when the self-heal gives up can arrive a little
+  later: an unshare page therefore reads `users/{uid}` first, which a rejoin changes, so the server refuses the page when the rejoin came after that read, and the rules refuse a late clear while the person is a member.
+  A list the server already holds as `deleting` is left out of every unshare by its creator: it stays shared until its delete ends, which the creator's next start finishes too. A list flagged and deleted after the query makes the rules deny its whole page: the lists are queried and sent again, up to three tries, here and after Delete household (M2-173.1). A rejoin and a share on another device between two of those tries are undone, as they are just before the first page (accepted, M2-156).
 * Tests (M1-08, member and household docs seeded with rules off): allow create with `householdId: null`, set while the
   own member doc exists in a live household (the create-household and join batches themselves: M1-10, M1-54), clear after
   removal, clear under a tombstone once the own member doc is gone, delete the doc when `null`; deny create with a household, set without
@@ -543,6 +546,8 @@ enforce the rules rather than goodwill.
    docs, scripts, hooks, CI, agents or firebase files; unknown paths still build). It runs the hook tests (`--jobs 4`) only
    when the push changes a file they read, run or import (`scripts/hooks/prepush_scope.py --hook-tests`; unknown ranges
    run them); CI's `guards` job runs the full hook suite on every PR.
+   What `docs/tasks.toml`, this plan and `docs/ORCHESTRATION.md` must say is checked by `scripts/test_process_docs.py`,
+   which `verify.sh`, CI's `tasks` job and every pre-push run; no hook test reads those three documents.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
    * PreToolUse denies `git commit --no-verify`, `git push --force`, `git reset --hard`
      on shared branches, and pushes to `main`.

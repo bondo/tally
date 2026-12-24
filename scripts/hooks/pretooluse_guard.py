@@ -44,6 +44,7 @@ PROTECTED = (
     "scripts/test_merge_ready.py",
     "scripts/repo_slug.py",  # merge_ready.py imports it (M1-85)
     "scripts/test_repo_slug.py",
+    "scripts/test_process_docs.py",  # the document checks that left scripts/hooks/ (M2-207)
     "scripts/mark-ready.sh",  # the project allow rules approve these paths; see PINNED_WRAPPERS below
     "scripts/update-branch.sh",
     "scripts/hooks/",
@@ -76,7 +77,7 @@ WRAPPER_PREFIX = re.compile(r"(^|/)(" + "|".join(map(re.escape, PINNED_WRAPPERS)
 # in place of a standard library module or repo_slug.py (merge_ready.py puts scripts/ first on sys.path; see merge_ready_shadow). A legitimate edit
 # of either file updates its pin in the same reviewed tooling PR (test_guard_merge_ready.py fails until it does). Owner decision 7412178313 item 1
 # on #545: the orchestrator runs the call itself, so the checkout must also be a clean one of origin/main (merge_ready_checkout_problem).
-MERGE_READY_SHA256 = "71a122aea3a2474eece8b2b776cc75e7ed808de6b6f56317e3743344a7ab5750"
+MERGE_READY_SHA256 = "1583be1dba493bb7076e2d384b117f2ead4e45578e91fa7d78e79a74ad9c97fb"
 REPO_SLUG_SHA256 = "35190f42ffe779d2b8412a3515ab09c0da66a61c17d5d87bb7067832ba3e5585"
 MERGE_READY_PINS = {"merge_ready.py": MERGE_READY_SHA256, "repo_slug.py": REPO_SLUG_SHA256}
 MERGE_KINDS = ("working-draft-docs", "tasks-sync", "dependabot", "general")  # merge_ready.KINDS without owner-batch, which takes --approval

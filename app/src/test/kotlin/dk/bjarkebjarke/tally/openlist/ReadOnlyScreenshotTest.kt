@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
@@ -124,7 +125,7 @@ class ReadOnlyScreenshotTest {
                     ListItem("1", "Bell", true, 1984, null, "u", Instant.EPOCH, Instant.EPOCH, "u"),
                     ListItem("2", "Star", false, 1985, 2015, "u", Instant.EPOCH, Instant.EPOCH, "u"),
                 ),
-                onlyMissing = false,
+                filter = ItemFilter.ALL,
                 empty = false,
                 readOnly = true,
             )

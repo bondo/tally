@@ -377,6 +377,7 @@ class SignedOutStartTest {
         (secondFactorResolver as FakeSecondFactorResolver).gate = CompletableDeferred()
         val strings = compose.activity
         compose.activityRule.scenario.close()
+        (session as FakeSessionState).signedIn = true // a deletion is finished for a signed-in user only (M2-180.7)
         marker.saved = "me"
         gateAnswers.complete(Unit)
         ActivityScenario.launch(MainActivity::class.java).use {

@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -58,7 +59,7 @@ sealed interface OpenListUiState {
     data object Gone : OpenListUiState
 
     /**
-     * [rows] are in the ITEM-05 order, only the unchecked ones while [onlyMissing]; [progress] counts all items.
+     * [rows] are in the ITEM-05 order, only those [filter] lets through; [progress] counts all items.
      * [items]: all of them, in listener order, for the add and edit sheets' duplicate hint (M2-32).
      * [empty]: the list has no items at all (the filter hiding every item is not empty).
      */
@@ -68,7 +69,7 @@ sealed interface OpenListUiState {
         val progress: Progress,
         val sharing: Sharing,
         val rows: List<ListItem>,
-        val onlyMissing: Boolean,
+        val filter: ItemFilter,
         val empty: Boolean,
         val items: List<ListItem> = rows,
         /** The signed-in user created the list: only they may stop sharing it (OQ-2). */
@@ -112,11 +113,11 @@ class OpenListWork(
 )
 
 /**
- * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Show only missing" filter (OQ-8, reset
- * by every [open]) and the tick (ITEM-04). The list's last-opened time is stored once per open, at its first reading
- * (M2-26, L18): a list that is gone is not stamped. The items are read and sorted on [work]'s background, not on the
- * thread that draws (M2-129). Hilt builds it with the phone's clock and the default dispatcher; tests pass their own,
- * or none to stay on the caller's thread.
+ * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Missing" and "Have" filters (OQ-8,
+ * stored per list on this phone) and the tick (ITEM-04). The list's last-opened time is stored once per open, at its
+ * first reading (M2-26, L18): a list that is gone is not stamped. The items are read and sorted on [work]'s
+ * background, not on the thread that draws (M2-129). Hilt builds it with the phone's clock and the default dispatcher;
+ * tests pass their own, or none to stay on the caller's thread.
  */
 @HiltViewModel
 class OpenListViewModel(
@@ -146,7 +147,9 @@ class OpenListViewModel(
 
     private val request = MutableStateFlow<Request?>(null)
     private var requests = 0
-    private val missingOnly = MutableStateFlow(false)
+
+    /** The filter chosen since the last [open]; null while the stored one still holds. */
+    private val chosen = MutableStateFlow<ItemFilter?>(null)
 
     /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
     private var loaded: Request? = null
@@ -235,9 +238,9 @@ class OpenListViewModel(
         if (info.value != null) info.value = null else undoable.value = null
     }
 
-    /** Shows [id]'s list with the filter off; every call reads it afresh, also after it ended as Gone. */
+    /** Shows [id]'s list with the filter it was left with; every call reads it afresh, also after it ended as Gone. */
     fun open(id: String) {
-        missingOnly.value = false
+        chosen.value = null
         undoable.value = null
         info.value = null
         elsewhere.opened(id)
@@ -259,8 +262,11 @@ class OpenListViewModel(
     /** Whether [id] is the list being shown: a recreated screen keeps it instead of opening it again. */
     fun shows(id: String): Boolean = request.value?.id == id
 
-    fun showOnlyMissing(on: Boolean) {
-        missingOnly.value = on
+    /** Shows what [filter] lets through, and remembers it for this list (M2-170). */
+    fun setFilter(filter: ItemFilter) {
+        val id = request.value?.id ?: return
+        chosen.value = filter
+        viewModelScope.launch { lastOpened.saveFilter(id, filter) }
     }
 
     /** Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place. */
@@ -336,11 +342,13 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
-                combine(open, names, missingOnly, householdName, ::Inputs)
+                // Waits for the stored filter, so the whole list is not drawn before it is read
+                val filter = flow { emit(lastOpened.filter(id)) }.combine(chosen) { stored, now -> now ?: stored }
+                combine(open, names, filter, householdName, ::Inputs)
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
-                            state(it.read, user.uid, it.names, it.onlyMissing)
+                            state(it.read, user.uid, it.names, it.filter)
                                 .withHousehold(it.read, user.uid, it.household)
                         }
                     }
@@ -352,7 +360,7 @@ class OpenListViewModel(
         read: OpenList,
         myUid: String,
         names: Map<String, String>,
-        only: Boolean,
+        filter: ItemFilter,
     ): OpenListUiState =
         when (read) {
             OpenList.Loading -> {
@@ -370,8 +378,8 @@ class OpenListViewModel(
                     kind = read.list.kind,
                     progress = progress(read.items),
                     sharing = ListRows.sharingOf(read.list, myUid, names),
-                    rows = filterItems(sorted, if (only) ItemFilter.MISSING else ItemFilter.ALL),
-                    onlyMissing = only,
+                    rows = filterItems(sorted, filter),
+                    filter = filter,
                     empty = read.items.isEmpty(),
                     items = read.items,
                     readOnly = !read.list.editable,
@@ -397,7 +405,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 private data class Inputs(
     val read: OpenList,
     val names: Map<String, String>,
-    val onlyMissing: Boolean,
+    val filter: ItemFilter,
     val household: String?,
 )
 

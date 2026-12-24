@@ -1,7 +1,7 @@
 """Checks that the screenshot gate (M1-03) is wired into verify.sh and CI.
 
   * verify.sh runs the gate's tests, this check and `scripts/screenshots.sh verify` as active steps,
-  * ci.yml: the `tasks` job runs the tests and this check; the `screenshots` job runs the gate, then uploads the Roborazzi
+  * ci.yml's `tasks` job runs the tests and this check; the `screenshots` job (ci.yml or ci-slow.yml, M2-206) runs the gate, then uploads the Roborazzi
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
     commands' steps can be skipped (`if:`), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's directory off sys.path
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 from check_test_results import CLASS, PACKAGE, test_classes_in  # noqa: E402  # justified: needs the path line above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,7 +76,7 @@ def _active_lines(text: str) -> list[str]:
 
 
 def _job_steps(ci: str, job: str) -> list[str]:
-    """One job of ci.yml as a list of step texts."""
+    """One job of a workflow as a list of step texts."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     if m is None:
         return []
@@ -104,35 +105,37 @@ def wiring_problems(root: str | Path) -> list[str]:
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems += [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
 
-    ci = (root / ".github/workflows/ci.yml").read_text()
-    for job, cmds in (("tasks", (TESTS_CMD, CHECK_CMD)), ("screenshots", (GATE_CMD,))):
-        steps = _job_steps(ci, job)
-        problems += [f"ci.yml {job} job has no step running: {cmd}" for cmd in cmds if not any(_runs(s, cmd) for s in steps)]
+    files = ci_jobs.read(root)
+    home, text, placed = ci_jobs.find(files, "screenshots")
+    problems += placed
+    for name, job, body, cmds in ((ci_jobs.CI, "tasks", files[ci_jobs.CI], (TESTS_CMD, CHECK_CMD)), (home, "screenshots", text, (GATE_CMD,))):
+        steps = _job_steps(body, job)
+        problems += [f"{name} {job} job has no step running: {cmd}" for cmd in cmds if not any(_runs(s, cmd) for s in steps)]
         for cmd in cmds:
             for step in (s for s in steps if _runs(s, cmd)):
                 if any(ln == "if:" or ln.startswith("if: ") or ln.startswith("- if: ") for ln in _active_lines(step)):
-                    problems.append(f"ci.yml step running {cmd} has if:")
+                    problems.append(f"{name} step running {cmd} has if:")
                 if _folded(step, cmd):
-                    problems.append(f"ci.yml step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)")
-    steps = _job_steps(ci, "screenshots")
+                    problems.append(f"{name} step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)")
+    steps = _job_steps(text, "screenshots")
     gate = next((i for i, s in enumerate(steps) if _runs(s, GATE_CMD)), None)
     if gate is not None and "continue-on-error" in steps[gate]:
-        problems.append("ci.yml screenshot gate step has continue-on-error")
+        problems.append(f"{home} screenshot gate step has continue-on-error")
 
     upload = next((i for i, s in enumerate(steps) if "uses: actions/upload-artifact@" in s), None)
     if upload is None:
-        problems.append("ci.yml screenshots job has no actions/upload-artifact step")
+        problems.append(f"{home} screenshots job has no actions/upload-artifact step")
         return problems
     step = steps[upload]
     lines = _active_lines(step)
     if not PINNED.search(step):
-        problems.append("ci.yml upload-artifact must be pinned to a 40-character commit SHA")
+        problems.append(f"{home} upload-artifact must be pinned to a 40-character commit SHA")
     if "if: failure()" not in lines:
-        problems.append("ci.yml screenshot-diffs upload must have if: failure()")
+        problems.append(f"{home} screenshot-diffs upload must have if: failure()")
     if f"path: {DIFF_PATH}" not in lines:
-        problems.append(f"ci.yml screenshot-diffs upload must have path: {DIFF_PATH}")
+        problems.append(f"{home} screenshot-diffs upload must have path: {DIFF_PATH}")
     if gate is not None and upload < gate:
-        problems.append("ci.yml screenshot-diffs upload must come after the screenshot gate step")
+        problems.append(f"{home} screenshot-diffs upload must come after the screenshot gate step")
     return problems
 
 

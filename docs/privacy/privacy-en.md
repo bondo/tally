@@ -1,7 +1,8 @@
 # Privacy in Tally
 
 > Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22,
-> and to section 5 again 2026-12-23), except section 10, a draft awaiting approval (task MO-04). Not legal advice, and
+> and to section 5 again 2026-12-23), except the lines on pinned lists and on the remembered filter in
+> section 2, which await approval (task MO-O24), and section 10, a draft awaiting approval (task MO-04). Not legal advice, and
 > not a claim that the app meets any law. Text in `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
 
@@ -36,7 +37,9 @@ what data the app collects and is responsible for it. Questions go to the contac
 - on your household, its invites and your lists: your random account id (who made them, and who owns the household)
   and when each was created (for lists, also when last changed);
 - your lists and their items: names, "I have it", the years on collection lists, and when an item was added or last changed (and, by a random account id
-  that is not your name, who; section 7 says when it is removed).
+  that is not your name, who; section 7 says when it is removed);
+- which lists you pinned: the random ids of those lists. No other user can read them, and they are deleted with your
+  account. The id of a list that is deleted, or that you can no longer see, can stay there until then.
 
 **Export:** in Account you can choose **Export lists** to save your lists as a JSON or CSV file in a place you pick on
 your phone. The app reads your visible lists and their items once to make the file (it needs a connection); the file
@@ -50,6 +53,7 @@ sort your lists; this never leaves the phone and is removed too when you sign ou
 Tally's data on the phone for your account). This also happens when Firebase signs you out by itself, which it does
 when it next renews your sign-in on this phone (within about an hour while Tally is open and online) after the account
 was deleted or its password changed elsewhere.
+The phone also remembers the Missing or Have filter chosen on each list; it is removed in the same way.
 
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
@@ -170,4 +174,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, and to section 5 again 2026-12-23. Section 10 awaits approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, and to section 5 again 2026-12-23. The lines on pinned lists and on the remembered filter in section 2 (task MO-O24) and section 10 await approval._
