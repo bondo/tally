@@ -7081,7 +7081,7 @@ status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = []
-notes = "Owner request and answers 8038637539 on #1430, items 1, 2 and 4. docs/milestones/M2.md section 9 and the rows below. No implementer starts before a fresh review of the plan is clean. It does not hold the first release: no release task depends on these rows; if some are open when M2 is to be closed, the orchestrator parks them under that decision"
+notes = "Owner request and answers 8038637539 on #1430, items 1, 2 and 4. docs/milestones/M2.md section 9, the rows below and M3-25 to M3-25.2. No implementer starts before a fresh review of the plan is clean. It does not hold the first release: no release task depends on these rows; if some are open when M2 is to be closed, the orchestrator parks them under that decision"
 
 [[task]]
 id = "M2-270.1"
