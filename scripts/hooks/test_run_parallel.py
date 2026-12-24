@@ -4,6 +4,8 @@ Run: python3 -I -m unittest discover -s scripts/hooks
 trace: M2-224
 """
 
+import contextlib
+import io
 import os
 import shlex
 import signal
@@ -158,6 +160,20 @@ class Failing(Fixture):
         self.assertIn(f"killed by SIGKILL: {killed}", out)
         self.assertEqual(self.block(out, killed), ["before"])
 
+    def test_a_command_is_named_as_it_starts(self):
+        # A job that hits its own time limit kills the runner: the log must still say which commands had started.
+        command = self.command("a", "say('x')\n")
+        out = self.run_list([command])[1]
+        self.assertLess(out.index(f"start {command}"), out.index(f"::group::"), out)
+
+    def test_a_signal_without_a_name_is_reported_with_its_number_and_the_output(self):
+        number = signal.SIGRTMIN + 1
+        killed = self.command("killed", f"say('before'); os.kill(os.getpid(), {number})\n")
+        rc, out = self.run_list([killed])
+        self.assertEqual(rc, 1, out)
+        self.assertIn(f"killed by signal {number}: {killed}", out)
+        self.assertEqual(self.block(out, killed), ["before"])
+
     def test_a_hung_command_fails_and_its_whole_process_group_is_killed(self):
         body = "import subprocess\np = subprocess.Popen(['sleep', '60']); say(str(p.pid)); time.sleep(60)\n"
         hung = self.command("hung", body)
@@ -188,6 +204,40 @@ class Failing(Fixture):
                 rc, out = self.run_list([self.command("a", "mark('a')\n")], *options)
                 self.assertEqual(rc, 2, out)
                 self.assertFalse(self.has("a"), out)
+
+
+class InProcess(unittest.TestCase):
+    """What only a fault or an unlucky moment reaches: run_one is replaced and main runs in this process."""
+
+    def run_main(self, run_one):
+        handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+        out = io.StringIO()
+        try:
+            with mock.patch.object(run_parallel, "run_one", run_one), mock.patch.object(sys, "stdin", io.StringIO("one\n")):
+                with contextlib.redirect_stdout(out):
+                    rc = run_parallel.main(["run_parallel.py"])
+        finally:
+            for sig, handler in handlers.items():
+                signal.signal(sig, handler)
+        return rc, out.getvalue()
+
+    def test_a_fault_of_the_runner_fails_the_command(self):
+        def broken(command, timeout, running):
+            raise RuntimeError("boom")
+
+        rc, out = self.run_main(broken)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("runner error: one", out)
+        self.assertIn("boom", out)
+
+    def test_a_cancel_after_every_command_passed_still_fails_the_run(self):
+        def cancelled_late(command, timeout, running):
+            running.cancel("SIGTERM")
+            return run_parallel.Result(None, 0.0, b"")
+
+        rc, out = self.run_main(cancelled_late)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("cancelled by SIGTERM", out)
 
 
 class NeverStarted(Fixture):

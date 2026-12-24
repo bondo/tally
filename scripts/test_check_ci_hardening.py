@@ -13,9 +13,11 @@ a commit sha with a version tag comment.
 
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -939,10 +941,29 @@ class RunnerList(unittest.TestCase):
             "another program": runner_job(line, header=ci_jobs.RUNNER.replace("python3", "echo")),
             "folded": runner_job(line, run="run: >"),
             "no end": runner_job(line).replace("          EOF\n", ""),
+            "ended early, then exit": runner_job(line, "EOF", "exit 0", "python3 -I b.py"),
+            "ended early, then a command": runner_job(line, "EOF", "true"),
+            "ended early twice": runner_job("EOF", line),
         }
         for name, text in forms.items():
             with self.subTest(name):
                 self.assertEqual(ci_jobs.expand(text), text)
+
+    def test_a_cancel_sent_to_the_steps_shell_reaches_the_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mark, child = Path(tmp) / "pid", Path(tmp) / "child.py"
+            child.write_text(f"import os, time\nopen({str(mark)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
+            script = Path(tmp) / "step.sh"
+            script.write_text(f"{ci_jobs.RUNNER}\npython3 -I {child}\nEOF\n")
+            shell = subprocess.Popen(["bash", "-e", str(script)], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.addCleanup(shell.kill)
+            end = time.time() + 20
+            while not (mark.exists() and mark.read_text()) and time.time() < end:
+                time.sleep(0.02)
+            shell.send_signal(signal.SIGINT)
+            out = shell.communicate(timeout=20)[0]
+        self.assertEqual(shell.returncode, 1, out)
+        self.assertIn("stopped by SIGINT", out)
 
     def test_the_tasks_job_runs_its_commands_through_the_runner(self):
         ci = (ROOT / CI).read_text()
