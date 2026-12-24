@@ -37,8 +37,10 @@ import os
 import re
 import sys
 import tomllib
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 from urllib.parse import quote
@@ -293,8 +295,31 @@ def harmless(f: File) -> bool:
     return not any(n.startswith(exempt_kinds.WIRING) for n in names) and (kinds == {"doc"} or kinds == {"test"} and f.get("status") != "removed")
 
 
-def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool, search: exempt_kinds.Search) -> str:
-    """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only."""
+def without_brought(f: File, lines: Counter[str]) -> File:
+    """A file of the PR's files API without the added lines of its patch that test-only commits brought."""
+    left, kept = Counter(lines), []
+    for x in (f.get("patch") or "").split("\n"):
+        if x.startswith("+") and left[x[1:]]:
+            left[x[1:]] -= 1
+        else:
+            kept.append(x)
+    return {**f, "patch": "\n".join(kept), "additions": f.get("additions", 0) - (lines.total() - left.total())}
+
+
+def beyond_the_commits(
+    api: Api,
+    repo: str,
+    base: str,
+    head: str,
+    files: Sequence[File],
+    exempt: Sequence[File],
+    test_only: Sequence[File],
+    merged: bool,
+    search: exempt_kinds.Search,
+) -> str:
+    """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only.
+    `exempt` and `test_only` are the files of the commits proven exempt and those test-only commits changed for their dependency."""
+    covered = {f["filename"] for f in [*exempt, *test_only]}
     try:
         merge_base = api.get(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"] if merged else ""
         rest = [x for x in files if not harmless(x)]
@@ -306,11 +331,37 @@ def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequenc
             def read(path: str, after: bool) -> str:
                 return text_at(api, repo, path, head if after else merge_base)
 
+            def with_after(text: str, path: str, after: bool) -> str:
+                return text if after else read(path, False)
+
+            for sign in "+-":  # a swapped checksum keeps the shape a proof of the file reads
+                seen = {x.strip() for f in [*exempt, *test_only] if f["filename"] == METADATA for x in diff_lines(f, sign)}
+                for f in (x for x in rest if x["filename"] == METADATA):
+                    if [x for x in diff_lines(f, sign) if "<sha" in x and x.strip() not in seen]:
+                        raise exempt_kinds.Unproven(f"{METADATA} changes a checksum that no commit changes")
             # The deletions of the whole PR are proven together, against the head; every other file by itself.
             if deleted := [f for f in rest if f.get("status") == "removed"]:
                 exempt_kinds.unused_deletion(deleted, kind_of, read, search)
             for f in (x for x in rest if x.get("status") != "removed"):
-                exempt_kinds.prove_file(f, read)
+                # What a test-only commit brought is proven there: the rest of the file is proven without it (M2-219 R1-06).
+                name = f["filename"]
+                lines = Counter(x for g in test_only if g["filename"] == name for x in diff_lines(g, "+"))
+                if not lines:
+                    exempt_kinds.prove_file(f, read)
+                    continue
+                cut = without_brought(f, lines)
+                if name == METADATA:  # proven from the patch: the file may be too large to read
+                    if cut["additions"] or cut.get("deletions"):
+                        exempt_kinds.prove_file(cut, read)
+                    continue
+                left, kept = Counter(lines), []
+                for x in read(name, True).split("\n"):
+                    if left[x]:
+                        left[x] -= 1
+                    else:
+                        kept.append(x)
+                if (text := "\n".join(kept)) != read(name, False):
+                    exempt_kinds.prove_file(cut, partial(with_after, text))
     except (exempt_kinds.Unproven, merge_ready.ApiError, KeyError, TypeError) as e:
         return f"the PR's whole change is not proven, with a merge commit in it ({e})"
     return ""
@@ -325,7 +376,8 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
     Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
-    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception).
+    commit that changes tests and a dependency file in any other way is no stub unless it is proven kind 2 (new_library; a harmless edit there
+    takes an RA6 exception).
     A commit proven one of ORCHESTRATION §2.0's kinds needs no test and counts as none; nor does a commit that only removes one."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
@@ -363,7 +415,7 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
             if wrote_test and any("code" in kinds[j] and not prove(j)[0] for j in range(i + 1, len(own))):
                 if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
                     try:
-                        new_library(changes[i], reader(i), lambda names: search(own[i]["sha"], names))
+                        new_library(changes[i], reader(i), partial(search, c["sha"]))
                     except exempt_kinds.Unproven as e:
                         by_hand = f"nor proven kind 2 of ORCHESTRATION §2.0 ({e}): an approver may apply the rule by hand"
                         return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub; {by_hand}"
@@ -385,8 +437,9 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
             cut = ["a file list that may be cut off"] * (len(changes[i]) >= exempt_kinds.FILE_LIMIT)
             if other := cut + [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
                 return "FAIL", f"commit {own[i]['sha'][:7]} also changes {other[0]}, which is no document or test; {', '.join(taken)}"
-        covered = {f["filename"] for i in exempt for f in changes[i]}.union(*test_only)
-        if problem := beyond_the_commits(api, repo, base, head, rest, covered, len(own) < len(commits), lambda names: search(head, names)):
+        proven = [f for i in exempt for f in changes[i]]
+        brought = [f for fs, t in zip(changes, test_only, strict=True) for f in fs if f["filename"] in t]
+        if problem := beyond_the_commits(api, repo, base, head, rest, proven, brought, len(own) < len(commits), lambda names: search(head, names)):
             return "FAIL", f"{problem}; {', '.join(taken)}"
         return "PASS", f"no commit needs an earlier test (ORCHESTRATION §2.0): {', '.join(taken)}"
     if any(test_only):

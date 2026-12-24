@@ -664,7 +664,7 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             ("a removed build line", [file(BUILD, "+    implementation(libs.a.b)", "-    implementation(libs.c)")]),
             ("another processor", [file(BUILD, "+    ksp(libs.a.b)")]),
             ("a library the commit does not add", [file(BUILD, "+    implementation(libs.c)")]),
-            ("a module dependency", [file(BUILD, "+    implementation(project(\":c\"))")]),
+            ("a module dependency", [file(BUILD, '+    implementation(project(":c"))')]),
             ("no library", [file(CATALOG, "+# why")]),
             ("a cut patch", [{**file(BUILD, "+    implementation(libs.a.b)"), "additions": 2}]),
             ("a licence script", [file(LICENCES, "+apply from: 'x'")]),
@@ -785,7 +785,8 @@ class DependencyGaps(Case):  # kind 1, M2-219.2
         both = [BUMP[0] | {"_after": catalog["_after"]}, file(METADATA, *SHA_LINES, *("+" + x for x in diff(checksums))), BUMP[2], build, test[0]]
         self.passes([BUMP[0], BUMP[1], BUMP[2]], test, merged={}, pr_files=both, kind=1)
         more = file("app/build.gradle.kts", "+" + line, "+    implementation(libs.x)", before="a()\n", after=f"a()\n{line}\n    implementation(libs.x)\n")
-        self.fails([BUMP[0], BUMP[1]], test, merged={"app/build.gradle.kts": more["_after"]}, pr_files=[*both[:3], more, test[0]])
+        text = self.fails([BUMP[0], BUMP[1], BUMP[2]], test, merged={"app/build.gradle.kts": more["_after"]}, pr_files=[*both[:3], more, test[0]])
+        self.assertIn("app/build.gradle.kts changes more than", text)
 
 
 def diff(f):
