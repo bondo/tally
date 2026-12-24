@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
@@ -24,6 +25,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,7 +42,7 @@ import java.time.Instant
 // trace: M2-96 LIST-01.7
 // trace: M2-152 LIST-01.3
 // trace: M2-198.1 LIST-07.1 LIST-07.2 LIST-07.3 LIST-07.5
-// trace: M2-233 LIST-01.1
+// trace: M2-233 LIST-01.1 AUTH-06.2 AUTH-06.6
 
 private fun list(
     id: String,
@@ -67,8 +69,10 @@ class ListsViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel(source: Lists = lists) =
-        ListsViewModel(source, opened, ListsAccount(me, email), details, banners, sortStore)
+    private fun viewModel(
+        source: Lists = lists,
+        verification: EmailVerification = email,
+    ) = ListsViewModel(source, opened, ListsAccount(me, verification), details, banners, sortStore)
 
     private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()
@@ -416,8 +420,9 @@ class ListsViewModelTest {
         email.isVerified = true
     }
 
-    /** [lists], counting in [reads] how often the overview is read. */
     private var reads = 0
+
+    /** [lists], counting in [reads] how often the overview is read. */
     private val counted =
         object : Lists by lists {
             override fun overview() = lists.overview().onStart { reads++ }
@@ -449,5 +454,13 @@ class ListsViewModelTest {
             lists.seed(list("a", "sam"))
             ids(states(viewModel(counted)).last()) shouldBe listOf("a")
             reads shouldBe 1
+        }
+
+    @Test
+    fun aFailingEmailCheckReadsNoListsAndDoesNotCrash() =
+        runTest {
+            val failing = EmailVerification { flow { throw IllegalStateException("gate failed") } }
+            states(viewModel(counted, failing)).distinct() shouldBe listOf(ListsUiState.Loading)
+            reads shouldBe 0
         }
 }
