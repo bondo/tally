@@ -10,12 +10,13 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.tasks.await
 
 /**
- * Whether a write of the user's way out of a household still has its reason: [holds] of the doc at [path], which
- * [sendIfStillMeant] reads. The user can have been through the same on another device, and be in a household again.
+ * Whether a write of the user's way out of a household still has its reason: [holds] of the docs at [paths], in that
+ * order, which [sendIfStillMeant] reads. The user can have been through the same on another device, and be in a
+ * household again.
  */
 internal class StillMeant(
-    val path: String,
-    val holds: (DocumentSnapshot) -> Boolean,
+    val paths: List<String>,
+    val holds: (List<DocumentSnapshot>) -> Boolean,
 )
 
 /**
@@ -25,18 +26,28 @@ internal class StillMeant(
 internal fun inNoOtherHousehold(
     uid: String,
     householdId: String,
-) = StillMeant("users/$uid") { user -> (user[HOUSEHOLD_ID] ?: householdId) == householdId }
+) = StillMeant(listOf("users/$uid")) { (user) -> user.inNoOther(householdId) }
 
-/** For the Leave: the user did not join again since [member], their own member doc as the Leave began. */
-internal fun notJoinedAgain(member: DocumentSnapshot) =
-    StillMeant(member.reference.path) { now -> !now.exists() || now[JOINED_AT] == member[JOINED_AT] }
+/**
+ * For the Leave: the user [uid] is in no other household than [householdId] and did not join it again since [member],
+ * their own member doc as the Leave began.
+ */
+internal fun notJoinedAgain(
+    uid: String,
+    householdId: String,
+    member: DocumentSnapshot,
+) = StillMeant(listOf("users/$uid", member.reference.path)) { (user, now) ->
+    user.inNoOther(householdId) && (!now.exists() || now[JOINED_AT] == member[JOINED_AT])
+}
+
+private fun DocumentSnapshot.inNoOther(householdId: String) = (this[HOUSEHOLD_ID] ?: householdId) == householdId
 
 /**
  * [writes] as a transaction with [ONE_ATTEMPT], which goes outside the write queue (M2-156.1): one the connection drops
  * on fails, and does not wait on the phone for the next connection, when the user can be in a household again and have
  * shared the lists again. It can still be on its way for up to about a minute on a connection that hangs. So it reads
- * [meant]'s doc first: nothing is sent when that no longer holds, or when the caller gave up (the self-heal's
- * time limit), and the server refuses the writes when the doc changed after the read. A caller that tries again after
+ * [meant]'s docs first: nothing is sent when that no longer holds, or when the caller gave up (the self-heal's
+ * time limit), and the server refuses the writes when one changed after the read. A caller that tries again after
  * the rules' denial asks again. Throws any failure as Firestore's.
  */
 internal suspend fun sendIfStillMeant(
@@ -46,9 +57,9 @@ internal suspend fun sendIfStillMeant(
 ) {
     val caller = currentCoroutineContext().job
     started {
-        val doc = db.document(meant.path)
+        val docs = meant.paths.map(db::document)
         db.runTransaction(ONE_ATTEMPT) { transaction ->
-            if (!meant.holds(transaction.get(doc)) || !caller.isActive) {
+            if (!meant.holds(docs.map(transaction::get)) || !caller.isActive) {
                 throw FirebaseFirestoreException("no longer meant", ABORTED)
             }
             writes(transaction)

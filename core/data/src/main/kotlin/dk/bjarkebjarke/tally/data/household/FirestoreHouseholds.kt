@@ -187,16 +187,16 @@ class FirestoreHouseholds(
      * ([unshareLateShares]); the outcome stays [Leaving.Left] when that fails.
      *
      * The unshares and the batch are of the membership read first ([notJoinedAgain], M2-156.1.1): a phone that lost the
-     * connection, or waited for it, takes nobody out of the household who left and joined again on another device. It
-     * ends [Leaving.Failed], as does a Leave whose batch landed but whose answer was lost: the users-doc listener shows
-     * that one.
+     * connection, or waited for it, takes nobody out of the household who left and joined again on another device, and
+     * no list out of a new one. It ends [Leaving.Failed], as does a Leave whose batch landed but whose answer was lost:
+     * the users-doc listener shows that one, and its last unshare is not done.
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
         val db = session.firestore()
         return try {
             val member = started { db.document(memberPath(householdId, uid)).get(Source.SERVER) }.await()
-            val meant = notJoinedAgain(member)
+            val meant = notJoinedAgain(uid, householdId, member)
             val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId, meant) }
             if (outcome == Leaving.Left) {
                 names.delete()
@@ -227,7 +227,7 @@ class FirestoreHouseholds(
             unshareListsOf(db, uid, householdId, meant)
             val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
             val user = db.document("users/$uid")
-            val deleted = inBatch.map { db.document("$INVITES/$it") } + db.document(meant.path)
+            val deleted = inBatch.map { db.document("$INVITES/$it") } + db.document(memberPath(householdId, uid))
             sendIfStillMeant(db, meant) { transaction ->
                 deleted.forEach(transaction::delete)
                 transaction.update(user, UserPayloads.userHousehold(null).toFirestore())
