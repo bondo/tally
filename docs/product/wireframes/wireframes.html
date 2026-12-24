@@ -145,6 +145,10 @@
   .meta { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
   .browser { background: var(--surfaceContainerHigh); display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-s) var(--sp-m); flex: none; }
   .browser .url { flex: 1; background: var(--surfaceContainerHighest); border-radius: 20px; height: 36px; display: flex; align-items: center; padding: 0 var(--sp-m); gap: var(--sp-xs); color: var(--onSurfaceVariant); min-width: 0; overflow: hidden; white-space: nowrap; }
+  .partial { background: var(--errorContainer); color: var(--onErrorContainer); border-radius: var(--sh-medium); margin: 0 var(--sp-l) var(--sp-s); padding: var(--sp-m) var(--sp-l) var(--sp-xs); }
+  .partial .msg { display: flex; gap: var(--sp-m); align-items: flex-start; } .partial .msg .ms { flex: none; }
+  .partial .acts { display: flex; justify-content: flex-end; }
+  .partial .btn { color: var(--onErrorContainer); height: auto; min-height: var(--sz-minTouchTarget); } .partial .btn.off { opacity: .38; }
   .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, var(--surface)); }
 
   /* Tokens sheet */
@@ -194,6 +198,7 @@ const S = {
     signIn: 'Continue with Google', signInNote: 'Your lists are kept with your account, so they follow you to a new phone.',
     needsConnection: 'This needs a connection',
     lists: 'Lists', createList: 'Create list', noListsTitle: 'No lists yet',
+    listsPartial: 'Some lists could not be loaded', tryAgain: 'Try again',
     noListsBody: 'Make a list of what you collect or need, and tick off what you have. A new list is private until you share it.',
     of: (a, b) => `${a} of ${b}`, private: 'Private', shared: 'Shared', sharedBy: n => `Shared by ${n}`,
     noItems: 'No items yet',
@@ -286,6 +291,7 @@ const S = {
     signIn: 'Fortsæt med Google', signInNote: 'Dine lister gemmes med din konto, så de følger med til en ny telefon.',
     needsConnection: 'Det kræver internetforbindelse',
     lists: 'Lister', createList: 'Opret liste', noListsTitle: 'Ingen lister endnu',
+    listsPartial: 'Nogle lister kunne ikke hentes', tryAgain: 'Prøv igen',
     noListsBody: 'Lav en liste over det, du samler på eller mangler, og sæt flueben ved det, du har. En ny liste er privat, indtil du deler den.',
     of: (a, b) => `${a} af ${b}`, private: 'Privat', shared: 'Delt', sharedBy: n => `Delt af ${n}`,
     noItems: 'Ingen ting endnu',
@@ -428,6 +434,11 @@ const field = ({ label, value = '', ph = '', state = '', caret = false, trail = 
     caret ? '<span class="caret"></span>' : ''}</span>${trail ? `<span class="trail">${ic(trail)}</span>` : icon ? `<span class="trail" style="color:var(--onSurfaceVariant)">${ic(icon)}</span>` : ''}</div>`;
 const support = (t, err) => `<div class="support t-bodySmall ${err ? 'err' : ''}">${t}</div>`;
 const offline = (s, n) => `<div class="offline t-bodySmall">${ic('cloud_off')}<span class="txt">${s.offline}</span><span class="pending t-labelMedium">${s.pending(n)}</span></div>`;
+// The Lists screen when one of its two queries failed (LIST-01.9): the app's top bar, the notice, then what the other gave.
+const partialNotice = (s, busy) => `<div class="partial"><div class="msg t-bodyMedium">${ic('error')}<span>${s.listsPartial}</span></div>
+  <div class="acts t-labelLarge"><span class="btn text${busy ? ' off' : ''}">${s.tryAgain}</span></div></div>`;
+const partialLists = (s, busy = false) => `${topbar(s.lists, { actions: `${iconBtn('sort')}${iconBtn('home')}<span class="icon"><span class="avatar">S</span></span>` })}<div class="scroll" style="padding-top:var(--sp-s)">${
+  partialNotice(s, busy)}${LISTS.slice(0, 2).map(l => listRow(s, l)).join('')}${fab(s.createList)}</div>`;
 const logo = () => `<div class="logo"><svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true">
   <g stroke="var(--onPrimary)" stroke-width="4" stroke-linecap="round"><path d="M8 6v28M16 6v28M24 6v28M32 6v28"/><path d="M3 30L39 10"/></g></svg></div>`;
 
@@ -665,23 +676,29 @@ const SCREENS = [
     f: s => readOnlyList(s) },
   { id: '52', t: 'Delete account, takes more than one day', refs: 'AUTH-04.5. After "Delete account" (19), when the history is too long for one day. The lists are gone for everyone at once. Each start of Tally goes on with the deletion and shows this again until only the account is left. Then it asks for a new sign-in (AUTH-04.4), deletes the account and shows the sign-in screen. The one button closes the app, so nobody makes a list that is then deleted.',
     f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
+  { id: '54', t: 'Lists, some could not be loaded', draft: true, refs: 'LIST-01.9 to LIST-01.14, issue #1284. One of the two list queries failed and the other gave lists: they show, under a notice that is the first thing in the scrolling list. With no list from either, the full error state shows instead (issue #862). Offline alone never shows it.',
+    f: s => partialLists(s) },
+  { id: '55', t: 'Lists, the notice while it retries', draft: true, refs: 'LIST-01.10. After "Try again": the button is off until both queries have answered; the notice and the lists stay where they are.',
+    f: s => partialLists(s, true) },
+  { id: '56', t: 'Lists, the notice at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, LIST-01.9. Font scale 200 %: the text wraps, the button stays under it and at least 48 dp high, and the notice scrolls away with the lists.',
+    f: s => partialLists(s) },
 ];
 
 /* ---------- Token plumbing ---------- */
-function themeVars(T, theme) {
+function themeVars(T, theme, fontScale = 1) {
   const v = [];
   for (const [k, c] of Object.entries(T.color[theme])) v.push(`--${k}:${c}`);
-  for (const [k, t] of Object.entries(T.type)) v.push(`--${k}-size:${t.size}px`, `--${k}-lh:${t.lineHeight}px`, `--${k}-w:${t.weight}`);
+  for (const [k, t] of Object.entries(T.type)) v.push(`--${k}-size:${t.size * fontScale}px`, `--${k}-lh:${t.lineHeight * fontScale}px`, `--${k}-w:${t.weight}`);
   for (const [k, n] of Object.entries(T.spacing)) v.push(`--sp-${k}:${n}px`);
   for (const [k, n] of Object.entries(T.shape)) v.push(`--sh-${k}:${n}px`);
   for (const [k, n] of Object.entries(T.size)) v.push(`--sz-${k}:${n}px`);
   return v.join(';');
 }
-const phone = (T, theme, lang, sc) => `<div class="phone ${theme}" lang="${lang}" style="${themeVars(T, theme)}">
+const phone = (T, theme, lang, sc) => `<div class="phone ${theme}" lang="${lang}" style="${themeVars(T, theme, sc.fontScale)}">
   <div class="status"><span>9:41</span><span>${ic('signal_cellular_alt')} ${ic('wifi')} ${ic('battery_full')}</span></div>
   <div class="body">${sc.f(S[lang])}</div><div class="gesture"></div></div>`;
 const shot = (T, sc, theme) => `<section class="shot" id="s${sc.id}-${theme}"><div class="cap"><span class="num">${sc.id}</span><span class="ttl">${sc.t}</span>
-  <span class="th">${theme === 'dark' ? 'Dark theme' : 'Light theme'} · owner-approved</span></div><p class="refs">${sc.refs}</p>
+  <span class="th">${theme === 'dark' ? 'Dark theme' : 'Light theme'} · ${sc.draft ? 'draft, waits for the owner' : 'owner-approved'}</span></div><p class="refs">${sc.refs}</p>
   <div class="pair"><figure>${phone(T, theme, 'en', sc)}<figcaption>English</figcaption></figure><figure>${phone(T, theme, 'da', sc)}<figcaption>Dansk</figcaption></figure></div></section>`;
 
 function lum(h) {
@@ -737,7 +754,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284) are a draft that waits for the owner. Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>

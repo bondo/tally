@@ -14,3 +14,4 @@ Re-render it (lossless, truecolour, no palette quantisation; the file must stay 
 
 The per-screen PNGs (`01-...` to `52-...`) come from the same page with `?screen=05&theme=dark` and similar, 816 CSS px
 wide at device scale factor 2. 46 to 52 are for M3 (owner-approved 2026-12-24, 8029096135).
+54 to 56 (the partial-read notice, M2-269) are a draft until the owner approves them; 56 is drawn at 200 % font scale.

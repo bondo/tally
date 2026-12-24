@@ -298,6 +298,20 @@ ownership or delete the household, so that the household stays under control.
   read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
   known, an older or no version keeps every control (owner decision 7578582042). A read-only list can still be pinned
   and unpinned, as that writes nothing to the list (LIST-05). <!-- ac: LIST-01.8 M2 -->
+* Given my own lists or the lists shared with my household could not be read, and the other read gives at least one list,
+  then those lists show, with a notice above them: "Some lists could not be loaded", with a "Try again" button (issue
+  #1284; owner decision 8038508439). <!-- ac: LIST-01.9 M2 -->
+* Given that notice, when I tap "Try again", then the lists are read again and the button cannot be tapped until there is
+  an answer; if both reads succeed, the notice goes and all my lists show, and if not, the notice stays and the button
+  works again. <!-- ac: LIST-01.10 M2 -->
+* Given that notice, when a later read succeeds without my tapping (for example when I come back to the Lists screen),
+  then the notice goes away by itself. <!-- ac: LIST-01.11 M2 -->
+* Given there is no network and both reads answer with what the phone holds, then there is no notice, also when that is
+  old. <!-- ac: LIST-01.12 M2 -->
+* Given a read failed and there is no list to show, then the screen says "Could not read your lists. Try again." with a
+  "Try again" button instead: not the empty state of LIST-01.3, and not the notice. <!-- ac: LIST-01.13 M2 -->
+* Given TalkBack, then the notice is read out when it appears and again when a "Try again" ends without success, and
+  "Try again" is announced as a button, unavailable while it retries. <!-- ac: LIST-01.14 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
