@@ -326,7 +326,7 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
                 )
             by_hand = f"nor proven a kind of ORCHESTRATION §2.0 ({why}): an approver may apply the rule by hand"
             return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test, {by_hand}"
-        seen_test = seen_test or wrote_test
+        seen_test = seen_test or (wrote_test and not label)
     pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
     rest = [f for f in files if f["filename"] not in pr_level]
     if exempt:
