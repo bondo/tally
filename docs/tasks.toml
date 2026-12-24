@@ -8450,6 +8450,17 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 
 # slot 5
 [[task]]
+id = "M2-225"
+title = "Data: an open list ends at AccessLost when the member is removed or the household is deleted, and stays live while it waits for queued writes (#790)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-176"]
+notes = "Follow-up #790 of PR #781 (R1-06, R2-04). area:sync-merge. M2-176 closed R2-04 (a denied list shows the phone's own copy, live, until the queued writes are sent) and the test of a list unshared while it is open. Left, and done here: R1-06, a member removed or a household deleted while someone else's list is open. FirestoreItems.open() also listens to the household doc and the members query of the list's household, the two the open list's names already listen to, so the client sends no listen of its own and the app reads nothing more (PLAN 3.3). No rules change"
+
+[[task]]
 id = "M2-215"
 title = "Rules tests: the three states the app can leave a list or an item in that no compatibility row sends (#1342)"
 milestone = "M2"
