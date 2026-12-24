@@ -32,6 +32,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -147,7 +148,7 @@ class FirestoreItems internal constructor(
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
                     // the create as it stands now: a denial is noted before the snapshots without the list come
-                    send(shown.next(creates.value[listId], state))
+                    send(shown.next(creates.value[listId], state, synced = !snap.metadata.isFromCache))
                 }
             } catch (expected: FirebaseFirestoreException) {
                 send(lostState(creates.value[listId]))
@@ -280,12 +281,14 @@ class FirestoreItems internal constructor(
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
+     * Nor did a refusal of the list that is sent again, which keeps the item on the screen ([ShownList]).
      */
     private suspend fun removed(
         listId: String,
         opened: ListItem,
     ): ItemSave {
-        if (session.cachedList(listId) == null) return ItemSave.Failed
+        val refused = session.deniedLists.creates.value[listId] == ListDenial.Held
+        if (refused || session.cachedList(listId) == null) return ItemSave.Failed
         session.told.tryEmit(ItemDenial.gone(listId, opened))
         return ItemSave.Removed
     }

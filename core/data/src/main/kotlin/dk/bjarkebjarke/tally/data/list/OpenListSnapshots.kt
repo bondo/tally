@@ -28,29 +28,34 @@ internal fun openState(
 
 /**
  * M2-128.4.2: what an open list shows of each state of its copy ([openState]), by how this phone's own create of it
- * stands ([DeniedLists.creates]). While the server refused that and it is sent again, what was refused with it has left
- * the copy but stays on the screen: the items [before] it, or the whole list while the copy has none.
+ * stands ([DeniedLists.creates]). What was refused with that create has left the copy but stays on the screen: the
+ * items [before] it, or the whole list while the copy has none; once the create is given back, each till the copy has
+ * it again, and all till the server's items are read (synced). Opened only then, a list shows its copy alone.
  */
 internal class ShownList {
     private var before: OpenList.Open? = null
+    private var refused = false
 
     fun next(
         create: ListDenial?,
         now: OpenList,
         synced: Boolean = false,
     ): OpenList {
-        if (synced || create != ListDenial.Held) before = now as? OpenList.Open
+        refused = create == ListDenial.Held || (refused && create == null && !synced && now != OpenList.AccessLost)
+        if (!refused) before = now as? OpenList.Open
         return when {
             create == ListDenial.Lost -> lostState(create)
-            create != ListDenial.Held -> now
-            now is OpenList.Open -> now.withItemsOf(before)
+            !refused -> now
+            now is OpenList.Open -> now.withRefused(again = create == null)
             else -> before ?: OpenList.Loading
         }
     }
 
-    private fun OpenList.Open.withItemsOf(before: OpenList.Open?): OpenList.Open {
+    private fun OpenList.Open.withRefused(again: Boolean): OpenList.Open {
         val there = items.mapTo(HashSet(), ListItem::id)
-        return copy(items = items + before?.items.orEmpty().filter { it.id !in there })
+        val missing = before?.items.orEmpty().filter { it.id !in there }
+        if (again) before = before?.copy(items = missing)
+        return copy(items = items + missing)
     }
 }
 

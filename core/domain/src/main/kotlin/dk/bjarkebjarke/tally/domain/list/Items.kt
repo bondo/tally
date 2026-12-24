@@ -223,7 +223,8 @@ interface Items {
     val denials: Flow<ItemDenial>
 
     /**
-     * [listId]'s list and items with pending local writes, till the collector stops; collect each call once. Its first
+     * [listId]'s list and items with pending local writes, till the collector stops or it ends with
+     * [OpenList.AccessLost] or [OpenList.NeverSaved]; collect each call once. Its first
      * state read from the server also nulls the uids of former members on the items (M2.md L6, Q1 A; M2-25.2).
      */
     fun open(listId: String): Flow<OpenList>
