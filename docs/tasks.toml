@@ -9489,7 +9489,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.1"]
-notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4"
+notes = "area:sync-merge. Finding D-04. ListCommits sends new lists and renames; ListChanges classifies a denied one on the list read back, CountedWrites.after says what follows (one resend, none on a list a newer app wrote, LIST-01.8), and it is told of on the flow of the session. Lists is a singleton. A new list that is open or has items when it is refused is M2-128.4 to M2-128.4.2"
 
 [[task]]
 id = "M2-128.2.1"
@@ -9515,14 +9515,36 @@ notes = "Finding U-03 of the whole-codebase review (issue #1207). area:sync-merg
 
 [[task]]
 id = "M2-128.4"
-title = "A new list refused once keeps its items and stays open while it is sent again (follow-up of M2-128.2)"
+title = "Domain: what is denied behind a refused new list is held and given back once the list is there (part 1 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.2"]
+notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. DeniedLists holds their denials while the list's create is denied, gives them back in order once it lands, as DeniedCreates does for the ticks of an item, gives them to be told of when it is lost and drops them when the user deletes it. Domain only, component tests: nothing calls it before M2-128.4.1, whose emulator tests are its integration level; the open list is M2-128.4.2"
+
+[[task]]
+id = "M2-128.4.1"
+title = "Data: the items of a new list refused once are sent again once the list lands (part 2 of the follow-up of M2-128.2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-128.2"]
-notes = "area:sync-merge. A new list the server refuses is sent once more behind the items added to it offline, so those are denied as their list is not there: they are dropped, and the user is told the list is gone, also when the second send lands. The app opens a list as it is made, so its listener can be denied before the second send: the user leaves with the same message, and may get the dropped-change one too. Hold their denials while the list's create is denied (ListChanges knows it) and send them again once it lands, as DeniedCreates does for the ticks of an item. Emulator test: a new list with one item, refused once, then allowed under its last name.. Split before coding: the domain half (hold and give back, as DeniedCreates) first, then the data layer and the open list"
+depends_on = ["M2-128.4", "M2-176.1", "M2-192"]
+notes = "area:sync-merge. One DeniedLists shared by ListCommits and ItemCommits (both app singletons; FirestoreSession can hold it, cleared with its instance); a payload that says what to do when it is given back and when it is lost keeps the private Sent of ItemCommits its own. ItemCommits.commit notes each change's number (changed); ItemCommits.denied asks changeDenied before anything of DeniedCreates: Held, Lost and Dropped return, with no read-back. ListCommits: a create denied is createDenied before its read-back; its commit landing, or a read-back that finds the list, is back; a read-back that follows() refuses, or a commit that fails otherwise than denied, is back too, as the items' own read-backs may still tell of the loss; a create told of as Rejected is lost; one Superseded is gone, and so is ListCommits.deleted at once, or a create sent again and landing after the delete gives its items back and tells of a list the user deleted; gone also after a read-back that follows() refuses when the list was deleted here before the first denial, which DeniedLists does not note (S1-02 of #1393; ListChanges knows it); a Resend changes nothing. What back gives is followed as ItemCommits.denied does, in order, for the same user on the same instance: the add is resent, its ticks are held by DeniedCreates. When the create's own commit landed, the list is new and empty: each change is classified on ServerView.Readable(0, null) with no read-back of its own, or a long list loses items unseen (R1-03 of #1393: each read-back is a transaction on the one list doc that the resends keep changing; 25 of 80 items came through, all 80 without); read back only on the other ways back. Of what lost gives, and of a change denied as Lost, each add still wanted is told of as Rejected beside the list (classified on that empty view: Rejected, not Superseded by a delete), its ticks and edits not, as for a lost add on any list, so the message counts the list and its items (SYNC-02.6, R1-02 of #1393). Emulator tests: a new list with one item and a tick, refused once, then allowed under its last name: all there, no message; refused twice with 3 items, one ticked: one message, 4 changes; deleted here before the first answer, and while it is sent again: none; at least 80 items on a list refused once: all there. These tests carry the trace tag M2-128.4 too, as the integration level of that class A row; this row also needs a component test under its own tag"
+
+[[task]]
+id = "M2-128.4.2"
+title = "Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.1"]
+notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked"
 
 [[task]]
 id = "M2-118"
