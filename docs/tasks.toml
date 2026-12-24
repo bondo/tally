@@ -8419,12 +8419,12 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 id = "M2-224"
 title = "Tooling: the `tasks` CI job runs its script tests four at a time (CI speed review, proposal 6)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "#1207 comment 7973387338, proposal 6. One step of the `tasks` job lists the commands and scripts/hooks/run_parallel.py runs them four at a time; ci_jobs.expand reads that exact step as one `run:` step per command, so the checks of the job's commands are unchanged. Every command still runs; a failed, killed, hung, unstartable or never-started command fails the job, each output in its own block. Tooling env"
+notes = "#1207 comment 7973387338, proposal 6. One step of the `tasks` job lists the commands and scripts/hooks/run_parallel.py runs them four at a time; ci_jobs.expand reads that exact step as one `run:` step per command, so the checks of the job's commands are unchanged. `tasks.py validate` runs alone before the list: in CI it reads the .git/FETCH_HEAD that test_merge_ready.py's fetch rewrites. Every command still runs; a failed, killed, hung, unstartable or never-started command fails the job, each output in its own block. Tooling env"
 
 # slot 5
 [[task]]
