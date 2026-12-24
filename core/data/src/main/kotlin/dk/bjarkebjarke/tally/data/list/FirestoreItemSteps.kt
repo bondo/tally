@@ -42,7 +42,7 @@ internal class Made(
  * [OpenHistory] of its list, and a tap plans the reverse there and sends it as the same batches. What the history needs
  * in order comes on the main thread, as Firestore's callbacks do: the snapshots, the answer of the copy that settles a
  * write, and the read a tap plans on, so nothing comes between that read and the batch. Not yet noted: that the server
- * refused a write, and the snackbar's Undo ([FirestoreItems.undo]; M3-04.4.1).
+ * refused a write, and the snackbar's Undo ([FirestoreItems.undo]; M3-04.2).
  */
 internal class FirestoreItemSteps(
     private val session: FirestoreSession,

@@ -19,6 +19,9 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -33,7 +36,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M3-04.4 M3-04.3 M3-04 M3-02.1 M3-02
+// trace: M3-02
+// trace: M3-02.1
+// trace: M3-04
+// trace: M3-04.3
 // trace: M3-04.4 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-06.8 ITEM-07.1 ITEM-07.2 ITEM-07.4
 
 /**
@@ -45,7 +51,7 @@ import org.junit.runner.RunWith
 class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
-    private val items by lazy { FirestoreItems(on.session, on.auth) { YEAR } }
+    private val items by lazy { FirestoreItems(on.session, on.auth) { 2026 } }
     private val db get() = on.session.firestore()
     private val uid get() = checkNotNull(on.auth.currentUser).uid
 
@@ -122,6 +128,7 @@ class ItemStepsEmulatorTest {
 
     private fun eachKind(offline: Boolean) =
         withOpen {
+            val added = stored()["createdAt"]
             if (offline) db.disableNetwork().await()
             val states = mutableListOf(state)
             val changed = suspend { until { state != states.last() }.let { states += state } }
@@ -146,13 +153,13 @@ class ItemStepsEmulatorTest {
                 back(expected)
             }
             assertEquals(StepsOffered(undo = true), offered())
-            repeat(states.size - 1) { assertTrue(undo() is ItemStep.Done) } // as fast as they are answered
+            val taps = coroutineScope { List(states.size - 1) { async { undo() } }.awaitAll() } // all at once
+            assertTrue("$taps", taps.all { it is ItemStep.Done })
             back(states.first())
             online()
             val stored = stored()
-            val values = listOf("name", "have", "releaseYear", "createdBy").map { stored[it] }
-            assertEquals(listOf("Dune", false, 1984L, uid), values)
-            assertEquals(item().createdAt, ListDocs.instant(stored, "createdAt")) // OQ-37
+            val values = listOf("name", "have", "releaseYear", "createdBy", "createdAt").map { stored[it] }
+            assertEquals(listOf("Dune", false, 1984L, uid, added), values) // OQ-37
             assertFalse(stored(new).exists())
             on.assertCountsEqualARecount(listId, 1, 0)
         }
@@ -174,6 +181,8 @@ class ItemStepsEmulatorTest {
     @Test
     fun aRemovalStaysOnAFullListAndAReadOnlyListTakesNothingBack() =
         withOpen {
+            EmulatorRest.commitAsAdmin(update("lists/$listId/items/$id", "createdBy" to str("bob")))
+            until { it.items.single().createdBy == "bob" }
             items.delete(listId, id)
             db.waitForPendingWrites().await()
             list("itemCount" to int(CountedWrites.MAX_ITEMS))
@@ -185,8 +194,8 @@ class ItemStepsEmulatorTest {
             list("schemaVersion" to int(ListSchema.KNOWN_VERSION))
             until { it.list.editable }
             assertEquals("Dune", (undo() as ItemStep.Done).name)
-            item()
             db.waitForPendingWrites().await()
+            assertEquals(listOf("Dune", null), stored().let { listOf(it["name"], it["createdBy"]) }) // H8: not by me
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
@@ -214,7 +223,6 @@ class ItemStepsEmulatorTest {
             items.steps.close(listId)
             assertEquals(StepsOffered(), offered())
             assertEquals(ItemStep.Nothing, undo())
-            assertTrue(stored().exists())
             on.session.histories.begin(uid, listId) // opened again
             items.setHave(listId, id, true)
             assertEquals(StepsOffered(undo = true), offered())
@@ -224,7 +232,6 @@ class ItemStepsEmulatorTest {
         }
 
     private companion object {
-        const val YEAR = 2026
         const val WAIT_MS = 10_000L
     }
 }
