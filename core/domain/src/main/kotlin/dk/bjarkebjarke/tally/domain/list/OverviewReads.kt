@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import java.util.concurrent.ConcurrentHashMap
+
 /**
  * The overview as the screen gets it: the [lists] as [ListOverview.visible] makes them; [partial] while a query that
  * failed has not been answered by the server since, so lists may be missing (LIST-01.9); [answered] once the server has
@@ -26,6 +28,8 @@ data class QueryRead(
 
 /** Which queries are unread, for as long as the app runs: one per [Lists] instance. Safe to call from any thread. */
 class OverviewReads {
+    private val unread = ConcurrentHashMap.newKeySet<String>()
+
     /**
      * The overview of the user's [own] lists and the household's [shared] ones (null outside a household); null when a
      * query is unread and there is no list to show, which is not "no lists" (LIST-01.13).
@@ -33,5 +37,27 @@ class OverviewReads {
     fun overview(
         own: QueryRead,
         shared: QueryRead?,
-    ): ListsOverview? = ListsOverview(ListOverview.visible(own.lists.orEmpty(), shared?.lists.orEmpty()))
+    ): ListsOverview? {
+        val ownUnread = unread(own)
+        val sharedUnread = shared != null && unread(shared)
+        val partial = ownUnread || sharedUnread
+        val lists = ListOverview.visible(own.lists.orEmpty(), shared?.lists.orEmpty())
+        val queries = listOfNotNull(own, shared)
+        return ListsOverview(
+            lists,
+            partial,
+            answered = queries.any { it.lists == null } || queries.all { it.fromServer },
+            householdFailed = shared != null && shared.lists == null,
+        ).takeUnless { partial && lists.isEmpty() }
+    }
+
+    /** A failure marks a query until the server answers it: the phone's copy may lack the very lists that failed. */
+    private fun unread(read: QueryRead): Boolean {
+        if (read.lists == null) {
+            unread.add(read.query)
+        } else if (read.fromServer) {
+            unread.remove(read.query)
+        }
+        return read.query in unread
+    }
 }

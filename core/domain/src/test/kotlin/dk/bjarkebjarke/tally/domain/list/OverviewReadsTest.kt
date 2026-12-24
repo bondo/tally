@@ -78,11 +78,15 @@ class OverviewReadsTest :
                     OverviewReads().overview(
                         read("own", own, listOf(list("a"))),
                         read("shared", shared, listOf(list("b"))),
-                    )!!
+                    )
                 val failed = own == Said.FAILED || shared == Said.FAILED
-                overview.answered shouldBe (failed || (own == Said.SERVER && shared == Said.SERVER))
-                overview.householdFailed shouldBe (shared == Said.FAILED)
-                overview.checking shouldBe false
+                if (own == Said.FAILED && shared == Said.FAILED) {
+                    overview shouldBe null
+                } else {
+                    overview!!.answered shouldBe (failed || (own == Said.SERVER && shared == Said.SERVER))
+                    overview.householdFailed shouldBe (shared == Said.FAILED)
+                    overview.checking shouldBe false
+                }
             }
         }
 

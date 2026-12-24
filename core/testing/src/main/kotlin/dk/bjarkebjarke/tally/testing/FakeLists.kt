@@ -10,6 +10,8 @@ import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.ListsOverview
+import dk.bjarkebjarke.tally.domain.list.OverviewReads
+import dk.bjarkebjarke.tally.domain.list.QueryRead
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +32,8 @@ class FakeLists(
     private val stored = MutableStateFlow<List<TallyList>>(emptyList())
     private val household = MutableStateFlow(householdId)
     private var tick = 0L
+    private val reads = OverviewReads()
+    private val serverAnswers = MutableStateFlow(true)
     val unsent = UnsentChanges()
 
     var householdId: String? by household::value
@@ -42,6 +46,13 @@ class FakeLists(
 
     /** As [unreadable], for the query of the household's lists alone. */
     var householdUnreadable = false
+
+    /** While true the queries answer from the phone's copy, as without a network. */
+    var copyOnly: Boolean
+        get() = !serverAnswers.value
+        set(value) {
+            serverAnswers.value = !value
+        }
 
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
@@ -56,10 +67,25 @@ class FakeLists(
 
     override fun overview(): Flow<ListsOverview?> =
         flow {
+            val ownFailed = unreadable || ownUnreadable
+            val householdFailed = unreadable || householdUnreadable
+
+            fun read(
+                all: List<TallyList>,
+                hid: String?,
+                fromServer: Boolean,
+            ) = reads.overview(
+                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer),
+                hid?.let { id ->
+                    val shared = all.filter { it.sharedWith == id }.takeUnless { householdFailed }
+                    QueryRead("shared/$id", shared, fromServer)
+                },
+            )
+
             if (unreadable) {
-                emit(null)
+                emit(read(stored.value, household.value, true))
             } else {
-                emitAll(combine(stored, household) { all, hid -> ListsOverview(visible(all, hid)) })
+                emitAll(combine(stored, household, serverAnswers, ::read))
             }
         }
 

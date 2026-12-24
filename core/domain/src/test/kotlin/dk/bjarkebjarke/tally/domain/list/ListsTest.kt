@@ -296,4 +296,19 @@ class ListsTest :
                 }
             }
         }
+
+        // trace: M2-269.1 LIST-01.9 LIST-01.11
+        test("the fake's failed query stays marked over new collections until the server answers one") {
+            runTest {
+                val lists = FakeLists("me", "h")
+                lists.seed(seeded("a", "me", null))
+                lists.householdUnreadable = true
+                lists.overview().first()!!.partial shouldBe true
+                lists.householdUnreadable = false
+                lists.copyOnly = true
+                lists.overview().first()!!.partial shouldBe true
+                lists.copyOnly = false
+                lists.overview().first()!!.partial shouldBe false
+            }
+        }
     })
