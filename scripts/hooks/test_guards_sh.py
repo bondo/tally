@@ -1778,6 +1778,7 @@ class CoverageThresholdDiffs(DiffCase):
 class LoweredThresholdPosition(DiffCase):
     """M2-222 (#1411): a lowered value is refused wherever its number stands, not only as the first number of the line."""
 
+    # trace: M2-222
     SH = "scripts/cov.sh"
     KT = "app/build.gradle.kts"
 
@@ -1816,6 +1817,7 @@ class LoweredThresholdPosition(DiffCase):
             ("python3 cov.py --threshold 0..100", "python3 cov.py --threshold 0..90"),
             ("printf 'python3 threshold\\t80'", "printf 'python3 threshold\\t70'"),
             ("python3 cov.py --fail-under=80", "python3 cov.py --fail-under=N"),
+            ("printf 'python3 cov threshold \\t80'", "printf 'python3 cov threshold \\t70'"),
         ):
             self.check(self.SH, old, new, True)
 
@@ -1852,6 +1854,7 @@ class LoweredThresholdPosition(DiffCase):
             ("python3.9 -m coverage report", "python3.10 -m coverage report"),
             ("python3.12 -m coverage report", "python3.11 -m coverage report"),
             ("python3 -m pip install coverage==7.6.1 && cov", "python3 -m pip install coverage==7.5.0 && cov"),
+            ("./run tool 7.6.1", "./run tool 7.5.0"),
             ("python3 -m pip install coverage==7.9 && cov", "python3 -m pip install coverage==7.10 && cov"),
             ("./run tool@29.7 cov", "./run tool@29.10 cov"),
             ("pip install coverage[toml]==7.9 && cov", "pip install coverage[toml]==7.10 && cov"),
