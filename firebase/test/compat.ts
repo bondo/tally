@@ -300,6 +300,7 @@ export interface Form {
     values?: Record<string, Fields>;
     adds?: Record<string, Fields>;
 }
+const PINS_499 = Array.from({ length: 499 }, (_x, i) => `pin${String(i).padStart(17, "0")}`);
 const NO_YEAR: Fields = { releaseYear: undefined };
 const NO_REISSUE: Fields = { reReleaseYear: undefined };
 const NO_YEARS: Fields = { ...NO_YEAR, ...NO_REISSUE };
@@ -690,6 +691,12 @@ export const FORMS: Form[] = [
     },
     { name: "with the first year", groups: YEARED, values: inYear(1900) },
     { name: "with the last year", groups: YEARED, values: inYear(LAST_YEAR) },
+    // An installed app mostly pins onto pins already there, up to the limit.
+    {
+        name: "onto 499 pins, the last the limit allows",
+        groups: ["user.pin"],
+        world: { [P.alice]: { pinned: PINS_499 } },
+    },
 ];
 
 // The writes, as "compat-N write.id", whose group has no scenario.

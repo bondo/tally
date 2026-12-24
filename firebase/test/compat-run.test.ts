@@ -249,9 +249,11 @@ test(
         expect(h.RULES.split(keys)).toHaveLength(2);
         const rules = h.RULES.replace(keys, "affectedKeys().hasOnly(['householdId', 'name'])");
         const failures = await c.runCompat(rules, sets, { only });
-        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(
-            only.map((id) => `compat-2 ${id} as its actor`),
-        );
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-2 user.pin as its actor",
+            "compat-2 user.pin onto 499 pins, the last the limit allows",
+            "compat-2 user.unpin as its actor",
+        ]);
     },
     h.SETUP_TIMEOUT,
 );
