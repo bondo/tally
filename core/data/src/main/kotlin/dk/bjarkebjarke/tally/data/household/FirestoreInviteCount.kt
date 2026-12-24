@@ -119,7 +119,7 @@ internal class FirestoreInviteCount(
 }
 
 /** The tag of the app's Firestore warnings, which the device tests print on a failure. */
-private const val LOG_TAG = "Firestore"
+internal const val LOG_TAG = "Firestore"
 
 /** [InviteWire] over the session's Firestore instance, asked at every use. */
 internal class FirestoreInviteWire(

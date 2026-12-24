@@ -13,6 +13,10 @@ import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SCRIPT = os.path.join(ROOT, "scripts", "lint_workflows.sh")
+# M2-206.1 (owner, 8026746539 on #1430): actionlint does not know `$/`, GitHub's form for a file of this repository at the running commit, which
+# zizmor asks for. The one ignore: that message, about that path. Take it out, here and in the script, when an actionlint release reads `$/`.
+IGNORE = r"""-ignore '^reusable workflow call "\$/\.github/workflows/ci-slow\.yml" at "uses" is not following the format '"""
+WEAKER = re.compile(r"--min-severity|--min-confidence|--persona|--pedantic|(?<![\w-])--?ignore\b|--fix|\|\|\s*true")
 LINT_CMD = "./scripts/lint_workflows.sh"
 TEST_CMD = "python3 -I scripts/test_lint_workflows.py"
 SHA = "34e114876b0b11c390a56381ad16ebd13914f8d5"
@@ -78,6 +82,16 @@ def workflow(step: str = CHECKOUT, run: str = "echo ok") -> str:
         f"name: t\non: push\npermissions: {{}}\njobs:\n  j:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n"
         f"    steps:\n      - {step}\n      - run: {run}\n"
     )
+
+
+def caller(uses: str = "$/.github/workflows/ci-slow.yml", more: str = "") -> str:
+    """A workflow whose one job calls another workflow."""
+    return f"name: t\non: push\npermissions: {{}}\njobs:\n  slow:\n    permissions:\n      contents: read\n    uses: {uses}\n{more}"
+
+
+def weakenings(script: str) -> list[str]:
+    """What in lint_workflows.sh lowers the policy: any such flag but IGNORE, once."""
+    return WEAKER.findall(script.replace(IGNORE, "", 1))
 
 
 def lint(args: list[str], files: dict[str, str]) -> tuple[int, str]:
@@ -151,6 +165,26 @@ class Behaviour(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("nowhere", out)
 
+    # trace: M2-206.1
+    def test_the_call_of_the_slow_workflow_passes_and_nothing_else_about_it_is_ignored(self) -> None:
+        code, out = lint_wf(caller())
+        self.assertEqual(code, 0, out)
+        cases = {  # another path or form of the call, then another message about the same call
+            "$/.github/workflows/guards.yml": caller("$/.github/workflows/guards.yml"),
+            "$/.github/workflows/ci-slow.yaml": caller("$/.github/workflows/ci-slow.yaml"),
+            "can't specify `@<ref>`": caller("$/.github/workflows/ci-slow.yml@main"),
+            "$/x/.github/workflows/ci-slow.yml": caller("$/x/.github/workflows/ci-slow.yml"),
+            "self-repository": caller("./.github/workflows/ci-slow.yml"),
+            "timeout-minutes": caller(more="    timeout-minutes: 5\n"),
+            "nowhere": caller(more="    needs: nowhere\n"),
+            'specifying action "$/.github/workflows/ci-slow.yml"': workflow(step="uses: $/.github/workflows/ci-slow.yml"),
+        }
+        for word, text in cases.items():
+            with self.subTest(word):
+                code, out = lint_wf(text)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(word, out)
+
     def test_shellcheck_warning_inside_a_run_step_fails(self) -> None:
         code, out = lint_wf(workflow(run="rm $(ls)"))
         self.assertNotEqual(code, 0)
@@ -222,7 +256,24 @@ class Wiring(unittest.TestCase):
         script = read("scripts", "lint_workflows.sh")
         self.assertRegex(script, r"shellcheck\b.*-S warning")
         self.assertRegex(script, r"zizmor\b.*--offline.*--no-ignores")
-        self.assertNotRegex(script, r"--min-severity|--min-confidence|--persona|--pedantic|(?<![\w-])-ignore\b|--fix|\|\|\s*true")
+        self.assertIn(f'"$bin/actionlint" {IGNORE} "${{files[@]}}" || rc=1 # justified: ', script)
+        self.assertEqual(weakenings(script), [])
+
+    # trace: M2-206.1
+    def test_only_the_one_approved_ignore_is_allowed(self) -> None:
+        self.assertEqual(weakenings(f"actionlint {IGNORE} x"), [])
+        for bad in (
+            IGNORE.replace("ci-slow", "guards"),  # another path
+            IGNORE.replace("ci-slow", ".*"),
+            IGNORE.replace("reusable workflow call", "specifying action"),  # another message
+            IGNORE.replace("^", ""),
+            f"{IGNORE} {IGNORE}",  # a second one
+            f"{IGNORE} -ignore 'SC2086'",
+            f"{IGNORE} --ignore=SC2086",
+            f"{IGNORE} --min-severity=high",
+        ):
+            with self.subTest(bad):
+                self.assertNotEqual(weakenings(f"actionlint {bad} x"), [])
 
     def test_codeowners_name_the_script_and_the_pins_explicitly(self) -> None:
         owners = active_lines(read(".github", "CODEOWNERS"))
