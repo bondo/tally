@@ -125,7 +125,7 @@
 <path d="M2656 1111 H2662 V1078 H2671" class="edge s0 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac0)"/>
 <path d="M394 1000 H411" class="edge s0 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac0)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 372/405 done, 33 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 373/406 done, 33 open</text>
 <text x="34" y="974" class="fg h">M3 Undo and redo: 14/44 done, 30 open</text>
 <text x="34" y="1156" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1368" class="fg h">M6 Release: 48/52 done, 4 open</text>
@@ -141,7 +141,7 @@
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1547" y="572" width="360" height="48" rx="4" class="nd-blocked"/><rect x="1553" y="592" width="8" height="8" class="warn mk-blocked"/><text x="1567" y="601" class="fg n">M2-FU</text></g>
 <g data-id="M2-120.1" data-state="ready"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (ready)</title><rect x="34" y="380" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="392" r="4.5" class="ok mk-ready"/><text x="54" y="397" class="fg n">M2-120.1</text></g>
 <g data-id="M2-242.1" data-state="ready"><title>M2-242.1: Tooling: the ui job uploads the per-test logcat of a failed run (#1466) (ready)</title><rect x="34" y="412" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="424" r="4.5" class="ok mk-ready"/><text x="54" y="429" class="fg n">M2-242.1</text></g>
-<g data-id="M2-213" data-state="ready"><title>M2-213: One general message at the next start when changes were refused after a restart (review D-03) (ready)</title><rect x="34" y="444" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="456" r="4.5" class="ok mk-ready"/><text x="54" y="461" class="fg n">M2-213</text></g>
+<g data-id="M2-213" data-state="review"><title>M2-213: One general message at the next start when changes were refused after a restart (review D-03) (in progress)</title><rect x="34" y="444" width="360" height="24" rx="4" class="nd-review"/><polygon points="39,460 49,460 44,451" class="info mk-progress"/><text x="54" y="461" class="fg n">M2-213</text></g>
 <g data-id="M2-214.1" data-state="ready"><title>M2-214.1: One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (r… (ready)</title><rect x="34" y="476" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="488" r="4.5" class="ok mk-ready"/><text x="54" y="493" class="fg n">M2-214.1</text></g>
 <g data-id="M2-224" data-state="ready"><title>M2-224: Tooling: the `tasks` CI job runs its script tests four at a time (CI speed review, proposal 6) (ready)</title><rect x="34" y="508" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="520" r="4.5" class="ok mk-ready"/><text x="54" y="525" class="fg n">M2-224</text></g>
 <g data-id="M2-206.1.1" data-state="ready"><title>M2-206.1.1: Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged (ready)</title><rect x="34" y="540" width="360" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="552" r="4.5" class="ok mk-ready"/><text x="54" y="557" class="fg n">M2-206.1.1</text></g>
@@ -260,5 +260,5 @@
 <text x="24" y="1902" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1922" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1942" class="muted s">63 transitive arrows hidden.</text>
-<text x="24" y="1962" class="muted s">Also not drawn: 638 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="1962" class="muted s">Also not drawn: 639 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>
