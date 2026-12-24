@@ -20,7 +20,7 @@ P-RTT is dropped with the reason like the others. Loopback only: an emulator who
 which the delay check then shows.
 
 A wait that ends on a failed dump also reads the device's state for the failure message (M2-252, #1204: device_state), after the wait,
-so it is in no figure.
+so it is in no figure. The app's process and death there are the default package's, whatever --package says.
 
 Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
 on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
@@ -68,12 +68,17 @@ STATE_COMMANDS = (
     ("activity", ("dumpsys", "activity", "activities"), r"isSleeping=true|topResumedActivity=|\bResumedActivity:"),
     ("load", ("uptime",), r"load average:"),
 )
-STATE_LOG = (
-    r"E ActivityManager: (?:ANR in |Reason: )|FATAL EXCEPTION|E AndroidRuntime: Process: |WATCHDOG KILLING|\b[WE] Accessibility\w*:"
-    rf"|Process {re.escape(PACKAGE)} \(pid \d+\) has died"
+STATE_NO_ANSWER = r"DUMP TIMEOUT|Can't find service"  # dumpsys prints these and can exit 0
+STATE_LOGS = (  # apart, so that many lines of the one cannot push out the other's
+    (
+        "log",
+        r"E ActivityManager: (?:ANR in |Reason: )|FATAL EXCEPTION|E AndroidRuntime: Process: |WATCHDOG KILLING"
+        rf"|Process {re.escape(PACKAGE)} \(pid \d+\) has died",
+    ),
+    ("accessibility log", r"\b[WE] Accessibility(?!NodeInfoDumper)\w*:"),  # the dumper's own line comes with every dump that works
 )
 STATE_LINES = 6  # of one command's matches, the first ones
-STATE_LOG_LINES = 8  # of the log's matches, the last ones
+STATE_LOG_LINES = 8  # of each kind of log line, the last ones
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
@@ -270,9 +275,8 @@ def _failed(rc, out):
     return f"failed (exit {rc}: {_one_line(out)})"
 
 
-def _kept(adb, command, pattern, keep):
+def _kept(rc, out, pattern, keep):
     """The lines of a shell command's output that match, `keep` choosing among them, or why there are none."""
-    rc, out = adb.shell(*command)
     if rc != 0:
         return _failed(rc, out)
     lines = [_one_line(line) for line in out.splitlines() if re.search(pattern, line)]
@@ -280,9 +284,12 @@ def _kept(adb, command, pattern, keep):
 
 
 def device_state(adb):
-    """The focused window, the power state, the resumed activity, the load, the app's process and the latest ANR, crash, watchdog and
-    accessibility lines of the log, on one line. Read only when a wait has already failed, so it is in no figure."""
-    parts = [f"{label}: {_kept(adb, command, pattern, lambda lines: lines[:STATE_LINES])}" for label, command, pattern in STATE_COMMANDS]
+    """The focused window, the power state, the resumed activity, the load, the app's process and the latest ANR, crash and watchdog,
+    and accessibility, lines of the log, on one line. Read only when a wait has already failed, so it is in no figure."""
+    parts = [
+        f"{label}: {_kept(*adb.shell(*command), f'{pattern}|{STATE_NO_ANSWER}', lambda lines: lines[:STATE_LINES])}"
+        for label, command, pattern in STATE_COMMANDS
+    ]
     rc, out = adb.shell("pidof", PACKAGE)
     pids = _one_line(out)
     if rc == 1 and not pids:  # pidof's own answer for no such process
@@ -290,7 +297,8 @@ def device_state(adb):
     elif rc != 0:
         pids = _failed(rc, out)
     parts.append(f"app process: {pids}")
-    parts.append(f"log: {_kept(adb, ('logcat', '-d'), STATE_LOG, lambda lines: lines[-STATE_LOG_LINES:])}")
+    log = adb.shell("logcat", "-d")
+    parts += [f"{label}: {_kept(*log, pattern, lambda lines: lines[-STATE_LOG_LINES:])}" for label, pattern in STATE_LOGS]
     return " | ".join(parts)
 
 
