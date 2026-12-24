@@ -454,6 +454,7 @@ const signInScreen = (s, msg) => `<div class="center">${logo()}<div class="t-hea
   <div class="t-bodyLarge var">${s.appTag}</div>${msg}
   <div class="stack"><span class="btn filled wide t-labelLarge">${ic('login')}${s.signIn}</span><span class="btn outlined wide t-labelLarge">${ic('mail')}${s.signInEmail}</span></div>
   <div class="t-bodySmall var" style="margin-top:var(--sp-s)">${s.signInNote}</div></div>`;
+const errorLine = text => `<div class="t-bodyMedium" style="margin-top:var(--sp-l);color:var(--error)">${text}</div>`;
 const msgCard = (icon, text) => `<div class="row card" style="width:100%;margin:var(--sp-s) 0 0;background:var(--errorContainer);color:var(--onErrorContainer);text-align:left">${ic(icon)}<div class="txt t-bodyMedium">${text}</div></div>`;
 const hhMembers = (s, menu, plain = false) => `${topbar(s.household, { back: true })}<div class="head"><div class="t-headlineSmall">${HH}</div><div class="t-bodyMedium var">${s.members(3)}</div></div>
   <div class="row"><span class="avatar lg">S</span><div class="txt"><div class="t-bodyLarge">Sam Jensen (${s.you})</div><div class="t-bodyMedium var">${plain ? s.member : s.owner}</div></div></div>
@@ -478,8 +479,8 @@ const accountScreen = s => `${topbar(s.account, { back: true })}<div class="row"
 
 /* ---------- Screens: id, title, story and decision refs, content(strings) ---------- */
 const SCREENS = [
-  { id: '01', t: 'Sign-in', refs: 'AUTH-01, AUTH-02, SYNC-03, OQ-22, OQ-23. Google is the main button ("Continue with Google"); "Use email and password" leads to sign in, create account and reset (24 to 28). Shown only when signed out. No connection: snackbar, nothing else happens. Cancelling the account picker shows nothing.',
-    f: s => signInScreen(s, '') + snack(s.needsConnection) },
+  { id: '01', t: 'Sign-in', refs: 'AUTH-01, AUTH-02, SYNC-03, OQ-22, OQ-23. Google is the main button ("Continue with Google"); "Use email and password" leads to sign in, create account and reset (24 to 28). Shown only when signed out. No connection: the line "This needs a connection" above the buttons, not a snackbar (owner decision 2026-12-23, flow.md section 8); nothing else happens. Cancelling the account picker shows nothing.',
+    f: s => signInScreen(s, errorLine(s.needsConnection)) },
   { id: '02', t: 'Lists, empty', refs: 'LIST-01, VIS-01, OQ-1. First start of a new account. In M1 this is also the home of every signed-in user, without the Create list button (same top bar; flow.md section 1).',
     f: s => `${listsBar(s)}<div class="center"><div class="bubble">${ic('checklist')}</div><div class="t-titleLarge">${s.noListsTitle}</div>
       <div class="t-bodyMedium var">${s.noListsBody}</div></div>${fab(s.createList)}` },
