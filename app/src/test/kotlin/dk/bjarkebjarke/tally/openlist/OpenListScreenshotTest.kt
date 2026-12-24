@@ -132,8 +132,24 @@ class OpenListScreenshotTest {
     fun noneHadEnglishLight() = capture("OpenListNoneHad_en_light.png", noneHad(), false)
 
     @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun noneHadEnglishDark() = capture("OpenListNoneHad_en_dark.png", noneHad(), true)
+
+    @Test
     @Config(qualifiers = "da-$DEVICE")
-    fun noneHadDanishDark200() = capture("OpenListNoneHad_da_dark_font200.png", noneHad(), true, FONT_200)
+    fun noneHadDanishLight() = capture("OpenListNoneHad_da_light.png", noneHad(), false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noneHadDanishDark() = capture("OpenListNoneHad_da_dark.png", noneHad(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noneHadDanishLight200() = capture("OpenListNoneHad_da_light_font200.png", noneHad(), false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun noneHadEnglishDark200() = capture("OpenListNoneHad_en_dark_font200.png", noneHad(), true, FONT_200)
 
     // M2-79.2: the message of changes dropped after their resend, in the plural.
     @Test
