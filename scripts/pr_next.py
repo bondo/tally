@@ -265,7 +265,7 @@ def refusal_steps(text: str, f: dict[str, Any]) -> list[str]:
     elif "wait" in tags:
         out.append("NEXT: wait for CI: repeat the same merge_ready.py call with --wait")
     if "notrun" in tags:
-        redraft = "" if f["draft"] else f"wait for a running ci.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
+        redraft = "" if f["draft"] else f"wait for a running ci-slow.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
         out.append(f"NEXT: the slow jobs have not run on this head: {redraft}scripts/mark-ready.sh {n} (keeps the head and its approval)")
     if "earlier" in tags:
         earlier = re.search(r"PR (\d+)", tags["earlier"])
