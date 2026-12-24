@@ -902,6 +902,72 @@ def drop(workflow, job, prefix):
     workflow["jobs"][job]["steps"] = [s for s in workflow["jobs"][job]["steps"] if not is_use(s, prefix)]
 
 
+def runner_job(*lines, header=ci_jobs.RUNNER, after="", before="", run="run: |"):
+    """A job whose one step is the runner step of M2-224, with `lines` as its list."""
+    body = "".join(f"          {ln}\n" for ln in (header, *lines, "EOF"))
+    return f"jobs:\n  tasks:\n    steps:\n      - name: script tests\n{before}        {run}\n{body}{after}  next:\n    steps: []\n"
+
+
+def runs(text):
+    return [s.get("run") for s in yaml_load.safe_load(text)["jobs"]["tasks"]["steps"]]
+
+
+class RunnerList(unittest.TestCase):
+    """The `tasks` job lists its commands in one step, which the checks read as one `run:` step per command. trace: M2-224"""
+
+    setUp, edit, flagged = Rules.setUp, Rules.edit, Rules.flagged
+
+    def test_the_runner_step_reads_as_one_step_per_command(self):
+        text = runner_job("python3 -I a.py", "# a comment", "", "python3 -I b.py --check")
+        self.assertEqual(runs(ci_jobs.expand(text)), ["python3 -I a.py", "python3 -I b.py --check"])
+        self.assertEqual(ci_jobs.expand(ci_jobs.expand(text)), ci_jobs.expand(text))
+        followed = runner_job("python3 -I a.py", after="\n      # next\n      - run: echo done\n")
+        self.assertEqual(runs(ci_jobs.expand(followed)), ["python3 -I a.py", "echo done"])
+
+    def test_any_other_form_of_the_step_is_left_as_it_is(self):
+        line = "python3 -I a.py"
+        forms = {
+            "if after": runner_job(line, after="        if: false\n"),
+            "if after a blank line": runner_job(line, after="\n        if: false\n"),
+            "if before": runner_job(line, before="        if: false\n"),
+            "continue-on-error": runner_job(line, after="        continue-on-error: true\n"),
+            "shell": runner_job(line, after="        shell: cat {0}\n"),
+            "env": runner_job(line, after="        env:\n          X: 1\n"),
+            "a command after the list": runner_job(line, after="          true\n"),
+            "one at a time": runner_job(line, header=ci_jobs.RUNNER.replace("--jobs 4", "--jobs 1")),
+            "softened": runner_job(line, header=ci_jobs.RUNNER + " || true"),
+            "another program": runner_job(line, header=ci_jobs.RUNNER.replace("python3", "echo")),
+            "folded": runner_job(line, run="run: >"),
+            "no end": runner_job(line).replace("          EOF\n", ""),
+        }
+        for name, text in forms.items():
+            with self.subTest(name):
+                self.assertEqual(ci_jobs.expand(text), text)
+
+    def test_the_tasks_job_runs_its_commands_through_the_runner(self):
+        ci = (ROOT / CI).read_text()
+        self.assertEqual(ci.count(ci_jobs.RUNNER), 1)
+        commands = [r for r in runs_of(ci_jobs.expand(ci), "tasks") if r and r.startswith("python3 -I scripts/")]
+        self.assertGreater(len(commands), 80)
+        self.assertEqual(len(commands), len(set(commands)))
+        self.assertFalse([r for r in runs_of(ci, "tasks") if r and r.startswith("python3 -I scripts/")], "a script test runs outside the list")
+
+    def test_a_command_taken_out_of_the_list_is_reported(self):
+        self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
+
+    def test_a_softened_runner_step_is_reported(self):
+        self.flagged(self.edit_raw("          EOF\n", "          EOF\n        continue-on-error: true\n"), "tasks job has no step running", c.CHECK_CMD)
+
+    def edit_raw(self, old, new):
+        """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
+        shutil.copy(ROOT / CI, self.root / CI)
+        return self.edit(CI, old, new)
+
+
+def runs_of(text, job):
+    return [s.get("run") for s in yaml_load.safe_load(text)["jobs"][job]["steps"]]
+
+
 class SlowWorkflow(unittest.TestCase):
     """ci-slow.yml, the workflow ci.yml calls on a push to main and a ready PR starts by itself. trace: M2-206"""
 
