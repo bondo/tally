@@ -166,6 +166,13 @@ val SignInButtonIconSize = 18.dp
 /** Wireframes 05 and 22's summary line icons (`.meta .ms`, 18 dp); not a design token. */
 val SummaryIconSize = 18.dp
 
+/**
+ * The widest content gets (M2-163.1, owner choice on #1088: a centred column). It is the upper bound of the compact
+ * window size class, so a compact window uses all of its width and a wider one keeps the width the screens were drawn
+ * for. Material's own dialogs (560 dp) and bottom sheets (640 dp) are capped at about the same width.
+ */
+val ContentMaxWidth = 600.dp
+
 @Composable
 fun TallyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

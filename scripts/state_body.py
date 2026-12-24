@@ -9,8 +9,8 @@ A row may leave out its empty optional fields (M1-120); `load` fills them and `r
 Usage:
   scripts/state_body.py validate [--comments N] BODY   exit 1 with every problem on stderr; BODY is a file or - for stdin.
       A valid body also gets one `rotate:` line per rotation limit it has passed (exit 0): a body of BODY_LIMIT bytes or more,
-      or N >= COMMENT_LIMIT comments (N from: gh api repos/{owner}/{repo}/issues/<state issue> --jq .comments; #15 until the first
-      rotation, merge_ready.py STATE_ISSUE). Owner decision 7076313976:
+      or N >= COMMENT_LIMIT comments (N from: gh api repos/{owner}/{repo}/issues/<state issue> --jq .comments; the state issue is the
+      open issue labelled orchestrator-state, merge_ready.find_state_issues). Owner decision 7076313976:
       rotate then (or at milestone end) at the next handover boundary.
   scripts/state_body.py render BODY     print the body with the summary regenerated and the block in canonical form
   scripts/state_body.py apply --issue N [--repo O/N] [--dry-run] EDIT   the orchestrator's state write in one command (M1-158): fetch the

@@ -100,9 +100,7 @@ STRICT_FLAGS = [
 ]
 STRICT_MODULES = [
     "gitenv",
-    "test_gitenv_hostile_config",
     "rules_readback",
-    "session_end_metrics",
     "orchestrator_skill",
     "status_fetch",
     "tasks",
@@ -129,7 +127,6 @@ STRICT_MODULES = [
     "guards_reformat",
     "test_google_services_release_gate",
     "gh_pages",
-    "shard_tests",
     "check_action_pins",
     "trace_check",
     "review_block",
@@ -145,7 +142,6 @@ STRICT_MODULES = [
     "test_jdk_release_gate",
     "test_settings_hooks",
     "test_update_branch",
-    "test_session_end_metrics",
     "check_release_smoke",
     "status_publish",
     "test_pit_task",
@@ -197,6 +193,16 @@ STRICT_MODULES = [
     "findings",
     "test_check_prompt_labels",
     "approve_facts",
+    "usage_gate",
+    "test_guard_mark_ready",
+    "test_wireframes_safety",
+    "test_lint_workflows",
+    "test_check_pit_config",
+    "pr_next",
+    "test_pretooluse_guard",
+    "test_play_gate",
+    "test_settings_permissions",
+    "test_startup_measure_phone",
 ]
 
 

@@ -14,6 +14,7 @@ import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -35,15 +36,12 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
@@ -150,7 +148,7 @@ class FirestoreItems internal constructor(
             var mark = 0
             var joined = false
             val server =
-                listen(key, metadata, report) {
+                session.reportedSnapshots(key, metadata, report) {
                     report(false) // a new listener of the list doc tells by its first snapshot, at once
                     mark = local.mark()
                     joined = session.unanswered.on(key)
@@ -158,7 +156,7 @@ class FirestoreItems internal constructor(
                         register(ListenSource.DEFAULT, listener)
                     }
                 }
-            val copy = listen(key, metadata, report) { register(ListenSource.CACHE, it) }
+            val copy = session.reportedSnapshots(key, metadata, report) { register(ListenSource.CACHE, it) }
             emitAll(
                 server.retryWhen { cause, _ ->
                     when {
@@ -169,45 +167,6 @@ class FirestoreItems internal constructor(
                 },
             )
         }
-
-    /**
-     * [register]'s listener as a conflated flow of its latest snapshot, reporting `hasPendingWrites` under [key] (L19).
-     * An error, or a registration on the instance a sign-out terminated, ends it with a [FirebaseFirestoreException].
-     * [report] gets it too.
-     */
-    private fun <S : Any> listen(
-        key: String,
-        metadata: (S) -> SnapshotMetadata,
-        report: (Boolean) -> Unit,
-        register: (EventListener<S>) -> ListenerRegistration,
-    ): Flow<S> =
-        callbackFlow {
-            val gate = ListenerGate()
-            val listener =
-                EventListener<S> { snap, error ->
-                    if (error != null) {
-                        close(error)
-                    } else if (snap != null) {
-                        gate.report {
-                            val unsent = metadata(snap).hasPendingWrites()
-                            report(unsent)
-                            session.unsent.report(key, unsent)
-                        }
-                        trySend(snap)
-                    }
-                }
-            val registration =
-                try {
-                    register(listener)
-                } catch (expected: IllegalStateException) {
-                    null
-                }
-            if (registration == null) close(FirebaseFirestoreException("terminated", Code.ABORTED))
-            awaitClose {
-                registration?.remove()
-                gate.close { session.detachUnsent(key) }
-            }
-        }.conflate()
 
     override suspend fun add(
         listId: String,
@@ -272,14 +231,15 @@ class FirestoreItems internal constructor(
         val name = ListValidation.itemName(fields.name)
         val years = list?.let { ListValidation.years(it.kind, fields.releaseYear, fields.reReleaseYear, currentYear()) }
         val ok = name == null && years == null && list != null
-        val item = if (ok) session.cachedItem(listId, opened.id) else null
+        val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
+        val item = doc?.let(::item)
         return when {
             name != null -> ItemSave.InvalidName(name)
             uid == null || list == null -> ItemSave.Failed
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), item, fields, uid)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, fields, uid)
         }
     }
 
@@ -305,11 +265,13 @@ class FirestoreItems internal constructor(
     private fun send(
         listId: String,
         plan: ItemSavePlan,
-        item: ListItem,
+        doc: DocumentSnapshot,
         fields: ItemFields,
         uid: String,
     ): ItemSave =
         try {
+            val item = checkNotNull(item(doc))
+            val was = ListDocs.written(doc)
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val edit =
                 CountedWrites
@@ -317,7 +279,7 @@ class FirestoreItems internal constructor(
                         ItemChange.Edit(item.id, plan.changed),
                         item.have,
                     ).takeIf { plan.changed.isNotEmpty() }
-            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid) }
+            edit?.let { commits.commit(listId, it, ItemPayloads.edit(plan.changed, fields), uid, was) }
             plan.flip?.let { flip ->
                 CountedWrites
                     .batch(

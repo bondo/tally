@@ -4,6 +4,13 @@ Run: python3 -I scripts/trace_check.py check [--root DIR] [--milestone Mx] | rep
 Every Given/When/Then bullet of docs/product/stories.md sections 1 to 7 ends with `<!-- ac: <STORY>.<n> <milestone> -->`: the
 story it sits under, n counting from 1 (gaps allowed, never reused), the milestone from docs/tasks.toml that builds the line.
 
+One exception (M2-216, #1367): a file under app/src/androidTest that runs against the emulators is at the integration level as
+well as the system level, since no other integration tree can run app/ classes. It runs against them when its code (comments,
+strings and backtick names left out) declares exactly one class and has all of EMULATOR_MARKS: a Hilt test, FlowHarnessRule
+(whose graph points at the emulators), a @Test and a call that reads or writes the emulators from the test. Reaching them alone
+(requireRunning) is not enough. The marks are read per file, so a second class may not borrow them; what the tagged test itself
+asserts is the reviewer's to check.
+
 A test names what it covers in a whole-line comment, task id first: `trace:` and then `M2-30 LIST-02.1 LIST-02.3` (`//` in .kt
 and .ts, `#` in .py); a task id alone is valid. Tags go only in the test trees of TESTING.md section 1 (TREES: the level).
 A line is traced when a tag names it, charter-only when only a charter of TESTING.md section 7 names it (its Lines column),
@@ -46,6 +53,17 @@ TREES = (  # the test trees of TESTING.md section 1: (level, path)
     ("integration", re.compile(r"^firebase/test/|^core/[^/]+/src/androidTest/")),
     ("system", re.compile(r"^app/src/androidTest/")),
 )
+APP_TESTS = "app/src/androidTest/"
+EMULATOR_MARKS = (
+    re.compile(r"@HiltAndroidTest\b"),
+    re.compile(r"\bFlowHarnessRule\("),
+    re.compile(r"@Test\b"),
+    re.compile(r"\b(?:AdminReads|EmulatorAdminReads|AuthEmulator)\.\w+\(|\bEmulatorRest\.(?:seedFields|seedDocument|commitAsAdmin|putRules)\("),
+)
+CLASS_DECLARATION = re.compile(r"(?<!::)\bclass\s+[A-Za-z_]")  # not `X::class`
+KOTLIN_OPENERS = re.compile(r""" \"{3} | ["'`] | // | /\* """, re.VERBOSE)
+BLOCK_MARKS = re.compile(r"/\*|\*/")
+QUOTED = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`[^`\n]*`?""")
 
 
 def milestones(root: Path) -> list[str]:
@@ -145,8 +163,46 @@ def closed_milestones(rows: list[tuple[str, str, str]]) -> set[str]:
     return {ms for ms, statuses in by.items() if statuses <= {"done", "dropped", "parked"} and statuses != {"parked"}}
 
 
-def level_of(rel: str) -> str | None:
-    return next((level for level, tree in TREES if tree.match(rel)), None)
+def kotlin_code(text: str) -> str:
+    """`text` without its comments (block comments nest), string and character literals and backtick names."""
+    out: list[str] = []
+    pos = 0
+    while m := KOTLIN_OPENERS.search(text, pos):
+        out.append(text[pos : m.start()])
+        opener = m.group()
+        if opener == "//":
+            end = text.find("\n", m.end())
+            pos = len(text) if end < 0 else end
+        elif opener == "/*":
+            depth, pos = 1, m.end()
+            while depth:
+                mark = BLOCK_MARKS.search(text, pos)
+                if mark is None:
+                    pos = len(text)
+                    break
+                depth += 1 if mark.group() == "/*" else -1
+                pos = mark.end()
+        elif opener == '"""':
+            end = text.find('"""', m.end())
+            pos = len(text) if end < 0 else end + 3
+        else:
+            quoted = QUOTED.match(text, m.start())
+            pos = quoted.end() if quoted else m.end()
+        out.append(" ")
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def levels_of(rel: str, text: str) -> tuple[str, ...]:
+    """The levels of a test file: its tree's, and integration too for an app test that runs against the emulators."""
+    level = next((level for level, tree in TREES if tree.match(rel)), None)
+    if level is None:
+        return ()
+    if rel.startswith(APP_TESTS) and rel.endswith(".kt"):
+        code = kotlin_code(text)
+        if len(CLASS_DECLARATION.findall(code)) == 1 and all(mark.search(code) for mark in EMULATOR_MARKS):
+            return ("integration", level)
+    return (level,)
 
 
 def source_files(root: Path) -> Iterator[tuple[str, str]]:
@@ -164,6 +220,7 @@ def scan_tags(root: Path, task_ids: set[str], line_ids: set[str]) -> tuple[list[
     errors: list[str] = []
     tags: list[tuple[str, str, str | None, list[str]]] = []
     for rel, text in source_files(root):
+        levels = levels_of(rel, text)
         for n, line in enumerate(text.split("\n"), 1):
             m = TAG.match(line) if "trace:" in line else None
             if not m:
@@ -171,8 +228,7 @@ def scan_tags(root: Path, task_ids: set[str], line_ids: set[str]) -> tuple[list[
             if m.group(1) != MARKERS[Path(rel).suffix]:
                 continue  # not a comment of that language (the compiler rejects it)
             where = f"{rel}:{n}: "
-            level = level_of(rel)
-            if level is None:
+            if not levels:
                 errors.append(f"{where}trace tag outside the test trees (docs/TESTING.md section 1)")
                 continue
             tokens = m.group(2).split()
@@ -197,7 +253,7 @@ def scan_tags(root: Path, task_ids: set[str], line_ids: set[str]) -> tuple[list[
                     errors.append(f"{where}unknown line id {tok} ({STORIES} has no such acceptance line)")
                 else:
                     named.append(tok)
-            tags.append((level, rel, task, named))
+            tags.extend((level, rel, task, named) for level in levels)
     return errors, tags
 
 

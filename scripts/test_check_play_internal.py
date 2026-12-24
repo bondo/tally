@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_play_internal as c  # noqa: E402  # justified: must follow the sys.path insert above
+import play_ci_green  # noqa: E402  # justified: must follow the sys.path insert above
 import play_gate  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD_ON = "steps.gate.outputs.build == 'true'"
@@ -29,7 +29,7 @@ def step(w, job, word):
 
 class Workflow(unittest.TestCase):
     def setUp(self):
-        self.wf = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+        self.wf = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
 
     def flagged(self, change, word):
         w = copy.deepcopy(self.wf)
@@ -41,19 +41,19 @@ class Workflow(unittest.TestCase):
     def test_the_repository_is_clean(self):
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_only_a_push_to_main_and_a_manual_run_trigger_it(self):
+    # trace: M2-208
+    def test_only_a_dispatch_triggers_it(self):  # a finished run of main's own workflows (the wake job), or a person
         def on(w):
             return w[True]  # PyYAML reads the key `on` as True
 
-        for trigger in ("pull_request", "pull_request_target", "workflow_run", "schedule", "release", "workflow_call"):
+        for trigger in ("push", "pull_request", "pull_request_target", "workflow_run", "schedule", "release", "workflow_call"):
             with self.subTest(trigger):
                 self.flagged(lambda w, t=trigger: on(w).update({t: None}), "triggers")
-        self.flagged(lambda w: on(w)["push"].update(branches=["main", "dev"]), "triggers")
-        self.flagged(lambda w: on(w)["push"].update(tags=["v*"]), "triggers")
         self.flagged(lambda w: on(w).pop("workflow_dispatch"), "triggers")
-        self.flagged(lambda w: on(w).update(workflow_dispatch={"inputs": {"code": {"type": "string"}}}), "triggers")
+        self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"].update(code={"type": "string"}), "triggers")
+        self.flagged(lambda w: on(w)["workflow_dispatch"]["inputs"]["commit"].update(default="main"), "triggers")
 
-    def test_only_main_outside_forks_builds_and_only_a_push_uploads(self):
+    def test_only_main_outside_forks_builds_and_no_manual_run_uploads(self):
         self.flagged(lambda w: w["jobs"]["build"].update({"if": "!github.event.repository.fork"}), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["build"].pop("if"), "JOBS['build']")
         self.flagged(lambda w: w["jobs"]["build"].pop("outputs"), "JOBS['build']")
@@ -89,8 +89,8 @@ class Workflow(unittest.TestCase):
     # trace: M2-193
     def test_a_commit_that_a_newer_one_replaced_is_not_built(self):
         # M2-193 (owner decision 7985426907): the green job ends green for it too, so the build reads its answer, and only a plain yes builds.
-        w = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
-        self.assertEqual(w["jobs"]["green"]["outputs"], {"tested": "${{ steps.wait.outputs.tested }}"})
+        w = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
+        self.assertEqual(w["jobs"]["green"]["outputs"], {n: f"${{{{ steps.wait.outputs.{n} }}}}" for n in ("tested", "sha")})
         self.assertEqual(step(w, "green", "play_ci_green")["id"], "wait")
         self.assertEqual(w["jobs"]["build"]["if"], c.MAIN_ONLY + " && needs.green.outputs.tested == 'true'")
         self.flagged(lambda w: w["jobs"]["green"].pop("outputs"), "JOBS['green']")
@@ -100,10 +100,25 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w["jobs"]["build"].update({"if": c.MAIN_ONLY + " && needs.green.outputs.tested != 'false'"}), "JOBS['build']")
 
     def test_the_tested_commit_is_the_one_that_is_built(self):
-        # No checkout names a ref, so each takes github.sha: the commit whose CI the green job asked for, never main's newer head.
-        for job in ("green", "build", "upload"):
+        # github.sha is main's head when the run was started: only the green job, which runs main's own script, takes it (M2-208)
+        for job in ("build", "upload"):
             with self.subTest(job):
-                self.flagged(lambda w, j=job: step(w, j, "checkout")["with"].update(ref="main"), f"JOBS['{job}']")
+                self.assertEqual(step(self.wf, job, "checkout")["with"]["ref"], "${{ needs.green.outputs.sha }}")
+                self.flagged(lambda w, j=job: step(w, j, "checkout")["with"].pop("ref"), f"JOBS['{job}']")
+        for job, ref in (("green", "${{ inputs.commit }}"), ("build", "main"), ("build", "${{ inputs.commit }}"), ("upload", "${{ github.sha }}")):
+            with self.subTest(job, ref=ref):
+                self.flagged(lambda w, j=job, r=ref: step(w, j, "checkout")["with"].update(ref=r), f"JOBS['{job}']")
+        self.flagged(lambda w: w["jobs"]["green"]["outputs"].update(sha="${{ inputs.commit }}"), "JOBS['green']")
+
+    # trace: M2-208
+    def test_a_commit_is_claimed_before_it_is_built(self):
+        # The claim is what a later wake for the same commit, or for an older one, finds (play_ci_green.py); a manual run leaves none.
+        claim = lambda w: step(w, "green", "upload-artifact")  # noqa: E731  # justified: a short accessor reused by the cases below
+        self.assertEqual(claim(self.wf)["with"]["name"], play_ci_green.CLAIM + "${{ steps.wait.outputs.sha }}")
+        self.flagged(lambda w: steps(w, "green").remove(claim(w)), "JOBS['green']")
+        self.flagged(lambda w: claim(w).update({"if": "steps.wait.outputs.tested == 'true'"}), "JOBS['green']")
+        self.flagged(lambda w: claim(w).update({"continue-on-error": True}), "JOBS['green']")
+        self.flagged(lambda w: claim(w)["with"].update({"retention-days": 1}), "JOBS['green']")
 
     def test_the_green_job_reads_actions_and_reaches_no_secret(self):
         green = lambda w: w["jobs"]["green"]  # noqa: E731  # justified: a short accessor reused by the cases below
@@ -137,7 +152,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: w.update(env={"X": "${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}"}), "outside the build job's steps")
 
     def test_the_gate_step_gets_every_name_as_presence_only(self):
-        self.assertEqual(set(c.GATE_ENV), {f"HAS_{n}" for n in play_gate.NAMES})
+        self.assertEqual(set(c.GATE_ENV), {f"HAS_{n}" for n in play_gate.NAMES} | {"PLAY_EVENT"})
         for name in play_gate.ENV_NAMES:
             with self.subTest(name):
                 self.flagged(lambda w, n=name: step(w, "build", "gate")["env"].pop(n), "gate step")
@@ -145,6 +160,7 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: gate(w)["env"].update(HAS_GOOGLE_SERVICES_JSON="${{ secrets.GOOGLE_SERVICES_JSON }}"), "presence only")
         self.flagged(lambda w: gate(w)["env"].update(HAS_WIF_PROVIDER="${{ vars.WIF_PROVIDER }}"), "gate step")
         self.flagged(lambda w: gate(w).update(run="true"), "gate step")
+        self.flagged(lambda w: gate(w)["env"].update(PLAY_EVENT="push"), "gate step")  # a manual run would upload
         self.flagged(lambda w: steps(w, "build").append({"run": c.GATE_RUN}), "gate step")
         self.flagged(lambda w: steps(w, "build").insert(3, steps(w, "build").pop(2)), "JOBS['build']")  # the gate after setup-java
 
@@ -210,11 +226,42 @@ class Workflow(unittest.TestCase):
         self.assertEqual(c.workflow_problems(w), [])
 
 
+# trace: M2-208
+class Wake(unittest.TestCase):
+    def setUp(self):
+        self.workflows = {p.name: yaml_load.safe_load(p.read_text()) for p in (ROOT / ".github/workflows").glob("*.yml")}
+
+    def flagged(self, change, word):
+        workflows = copy.deepcopy(self.workflows)
+        change(workflows)
+        self.assertNotEqual(workflows, self.workflows, "mutation did not apply")
+        found = c.wake_problems(workflows)
+        self.assertTrue(any(word in p for p in found), f"no problem mentions {word!r}: {found}")
+
+    def test_every_awaited_workflow_ends_with_the_frozen_wake_job(self):
+        for file in (Path(p).name for p in play_ci_green.AWAITED):
+            wake = lambda w, f=file: w[f]["jobs"]["play-wake"]  # noqa: E731  # justified: a short accessor reused by the cases below
+            cases = {
+                "no such file": lambda w, f=file: w.pop(f),
+                "no wake job": lambda w, f=file: w[f]["jobs"].pop("play-wake"),
+                "on pull requests too": lambda w, wake=wake: wake(w).update({"if": "always()"}),
+                "also after a failed job": lambda w, wake=wake: wake(w).update({"if": wake(w)["if"].replace(" && !failure()", "")}),
+                "more rights": lambda w, wake=wake: wake(w)["permissions"].update(contents="write"),
+                "a red main when it fails": lambda w, wake=wake: wake(w).pop("continue-on-error"),
+                "another commit": lambda w, wake=wake: wake(w)["steps"][0].update(run=c.WAKE_RUN.replace("$GITHUB_SHA", "main")),
+                "before a job that still runs": lambda w, f=file: w[f]["jobs"].update(late={"steps": []}),
+                "one job not waited for": lambda w, wake=wake: wake(w)["needs"].pop(),
+            }
+            for label, change in cases.items():
+                with self.subTest(file, case=label):
+                    self.flagged(change, file)
+
+
 class Wiring(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        for n in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", "README.md"):
+        for n in (c.WORKFLOW, "scripts/verify.sh", *play_ci_green.AWAITED, "README.md"):
             (self.root / n).parent.mkdir(parents=True, exist_ok=True)
             (self.root / n).write_text((ROOT / n).read_text())
         self.addCleanup(self._tmp.cleanup)
@@ -235,6 +282,22 @@ class Wiring(unittest.TestCase):
                 self.edit("scripts/verify.sh", "true", cmd)
                 self.assertIn(f"ci.yml job tasks must run `{cmd}`", self.edit(".github/workflows/ci.yml", f"run: {cmd}\n", "run: true\n"))
                 self.edit(".github/workflows/ci.yml", "run: true\n", f"run: {cmd}\n")
+
+    # trace: M2-208
+    def test_the_wake_rule_holds_for_every_workflow_file_there_is(self):
+        # GitHub runs both suffixes and takes on: as a name, a list or a mapping
+        both = "{pull_request: null, push: {branches: [main]}}"
+        for name, text in (("a.yml", f"on: {both}"), ("b.yaml", f"on: {both}"), ("c.yml", f'"on": {both}'), ("d.yml", "on: [push, pull_request]")):
+            with self.subTest(text, file=name):
+                file = (self.root / c.WORKFLOW).with_name(name)
+                file.write_text(text + "\njobs: {}\n")
+                found = c.problems(self.root)
+                file.write_text("on: push\njobs: {}\n")
+                self.assertEqual(c.problems(self.root), [])
+                self.assertTrue(any(name in p for p in found), found)
+
+    def test_the_wake_rule_is_one_of_the_problems(self):
+        self.assertIn("guards.yml: the job play-wake", str(self.edit(play_ci_green.GUARDS_PATH, "  play-wake:", "  other:")))
 
     def test_the_readme_section_names_every_owner_todo(self):
         for todo in c.DOC_TODOS:

@@ -12,7 +12,7 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 ## Rules enforced by tools (do not try to get around them)
 - No `--no-verify`, no force-push, no push to `main`, no `git reset --hard`/`stash`/`checkout .` with
   uncommitted changes (commit a WIP commit first). The PreToolUse hook blocks these.
-- Process files are read-only for you: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`).
+- Process files are read-only for you: every path in `PROTECTED` of `scripts/hooks/pretooluse_guard.py` (the whole list: `CLAUDE.md`, `REVIEW.md`, `agents/`, `.claude/`, `.github/`, `.githooks/`, `scripts/guards.sh`, `scripts/pr_size.py`, `scripts/test_pr_size.py`, `scripts/install-hooks.sh`, `scripts/merge_ready.py`, `scripts/test_merge_ready.py`, `scripts/repo_slug.py`, `scripts/test_repo_slug.py`, `scripts/test_process_docs.py`, `scripts/mark-ready.sh`, `scripts/update-branch.sh`, `scripts/hooks/`, .tools/, `scripts/install_linters.sh`, `scripts/linters.pins`).
   Only sessions started with `TALLY_TASK=tooling` may edit them.
   If you think one needs a change, say so in the PR description.
 - Never disable or skip a test, add a baseline, lower a threshold, or add a suppression. If a check is wrong, ask.
@@ -21,7 +21,8 @@ lists app: Kotlin, Compose, Firebase (Firestore + Auth), no Cloud Functions, Eng
 
 ## How to work
 - Test-first for ALL code, tooling included (hooks, guards, scripts, CI checks, metrics, status line): commit a failing test
-  first (the commit order shows it), with negative cases, wired into `scripts/verify.sh` and CI. A bug fix starts with a
+  first (the commit order shows it), with negative cases, wired into `scripts/verify.sh` and CI (four kinds of commit need
+  none: `docs/ORCHESTRATION.md` §2.0). A bug fix starts with a
   test that fails for the right reason. Domain logic gets property tests. Reviewers flag untested changes.
 - One PR = one concern, about 400 changed lines or fewer.
 - Strings only in resources, always English and Danish (`values/` and `values-da/`). Plurals use `<plurals>`.

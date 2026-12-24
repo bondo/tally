@@ -1,0 +1,221 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.time.Instant
+
+/**
+ * My changes of one list while it is open on this phone, in memory (M3-04; M3.md H4, step 1), so that Undo and Redo
+ * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
+ * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
+ * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
+ * write of mine; and what only the earlier of two snapshots showed that both waited for a write of mine ([settled]).
+ * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
+ * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
+ *
+ * The caller [note]s a write, sends it and at once asks the phone's copy for the item; that answer is [settled]. It
+ * passes the snapshots and those answers in the order the copy gave them, and [plan]s the next step once all are
+ * settled ([quiet]). When a write cannot be sent (signed out) the whole history goes ([OpenHistories.end]).
+ * Thread-safe.
+ */
+class OpenHistory(
+    val me: String,
+) {
+    private val entries = mutableListOf<HistoryEntry>()
+    private val dropped = mutableSetOf<String>()
+    private val denied = mutableSetOf<String>()
+    private val items = HashMap<String, Noted>()
+    private val allSettled = MutableStateFlow(true)
+    private val steps = MutableStateFlow(StepsOffered())
+
+    /** Whether Undo and Redo have a step to take: their buttons are on. */
+    val offered: StateFlow<StepsOffered> = steps.asStateFlow()
+
+    /** Whether every write noted is [settled]. */
+    val quiet: StateFlow<Boolean> = allSettled.asStateFlow()
+
+    /**
+     * Notes [change] of [itemId], its values as stored (a trimmed name), before it is sent; [item]: the phone's copy it
+     * was planned on, null when not there. An Undo or Redo names its step ([HistoryStep.id]) as [undoes] or [redoes].
+     * The entry's id, for [settled], [denied] and [resent].
+     */
+    @Synchronized
+    fun note(
+        itemId: String,
+        item: ListItem?,
+        change: HistoryChange,
+        undoes: String? = null,
+        redoes: String? = null,
+    ): String {
+        val entry = HistoryEntry(id(entries.size + 1), null, itemId, change, undoes, redoes)
+        entries += entry
+        items.getOrPut(itemId) { Noted(Shown.of(item)) }.unsettled += entry
+        allSettled.value = false
+        steps.value = stacks().offered
+        return entry.id
+    }
+
+    /** The phone's copy holds the write noted as [id], and [seen] got the snapshots from before that, if any came. */
+    @Synchronized
+    fun settled(id: String) {
+        val entry = entries.first { it.id == id }
+        val noted = items.getValue(entry.itemId)
+        noted.unsettled -= entry
+        noted.shown = noted.shown.after(entry.change)
+        if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
+        // Last: who waits for quiet may be resumed in place, and plans at once.
+        allSettled.value = items.values.all { it.unsettled.isEmpty() }
+    }
+
+    /**
+     * The server refused the write noted as [id], so it is as if never made (M3.md H2: a denied batch leaves no entry):
+     * no step, and an Undo or Redo gives its step back. What it wrote counts as changed by others since all the same:
+     * the server may hold someone else's value there, which looks like mine if I wrote the item again (S1-01 of #1420).
+     * So an older step of mine of the same field, or the one given back, is dropped at its tap, also when nobody did.
+     */
+    @Synchronized
+    fun denied(id: String) {
+        denied += id
+        val entry = entries.first { it.id == id }
+        val others = items.getValue(entry.itemId).others
+        entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
+        steps.value = stacks().offered
+    }
+
+    /**
+     * The write noted as [id], once [denied], is sent again, planned on what the server held then, so it is a step
+     * again. What it wrote still counts as changed by others since: it may have landed on a change of someone else that
+     * this phone never showed, which its Undo would write over.
+     */
+    @Synchronized
+    fun resent(id: String) {
+        denied -= id
+        steps.value = stacks().offered
+    }
+
+    /** A snapshot of the open list: [read] answers those of the given items, the ones I changed, that it holds. */
+    @Synchronized
+    fun seen(read: (Set<String>) -> List<ListItem>) {
+        val now = read(items.keys.toSet()).associateBy { it.id }
+        items.forEach { (id, noted) -> noted.look(now[id]) }
+    }
+
+    /** What Undo and Redo do next, without the steps [plan] dropped. */
+    @Synchronized
+    fun stacks(): HistoryStacks = History.stacks(entries.filter { it.id !in denied }, dropped)
+
+    /**
+     * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
+     * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted.
+     */
+    @Synchronized
+    fun removal(itemId: String): HistoryStep? {
+        val mine = entries.filter { it.itemId == itemId && it.id !in denied }
+        val made = mine.lastOrNull { it.change is HistoryChange.Remove && it.undoes == null && it.redoes == null }
+        return made?.let { HistoryStep(it.id, mine.last { last -> it.id in setOf(last.id, last.undoes, last.redoes) }) }
+    }
+
+    /** The last name the item [itemId], one I changed, was seen with. */
+    @Synchronized
+    fun name(itemId: String): String = items.getValue(itemId).name
+
+    /**
+     * What the Undo or Redo of [step] writes ([StepPlans.plan]), by the phone's copy of its [item] (null: not there),
+     * that item's [createdAt] (null while it is this phone's estimate) and the list's [itemCount]. A Write is then to
+     * be [note]d; a step with nothing left is dropped.
+     */
+    @Synchronized
+    fun plan(
+        step: HistoryStep,
+        item: ListItem?,
+        createdAt: Instant?,
+        itemCount: Int,
+    ): StepPlan {
+        val noted = items.getValue(step.last.itemId)
+        noted.look(item)
+        val since = noted.others.filterValues { it >= step.last.id }.keys
+        val others = OthersSince.Wrote(since.filterNotNull().toSet(), null in since)
+        val timed = step.copy(last = step.last.copy(at = createdAt)) // an item's createdAt is the time of its add
+        return StepPlans.plan(timed, item, itemCount, me, others).also {
+            if (it == StepPlan.ChangedSince) dropped += step.last.id
+            steps.value = stacks().offered
+        }
+    }
+
+    /**
+     * [now], as the phone's copy holds it. While a write of mine is not [settled], an item I wrote last may be from
+     * before or after that write, and so may none if I removed it, so it waits; any other is without that write.
+     */
+    private fun Noted.look(now: ListItem?) {
+        val mine = if (now == null) unsettled.any { it.change is HistoryChange.Remove } else now.updatedBy == me
+        if (mine && unsettled.isNotEmpty()) {
+            held = Shown.of(now)
+        } else {
+            held?.let { compare(it) } // came before now, so it is without that write too
+            compare(Shown.of(now))
+        }
+    }
+
+    /** Notes what differs in [now] from what was [Noted.shown], which has all my settled writes, as others' writes. */
+    private fun Noted.compare(now: Shown) {
+        val changed = SLOTS.filter { now[it] != shown[it] }
+        val gone = now.fields == null
+        val rewritten = changed.isEmpty() && !gone && now.by != me && now.at != shown.at
+        val whole = rewritten || gone != (shown.fields == null)
+        // seen while a write of mine waits: from before that write, as it comes without it
+        val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
+        (if (whole) SLOTS else changed).forEach { others[it] = id(last) }
+        shown = now
+        held = null
+    }
+
+    /** An item I changed: what others wrote last after which entry of mine ([others]; null: its have). */
+    private class Noted(
+        first: Shown,
+    ) {
+        var name = first.fields?.name.orEmpty()
+            private set
+        var shown = first
+            set(now) {
+                field = now
+                now.fields?.let { name = it.name }
+            }
+        val unsettled = mutableListOf<HistoryEntry>()
+        val others = HashMap<ItemField?, String>()
+        var held: Shown? = null
+    }
+
+    /** An item's values, [fields] null when it is not there, and its last write, [at] null: mine, settled. */
+    private data class Shown(
+        val fields: ItemFields?,
+        val have: Boolean = false,
+        val at: Instant? = null,
+        val by: String? = null,
+    ) {
+        operator fun get(slot: ItemField?): Any? = if (slot == null) have else fields?.get(slot)
+
+        fun after(change: HistoryChange): Shown =
+            when (change) {
+                is HistoryChange.Add -> Shown(change.item.fields, change.item.have)
+                is HistoryChange.Remove -> Shown(null)
+                is HistoryChange.Edit -> Shown(fields?.with(change.fields, change.after), have)
+                is HistoryChange.SetHave -> Shown(fields, change.have)
+            }
+
+        companion object {
+            fun of(item: ListItem?): Shown =
+                item?.run { Shown(fields, have, updatedAt, updatedBy) }
+                    ?: Shown(null)
+        }
+    }
+
+    private companion object {
+        /** What of an item is written on its own: each field, and null: its have. */
+        val SLOTS: List<ItemField?> = ItemField.entries + null
+
+        const val DIGITS = 19
+
+        fun id(number: Int) = number.toString().padStart(DIGITS, '0')
+    }
+}

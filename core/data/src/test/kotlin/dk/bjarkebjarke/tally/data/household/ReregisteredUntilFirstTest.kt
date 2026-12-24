@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.data.household
 
+import dk.bjarkebjarke.tally.data.session.NOT_LISTENING
+import dk.bjarkebjarke.tally.data.session.notListening
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation

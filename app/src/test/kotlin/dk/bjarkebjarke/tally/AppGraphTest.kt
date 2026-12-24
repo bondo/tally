@@ -313,7 +313,7 @@ class AppGraphTest {
         field<HouseholdNameStore>(start, "names") shouldBeSameInstanceAs nameStore
         field<SectionTracer>(start, "tracer") shouldBeSameInstanceAs AndroidSectionTracer
         field<HouseholdNameStore>(notices, "names") shouldBeSameInstanceAs nameStore
-        runBlocking { notices.pending().first() shouldBe null }
+        runBlocking { (notices as SelfHealNotices).startCheck() shouldBe null }
     }
 
     /**

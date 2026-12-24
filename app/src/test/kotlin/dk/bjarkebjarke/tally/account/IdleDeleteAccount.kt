@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -19,6 +20,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -103,7 +105,7 @@ class IdleServer(
 fun idleDeleteAccount(
     connectivity: FakeConnectivity = FakeConnectivity(),
     answers: IdleServer = IdleServer(),
-    marker: FakeDeletionMarker = FakeDeletionMarker(),
+    marker: DeletionMarker = FakeDeletionMarker(),
     reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
 ): DeleteAccount {
     val google = if (reauthAnswer == PasswordAnswer.Done) DeletionAnswer.Done else DeletionAnswer.SecondFactorRequired
@@ -141,4 +143,5 @@ fun idleDeleteAccountViewModel(
     DeleteAccountViewModel(
         idleDeleteAccount(connectivity, IdleServer(ownerWithMembers), reauthAnswer = reauthAnswer),
         FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
+        FakeSessionState(),
     )

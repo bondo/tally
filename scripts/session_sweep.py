@@ -10,7 +10,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
   session_sweep.py check-archive FILE --sessions N --rounds M [--posted COMMENTS_JSON]...
                                         the archive comment file holds exactly N `# metrics:session` and M `# metrics:round` blocks:
                                         exit 1 naming the counts otherwise (M1-261). With --posted (saved `gh api` comment lists of the
-                                        state issue) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
+                                        metrics and state issues) it prints `re-archive: <id> supersedes <comment id>` for a session that already has
                                         a posted row (`identical to` for the same figures) and exits 1 for a lower cost or token count (M1-268.1)
   session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--previous-issue N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
@@ -23,7 +23,7 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         on the state issue (`unknown` left out), and a missing comment or line refuses (M1-270, #1167);
                                         --previous-issue also reads a rotation's old issue (kept in the spec, so `post` reads it too for
                                         re-archives, #1160); a `takeover` naming the session as dead (§5.3) leaves the three figures out
-  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (own id, at most 20 minutes old), the check, one state issue comment;
+  session_sweep.py post SPEC_JSON --dir DIR   rows from the replies saved as DIR/<id>.json (own id, at most 20 minutes old), checked, one metrics issue comment;
                                         prints skipped lines, `re-archive:` lines (as check-archive; a lower row refuses the post),
                                         `comment ID`, `archive ID` per row, `ID | model note: ...` lines;
                                         saves DIR/posted.json (comment id, issue, repo, the ids with a row, their model notes)
@@ -46,6 +46,7 @@ import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -393,8 +394,8 @@ def primary_rounds(pr, batch, run, cache):
     return cache[pr]
 
 
-def state_comments(repo, issue, run, then):
-    """Every comment of the state issue (REST, 100 a page), or a SweepError that ends with `then`."""
+def issue_comments(repo, issue, run, then, what="state issue"):
+    """Every comment of one issue (REST, 100 a page), or a SweepError that ends with `then`."""
     comments = []
     for page in range(1, 101):
         code, out, err = run(["gh", "api", f"repos/{repo}/issues/{issue}/comments?per_page=100&page={page}"])
@@ -403,25 +404,49 @@ def state_comments(repo, issue, run, then):
             if not isinstance(got, list):
                 raise ValueError
         except ValueError:
-            raise SweepError(f"state issue {issue}: comments page {page} not read ({message(err or out)}); {then}") from None
+            raise SweepError(f"{what} {issue}: comments page {page} not read ({message(err or out)}); {then}") from None
         comments += got
         if len(got) < 100:
             return comments
-    raise SweepError(f"state issue {issue}: more than 100 pages of comments; {then}")
+    raise SweepError(f"{what} {issue}: more than 100 pages of comments; {then}")
 
 
 def both_issues(repo, previous, issue, run, then):
     """The comments of the state issue, after those of the previous one when there was a rotation (#1160)."""
-    old = state_comments(repo, previous, run, then) if previous else []
-    return [*old, *state_comments(repo, issue, run, then)]
+    old = issue_comments(repo, previous, run, then) if previous else []
+    return [*old, *issue_comments(repo, issue, run, then)]
+
+
+def metrics_open_and_all(repo, run, then):
+    """(open numbers, all numbers) of the metrics issues (agent_metrics.metrics_issues through this runner), or a SweepError."""
+
+    def get(path):
+        code, out, err = run(["gh", "api", path])
+        if code != 0:
+            raise OSError(message(err or out))
+        return json.loads(out)
+
+    try:
+        return agent_metrics.metrics_issues(SimpleNamespace(get=get), repo)
+    except ValueError as e:
+        raise SweepError(f"{e}; {then}") from None
+
+
+def row_comments(repo, previous, issue, run, then, metrics=None):
+    """Where posted rows are (M1-289): the state issues' comments, then those of every metrics issue, open or closed
+    (`metrics`: their numbers, when the caller has listed them)."""
+    found = both_issues(repo, previous, issue, run, then)
+    for n in metrics_open_and_all(repo, run, then)[1] if metrics is None else metrics:
+        found += issue_comments(repo, n, run, then, "metrics issue")
+    return found
 
 
 def posted_rounds(repo, previous, issue, run):
-    """{(pr, round)} the state issues' comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
+    """{(pr, round)} the state and metrics issues' comments already hold (R1-02 of #1151: a session left in the body is planned again), or a SweepError.
     round_records skips a row that is not a whole number, so every row it gives is safe for int()."""
     return {
         (int(r["pr"]), int(r["round"]))
-        for c in both_issues(repo, previous, issue, run, "plan nothing")
+        for c in row_comments(repo, previous, issue, run, "plan nothing")
         for r in round_records(c.get("body") if isinstance(c, dict) else None)
     }
 
@@ -606,13 +631,20 @@ def post_main(args, run):
     report = "".join(f"{line}\n" for line in lines)
     if not rows:
         return report
-    comments = out_dir / "state-comments.json"
-    found = both_issues(repo, spec.get("previous_issue"), spec["issue"], run, "post nothing, archive nothing")
+    then = "post nothing, archive nothing"
+    opened, numbers = metrics_open_and_all(repo, run, then)
+    if len(opened) > 1:
+        raise SweepError(f"{agent_metrics.metrics_note(opened)}; {then}")
+    target = opened[0] if opened else spec["issue"]
+    if note := agent_metrics.metrics_note(opened):
+        report = f"{note}\n{report}"
+    comments = out_dir / "posted-comments.json"
+    found = row_comments(repo, spec.get("previous_issue"), spec["issue"], run, then, numbers)
     comments.write_text(json.dumps(found), encoding="utf-8")
     report += re_archives("comment", "\n".join(out for _, out in rows), [str(comments)])  # M1-268.1: a lower row refuses the post
     path = out_dir / "comment.md"
     path.write_text(comment, encoding="utf-8")
-    code, out, err = run(["gh", "api", f"repos/{repo}/issues/{spec['issue']}/comments", "-F", f"body=@{path}"])
+    code, out, err = run(["gh", "api", f"repos/{repo}/issues/{target}/comments", "-F", f"body=@{path}"])
     try:
         cid = json.loads(out)["id"] if code == 0 else None
     except (ValueError, KeyError, TypeError):

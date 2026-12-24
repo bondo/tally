@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -125,6 +126,31 @@ class OpenListScreenshotTest {
     fun emptyDanishLightOffline() =
         capture("OpenListEmpty_da_light_offline.png", emptyCollection(), false, banner = BannerState.Offline)
 
+    // M2-170: a filter that leaves nothing to show, its chip on.
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun noneHadEnglishLight() = capture("OpenListNoneHad_en_light.png", noneHad(), false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun noneHadEnglishDark() = capture("OpenListNoneHad_en_dark.png", noneHad(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noneHadDanishLight() = capture("OpenListNoneHad_da_light.png", noneHad(), false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noneHadDanishDark() = capture("OpenListNoneHad_da_dark.png", noneHad(), true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun noneHadDanishLight200() = capture("OpenListNoneHad_da_light_font200.png", noneHad(), false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun noneHadEnglishDark200() = capture("OpenListNoneHad_en_dark_font200.png", noneHad(), true, FONT_200)
+
     // M2-79.2: the message of changes dropped after their resend, in the plural.
     @Test
     @Config(qualifiers = "en-$DEVICE")
@@ -233,7 +259,7 @@ class OpenListScreenshotTest {
                 item("c", "Heart", false, 1986),
                 item("d", "Angel with trumpet and two small stars, gold-plated", false, 1989),
             ),
-            false,
+            ItemFilter.ALL,
             false,
         )
 
@@ -244,9 +270,11 @@ class OpenListScreenshotTest {
             Progress(1, 3),
             Sharing.Private,
             listOf(item("a", "Milk", true), item("b", "Bread", false), item("c", "Coffee beans, dark roast", false)),
-            false,
+            ItemFilter.ALL,
             false,
         )
+
+    private fun noneHad() = collection().copy(progress = Progress(0, 4), rows = emptyList(), filter = ItemFilter.HAVE)
 
     private fun emptyCollection() =
         OpenListUiState.Loaded(
@@ -255,7 +283,7 @@ class OpenListScreenshotTest {
             Progress(0, 0),
             Sharing.Private,
             emptyList(),
-            false,
+            ItemFilter.ALL,
             true,
         )
 

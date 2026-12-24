@@ -9,10 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import dk.bjarkebjarke.tally.HOME_WAIT_MS
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.home.ListsUiState
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -113,5 +118,70 @@ class FullyDrawnTest {
         lists = ListsUiState.Loaded(emptyList())
         compose.waitForIdle()
         reports shouldBe 1
+    }
+
+    // trace: M2-46
+    @Test
+    fun theHomeIsFirstDrawnWithTheListsFirstValue() {
+        show()
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS) // gates slower than the wait must not use it up
+        state = StartUiState.Ready(StartStep.Home)
+        compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
+        lists = ListsUiState.Loaded(emptyList())
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+    }
+
+    // trace: M2-46
+    @Test
+    fun theHomeDoesNotWaitForListsThatNeverAnswer() {
+        show()
+        state = StartUiState.Ready(StartStep.Home)
+        compose.waitForIdle() // the wait starts at the root, with the first home state
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS)
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+        reports shouldBe 0
+    }
+
+    // trace: M2-46
+    @Test
+    fun backFromAccountShowsAHomeStillWithoutItsListsAtOnce() {
+        lateinit var back: () -> Unit
+        compose.setContent {
+            TallyAppNoOps(state, lists = lists, account = { onBack, _, _, _ -> back = onBack })
+        }
+        state = StartUiState.Ready(StartStep.Home)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS)
+        compose.onNodeWithContentDescription("Account").performClick()
+        compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { back() }
+        repeat(STEPS_TO_HALF_THE_WAIT) {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(FRAMES_MS)
+        }
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+    }
+
+    // trace: M2-46
+    @Test
+    fun okOnANoticeKeepsAHomeStillWithoutItsLists() {
+        show()
+        state = StartUiState.Ready(StartStep.Notice(HouseholdNotice.Removed("Home")))
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { state = StartUiState.Ready(StartStep.Home) }
+        // after the notice step has gone, before a wait of its own would end
+        repeat(STEPS_TO_JUST_UNDER_THE_WAIT) {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(FRAMES_MS)
+        }
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+    }
+
+    private companion object {
+        const val STEPS_TO_HALF_THE_WAIT = 5
+        const val FRAMES_MS = 100L
+        const val STEPS_TO_JUST_UNDER_THE_WAIT = 9
     }
 }

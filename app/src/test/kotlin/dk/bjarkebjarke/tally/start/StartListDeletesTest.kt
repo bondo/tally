@@ -3,10 +3,17 @@ package dk.bjarkebjarke.tally.start
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
+import dk.bjarkebjarke.tally.HOME_WAIT_MS
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
@@ -19,6 +26,8 @@ import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.framestep.stepFrames
+import dk.bjarkebjarke.tally.home.HOME_TAG
+import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
@@ -105,6 +114,9 @@ class StartListDeletesTest {
         applicationScope.cancel()
     }
 
+    private var shownLists by mutableStateOf<ListsUiState>(ListsUiState.Loaded(emptyList()))
+    private var activity by mutableIntStateOf(0)
+
     private fun list(
         id: String,
         createdBy: String,
@@ -129,7 +141,7 @@ class StartListDeletesTest {
                 deletes,
             )
         compose.setContent {
-            TallyAppNoOps(viewModel)
+            key(activity) { TallyAppNoOps(viewModel, lists = shownLists) } // a new key: a recreated activity
             val shown = viewModel.uiState.collectAsStateWithLifecycle().value
             SideEffect { composed += shown }
         }
@@ -150,6 +162,39 @@ class StartListDeletesTest {
 
         runs shouldBe listOf(ANN)
         ann.all.map { it.id } shouldBe listOf("$ANN-kept")
+    }
+
+    // trace: M2-46
+    @Test
+    fun theResumeWaitsForAHomeThatWaitsForItsLists() {
+        shownLists = ListsUiState.Loading
+        session.signedIn = true
+        startViewModel()
+        compose.waitForIdle()
+        applicationScope.runCurrent()
+        compose.onNodeWithTag(HOME_TAG).assertDoesNotExist()
+        runs shouldBe emptyList()
+
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS)
+        compose.onNodeWithTag(HOME_TAG).assertExists()
+        applicationScope.runCurrent()
+        runs shouldBe listOf(ANN)
+    }
+
+    // trace: M2-46
+    @Test
+    fun aRecreatedActivityShowsAHomeAlreadyShownAtOnce() {
+        shownLists = ListsUiState.Loading
+        session.signedIn = true
+        startViewModel()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2 * HOME_WAIT_MS)
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { activity++ }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        compose.onNodeWithTag(HOME_TAG).assertExists()
     }
 
     /** Self-review: the resume starts only after the root composed the home, never while the value is computed. */

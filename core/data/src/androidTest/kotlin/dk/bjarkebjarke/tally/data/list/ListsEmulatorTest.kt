@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -17,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -61,6 +63,12 @@ class ListsEmulatorTest {
     private suspend fun overview(until: (List<TallyList>) -> Boolean): List<TallyList> =
         checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it != null && until(it) } })
 
+    private suspend fun synced() =
+        on.session
+            .firestore()
+            .waitForPendingWrites()
+            .await()
+
     // trace: M2-76
     @Test
     fun aListIsCreatedPrivateWithCountsZeroAndRenamedByUpdatingOnlyItsNameAndUpdatedAt() =
@@ -79,6 +87,7 @@ class ListsEmulatorTest {
                     created.haveCount,
                 ),
             )
+            synced() // until then createdAt, a server timestamp, can read as null
             val before = on.read("lists/$id")
             assertEquals(ListSchema.KNOWN_VERSION.toLong(), before.getLong("schemaVersion"))
 
@@ -169,6 +178,42 @@ class ListsEmulatorTest {
             assertEquals(listOf(id), shown?.map { it.id })
         }
 
+    // trace: M2-214
+    @Test
+    fun onTheInstanceASignOutTerminatedTheOverviewIsNotReadWithoutThrowing() =
+        fixture {
+            val uid = on.signIn("Ann")
+            for (household in listOf(null, "annsHousehold0000000")) {
+                // The membership answered just before the sign-out closed the connection.
+                val member =
+                    object : CurrentMembership {
+                        override fun current() = flowOf(CurrentUser(uid, household))
+                    }
+                val late = FirestoreLists(on.session, on.auth, member)
+                val db = on.session.firestore()
+                db.terminate().await() // the first step of a sign-out's clear()
+                assertNull(withTimeout(WAIT_MS) { late.overview().first() })
+            }
+        }
+
+    // trace: M2-214
+    @Test
+    fun aRenameWhoseWriteASignOutCameBeforeAndACreateAfterItFailWithoutThrowing() =
+        fixture {
+            on.signIn("Ann")
+            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            var answer: ListRename? = null
+            coroutineScope {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    launch(start = CoroutineStart.UNDISPATCHED) { answer = lists.rename(id, "Movies") }
+                    on.session.firestore().terminate() // the read answers on this thread, so after this
+                }
+            }
+            assertEquals(ListRename.Failed, answer)
+            assertEquals(ListCreation.InvalidName(NameError.Empty), lists.create(ListKind.PLAIN, " "))
+            assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Films"))
+        }
+
     // trace: M2-152 VIS-04.1
     @Test
     fun aMemberLosingOneSharedListKeepsTheOtherOne() =
@@ -177,7 +222,8 @@ class ListsEmulatorTest {
             val code = checkNotNull(on.households.inviteCode(on.member(on.households.create("Home"))))
             val kept = (lists.create(ListKind.PLAIN, "Kept") as ListCreation.Created).id
             val gone = (lists.create(ListKind.PLAIN, "Gone") as ListCreation.Created).id
-            overview { it.size == 2 }
+            overview { it.size == 2 } // the phone's copy already has them
+            synced() // the server has the lists: a share that overtakes a create is refused
             assertEquals(listOf(ListSharing.Done, ListSharing.Done), listOf(kept, gone).map { lists.share(it) })
             on.signIn("Bob")
             on.households.join(code)
@@ -291,6 +337,7 @@ class ListsEmulatorTest {
             on.signIn("Ann")
             val annsList = (lists.create(ListKind.PLAIN, "Ann's") as ListCreation.Created).id
             overview { it.isNotEmpty() }
+            synced() // a sign-in clears the instance, and an unsent create with it
             assertEquals(ListRename.Failed, lists.rename("noSuchList0000000000", "X"))
             on.signIn("Bob")
             assertEquals(ListRename.Failed, lists.rename(annsList, "Bob's now"))
@@ -307,6 +354,7 @@ class ListsEmulatorTest {
         fixture {
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            synced() // the server has the list: a share that overtakes a create is refused
             assertEquals(ListSharing.NoHousehold, lists.share(id))
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))

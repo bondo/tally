@@ -49,6 +49,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.rememberConfigurationChange
 import dk.bjarkebjarke.tally.submitOnDone
 
@@ -133,7 +134,8 @@ fun TotpEnrolRoute(
  * Wireframes 29 and 30. The warning is a dialog over Account's title; it asks nothing until "Continue". The setup step
  * is made for an authenticator app on the same phone (M2-168): the note, "Open authenticator app", "Copy key", then
  * the QR code and the key in groups of four for an app on another phone, what losing the phone costs, the code field
- * (a field error for a wrong or short code), one error line for the rest and "Turn on".
+ * (a field error for a wrong or short code), one error line for the rest and "Turn on". On the setup step "Too many
+ * attempts" is a card that replaces the line and disables "Turn on" (wireframe 25); the dialog keeps the line.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -204,6 +206,7 @@ private fun SetupStep(
     // This step draws the key and its QR code, and sends the user to another app to use them (M2-201).
     KeepOutOfRecents()
     val wrong = if (state.codeWrong) stringResource(R.string.totp_code_wrong) else null
+    val canTurnOn = !state.busy && state.error != TotpEnrolError.TooManyAttempts
     Column(
         modifier.padding(horizontal = Sizes.screenGutter).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -238,14 +241,18 @@ private fun SetupStep(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions =
-                submitOnDone(!state.busy, edits.onTurnOn),
+                submitOnDone(canTurnOn, edits.onTurnOn),
         )
-        ErrorLine(state.error, Modifier.fillMaxWidth())
+        if (state.error == TotpEnrolError.TooManyAttempts) {
+            TooManyAttemptsCard()
+        } else {
+            ErrorLine(state.error, Modifier.fillMaxWidth())
+        }
         if (state.error == TotpEnrolError.RecentLoginRequired) SignInAgainButton(edits.onSignInAgain)
         Button(
             edits.onTurnOn,
             Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(TOTP_TURN_ON_TAG),
-            enabled = !state.busy,
+            enabled = canTurnOn,
         ) { Text(stringResource(R.string.totp_turn_on)) }
     }
 }

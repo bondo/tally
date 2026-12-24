@@ -8,17 +8,22 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
+import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
+import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.hidesEveryList
+import dk.bjarkebjarke.tally.domain.list.shownBy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -37,6 +42,10 @@ sealed interface ListsUiState {
         val sort: ListSort = ListSort.LAST_OPENED,
         /** The lists could not be read (M2-152): with no [rows] the screen says so and offers a retry. */
         val failed: Boolean = false,
+        /** The type shown (LIST-07). */
+        val type: ListTypeFilter = ListTypeFilter.ALL,
+        /** There are lists, and none is of [type]. */
+        val allHidden: Boolean = false,
     ) : ListsUiState
 }
 
@@ -54,13 +63,15 @@ class ListsViewModel
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 
+        private val chosenType = MutableStateFlow<ListTypeFilter?>(null)
+
         private val retries = MutableStateFlow(0)
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ListsUiState> =
             retries
                 .flatMapLatest {
-                    listsState(lists, me, details, banners.updates(), order(lastOpened, sortStore.choice(), chosen))
+                    listsState(lists, me, details, banners.updates(), view(lastOpened, sortStore, chosen, chosenType))
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
@@ -73,26 +84,45 @@ class ListsViewModel
             chosen.value = sort // at once, also when it cannot be saved
             viewModelScope.launch { sortStore.save(sort) }
         }
+
+        /** The user chose which type to show (LIST-07.1): kept on the device. */
+        fun showType(filter: ListTypeFilter) {
+            chosenType.value = filter // at once, also when it cannot be saved
+            viewModelScope.launch { sortStore.saveShownType(filter) }
+        }
+
+        /** A list of [kind] was just created: a filter that hides it is turned off (LIST-07.5). */
+        fun listCreated(kind: ListKind) {
+            viewModelScope.launch {
+                val filter = chosenType.value ?: sortStore.shownType().first()
+                if (!filter.shows(kind)) showType(ListTypeFilter.ALL)
+            }
+        }
     }
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
-/** What orders the rows: the last-opened times (epoch ms by list id) and the chosen [sort]. */
-private data class Order(
+/** What picks and orders the rows: the last-opened times (epoch ms by list id), the [sort] and the [type] shown. */
+private data class View(
     val opened: Map<String, Long>,
     val sort: ListSort,
+    val type: ListTypeFilter,
 )
 
-/** The stored choice, or the one made on this screen since: it applies at once, also when it is not saved. */
-private fun order(
+/** The stored choices, or those made on this screen since: they apply at once, also when they are not saved. */
+private fun view(
     lastOpened: LastOpenedStore,
-    stored: Flow<ListSort>,
-    chosen: Flow<ListSort?>,
-): Flow<Order> = combine(lastOpened.times(), stored, chosen) { opened, kept, now -> Order(opened, now ?: kept) }
+    store: ListSortStore,
+    sort: Flow<ListSort?>,
+    type: Flow<ListTypeFilter?>,
+): Flow<View> =
+    combine(lastOpened.times(), store.choice(), sort, store.shownType(), type) { opened, kept, now, keptType, nowType ->
+        View(opened, now ?: kept, nowType ?: keptType)
+    }
 
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
- * of the lists, the household's members, who is signed in, the [order] or the banner (offline, or changes waiting).
+ * of the lists, the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun listsState(
@@ -100,7 +130,7 @@ private fun listsState(
     me: CurrentMembership,
     details: HouseholdDetails,
     banner: Flow<BannerState>,
-    order: Flow<Order>,
+    view: Flow<View>,
 ): Flow<ListsUiState> =
     me.current().flatMapLatest { user ->
         if (user == null) {
@@ -115,9 +145,17 @@ private fun listsState(
                 } ?: flowOf(emptyMap())
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
-            combine(lists.overview(), names, order, shown) { visible, byUid, (opened, sort), bar ->
-                val rows = ListRows.of(visible.orEmpty(), opened, user.uid, byUid, sort)
-                ListsUiState.Loaded(rows, bar, sort, failed = visible == null)
+            combine(lists.overview(), names, view, shown) { visible, byUid, (opened, sort, type), bar ->
+                val all = visible.orEmpty()
+                val rows = ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort)
+                ListsUiState.Loaded(
+                    rows,
+                    bar,
+                    sort,
+                    failed = visible == null,
+                    type = type,
+                    allHidden = hidesEveryList(all, type),
+                )
             }
         }
     }

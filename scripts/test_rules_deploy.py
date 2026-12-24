@@ -12,6 +12,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_rules_deploy as c  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 IF = "github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork"
@@ -25,7 +26,7 @@ def step(w, job, kind):
 class Workflow(unittest.TestCase):
     def setUp(self):
         self.text = (ROOT / c.WORKFLOW).read_text()
-        self.wf = yaml.safe_load(self.text)
+        self.wf = yaml_load.safe_load(self.text)
 
     def flagged(self, change, word):
         w = copy.deepcopy(self.wf)
@@ -220,7 +221,7 @@ class Workflow(unittest.TestCase):
             ):  # unreadable: fail closed
                 with self.subTest(other):
                     if other != "jobs: [\n":
-                        yaml.safe_load(other)  # a case must not pass only as unreadable
+                        yaml_load.safe_load(other)  # a case must not pass only as unreadable
                     (root / ".github/workflows/other.yml").write_text(other)
                     self.assertTrue(any("other.yml" in p for p in c.problems(root)), c.problems(root))
             for allowed in (
@@ -242,9 +243,9 @@ class Workflow(unittest.TestCase):
         text = (ROOT / name).read_text()
 
         def mutated(change):
-            w = yaml.safe_load(text)
+            w = yaml_load.safe_load(text)
             change(w)
-            self.assertNotEqual(w, yaml.safe_load(text), "mutation did not apply")
+            self.assertNotEqual(w, yaml_load.safe_load(text), "mutation did not apply")
             return yaml.safe_dump(w)
 
         def upload(change):
@@ -322,9 +323,9 @@ class Workflow(unittest.TestCase):
         self.assertIn("id-token: write", text)
 
         def mutated(change):
-            w = yaml.safe_load(text)
+            w = yaml_load.safe_load(text)
             change(w)
-            self.assertNotEqual(w, yaml.safe_load(text), "mutation did not apply")
+            self.assertNotEqual(w, yaml_load.safe_load(text), "mutation did not apply")
             return yaml.safe_dump(w)
 
         def build_step(s):
@@ -383,7 +384,7 @@ class Wiring(unittest.TestCase):
                 self.assertTrue(c.wiring_problems(verify.replace(cmd, "true"), ci), "verify.sh without " + cmd)
                 self.assertTrue(c.wiring_problems("# step x " + cmd + "\n" + verify.replace(cmd, "true"), ci), "a commented step does not count")
                 self.assertTrue(c.wiring_problems(verify, ci.replace("run: " + cmd, "run: true")), "ci.yml without " + cmd)
-        moved = yaml.safe_load(ci)
+        moved = yaml_load.safe_load(ci)
         moved["jobs"]["tasks"]["steps"] = [s for s in moved["jobs"]["tasks"]["steps"] if s.get("run") not in c.COMMANDS]
         self.assertTrue(c.wiring_problems(verify, yaml.safe_dump(moved) + "\n# run: " + c.COMMANDS[0]), "steps outside the tasks job do not count")
 

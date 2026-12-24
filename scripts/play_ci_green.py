@@ -1,14 +1,15 @@
-"""M2-137 (owner decision 7929668571 item 2 on #1088): wait until the CI run on this commit is green, or fail.
+"""M2-137 (owner decision 7929668571 item 2 on #1088): name the commit that testers may get, or none.
 
-The first job of .github/workflows/play-internal.yml runs this with no arguments; the build and the upload need that job, so testers
-get only a commit whose own CI run on main passed. It asks for the runs of ci.yml for a push to main on GITHUB_SHA, the commit the same
-workflow run then builds, and never for another commit's. It writes `tested=true` to GITHUB_OUTPUT, the one answer the build job builds
-on, only when the newest such run is completed with the conclusion success. A run that is not done, or not there yet, is asked for
-again every INTERVAL seconds. Then the same must hold for guards.yml, a required check outside ci.yml (M2-165).
+The first job of play-internal.yml runs this with no arguments. M2-208 (7996694984): the last job of each workflow in AWAITED starts it with
+its commit (PLAY_COMMIT), which is untrusted: only what the API says of it counts. It writes `tested=true` and `sha=<commit>` to GITHUB_OUTPUT
+only when the newest run of each of them for a push of this repository to main on that commit ended with success. An unfinished or missing run
+is asked for again for DEADLINE seconds only (the waking run ends just after its last job), then `tested=false`: its own end starts this again.
+A commit is claimed (the artifact CLAIM + sha) before the build; when it or a newer one of main has a claim, the answer is `tested=false`.
+Without PLAY_COMMIT (a manual run, no upload) it asks for GITHUB_SHA, main's head, and reads no claim.
 M2-193 (owner decision 7985426907): main is tested one run at a time, and GitHub cancels a waiting run when a newer one arrives; it
 never cancels a running one. A run that was still waiting for its turn has no jobs. So a cancelled run without jobs while main is at a
 newer commit was replaced: exit 0 with `tested=false`, nothing is built, and the newer commit's own play-internal run takes over. A
-cancelled run with jobs (by hand, a job timeout) or with main still at GITHUB_SHA is red. Any other conclusion, DEADLINE seconds without an answer,
+cancelled run with jobs (by hand, a job timeout) or with main still at the commit is red. Any other conclusion,
 MAX_FAILED_READS failed reads in a row and a bad environment all exit 1 with one ::error:: line.
 It reads the API through `gh` with GH_TOKEN, the job's own token (actions: read), and reaches no secret. Standard library only.
 Run: python3 -I scripts/play_ci_green.py   Tests: scripts/test_play_ci_green.py."""
@@ -24,14 +25,17 @@ from typing import Any
 
 CI_PATH = ".github/workflows/ci.yml"
 GUARDS_PATH = ".github/workflows/guards.yml"  # M2-165: a required check outside ci.yml, so main is green only with it
-GREEN, RED, WAIT, CANCELLED, REPLACED = "green", "red", "wait", "cancelled", "replaced"
-INTERVAL = 60
-# CI takes about 30 minutes; a commit can wait for the run before its own, and for runners. The job's timeout is 180 minutes.
-DEADLINE = 170 * 60
-MAX_FAILED_READS = 10
+AWAITED = (CI_PATH, GUARDS_PATH)  # the one list; check_play_internal.py wants the wake job in each, and each workflow that belongs here
+GREEN, RED, WAIT, CANCELLED, REPLACED, TAKEN = "green", "red", "wait", "cancelled", "replaced", "taken"
+CLAIM = "play-commit-"
+PUSHES = 100  # how many of main's last pushes are searched for the commit and the newer ones
+INTERVAL = 5
+DEADLINE = 30
+MAX_FAILED_READS = 3
 READ_TIMEOUT = 60
 COMMIT = re.compile(r"[0-9a-f]{40}")
 ENV_RULES = (
+    ("PLAY_COMMIT", re.compile(rf"({COMMIT.pattern})?")),
     ("GITHUB_SHA", COMMIT),
     ("GITHUB_REPOSITORY", re.compile(r"[\w.-]+/[\w.-]+", re.ASCII)),
     ("GITHUB_REF", re.compile(r"refs/heads/main")),
@@ -45,12 +49,13 @@ class AnswerError(Exception):
 
 def verdict(answer: Any, sha: str, workflow: str = CI_PATH) -> tuple[str, str, dict[str, Any]]:
     """(GREEN, RED, WAIT or CANCELLED, what was seen, the run it was seen on) from one answer of the runs API. A run of another commit, event,
-    branch or workflow never counts."""
+    branch, workflow or repository (a fork) never counts."""
     runs = answer.get("workflow_runs") if isinstance(answer, dict) else None
     if not isinstance(runs, list) or not all(isinstance(r, dict) and type(r.get("run_number")) is int for r in runs):
         raise AnswerError("the answer is not a list of workflow runs")
     want = {"event": "push", "head_branch": "main", "head_sha": sha, "path": workflow}
     ours = [r for r in runs if all(r.get(k) == v for k, v in want.items())]
+    ours = [r for r in ours if (r.get("head_repository") or {}).get("full_name") == (r.get("repository") or {}).get("full_name", "")]
     if not ours:
         return WAIT, "no CI run on this commit yet", {}
     newest = max(ours, key=lambda r: int(r["run_number"]))
@@ -85,6 +90,24 @@ def main_head(answer: Any) -> str:
     return sha
 
 
+def not_older(answer: Any, sha: str) -> list[str]:
+    """`sha` and the newer commits of main, from one answer of the runs API for the last pushes."""
+    run = verdict(answer, sha)[2]
+    if not run:
+        raise AnswerError(f"the commit is not among the last {PUSHES} pushes to main")
+    newer = [r for r in answer["workflow_runs"] if r["run_number"] > run["run_number"]]
+    return [sha, *(str(r["head_sha"]) for r in newer if verdict({"workflow_runs": [r]}, str(r.get("head_sha")))[2])]
+
+
+def claimed(answer: Any, sha: str) -> bool:
+    """Whether a run on main took `sha`, from one answer of the artifacts API. An artifact of another branch or of a fork is no claim."""
+    listed = answer.get("artifacts") if isinstance(answer, dict) else None
+    if not isinstance(listed, list) or answer.get("total_count") != len(listed) or not all(isinstance(a, dict) for a in listed):
+        raise AnswerError("the answer is not the whole list of artifacts")
+    sources = [a.get("workflow_run") or {} for a in listed if a.get("name") == CLAIM + sha]
+    return any(s.get("head_branch", "main") == "main" and s.get("head_repository_id") == s.get("repository_id") for s in sources)
+
+
 def gh_api(path: str) -> str:
     try:
         res = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=READ_TIMEOUT)
@@ -100,14 +123,15 @@ def say(text: str) -> None:
 
 
 def refuse(why: str) -> int:
-    say(f'::error title=No Play upload::{why}. Once CI is green here and no newer play-internal run is running or waiting, "Re-run failed jobs" uploads it.')
+    how = '"Re-run failed jobs" there starts this again once green (only when no run is waiting there: a re-run cancels it)'
+    say(f"::error title=No Play upload::{why}. If a run on main is red, {how}; else use it on this run.")
     return 1
 
 
-def answer(env: Mapping[str, str], tested: bool) -> int:
+def answer(env: Mapping[str, str], sha: str | None) -> int:
     try:
         with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-            f.write(f"tested={str(tested).lower()}\n")
+            f.write(f"tested=true\nsha={sha}\n" if sha else "tested=false\n")
     except OSError:
         return refuse("GITHUB_OUTPUT cannot be written")
     return 0
@@ -124,16 +148,24 @@ def main(
         print("usage: python3 -I scripts/play_ci_green.py   (no arguments; input is the GITHUB_* environment)", file=sys.stderr)
         return 2
     for name, rule in ENV_RULES:
-        if not rule.fullmatch(env.get(name, "")):
+        if not rule.fullmatch(env.get(name, "\n")):  # no rule takes a newline: not set is refused
             return refuse(f"{name} is missing or not as expected (a commit on main, run as a workflow step)")
-    sha = env["GITHUB_SHA"]
-    end, failed, todo = clock() + DEADLINE, 0, [CI_PATH, GUARDS_PATH]
+    repo, sha = env["GITHUB_REPOSITORY"], env["PLAY_COMMIT"] or env["GITHUB_SHA"]
+    end, failed, todo = clock() + DEADLINE, 0, list(AWAITED)
+    run: dict[str, Any] = {}
     while True:
-        path = f"repos/{env['GITHUB_REPOSITORY']}/actions/workflows/{todo[0].rsplit('/', 1)[1]}/runs?branch=main&event=push&head_sha={sha}&per_page=100"
         try:
-            state, seen, run = verdict(json.loads(fetch(path)), sha, todo[0])
+            if not todo:  # every run is green: is it still to be built?
+                pushes = json.loads(fetch(f"repos/{repo}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page={PUSHES}"))
+                taken = [s for s in not_older(pushes, sha) if claimed(json.loads(fetch(f"repos/{repo}/actions/artifacts?name={CLAIM}{s}&per_page=100")), s)]
+                if not taken:
+                    return answer(env, sha)
+                state, seen, run = TAKEN, f"an earlier run took {taken[0]}", run
+            else:
+                path = f"repos/{repo}/actions/workflows/{todo[0].rsplit('/', 1)[1]}/runs?branch=main&event=push&head_sha={sha}&per_page=100"
+                state, seen, run = verdict(json.loads(fetch(path)), sha, todo[0])
             if state == CANCELLED:
-                state, repo = RED, env["GITHUB_REPOSITORY"]
+                state = RED
                 if job_count(json.loads(fetch(jobs_path(repo, run)))):
                     seen = f"{seen}; it has jobs, so it was not waiting for its turn and no newer commit replaced it"
                 elif main_head(json.loads(fetch(f"repos/{repo}/git/ref/heads/main"))) != sha:
@@ -144,16 +176,22 @@ def main(
             state, seen = WAIT, f"read {failed} of at most {MAX_FAILED_READS} failed: {e}"
         if state == GREEN:
             say(f"CI on {sha} is green ({todo.pop(0)}); {seen}")
-            if not todo:
-                return answer(env, tested=True)
+            if not todo and not env["PLAY_COMMIT"]:
+                return answer(env, sha)
             continue
+        if state == TAKEN:
+            say(f"::notice title=No Play upload::{seen}, so {sha} is not built (again)")
+            return answer(env, None)
         if state == REPLACED:
-            say(f"::notice title=No Play upload::{sha} was replaced by a newer commit on main, whose own run takes over; {seen}")
-            return answer(env, tested=False)
+            say(f"::notice title=No Play upload::{sha} was replaced by a newer commit on main, whose own runs take over; {seen}")
+            return answer(env, None)
         if state == RED or failed == MAX_FAILED_READS:
             return refuse(seen)
         if clock() + INTERVAL > end:
-            return refuse(f"gave up after {DEADLINE // 60} minutes; {seen}")
+            if failed:
+                return refuse(seen)
+            say(f"::notice title=No Play upload::not every run on {sha} has finished ({todo[0]}: {seen}); its job play-wake starts this again")
+            return answer(env, None)
         say(f"waiting: {seen}")
         sleep(INTERVAL)
 

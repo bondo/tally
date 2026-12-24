@@ -74,7 +74,7 @@ def check(doc: str | Path = DOC, skill: str | Path = SKILL) -> list[str]:
         if lookup not in skill_text:
             found.append(f"SKILL.md: the state issue lookup must be exactly: {lookup}")
     if "STATE_ISSUE = " in skill_text:
-        found.append("SKILL.md: must not read the pointer line of scripts/merge_ready.py (M2-138 removes it)")
+        found.append("SKILL.md: must not read a `STATE_ISSUE = ` pointer line: the state issue is found by its label (M2-138)")
     for need in ("none or more than one", "if the call fails", "say so and stop", "Orchestrator:", "first backticked id", 'not the one after "predecessor"'):
         if need not in skill_text:
             found.append(f"SKILL.md: must say where the values come from ({need})")

@@ -298,6 +298,22 @@ class StartResumeRoutingTest {
         compose.onNodeWithText(text(R.string.delete_account_cancel)).assertDoesNotExist()
     }
 
+    // trace: M2-180.7
+    @Test
+    fun aSignOutAtThePromptShowsSignInAndTheNextSignInFindsNoPromptOrPassword() {
+        val viewModel = start(DeletionAnswer.RecentSignInRequired)
+        compose.onNode(hasSetTextAction()).performTextInput("secret")
+        session.signedIn = false
+        awaitReady(viewModel)
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.SignIn)
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertDoesNotExist()
+        session.signedIn = true
+        compose.waitForIdle()
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        compose.onNodeWithText(text(R.string.delete_account_password_note)).assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
     @Test
     fun deleteAccountAtTheGoogleConfirmFinishesTheDeletionAndGoesOnToTheGates() {
         profile = AccountProfile("Sam", "sam@example.com", hasPassword = false)

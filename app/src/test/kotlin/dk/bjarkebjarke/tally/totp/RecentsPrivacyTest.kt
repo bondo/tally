@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,11 @@ class RecentsPrivacyTest {
 
     private fun showRoute() {
         val viewModel =
-            TotpEnrolViewModel(factor, TotpKeyNote()) { AccountProfile("Ann", "ann@example.com", true) }
+            TotpEnrolViewModel(
+                factor,
+                TotpKeyNote(),
+                FakeSessionState(),
+            ) { AccountProfile("Ann", "ann@example.com", true) }
         show { TotpEnrolRoute(viewModel, {}, {}, {}, {}) }
     }
 

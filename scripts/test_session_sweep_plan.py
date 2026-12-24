@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent_metrics  # noqa: E402  # justified: must follow the sys.path insert above
 import session_sweep as ss  # noqa: E402  # justified: must follow the sys.path insert above
+from test_session_sweep_post import metrics_answer  # noqa: E402  # justified: must follow the sys.path insert above
 import test_state_body as tsb  # noqa: E402  # justified: must follow the sys.path insert above
 
 DATE = "2026-12-19"
@@ -54,13 +55,18 @@ def archive_comment(pr, rnd, session, glued=False):
 class Fake:
     """Stands in for round_rows.py: `rounds` maps a PR number to the (round, reviewer session) pairs it prints, `fail` to a message."""
 
-    def __init__(self, rounds=None, fail=None, comments=None, previous=None):
+    def __init__(self, rounds=None, fail=None, comments=None, previous=None, metrics=None, list_fail=False):
+        self.metrics = {50: ("open", [{"id": i, "body": b} for i, b in enumerate(metrics or [], 201)])} if metrics is not None else {}
+        self.list_fail = list_fail
         self.rounds, self.fail, self.calls, self.gh = rounds or {}, fail or {}, [], []
         self.comments = [{"id": i, "body": b} for i, b in enumerate(comments or [], 1)]
         self.previous = [{"id": i, "body": b} for i, b in enumerate(previous or [], 101)]
 
     def __call__(self, argv):
         if argv[0] == "gh":  # the state issue's comments: none posted yet
+            answered = metrics_answer(argv, self.metrics, self.list_fail)
+            if answered:
+                return answered
             self.gh.append(argv)
             rows = self.previous if "/issues/9/" in argv[-1] else self.comments
             return 0, json.dumps(rows if "page=1" in argv[-1] else []), ""
@@ -267,6 +273,8 @@ class AlreadyPostedTests(Case):
         def run(argv):
             if argv[0] != "gh":
                 return Fake(rounds={"7": [(1, "session_r"), (2, "session_q")]})(argv)
+            if "labels=orchestrator-metrics" in argv[-1]:
+                return 0, "[]", ""  # no metrics issue: these tests are about the state issues (M1-289)
             self.gh_calls.append(argv)
             page = int(argv[-1].rsplit("page=", 1)[1])
             return 0, json.dumps([{"body": b} for b in bodies][(page - 1) * 100 : page * 100]), ""
@@ -471,6 +479,19 @@ class PreviousIssueSpecTests(Case):
         self.assertNotIn("previous_issue", self.spec())
         self.plan(state_text(row("session_a")), extra=("--date", DATE, "--previous-issue", "9"))
         self.assertEqual(self.spec()["previous_issue"], 9)
+
+    # trace: M1-289
+    def test_a_round_posted_on_the_metrics_issue_is_not_planned_again(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        run = Fake(rounds={"7": [(1, "session_r")]}, metrics=[round_block(7, 1, "session_r")])
+        code, out, err = self.plan(text, run=run)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("round 1 of PR 7 already posted", out)
+
+    # trace: M1-289
+    def test_a_metrics_list_that_cannot_be_read_plans_nothing(self):
+        text = state_text(row("session_r", role="reviewer", pr=7))
+        self.refused(text, "orchestrator-metrics", "plan nothing", run=Fake(rounds={"7": [(1, "session_r")]}, list_fail=True))
 
     def test_a_round_posted_on_the_previous_issue_is_not_planned_again(self):
         text = state_text(row("session_r", role="reviewer", pr=7))

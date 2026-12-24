@@ -10,6 +10,9 @@ try:
 except ImportError:
     sys.exit("PyYAML required: apt install python3-yaml or pip install pyyaml")
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
+
 # The only labels forms may apply: the five the owner created (collaborator-workflow report, D4).
 ALLOWED_LABELS = {"feedback", "idea", "decision", "needs-collaborator", "needs-owner"}
 INPUT_TYPES = {"textarea", "input", "dropdown", "checkboxes"}
@@ -121,7 +124,7 @@ def _check_body(name: str, body: object) -> list[str]:
 
 def validate_form(name: str, text: str, allowed: set[str]) -> list[str]:
     try:
-        doc = yaml.safe_load(text)
+        doc = yaml_load.safe_load(text)
     except yaml.YAMLError as e:
         return [f"{name}: invalid YAML: {str(e).splitlines()[0]}"]
     if not isinstance(doc, dict):
@@ -151,7 +154,7 @@ def validate_dir(d: str | Path, allowed: set[str] = ALLOWED_LABELS) -> list[str]
     cfg = d / "config.yml"
     if cfg.exists():
         try:
-            c = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+            c = yaml_load.safe_load(cfg.read_text(encoding="utf-8"))
         except yaml.YAMLError as e:
             return errs + [f"config.yml: invalid YAML: {str(e).splitlines()[0]}"]
         if isinstance(c, dict) and c.get("blank_issues_enabled") is False:

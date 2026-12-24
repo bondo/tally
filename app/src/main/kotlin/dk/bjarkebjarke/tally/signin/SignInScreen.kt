@@ -38,7 +38,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -69,13 +71,15 @@ fun SignInRoute(
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnOpened(viewModel::opened)
     SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier, googleEnabled)
 }
 
 /**
  * AUTH-01, wireframe 01: the app name, "Continue with Google" as the main button and "Use email and password" as the
- * second. A message (no connection, no Google account, failure) is a snackbar; a closed picker shows nothing. With
- * [googleEnabled] off (M1-86, v1) there is no Google button and "Use email and password" is the only one.
+ * second. No connection is a line above the buttons until the next try; the other messages (no Google account, failure)
+ * are a snackbar; a closed picker shows nothing. With [googleEnabled] off (M1-86, v1) there is no Google button and
+ * "Use email and password" is the only one.
  */
 @Composable
 fun SignInScreen(
@@ -87,7 +91,8 @@ fun SignInScreen(
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val message = state.message?.let { stringResource(it.text()) }
+    val message =
+        state.message?.takeIf { it != SignInMessage.NeedsConnection }?.let { stringResource(it.text()) }
     val scope = rememberCoroutineScope()
     val currentOnMessageShow by rememberUpdatedState(onMessageShow)
     SideEffect(message) {
@@ -130,6 +135,15 @@ private fun SignInContent(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
+        if (state.message == SignInMessage.NeedsConnection) {
+            Text(
+                stringResource(state.message.text()),
+                Modifier.padding(top = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
         // One group, as wireframe 01's `.stack`: 4 dp between the buttons' bounds, so about 12 dp between the pills.
         Column(Modifier.padding(top = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             if (googleEnabled) {

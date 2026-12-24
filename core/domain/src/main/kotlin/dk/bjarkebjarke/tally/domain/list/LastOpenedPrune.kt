@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.firstOrNull
 interface ServerListIds {
     /**
      * Every visible list's id, only once the server has answered for all of them ([serverListIds]): offline, after a
-     * refused read and signed out it says nothing, and may never say anything.
+     * refused read and signed out it says nothing: it stays silent, or ends once none of its reads can answer.
      */
     fun ids(): Flow<Set<String>>
 }
@@ -38,8 +38,8 @@ class LastOpenedPrune(
     private val store: LastOpenedStore,
 ) {
     /**
-     * [LastOpenedStore.retain] of the first ids the server gives, then done; waits for them, and drops nothing without
-     * them. A write that fails leaves the times for the next start.
+     * [LastOpenedStore.retain] of the first ids the server gives, then done; waits for them until [ServerListIds.ids]
+     * ends, and drops nothing without them. A write that fails leaves the times for the next start.
      */
     suspend fun run() {
         lists.ids().firstOrNull()?.let { store.retain(it) }

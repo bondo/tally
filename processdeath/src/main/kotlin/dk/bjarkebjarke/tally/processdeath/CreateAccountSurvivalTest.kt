@@ -44,7 +44,7 @@ class CreateAccountSurvivalTest {
     fun theNameAndEmailSurviveProcessDeath() {
         val before = app.pid()
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         assertNotEquals("the app must run in a new process", before, app.pid())
         assertEquals(NAME, app.textOf(NAME_TAG))
         assertEquals(email, app.textOf(EMAIL_TAG))
@@ -55,7 +55,7 @@ class CreateAccountSurvivalTest {
     fun thePasswordDoesNotSurviveProcessDeath() {
         assertEquals(PASSWORD.length, app.textOf(PASSWORD_TAG).length)
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
         assertEquals("", app.textOf(PASSWORD_TAG))
     }
 
@@ -64,7 +64,8 @@ class CreateAccountSurvivalTest {
     fun noAccountExistsUntilCreateIsTapped() {
         app.rotateAndBack()
         app.killProcess()
-        app.returnThroughRecents()
+        app.returnToTask()
+        app.tag(NAME_TAG) // restored and on the screen before the server is read
         assertEquals(0, AuthEmulator.accounts(email).length())
         app.type(PASSWORD_TAG, PASSWORD)
         app.click(CREATE_ACCOUNT_BUTTON_TAG)

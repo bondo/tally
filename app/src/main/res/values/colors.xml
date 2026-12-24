@@ -6,4 +6,6 @@
     <color name="launcher_shape">#FFFFFF</color>
     <color name="launcher_accent">#7B5818</color>
     <color name="launcher_monochrome">#000000</color>
+    <!-- M2-47: the splash background, the theme's surface (design/tokens.json); SplashHoldTest keeps them equal. -->
+    <color name="splash_background">#F6FAFB</color>
 </resources>

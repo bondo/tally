@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -126,7 +127,7 @@ class OpenListDispatcherTest {
             val seen = states(model)
             model.open("l1")
             background.run()
-            model.showOnlyMissing(true)
+            model.setFilter(ItemFilter.MISSING)
             seen.names() shouldBe listOf("Brød", "Smør") // the sort has not run yet
             background.run()
             seen.names() shouldBe listOf("Brød")
@@ -139,14 +140,15 @@ class OpenListDispatcherTest {
             val seen = states(model)
             model.open("l1")
             background.run()
-            model.showOnlyMissing(true) // its sort now waits
-            model.showOnlyMissing(false)
-            model.showOnlyMissing(true)
-            model.showOnlyMissing(false)
+            model.setFilter(ItemFilter.MISSING) // its sort now waits
+            model.setFilter(ItemFilter.ALL)
+            model.setFilter(ItemFilter.MISSING)
+            model.setFilter(ItemFilter.ALL)
             val before = seen.size
             background.run()
             // the one in flight, then the newest: not every change between them
-            seen.drop(before).map { (it as OpenListUiState.Loaded).onlyMissing } shouldBe listOf(true, false)
+            seen.drop(before).map { (it as OpenListUiState.Loaded).filter } shouldBe
+                listOf(ItemFilter.MISSING, ItemFilter.ALL)
         }
 
     @Test

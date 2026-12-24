@@ -309,3 +309,35 @@ or as a folded block with the reason on each line.
   passes: a reason is cleared only from a value joined over several lines. It takes two deliberate escapes; accepted residual of
   PR 325 review round 1 (R1-04, the guard is a tripwire, F18), not a regression from main, which does not decode at all.
 
+
+## Check 4: a check setting moved from ci.yml to ci-slow.yml (task M2-211)
+
+A removed check-setting line of `.github/workflows/ci.yml` passes when the same diff adds it, byte for byte and copy for copy, to
+`ci-slow.yml` beside it. The copies are the added lines of `ci-slow.yml` less its removed ones, so editing or reindenting a line it
+already had adds none. Every other removal keeps the rules it had. A rename into `ci-slow.yml` adds no copy.
+
+**Not seen.** The match is by line text, not by YAML meaning: whether `ci-slow.yml` or the job holding the line ever runs (its
+triggers, `if:`, `needs:`); which job, step or key the line lands in, also the text of a block scalar; whether the job it left is
+still there, so a flag can leave a command that stays in `ci.yml`; and lines without a check setting, which are never compared. The
+checkers of the workflow jobs (`scripts/check_ci_hardening.py` and its siblings, `scripts/test_ci_scope.py`) hold only what each
+names, in the files each reads. Those that read every workflow (action pins, secret names, actionlint, zizmor) read a new
+`ci-slow.yml` too; since M2-206 the job rules (timeouts, triggers, steps) hold there too.
+`.github/` is owner-only, so an approver reads every such diff.
+
+## Check 4: a lowered value anywhere on the line (task M2-222, issue 1411)
+
+The `lowered threshold` check used to read the first number of a line, so `python3 ... --fail-under=80` could drop to 70 (the first
+number is the 3). It still refuses a lowered first number, and it now also compares all numbers of the old and the new line by
+position, as decimals. It does not try to find which number is the threshold: any lower one is refused. Set aside only: a number glued
+to a name (`python3`, `v4`), three or more dotted parts (`7.6.1`), a dotted pin (`coverage==7.9`, `tool@29.7`) and the value of
+`maxIssues`. A name that is itself a check setting (`threshold80`, `thresholds.lines==80.5`) sets nothing aside. A number that changes
+into a word, or the reverse, is refused too.
+
+- **A refusal that is not a lowered threshold.** A lowered timeout, date or issue number on the same line as a check setting is
+  refused, and so is a version raised from 3.9 to 3.10 where no name or pin is glued to it (`python:3.9`, `>=7.9`, `--python 3.9`):
+  as decimals it went down. Put the other change on its own line.
+- **Read as a name or a version, so passes unless it is the line's first number:** a name that ends in its value (`p95` to `p50`), a
+  pin on another name (`cov==80.5`), and three or more dotted parts (`80.70.60`).
+- **Expressions are not worked out.** `minBound(100 - 20)` to `minBound(100 - 90)` lowers the threshold by raising a number.
+- **Lines that differ only in their numbers.** Removed and added lines are paired by file and text with the numbers blanked, one pair
+  per text: when a diff changes two such lines, only the last removed and the last added one are compared (older than this task).

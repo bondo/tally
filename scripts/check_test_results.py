@@ -15,21 +15,24 @@ TEST_ANNOTATION = re.compile(r"@(?:Test|ParameterizedTest|TestFactory|RepeatedTe
 NOT_RUNNABLE = {"abstract", "private", "sealed", "annotation", "enum", "data", "inner"}
 
 
-def test_classes(src: Path) -> list[str]:
-    """Fully qualified names of runnable top-level classes whose own body holds a test annotation."""
+def test_classes_in(text: str) -> list[str]:
+    """Fully qualified names of one source file's runnable top-level classes whose own body holds a test annotation."""
+    package = PACKAGE.search(text)
+    prefix = f"{package.group(1)}." if package else ""
+    decls = list(CLASS.finditer(text))
     found = []
-    for f in sorted(src.rglob("*.kt")):
-        text = f.read_text(encoding="utf-8")
-        package = PACKAGE.search(text)
-        prefix = f"{package.group(1)}." if package else ""
-        decls = list(CLASS.finditer(text))
-        for i, d in enumerate(decls):
-            end = decls[i + 1].start() if i + 1 < len(decls) else len(text)
-            if set(d.group(1).split()) & NOT_RUNNABLE:
-                continue
-            if TEST_ANNOTATION.search(text[d.start() : end]):
-                found.append(prefix + d.group(2))
+    for i, d in enumerate(decls):
+        end = decls[i + 1].start() if i + 1 < len(decls) else len(text)
+        if set(d.group(1).split()) & NOT_RUNNABLE:
+            continue
+        if TEST_ANNOTATION.search(text[d.start() : end]):
+            found.append(prefix + d.group(2))
     return found
+
+
+def test_classes(src: Path) -> list[str]:
+    """[test_classes_in] of every Kotlin file under src."""
+    return [c for f in sorted(src.rglob("*.kt")) for c in test_classes_in(f.read_text(encoding="utf-8"))]
 
 
 def missing(src: Path, results: Path) -> list[str]:

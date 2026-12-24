@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountCheck
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountResult
 import dk.bjarkebjarke.tally.domain.account.DeleteAccountRun
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,9 +32,16 @@ class DeleteAccountViewModel
     constructor(
         private val deleteAccount: DeleteAccount,
         profiles: AccountProfiles,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(DeleteAccountUiState())
         val uiState: StateFlow<DeleteAccountUiState> = state.asStateFlow()
+
+        /** How often nobody was signed in: an answer asked for before the last time is dropped. */
+        private var signOuts = 0
+
+        /** How often Account was left: a check asked for before the last time opens no dialog (ADR 0005). */
+        private var closes = 0
 
         private val steps =
             DeleteAccountSteps(
@@ -41,6 +49,8 @@ class DeleteAccountViewModel
                 profiles,
                 object : DeleteAccountDialogHost {
                     override val dialog get() = state.value
+
+                    override val signOuts get() = this@DeleteAccountViewModel.signOuts
 
                     override fun edit(change: (DeleteAccountUiState) -> DeleteAccountUiState) = state.update(change)
 
@@ -55,13 +65,38 @@ class DeleteAccountViewModel
                 },
             ) { viewModelScope }
 
+        init {
+            // Nobody signed in, by the session: the dialog and the typed password go. A run goes on.
+            viewModelScope.launch { session.signedIn().collect { if (!it) drop() } }
+        }
+
+        private fun drop() {
+            signOuts++
+            steps.forgetCode()
+            state.value = DeleteAccountUiState()
+        }
+
         /** "Delete account" on Account: the check, then the dialog it names, or its error. */
         fun start() {
             if (!state.begin()) return
+            val asked = signOuts
+            val visit = closes
             viewModelScope.launch {
                 val check = deleteAccount.check()
-                state.update { it.checked(check) }
+                if (asked == signOuts && visit == closes) state.update { it.checked(check) }
             }
+        }
+
+        /**
+         * Account was left, not by a configuration change (#863): a check, still running or answered, is forgotten.
+         * The password prompt, a code step and a run that goes on stay.
+         */
+        fun closed() {
+            val ui = state.value
+            val running = ui.busy && ui.step == DeleteAccountStep.Confirm
+            if (ui.step == DeleteAccountStep.Password || steps.awaitingCode || running) return
+            closes++
+            state.value = DeleteAccountUiState()
         }
 
         /** The dialog was dismissed ("Cancel", "OK", back): nothing is run and the form is emptied; a run goes on. */

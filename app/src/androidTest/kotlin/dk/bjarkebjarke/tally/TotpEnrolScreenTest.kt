@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.domain.session.TotpSecret
 import dk.bjarkebjarke.tally.domain.session.TotpSetup
 import dk.bjarkebjarke.tally.domain.start.StartStep
 import dk.bjarkebjarke.tally.start.StartUiState
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.totp.TOTP_CODE_TAG
 import dk.bjarkebjarke.tally.totp.TOTP_SETUP_TITLE_TAG
@@ -57,6 +58,7 @@ class TotpEnrolScreenTest {
             TotpEnrolViewModel(
                 FakeTotpMultiFactor(setup),
                 TotpKeyNote(),
+                FakeSessionState(),
             ) { AccountProfile("Ann", "ann@example.com", true) }
         compose.setContent {
             TallyAppNoOps(

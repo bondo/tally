@@ -6,7 +6,6 @@ count and excludes from here, so the numbers cannot drift.
 Usage:
   python3 -I scripts/pr_size.py [--base origin/main] [--head HEAD]  prints `N counted lines (merge base with BASE)`; warns above 500
   python3 -I scripts/pr_size.py --count [--base BASE]           prints only N (guards.sh)
-  python3 -I scripts/pr_size.py --deleted [--base BASE]         prints the DELETABLE files that BASE..HEAD deletes whole (guards.sh)
   python3 -I scripts/pr_size.py --foreign [--base BASE]         lists commits in BASE..HEAD whose author or committer is neither the owner nor
                                                                 the agent identity; exit 1 if there is one
 Exit status: 0 ok, 1 a foreign commit, 2 bad usage or a base that cannot be read (fails closed: nothing is printed on stdout).
@@ -23,9 +22,6 @@ from pathlib import Path
 WARN_ABOVE = 500  # a PR above 500 counted lines is split before its first review round (implementer prompt); the CI guard fails at 600
 # Generated and third-party files do not count; docs and tests do. A git pathspec glob (`:!*.png`), as guards.sh used to spell it.
 EXCLUDES = ("*.lock", "gradle/wrapper", "gradlew", "gradlew.bat", "gradle/verification-metadata.xml", "*package-lock.json", "*.png", "*.jar")
-# M2-144: the whole-file deletion of exactly these paths is not counted, and guards.sh leaves it out of its removed check settings, so the
-# prompt-wording checker can go (finding C-01 on #1207, owner request 7943281870 on #1088). Full paths only, never a pattern.
-DELETABLE = ("scripts/prompt_rules.py", "scripts/test_prompt_rules.py")
 AGENT_EMAIL = "noreply@anthropic.com"
 OWNER_EMAILS = ("andersen.bjarke@gmail.com",)
 OWNER_NOREPLY = re.compile(r"(\d+\+)?bondo@users\.noreply\.github\.com")  # the owner's GitHub web-edit address
@@ -50,27 +46,9 @@ def merge_base(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> 
         raise Problem(f"cannot read the base {base!r} ({e})") from None
 
 
-def whole_deletions(changes: list[tuple[bool, str]]) -> list[str]:
-    """The DELETABLE paths deleted whole, from every changed path as (deleted, path). A rename is not a deletion (the caller reports it as
-    not deleted), and neither is a directory put in the file's place: its files would be hidden with it."""
-    return [p for p in DELETABLE if (True, p) in changes and not any(path.startswith(p + "/") for _, path in changes)]
-
-
-def deleted_whole(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> list[str]:
-    """whole_deletions of the branch. -M and -l0 (no limit) are explicit, so no git config turns a move into a deletion."""
-    fields = iter(git("diff", "--name-status", "-z", "-M", "-l0", merge_base(base, head, cwd), head, cwd=cwd).split("\0")[:-1])
-    changes = []
-    for status in fields:
-        path = next(fields)
-        changes.append((status == "D", next(fields) if status[0] in "RC" else path))
-    return whole_deletions(changes)
-
-
 def count(base: str, head: str = "HEAD", cwd: str | Path | None = None) -> int:
-    """Added plus deleted lines from the merge base with `base` to HEAD, outside EXCLUDES and whole deletions of DELETABLE files
-    (binary files count nothing)."""
-    skip = (*EXCLUDES, *deleted_whole(base, head, cwd))
-    out = git("diff", "--numstat", merge_base(base, head, cwd), head, "--", ".", *(f":!{e}" for e in skip), cwd=cwd)
+    """Added plus deleted lines from the merge base with `base` to HEAD, outside EXCLUDES (binary files count nothing)."""
+    out = git("diff", "--numstat", merge_base(base, head, cwd), head, "--", ".", *(f":!{e}" for e in EXCLUDES), cwd=cwd)
     total = 0
     for line in out.splitlines():
         added, deleted, _ = line.split("\t", 2)
@@ -97,7 +75,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base", default="origin/main")
     ap.add_argument("--head", default="HEAD", help="the commit to judge (the pre-push hook passes each pushed sha)")
     ap.add_argument("--count", action="store_true", help="print only the number")
-    ap.add_argument("--deleted", action="store_true", help="print the DELETABLE files the branch deletes whole")
     ap.add_argument("--foreign", action="store_true", help="list foreign commits instead of the size")
     a = ap.parse_args(argv)
     try:
@@ -106,9 +83,6 @@ def main(argv: list[str] | None = None) -> int:
             for sha, au, co, subject in bad:
                 print(f"foreign commit {sha}: author {au}, committer {co}: {subject}")
             return 1 if bad else 0
-        if a.deleted:
-            print("\n".join(deleted_whole(a.base, a.head)))
-            return 0
         n = count(a.base, a.head)
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)

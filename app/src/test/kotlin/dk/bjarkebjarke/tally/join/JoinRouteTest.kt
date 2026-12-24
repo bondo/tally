@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.household.JoinProgress
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,6 +44,7 @@ class JoinRouteTest {
             households,
             FakeConnectivity(),
             JoinProgress(),
+            FakeSessionState(),
         )
     }
     private var code by mutableStateOf(CODE)

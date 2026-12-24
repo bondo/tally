@@ -33,6 +33,7 @@ import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.FakeTotpMultiFactor
 import dk.bjarkebjarke.tally.testing.NothingToClear
 import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
@@ -98,6 +99,7 @@ class AccountSecondFactorHostsTest {
                     CoroutineScope(SupervisorJob()),
                 ),
                 idleDeleteAccount(connectivity),
+                FakeSessionState(),
             ),
             ProfileModels(
                 YourNameViewModel(FakeProfileRepository(), connectivity, SavedStateHandle()),
@@ -107,7 +109,7 @@ class AccountSecondFactorHostsTest {
             idleExportViewModel(connectivity),
             changePassword,
             TwoStepModels(
-                TotpEnrolViewModel(factor, TotpKeyNote()) { profile },
+                TotpEnrolViewModel(factor, TotpKeyNote(), FakeSessionState()) { profile },
                 TotpTurnOffViewModel(factor) { profile },
                 code,
             ),

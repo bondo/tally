@@ -1,7 +1,7 @@
 """Checks that the screenshot gate (M1-03) is wired into verify.sh and CI.
 
   * verify.sh runs the gate's tests, this check and `scripts/screenshots.sh verify` as active steps,
-  * ci.yml: the `tasks` job runs the tests and this check; the `screenshots` job runs the gate, then uploads the Roborazzi
+  * ci.yml's `tasks` job runs the tests and this check; the `screenshots` job (ci.yml or ci-slow.yml, M2-206) runs the gate, then uploads the Roborazzi
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
     commands' steps can be skipped (`if:`), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
@@ -11,6 +11,8 @@
     plus the fixed LauncherIcon_{adaptive,background,foreground,monochrome} set, required whole once any one is present;
   * the Roborazzi build setup compares exactly: no colour distance, shift or changed-pixel tolerance anywhere, and every
     Roborazzi capture call passes ScreenshotOptions.exact;
+  * M2-209: screenshots.sh verify compares, and runs only the test classes its --tests filters name; every class that compares
+    a golden is one of them, and the unit job and the build leave no app test out, so no test falls between the two jobs;
   * captureRoboImage in app/src/test is called only on a Bitmap (the fresh frame of GoldenCapture.kt), never on a node or onRoot() (#506);
   * every Compose UI test in androidTest (any rule or runner) turns the ATF accessibility checks on, runs them on the
     screen, and none turns them off (P15).
@@ -20,6 +22,10 @@ Run: python3 -I scripts/check_screenshots.py  (exit 1 and one line per problem).
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves the script's directory off sys.path
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+from check_test_results import CLASS, PACKAGE, test_classes_in  # noqa: E402  # justified: needs the path line above
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS_CMD = "python3 -I scripts/test_screenshots.py"
@@ -70,7 +76,7 @@ def _active_lines(text: str) -> list[str]:
 
 
 def _job_steps(ci: str, job: str) -> list[str]:
-    """One job of ci.yml as a list of step texts."""
+    """One job of a workflow as a list of step texts."""
     m = re.search(rf"^  {job}:\n(.*?)(?=^  [A-Za-z][\w-]*:[ \t]*$|\Z)", ci, re.S | re.M)
     if m is None:
         return []
@@ -99,35 +105,37 @@ def wiring_problems(root: str | Path) -> list[str]:
     verify = _active_lines((root / "scripts/verify.sh").read_text())
     problems += [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in verify]
 
-    ci = (root / ".github/workflows/ci.yml").read_text()
-    for job, cmds in (("tasks", (TESTS_CMD, CHECK_CMD)), ("screenshots", (GATE_CMD,))):
-        steps = _job_steps(ci, job)
-        problems += [f"ci.yml {job} job has no step running: {cmd}" for cmd in cmds if not any(_runs(s, cmd) for s in steps)]
+    files = ci_jobs.read(root)
+    home, text, placed = ci_jobs.find(files, "screenshots")
+    problems += placed
+    for name, job, body, cmds in ((ci_jobs.CI, "tasks", files[ci_jobs.CI], (TESTS_CMD, CHECK_CMD)), (home, "screenshots", text, (GATE_CMD,))):
+        steps = _job_steps(body, job)
+        problems += [f"{name} {job} job has no step running: {cmd}" for cmd in cmds if not any(_runs(s, cmd) for s in steps)]
         for cmd in cmds:
             for step in (s for s in steps if _runs(s, cmd)):
                 if any(ln == "if:" or ln.startswith("if: ") or ln.startswith("- if: ") for ln in _active_lines(step)):
-                    problems.append(f"ci.yml step running {cmd} has if:")
+                    problems.append(f"{name} step running {cmd} has if:")
                 if _folded(step, cmd):
-                    problems.append(f"ci.yml step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)")
-    steps = _job_steps(ci, "screenshots")
+                    problems.append(f"{name} step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)")
+    steps = _job_steps(text, "screenshots")
     gate = next((i for i, s in enumerate(steps) if _runs(s, GATE_CMD)), None)
     if gate is not None and "continue-on-error" in steps[gate]:
-        problems.append("ci.yml screenshot gate step has continue-on-error")
+        problems.append(f"{home} screenshot gate step has continue-on-error")
 
     upload = next((i for i, s in enumerate(steps) if "uses: actions/upload-artifact@" in s), None)
     if upload is None:
-        problems.append("ci.yml screenshots job has no actions/upload-artifact step")
+        problems.append(f"{home} screenshots job has no actions/upload-artifact step")
         return problems
     step = steps[upload]
     lines = _active_lines(step)
     if not PINNED.search(step):
-        problems.append("ci.yml upload-artifact must be pinned to a 40-character commit SHA")
+        problems.append(f"{home} upload-artifact must be pinned to a 40-character commit SHA")
     if "if: failure()" not in lines:
-        problems.append("ci.yml screenshot-diffs upload must have if: failure()")
+        problems.append(f"{home} screenshot-diffs upload must have if: failure()")
     if f"path: {DIFF_PATH}" not in lines:
-        problems.append(f"ci.yml screenshot-diffs upload must have path: {DIFF_PATH}")
+        problems.append(f"{home} screenshot-diffs upload must have path: {DIFF_PATH}")
     if gate is not None and upload < gate:
-        problems.append("ci.yml screenshot-diffs upload must come after the screenshot gate step")
+        problems.append(f"{home} screenshot-diffs upload must come after the screenshot gate step")
     return problems
 
 
@@ -251,6 +259,78 @@ def capture_problems(root: str | Path) -> list[str]:
     return problems
 
 
+SELECTED_RUN = re.compile(r"(?m)^\s*(?:if ! )?\./gradlew [^\n#]*:app:testDebugUnitTest [^\n#]*-Proborazzi\.test\.verify=true(?=[ ;])[^\n#]*")
+TEST_FILTER = re.compile(r"--tests '(\*[\w.*]*)'")
+GOLDEN_CAPTURE = re.compile(r"\bcaptureGolden\b|\bcapture\w*Robo\w*|\bRoborazziRule\b")  # bare names: imports and references too
+CAPTURE_HELPER = "app/src/test/kotlin/dk/bjarkebjarke/tally/GoldenCapture.kt"
+HELPER_FUNCTIONS = {"goldenBitmap", "captureGolden"}  # a further wrapper there would be a capture the names above miss
+# A top-level declaration (column 0) that a test class in another file could call or extend.
+SHAREABLE = re.compile(
+    r"(?m)^(?:@\S+[ \t]+)*(?:(?:internal|public|inline|suspend|const|data|lateinit|sealed|fun|override|operator|infix|tailrec)\s+)*"
+    r"(?:fun|val|var|object|interface|typealias)\b|^(?:(?:internal|public)\s+)*(?:abstract|open)\s+class\b"
+)
+# A string literal is matched first, so a `//` inside it starts no comment.
+STRING_OR_COMMENT = re.compile(r'("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*(?s:.*?)\*/')
+BUILD_FILTER = re.compile(
+    r"(?<![.\w])filter\s*(?:\{|\.(?:include|exclude|set|is))|TestsMatching|(?:include|exclude)(?:Categories|Tags|Engines)|setExcludes|\bexclude\([^)\n]*Test"
+)
+
+
+def _code(text: str) -> str:
+    """Kotlin source without its comments."""
+    return STRING_OR_COMMENT.sub(lambda m: m.group(1) or "", text)
+
+
+def selection_problems(root: str | Path) -> list[str]:
+    """M2-209: the screenshots job runs the tests its --tests filters name, the unit job every app test. It reads text, not types.
+
+    Sharing a capture is judged by top-level declarations only (R2-01). Not covered: a capture that another class reaches through a
+    member of a screenshot test class (a function, property, nested or companion object that is not private, a constructor or `init`
+    of a nested class). Review has to catch that; members cannot be judged by text without refusing valid tests.
+    """
+    root = Path(root)
+    problems: list[str] = []
+    run = SELECTED_RUN.search((root / "scripts/screenshots.sh").read_text())
+    if run is None:
+        return ["screenshots.sh verify must compare: ./gradlew .. :app:testDebugUnitTest -Proborazzi.test.verify=true .."]
+    filters = TEST_FILTER.findall(run.group())
+    if not filters:
+        problems.append("screenshots.sh verify must name the screenshot tests with --tests '*<class name pattern>'")
+    selected = [re.compile(re.escape(f).replace(r"\*", ".*")) for f in filters]
+    for source in sorted(p for p in root.glob("app/src/test*/**/*") if p.suffix in (".kt", ".java")):
+        name = source.relative_to(root).as_posix()
+        text = _code(source.read_text())
+        if name == CAPTURE_HELPER:
+            declared = set(re.findall(r"\bfun\s+(?:[\w.]+\.)?(\w+)", text))
+            if declared - HELPER_FUNCTIONS or re.search(r"\b(?:class|object|interface)\s+\w", text):
+                problems.append(f"{name} may declare only goldenBitmap and captureGolden: the selection check knows a capture by its name")
+            continue
+        if not GOLDEN_CAPTURE.search(text):
+            continue
+        package = PACKAGE.search(text)
+        prefix = f"{package.group(1)}." if package else ""
+        classes = test_classes_in(text)
+        unselected = [c for c in classes if not any(f.fullmatch(c) for f in selected)]
+        # any other class that is not private: a test class could call or extend it
+        unselected += [prefix + d.group(2) for d in CLASS.finditer(text) if "private" not in d.group(1).split() and prefix + d.group(2) not in classes]
+        if unselected or not classes:
+            what = ", ".join(unselected) or "no test class"
+            problems.append(f"{name} compares a golden but the screenshots job does not run it ({what}): name the class *ScreenshotTest")
+        if SHAREABLE.search(text):
+            problems.append(f"{name} compares a golden in a file that other tests could share: keep top-level helpers private, classes final")
+
+    ci = (root / ".github/workflows/ci.yml").read_text()
+    runs = [ln for step in _job_steps(ci, "unit") for ln in _active_lines(step) if ln.startswith("./gradlew ")]
+    runs_all = any(re.search(r" testDebugUnitTest(?= |$)", ln) for ln in runs)
+    if not runs_all or any(re.search(r"--tests|(?:-x|--exclude-task)[\s=]+(?::app:)?testDebugUnitTest", ln) for ln in runs):
+        problems.append("ci.yml unit job must run testDebugUnitTest with no --tests filter and no -x: it runs every app test")
+    convention = sorted(p.relative_to(root).as_posix() for p in root.glob("build-logic/*/src/**/*.kt"))
+    for build in ("app/build.gradle.kts", "build.gradle.kts", *convention):
+        if BUILD_FILTER.search(_code((root / build).read_text())):
+            problems.append(f"{build} filters the tests of a test task, so a test could be left out of both jobs")
+    return problems
+
+
 def accessibility_problems(root: str | Path) -> list[str]:
     root = Path(root)
     problems: list[str] = []
@@ -269,7 +349,9 @@ def accessibility_problems(root: str | Path) -> list[str]:
 
 
 def main(root: str | Path = ROOT) -> int:
-    problems = wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + accessibility_problems(root)
+    problems = (
+        wiring_problems(root) + golden_problems(root) + build_problems(root) + capture_problems(root) + selection_problems(root) + accessibility_problems(root)
+    )
     for p in problems:
         print(f"check_screenshots: {p}")
     return 1 if problems else 0

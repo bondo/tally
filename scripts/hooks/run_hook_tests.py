@@ -24,7 +24,6 @@ from collections.abc import Iterable
 # item 3 on #15); unlisted files count 1. Only balances the shards: a stale entry costs time, never coverage (test_run_hook_tests).
 WEIGHTS = {
     "test_gitenv_isolation.py": 171,
-    "test_gitenv_hostile_config.py": 170,
     "test_guards_sh.py": 164,
     "test_guards_cli_flags.py": 77,
     "test_guard_hardening4.py": 18,
@@ -41,21 +40,20 @@ WEIGHTS = {
     "test_pretooluse_guard.py": 6,
     "test_guard_linter_dir.py": 5,
     "test_run_hook_tests.py": 4,
+    "test_run_parallel.py": 5,
     "test_context_guard.py": 3,
     "test_stop_verify_guard.py": 4,
 }
 
 
-def partition(files: Iterable[str], n: int, weights: dict[str, int] | None = None) -> list[list[str]]:
-    """Spreads names over at most n shards, heaviest first onto the lightest shard. Every name lands in exactly one shard.
-    `weights` defaults to WEIGHTS (scripts/shard_tests.py passes the weights of its test ids)."""
-    w = WEIGHTS if weights is None else weights
+def partition(files: Iterable[str], n: int) -> list[list[str]]:
+    """Spreads names over at most n shards, heaviest (WEIGHTS) first onto the lightest shard. Every name lands in exactly one shard."""
     shards: list[list[str]] = [[] for _ in range(max(1, n))]
     loads = [0] * len(shards)
-    for f in sorted(files, key=lambda f: (-w.get(f, 1), f)):
+    for f in sorted(files, key=lambda f: (-WEIGHTS.get(f, 1), f)):
         i = loads.index(min(loads))
         shards[i].append(f)
-        loads[i] += w.get(f, 1)
+        loads[i] += WEIGHTS.get(f, 1)
     return [sorted(s) for s in shards if s]
 
 
@@ -71,11 +69,9 @@ def stale_weights(start: str) -> list[str]:
     return sorted(set(WEIGHTS) - set(units(start)))
 
 
-def count_problem(start: str, total: int, expected: int | None = None) -> str | None:
-    """None when the shards ran exactly as many tests as serial discovery collects (or as `expected`, when the caller already
-    collected them), else a message (R1-01: nothing dropped)."""
-    if expected is None:
-        expected = unittest.TestLoader().discover(start).countTestCases()
+def count_problem(start: str, total: int) -> str | None:
+    """None when the shards ran exactly as many tests as serial discovery collects, else a message (R1-01: nothing dropped)."""
+    expected = unittest.TestLoader().discover(start).countTestCases()
     if total == expected:
         return None
     return f"the shards ran {total} test(s) but serial discovery collects {expected} test(s)"

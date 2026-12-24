@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -24,11 +25,13 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Test
 
@@ -45,6 +48,9 @@ private class Server :
     var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
     var othersStay: Boolean? = false
     var authAnswer = DeletionAnswer.Done
+
+    /** What happens while the Auth user is deleted (Firebase signs out then). */
+    var duringAuthDelete = {}
 
     /** While set, deleting the user doc waits for it (a retry in flight). */
     var gate: CompletableDeferred<Unit>? = null
@@ -107,6 +113,7 @@ private class Server :
 
     override suspend fun deleteAuthUser(): DeletionAnswer {
         steps += "deleteAuthUser"
+        duringAuthDelete()
         return authAnswer
     }
 }
@@ -124,6 +131,7 @@ class ResumeDeletionTest {
     private val profiles = FakeAccountProfiles(PASSWORD_ACCOUNT)
     private val marker = FakeDeletionMarker(saved = ME)
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+    private var session: SessionState = FakeSessionState(signedIn = true)
 
     private fun resume(): ResumeDeletion {
         val deleteAccount =
@@ -144,7 +152,7 @@ class ResumeDeletionTest {
                     marker,
                 ),
             )
-        return ResumeDeletion(deleteAccount, profiles).also { it.begin(scope) }
+        return ResumeDeletion(deleteAccount, profiles).also { it.begin(scope, session) }
     }
 
     private fun ResumeDeletion.state() = current.value
@@ -558,5 +566,119 @@ class ResumeDeletionTest {
         resume.confirm()
         resume.state() shouldBe ResumeState.Done()
         server.steps.contains("reauthenticateWithGoogle") shouldBe true
+    }
+
+    // trace: M2-180.7
+    private val signedIn get() = session as FakeSessionState
+
+    @Test
+    fun aSignOutAtThePasswordPromptEndsItWithTheTypedPassword() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.passwordChanged(PASSWORD)
+        signedIn.signedIn = false
+        resume.state() shouldBe ResumeState.Done()
+        server.steps.clear()
+        resume.submitPassword()
+        signedIn.signedIn = true
+        resume.state() shouldBe ResumeState.Done()
+        server.steps shouldBe emptyList()
+        passwords.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun aSignOutEndsTheGoogleConfirmAndTheErrorDialog() {
+        profiles.profile = GOOGLE_ACCOUNT
+        server.authAnswer = needsSignIn
+        val confirm = resume()
+        confirm.state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Confirm, required = true))
+        signedIn.signedIn = false
+        confirm.state() shouldBe ResumeState.Done()
+
+        session = FakeSessionState(signedIn = true)
+        connectivity.online = false
+        val offline = resume()
+        offline.ui().error shouldBe DeleteAccountError.NeedsConnection
+        signedIn.signedIn = false
+        offline.state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun aSignOutAtTheCodeStepLeavesALateCodeAnswerNothingToDo() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        resume.atTheCodeStep()
+        signedIn.signedIn = false
+        resume.secondFactorDone()
+        resume.secondFactorExpired()
+        resume.state() shouldBe ResumeState.Done()
+        server.steps shouldBe emptyList()
+    }
+
+    @Test
+    fun theEndOfARunThatASignOutOvertookOpensNoPrompt() {
+        server.authAnswer = needsSignIn
+        val resume = resume()
+        server.authAnswer = DeletionAnswer.Failed
+        server.gate = CompletableDeferred()
+        resume.passwordChanged(PASSWORD)
+        resume.submitPassword()
+        signedIn.signedIn = false
+        server.gate?.complete(Unit)
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun aSignOutDropsWireframe38() {
+        server.facts = HouseholdFacts.InHousehold("home", true, HouseholdDoc.Live(ME))
+        server.othersStay = true
+        val resume = resume()
+        resume.state() shouldBe ResumeState.Done(transferFirst = true)
+        signedIn.signedIn = false
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun aSessionThatFailsAtOnceOpensNoPrompt() {
+        server.authAnswer = needsSignIn
+        session = SessionState { flow { error("no session") } }
+        resume().state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun theSignOutOfTheAuthDeleteItselfStillEndsDoneWithTheMarkerGone() {
+        server.duringAuthDelete = { signedIn.signedIn = false }
+        resume().state() shouldBe ResumeState.Done()
+        marker.saved shouldBe null
+    }
+
+    @Test
+    fun aSignOutWhileTheStartStillChecksLeavesNoPromptWhenTheRunEnds() {
+        server.authAnswer = needsSignIn
+        server.gate = CompletableDeferred()
+        val resume = resume()
+        resume.state() shouldBe ResumeState.Checking
+        signedIn.signedIn = false
+        resume.state() shouldBe ResumeState.Done()
+        server.gate?.complete(Unit)
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    @Test
+    fun aFailingSessionCountsAsSignedOut() {
+        server.authAnswer = needsSignIn
+        val fail = CompletableDeferred<Unit>()
+        session =
+            SessionState {
+                flow {
+                    emit(true)
+                    fail.await()
+                    error("no session")
+                }
+            }
+        val resume = resume()
+        resume.state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
+        fail.complete(Unit)
+        resume.state() shouldBe ResumeState.Done()
     }
 }

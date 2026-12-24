@@ -20,6 +20,8 @@ scope=$(printf '%s\n' "$input" | python3 -I scripts/hooks/prepush_scope.py)
 hooks=$(printf '%s\n' "$input" | python3 -I scripts/hooks/prepush_scope.py --hook-tests)
 echo "pre-push: scope=$scope hook-tests=${hooks:-run}"
 printf '%s\n' "$input" | ./scripts/guards.sh --pre-push "${2:-}" || exit 1  # the pushed refs, for the golden-update label (M1-126)
+# What tasks.toml, PLAN and ORCHESTRATION must say (M2-207): under a second, so every push runs it, also without the hook tests.
+docs_out=$(python3 -I scripts/test_process_docs.py 2>&1) || { printf '%s\n' "$docs_out" | tail -25; exit 1; }
 if [ "$hooks" = skip ]; then
   echo "pre-push: no change to a hook-suite input, skipping the hook tests (CI runs them on every PR)"
 else

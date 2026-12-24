@@ -28,6 +28,7 @@ class PrePushHook(unittest.TestCase):
         self.stub("scripts/guards.sh", "exit ${STUB_GUARDS:-0}")
         self.stub("gradlew", 'echo called >> "$STUB_LOG"; exit ${STUB_GRADLE:-0}')
         self.hook_test(passes=True)
+        self.doc_checks(passes=True)
         self.run_git("init", "-q", "-b", "main")
         self.run_git("config", "user.email", "andersen.bjarke@gmail.com")  # the owner: the foreign-commit check passes it (M1-237)
         self.run_git("config", "user.name", "t")
@@ -45,6 +46,10 @@ class PrePushHook(unittest.TestCase):
     def hook_test(self, passes):
         with open(os.path.join(self.repo, "scripts", "hooks", "test_stub.py"), "w") as f:
             f.write(f"import unittest\n\nclass T(unittest.TestCase):\n    def test_x(self):\n        self.assertTrue({passes})\n")
+
+    def doc_checks(self, passes):
+        with open(os.path.join(self.repo, "scripts", "test_process_docs.py"), "w") as f:
+            f.write(f"import sys\nprint('doc checks ran')\nsys.exit({0 if passes else 1})\n")
 
     def run_git(self, *a):
         return subprocess.run(["git", *a], cwd=self.repo, capture_output=True, text=True, check=True).stdout.strip()
@@ -235,6 +240,14 @@ class PrePushHook(unittest.TestCase):
         self.assertIn("skipping the hook tests", out)
         self.assertTrue(self.gradle_called())
         self.assertEqual(self.push(STUB_GUARDS="1")[0], 1)  # guards.sh still runs on every push
+
+    def test_a_failing_document_check_refuses_every_push(self):  # M2-207: it runs also when the hook tests are skipped
+        self.commit("app/src/main/A.kt", "x")
+        self.doc_checks(passes=False)
+        rc, out = self.push()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("doc checks ran", out)
+        self.assertFalse(self.gradle_called())
 
     def test_docs_only_push_with_a_failing_hook_test_passes(self):
         self.commit("docs/product/a.md", "x")

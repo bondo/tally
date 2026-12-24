@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -38,7 +39,7 @@ private fun state(readOnly: Boolean) =
         Progress(0, 1),
         Sharing.Private,
         ROWS,
-        onlyMissing = false,
+        filter = ItemFilter.ALL,
         empty = false,
         mine = true,
         household = "Home",

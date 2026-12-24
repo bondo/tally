@@ -17,6 +17,7 @@ import io.kotest.property.checkAll
 import java.time.Instant
 
 // trace: M2-05 ITEM-05.1 ITEM-05.2 ITEM-05.6
+// trace: M2-170 ITEM-05.6
 
 private fun item(
     id: String,
@@ -143,12 +144,15 @@ class ListOrderTest :
             }
         }
 
-        test("show only missing keeps exactly the unchecked items in order") {
+        test("each filter keeps exactly its items in order, and All keeps every one") {
             checkAll(itemsArb, Arb.element(ListKind.PLAIN, ListKind.COLLECTION)) { items, kind ->
                 val sorted = sortItems(kind, items)
-                val missing = onlyMissing(sorted)
+                val missing = filterItems(sorted, ItemFilter.MISSING)
+                val had = filterItems(sorted, ItemFilter.HAVE)
                 names(missing) shouldBe names(sorted.filter { !it.have })
-                missing.none { it.have } shouldBe true
+                names(had) shouldBe names(sorted.filter { it.have })
+                missing.size + had.size shouldBe sorted.size
+                filterItems(sorted, ItemFilter.ALL) shouldBe sorted
             }
         }
 

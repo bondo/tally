@@ -12,6 +12,7 @@ import io.kotest.property.arbitrary.set
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -49,6 +50,19 @@ class LastOpenedPruneTest :
                 runCurrent()
 
                 run.isCompleted shouldBe true
+                store.times shouldBe mapOf("a" to 1L)
+            }
+        }
+
+        // trace: M2-214.2
+        test("ids that end without an answer end the run, and every time stays") {
+            runTest {
+                val store = FakeLastOpenedStore(mapOf("a" to 1L))
+                val refused =
+                    object : ServerListIds {
+                        override fun ids() = emptyFlow<Set<String>>()
+                    }
+                LastOpenedPrune(refused, store).run()
                 store.times shouldBe mapOf("a" to 1L)
             }
         }

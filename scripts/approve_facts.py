@@ -3,11 +3,11 @@
 docs/proposals/scripts-over-agents.md). It reads and prints; it never merges, posts or edits anything.
 
 `big-pr` with its owner record lets the size pass in either mode (7710221310); a compile stub in the failing-test commit counts as
-test-first (7688187519 item 1), as does a test-only dependency added with its first test (7804682580);
+test-first (7688187519 item 1), as does a test-only dependency added with its first test (7804682580); more in ORCHESTRATION §2.0;
 a deferral matches only a follow-up whose `**Source:** PR #N` line names this PR (M1-247).
 
 Per PR (agents/prompts/approver.md): item 1 head, item 3 size and test-first order, item 5 required checks, item 6
-a `veto #N` comment (its first line) on both state issues, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
+a `veto #N` comment (its first line) on the state issues, and the shape facts of item 4 (the last round: its kind, its range, whether it covers the
 head, findings above nit still open; each deferral: its issue, labels and `decision` comment). Items 2 (scope) and 4 (the quality of the
 last round) stay with the approver: INFO lines are facts to read, not verdicts, and PASS on every line is not an approval.
 
@@ -21,7 +21,7 @@ A FAIL or exit 2 sends the PR to the approver.
 
 Usage:
   python3 -I scripts/approve_facts.py --pr N --sha S [--pr M --sha T ...] [--state-issue N] [--low-risk] [--record SESSION_ID]
-  --state-issue N  the current state issue named in the spawn message (default: merge_ready.py's pointer; both pointers are always searched)
+  --state-issue N  the state issue named in the spawn message, searched for a veto in addition to the ones found by their label
   --record ID      also print `batch approval: #N@sha, ... (approver session ID)` listing the PRs with no FAIL. ID must be `session_<x>` and, when
                    CLAUDE_CODE_REMOTE_SESSION_ID is `cse_<x>`, the same <x> (the session's own id, never the implementer's); else nothing is printed.
                    --low-risk: `(orchestrator session ID, low-risk approval, 7680868799, approve_facts.py PASS)`, the low-risk form merge_ready accepts.
@@ -41,15 +41,19 @@ from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Protocol, TextIO
+from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import defer  # noqa: E402  # justified: must follow the sys.path insert above
+import exempt_kinds  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
+import label_notes  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
+from label_notes import golden_note  # noqa: E402  # justified: must follow the sys.path insert above
 
 SIZE_LIMIT = 500  # counted lines; the plan is about 400 and a PR above 500 is split before its first review round (REVIEW.md, implementer prompt)
 SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guards.sh runs (M1-237)
@@ -57,7 +61,7 @@ WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wirin
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
 BUILD_FILE, CATALOG, METADATA = "build.gradle.kts", "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
-# 7804682580 (DECISIONS RA5): the only lines an added test-only dependency brings, each matched whole.
+# 7804682580 (ORCHESTRATION §2.0): the only lines an added test-only dependency brings, each matched whole.
 TEST_DEPENDENCY_RE = re.compile(
     r"\s*(testImplementation|androidTestImplementation)"
     r'\((?:libs\.([\w.]+)|platform\(libs\.([\w.]+)\)|project\("[\w:-]+"\)|testFixtures\(project\("[\w:-]+"\)\))\)\s*(?://.*)?'
@@ -67,16 +71,10 @@ LIBRARY_RE = re.compile(
     r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
 )
 VERSION_RE = re.compile(r'([\w-]+)\s*=\s*"[\w.+-]+"\s*(?:#.*)?')
-CHECKSUM_RE = re.compile(
-    r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*'
-)
 SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 WORKERS = 8  # concurrent commit lookups of one PR
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
-# A golden note's first line: `golden-update: #N at <head>` or `golden-update: #N@<head>`, the head 7 to 40 hex digits (#983).
-NOTE_RE = re.compile(r"golden-update: #(\d+)(?:\s+at\s+|\s*@\s*)([0-9a-f]{7,40})(?!\w)")
-ROUND_RE = re.compile(r"\bround\s*\d+|\bR\d+\b", re.I)
 # A veto comment's first line: `veto #A, #B`; also `veto PR #A`, `veto of #A`, `, and` and `or` (#888).
 VETO_RE = re.compile(r"[\W_]*veto(?:\W+of\b)?\W*((?:(?:PRs?\b\W*)?#\d+(?:\s*(?:,\s*(?:and|or)\b|,|and\b|&|or\b)\s*)?)+)", re.I)
 
@@ -106,8 +104,7 @@ def excluded(path: str) -> bool:
 
 
 def counted_lines(files: Sequence[File]) -> int:
-    gone = pr_size.whole_deletions([(f.get("status") == "removed", f["filename"]) for f in files])  # as pr_size.count leaves them out (M2-144)
-    return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]) and f["filename"] not in gone)
+    return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]))
 
 
 def kind_of(path: str) -> str:
@@ -167,7 +164,7 @@ def test_only_dependencies(changed: Sequence[File]) -> set[str]:
             versions.add(m.group(1))
         else:
             return set()
-    if not declared or versions - referenced or not all(CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
+    if not declared or versions - referenced or not all(exempt_kinds.CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
         return set()
     return set(added)
 
@@ -200,21 +197,6 @@ def task_rows(api: Api, repo: str, base: str, sha: str) -> tuple[list[str], list
     return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
 
 
-def golden_note(comment: Mapping[str, Any], n: int, sha: str) -> bool:
-    """Whether a state-issue comment is the owner account's unedited golden note for PR n at sha: its first line names both and the round (#983).
-    A comment that only mentions `golden-update` (a handover), names an older head, or was edited since (void) is none."""
-    line = (comment.get("body") or "").split("\n", 1)[0]
-    m = NOTE_RE.match(line)
-    return (
-        m is not None
-        and m.group(1) == str(n)  # as written: int() would also read `#007`, which the earlier rule refused
-        and sha.startswith(m.group(2))
-        and bool(ROUND_RE.search(line))
-        and comment.get("author_association") == "OWNER"
-        and comment.get("created_at") == comment.get("updated_at")
-    )
-
-
 def low_risk_facts(
     api: Api, repo: str, pr: Mapping[str, Any], n: int, sha: str, files: Sequence[File], comments: list[Any], state_comments: list[Any]
 ) -> list[Fact]:
@@ -238,7 +220,7 @@ def low_risk_facts(
     ]
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
-    notes = [c.get("id") for c in state_comments if golden_note(c, n, sha)]
+    notes = [c.get("id") for c in [*state_comments, *comments] if golden_note(c, n, sha)]
     wanted = f"an unedited comment with first line `golden-update: #{n} at {sha[:7]}, round R`"
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]} ({wanted})"])
     out.append(
@@ -262,12 +244,44 @@ def low_risk_facts(
     return out
 
 
-def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File]) -> tuple[str, str]:
+def text_at(api: Api, repo: str, path: str, ref: str) -> str:
+    try:
+        data = api.get(f"repos/{repo}/contents/{quote(path)}?ref={ref}")
+        if data.get("encoding") != "base64":  # a file above 1 MB comes without content
+            raise ValueError(path)
+        return base64.b64decode(data["content"]).decode()
+    except (merge_ready.ApiError, KeyError, ValueError, TypeError, AttributeError) as e:
+        raise exempt_kinds.Unproven(f"{path} cannot be read at {ref[:7]}") from e
+
+
+def harmless(f: File) -> bool:
+    """A file that may sit beside an exempt commit: a document that runs no check, or a test added or changed; neither moved from code."""
+    names = [f["filename"], f.get("previous_filename") or "" if f.get("status") == "renamed" else f["filename"]]
+    kinds = {kind_of(n) for n in names}
+    return not any(n.startswith(exempt_kinds.WIRING) for n in names) and (kinds == {"doc"} or kinds == {"test"} and f.get("status") != "removed")
+
+
+def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool) -> str:
+    """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only."""
+    try:
+        merge_base = api.get(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"] if merged else ""
+        for f in (x for x in files if not harmless(x)):
+            if f["filename"] not in covered:
+                return f"the PR's change of {f['filename']} is in no proven commit's own files (a merge commit's?)"
+            if merged:
+                exempt_kinds.prove_file(f, lambda path, after: text_at(api, repo, path, head if after else merge_base))
+    except (exempt_kinds.Unproven, merge_ready.ApiError, KeyError, TypeError) as e:
+        return f"the PR's whole change is not proven, with a merge commit in it ({e})"
+    return ""
+
+
+def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File], base: str, head: str) -> tuple[str, str]:
     """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
     Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
-    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception)."""
+    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception).
+    A commit proven one of ORCHESTRATION §2.0's kinds needs no test and counts as none; nor does a commit that only removes one."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
     own = [c for c in commits if len(c.get("parents", [])) <= 1]
@@ -276,43 +290,79 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     test_only = [test_only_dependencies(fs) for fs in changes]
     names = [[f["filename"] for f in fs if f["filename"] not in t] for fs, t in zip(changes, test_only, strict=True)]
     kinds = [{kind_of(n) for n in ns} for ns in names]
+
+    def prove(i: int) -> tuple[str, str]:
+        """(the kind of commit `i`, "") or ("", why it is none)."""
+        sha, parents = own[i]["sha"], own[i].get("parents") or [{}]
+
+        def read(path: str, after: bool) -> str:
+            return text_at(api, repo, path, sha if after else str(parents[0].get("sha")))
+
+        try:
+            return exempt_kinds.prove(changes[i], kind_of, read), ""
+        except exempt_kinds.Unproven as e:
+            return "", str(e)
+
     seen_test = False
+    exempt: list[int] = []
+    taken: list[str] = []  # "<sha> is kind N (...)" of each exempt commit
     for i, c in enumerate(own):
-        if "code" in kinds[i]:
+        wrote_test = any(kind_of(f["filename"]) == "test" and f.get("status") != "removed" for f in changes[i])
+        label, why = prove(i) if "code" in kinds[i] and not seen_test else ("", "")
+        if label:
+            exempt.append(i)
+            taken.append(f"{c['sha'][:7]} is {label}")
+        elif "code" in kinds[i]:
             code = next(n for n in names[i] if kind_of(n) == "code")
             if seen_test:
-                return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}"
-            if "test" in kinds[i] and any("code" in k for k in kinds[i + 1 :]):
+                return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}{'; '.join(['', *taken])}"
+            if wrote_test and any("code" in kinds[j] and not prove(j)[0] for j in range(i + 1, len(own))):
                 if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
-                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub (7804682580)"
+                    by_hand = "ORCHESTRATION §2.0 kind 2 is not proven yet: an approver may apply the rule by hand"
+                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub; {by_hand}"
                 return "PASS", (
                     f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
                     "(7688187519 item 1: read it as a stub)"
                 )
-            return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test"
-        seen_test = seen_test or "test" in kinds[i]
+            by_hand = f"nor proven a kind of ORCHESTRATION §2.0 ({why}): an approver may apply the rule by hand"
+            return "FAIL", f"commit {c['sha'][:7]} changes code ({code}) with no earlier commit that changes a test, {by_hand}"
+        seen_test = seen_test or wrote_test
     pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
+    rest = [f for f in files if f["filename"] not in pr_level]
+    if exempt:
+        for i in (i for i in range(len(own)) if i not in exempt):
+            cut = ["a file list that may be cut off"] * (len(changes[i]) >= exempt_kinds.FILE_LIMIT)
+            if other := cut + [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
+                return "FAIL", f"commit {own[i]['sha'][:7]} also changes {other[0]}, which is no document or test; {', '.join(taken)}"
+        covered = {f["filename"] for i in exempt for f in changes[i]}.union(*test_only)
+        if problem := beyond_the_commits(api, repo, base, head, rest, covered, len(own) < len(commits)):
+            return "FAIL", f"{problem}; {', '.join(taken)}"
+        return "PASS", f"no commit needs an earlier test (ORCHESTRATION §2.0): {', '.join(taken)}"
     if any(test_only):
-        if other := [f["filename"] for f in files if kind_of(f["filename"]) == "code" and f["filename"] not in pr_level]:
+        if other := [f["filename"] for f in rest if kind_of(f["filename"]) == "code"]:
             return "FAIL", f"the PR's change of {other[0]} is more than a test-only dependency and in no commit's own files (a merge commit's?)"
         return "PASS", "besides tests and docs the PR only adds a test-only dependency (7804682580; that the test uses it is not checked)"
     return "FAIL", "no commit changes code or tests the files list shows"
 
 
-def veto_facts(api: Api, repo: str, n: int, state_issue: int | None, cache: dict[int, list[Any]] | None = None) -> tuple[str, str, list[Any]]:
-    """(status, text, comments of each searched issue). `cache` (a dict kept for the run, #1021) holds each state issue's comments once read."""
+def veto_facts(
+    api: Api, repo: str, n: int, since: str | None, state_issue: int | None, cache: dict[int, list[Any]] | None = None
+) -> tuple[str, str, list[Any]]:
+    """(status, text, comments of the current and previous state issue and of `state_issue`) for PR n, created at `since`. `cache` (a dict kept
+    for the run, #1021) holds each state issue's comments once read. State issues that cannot be told are a problem (StateIssueError), never a
+    verdict. The older issues searched besides are read for a veto only: their records must not pass an item."""
     cache = {} if cache is None else cache
-    try:
-        issues = set(merge_ready.state_issues()) | ({state_issue} if state_issue else set())  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
-    except ValueError as e:
-        return "FAIL", str(e), []
+    found = merge_ready.veto_state_issues(api, repo, since)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
+    given = {state_issue} if state_issue else set()
+    issues, record_issues = set(found) | given, set(found[:2]) | given  # found: current, previous, then older ones
     hits: list[str] = []
     texts: list[Any] = []
     for issue in sorted(issues, reverse=True):
         if issue not in cache:
             cache[issue] = all_pages(api, f"repos/{repo}/issues/{issue}/comments", api.get(f"repos/{repo}/issues/{issue}")["comments"])
         for c in cache[issue]:
-            texts.append(c)
+            if issue in record_issues:
+                texts.append(c)
             if (m := VETO_RE.match(((c.get("body") or "").strip() + "\n").splitlines()[0])) and str(n) in re.findall(r"#(\d+)", m.group(1)):
                 hits.append(f"#{issue} comment {c.get('id')}")
     where = ", ".join(f"#{i}" for i in sorted(issues, reverse=True))
@@ -417,10 +467,12 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
     out = [("1", "head", "PASS" if head == sha else "FAIL", f"head is {head[:7]}" + ("" if head == sha else moved))]
     commits = all_pages(api, f"repos/{repo}/pulls/{n}/commits", pr["commits"])
     files = all_pages(api, f"repos/{repo}/pulls/{n}/files", pr["changed_files"])
-    veto, veto_text, state_comments = veto_facts(api, repo, n, state_issue, cache)
+    veto, veto_text, state_comments = veto_facts(api, repo, n, pr.get("created_at"), state_issue, cache)
     count = counted_lines(files)
-    big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1), read by the approver too (7710221310)
-        c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments
+    comments = all_pages(api, f"repos/{repo}/issues/{n}/comments", pr["comments"])
+    big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and (  # the label and its record (§1.1), read by the approver too (7710221310)
+        any(label_notes.big_note(c, n) for c in comments)  # on the PR (#1027); or, as recorded before, on a state issue
+        or any(c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
     )
     out.append(
         (
@@ -431,7 +483,7 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
             f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})",
         )
     )
-    status, text = test_first(api, repo, commits, files)
+    status, text = test_first(api, repo, commits, files, pr["base"]["ref"], head)
     out.append(("3", "test-first", status, text))
     try:
         problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
@@ -439,7 +491,6 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
     out.append(("6", "veto", veto, veto_text))
-    comments = all_pages(api, f"repos/{repo}/issues/{n}/comments", pr["comments"])
     rounds = round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk)
     return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 

@@ -18,6 +18,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_screenshots as c  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,11 +59,14 @@ class Script(unittest.TestCase):
     def test_script_is_executable_in_the_repository(self):
         self.assertTrue(os.access(ROOT / "scripts" / "screenshots.sh", os.X_OK))
 
-    def test_verify_runs_only_the_roborazzi_verify_task(self):
+    # trace: M2-209
+    def test_verify_compares_and_runs_only_the_screenshot_tests(self):
+        # M2-209: verifyRoborazziDebug takes no test filter, so the test task itself runs, in verify mode.
         got = self.run_script("verify")
         self.assertEqual(got.returncode, 0, got.stderr)
         self.assertEqual(len(self.gradle_calls()), 1)
-        self.assertIn(":app:verifyRoborazziDebug", self.gradle_calls()[0])
+        for want in (":app:testDebugUnitTest", "-Proborazzi.test.verify=true", "--tests *ScreenshotTest", "--tests *.LauncherIconRenderTest"):
+            self.assertIn(want, self.gradle_calls()[0])
         self.assertNotIn("record", self.gradle_calls()[0].lower())
 
     def test_record_runs_the_roborazzi_record_task(self):
@@ -79,7 +83,7 @@ class Script(unittest.TestCase):
     def test_a_failing_verify_names_the_failing_test_and_a_passing_one_adds_no_noise(self):
         # M1-137, see #436: the ci.yml screenshots job may not gain steps (check_screenshots.py, check_ci_hardening.py), so the script names them.
         bad = '<testsuite><testcase classname="a.ShotTest" name="homeLight"><failure message="px"/></testcase></testsuite>'
-        results = self.root / "app" / "build" / "test-results" / "verifyRoborazziDebug"
+        results = self.root / "app" / "build" / "test-results" / "testDebugUnitTest"
         results.mkdir(parents=True)
         (results / "TEST-a.ShotTest.xml").write_text(bad)
         failed = self.run_script("verify", FAKE_EXIT="1")
@@ -88,7 +92,7 @@ class Script(unittest.TestCase):
 
     def test_a_failing_verify_writes_the_names_to_the_job_summary(self):
         bad = '<testsuite><testcase classname="a.ShotTest" name="homeDark"><error message="x"/></testcase></testsuite>'
-        results = self.root / "app" / "build" / "test-results" / "verifyRoborazziDebug"
+        results = self.root / "app" / "build" / "test-results" / "testDebugUnitTest"
         results.mkdir(parents=True)
         (results / "TEST-a.ShotTest.xml").write_text(bad)
         summary = self.root / "summary.md"
@@ -136,6 +140,7 @@ class Wiring(unittest.TestCase):
         for name in self.FILES:
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.single(ROOT, self.root)
 
     def mutated(self, name, old, new, count=1, last=False):
         """Replace `count` occurrences of old; with last=True the last one (the unit job's M1-164 report upload also has `if: failure()`)."""
@@ -151,6 +156,14 @@ class Wiring(unittest.TestCase):
 
     def test_the_repository_wiring_is_complete(self):
         self.assertEqual(c.wiring_problems(ROOT), [])
+
+    def test_the_screenshots_job_may_be_in_ci_slow_yml_and_never_in_both(self):  # trace: M2-206
+        fixture.move(self.root, "screenshots")
+        self.assertEqual(c.wiring_problems(self.root), [])
+        got = self.mutated(fixture.SLOW, f"run: {c.GATE_CMD}", "run: true")
+        self.assertEqual(got, [f"ci-slow.yml screenshots job has no step running: {c.GATE_CMD}"])
+        fixture.copy_job(self.root, "screenshots")
+        self.assertIn("job screenshots is in both ci.yml and ci-slow.yml: it must be in exactly one", c.wiring_problems(self.root))
 
     def test_verify_sh_must_run_the_screenshot_gate(self):
         got = self.mutated("scripts/verify.sh", "step screenshots ./scripts/screenshots.sh verify\n", "")
@@ -232,6 +245,192 @@ class Wiring(unittest.TestCase):
 
 
 PNG = b"\x89PNG\r\n\x1a\n"
+
+
+# trace: M2-209
+class Selection(unittest.TestCase):
+    """M2-209: every screenshot test is run by the screenshots job, every app test by the unit job (check_screenshots.selection_problems)."""
+
+    TESTS = "app/src/test/kotlin/x"
+    FILES = ("scripts/screenshots.sh", ".github/workflows/ci.yml", "app/build.gradle.kts", "build.gradle.kts")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for rel in self.FILES:
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, self.root / rel)
+        self.source("HomeScreenshotTest", self.kotlin_class("HomeScreenshotTest"))
+
+    def source(self, name, body, folder=None):
+        path = self.root / (folder or self.TESTS) / f"{name}.kt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"package x\n\n{body}")
+
+    @staticmethod
+    def kotlin_class(name, body='compose.onRoot().captureGolden("A.png")'):
+        return f"class {name} {{\n    @Test\n    fun a() {{\n        {body}\n    }}\n}}\n"
+
+    def edit(self, rel, old, new):
+        path = self.root / rel
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1))
+
+    def problems(self):
+        return "\n".join(c.selection_problems(self.root))
+
+    HELPER = "app/src/test/kotlin/dk/bjarkebjarke/tally"
+
+    def test_a_wrapper_in_the_capture_helper_is_reported(self):
+        for extra in ("fun assertGolden(f: String) = captureGolden(f)\n", "fun Node.captureGoldenCase(f: String) = Unit\n", "object Shots\n"):
+            with self.subTest(extra=extra):
+                self.source("GoldenCapture", "fun goldenBitmap() = Unit\n\nfun captureGolden(f: String) = Unit\n" + extra, folder=self.HELPER)
+                self.assertIn("GoldenCapture.kt", self.problems())
+
+    def test_the_repository_capture_helper_is_fine(self):
+        shutil.copytree(ROOT / self.HELPER, self.root / self.HELPER, ignore=lambda _, names: [n for n in names if n != "GoldenCapture.kt"])
+        self.assertEqual(self.problems(), "")
+
+    def test_a_capture_under_another_name_or_form_is_reported(self):
+        for name, body in (
+            ("AliasTest", "import x.captureGolden as shoot\n\n" + self.kotlin_class("AliasTest", 'shoot("B.png")')),
+            ("ReferenceTest", self.kotlin_class("ReferenceTest", 'listOf("B.png").forEach(node::captureGolden)')),
+            ("UrlTest", self.kotlin_class("UrlTest", 'open("https://x"); node.captureGolden("B.png")')),
+        ):
+            with self.subTest(name=name):
+                self.source(name, body)
+                self.assertIn(f"{name}.kt", self.problems())
+                (self.root / self.TESTS / f"{name}.kt").unlink()
+
+    def test_a_shared_class_or_interface_beside_a_screenshot_test_is_reported(self):
+        for extra in ("internal class Shots {\n    fun shot() = Unit\n}\n", "interface Shots {\n    @Test\n    fun shot() = Unit\n}\n"):
+            with self.subTest(extra=extra):
+                self.source("SharingScreenshotTest", self.kotlin_class("SharingScreenshotTest") + extra)
+                self.assertIn("SharingScreenshotTest.kt", self.problems())
+
+    def test_a_private_helper_class_beside_a_screenshot_test_is_fine(self):
+        self.source("OwnScreenshotTest", "private data class Case(val name: String)\n\n" + self.kotlin_class("OwnScreenshotTest"))
+        self.assertEqual(self.problems(), "")
+
+    def test_an_excluded_task_in_the_unit_job_is_reported(self):
+        self.edit(".github/workflows/ci.yml", " -x :core:domain:pitest", " -x :core:domain:pitest --exclude-task testDebugUnitTest")
+        self.assertIn("unit job", self.problems())
+
+    def test_a_filter_in_the_convention_plugins_is_reported(self):
+        for line in ('setExcludes(listOf("**/*ScreenshotTest*"))', 'filter.excludeTestsMatching("*ScreenshotTest")'):
+            with self.subTest(line=line):
+                self.source("Conventions", line, folder="build-logic/convention/src/main/kotlin")
+                self.assertIn("build-logic", self.problems())
+
+    def test_the_repository_selects_every_screenshot_test(self):
+        self.assertEqual(c.selection_problems(ROOT), [])
+
+    def test_matching_screenshot_tests_and_other_tests_are_fine(self):
+        self.source("LauncherIconRenderTest", self.kotlin_class("LauncherIconRenderTest", 'bitmap.captureRoboImage("B.png")'))
+        self.source("OtherTest", self.kotlin_class("OtherTest", "compose.onRoot().goldenBitmap()\n        captureFreshFrame()"))
+        self.source("NoteTest", self.kotlin_class("NoteTest", '// captureGolden("C.png") is not a call here'))
+        self.assertEqual(self.problems(), "")
+
+    def test_a_screenshot_test_added_under_another_name_is_reported(self):
+        for name, call in (
+            ("BannerTest", 'compose.onRoot().captureGolden("B.png")'),
+            ("BannerShotTest", 'bitmap.captureRoboImage("B.png")'),
+            ("BannerScreenshotsTest", 'captureScreenRoboImage("B.png")'),
+        ):
+            with self.subTest(name=name):
+                self.source(name, self.kotlin_class(name, call))
+                self.assertIn(f"{name}.kt", self.problems())
+                (self.root / self.TESTS / f"{name}.kt").unlink()
+
+    def test_a_second_unselected_class_in_a_screenshot_file_is_reported(self):
+        self.source("TwoScreenshotTest", self.kotlin_class("TwoScreenshotTest") + self.kotlin_class("StrayTest"))
+        self.assertIn("StrayTest", self.problems())
+
+    def test_a_capture_that_another_class_could_share_is_reported(self):
+        capture = 'compose.onRoot().captureGolden("B.png")'
+        for name, body in (
+            ("Shots", f"internal fun shot() {{\n    {capture}\n}}\n"),
+            ("BaseScreenshotTest", "abstract " + self.kotlin_class("BaseScreenshotTest")),
+            ("OpenScreenshotTest", "open " + self.kotlin_class("OpenScreenshotTest")),
+            ("HelperScreenshotTest", self.kotlin_class("HelperScreenshotTest") + f"fun shot() {{\n    {capture}\n}}\n"),
+        ):
+            with self.subTest(name=name):
+                self.source(name, body)
+                self.assertIn(f"{name}.kt", self.problems())
+                (self.root / self.TESTS / f"{name}.kt").unlink()
+
+    def test_a_shared_property_or_object_beside_a_screenshot_test_is_reported(self):
+        capture = 'node.captureGolden("B.png")'
+        for extra in (
+            f"internal val shoot: (Node) -> Unit = {{ {capture} }}\n",
+            f"internal data object Shots {{\n    private fun shot() = {capture}\n}}\n",
+            f"var shoot = {{ {capture} }}\n",
+            "public const val NAME = 1\n",
+            "typealias Shot = () -> Unit\n",
+        ):
+            with self.subTest(extra=extra):
+                self.source("SharingScreenshotTest", self.kotlin_class("SharingScreenshotTest") + extra)
+                self.assertIn("SharingScreenshotTest.kt", self.problems())
+
+    def test_members_of_a_screenshot_test_file_are_not_judged(self):
+        """R2-01: an override, a @Before, a local fun and a private companion's fun are valid, and some can never be private.
+        So the check judges top-level declarations only; a member helper another class calls is not covered (selection_problems)."""
+        capture = 'node.captureGolden("B.png")'
+        for member in (
+            "    private val repo = object : Repo {\n        override fun lists() = emptyList<String>()\n    }\n",
+            "    @Before\n    fun setUp() = Unit\n",
+            f"    @Test\n    fun b() {{\n        fun shot() = {capture}\n        val again = {{ {capture} }}\n    }}\n",
+            "    private companion object {\n        fun names() = listOf(1)\n    }\n",
+            "    @ParameterizedRobolectricTestRunner.Parameters\n    fun cases() = listOf(1)\n",
+        ):
+            with self.subTest(member=member):
+                body = self.kotlin_class("OwnScreenshotTest").removesuffix("}\n") + member + "}\n"
+                self.source("OwnScreenshotTest", "private class FakeRepo : Repo {\n    override fun lists() = 1\n}\n\n" + body)
+                self.assertEqual(self.problems(), "")
+
+    def test_a_screenshot_test_in_another_test_source_set_is_seen(self):
+        self.source("BannerTest", self.kotlin_class("BannerTest"), folder="app/src/testDebug/kotlin/x")
+        self.assertIn("BannerTest", self.problems())
+
+    def test_the_screenshot_run_must_compare(self):
+        self.edit("scripts/screenshots.sh", " -Proborazzi.test.verify=true", "")
+        self.assertIn("compare", self.problems())
+
+    def test_the_screenshot_run_must_be_filtered(self):
+        self.edit("scripts/screenshots.sh", " --tests '*ScreenshotTest' --tests '*.LauncherIconRenderTest'", "")
+        self.assertIn("--tests", self.problems())
+
+    def test_a_filter_that_no_longer_matches_is_reported(self):
+        self.edit("scripts/screenshots.sh", "'*ScreenshotTest'", "'*ScreenshotTests'")
+        self.assertIn("HomeScreenshotTest", self.problems())
+
+    def test_the_unit_job_must_run_every_app_test(self):
+        for old, new in (
+            (" testDebugUnitTest ", " "),
+            (" testDebugUnitTest ", " testDebugUnitTest --tests '*ScreenshotTest' "),
+            (" -x :core:domain:pitest", " -x :core:domain:pitest -x testDebugUnitTest"),
+            (" -x :core:domain:pitest", " -x :core:domain:pitest -x :app:testDebugUnitTest"),
+        ):
+            with self.subTest(new=new):
+                self.edit(".github/workflows/ci.yml", old, new)
+                self.assertIn("unit job", self.problems())
+                shutil.copy(ROOT / ".github/workflows/ci.yml", self.root / ".github/workflows/ci.yml")
+
+    def test_the_build_must_not_filter_the_tests(self):
+        for line in (
+            'filter { excludeTestsMatching("*ScreenshotTest") }',
+            'filter.includeTestsMatching("*ScreenshotTest")',
+            'exclude("**/*ScreenshotTest*")',
+            'useJUnit { excludeCategories("x.Shot") }',
+        ):
+            for rel in ("app/build.gradle.kts", "build.gradle.kts"):
+                with self.subTest(line=line, rel=rel):
+                    path = self.root / rel
+                    path.write_text(path.read_text() + f"tasks.withType<Test>().configureEach {{\n    {line}\n}}\n")
+                    self.assertIn(rel, self.problems())
+                    shutil.copy(ROOT / rel, path)
 
 
 class Goldens(unittest.TestCase):
@@ -608,8 +807,10 @@ class Main(unittest.TestCase):
         self.root = Path(tmp.name)
         names = [
             "scripts/verify.sh",
+            "scripts/screenshots.sh",
             ".github/workflows/ci.yml",
             "app/build.gradle.kts",
+            "build.gradle.kts",
             "gradle/libs.versions.toml",
             *(str(p.relative_to(ROOT)) for p in ROOT.glob("app/src/*/kotlin/**/*.kt")),
             *(str(p.relative_to(ROOT)) for p in (ROOT / c.GOLDEN_DIR).glob("*.png")),
@@ -617,6 +818,7 @@ class Main(unittest.TestCase):
         for name in names:
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.single(ROOT, self.root)
 
     def run_main(self):
         out = io.StringIO()

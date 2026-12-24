@@ -59,7 +59,7 @@ class PromptTests(unittest.TestCase):
             "id | role | status | bucket | context % | cost_usd | last action | needs_action",
             "at most 15 words",
             "scripts/agent_metrics.py session-row",
-            "one comment on the state issue",
+            "one comment on the metrics issue",
         ):
             with self.subTest(part=part):
                 self.assertIn(part, text)

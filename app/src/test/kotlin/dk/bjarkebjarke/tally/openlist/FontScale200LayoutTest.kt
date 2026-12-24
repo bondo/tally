@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
@@ -71,7 +72,7 @@ class FontScale200LayoutTest {
                 Progress(0, 0),
                 Sharing.Private,
                 emptyList(),
-                false,
+                ItemFilter.ALL,
                 true,
             )
         at200 { OpenListScreenNoOps(state, banner = BannerState.Offline) }

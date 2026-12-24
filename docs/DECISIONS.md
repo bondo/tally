@@ -29,7 +29,7 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   it), and reviewers, approvers and the orchestrator never hold a slot. (7269473325, 7377296950, 7401925598 item 1, 7541568913 item 8; 7082584746,
   7095943127 item 3.)
 * **PC4 Over the cap.** These start at once without a free slot: every ready M1 agent task (TO1), anything the owner
-  asks directly to start (its PR adds its own task row), token-saving tasks, the state-rotation pointer PR, and short
+  asks directly to start (its PR adds its own task row), token-saving tasks, and short
   unblocking jobs the orchestrator chooses (a conflict merge, a re-check, an approver), and flaky-test fix tasks (MG8),
   each with its reason in the state body's `updated.after`. (7541568913 item 7, 7236959180, 7289099153, 7389447445 item 3,
   7797993108.)
@@ -61,8 +61,8 @@ script, the same PR removes it from this file and adds the doc to the pointer li
 * **HO2 Owner-started successors.** At lineage depth 6 or more, the outgoing orchestrator posts the handover comment
   saying to start the next orchestrator with `/orchestrator`, sends the owner a push notification, and keeps running until
   the owner-started successor acks. (7258587099 item 2, 7388825967 item 4, 7488582104 item 2, 7829945878 item 4, 7292827906.)
-* **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued, and its pointer PR goes
-  over the cap (PC4) and through the approver. (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250
+* **HO3 Rotation timing.** The state issue rotates at a handover at which no merge is queued.
+  (7246040918 item 3, 7455369791 item 4, 7472339878 item 3.) The comment limit is 500, raised from 250
   (7800520301 on #1012). The body limit is 25000 UTF-8 bytes, raised from 15000 (7862088239 on #1088): the body is mostly live session and branch rows, which a rotation carries over.
 * **HO4 No compaction.** Orchestrators hand over instead of compacting and do not rely on autocompaction, until the
   platform lets us set the compaction point. (7403086226, 7403034555.)
@@ -83,12 +83,6 @@ script, the same PR removes it from this file and adds the doc to the pointer li
   into ORCHESTRATION §1.1 and §7.5, the orchestrator and approver prompts, the card and `merge_ready.py`. Dependabot bumps keep the
   7412178313 item 2 note until the owner decides.
   (7680868799; widens 7412178313 item 2.)
-* **RA5 Test-only dependency.** A test-only dependency (`testImplementation` or `androidTestImplementation` with its
-  version-catalog and verification-metadata entries) added in the same commit as the first test that uses it counts as
-  test-first. `approve_facts.py` accepts that shape, and a compile stub (7688187519 item 1) when a later commit changes
-  code. To the script, a commit with tests that edits a build file, the version catalog or the verification metadata in
-  any other way is no compile stub, a harmless edit too (a new module's build file, say): that takes an RA6 exception
-  (M2-174). (7804682580, extending 7688187519.)
 * **RA6 Test-first exceptions.** The orchestrator, or an agent it delegates the decision to (for example the approver),
   may make an exception to the test-first rule; each exception is a one-line `decision` comment on the state issue
   naming the PR, the commit and the reason, and the approver applies an `approve_facts.py` test-first FAIL by hand for a
@@ -153,7 +147,8 @@ rules (§7.2, `agents/roles.yaml`, REVIEW.md); deferrals (FOLLOW-UPS.md); implem
 orchestrator wakes, lease, subscriptions and lineage depth (§1.1, §5, the card); state issue shape, rotation trigger and
 pruning (§3, §5.4); the Google SDK terms acceptance; `golden-update` and `big-pr` labels (§1.1); parked tasks
 (`tasks.py`); the MO milestone (`docs/milestones/MO.md`); the CodeQL merge case (`merge_ready.py`); local verify skips
-(`ci_scope.py`); a compile stub in the failing-test commit counts as test-first (`approve_facts.py`, 7688187519 item 1);
+(`ci_scope.py`); the test-first rule, its four kinds of commit, the test-only dependency and the compile stub (ORCHESTRATION §2.0,
+`approve_facts.py`);
 the dropped closing-keyword rule (7695898772 item 1: gone from the approver prompt and `approve_facts.py`); the slim state
 body, with no `expects` or `checked` rows (ORCHESTRATION §3, 7714596259); the Opus orchestrator (§1 table, 7795928328);
 the owner starting the successor at lineage depth 6 (§5.1 step 5, §9 F3, 7829945878 item 4; HO2). The full mapping is section 2.9 and section 3 of `docs/proposals/decision-cleanup.md`.

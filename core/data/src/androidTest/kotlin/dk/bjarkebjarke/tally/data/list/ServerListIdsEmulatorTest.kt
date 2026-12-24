@@ -57,6 +57,10 @@ class ServerListIdsEmulatorTest {
             val home = on.member(on.households.create("Home"))
             val code = checkNotNull(on.households.inviteCode(home))
             val shared = create("Shared")
+            on.session
+                .firestore()
+                .waitForPendingWrites()
+                .await() // the server has the list: a share that overtakes a create is refused
             assertEquals(ListSharing.Done, lists.share(shared))
             create("Private")
             on.signIn("Bob")

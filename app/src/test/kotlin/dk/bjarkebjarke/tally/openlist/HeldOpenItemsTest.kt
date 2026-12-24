@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.openlist
 
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -16,7 +17,15 @@ private fun item(
 ) = ListItem(id, name, false, null, null, "sam", Instant.ofEpochSecond(1), Instant.EPOCH, "sam")
 
 private fun loaded(vararg items: ListItem) =
-    OpenListUiState.Loaded("L", ListKind.PLAIN, Progress(0, items.size), Sharing.Private, items.toList(), false, false)
+    OpenListUiState.Loaded(
+        "L",
+        ListKind.PLAIN,
+        Progress(0, items.size),
+        Sharing.Private,
+        items.toList(),
+        ItemFilter.ALL,
+        false,
+    )
 
 private fun OpenListUiState.names() = (this as OpenListUiState.Loaded).rows.map { it.name }
 

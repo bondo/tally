@@ -10,7 +10,28 @@ data class ListRow(
     val sharing: Sharing,
     /** The list has a newer schemaVersion than this app knows: it opens read-only (M2-80.3). */
     val readOnly: Boolean = false,
+    /** The user pinned it: it comes before the others (LIST-05.1). */
+    val pinned: Boolean = false,
 )
+
+/** How many lists one user can pin, the limit of the rules (LIST-05.7, M2.md N1). */
+const val MAX_PINS = 500
+
+/** Whether [listId] can be pinned when [pinned] already are: below [MAX_PINS], or it is one of them. */
+fun canPin(
+    pinned: Set<String>,
+    listId: String,
+): Boolean = listId in pinned || pinned.size < MAX_PINS
+
+/**
+ * [rows] with the [pinned] lists first and marked (LIST-05.1), each half in the order it came in (the sort is stable),
+ * so [rows] must come in the chosen order, as [ListRows.of] gives them: an unpinned list is back in its place only when
+ * they are built again. An id of no row shows nothing: a list that is gone or not shared any more (LIST-05.6).
+ */
+fun pinnedFirst(
+    rows: List<ListRow>,
+    pinned: Set<String>,
+): List<ListRow> = rows.map { it.copy(pinned = it.id in pinned) }.sortedByDescending { it.pinned }
 
 /** Private, or shared with the household; [by] is the creator's display name on someone else's list. */
 sealed interface Sharing {

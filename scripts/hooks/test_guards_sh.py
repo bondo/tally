@@ -1775,6 +1775,113 @@ class CoverageThresholdDiffs(DiffCase):
                 self.assertFails("guard: removed check setting:")
 
 
+class LoweredThresholdPosition(DiffCase):
+    """M2-222 (#1411): a lowered value is refused wherever its number stands, not only as the first number of the line."""
+
+    # trace: M2-222
+    SH = "scripts/cov.sh"
+    KT = "app/build.gradle.kts"
+
+    def check(self, rel, old, new, refused):
+        with self.subTest(old=old, new=new):
+            self.base(rel, old + "\n")
+            self.change(rel, new + "\n")
+            if refused:
+                self.assertFails("guard: lowered threshold: " + new.strip())
+            else:
+                self.assertPasses()
+
+    def test_a_lowered_value_on_a_python3_line_fails(self):
+        line = "python3 -m coverage report --fail-under=80"
+        self.check(self.SH, line, line.replace("80", "70"), True)
+
+    def test_only_the_second_of_two_options_lowered_fails(self):
+        self.check(self.SH, "./cov --line-threshold 80 --branch-threshold 70", "./cov --line-threshold 80 --branch-threshold 60", True)
+        self.check(self.SH, "./cov --line-threshold 80 --branch-threshold 70", "./cov --line-threshold 90 --branch-threshold 60", True)
+        self.check(self.KT, "kover { threshold(80, 70) }", "kover { threshold(80, 60) }", True)
+        jest = "module.exports = { coverageThreshold: { global: { branches: 80, lines: 90 } } };"
+        self.check("firebase/jest.config.cjs", jest, jest.replace("90", "85"), True)
+
+    def test_a_lowered_decimal_value_fails(self):
+        for old, new in (("0.80", "0.75"), ("0.9", "0.10"), ("80.5", "80.25"), (".8", ".75"), ("80_900", "80_100")):
+            self.check(self.KT, f"kover {{ minBound({old}) }}", f"kover {{ minBound({new}) }}", True)
+
+    def test_a_number_that_may_be_the_threshold_fails(self):
+        """What cannot be told apart from the threshold is refused."""
+        for old, new in (
+            ("./cov --timeout 1 --retries 9 --fail-under 80", "./cov --timeout 1 --retries 9 --fail-under 70"),
+            ("python3 cov.py threshold==80", "python3 cov.py threshold==70"),
+            ("python3 cov.py threshold==80.5", "python3 cov.py threshold==70.5"),
+            ("python3 cov.py -t80 --threshold-file x", "python3 cov.py -t70 --threshold-file x"),
+            ("python3 cov.py --threshold 0x50", "python3 cov.py --threshold 0x40"),
+            ("python3 cov.py --threshold 0..100", "python3 cov.py --threshold 0..90"),
+            ("printf 'python3 threshold\\t80'", "printf 'python3 threshold\\t70'"),
+            ("python3 cov.py --fail-under=80", "python3 cov.py --fail-under=N"),
+            ("printf 'python3 cov threshold \\t80'", "printf 'python3 cov threshold \\t70'"),
+        ):
+            self.check(self.SH, old, new, True)
+
+    def test_a_number_joined_to_a_check_setting_name_fails(self):
+        """Self-review of PR 1439: a pin or a glued number is no version when the name is the setting."""
+        for old, new in (
+            ('check3 && assert threshold["lines"]==80.5', 'check3 && assert threshold["lines"]==70.5'),
+            ("check3 && assert threshold[lines]==80.5", "check3 && assert threshold[lines]==70.5"),
+            ("python3 cov.py thresholds.lines==80.5", "python3 cov.py thresholds.lines==70.5"),
+            ("python3 cov.py threshold80", "python3 cov.py threshold70"),
+            ("python3 cov.py --fail-under80", "python3 cov.py --fail-under70"),
+            ("python3 cov.py --threshold-lines80", "python3 cov.py --threshold-lines70"),
+            ("A3=1 ARGS=-t80 ./cov --threshold-file x", "A3=1 ARGS=-t70 ./cov --threshold-file x"),
+            ("python3 cov.py --fail-under=1e2", "python3 cov.py --fail-under=1e1"),
+            ("python3 cov.py --threshold 0xA9", "python3 cov.py --threshold 0xA1"),
+        ):
+            self.check(self.SH, old, new, True)
+
+    def test_a_lowered_threshold_beside_max_issues_fails(self):
+        self.check(self.KT, "detekt { maxIssues = 5; threshold = 80 }", "detekt { maxIssues = 5; threshold = 70 }", True)
+        self.check(self.KT, "detekt { threshold = 80; maxIssues = 5 }", "detekt { threshold = 80; maxIssues = 0 }", False)
+        self.check(self.KT, "detekt { x = 1; maxIssues.set(5) /* threshold */ }", "detekt { x = 1; maxIssues.set(0) /* threshold */ }", False)
+
+    def test_a_raised_value_passes(self):
+        line = "python3 -m coverage report --fail-under=80"
+        self.check(self.SH, line, line.replace("80", "90"), False)
+        self.check(self.SH, "./cov --line-threshold 80 --branch-threshold 70", "./cov --line-threshold 80 --branch-threshold 75", False)
+        for old, new in (("0.75", "0.8"), ("0.9", "0.95"), ("80", "100")):
+            self.check(self.KT, f"kover {{ minBound({old}) }}", f"kover {{ minBound({new}) }}", False)
+
+    def test_a_changed_tool_version_with_the_same_threshold_passes(self):
+        run = "--fail-under=80"
+        for old, new in (
+            ("python3.9 -m coverage report", "python3.10 -m coverage report"),
+            ("python3.12 -m coverage report", "python3.11 -m coverage report"),
+            ("python3 -m pip install coverage==7.6.1 && cov", "python3 -m pip install coverage==7.5.0 && cov"),
+            ("./run tool 7.6.1", "./run tool 7.5.0"),
+            ("python3 -m pip install coverage==7.9 && cov", "python3 -m pip install coverage==7.10 && cov"),
+            ("./run tool@29.7 cov", "./run tool@29.10 cov"),
+            ("pip install coverage[toml]==7.9 && cov", "pip install coverage[toml]==7.10 && cov"),
+            ("./run 3 tool v4.2 cov", "./run 3 tool v4.1 cov"),
+        ):
+            self.check(self.SH, f"{old} {run}", f"{new} {run}", False)
+
+    def test_a_version_that_reads_like_a_value_fails(self):
+        """A raised 3.9 to 3.10 is a lowered decimal: without a name or a pin in front of it the guard cannot tell (known gap)."""
+        for old, new in (
+            ("docker run python:3.9 cov", "docker run python:3.10 cov"),
+            ("pip install 'coverage>=7.9' && cov", "pip install 'coverage>=7.10' && cov"),
+            ("uvx --python 3.9 coverage", "uvx --python 3.10 coverage"),
+        ):
+            self.check(self.SH, f"{old} --fail-under=80", f"{new} --fail-under=80", True)
+
+    def test_a_line_refused_for_its_first_number_is_still_refused(self):
+        """The rule of before M2-222 stays, also where the first number is a version or the threshold is raised."""
+        for old, new in (
+            ("python3 -m coverage report --fail-under=80", "python2 -m coverage report --fail-under=80"),
+            ("pip install coverage==7.6.1 # fail_under 80", "pip install coverage==6.0.0 # fail_under 80"),
+            ("./step 5 --threshold 80", "./step 4 --threshold 90"),
+            ("./cov --threshold 80.9", "./cov --threshold 79.9"),
+        ):
+            self.check(self.SH, old, new, True)
+
+
 class MovedCheckSettings(DiffCase):
     """M1-68 (PR 320 R1): useJUnitPlatform() and failOnNoDiscoveredTests = true may move from a module build file into the
     build-logic convention plugins. The removal is accepted only when the diff adds the same setting to code (not a comment,
@@ -1986,6 +2093,182 @@ class MovedCheckSettings(DiffCase):
         self.change(self.MODULE, "kover { }\n")
         self.change(self.PLUGIN, self.plugin("kover { minBound(80) }"))
         self.assertFails("guard: removed check setting: kover { minBound(80) }")
+
+
+class CheckSettingsMovedToCiSlow(DiffCase):
+    """M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes only when the same diff adds the same line,
+    byte for byte and copy for copy, to ci-slow.yml. Every other removal stays refused."""
+    # trace: M2-211
+
+    CI = ".github/workflows/ci.yml"
+    SLOW = ".github/workflows/ci-slow.yml"
+    COMMENT = "  # leaves it out of koverVerify; this job runs only that task, with the same threshold, mutators and targets."
+    STEP = "      - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)"
+    RUN = "        run: python3 -m coverage report --fail-under=80"
+    LINES = (COMMENT, STEP, RUN)
+    REFUSED = "guard: removed check setting: "
+
+    def wf(self, *lines):
+        """A workflow text: a head that holds no check setting, then `lines`."""
+        return "name: w\non: [push]\njobs:\n" + "".join(x + "\n" for x in lines)
+
+    def pr(self, before, after):
+        """main holds the files of `before`, the PR turns them into those of `after` (None: the file is absent)."""
+        self.repo.git("rm", "-q", "-r", "--ignore-unmatch", ".github")
+        for rel, text in before.items():
+            self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        for rel, text in after.items():
+            if text is None:
+                self.repo.git("rm", "-q", rel)
+            else:
+                self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+
+    def assertRefused(self, *lines):
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        for line in lines:
+            self.assertIn(self.REFUSED + line.strip(), out)
+        return out
+
+    def test_lines_moved_byte_for_byte_into_a_new_ci_slow_pass(self):
+        self.pr({self.CI: self.wf("  unit:", *self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  pit:", *self.LINES)})
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        for line in self.LINES:
+            self.assertIn("guard: note: check setting moved to ci-slow.yml: " + line.strip(), out)
+
+    def test_lines_moved_into_an_existing_ci_slow_pass(self):
+        self.pr({self.CI: self.wf("  unit:", self.STEP), self.SLOW: self.wf("  ui:")},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  ui:", "  pit:", self.STEP)})
+        self.assertPasses()
+
+    def test_two_copies_removed_and_two_added_pass(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN)},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
+        self.assertPasses()
+
+    def test_a_removal_with_nothing_added_is_refused(self):
+        self.pr({self.CI: self.wf(*self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  pit:")})
+        self.assertRefused(*self.LINES)
+
+    def test_each_moved_line_needs_its_own_added_line(self):
+        self.pr({self.CI: self.wf(*self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.STEP)})
+        out = self.assertRefused(self.COMMENT, self.RUN)
+        self.assertNotIn(self.REFUSED + self.STEP.strip(), out)
+
+    def test_a_changed_value_is_refused(self):
+        for value in ("70", "90", "8", "800"):
+            with self.subTest(value=value):
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.RUN.replace("80", value))})
+                self.assertRefused(self.RUN)
+
+    def test_a_line_that_is_not_byte_for_byte_the_same_is_refused(self):
+        for name, line in (("less indented", self.RUN[2:]), ("more indented", "  " + self.RUN), ("trailing space", self.RUN + " "),
+                           ("carriage return", self.RUN + "\r"), ("tab", "\t" + self.RUN.lstrip()), ("commented out", "# " + self.RUN),
+                           ("appended", self.RUN + " || true")):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(line)})
+                self.assertRefused(self.RUN)
+
+    def test_two_copies_removed_and_one_added_are_refused(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN)}, {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_lines_that_differ_only_in_a_number_each_need_their_own_copy(self):
+        """The rule pairs removed and added lines with numbers blanked, so one moved line must not carry the other."""
+        first, second = self.RUN, self.RUN.replace("80", "90")
+        for moved in (first, second):
+            with self.subTest(moved=moved):
+                self.pr({self.CI: self.wf(first, second)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(moved)})
+                self.assertRefused()
+        self.pr({self.CI: self.wf(first, second)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(first, second)})
+        self.assertPasses()
+
+    def test_a_move_into_any_other_file_is_refused(self):
+        for other in (".github/workflows/nightly.yml", ".github/workflows/ci-slow.yaml", ".github/workflows/ci-slow.yml.off",
+                      ".github/workflows/old/ci-slow.yml", ".github/ci-slow.yml", "ci-slow.yml", "x/.github/workflows/ci-slow.yml"):
+            with self.subTest(other=other):
+                self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "ci-slow.yml", "x")
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), other: self.wf(self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_a_move_in_the_opposite_direction_is_refused(self):
+        self.pr({self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.RUN)}, {self.CI: self.wf("  unit:", self.RUN), self.SLOW: self.wf("  pit:")})
+        self.assertRefused(self.RUN)
+
+    def test_a_move_from_another_file_into_ci_slow_is_refused(self):
+        for source in (".github/workflows/guards.yml", ".github/workflows/nightly.yml", "x/.github/workflows/ci.yml"):
+            with self.subTest(source=source):
+                self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "x")
+                self.pr({source: self.wf(self.RUN)}, {source: self.wf("  unit:"), self.SLOW: self.wf(self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_a_ci_yml_renamed_to_another_file_is_refused(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        self.pr({self.CI: self.wf(*keep, self.RUN)},
+                {self.CI: None, ".github/workflows/nightly.yml": self.wf(*keep), self.SLOW: self.wf(self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_file_renamed_to_ci_slow_does_not_count(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        other = ".github/workflows/nightly.yml"
+        self.pr({self.CI: self.wf(self.RUN), other: self.wf(*keep)},
+                {self.CI: self.wf("  unit:"), other: None, self.SLOW: self.wf(*keep, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_threshold_lowered_in_ci_yml_is_not_excused_by_a_copy_in_ci_slow(self):
+        line = "        run: ./cov --fail-under=80"  # its only number is the threshold, which is what the number compare reads
+        self.pr({self.CI: self.wf(line)}, {self.CI: self.wf(line.replace("80", "70")), self.SLOW: self.wf(line)})
+        self.assertFails("guard: lowered threshold: " + line.replace("80", "70").strip())
+
+    def test_a_line_that_was_already_in_ci_slow_does_not_count(self):
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  pit:", self.RUN)}, {self.CI: self.wf("  unit:")})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_only_reordered_inside_ci_slow_does_not_count(self):
+        jobs = [f"  # filler line {i}" for i in range(6)]
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf(self.RUN, *jobs)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf(*jobs, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_does_not_count(self):
+        """A line ci-slow.yml already had, reindented or with another number, was not added: one line would stand for two."""
+        for name, old in (("more indented", "  " + self.RUN), ("less indented", self.RUN[2:]), ("trailing space", self.RUN + " "),
+                          ("lower value", self.RUN.replace("80", "70")), ("higher value", self.RUN.replace("80", "90"))):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", old)},
+                        {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_cannot_stand_for_one_of_two_copies(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN), self.SLOW: self.wf(self.RUN.replace("80", "70"))},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_added_beside_one_with_another_number_in_ci_slow_counts(self):
+        other = self.RUN.replace("80", "70")
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", other)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", other, "  b:", self.RUN)})
+        self.assertPasses()
+
+    def test_a_second_copy_added_beside_the_one_in_ci_slow_counts(self):
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", self.RUN)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
+        self.assertPasses()
+
+
+class TestPrSizeSettingLines(DiffCase):
+    """M2-135.5: the exemption of M2-135.4 is gone, so a removed check-setting line of scripts/test_pr_size.py is refused again."""
+    # trace: M2-135.5
+
+    def test_a_line_the_exemption_accepted_is_refused(self):
+        line = '        self.check(1, ["fail_under = 90"])'
+        self.base("scripts/test_pr_size.py", "import unittest\n" + line + "\n")
+        self.change("scripts/test_pr_size.py", "import unittest\n")
+        self.assertFails("guard: removed check setting: " + line.strip())
 
 
 class EmbeddedPackageJsonConfig(GuardsCase):

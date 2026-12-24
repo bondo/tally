@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-04.1 SYNC-03.1
 // trace: M2-180.4
+// trace: M2-180.5
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,6 +32,7 @@ class ShareListViewModelTest {
             seed(TallyList("shared", ListKind.PLAIN, "Films", "sam", "h1", Instant.EPOCH, Instant.EPOCH, 1, 0))
         }
     private val connectivity = FakeConnectivity()
+    private val session = FakeSessionState(signedIn = true)
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -37,7 +40,7 @@ class ShareListViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun model() = ShareListViewModel(lists, connectivity)
+    private fun model() = ShareListViewModel(lists, connectivity, session)
 
     private fun sharedWith(id: String) = lists.all.first { it.id == id }.sharedWith
 
@@ -123,6 +126,7 @@ class ShareListViewModelTest {
                 }
             },
             connectivity,
+            session,
         )
 
     @Test
@@ -172,5 +176,33 @@ class ShareListViewModelTest {
         model.confirm()
         model.uiState.value shouldBe ShareUiState()
         sharedWith("own") shouldBe null
+    }
+
+    @Test
+    fun aSignOutDropsTheConfirmation() {
+        val model = model().apply { open("own", ShareKind.Share, "Home") }
+        session.signedIn = false
+        model.uiState.value shouldBe ShareUiState()
+        model.isFor("own") shouldBe false
+    }
+
+    @Test
+    fun aSignOutDropsTheMessage() {
+        connectivity.online = false
+        val model = model().apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        session.signedIn = false
+        model.uiState.value shouldBe ShareUiState()
+        model.messageIsFor("own") shouldBe false
+    }
+
+    @Test
+    fun aMessageThatComesAfterASignOutIsDropped() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { open("own", ShareKind.Share, "Home") }
+        model.confirm()
+        session.signedIn = false
+        answer.complete(Unit)
+        model.uiState.value shouldBe ShareUiState()
     }
 }

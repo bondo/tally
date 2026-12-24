@@ -74,7 +74,7 @@ fun OpenListRoute(
             loaded?.items?.firstOrNull { it.id == itemId }?.let { sheet.openEdit(id, loaded.kind, it, loaded.items) }
         },
         onAddItem = { loaded?.let { sheet.openAdd(id, it.kind, it.items) } },
-        onShowOnlyMissing = model::showOnlyMissing,
+        onFilter = model::setFilter,
         onRename = onRename,
         onDelete = onDelete,
         banner = banner,

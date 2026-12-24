@@ -19,6 +19,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_dependency_submission as c  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -121,7 +122,7 @@ class Workflow(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / ".github/workflows").mkdir(parents=True)
-        self.real = yaml.safe_load((ROOT / c.WORKFLOW).read_text())
+        self.real = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
 
     def run_on(self, text: str) -> list[str]:
         (self.root / c.WORKFLOW).write_text(text)
@@ -244,7 +245,7 @@ class Wiring(unittest.TestCase):
             self.assertIn(f"step {name} {command}", lines)
 
     def test_the_ci_tasks_job_runs_both(self) -> None:
-        jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        jobs = yaml_load.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
         runs = [s.get("run") for s in jobs["tasks"]["steps"]]
         for command in self.COMMANDS:
             self.assertIn(command, runs)

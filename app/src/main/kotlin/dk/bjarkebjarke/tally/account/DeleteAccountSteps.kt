@@ -17,6 +17,9 @@ internal interface DeleteAccountDialogHost {
     /** The dialog the steps act on; null when there is none, so every step does nothing. */
     val dialog: DeleteAccountUiState?
 
+    /** How often nobody was signed in: the end of a run asked for before the last time is dropped. */
+    val signOuts: Int
+
     fun edit(change: (DeleteAccountUiState) -> DeleteAccountUiState)
 
     /** [run] (null: nothing to finish) has ended; [submitted] is the dialog it was asked from. */
@@ -38,7 +41,8 @@ internal class DeleteAccountSteps(
 ) {
     /** A code follows (a run said so), none accepted or expired since: secondFactorDone() acts only then. */
     @Volatile
-    private var awaitingCode = false
+    var awaitingCode = false
+        private set
 
     /** "Delete account" in the confirm: the password prompt, or the Google picker. */
     fun confirm() {
@@ -98,8 +102,10 @@ internal class DeleteAccountSteps(
         submitted: DeleteAccountUiState,
         work: suspend () -> DeleteAccountRun?,
     ) {
+        val asked = host.signOuts
         scope().launch {
             val run = work()
+            if (asked != host.signOuts) return@launch
             awaitingCode = run?.result == DeleteAccountResult.SecondFactorNeeded
             host.ended(run, submitted)
         }

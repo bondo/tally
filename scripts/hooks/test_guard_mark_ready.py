@@ -17,12 +17,12 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 REAL_WRAPPER = os.path.join(ROOT, "scripts", "mark-ready.sh")
 
 
-def read_bytes(path):
+def read_bytes(path: str) -> bytes:
     with open(path, "rb") as f:
         return f.read()
 
 
-def install_wrapper(d, content=None):
+def install_wrapper(d: str, content: bytes | None = None) -> None:
     """Put a copy of the real wrapper (or the given bytes) at <d>/scripts/mark-ready.sh."""
     os.makedirs(os.path.join(d, "scripts"), exist_ok=True)
     with open(os.path.join(d, "scripts", "mark-ready.sh"), "wb") as f:
@@ -30,26 +30,28 @@ def install_wrapper(d, content=None):
 
 
 class MarkReadyGuard(unittest.TestCase):
+    d: str
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.d = repo()
         os.makedirs(os.path.join(cls.d, "app", "scripts"))
         install_wrapper(cls.d)
 
-    def bash(self, c, cwd=None, env=None):
+    def bash(self, c: str, cwd: str | None = None, env: dict[str, str] | None = None) -> int:
         return run("Bash", {"command": c}, cwd or self.d, env)
 
-    def test_exact_call_from_the_project_root_is_allowed(self):
+    def test_exact_call_from_the_project_root_is_allowed(self) -> None:
         for c in ["scripts/mark-ready.sh 1", "scripts/mark-ready.sh 123456", "scripts/mark-ready.sh 1\n", " scripts/mark-ready.sh 1 "]:
             self.assertEqual(self.bash(c), 0, c)
 
-    def denied_everywhere(self, forms):
+    def denied_everywhere(self, forms: list[str]) -> None:
         """Every form is denied with the pinned wrapper present (so only the shape can cause it), also in tooling sessions."""
         for c in forms:
             self.assertEqual(self.bash(c), 2, c)
             self.assertEqual(self.bash(c, env=TOOLING), 2, c + " (tooling)")
 
-    def test_only_the_whole_command_is_allowed_never_a_compound(self):
+    def test_only_the_whole_command_is_allowed_never_a_compound(self) -> None:
         """R4-01: the guard hashes the wrapper before any part of the command runs, so anything that could run before (or beside) the call
         could rewrite the wrapper after the hash. The call is allowed only as the entire command."""
         call = "scripts/mark-ready.sh 1"
@@ -65,7 +67,7 @@ class MarkReadyGuard(unittest.TestCase):
             "bash -c '" + call + "'", "sh -c \"" + call + "\"", "eval '" + call + "'"])
         self.assertEqual(self.bash(call), 0)
 
-    def test_reserved_words_and_definitions_cannot_hide_the_call(self):
+    def test_reserved_words_and_definitions_cannot_hide_the_call(self) -> None:
         """R5-01: `coproc`, a function body or a trap string runs the call without the guard seeing it as the first word."""
         call = "scripts/mark-ready.sh 1"
         self.denied_everywhere([
@@ -78,19 +80,19 @@ class MarkReadyGuard(unittest.TestCase):
         for c in ["coproc echo hi", "function f { echo hi; }", "trap 'echo bye' EXIT", "trap - EXIT", "trap -p"]:
             self.assertEqual(self.bash(c), 0, c + " (other uses stay allowed)")
 
-    def test_quoted_or_escaped_first_words_are_checked(self):
+    def test_quoted_or_escaped_first_words_are_checked(self) -> None:
         """R5-02: unquoted, `scripts/mark-ready.sh\\ 1` is one word that only STARTS with the wrapper path; the shell runs a file with that name."""
         self.denied_everywhere([
             "scripts/mark-ready.sh\\ 1", '"scripts/mark-ready.sh 1"', 'scripts/"mark-ready.sh 1"', "'scripts/mark-ready.sh 1'", "scripts/mark-ready.sh\\\t1",
             "scripts/mark-ready.sh\\\n1", "./scripts/mark-ready.sh\\ 1", "app/scripts/mark-ready.sh\\ 1", "nohup scripts/mark-ready.sh\\ 1",
             "cp -t scripts /tmp/x/mark-ready.sh && scripts/mark-ready.sh\\ 1"])
 
-    def test_a_quote_before_a_continuation_or_inside_the_name_cannot_join_to_a_different_file(self):
+    def test_a_quote_before_a_continuation_or_inside_the_name_cannot_join_to_a_different_file(self) -> None:
         """R2-01 of #237: bash runs `scripts/mark-ready.sh12` for these; the guard must route by the start of the name, not only the exact word."""
         from test_guard_update_branch import joined_name_forms
         self.denied_everywhere(joined_name_forms("mark-ready.sh", "12"))
 
-    def test_any_other_form_is_denied(self):
+    def test_any_other_form_is_denied(self) -> None:
         for c in ["scripts/mark-ready.sh", "scripts/mark-ready.sh 0", "scripts/mark-ready.sh 012", "scripts/mark-ready.sh 1234567",
                   "scripts/mark-ready.sh -1", "scripts/mark-ready.sh 1 2", "scripts/mark-ready.sh 1 --input x", "scripts/mark-ready.sh ''",
                   "scripts/mark-ready.sh 1x", "scripts/mark-ready.sh 1.5",
@@ -101,14 +103,14 @@ class MarkReadyGuard(unittest.TestCase):
                   "xargs scripts/mark-ready.sh", "echo 1 | xargs scripts/mark-ready.sh"]:
             self.assertEqual(self.bash(c), 2, c)
 
-    def test_substitutions_and_expansions_in_the_argument_are_denied(self):
+    def test_substitutions_and_expansions_in_the_argument_are_denied(self) -> None:
         """R2-02: the shell runs these before the wrapper can validate anything."""
         for c in ["scripts/mark-ready.sh $(gh pr merge 5)", "scripts/mark-ready.sh `gh pr merge 5`", "scripts/mark-ready.sh $PR",
                   "scripts/mark-ready.sh ${PR}", "scripts/mark-ready.sh <(echo 1)", "scripts/mark-ready.sh $((1+1))", "scripts/mark-ready.sh 1$(id)",
                   "scripts/mark-ready.sh \"$(id)\"", "scripts/mark-ready.sh $'1\\n2'","scripts/mark-ready.sh 1*", "scripts/mark-ready.sh {1,2}"]:
             self.assertEqual(self.bash(c), 2, c)
 
-    def test_wrong_working_directory_is_denied(self):
+    def test_wrong_working_directory_is_denied(self) -> None:
         app = os.path.join(self.d, "app")
         for c, cwd in [("cd app && scripts/mark-ready.sh 1", None), ("(cd app && scripts/mark-ready.sh 1)", None),
                        ("cd /tmp && scripts/mark-ready.sh 1", None), ("bash -c 'cd app && scripts/mark-ready.sh 1'", None),
@@ -116,7 +118,7 @@ class MarkReadyGuard(unittest.TestCase):
                        ("cd $HOME && scripts/mark-ready.sh 1", None)]:
             self.assertEqual(self.bash(c, cwd), 2, (c, cwd))
 
-    def test_planted_copy_in_a_subdirectory_cannot_be_run_or_written(self):
+    def test_planted_copy_in_a_subdirectory_cannot_be_run_or_written(self) -> None:
         self.assertEqual(self.bash("cd app && scripts/mark-ready.sh 1"), 2)
         for p in ["app/scripts/mark-ready.sh", "scripts/nested/scripts/mark-ready.sh", "scripts/mark-ready.sh",
                   os.path.join("x", "..", "app", "scripts", "mark-ready.sh"), "scripts/mark-ready.sh 1"]:
@@ -124,7 +126,7 @@ class MarkReadyGuard(unittest.TestCase):
                 self.assertEqual(run(tool, {"file_path": p}, self.d), 2, (tool, p))
                 self.assertEqual(run(tool, {"file_path": p}, self.d, TOOLING), 0, (tool, p, "tooling sessions may edit it"))
 
-    def test_bash_writes_to_the_wrapper_are_denied(self):
+    def test_bash_writes_to_the_wrapper_are_denied(self) -> None:
         for c in ["echo x > scripts/mark-ready.sh", "printf x > app/scripts/mark-ready.sh", "cp /tmp/x scripts/mark-ready.sh",
                   "tee scripts/mark-ready.sh < /tmp/x", "sed -i s/a/b/ scripts/mark-ready.sh", "rm scripts/mark-ready.sh",
                   "mv /tmp/x app/scripts/mark-ready.sh", "echo x >> scripts/mark-ready.sh", "install -m 755 /tmp/x scripts/mark-ready.sh",
@@ -137,7 +139,7 @@ class MarkReadyGuard(unittest.TestCase):
             self.assertEqual(self.bash(c), 2, c)
             self.assertEqual(self.bash(c, env=TOOLING), 0, (c, "tooling"))
 
-    def test_harmless_mentions_stay_allowed(self):
+    def test_harmless_mentions_stay_allowed(self) -> None:
         for c in ["cat scripts/mark-ready.sh", "git add scripts/mark-ready.sh", "git log -- scripts/mark-ready.sh", "ls scripts",
                   "grep -n gh scripts/mark-ready.sh", "wc -l scripts/mark-ready.sh", "echo x > scripts/other.sh", "cp scripts/mark-ready.sh /tmp/x",
                   "git commit -m 'edit scripts/mark-ready.sh'", "bash -n scripts/mark-ready.sh"]:
@@ -150,25 +152,25 @@ class MarkReadyGuard(unittest.TestCase):
 class MarkReadyContentPin(unittest.TestCase):
     """R3-01: stop listing ways to write the wrapper; check its content when it runs. The guard pins the SHA-256 of the committed wrapper."""
 
-    def fresh(self, content=None):
+    def fresh(self, content: bytes | None = None) -> str:
         d = repo()
         install_wrapper(d, content)
         return d
 
-    def call(self, d, env=None):
+    def call(self, d: str, env: dict[str, str] | None = None) -> int:
         return run("Bash", {"command": "scripts/mark-ready.sh 1"}, d, env)
 
-    def test_pin_matches_the_committed_wrapper(self):
+    def test_pin_matches_the_committed_wrapper(self) -> None:
         """A legitimate edit of the wrapper must update the pin in the same reviewed tooling PR."""
         pin = getattr(pretooluse_guard, "MARK_READY_SHA256", "")
         self.assertRegex(pin, r"^[0-9a-f]{64}$")
         self.assertEqual(pin, hashlib.sha256(read_bytes(REAL_WRAPPER)).hexdigest())
 
-    def test_the_pinned_wrapper_is_allowed(self):
+    def test_the_pinned_wrapper_is_allowed(self) -> None:
         self.assertEqual(self.call(self.fresh()), 0)
         self.assertEqual(self.call(self.fresh(), TOOLING), 0)
 
-    def test_modified_content_is_denied_even_in_a_tooling_session(self):
+    def test_modified_content_is_denied_even_in_a_tooling_session(self) -> None:
         real = read_bytes(REAL_WRAPPER)
         for name, content in [("appended line", real + b"gh pr merge 5 --squash\n"), ("one byte", real + b"\n"),
                               ("prepended", b"gh pr merge 5\n" + real), ("crlf", real.replace(b"\n", b"\r\n")),
@@ -178,7 +180,7 @@ class MarkReadyContentPin(unittest.TestCase):
             self.assertEqual(self.call(d), 2, name)
             self.assertEqual(self.call(d, TOOLING), 2, name + " (tooling)")
 
-    def test_rewrite_by_a_command_that_never_names_the_file_is_denied_at_run_time(self):
+    def test_rewrite_by_a_command_that_never_names_the_file_is_denied_at_run_time(self) -> None:
         """The review's R3-01 examples: the edit step is not caught by name, the run step must be."""
         d = self.fresh()
         wrapper = os.path.join(d, "scripts", "mark-ready.sh")
@@ -193,7 +195,7 @@ class MarkReadyContentPin(unittest.TestCase):
         shutil.copy(os.path.join(src, "mark-ready.sh"), os.path.join(d, "scripts"))  # what `cp /tmp/x/mark-ready.sh scripts/` does
         self.assertEqual(self.call(d), 2)
 
-    def test_missing_directory_and_symlinked_wrapper_are_denied(self):
+    def test_missing_directory_and_symlinked_wrapper_are_denied(self) -> None:
         d = repo()  # no wrapper at all
         self.assertEqual(self.call(d), 2)
         d = repo()
@@ -210,7 +212,7 @@ class MarkReadyContentPin(unittest.TestCase):
         os.symlink(os.path.join(d, "scripts.real"), os.path.join(d, "scripts"))
         self.assertEqual(self.call(d), 2)
 
-    def test_pin_is_a_lowercase_sha256_constant_in_the_guard_source(self):
+    def test_pin_is_a_lowercase_sha256_constant_in_the_guard_source(self) -> None:
         src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pretooluse_guard.py")).decode("utf-8")
         self.assertEqual(len(re.findall(r'(?m)^MARK_READY_SHA256 = "[0-9a-f]{64}"', src)), 1)
 

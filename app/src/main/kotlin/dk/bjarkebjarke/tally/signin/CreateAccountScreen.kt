@@ -42,6 +42,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.submitOnDone
 
@@ -87,7 +88,8 @@ fun CreateAccountRoute(
 /**
  * AUTH-05, wireframe 26: "Your name" with the note that the household sees it and never the email, email, password
  * with a show/hide button, a field error under the field that has one, and "Create account". The email field's error
- * never says whether the email has an account (AUTH-10).
+ * never says whether the email has an account (AUTH-10). "Too many attempts" is a card that replaces the form error
+ * and disables "Create account" (wireframe 25).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,7 +123,7 @@ fun CreateAccountScreen(
             Button(
                 edits.onCreate,
                 Modifier.fillMaxWidth().padding(top = Spacing.l).testTag(CREATE_ACCOUNT_BUTTON_TAG),
-                enabled = !state.busy,
+                enabled = state.canCreate(),
             ) { Text(stringResource(R.string.create_account_button)) }
         }
     }
@@ -161,20 +163,31 @@ private fun Fields(
             if (state.passwordTooShort) R.string.create_account_password_short else null,
             null,
             KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            submitOnDone(!state.busy, edits.onCreate),
+            submitOnDone(state.canCreate(), edits.onCreate),
             Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG),
             if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             visibilityToggle(state.passwordVisible, edits.onTogglePassword),
         )
-        state.error?.let {
-            Text(
-                stringResource(it.text()),
-                Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+        ErrorLine(state.error)
     }
+}
+
+private fun CreateAccountUiState.canCreate() = !busy && error != CreateAccountError.TooManyAttempts
+
+/** The one error under the form, or the too-many-attempts card; nothing when there is none. */
+@Composable
+private fun ErrorLine(error: CreateAccountError?) {
+    if (error == null) return
+    if (error == CreateAccountError.TooManyAttempts) {
+        TooManyAttemptsCard()
+        return
+    }
+    Text(
+        stringResource(error.text()),
+        Modifier.padding(start = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 /** The show/hide button of the password field (P12, #198 item 6). */

@@ -2,10 +2,10 @@ package dk.bjarkebjarke.tally.data.household
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.notListening
+import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import kotlinx.coroutines.CancellationException
@@ -62,8 +62,9 @@ internal fun <T : Any> usersDoc(
         if (uid == null) {
             flowOf(null)
         } else {
-            reregisteredUntilFirst(REREGISTER_MS, ::notListening) { document(session, uid) }
-                .settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
+            reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
+                snapshots { session.firestore().document("users/$uid").addSnapshotListener(it) }
+            }.settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
         }
@@ -83,37 +84,6 @@ private fun signedInUids(auth: FirebaseAuth): Flow<String?> =
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
         auth.addAuthStateListener(listener)
         awaitClose { auth.removeAuthStateListener(listener) }
-    }.conflate()
-
-internal const val NOT_LISTENING = "not listening"
-
-/** [document]'s close for a registration the terminated instance refused (R1-01). */
-internal fun notListening(failure: Throwable) = failure.message == NOT_LISTENING
-
-/** The doc's latest snapshot; a registration on the instance a sign-out terminated ends the flow with an error. */
-private fun document(
-    session: FirestoreSession,
-    uid: String,
-): Flow<DocumentSnapshot> =
-    callbackFlow {
-        val listener =
-            EventListener<DocumentSnapshot> { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                } else if (snapshot != null) {
-                    trySend(snapshot)
-                }
-            }
-        val registration: ListenerRegistration? =
-            try {
-                session.firestore().document("users/$uid").addSnapshotListener(listener)
-            } catch (expected: IllegalStateException) {
-                null
-            }
-        if (registration == null) {
-            close(FirebaseFirestoreException(NOT_LISTENING, FirebaseFirestoreException.Code.ABORTED))
-        }
-        awaitClose { registration?.remove() }
     }.conflate()
 
 /**

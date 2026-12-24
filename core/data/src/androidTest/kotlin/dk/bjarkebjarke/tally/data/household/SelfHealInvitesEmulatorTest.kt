@@ -7,7 +7,6 @@ import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
-import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,7 +80,7 @@ class SelfHealInvitesEmulatorTest {
             val s = tombstoneWithInvites()
             val order = mutableListOf<String>()
             val notices = SelfHealNotices(Recording(start, order), names, on.appScope)
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.startCheck())
             assertEquals(s.bobs + s.others, left(s.home)) // nothing written before the notice was seen
             notices.acknowledge()
 
@@ -96,7 +95,7 @@ class SelfHealInvitesEmulatorTest {
         fixture {
             val s = tombstoneWithInvites()
             val crashed = SelfHealNotices(EndsBeforeTheMemberDelete(start), names, on.appScope)
-            crashed.pending().first()
+            crashed.startCheck()
             crashed.acknowledge()
             assertEquals(s.others, left(s.home))
             assertTrue(read("households/${s.home}/members/${s.bob}").exists())
@@ -104,7 +103,7 @@ class SelfHealInvitesEmulatorTest {
             assertEquals(HouseholdNameCopy(s.home, "Home"), names.copy())
 
             val next = SelfHealNotices(start, names, on.appScope)
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), next.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), next.startCheck())
             next.acknowledge()
             assertFalse(read("households/${s.home}/members/${s.bob}").exists())
             assertEquals(listOf(null), fields("users/${s.bob}", "householdId"))
@@ -117,7 +116,7 @@ class SelfHealInvitesEmulatorTest {
             assertTrue(start.deleteOwnMember(s.bob, s.home)) // an earlier P6 delete whose clear failed
             assertEquals(s.bobs + s.others, left(s.home))
             val notices = SelfHealNotices(start, names, on.appScope)
-            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.pending().first())
+            assertEquals(HouseholdNotice.HouseholdDeleted("Home"), notices.startCheck())
             notices.acknowledge()
 
             assertEquals(s.others, left(s.home))

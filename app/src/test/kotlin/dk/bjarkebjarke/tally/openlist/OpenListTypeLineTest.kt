@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.SummaryIconSize
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
@@ -43,7 +44,7 @@ private fun state(
     if (empty) Progress(0, 0) else Progress(1, 3),
     sharing,
     if (empty) emptyList() else listOf(ITEM),
-    false,
+    ItemFilter.ALL,
     empty,
     readOnly = readOnly,
 )

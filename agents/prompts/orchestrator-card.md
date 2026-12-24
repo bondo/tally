@@ -1,7 +1,7 @@
 # Orchestrator bootstrap card
 
 Read this first (owner decision 7269669470 group 1 on #431). It condenses the wake routine and the hard rules of
-`agents/prompts/orchestrator.md` and `docs/ORCHESTRATION.md` and points to the section that holds each detail. It adds no rule:
+`docs/ORCHESTRATION.md` and points to the section that holds each detail. It adds no rule:
 where the card and the section differ, the section wins. Read `docs/ORCHESTRATION.md` only by section, never the whole file (about
 130 KB): find a section with `grep -n '^#' docs/ORCHESTRATION.md` (headings) or `grep -n '^\*\*§' docs/ORCHESTRATION.md` (the
 §7.7.1 to §7.7.6 lead-ins), then `Read` with `offset` and `limit` up to the next heading. `docs/PLAN.md` and `agents/roles.yaml`
@@ -9,7 +9,7 @@ are read the same way (the part you need).
 
 A new orchestrator (a successor, or one the owner starts) does the incoming checklist first (§5.2; the bootstrap prompt is
 §8.1): verify the state, recreate the reminders, post `handover-ack`, and take the lock only on the `handover-released` that
-names it (`scripts/handover_check.py incoming` prints only the mismatches of §5.2 step 2). With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
+names it (`scripts/handover_check.py incoming` prints only the mismatches of §5.2 step 2; give `--log` twice, the second for `agent_metrics.py metrics-issue comments | jq -r '.[].body'`). With no `handover` comment, or a predecessor the lock does not name, go to §5.3 (arbitration, takeover, a dead
 predecessor). Then the routine below. The standing owner rules are in `docs/DECISIONS.md` (read it with the state body).
 
 ## Wake routine
@@ -67,7 +67,7 @@ you do not remember.
     sync-merge or release PR keeps its own), else, for the owner-retained list only, the owner's own batch approval. Subscribe to PR activity only
     when a PR's merge is next (READY and first in the merge order), not on READY and never while it is a draft; read every other PR at every
     check-in (7457791636 item 1, narrowing 7289078829 item 1).
-12. Archive and metrics (§7.4, §6.1, §6.2): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`; after a state-issue rotation give it the previous state issue number too; never mark `archive` a session you have messaged or that has had a turn since the last sweep);
+12. Archive and metrics (§7.4, §6.1, §6.2; rows go on the `orchestrator-metrics` issue, §6): write each session's `metrics:session` row with `scripts/agent_metrics.py session-row` (§6.1), then `archive_session`, both through the session sweep (mode archive, `agents/prompts/session-sweep.md`; after a state-issue rotation give it the previous state issue number too; never mark `archive` a session you have messaged or that has had a turn since the last sweep);
     keep an implementer until its PR merges. The weekly digest (R3), the review ledger and the R10 notes are in
     `orchestrator.md` and `docs/reviews/README.md` section 3.
 13. Write the state (§3, §3.3): one intent verb per change, `--dry-run` first: `scripts/state_body.py claim|spawned|archived|merged|trigger add|trigger drop --issue N` (`archived` needs `--sweep-comment ID`, the comment with
@@ -117,8 +117,8 @@ you do not remember.
   deferrals by §2 without a cap or owner OK (7325454068, 7325527346), `risk:high` starts. The owner keeps a
   veto (`veto #N`) until the merge.
 - Labels (§1.1): only you add `golden-update` (after a review round found the goldens intended, with a one-line
-  note naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
-  the state issue. On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
+  note on that PR naming the PR, head SHA and round). You add `big-pr` for one concern that cannot be split, recorded on
+  that PR (`big-pr: #N ...`). On collaborator input apply only the five Tier 0 labels (§7.6, §1.1).
 - An accident hit (§7.6 item 2: a PR merged by a non-owner, an `[owner]` issue closed by a non-owner, a CI label
   without its note, a vanished head branch, a foreign commit on a listed agent branch) stops spawning and
   pushing on that PR, asks the owner and gets a one-line `decision` comment. It is not the usage pause and the

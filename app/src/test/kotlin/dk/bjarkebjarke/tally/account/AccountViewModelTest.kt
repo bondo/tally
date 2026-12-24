@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.account
 
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
@@ -9,12 +11,14 @@ import dk.bjarkebjarke.tally.testing.FakeCrashReports
 import dk.bjarkebjarke.tally.testing.FakeDeletionMarker
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -26,6 +30,9 @@ import org.junit.Test
 // trace: M2-49.5.3 AUTH-09.4
 // trace: M2-132
 // trace: M2-133 AUTH-03.1 AUTH-03.2
+// trace: M2-180.5
+// trace: M2-180.6
+// trace: M2-221
 
 /** M1-25 (AUTH-03): what the Account view model shows and what "Sign out" does, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,20 +53,24 @@ class AccountViewModelTest {
     private val profiles = FakeAccountProfiles(profile)
     private val crashReports = FakeCrashReports()
     private val marker = FakeDeletionMarker()
+    private val session = FakeSessionState(signedIn = true)
 
-    private fun viewModel() =
-        AccountViewModel(
-            profiles,
-            crashReports,
-            SignOut(
-                connectivity,
-                userData,
-                authentication,
-                credentials,
-                CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
-            ),
-            idleDeleteAccount(connectivity, marker = marker),
-        )
+    private fun viewModel(
+        copy: LocalUserData = userData,
+        deletionMarker: DeletionMarker = marker,
+    ) = AccountViewModel(
+        profiles,
+        crashReports,
+        SignOut(
+            connectivity,
+            copy,
+            authentication,
+            credentials,
+            CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
+        ),
+        idleDeleteAccount(connectivity, marker = deletionMarker),
+        session,
+    )
 
     @Test
     fun showsTheSignedInProfileAndNoQuestion() {
@@ -146,40 +157,57 @@ class AccountViewModelTest {
     }
 
     @Test
-    fun crashReportsAreOffAtFirstAndTheSwitchWritesThrough() {
-        val viewModel = viewModel()
-        viewModel.uiState.value.sendCrashReports shouldBe false
-        viewModel.setCrashReports(true)
-        viewModel.uiState.value.sendCrashReports shouldBe true
-        crashReports.isSending() shouldBe true
-        viewModel.setCrashReports(false)
-        viewModel.uiState.value.sendCrashReports shouldBe false
-        crashReports.isSending() shouldBe false
-    }
+    fun crashReportsAreOffAtFirstAndTheSwitchWritesThrough(): Unit =
+        runBlocking {
+            val viewModel = viewModel()
+            viewModel.uiState.value.sendCrashReports shouldBe false
+            viewModel.setCrashReports(true)
+            viewModel.uiState.value.sendCrashReports shouldBe true
+            crashReports.isSending() shouldBe true
+            viewModel.setCrashReports(false)
+            viewModel.uiState.value.sendCrashReports shouldBe false
+            crashReports.isSending() shouldBe false
+        }
 
     @Test
-    fun theSwitchShowsTheStoredChoiceAndOpeningReadsItAgain() {
-        crashReports.setSending(true)
+    fun theSwitchShowsTheStoredChoiceAndOpeningReadsItAgain(): Unit =
+        runBlocking {
+            crashReports.setSending(true)
+            val viewModel = viewModel()
+            viewModel.uiState.value.sendCrashReports shouldBe true
+            crashReports.setSending(false)
+            viewModel.opened()
+            viewModel.uiState.value.sendCrashReports shouldBe false
+        }
+
+    @Test
+    fun theSwitchFollowsTheTapBeforeTheChoiceIsStored() {
         val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        crashReports.saveGate = gate
+
+        viewModel.setCrashReports(true)
+
         viewModel.uiState.value.sendCrashReports shouldBe true
-        crashReports.setSending(false)
-        viewModel.opened()
-        viewModel.uiState.value.sendCrashReports shouldBe false
+        crashReports.saved shouldBe false
+        gate.complete(Unit)
+        crashReports.saved shouldBe true
     }
 
     /** M2-132: the clear turns the choice off before it can fail, and a failed sign-out stays on this screen. */
     @Test
-    fun afterAFailedSignOutTheSwitchShowsTheStoredChoice() {
-        crashReports.setSending(true)
-        userData.clearFails = true
-        val viewModel = viewModel()
-        val gate = CompletableDeferred<Unit>()
-        userData.clearGate = gate
-        viewModel.signOut()
-        crashReports.setSending(false)
-        gate.complete(Unit)
-        viewModel.uiState.value shouldBe AccountUiState(profile, failed = true, sendCrashReports = false)
-    }
+    fun afterAFailedSignOutTheSwitchShowsTheStoredChoice(): Unit =
+        runBlocking {
+            crashReports.setSending(true)
+            userData.clearFails = true
+            val viewModel = viewModel()
+            val gate = CompletableDeferred<Unit>()
+            userData.clearGate = gate
+            viewModel.signOut()
+            crashReports.setSending(false)
+            gate.complete(Unit)
+            viewModel.uiState.value shouldBe AccountUiState(profile, failed = true, sendCrashReports = false)
+        }
 
     /** M2-133: signing out cancels an unfinished deletion, so it asks first, also with every change sent. */
     @Test
@@ -254,5 +282,80 @@ class AccountViewModelTest {
         viewModel.uiState.value.twoStepMessage shouldBe null
         viewModel.twoStepChanged(false)
         viewModel.uiState.value.twoStepMessage shouldBe TwoStepMessage.Off
+    }
+
+    @Test
+    fun aSignOutByTheSessionClosesTheQuestion() {
+        connectivity.online = false
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.uiState.value.question shouldBe SignOutQuestion.MayNotBeSent
+        session.signedIn = false
+        viewModel.uiState.value.question shouldBe null
+        viewModel.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun aQuestionThatAnswersAfterASignOutByTheSessionIsDropped() {
+        val gate = CompletableDeferred<Unit>()
+        val slow =
+            object : LocalUserData by userData {
+                override suspend fun awaitPendingWrites(): Boolean {
+                    gate.await()
+                    return false
+                }
+            }
+        val viewModel = viewModel(slow)
+        viewModel.signOut()
+        session.signedIn = false
+        viewModel.uiState.value.signingOut shouldBe false
+        gate.complete(Unit)
+        viewModel.uiState.value.question shouldBe null
+    }
+
+    @Test
+    fun aDeletionQuestionStillToComeWhenTheScreenWasLeftIsNotAsked() {
+        marker.saved = "me"
+        val gate = CompletableDeferred<Unit>()
+        val slow =
+            object : DeletionMarker by marker {
+                override suspend fun uid(): String? {
+                    gate.await()
+                    return marker.uid()
+                }
+            }
+        val viewModel = viewModel(deletionMarker = slow)
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        gate.complete(Unit)
+        viewModel.uiState.value.question shouldBe null
+        viewModel.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun aSignOutThatFailsAfterTheScreenWasLeftIsStillTold() {
+        val gate = CompletableDeferred<Unit>()
+        userData.clearGate = gate
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.cancelSignOut()
+        gate.complete(Unit)
+        viewModel.uiState.value.failed shouldBe true
+        viewModel.uiState.value.signingOut shouldBe false
+    }
+
+    @Test
+    fun aSignOutByTheSessionDropsTheMessagesNotYetShown() {
+        userData.clearFails = true
+        val viewModel = viewModel()
+        viewModel.signOut()
+        viewModel.uiState.value.failed shouldBe true
+        viewModel.passwordChanged()
+        viewModel.twoStepChanged(on = true)
+        session.signedIn = false
+        viewModel.uiState.value.passwordChanged shouldBe false
+        viewModel.uiState.value.twoStepMessage shouldBe null
+        viewModel.uiState.value.failed shouldBe false
     }
 }

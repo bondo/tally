@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
-export type Value = string | number | boolean | null | Date | typeof NOW;
+type Entry = string | number | boolean | null; // of a list; the SDK takes no request time in one
+export type Value = Entry | Date | typeof NOW | readonly Entry[];
 export type Doc = Readonly<Record<string, Value>>;
 export type World = ReadonlyMap<string, Doc>;
 export type Caller = {
@@ -94,10 +95,18 @@ function moves(x: Ctx, from: Value | undefined, to: Value | undefined): boolean 
     return typeof from === "string" && to === null && !isMember(x.after, from, x.uid);
 }
 
-// The users doc (P5, P9): householdId, always, and name, optional, a valid name when there.
+// M2-197 (M2.md N1): a list of at most 500 auto-ids.
+const listIds = (v: Value | undefined): boolean =>
+    v instanceof Array &&
+    v.length <= 500 &&
+    v.every((id) => typeof id === "string" && /^[A-Za-z0-9]{20}$/.test(id));
+
+// The users doc (P5, P9): householdId, always, name, optional, a valid name when there, and
+// pinned (M2-197), optional, list ids when there.
 const userDoc = (d: Doc): boolean =>
-    keysAre(d, "name" in d ? ["householdId", "name"] : ["householdId"]) &&
-    (!("name" in d) || validName(d.name));
+    keysAre(d, ["householdId", ...["name", "pinned"].filter((k) => k in d)]) &&
+    (!("name" in d) || validName(d.name)) &&
+    (!("pinned" in d) || listIds(d.pinned));
 
 // The one-household check of a member create: the caller's users doc holds null before the request
 // and `hid` after it.
@@ -330,7 +339,7 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
         create: (x, uid) =>
             x.authed && x.uid === uid && userDoc(x.doc) && x.doc.householdId === null,
         update: (x, uid) => {
-            const keys = userDoc(x.doc) && only(x.old, x.doc, ["householdId", "name"]);
+            const keys = userDoc(x.doc) && only(x.old, x.doc, ["householdId", "name", "pinned"]);
             return (
                 x.authed && x.uid === uid && keys && moves(x, x.old?.householdId, x.doc.householdId)
             );

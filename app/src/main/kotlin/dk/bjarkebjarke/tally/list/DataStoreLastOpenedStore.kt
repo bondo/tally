@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -13,9 +15,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
+/** Before a list id in the key of its filter; an id holds no slash, so it cannot be taken for a time's key. */
+private const val FILTER_PREFIX = "filter/"
+
 /**
- * The last-opened times (M2.md L18, OQ-35, privacy Q13) in an app-private [DataStore]: one long entry per list id,
- * which survives a restart but not a reinstall. A write that fails (disk, corrupt file) answers false.
+ * The last-opened times (M2.md L18, OQ-35, privacy Q13) and filters (M2-170) in an app-private [DataStore]: one long
+ * entry per list id, and one string entry per list whose filter was chosen, which survive a restart but not a
+ * reinstall. A write that fails (disk, corrupt file) answers false.
  */
 class DataStoreLastOpenedStore(
     private val dataStore: DataStore<Preferences>,
@@ -40,12 +46,27 @@ class DataStoreLastOpenedStore(
         atMs: Long,
     ) = write { it[longPreferencesKey(listId)] = atMs }
 
+    override suspend fun filter(listId: String): ItemFilter {
+        val stored =
+            try {
+                dataStore.data.first()[stringPreferencesKey(FILTER_PREFIX + listId)]
+            } catch (ignored: IOException) {
+                null // justified: an unreadable file is the same as no filter, the list shows everything
+            }
+        return ItemFilter.entries.firstOrNull { it.name == stored } ?: ItemFilter.ALL
+    }
+
+    override suspend fun saveFilter(
+        listId: String,
+        filter: ItemFilter,
+    ) = write { it[stringPreferencesKey(FILTER_PREFIX + listId)] = filter.name }
+
     override suspend fun retain(visible: Set<String>) =
         write { prefs ->
             prefs
                 .asMap()
                 .keys
-                .filter { it.name !in visible }
+                .filter { it.name.removePrefix(FILTER_PREFIX) !in visible }
                 .forEach { prefs.remove(it) }
         }
 

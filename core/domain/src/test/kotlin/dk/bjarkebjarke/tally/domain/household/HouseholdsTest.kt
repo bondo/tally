@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.household
 
+import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -10,6 +11,7 @@ import io.kotest.property.arbitrary.long
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CancellationException
 
 // trace: M2-175.1
 
@@ -142,6 +144,32 @@ class HouseholdsTest :
                     result shouldBe (if (denials < WRITE_ATTEMPTS) outcome else failed)
                     tries shouldBe minOf(denials + 1, WRITE_ATTEMPTS)
                 }
+            }
+        }
+
+        // trace: M2-173.1
+        test("a denied unshare is tried again, up to 3 tries in all, and the last denial is the answer") {
+            checkAll(Arb.int(0..WRITE_ATTEMPTS + 2)) { denials ->
+                var tries = 0
+                val denied = triesUntilAllowed { if (++tries <= denials) "denial $tries" else null }
+                denied shouldBe (if (denials < WRITE_ATTEMPTS) null else "denial $WRITE_ATTEMPTS")
+                tries shouldBe minOf(denials + 1, WRITE_ATTEMPTS)
+            }
+        }
+
+        // trace: M2-173.1
+        test("an unshare that fails for another reason, or is given up on, is not tried again") {
+            for (end in listOf(IllegalStateException("no connection"), CancellationException("given up"))) {
+                var tries = 0
+                val thrown =
+                    shouldThrowAny {
+                        triesUntilAllowed {
+                            if (++tries == 2) throw end
+                            "denied"
+                        }
+                    }
+                thrown shouldBe end
+                tries shouldBe 2
             }
         }
 

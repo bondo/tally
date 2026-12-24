@@ -9,7 +9,6 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -61,7 +60,7 @@ class DeleteHouseholdEmulatorTest {
             assertNull(read("users/$ann")["householdId"])
             assertNull(names.copy())
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
-            assertNull(SelfHealNotices(start, names, on.appScope).pending().first()) // no HH-06 state for the owner
+            assertNull(SelfHealNotices(start, names, on.appScope).startCheck()) // no HH-06 state for the owner
 
             signIn("Bob") // the tombstone: name cleared, createdBy null (Q1 A); Bob's start raises HH-06 (M1-31.1)
             val tombstone = read("households/$home")
@@ -96,14 +95,14 @@ class DeleteHouseholdEmulatorTest {
 
             val endsBeforeTheClear = HouseholdsEmulatorFixture.EndsBeforeTheClear(start)
             // resumed, no HH-06 state
-            assertNull(SelfHealNotices(endsBeforeTheClear, names, on.appScope).pending().first())
+            assertNull(SelfHealNotices(endsBeforeTheClear, names, on.appScope).startCheck())
             assertCleanedUp(home)
             assertEquals(home, read("users/$ann")["householdId"]) // kept, and the copy with it
             assertEquals(HouseholdNameCopy(home, "Home"), names.copy())
             assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Tombstone(ann)), start.read(ann))
 
             // the next start: the cleanup again, the clear
-            assertNull(SelfHealNotices(start, names, on.appScope).pending().first())
+            assertNull(SelfHealNotices(start, names, on.appScope).startCheck())
             assertNull(read("users/$ann")["householdId"])
             assertNull(names.copy())
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))

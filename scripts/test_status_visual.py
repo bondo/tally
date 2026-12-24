@@ -103,8 +103,7 @@ def pr(number, title="A-02: do the thing", draft=False, ci="passing", behind=Fal
 
 
 def issue(number, title, labels, created="2026-11-10T12:00:00Z", state="open", reason=None):
-    return {"number": number, "title": title, "state": state, "state_reason": reason,
-            "created_at": created, "labels": labels}
+    return {"number": number, "title": title, "state": state, "state_reason": reason, "created_at": created, "labels": labels}
 
 
 def data(prs=None, issues=None):
@@ -158,8 +157,15 @@ class Clip(unittest.TestCase):
 
 class TaskIdPatterns(unittest.TestCase):
     def test_pr_and_flag_titles_take_two_or_three_digit_task_ids(self):
-        for title, want in (("M1-99: x", "M1-99"), ("M1-100: x", "M1-100"), ("[owner] M1-999: x", "M1-999"), ("M1-O2: x", "M1-O2"), ("M1-FU: x", "M1-FU"),
-                            ("M1-184.1: x", "M1-184.1"), ("M1-184.1.2: x", "M1-184.1.2")):
+        for title, want in (
+            ("M1-99: x", "M1-99"),
+            ("M1-100: x", "M1-100"),
+            ("[owner] M1-999: x", "M1-999"),
+            ("M1-O2: x", "M1-O2"),
+            ("M1-FU: x", "M1-FU"),
+            ("M1-184.1: x", "M1-184.1"),
+            ("M1-184.1.2: x", "M1-184.1.2"),
+        ):
             m = status_visual.FLAG_TASK.match(title)
             self.assertIsNotNone(m, title)
             self.assertEqual(m.group(1), want)
@@ -188,8 +194,7 @@ class BuildModel(unittest.TestCase):
         ms = {m["id"]: m for m in model()["milestones"]}
         tasks_a = {t["id"]: t for t in ms["A"]["tasks"]}
         self.assertEqual([t["id"] for t in ms["A"]["tasks"]], ["A-01", "A-02", "A-03", "A-O1", "A-04"])
-        self.assertEqual({k: v["state"] for k, v in tasks_a.items()},
-                         {"A-01": "done", "A-02": "ready", "A-03": "dropped", "A-O1": "owner", "A-04": "blocked"})
+        self.assertEqual({k: v["state"] for k, v in tasks_a.items()}, {"A-01": "done", "A-02": "ready", "A-03": "dropped", "A-O1": "owner", "A-04": "blocked"})
         self.assertEqual(tasks_a["A-04"]["unmet"], [{"ref": "A-O1", "owner": True, "milestone": False}])
         self.assertEqual(tasks_a["A-04"]["deps"], ["A-O1"])
         self.assertEqual(tasks_a["A-02"]["title"], "Ready thing")
@@ -197,8 +202,10 @@ class BuildModel(unittest.TestCase):
 
     def test_a_burn_down_task_lists_its_implied_dependencies_as_deps(self):
         # owner decision 7242447401 item 2: the Mx-FU line of the file is empty, the page still draws its edges
-        fu = ('\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
-              'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n')
+        fu = (
+            '\n[[task]]\nid = "A-FU"\ntitle = "Burn down"\nmilestone = "A"\nstatus = "todo"\nassignee = "implementer"\n'
+            'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n'
+        )
         ms = {m["id"]: m for m in model(tasks=TASKS + fu)["milestones"]}
         row = next(t for t in ms["A"]["tasks"] if t["id"] == "A-FU")
         self.assertEqual(row["deps"], ["A-01", "A-02", "A-03", "A-04"])
@@ -243,14 +250,20 @@ class BuildModel(unittest.TestCase):
         self.assertEqual((tasks_a["A-02"]["state"], tasks_a["A-02"]["flag"]), ("blocked", "#21"))
 
     def test_blocked_labels_on_closed_or_unrelated_items_flag_nothing(self):
-        items = [issue(8, "A-02: x", ["blocked"], state="closed", reason="completed"), issue(9, "no task id", ["blocked"]),
-                 issue(10, "A-02: y", ["follow-up"]), issue(11, "Z-99: unknown task", ["blocked"])]
+        items = [
+            issue(8, "A-02: x", ["blocked"], state="closed", reason="completed"),
+            issue(9, "no task id", ["blocked"]),
+            issue(10, "A-02: y", ["follow-up"]),
+            issue(11, "Z-99: unknown task", ["blocked"]),
+        ]
         tasks_a = {t["id"]: t for t in model(issues=items)["milestones"][0]["tasks"]}
         self.assertEqual((tasks_a["A-02"]["state"], tasks_a["A-02"]["flag"]), ("ready", None))
 
     def test_an_owner_task_stays_an_owner_task_even_when_it_waits(self):
-        text = TASKS.replace('id = "A-O1"\ntitle = "Owner thing"\nmilestone = "A"\nstatus = "todo"\nassignee = "owner"\nrisk = "normal"\ndepends_on = []',
-                             'id = "A-O1"\ntitle = "Owner thing"\nmilestone = "A"\nstatus = "todo"\nassignee = "owner"\nrisk = "normal"\ndepends_on = ["A-02"]')
+        text = TASKS.replace(
+            'id = "A-O1"\ntitle = "Owner thing"\nmilestone = "A"\nstatus = "todo"\nassignee = "owner"\nrisk = "normal"\ndepends_on = []',
+            'id = "A-O1"\ntitle = "Owner thing"\nmilestone = "A"\nstatus = "todo"\nassignee = "owner"\nrisk = "normal"\ndepends_on = ["A-02"]',
+        )
         tasks_a = {t["id"]: t for t in model(tasks=text)["milestones"][0]["tasks"]}
         self.assertEqual((tasks_a["A-O1"]["state"], [u["ref"] for u in tasks_a["A-O1"]["unmet"]]), ("owner", ["A-02"]))
 
@@ -284,7 +297,7 @@ class BuildModel(unittest.TestCase):
             self.assertNotIn(absent, refs)
 
     def test_no_blockers_when_nothing_waits(self):
-        solo = TASKS.split("[[task]]\nid = \"A-04\"")[0]
+        solo = TASKS.split('[[task]]\nid = "A-04"')[0]
         m = model(tasks=solo)
         self.assertEqual([b for b in m["blockers"] if b["kind"] == "task"], [])
 
@@ -324,9 +337,11 @@ class BuildModel(unittest.TestCase):
             status_visual.build_model(TASKS, data(), "yesterday")
 
 
-PARKED = ('\n[[task]]\nid = "A-05"\ntitle = "Deferred thing"\nmilestone = "A"\nstatus = "parked"\nassignee = "implementer"\n'
-          'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
-          'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["A-05"]\n')
+PARKED = (
+    '\n[[task]]\nid = "A-05"\ntitle = "Deferred thing"\nmilestone = "A"\nstatus = "parked"\nassignee = "implementer"\n'
+    'risk = "normal"\nrisk_class = "B"\ndepends_on = []\n\n[[task]]\nid = "A-06"\ntitle = "Needs the deferred thing"\nmilestone = "A"\n'
+    'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["A-05"]\n'
+)
 
 
 class ParkedTasks(unittest.TestCase):
@@ -356,15 +371,16 @@ def rows(*specs):
     """The header of TASKS and one agent task per (id, milestone, status, deps) spec."""
     return TASKS.split("[[task]]")[0] + "".join(
         f'[[task]]\nid = "{i}"\ntitle = "t {i}"\nmilestone = "{m}"\nstatus = "{s}"\nassignee = "implementer"\n'
-        f'risk = "normal"\nrisk_class = "B"\ndepends_on = {json.dumps(d)}\n\n' for i, m, s, d in specs)
+        f'risk = "normal"\nrisk_class = "B"\ndepends_on = {json.dumps(d)}\n\n'
+        for i, m, s, d in specs
+    )
 
 
 class CurrentMilestone(unittest.TestCase):
     """A milestone whose only open tasks are parked is not the current one (R1-02, owner decision 7436163716)."""
 
     def test_a_milestone_with_only_parked_tasks_left_is_skipped(self):
-        text = rows(("A-01", "A", "parked", []), ("A-02", "A", "done", []), ("A-FU", "A", "done", []),
-                    ("B-01", "B", "todo", ["milestone:A"]))
+        text = rows(("A-01", "A", "parked", []), ("A-02", "A", "done", []), ("A-FU", "A", "done", []), ("B-01", "B", "todo", ["milestone:A"]))
         m = model(tasks=text)
         self.assertEqual(m["current"], "B")
         found = {t["id"]: t["state"] for ms in m["milestones"] for t in ms["tasks"]}
@@ -406,8 +422,19 @@ class RenderSvg(unittest.TestCase):
     def test_open_tasks_are_listed_in_full_with_a_status_word_and_what_they_wait_on(self):
         lines = texts(self.svg(prs=[pr(20)]))
         joined = "\n".join(lines)
-        for needle in ("A-02", "Ready thing", "in progress #20", "A-O1", "Owner thing", "owner to-do", "A-04", "Waits for the owner",
-                       "blocked", "B-01", "Next milestone"):
+        for needle in (
+            "A-02",
+            "Ready thing",
+            "in progress #20",
+            "A-O1",
+            "Owner thing",
+            "owner to-do",
+            "A-04",
+            "Waits for the owner",
+            "blocked",
+            "B-01",
+            "Next milestone",
+        ):
             self.assertIn(needle, joined)
         self.assertIn("waits on A-O1 (owner)", lines)
         self.assertIn("waits on all of A", lines)
@@ -424,8 +451,10 @@ class RenderSvg(unittest.TestCase):
         self.assertNotIn("Dropped thing", joined)
 
     def test_a_fully_done_milestone_shows_only_its_count(self):
-        text = TASKS.replace('status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["milestone:A"]',
-                             'status = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []')
+        text = TASKS.replace(
+            'status = "todo"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = ["milestone:A"]',
+            'status = "done"\nassignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []',
+        )
         lines = texts(status_visual.render_svg(model(tasks=text)))
         self.assertIn("1 done", lines)
         self.assertIn("100% 1/1", lines)
@@ -433,7 +462,9 @@ class RenderSvg(unittest.TestCase):
     def test_big_milestones_show_a_capped_number_of_open_tasks_and_count_the_rest(self):
         extra = "".join(
             f'\n[[task]]\nid = "A-{n:02d}"\ntitle = "Extra {n}"\nmilestone = "A"\nstatus = "todo"\n'
-            f'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n' for n in range(10, 40))
+            f'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n'
+            for n in range(10, 40)
+        )
         lines = texts(status_visual.render_svg(model(tasks=TASKS + extra)))
         shown = [line for line in lines if line.startswith("Extra ")]
         self.assertEqual(len(shown), status_visual.MAX_OPEN_PER_MILESTONE - 3)  # A-02, A-O1 and A-04 come first
@@ -451,17 +482,21 @@ class RenderSvg(unittest.TestCase):
     def test_every_text_color_has_enough_contrast_on_its_background_in_both_schemes(self):
         css = status_visual.CSS
         light, dark = css.split("@media (prefers-color-scheme: dark){")
+
         def fills(block):
             return {m.group(1): m.group(2) for m in re.finditer(r"\.(\w+)\{fill:(#[0-9a-f]{3,6})\}", block)}
+
         def lum(hexcolor):
             if len(hexcolor) == 4:
                 hexcolor = "#" + "".join(c * 2 for c in hexcolor[1:])
-            ch = [int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            ch = [int(hexcolor[i : i + 2], 16) / 255 for i in (1, 3, 5)]
             ch = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
             return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
         def ratio(a, b):
             hi, lo = sorted((lum(a), lum(b)), reverse=True)
             return (hi + 0.05) / (lo + 0.05)
+
         base = fills(light)
         scheme_light = dict(base)
         scheme_dark = dict(base, **fills(dark))
@@ -477,8 +512,10 @@ class RenderSvg(unittest.TestCase):
         self.assertIn('class="card"', svg)
 
     def test_task_states_have_distinct_marker_shapes(self):
-        extra = ('\n[[task]]\nid = "A-05"\ntitle = "Another ready thing"\nmilestone = "A"\nstatus = "todo"\n'
-                 'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n')
+        extra = (
+            '\n[[task]]\nid = "A-05"\ntitle = "Another ready thing"\nmilestone = "A"\nstatus = "todo"\n'
+            'assignee = "implementer"\nrisk = "normal"\nrisk_class = "B"\ndepends_on = []\n'
+        )
         svg = self.svg(prs=[pr(20)], tasks=TASKS + extra)
         for shape in ("mk-ready", "mk-progress", "mk-blocked", "mk-owner", "mk-done"):
             self.assertIn(shape, svg)
@@ -505,25 +542,43 @@ class RenderSvg(unittest.TestCase):
             self.assertNotIn(bad, low)
 
     def test_hostile_titles_are_escaped_and_the_svg_stays_well_formed(self):
-        nasty = ['<script>alert(1)</script>', '"><svg onload=alert(1)>', "]]><!-- x -->", "a&b&amp;c", "\x00\x08\x1b",
-                 "‮⁦evil", "x" * 5000, "<![CDATA[ x ]]>", "</text></svg><svg>"]
+        nasty = [
+            "<script>alert(1)</script>",
+            '"><svg onload=alert(1)>',
+            "]]><!-- x -->",
+            "a&b&amp;c",
+            "\x00\x08\x1b",
+            "‮⁦evil",
+            "x" * 5000,
+            "<![CDATA[ x ]]>",
+            "</text></svg><svg>",
+        ]
         for n, title in enumerate(nasty):
             with self.subTest(title=title[:20]):
-                svg = self.svg(prs=[pr(100 + n, title)], issues=[
-                    issue(200 + n, title, ["blocked", "owner-todo", "needs-owner"])])
+                svg = self.svg(prs=[pr(100 + n, title)], issues=[issue(200 + n, title, ["blocked", "owner-todo", "needs-owner"])])
                 texts(svg)  # raises unless well-formed
                 self.assertNotIn("<script", svg)
                 self.assertNotIn("onload", svg.replace("onload=alert(1)&gt;", ""))
                 self.assertLess(len(svg), 40_000)
 
     def test_hostile_task_and_milestone_text_is_escaped_clipped_and_well_formed(self):
-        nasty = ['<script>alert(1)</script>', '"><svg onload=alert(1)>', "a&b&amp;c", "</text></svg><svg>", "\u202eevil",
-                 "x" * 3000, "\u6f22" * 300, "<![CDATA[ x ]]>"]
+        nasty = [
+            "<script>alert(1)</script>",
+            '"><svg onload=alert(1)>',
+            "a&b&amp;c",
+            "</text></svg><svg>",
+            "\u202eevil",
+            "x" * 3000,
+            "\u6f22" * 300,
+            "<![CDATA[ x ]]>",
+        ]
         for title in nasty:
             with self.subTest(title=title[:20]):
-                text = (TASKS.replace('title = "Ready thing"', f"title = {json.dumps(title)}")
-                        .replace('title = "Alpha name"', f"title = {json.dumps(title[:30])}")
-                        .replace('purpose = "Build the alpha."', f"purpose = {json.dumps(title[:100])}"))
+                text = (
+                    TASKS.replace('title = "Ready thing"', f"title = {json.dumps(title)}")
+                    .replace('title = "Alpha name"', f"title = {json.dumps(title[:30])}")
+                    .replace('purpose = "Build the alpha."', f"purpose = {json.dumps(title[:100])}")
+                )
                 svg = status_visual.render_svg(model(tasks=text))
                 lines = texts(svg)  # raises unless well-formed
                 self.assertNotIn("<script", svg)
@@ -540,8 +595,10 @@ class RenderSvg(unittest.TestCase):
         self.assertLessEqual(status_visual.text_width(lines[0]), status_visual.MAX_TASK_TITLE)
 
     def test_every_text_has_a_fill_class_so_dark_mode_is_legible(self):
-        svg = self.svg(prs=[pr(20), pr(21, ci="failing", behind=True)], issues=[
-            issue(7, "[owner] A-O1: do it", ["owner-todo"]), issue(8, "b", ["blocked"]), issue(9, "n", ["needs-owner"])])
+        svg = self.svg(
+            prs=[pr(20), pr(21, ci="failing", behind=True)],
+            issues=[issue(7, "[owner] A-O1: do it", ["owner-todo"]), issue(8, "b", ["blocked"]), issue(9, "n", ["needs-owner"])],
+        )
         fills = {"fg", "muted", "ok", "info", "warn", "bad"}
         els = list(ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text"))
         self.assertGreater(len(els), 20)
@@ -602,8 +659,21 @@ class Cli(unittest.TestCase):
     def render(self, d, *extra, env=None):
         (d / "t.toml").write_text(TASKS)
         (d / "in.json").write_text(json.dumps(data(prs=[pr(20)])))
-        return self.run_cli("render", "--tasks", str(d / "t.toml"), "--input", str(d / "in.json"), "--now", NOW,
-                            "--svg", str(d / "s.svg"), "--json", str(d / "s.json"), *extra, env=env)
+        return self.run_cli(
+            "render",
+            "--tasks",
+            str(d / "t.toml"),
+            "--input",
+            str(d / "in.json"),
+            "--now",
+            NOW,
+            "--svg",
+            str(d / "s.svg"),
+            "--json",
+            str(d / "s.json"),
+            *extra,
+            env=env,
+        )
 
     def test_render_writes_the_detail_page_next_to_the_svg_by_default(self):
         with tempfile.TemporaryDirectory() as d:
@@ -635,8 +705,9 @@ class Cli(unittest.TestCase):
             d = Path(d)
             (d / "t.toml").write_text(TASKS)
             (d / "in.json").write_text(json.dumps(data(prs=[pr(20)])))
-            r = self.run_cli("render", "--tasks", str(d / "t.toml"), "--input", str(d / "in.json"), "--now", NOW,
-                             "--svg", str(d / "s.svg"), "--json", str(d / "s.json"))
+            r = self.run_cli(
+                "render", "--tasks", str(d / "t.toml"), "--input", str(d / "in.json"), "--now", NOW, "--svg", str(d / "s.svg"), "--json", str(d / "s.json")
+            )
             self.assertEqual(r.returncode, 0, r.stderr)
             texts((d / "s.svg").read_text())
             self.assertEqual(json.loads((d / "s.json").read_text())["generated_at"], NOW)
@@ -646,15 +717,17 @@ class Cli(unittest.TestCase):
             d = Path(d)
             (d / "t.toml").write_text(TASKS)
             (d / "in.json").write_text("{not json")
-            r = self.run_cli("render", "--tasks", str(d / "t.toml"), "--input", str(d / "in.json"), "--now", NOW,
-                             "--svg", str(d / "s.svg"), "--json", str(d / "s.json"))
+            r = self.run_cli(
+                "render", "--tasks", str(d / "t.toml"), "--input", str(d / "in.json"), "--now", NOW, "--svg", str(d / "s.svg"), "--json", str(d / "s.json")
+            )
             self.assertEqual(r.returncode, 2)
             self.assertIn("error", r.stderr)
             self.assertFalse((d / "s.svg").exists())
 
     def test_missing_input_file_exits_2(self):
-        r = self.run_cli("render", "--tasks", "/nonexistent.toml", "--input", "/nonexistent.json", "--now", NOW,
-                         "--svg", "/tmp/never.svg", "--json", "/tmp/never.json")
+        r = self.run_cli(
+            "render", "--tasks", "/nonexistent.toml", "--input", "/nonexistent.json", "--now", NOW, "--svg", "/tmp/never.svg", "--json", "/tmp/never.json"
+        )
         self.assertEqual(r.returncode, 2)
 
     def test_same_exit_codes(self):
@@ -695,8 +768,15 @@ class FakeApi:
 
 def api_pr(number, sha, draft=False, title="t", repo="o/r", assoc="OWNER", labels=()):
     head = {"sha": sha, "repo": {"full_name": repo} if repo else None}
-    return {"number": number, "title": title, "draft": draft, "head": head, "state": "open", "author_association": assoc,
-            "labels": [{"name": x} for x in labels]}
+    return {
+        "number": number,
+        "title": title,
+        "draft": draft,
+        "head": head,
+        "state": "open",
+        "author_association": assoc,
+        "labels": [{"name": x} for x in labels],
+    }
 
 
 def run(status, conclusion=None, name="unit"):
@@ -704,8 +784,15 @@ def run(status, conclusion=None, name="unit"):
 
 
 def api_issue(number, labels, title="t", state="open", pull=False, assoc="OWNER"):
-    d = {"number": number, "title": title, "state": state, "state_reason": None, "author_association": assoc,
-         "created_at": "2026-11-10T12:00:00Z", "labels": [{"name": x} for x in labels]}
+    d = {
+        "number": number,
+        "title": title,
+        "state": state,
+        "state_reason": None,
+        "author_association": assoc,
+        "created_at": "2026-11-10T12:00:00Z",
+        "labels": [{"name": x} for x in labels],
+    }
     if pull:
         d["pull_request"] = {"url": "x"}
     return d
@@ -741,6 +828,7 @@ class Fetch(unittest.TestCase):
     def test_the_latest_run_of_a_check_counts_and_a_ready_pr_needs_every_slow_job(self):  # 7956734919 (M2-165)
         def check(name, conclusion, rid):
             return {**run("completed", conclusion, name=name), "id": rid}
+
         slow = [check(n, "success", 1) for n in status_fetch.merge_ready.SLOW_JOBS]
         self.assertEqual(self.ci([*slow, check("guards", "failure", 2), check("guards", "success", 3)], draft=False), "passing")
         self.assertEqual(self.ci([*slow, check("guards", "success", 2), check("guards", "failure", 3)], draft=False), "failing")
@@ -759,9 +847,16 @@ class Fetch(unittest.TestCase):
         self.assertEqual(self.ci([run("completed", "failure"), run("in_progress", name="publish")]), "failing")
 
     def test_fork_prs_from_outsiders_are_dropped_before_any_other_call(self):
-        api = FakeApi(pulls=[api_pr(1, "s1"), api_pr(2, "s2", repo="evil/r", assoc="NONE"),
-                             api_pr(3, "s3", repo=None, assoc="CONTRIBUTOR"), api_pr(4, "s4", repo="x/r", assoc="FIRST_TIME_CONTRIBUTOR"),
-                             api_pr(5, "s5", repo="friend/r", assoc="COLLABORATOR"), api_pr(6, "s6", repo="o/r", assoc="NONE")])
+        api = FakeApi(
+            pulls=[
+                api_pr(1, "s1"),
+                api_pr(2, "s2", repo="evil/r", assoc="NONE"),
+                api_pr(3, "s3", repo=None, assoc="CONTRIBUTOR"),
+                api_pr(4, "s4", repo="x/r", assoc="FIRST_TIME_CONTRIBUTOR"),
+                api_pr(5, "s5", repo="friend/r", assoc="COLLABORATOR"),
+                api_pr(6, "s6", repo="o/r", assoc="NONE"),
+            ]
+        )
         self.assertEqual([p["number"] for p in self.fetch(api)["prs"]], [1, 5, 6])
         self.assertFalse(any(f"/pulls/{n}" in p or f"s{n}/" in p for p in api.paths for n in (2, 3, 4)), api.paths)
 
@@ -794,12 +889,14 @@ class Fetch(unittest.TestCase):
         self.assertEqual((prs[1]["labels"], prs[2]["labels"]), (["blocked", "risk:high"], []))
 
     def test_issues_are_merged_by_number_without_prs_and_labels_flattened(self):
-        api = FakeApi(issues={
-            "owner-todo": [api_issue(7, ["owner-todo", "needs-owner"]), api_issue(8, ["owner-todo"], state="closed")],
-            "needs-owner": [api_issue(7, ["owner-todo", "needs-owner"]), api_issue(30, ["needs-owner"], pull=True)],
-            "blocked": [api_issue(9, ["blocked"])],
-            "follow-up": [api_issue(10, ["follow-up"])],
-        })
+        api = FakeApi(
+            issues={
+                "owner-todo": [api_issue(7, ["owner-todo", "needs-owner"]), api_issue(8, ["owner-todo"], state="closed")],
+                "needs-owner": [api_issue(7, ["owner-todo", "needs-owner"]), api_issue(30, ["needs-owner"], pull=True)],
+                "blocked": [api_issue(9, ["blocked"])],
+                "follow-up": [api_issue(10, ["follow-up"])],
+            }
+        )
         issues = {i["number"]: i for i in self.fetch(api)["issues"]}
         self.assertEqual(sorted(issues), [7, 8, 9, 10])
         self.assertEqual(issues[7]["labels"], ["owner-todo", "needs-owner"])
@@ -809,8 +906,9 @@ class Fetch(unittest.TestCase):
         for label in ("owner-todo", "needs-owner", "blocked", "follow-up"):
             for assoc in ("NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "MANNEQUIN"):
                 with self.subTest(label=label, assoc=assoc):
-                    api = FakeApi(issues={label: [api_issue(99, [label], title="BUY CHEAP STUFF at evil.example", assoc=assoc),
-                                                  api_issue(5, [label], title="mine")]})
+                    api = FakeApi(
+                        issues={label: [api_issue(99, [label], title="BUY CHEAP STUFF at evil.example", assoc=assoc), api_issue(5, [label], title="mine")]}
+                    )
                     out = self.fetch(api)
                     self.assertEqual([i["number"] for i in out["issues"]], [5])
                     self.assertNotIn("evil.example", json.dumps(out))
@@ -820,13 +918,18 @@ class Fetch(unittest.TestCase):
         self.assertEqual([i["number"] for i in self.fetch(api)["issues"]], [1, 2, 3])
 
     def test_outside_questions_are_only_counted(self):
-        api = FakeApi(issues={"needs-owner": [
-            api_issue(10, ["needs-owner"], title="outside one", assoc="NONE"),
-            api_issue(11, ["needs-owner"], title="outside two", assoc="CONTRIBUTOR"),
-            api_issue(12, ["needs-owner"], title="trusted", assoc="OWNER"),
-            api_issue(13, ["needs-owner"], title="closed", assoc="NONE", state="closed"),
-            api_issue(14, ["needs-owner"], title="a pull", assoc="NONE", pull=True)],
-            "blocked": [api_issue(15, ["blocked"], assoc="NONE")]})
+        api = FakeApi(
+            issues={
+                "needs-owner": [
+                    api_issue(10, ["needs-owner"], title="outside one", assoc="NONE"),
+                    api_issue(11, ["needs-owner"], title="outside two", assoc="CONTRIBUTOR"),
+                    api_issue(12, ["needs-owner"], title="trusted", assoc="OWNER"),
+                    api_issue(13, ["needs-owner"], title="closed", assoc="NONE", state="closed"),
+                    api_issue(14, ["needs-owner"], title="a pull", assoc="NONE", pull=True),
+                ],
+                "blocked": [api_issue(15, ["blocked"], assoc="NONE")],
+            }
+        )
         out = self.fetch(api)
         self.assertEqual(out["outside_questions"], 2)
         self.assertEqual([i["number"] for i in out["issues"]], [12])
@@ -897,8 +1000,11 @@ class GhApi(unittest.TestCase):
             self.call("repos/o/r/commits/s/check-runs?per_page=100", [json.dumps({"total_count": 3, "check_runs": [{"name": "a"}]})])
 
     def test_per_page_is_dropped_wherever_it_sits_in_the_query(self):
-        for path, want in (("?per_page=100", "?per_page=100"), ("?per_page=100&state=open", "?state=open&per_page=100"),
-                           ("?state=open&per_page=100", "?state=open&per_page=100")):
+        for path, want in (
+            ("?per_page=100", "?per_page=100"),
+            ("?per_page=100&state=open", "?state=open&per_page=100"),
+            ("?state=open&per_page=100", "?state=open&per_page=100"),
+        ):
             self.assertEqual(self.call("repos/o/r/issues" + path, ["[]"])[1].call_args.args[0][-1], f"repos/o/r/issues{want}&page=1")
 
     def test_an_empty_array_stays_empty(self):
@@ -924,7 +1030,7 @@ COV = {
     "areas": {"START": {"system": True, "stories": 1}, "AUTH": {"system": False, "stories": 2}},
     "stories": {"system": ["START-01"], "below": ["AUTH-01", "AUTH-02"], "untraced": []},
 }
-TITLES = {"M1": "First <b>& \"milestone\"", "M2": "Second"}
+TITLES = {"M1": 'First <b>& "milestone"', "M2": "Second"}
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 

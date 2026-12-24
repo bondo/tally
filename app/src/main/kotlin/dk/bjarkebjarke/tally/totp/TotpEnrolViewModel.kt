@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
 import dk.bjarkebjarke.tally.domain.session.TotpCode
 import dk.bjarkebjarke.tally.domain.session.TotpMultiFactor
@@ -21,8 +22,9 @@ import javax.inject.Inject
  * no call goes out. A code that is not six digits, or a wrong one, is a field error; the other answers are one error
  * of [TotpEnrolError], among them the refusal of an enrollment (owner decision 7626168106 on #808) and a missing
  * recent sign-in, which the screen answers with the sign-in step. This view model's own state (key, URI and code) is
- * cleared on [closed], when the factor is on and when nobody is signed in any more; none of it is kept in a saved
- * state. A second key for the same account is a setup that started over ([TotpEnrolUiState.startedOver]), also
+ * cleared on [closed], when the factor is on and when nobody is signed in any more (an answer or the session says
+ * so; the session also drops an answer still to come); none of it is kept in a saved state. A second key for the
+ * same account is a setup that started over ([TotpEnrolUiState.startedOver]), also
  * after Android closed the app in between (M2-168). The singleton adapter keeps the last key until the next start or a
  * successful finish (a `cancelEnrollment()` on the port is a follow-up).
  */
@@ -32,10 +34,26 @@ class TotpEnrolViewModel
     constructor(
         private val factor: TotpMultiFactor,
         private val keyNote: TotpKeyNote,
+        session: SessionState,
         private val profiles: AccountProfiles,
     ) : ViewModel() {
         private val state = MutableStateFlow(fresh())
         val uiState: StateFlow<TotpEnrolUiState> = state.asStateFlow()
+
+        /** How often nobody was signed in: an answer asked for before the last time is dropped. */
+        private var signOuts = 0
+
+        init {
+            // Nobody signed in, by the session: nothing here is told to the next account.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn ->
+                    if (!signedIn) {
+                        signOuts++
+                        state.value = fresh()
+                    }
+                }
+            }
+        }
 
         private fun fresh(): TotpEnrolUiState = TotpEnrolUiState(offered = profiles.current().hasPassword)
 
@@ -46,11 +64,14 @@ class TotpEnrolViewModel
         fun continueFromWarning() {
             if (!state.value.offered || state.value.busy) return
             state.update { it.copy(busy = true, error = null) }
+            val asked = signOuts
+            val email = profiles.current().email
             viewModelScope.launch {
                 val start = factor.startEnrollment()
                 val setup = start.setup
                 val startedOver =
-                    start.answer == TotpAnswer.Done && setup != null && keyNote.keyGivenTo(profiles.current().email)
+                    start.answer == TotpAnswer.Done && setup != null && keyNote.keyGivenTo(email)
+                if (asked != signOuts) return@launch
                 state.update {
                     when {
                         start.answer == TotpAnswer.NotSignedIn -> {
@@ -93,15 +114,22 @@ class TotpEnrolViewModel
                 return
             }
             state.update { it.copy(busy = true, codeWrong = false, error = null) }
+            val asked = signOuts
+            val email = profiles.current().email
             viewModelScope.launch {
                 val answer = factor.finishEnrollment(code)
-                if (answer == TotpAnswer.Done) keyNote.finished()
+                // Only this account's note: another may have signed in and got a key since.
+                if (answer == TotpAnswer.Done && keyNote.account == email) keyNote.finished()
+                if (asked != signOuts) return@launch
                 state.update { it.finished(answer, submitted, fresh()) }
             }
         }
 
-        /** The screen was left: the key and the code are forgotten, unless a call still runs. */
-        fun closed() = state.update { if (it.busy) it else fresh() }
+        /**
+         * The screen was left: the key and the code are forgotten, unless a call still runs. A factor turned on while
+         * the screen was closing is still to be told ([TotpEnrolUiState.done]).
+         */
+        fun closed() = state.update { if (it.busy || it.done) it else fresh() }
 
         /** Whoever followed [TotpEnrolUiState.done] has said so: the flag is spent. */
         fun doneShown() = state.update { it.copy(done = false) }
