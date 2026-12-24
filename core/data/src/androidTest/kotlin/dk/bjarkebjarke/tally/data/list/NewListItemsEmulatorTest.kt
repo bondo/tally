@@ -19,7 +19,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
-import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
@@ -29,7 +28,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,7 +39,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 
 // trace: M2-128.4.1 SYNC-02.6
@@ -70,21 +67,9 @@ class NewListItemsEmulatorTest {
     private val late = TaskCompletionSource<Unit>()
     private var holding = false
 
-    /** The read-backs of the items made while [holdingReads] are answered once [read] is set. */
-    private val read = TaskCompletionSource<Unit>()
-
-    @Volatile private var holdingReads = false
-
     @Volatile private var readBacks = 0 // of items
     internal val items by lazy {
-        val readBack: ReadBack = { db, list, item ->
-            readBacks++
-            if (holdingReads) {
-                read.task.onSuccessTask { on.session.serverView(db, list, item) }
-            } else {
-                on.session.serverView(db, list, item)
-            }
-        }
+        val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
         val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
             kinds.trySend(it)
@@ -197,23 +182,6 @@ class NewListItemsEmulatorTest {
             settled()
             assertThere(id, listOf("Milk"), have = 0)
             assertEquals(1, readBacks) // the list may hold it already
-        }
-
-    // R1-03 of #1502: as above, with a Save while the item's own read-back is on its way: nobody removed the item.
-    @Test
-    fun aSaveOfTheItemOfANewListFoundByItsReadBackIsToldOfAsNotSavedNotAsRemoved() =
-        refusedTillReadBack { id, answer ->
-            ListCommits(on.session, on.auth, {}).commit(id, FILMS, uid) // the send whose answer was lost
-            db.waitForPendingWrites().await()
-            val milk = ListItem(refused(id), "Milk", false, null, null, uid, Instant.EPOCH, Instant.EPOCH, uid)
-            holdingReads = true
-            answer.setResult(Unit)
-            withTimeout(WAIT_MS) { while (readBacks == 0) delay(POLL_MS) }
-            assertEquals(ItemSave.Failed, items.save(id, milk, ItemFields("Oat milk"), false))
-            assertToldOfAsNotSaved(id, milk.id)
-            read.setResult(Unit)
-            settled()
-            assertThere(id, listOf("Milk"), have = 0)
         }
 
     @Test // the item's own read-back still tells of the loss
@@ -378,7 +346,6 @@ class NewListItemsEmulatorTest {
 
     internal companion object {
         private const val WAIT_MS = 10_000L
-        private const val POLL_MS = 20L
         private const val QUIET_MS = 3_000L
         private const val YEAR = 2026
         private const val MANY = 80

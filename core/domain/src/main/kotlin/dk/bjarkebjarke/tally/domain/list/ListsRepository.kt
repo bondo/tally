@@ -95,10 +95,7 @@ sealed interface ListDeletion {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written or deleted. */
     data object ReadOnly : ListDeletion
 
-    /**
-     * Signed out, the list not one of the visible ones, or the server refused the flag, as it does for a new list it
-     * refused, which is then not sent again (M2-128.4.2). Nothing deleted.
-     */
+    /** Signed out, the list not one of the visible ones, or the server refused the flag. Nothing deleted. */
     data object Failed : ListDeletion
 }
 

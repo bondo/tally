@@ -324,37 +324,10 @@ class DeniedCreatesTest :
             creates.answered("l", "x", 22) shouldBe listOf(GivenBack(false, listOf("rename" to Edit("x", setOf(Name)))))
         }
 
-        // R1-03 of #1502: a Save of an item missing from the phone's copy as its create was refused is not told of as
-        // "this item was removed". Negative: an item not created here, of another list, landed or lost; and one created
-        // again since (an Undo), which the copy shows.
-        test("an item waits while its last create is denied and not answered") {
-            val creates = DeniedCreates<String>()
-            creates.waiting("l", "x") shouldBe false
-            creates.sent("l", "x", 1)
-            creates.waiting("l", "x") shouldBe false
-            creates.denied("l", "x", 1)
-            creates.waiting("l", "x") shouldBe true
-            creates.waiting("m", "x") shouldBe false
-            creates.waiting("l", "y") shouldBe false
-            creates.sent("l", "x", 2)
-            creates.waiting("l", "x") shouldBe false
-            creates.denied("l", "x", 2)
-            creates.updateSent("l", 3, SetHave("x", true))
-            creates.found("l", "x", 2, false) shouldBe emptyList()
-            creates.waiting("l", "x") shouldBe true // for the answer of the tick
-            creates.answered("l", "x", 3) shouldBe listOf(GivenBack(false, emptyList<Pair<String, ItemChange>>()))
-            creates.waiting("l", "x") shouldBe false
-            creates.sent("l", "x", 4)
-            creates.denied("l", "x", 4)
-            creates.gone("l", "x", 4)
-            creates.waiting("l", "x") shouldBe false
-        }
-
         // Property: over random creates, denials, answers, finds and losses of one item's creates, each in any state,
         // with ticks and edits queued between them and denied or landed in a random order, each answered once, each
         // denial is answered as the oracle says, and an answered or found create gives back what the oracle does,
-        // then or once the last change queued before its find is answered (M2-20.4.2). After each step the item waits
-        // as the oracle's last create does (R1-03 of #1502).
+        // then or once the last change queued before its find is answered (M2-20.4.2).
         test("each denied tick or edit is held, quiet or classified as its create's state says") {
             val step =
                 Arb.bind(
@@ -423,10 +396,6 @@ class DeniedCreatesTest :
                             creates.gone("l", "x", create)
                             oracle.gone(create)
                         }
-                    }
-                    withClue("waiting after $steps") {
-                        val last = oracle.creates.values.lastOrNull()
-                        creates.waiting("l", "x") shouldBe (last?.state in setOf("denied", "found"))
                     }
                 }
             }
