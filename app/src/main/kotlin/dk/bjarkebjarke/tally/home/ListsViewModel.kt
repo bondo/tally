@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -103,9 +104,12 @@ class ListsViewModel
 
         private var lastRead: LastRead? = null
 
-        /** What is kept for [user] while the lists are not listened to: nothing of another user's or household's. */
+        /**
+         * What is kept for [user] while the lists are not listened to: nothing of another user's, and after a change of
+         * household only the lists they created.
+         */
         private fun readOf(user: CurrentUser?): LastRead? {
-            lastRead = user?.let { lastRead?.takeIf { read -> read.user == user } ?: LastRead(user) }
+            lastRead = user?.let { lastRead?.takeIf { read -> read.user == user } ?: LastRead(it, lastRead) }
             return lastRead
         }
 
@@ -192,8 +196,12 @@ private data class Overview(
 /** The last read and member names for [user]. */
 private class LastRead(
     val user: CurrentUser,
+    before: LastRead? = null,
 ) {
-    var overview: Overview? = null
+    var overview: Overview? =
+        before?.takeIf { it.user.uid == user.uid }?.overview?.let { kept ->
+            kept.copy(lists = kept.lists?.filter { it.createdBy == user.uid })
+        }
     var names: Map<String, String> = emptyMap()
 }
 
@@ -203,14 +211,19 @@ private class Sources(
     private val details: HouseholdDetails,
     private val showing: Flow<Boolean>,
 ) {
-    /** While not shown: what [last] holds, or null when there is nothing. */
+    /**
+     * While not shown: what [last] holds. With nothing yet, as after a restart with a list open, it is read once: Back
+     * then has rows, the start knows when it is drawn, and sign-out knows what is unsent.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
-            if (shown) {
-                lists.overview().map { read -> Overview(read).also { last.overview = it } }
-            } else {
-                flowOf(last.overview?.copy(stale = true))
+            val kept = last.overview
+            val read = lists.overview().map { read -> Overview(read).also { last.overview = it } }
+            when {
+                shown -> read
+                kept != null -> flowOf(kept.copy(stale = true))
+                else -> read.take(1).map { it.copy(stale = true) }
             }
         }
 

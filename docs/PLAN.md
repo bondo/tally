@@ -405,7 +405,7 @@ Rules of thumb:
 
   | Screen | Reads per open (or re-read after 30 min) |
   |---|---|
-  | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read). Listened to only while the Lists screen shows, and 5 s after (M3-24.6): back within 30 minutes only changed documents. On a change of a shared list each phone on the Lists screen reads the list doc + 2 rules reads; one with a list open none of these (`ReadEstimate.overviewChange`) |
+  | Overview | own list docs + (in a household: shared list docs + 2 rules reads, the member doc and the household doc; the `createdBy` query has no rules read). Listened to only while the Lists screen shows, and 5 s after (M3-24.6); a start with another screen over it reads it once. Back within 30 minutes only changed documents (the new listeners' rules reads are not counted). On a change of a shared list each phone on the Lists screen reads the list doc + 2 rules reads; one with a list open for over 5 s none of these (`ReadEstimate.overviewChange`) |
   | Open list, own | 1 list doc + n items + 1 rules read (the list doc, for the items query) |
   | Open list, shared | 1 + n + 1 + 2 (the household's two) |
   | Open list, in a household: the names, and the loss of someone else's list (M2-225) | the household doc (1 + 1 rules read) and the members query (m member docs + 2 rules reads), which the names listen to on any list. The listeners that end someone else's shared list once the household is deleted or the caller removed are on the same two: the client sends one listen per query, so they add nothing. Not in the example below nor in `ReadEstimate` |
