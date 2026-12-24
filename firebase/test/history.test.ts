@@ -13,7 +13,7 @@ import { account, report, run, target, tryHistory } from "./history-try";
 
 // M3-06, the history spike (docs/milestones/M3.md H7 to H11, H15; docs/adr/0006-history-logs.md): the block of
 // history-try.rules on top of firestore.rules, never deployed; M3-08 and M3-09 move it there with full tests.
-// trace: M3-06
+// trace: M3-06 M3-24.9
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Query = firebase.firestore.Query;
@@ -25,6 +25,7 @@ let alice: Clients;
 let bob: Clients;
 let carol: Clients;
 let eve: Clients;
+let rita: Clients;
 
 // Alice made LIST and shared it with HOME, bob's household; carol is a member, rita was removed, eve a stranger.
 const [ALICE, BOB, RITA, HOME] = [h.UID, "bob", "rita", "household00000000001"];
@@ -35,9 +36,12 @@ const increment = (n: number): unknown => firebase.firestore.FieldValue.incremen
 const at = (ms: number): firebase.firestore.Timestamp =>
     firebase.firestore.Timestamp.fromMillis(FROM + ms);
 const item = (n: number): string => `lists/${LIST}/items/${h.itemId(String(n))}`;
-const log = (uid: string): string => `lists/${LIST}/history/${uid}`;
+// A log's id is 20 letters or digits and says nothing of its writer, whose uid is in its document (H7, H8). Here
+// it is a name filled up with zeros: that of a person's first log is their uid.
+const log = (name: string): string => `lists/${LIST}/history/${name.padEnd(20, "0")}`;
+const [OLD, CLOSED] = ["bobOld", "closed"]; // bob's from before the share, still open; one with no uid any more
 const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
-const entryId = (uid: string, n: number): string => `${log(uid)}/changes/${cid(n)}`;
+const entryId = (name: string, n: number): string => `${log(name)}/changes/${cid(n)}`;
 const entry = (after: Fields | null, more: Fields = {}, n = 1): Fields => ({
     ...{ item: h.itemId(String(n)), before: { name: "Milk" }, after, at: NOW, base: null, ...more },
 });
@@ -47,12 +51,20 @@ const PLAIN: Fields = {
 };
 const list = (more: Fields = {}): Fields => ({ ...PLAIN, historyFrom: at(0), ...more });
 const by = (uid: string, fields: Fields): Fields => ({ ...fields, updatedAt: NOW, updatedBy: uid });
-// Each log holds entries 1 to 4: long before the share, 1 ms before it, at it and 1 ms after it.
+// A log holds entries 1 to 4: long before the share, 1 ms before it, at it and 1 ms after it; without those
+// from before its `since`.
 const TIMES = [-1000, -1, 0, 1];
-const logOf = (uid: string): Record<string, Fields> => ({
-    [log(uid)]: { since: at(-1000) },
-    ...Object.fromEntries(TIMES.map((t, i) => [entryId(uid, i + 1), entry({}, { at: at(t) })])),
+const logOf = (name: string, uid = name, since = -1000): Record<string, Fields> => ({
+    [log(name)]: { uid, since: at(since) },
+    ...Object.fromEntries(
+        TIMES.map((t, i): [string, Fields] => [
+            entryId(name, i + 1),
+            entry({}, { at: at(t) }),
+        ]).slice(TIMES.findIndex((t) => t >= since)),
+    ),
 });
+const member = (joined: number): Fields => ({ role: "member", joinedAt: at(joined) });
+const opened = (uid: string): Fields => ({ uid, since: NOW });
 
 async function seed(docs: Record<string, Fields>): Promise<void> {
     await env.withSecurityRulesDisabled(async (admin) => {
@@ -63,8 +75,12 @@ async function seed(docs: Record<string, Fields>): Promise<void> {
 }
 // The data of one document, or undefined, as the list's creator reads it.
 const stored = async (p: string): Promise<unknown> => (await alice.verified.doc(p).get()).data();
-const changes = (db: h.Db, uid: string): Query => db.collection(`${log(uid)}/changes`);
-const inOrder = (db: h.Db, uid: string): Query => changes(db, uid).orderBy("at");
+const changes = (db: h.Db, name: string): Query => db.collection(`${log(name)}/changes`);
+const inOrder = (db: h.Db, name: string): Query => changes(db, name).orderBy("at");
+const logs = (db: h.Db): Query => db.collection(`lists/${LIST}/history`);
+// Closing a log (H9): one write takes the uid out.
+const close = (db: h.Db, name: string, more: Fields = {}): Promise<void> =>
+    db.doc(log(name)).update({ uid: null, until: NOW, ...more });
 // The running numbers of a query's entries, in the order of its result.
 const numbers = (result: firebase.firestore.QuerySnapshot): number[] =>
     result.docs.map((d) => Number(d.id.slice(0, 8)));
@@ -96,11 +112,11 @@ function counted(db: h.Db, uid: string, write: Counted, id = 5, more: Fields = {
 }
 const TICK: Counted = [{ have: true }, 0, 1];
 const UNTICK: Counted = [{ have: false }, 0, -1];
-// A rename of item 1 with its entry `n`, in the log of `owner`.
-const rename = (db: h.Db, uid: string, n: number, name: string, more: Fields = {}, owner = uid) =>
+// A rename of item 1 with its entry `n`, in the log `into`.
+const rename = (db: h.Db, uid: string, n: number, name: string, more: Fields = {}, into = uid) =>
     commit(db, [
         [item(1), by(uid, { name })],
-        [entryId(owner, n), entry({ name }, more), "set"],
+        [entryId(into, n), entry({ name }, more), "set"],
     ]);
 
 beforeAll(async () => {
@@ -115,20 +131,24 @@ beforeEach(async () => {
     bob = h.connect(env, BOB);
     carol = h.connect(env, "carol");
     eve = h.connect(env, "eve");
+    rita = h.connect(env, RITA);
     await env.clearFirestore();
     await seed({
         [`households/${HOME}`]: { name: "Home", createdBy: BOB, ownerUid: BOB, deleted: false },
-        [`households/${HOME}/members/${ALICE}`]: { role: "member" },
-        [`households/${HOME}/members/${BOB}`]: { role: "owner" },
-        [`households/${HOME}/members/carol`]: { role: "member" },
+        [`households/${HOME}/members/${ALICE}`]: member(-2000),
+        [`households/${HOME}/members/${BOB}`]: { ...member(-2000), role: "owner" },
+        [`households/${HOME}/members/carol`]: member(-2000),
         [`lists/${LIST}`]: list(),
         [item(1)]: {
             ...ADD,
             ...{ name: "Milk", createdBy: ALICE, updatedAt: at(0), updatedBy: ALICE },
         },
         ...logOf(ALICE),
-        ...logOf(BOB),
+        ...logOf(BOB, BOB, 0),
+        ...logOf(OLD, BOB),
         ...logOf(RITA),
+        ...logOf(CLOSED),
+        [log(CLOSED)]: { uid: null, since: at(-1000), until: at(2) },
     });
 });
 
@@ -138,10 +158,19 @@ test("every allow statement of the block requires signedIn()", () => {
 });
 
 describe("reading a log", () => {
-    test("verified only: my own, newest first, also what is older than the share", async () => {
-        const mine = (db: h.Db): Query => changes(db, BOB).orderBy("at", "desc");
-        await h.verifiedOnly(bob, (db) => mine(db).get());
-        expect(numbers(await mine(bob.verified).get())).toEqual([4, 3, 2, 1]);
+    // On the list and the log alone (H15), so also after leaving, here with the household gone too.
+    test("verified only: my own open log whole, newest first, without a range; not once closed", async () => {
+        await seed({ [`households/${HOME}`]: { deleted: true } });
+        for (const [who, name] of [
+            [bob, OLD],
+            [rita, RITA],
+        ] as const) {
+            const mine = (db: h.Db): Query => changes(db, name).orderBy("at", "desc");
+            await h.verifiedOnly(who, (db) => mine(db).get());
+            expect(numbers(await mine(who.verified).get())).toEqual([4, 3, 2, 1]);
+            await close(who.verified, name);
+            await assertFails(mine(who.verified).get());
+        }
     });
 
     // Every shape M3-16 needs: from the share on, a window, newest first with a limit (the next page is below).
@@ -152,12 +181,15 @@ describe("reading a log", () => {
         ["later than historyFrom", [4], (q) => q.where("at", ">", at(0))],
         ["a window", [3], (q) => from(q).where("at", "<", at(1))],
         ["newest first, limited", [4], (q) => newest(q).limit(1)],
-    ])("verified only: a member, another's or a former member's log, %s", async (_, ids, shape) => {
-        for (const uid of [ALICE, RITA]) {
-            await h.verifiedOnly(carol, (db) => shape(changes(db, uid)).get());
-            expect(numbers(await shape(changes(carol.verified, uid)).get())).toEqual(ids);
-        }
-    });
+    ])(
+        "verified only: a member, another's, a former member's or a closed log, %s",
+        async (_, ids, shape) => {
+            for (const name of [ALICE, RITA, CLOSED]) {
+                await h.verifiedOnly(carol, (db) => shape(changes(db, name)).get());
+                expect(numbers(await shape(changes(carol.verified, name)).get())).toEqual(ids);
+            }
+        },
+    );
 
     test.each<[string, (q: Query) => Query]>([
         ["no start", (q) => q],
@@ -166,8 +198,8 @@ describe("reading a log", () => {
         ["a cursor as its only start", (q) => q.orderBy("at").startAt(at(0))],
         ["only an end", (q) => q.where("at", "<=", at(1))],
     ])("denied: a member's query of another's log with %s", async (_, shape) => {
-        for (const uid of [ALICE, RITA])
-            await assertFails(shape(changes(carol.verified, uid)).get());
+        for (const name of [ALICE, RITA, CLOSED])
+            await assertFails(shape(changes(carol.verified, name)).get());
     });
 
     test("a member gets one entry of another's log at historyFrom, not 1 ms before it", async () => {
@@ -180,20 +212,23 @@ describe("reading a log", () => {
         await assertSucceeds(from(changes(carol.verified, BOB)).get());
         await seed({ [`lists/${LIST}`]: list({ historyFrom: at(1) }) });
         await assertFails(from(changes(carol.verified, BOB)).get());
-        await h.verifiedOnly(alice, (db) => changes(db, BOB).get());
+        for (const name of [OLD, CLOSED])
+            await h.verifiedOnly(alice, (db) => changes(db, name).get());
     });
 
     test("denied: a stranger, and another member on a list without historyFrom", async () => {
         await assertFails(from(changes(eve.verified, ALICE)).get());
-        await assertFails(changes(eve.verified, "eve").get());
         await seed({ [`lists/${LIST}`]: PLAIN });
         await assertFails(from(changes(carol.verified, ALICE)).get());
-        await assertSucceeds(changes(carol.verified, "carol").get());
+        await assertSucceeds(changes(bob.verified, OLD).get());
     });
 
-    test("the logs of a list are found by a member, not by a stranger", async () => {
-        await h.verifiedOnly(carol, (db) => db.collection(`lists/${LIST}/history`).get());
-        await assertFails(eve.verified.collection(`lists/${LIST}/history`).get());
+    test("the logs of a list are found by a member; by someone who left only their own", async () => {
+        await h.verifiedOnly(carol, (db) => logs(db).get());
+        await h.verifiedOnly(rita, (db) => logs(db).where("uid", "==", RITA).get());
+        await assertFails(logs(rita.verified).get());
+        await assertFails(logs(rita.verified).where("uid", "==", null).get());
+        await assertFails(logs(eve.verified).where("uid", "==", RITA).get());
     });
 });
 
@@ -239,27 +274,94 @@ describe("writing an entry with its change", () => {
     });
 
     test("denied: a log or an entry on a deleting list or one without a history", async () => {
-        const alone = (n: number): Write => [entryId(BOB, n), entry({ name: "Milk" }), "set"];
+        const alone = (who: Clients, name: string): Promise<void> =>
+            who.verified.doc(entryId(name, 5)).set(entry({ name: "Milk" }));
         for (const state of [list({ deleting: true }), PLAIN]) {
             await seed({ [`lists/${LIST}`]: state });
-            await assertFails(commit(bob.verified, [alone(5)]));
-            await assertFails(carol.verified.doc(log("carol")).set({ since: NOW }));
+            await assertFails(alone(bob, BOB));
+            await assertFails(alone(alice, ALICE));
+            await assertFails(carol.verified.doc(log("carol")).set(opened("carol")));
         }
-        await seed({ [`lists/${LIST}`]: list(), [log("eve")]: { since: at(0) } });
-        await assertFails(eve.verified.doc(entryId("eve", 5)).set(entry({ name: "Milk" })));
-        await assertSucceeds(commit(bob.verified, [alone(5)]));
+        await seed({ [`lists/${LIST}`]: list(), ...logOf("eve", "eve", 0) });
+        await assertFails(alone(eve, "eve"));
+        await seed({ [`lists/${LIST}`]: list({ sharedWith: null }) });
+        await assertFails(alone(bob, BOB));
+        await seed({ [`lists/${LIST}`]: list(), [`households/${HOME}`]: { deleted: true } });
+        await assertFails(alone(bob, BOB));
+        await seed({ [`households/${HOME}`]: { deleted: false } });
+        await assertSucceeds(alone(bob, BOB));
+        await assertSucceeds(alone(alice, ALICE));
     });
 
-    test("denied: no log document yet, another's, a stranger's, a second one, a changed entry", async () => {
-        const since = { since: NOW };
+    test("denied: no log document yet, a stranger's, one made anew, a changed entry", async () => {
+        const mine = opened("carol");
         await assertFails(rename(carol.verified, "carol", 5, "Oat milk"));
-        await assertFails(carol.verified.doc(log("dan")).set(since));
-        await assertFails(carol.verified.doc(log("carol")).set({ since: at(9) }));
-        await h.verifiedOnly(carol, (db) => db.doc(log("carol")).set(since));
+        await h.verifiedOnly(carol, (db) => db.doc(log("carol")).set(mine));
         await assertSucceeds(rename(carol.verified, "carol", 5, "Oat milk"));
-        await assertFails(carol.verified.doc(log("carol")).set(since));
-        await assertFails(eve.verified.doc(log("eve")).set(since));
+        await assertFails(carol.verified.doc(log("carol")).set(mine));
+        await assertFails(eve.verified.doc(log("eve")).set(opened("eve")));
         await assertFails(bob.verified.doc(entryId(BOB, 3)).update({ at: NOW }));
+    });
+
+    test.each<[string, Fields]>([
+        ["another's uid", { ...opened(BOB) }],
+        ["no uid", { since: NOW }],
+        ["a uid of null", { uid: null, since: NOW }],
+        ["a phone's own time", { uid: "carol", since: at(9) }],
+        ["an until", { ...opened("carol"), until: NOW }],
+        ["another key", { ...opened("carol"), name: "Carol" }],
+    ])("denied: a new log with %s", async (_, data) => {
+        await assertFails(carol.verified.doc(log("carol")).set(data));
+    });
+
+    test("a log's id is 20 letters or digits, never the uid", async () => {
+        const uid = "Uid4567890123456789012345678"; // 28, as Firebase Auth makes them
+        await seed({ [`households/${HOME}/members/${uid}`]: member(0) });
+        const db = h.connect(env, uid).verified;
+        const make = (id: string): Promise<void> =>
+            db.doc(`lists/${LIST}/history/${id}`).set(opened(uid));
+        const id = uid.slice(0, 20);
+        for (const wrong of [uid, id.slice(1), `${id}0`, `${id.slice(1)}-`])
+            await assertFails(make(wrong));
+        await assertSucceeds(make(id));
+    });
+
+    test("denied, with its edit: an entry into my closed log; a new log takes it", async () => {
+        await close(bob.verified, BOB);
+        await assertFails(rename(bob.verified, BOB, 5, "Oat milk"));
+        expect(await stored(item(1))).toMatchObject({ name: "Milk" });
+        await bob.verified.doc(log("bobNew")).set(opened(BOB));
+        await assertSucceeds(rename(bob.verified, BOB, 5, "Oat milk", {}, "bobNew"));
+    });
+
+    test("denied, with its edit: my own log from before I joined or before the share", async () => {
+        const joined = (ms: number): Promise<void> =>
+            seed({ [`households/${HOME}/members/${BOB}`]: member(ms) });
+        const edit = (into: string): Promise<void> =>
+            rename(bob.verified, BOB, 5, "Oat milk", {}, into);
+        await assertFails(edit(OLD));
+        await joined(1);
+        await assertFails(edit(BOB));
+        expect(await stored(item(1))).toMatchObject({ name: "Milk" });
+        await joined(0);
+        await assertSucceeds(edit(BOB));
+    });
+
+    test("the creator's log goes on over a share, whenever they joined", async () => {
+        await seed({
+            [`lists/${LIST}`]: list({ historyFrom: at(9) }),
+            [`households/${HOME}/members/${ALICE}`]: member(9),
+        });
+        await assertSucceeds(rename(alice.verified, ALICE, 5, "Oat milk"));
+    });
+
+    test.each(["undoes", "redoes"])("denied: %s of a change in my other log", async (key) => {
+        await seed(logOf("bobTwo", BOB, 0));
+        await rename(bob.verified, BOB, 5, "Oat milk");
+        const back = (into: string): Promise<void> =>
+            rename(bob.verified, BOB, 6, "Milk", { [key]: cid(5) }, into);
+        await assertFails(back("bobTwo"));
+        await assertSucceeds(back(BOB));
     });
 
     test("two blind renames: the winner finds the other name in the other log", async () => {
@@ -280,6 +382,37 @@ describe("writing an entry with its change", () => {
 });
 
 describe("the offline queue (JS SDK) and the order (at, then id)", () => {
+    test("two phones, both offline, each make a log: every change arrives, and both logs are mine", async () => {
+        const phones: [string, h.Db][] = [
+            ["phoneA", bob.verified],
+            ["phoneB", h.connect(env, BOB).verified],
+        ];
+        await Promise.all(phones.map(([, db]) => db.disableNetwork()));
+        const queued = phones.flatMap(([name, db]) => [
+            db.doc(log(name)).set(opened(BOB)),
+            rename(db, BOB, 1, name, {}, name),
+        ]);
+        await Promise.all(phones.map(([, db]) => db.enableNetwork()));
+        await Promise.all(queued);
+        const mine = await logs(bob.verified).where("uid", "==", BOB).get({ source: "server" });
+        expect(mine.docs.map((d) => d.ref.path)).toEqual([BOB, OLD, "phoneA", "phoneB"].map(log));
+        for (const [name] of phones)
+            expect(numbers(await inOrder(alice.verified, name).get())).toEqual([1]);
+    });
+
+    test("an entry not sent yet is in the query without a range, not in one with it (H10)", async () => {
+        const db = bob.verified;
+        await inOrder(db, BOB).get();
+        await db.disableNetwork();
+        const queued = rename(db, BOB, 5, "Oat milk");
+        const cached = async (q: Query): Promise<number[]> =>
+            numbers(await q.get({ source: "cache" }));
+        expect(await cached(inOrder(db, BOB))).toEqual([3, 4, 5]);
+        expect(await cached(inOrder(db, BOB).where("at", ">=", at(0)))).toEqual([3, 4]);
+        await db.enableNetwork();
+        await queued;
+    });
+
     test("50 changes made offline arrive in the order they were made", async () => {
         const db = bob.verified;
         await db.disableNetwork();
@@ -289,8 +422,8 @@ describe("the offline queue (JS SDK) and the order (at, then id)", () => {
         await db.enableNetwork();
         await Promise.all(queued);
         const result = await inOrder(bob.verified, BOB).get({ source: "server" });
-        expect(numbers(result)).toEqual(Array.from({ length: 54 }, (_, i) => i + 1));
-        expect(result.docs.slice(4).map((d): unknown => d.get("after.name"))).toEqual(
+        expect(numbers(result)).toEqual(Array.from({ length: 52 }, (_, i) => i + 3));
+        expect(result.docs.slice(2).map((d): unknown => d.get("after.name"))).toEqual(
             Array.from({ length: 50 }, (_, i) => `n${String(i)}`),
         );
     });
@@ -315,44 +448,113 @@ describe("the offline queue (JS SDK) and the order (at, then id)", () => {
         await db.disableNetwork();
         const queued = [6, 7, 8].map((n) => rename(db, BOB, n, `n${String(n)}`));
         const cached = await inOrder(db, BOB).get({ source: "cache" });
-        expect(numbers(cached)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-        expect(cached.docs.map((d) => d.metadata.hasPendingWrites).indexOf(true)).toBe(5);
+        expect(numbers(cached)).toEqual([3, 4, 5, 6, 7, 8]);
+        expect(cached.docs.map((d) => d.metadata.hasPendingWrites).indexOf(true)).toBe(3);
         await db.enableNetwork();
         await Promise.all(queued);
     });
 });
 
-describe("deleting", () => {
-    test("verified only: 100 own entries in one batch, on the path alone (the list is gone)", async () => {
-        const ids = Array.from({ length: 100 }, (_, i) => entryId(BOB, i + 1));
-        await seed(Object.fromEntries(ids.map((id) => [id, entry({}, { at: at(-1) })])));
+describe("closing a log (H9)", () => {
+    test("verified only: my own on its document alone (I left, the list is gone); its entries stay", async () => {
+        await close(bob.verified, OLD);
+        expect(await stored(log(OLD))).toMatchObject({ uid: null, since: at(-1000) });
+        expect(numbers(await inOrder(alice.verified, OLD).get())).toEqual([1, 2, 3, 4]);
         await env.withSecurityRulesDisabled((a) => a.firestore().doc(`lists/${LIST}`).delete());
-        await h.verifiedOnly(bob, (db) => commit(db, ids.map(gone)));
-        await assertSucceeds(bob.verified.doc(log(BOB)).delete());
+        await h.verifiedOnly(rita, (db) => close(db, RITA));
     });
 
-    test("a former member's log: a member from historyFrom on, the creator all of it", async () => {
-        const db = carol.verified;
-        await assertFails(db.doc(entryId(RITA, 2)).delete());
-        const newer = [entryId(RITA, 3), entryId(RITA, 4)];
-        await h.verifiedOnly(carol, (d) => commit(d, newer.map(gone)));
-        await assertFails(db.doc(log(RITA)).delete());
-        const older = [entryId(RITA, 1), entryId(RITA, 2), log(RITA)];
-        await h.verifiedOnly(alice, (d) => commit(d, older.map(gone)));
+    test("verified only: a former member's, by a member and by the list's creator", async () => {
+        for (const who of [carol, alice]) {
+            await h.verifiedOnly(who, (db) => close(db, RITA));
+            await seed(logOf(RITA));
+        }
     });
 
-    test("denied: a current member's log and the creator's, also after stop sharing; a stranger", async () => {
-        await assertFails(alice.verified.doc(entryId(BOB, 4)).delete());
-        await assertFails(carol.verified.doc(entryId(BOB, 4)).delete());
-        await assertFails(carol.verified.doc(entryId(ALICE, 4)).delete());
-        await assertFails(eve.verified.doc(entryId(RITA, 4)).delete());
+    test("the list is not shared: its creator closes every other log, nobody else one", async () => {
         await seed({ [`lists/${LIST}`]: list({ sharedWith: null }) });
-        await assertFails(carol.verified.doc(entryId(RITA, 4)).delete());
-        await assertSucceeds(alice.verified.doc(entryId(BOB, 4)).delete());
+        await assertFails(carol.verified.doc(log(RITA)).update({ uid: null, until: NOW }));
+        for (const name of [BOB, OLD, RITA]) await assertSucceeds(close(alice.verified, name));
+    });
+
+    test("denied: a current member's, the creator's, and by a stranger or someone who left", async () => {
+        for (const who of [alice, carol]) await assertFails(close(who.verified, BOB));
+        await env.withSecurityRulesDisabled((a) =>
+            a.firestore().doc(`households/${HOME}/members/${ALICE}`).delete(),
+        );
+        await assertFails(close(carol.verified, ALICE));
+        await seed(logOf("dan"));
+        for (const who of [eve, rita]) await assertFails(close(who.verified, "dan"));
+        await assertSucceeds(close(carol.verified, "dan"));
+    });
+
+    test.each<[string, Fields]>([
+        ["another key", { name: "Rita" }],
+        ["a phone's own time", { until: at(9) }],
+        ["another since", { since: at(-999) }],
+        ["another's uid in place of null", { uid: "carol" }],
+    ])("denied: closing my own or a former member's log with %s", async (_, wrong) => {
+        for (const [who, name] of [
+            [bob, OLD],
+            [carol, RITA],
+        ] as const) {
+            await assertFails(close(who.verified, name, wrong));
+            await assertFails(who.verified.doc(log(name)).update({ uid: null }));
+            await assertSucceeds(close(who.verified, name));
+        }
+    });
+
+    test("denied: closing a log twice, and a uid put back, mine or another's", async () => {
+        await close(bob.verified, BOB);
+        for (const who of [alice, bob, carol])
+            for (const name of [BOB, CLOSED]) {
+                const doc = who.verified.doc(log(name));
+                await assertFails(close(who.verified, name));
+                await assertFails(doc.update({ uid: BOB }));
+                await assertFails(doc.set({ uid: BOB, since: at(0) }));
+                await assertFails(doc.set(opened(BOB)));
+            }
     });
 });
 
-// trace: M3-06.1
+describe("deleting, only with the list (H11)", () => {
+    const all = (name: string): Write[] =>
+        [log(name), ...[1, 2, 3, 4].map((n) => entryId(name, n))].map(gone);
+    const newer = [
+        log(BOB),
+        entryId(BOB, 3),
+        entryId(BOB, 4),
+        entryId(RITA, 3),
+        entryId(CLOSED, 4),
+    ];
+
+    test("verified only: 10 a page by the creator, 5 by a member from historyFrom on", async () => {
+        await seed({ [`lists/${LIST}`]: list({ deleting: true }) });
+        await h.verifiedOnly(carol, (db) => commit(db, newer.map(gone)));
+        await seed({ ...logOf(RITA), ...logOf(CLOSED) });
+        await h.verifiedOnly(alice, (db) => commit(db, [...all(RITA), ...all(CLOSED)]));
+        await assertSucceeds(commit(alice.verified, all(ALICE)));
+    });
+
+    test("denied while deleting: from before historyFrom by a member, also their own; a stranger", async () => {
+        await seed({ [`lists/${LIST}`]: list({ deleting: true }) });
+        for (const name of [ALICE, OLD, RITA, CLOSED])
+            for (const p of [log(name), entryId(name, 2)])
+                await assertFails(bob.verified.doc(p).delete());
+        for (const who of [eve, rita])
+            for (const p of [log(BOB), entryId(RITA, 4)])
+                await assertFails(who.verified.doc(p).delete());
+    });
+
+    test("denied while the list is not deleting: anyone's, also my own and a closed one", async () => {
+        for (const name of [ALICE, BOB, RITA, CLOSED])
+            for (const p of [log(name), entryId(name, 4)])
+                for (const who of [alice, bob, rita])
+                    await assertFails(who.verified.doc(p).delete());
+    });
+});
+
+// trace: M3-06.1 M3-24.9
 describe("the try on a real project (M3-O8, M3-07): history-try.rules and history-try.ts", () => {
     // The checks that fail on these rules, for two accounts without a verified email.
     const failed = async (rules: string): Promise<string[]> => {
@@ -364,7 +566,7 @@ describe("the try on a real project (M3-O8, M3-07): history-try.rules and histor
                 db: other.authenticatedContext(uid).firestore(),
             });
             const results = await tryHistory(person(ALICE), person(BOB));
-            expect(results.length).toBe(8);
+            expect(results.length).toBe(9);
             return results.filter((r) => r.got !== r.expected).map((r) => r.check);
         } finally {
             await other.cleanup();
@@ -399,26 +601,22 @@ describe("the try on a real project (M3-O8, M3-07): history-try.rules and histor
             ],
         ],
         [
-            "own entries cannot be deleted",
-            "allow delete: if signedIn() && clears(lid, uid, resource.data.at);",
+            "my own log cannot be closed",
+            "resource.data.uid == request.auth.uid || closesFormer",
+            "closesFormer",
+            ["my own log closed, its list gone"],
+        ],
+        [
+            "closing my own log reads the list",
+            "resource.data.uid == request.auth.uid || closesFormer",
+            "get(listDoc(lid)).data.createdBy == resource.data.uid || closesFormer",
+            ["my own log closed, its list gone"],
+        ],
+        [
+            "a member's own log needs a range too",
+            "|| get(logDoc(lid, log)).data.uid == request.auth.uid",
             "",
-            ["my own 21 entries deleted in one batch, their list gone"],
-        ],
-        [
-            "a delete of an own entry reads the list",
-            "allow delete: if signedIn() && clears(lid, uid, resource.data.at);",
-            "allow delete: if signedIn() && get(listDoc(lid)).data.createdBy == uid;",
-            ["my own 21 entries deleted in one batch, their list gone"],
-        ],
-        [
-            "my own log is refused",
-            "(uid == request.auth.uid || seesFrom(list, resource.data.at))",
-            "uid != request.auth.uid && seesFrom(list, resource.data.at)",
-            [
-                "my own log, newest first",
-                "another log, a window with both ends",
-                "my own 21 entries deleted in one batch, their list gone",
-            ],
+            ["my own log, a member's, without a range"],
         ],
     ])(
         "fails when %s",
