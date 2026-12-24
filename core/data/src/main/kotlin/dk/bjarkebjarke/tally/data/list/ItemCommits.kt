@@ -195,6 +195,7 @@ internal class ItemCommits(
                     ) {
                         session.told.tryEmit(ItemDenial(sent.listId, itemId, kind))
                     }
+                    session.queued?.takeIf { sent.batch.write == ItemWrite.Create }?.dropped(sent.listId, itemId)
                     false
                 }
 
@@ -202,15 +203,12 @@ internal class ItemCommits(
                     readable?.let { resend(sent, it.have, later) } ?: false
                 }
             }
-        if (sent.batch.write == ItemWrite.Create && !resent) {
-            if (kind == DeniedWrite.Benign && readable != null) {
-                back(sent, db, readable.have, readable.editable)
-            } else {
-                lost(sent)
-                session.queued?.dropped(sent.listId, itemId)
-            }
+        when {
+            sent.batch.write != ItemWrite.Create || resent -> Unit
+            kind != DeniedWrite.Benign || readable == null -> lost(sent)
+            else -> back(sent, db, readable.have, readable.editable)
         }
-        if (!quiet || kind != DeniedWrite.ItemRemoved) session.followed(sent.entry)
+        session.followed(sent.entry.takeUnless { quiet && kind == DeniedWrite.ItemRemoved })
         return kind
     }
 
