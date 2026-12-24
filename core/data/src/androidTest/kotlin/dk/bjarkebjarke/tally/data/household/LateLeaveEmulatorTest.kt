@@ -27,7 +27,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-156.1.1 HH-05.2 HH-06.5
+// trace: M2-156.1.1
 
 /**
  * M2-156.1.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: a Leave and a Delete
@@ -80,17 +80,62 @@ class LateLeaveEmulatorTest {
     }
 
     @Test
-    fun aDeleteHouseholdThatLosesTheConnectionAtItsClearDoesNotWaitForIt() =
+    fun aDeleteHouseholdThatLosesTheConnectionAtItsClearEndsWhenTheAppIsBackAtTheFront() =
+        lostDeleteHousehold { ann -> "/users/$ann" } // no list, so no page before it
+
+    @Test
+    fun aDeleteHouseholdThatLosesTheConnectionAtItsPageEndsWhenTheAppIsBackAtTheFront() {
+        var list = ""
+        lostDeleteHousehold(prepare = { list = on.shared() }, after = {
+            assertEquals(listOf(null), on.fields("lists/$list", "sharedWith"))
+        }) { "/lists/$list" }
+    }
+
+    /** The deletion does not wait for the connection and nothing is queued; the same process finishes it (S1-01). */
+    private fun lostDeleteHousehold(
+        prepare: suspend () -> Unit = {},
+        after: suspend () -> Unit = {},
+        text: (ann: String) -> String,
+    ) = on.emulatorTest {
+        val ann = on.signIn("Ann")
+        val home = on.member(on.households.create("Home"))
+        prepare()
+        on.withLinkedPhone("Ann") { phone ->
+            var clock = 0L
+            val notices = SelfHealNotices(phone.start, phone.names, on.appScope, now = { clock })
+            assertNull(notices.startCheck())
+            val lost = phone.asItSends(text(ann)) { phone.link.cut() }
+            assertEquals(Deletion.Deleted, withTimeout(LEAVE_TIMEOUT_MS) { phone.households.deleteHousehold(home) })
+            lost.await()
+            phone.reconnected()
+            assertEquals(listOf(home), on.fields("users/$ann", "householdId"))
+
+            clock += SelfHealNotices.RECHECK_INTERVAL_MS
+            notices.recheck()
+            assertEquals(listOf(null), on.fields("users/$ann", "householdId"))
+            assertNull(phone.names.copy())
+            after()
+            on.member(phone.households.create("Next"))
+        }
+    }
+
+    /** What the phone's next screen reads: a transaction does not write the phone's own copy (R1-05, R1-07). */
+    @Test
+    fun aDeleteHouseholdEndsInThePhonesOwnCopyToo() =
         on.emulatorTest {
             val ann = on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
+            val shared = on.shared()
             on.withLinkedPhone("Ann") { phone ->
-                val lost = phone.asItSends("/users/$ann") { phone.link.cut() } // no list, so no page before it
-                assertEquals(Deletion.Deleted, withTimeout(LEAVE_TIMEOUT_MS) { phone.households.deleteHousehold(home) })
-                lost.await()
-                phone.reconnected()
+                val (user, list) = listOf("users/$ann", "lists/$shared").map(phone.session.firestore()::document)
+                assertEquals(home, user.get(Source.SERVER).await()["householdId"])
+                assertEquals(home, list.get(Source.SERVER).await()["sharedWith"])
+
+                assertEquals(Deletion.Deleted, phone.households.deleteHousehold(home))
+                val (copy, listCopy) = listOf(user, list).map { it.get(Source.CACHE).await() }
+                assertEquals(listOf("Ann", null), listOf(copy["name"], copy["householdId"]))
+                assertEquals(listOf("Shared", null), listOf(listCopy["name"], listCopy["sharedWith"]))
             }
-            assertEquals(listOf(home), on.fields("users/$ann", "householdId")) // nothing queued: the next start's
         }
 
     @Test
@@ -102,7 +147,7 @@ class LateLeaveEmulatorTest {
 
     @Test
     fun aReadStalledBeforeTheLeavesPageSendsNoPageAfterARejoinAndAShare() =
-        lateLeave(SlowLink::stall, afterTheHouseholdRead = true) { "/members/${it.bob}" }
+        lateLeave(SlowLink::stall, afterTheHouseholdRead = true) { "/users/${it.bob}" }
 
     @Test
     fun aLeavesBatchLostWithTheConnectionDoesNotLandAfterARejoinAndAShare() =

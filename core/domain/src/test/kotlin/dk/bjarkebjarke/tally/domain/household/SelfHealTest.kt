@@ -673,18 +673,78 @@ class SelfHealRecheckTest :
             }
         }
 
-        test("a recheck writes nothing whatever it reads, and raises exactly the notice of the self-heal step") {
-            checkAll(uids, anyFacts, copies) { uid, facts, copy ->
+        test("a recheck writes nothing but the end of the user's own deletion, and raises exactly the step's notice") {
+            checkAll(uids, anyFacts, copies, Arb.boolean()) { uid, facts, copy, refused ->
                 runTest {
                     val start = FakeStart(member(), uid = uid)
                     val names = FakeNames(copy)
                     val notices = running(start, names)
                     start.facts = facts
-                    notices.recheck()
+                    notices.recheck(householdRefused = refused)
                     runCurrent()
-                    start.calls.all { it == "read $uid" } shouldBe true
-                    names.saved shouldBe copy
-                    notices.pending().first() shouldBe selfHealStep(uid, facts, copy).notice
+                    val step = selfHealStep(uid, facts, copy)
+                    val ends = step.cleanUpIn != null && !refused
+                    start.calls.all { it == "read $uid" } shouldBe !ends
+                    names.saved shouldBe copy.takeIf { !ends }
+                    notices.pending().first() shouldBe step.notice
+                }
+            }
+        }
+
+        // trace: M2-156.1.1
+        test("back at the front, the tombstone's own owner's deletion ends as at the start, with no notice, once") {
+            runTest {
+                val start = FakeStart(member())
+                val names = FakeNames()
+                val notices = running(start, names)
+                start.facts = tombstone(ownMemberDoc = false, ownerUid = ME)
+                notices.recheck()
+                start.calls shouldBe listOf("read $ME", "cleanup $ME $HOME", "unshare $ME $HOME", "clear $ME")
+                names.saved shouldBe null
+                notices.pending().first() shouldBe null
+                start.calls.clear()
+                notices.recheck() // answered: not again within the interval
+                start.calls shouldBe emptyList()
+            }
+        }
+
+        // trace: M2-156.1.1
+        test("a refusal, which the running deletion causes too, leaves its end to the next return, at once") {
+            runTest {
+                val start = FakeStart(member())
+                val notices = running(start)
+                notices.recheck() // answered just now
+                start.calls.clear()
+                start.facts = tombstone(ownMemberDoc = true, ownerUid = ME)
+                notices.recheck(householdRefused = true)
+                start.calls shouldBe listOf("read $ME")
+                notices.recheck()
+                start.calls.last() shouldBe "clear $ME"
+                start.facts shouldBe HouseholdFacts.NoHousehold
+            }
+        }
+
+        // trace: M2-156.1.1
+        test("an end of the deletion that fails or hangs at the front keeps the copy; the next return tries again") {
+            runTest {
+                for (failing in listOf("cleanup", "unshare", "clear")) {
+                    val start = FakeStart(member(), hangs = setOf(failing))
+                    val names = FakeNames()
+                    val notices = running(start, names)
+                    start.facts = tombstone(ownMemberDoc = false, ownerUid = ME)
+                    val before = currentTime
+                    notices.recheck()
+                    currentTime - before shouldBe SelfHealNotices.TIMEOUT_MS
+                    start.calls.last().substringBefore(' ') shouldBe failing
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                    start.hangs = emptySet()
+                    start.clears = false // online again, and the clear is refused
+                    notices.recheck()
+                    names.saved shouldBe HouseholdNameCopy(HOME, "Home")
+                    start.clears = true
+                    notices.recheck()
+                    names.saved shouldBe null
+                    start.facts shouldBe HouseholdFacts.NoHousehold
                 }
             }
         }
