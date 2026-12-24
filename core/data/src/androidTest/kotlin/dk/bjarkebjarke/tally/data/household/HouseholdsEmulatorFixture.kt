@@ -120,7 +120,8 @@ open class HouseholdsEmulatorFixture {
      * Firestore's own queue (a direct executor), which stands still until [change] ends, so [change] uses another phone
      * or [EmulatorRest], never this instance. [change] has [CHANGE_TIMEOUT_MS]: the test's own timeout cannot end a
      * queue that stands still. Await the answer: it throws what [change] threw, and hangs into the test's timeout when
-     * nothing was unshared.
+     * nothing was unshared. Not for [HouseholdStart.unshareOwnLists] (the self-heal's and an account deletion's,
+     * M2-156.1), whose transaction this listener sees only once it landed: use SlowLink.beforeSending there.
      */
     internal suspend fun duringTheUnshareOf(
         listId: String,

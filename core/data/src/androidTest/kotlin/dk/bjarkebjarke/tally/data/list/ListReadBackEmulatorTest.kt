@@ -105,6 +105,20 @@ class ListReadBackEmulatorTest {
             assertARenameIsToldOfOnceDeleted(commits, id, uid)
         }
 
+    // trace: M2-214
+    @Test
+    fun aNewListOrRenameOnTheInstanceASignOutTerminatedSaysThatItWasNotQueued() =
+        signedIn { uid ->
+            val commits = ListCommits(on.session, on.auth, { kinds.trySend(it) })
+            val id = newId()
+            assertEquals(true, commits.commit(id, FILMS, uid))
+            db.terminate().await() // the first step of a sign-out's clear()
+            assertEquals(false, commits.commit(id, ListChange("Movies"), uid))
+            assertEquals(false, commits.commit(newId(), FILMS, uid))
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() }) // no denial: nothing to classify or tell of
+            assertEquals(emptyList<ItemDenial>(), told)
+        }
+
     /** Ann's denied rename, its read-back held till [between] answered it: not sent again, classified nor told of. */
     private fun notFollowed(between: suspend () -> Unit) =
         signedIn { uid ->

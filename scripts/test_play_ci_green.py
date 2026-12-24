@@ -1,5 +1,5 @@
-"""Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job waits until the
-CI run on its own commit is green. Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
+"""Tests for scripts/play_ci_green.py (M2-137, owner decision 7929668571 item 2): the Play internal workflow's first job lets a commit through when
+its awaited runs are all green (M2-208: they wake it). Since M2-193 (owner decision 7985426907) main is tested one run at a time, so a commit a newer one has
 replaced is not built. No network and no real waiting: the API answers, the clock and the sleep are given by the tests.
 Run: python3 -I scripts/test_play_ci_green.py"""
 
@@ -21,7 +21,8 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 # trace: M2-137
 SHA = "a" * 40
 OTHER = "b" * 40
-ENV = {"GITHUB_SHA": SHA, "GITHUB_REPOSITORY": "o/r", "GITHUB_REF": "refs/heads/main"}
+NEWER = "c" * 40
+ENV = {"PLAY_COMMIT": SHA, "GITHUB_SHA": OTHER, "GITHUB_REPOSITORY": "o/r", "GITHUB_REF": "refs/heads/main"}
 
 
 def ci_run(status="completed", conclusion="success", **over):
@@ -29,6 +30,8 @@ def ci_run(status="completed", conclusion="success", **over):
         "event": "push",
         "head_branch": "main",
         "head_sha": SHA,
+        "head_repository": {"full_name": "o/r"},
+        "repository": {"full_name": "o/r"},
         "path": ".github/workflows/ci.yml",
         "run_number": 7,
         "id": 100,
@@ -64,6 +67,12 @@ def jobs(total):
 
 
 NO_JOBS = jobs(0)
+MAIN = page(ci_run())  # the last pushes to main: this commit alone
+
+
+def claims(*shas, **source):  # by artifact name
+    source = {"head_branch": "main", "repository_id": 1, "head_repository_id": 1, **source}
+    return {f"play-commit-{s}": json.dumps({"total_count": 1, "artifacts": [{"name": f"play-commit-{s}", "workflow_run": source}]}) for s in shas}
 
 
 class Verdict(unittest.TestCase):
@@ -86,6 +95,7 @@ class Verdict(unittest.TestCase):
 
     def test_a_green_run_of_anything_else_never_counts(self):
         other = {"head_sha": (OTHER,), "event": ("pull_request", "workflow_dispatch"), "head_branch": ("dev",), "path": (".github/workflows/codeql.yml", None)}
+        other["head_repository"] = ({"full_name": "evil/r"}, None)  # M2-208: a fork's push to its own main
         for key, value in ((k, v) for k, values in other.items() for v in values):
             with self.subTest(key, value=value):
                 self.assertEqual(self.verdict(ci_run(**{key: value})), g.WAIT)
@@ -103,10 +113,10 @@ class Verdict(unittest.TestCase):
 
 
 class Waiting(unittest.TestCase):
-    def go(self, answers, env=ENV):
+    def go(self, answers, env=ENV, main=MAIN, taken=None):
         """main() with one answer per poll (a string, or an exception to raise); the last one repeats. (exit code, output, polls, seconds slept)
-        self.output is what the step wrote to GITHUB_OUTPUT."""
-        self.paths, clock = [], [0.0]
+        self.output is what the step wrote to GITHUB_OUTPUT. `main` (main's last pushes) and `taken` (claims()) answer reads that are no polls."""
+        self.paths, self.claim_paths, clock = [], [], [0.0]
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         output = Path(tmp.name) / "output"
@@ -114,8 +124,13 @@ class Waiting(unittest.TestCase):
         env = {"GITHUB_OUTPUT": str(output), **env}
 
         def fetch(path):
-            self.paths.append(path)
-            answer = answers[min(len(self.paths), len(answers)) - 1]
+            if "/artifacts?" in path or "/runs?branch=main&event=push&per_page" in path:
+                self.claim_paths.append(path)
+                none = '{"total_count": 0, "artifacts": []}'
+                answer = (taken or {}).get(path.split("name=")[1].split("&")[0], none) if "/artifacts?" in path else main
+            else:
+                self.paths.append(path)
+                answer = answers[min(len(self.paths), len(answers)) - 1]
             if isinstance(answer, Exception):
                 raise answer
             return answer
@@ -139,7 +154,7 @@ class Waiting(unittest.TestCase):
     def test_guards_must_be_green_too(self):  # 7956734919 (M2-165): guards left ci.yml, and main is green only with it
         for label, answer, want in (
             ("red", page(guards_run(conclusion="failure")), (1, 2)),
-            ("no run of its own, only ci.yml's", page(ci_run()), (1, 2 + g.DEADLINE // g.INTERVAL)),
+            ("no run of its own, only ci.yml's", page(ci_run()), (0, 2 + g.DEADLINE // g.INTERVAL)),
             ("queued, then green", None, (0, 3)),
         ):
             with self.subTest(label):
@@ -151,14 +166,20 @@ class Waiting(unittest.TestCase):
         code, out, polls, _ = self.go([page(ci_run(conclusion="failure"))])
         self.assertEqual((code, polls), (1, 1))
         self.assertIn("::error title=No Play upload::", out)
-        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs", "no newer play-internal run is running or waiting"):
+        for word in ("failure", "https://github.com/o/r/actions/runs/1", "Re-run failed jobs", "only when no run is waiting"):
             self.assertIn(word, out)
 
-    def test_it_gives_up_at_the_deadline_without_a_green(self):
-        code, out, _, slept = self.go([page(ci_run("in_progress", None))])
-        self.assertEqual(code, 1)
-        self.assertIn("::error title=No Play upload::", out)
-        self.assertLessEqual(slept, g.DEADLINE)
+    # trace: M2-208
+    def test_it_holds_no_runner_for_a_run_that_goes_on(self):  # that run wakes this again when it ends
+        for label, answers in (
+            ("ci.yml runs", [page(ci_run("in_progress", None))]),
+            ("guards.yml runs", [page(ci_run()), page(guards_run("in_progress", None))]),
+        ):
+            with self.subTest(label):
+                code, out, _, slept = self.go(answers)
+                self.assertEqual((code, self.output), (0, "tested=false\n"), out)
+                self.assertLessEqual(slept, g.DEADLINE)
+        self.assertLessEqual(g.DEADLINE, 60)
 
     def test_a_few_failed_reads_are_retried_and_many_in_a_row_fail(self):
         bad = g.AnswerError("HTTP 502")
@@ -167,15 +188,18 @@ class Waiting(unittest.TestCase):
         code, out, polls, _ = self.go([bad])
         self.assertEqual((code, polls), (1, g.MAX_FAILED_READS), out)
         self.assertIn("HTTP 502", out)
+        code, out, _, _ = self.go([page(ci_run("in_progress", None))] * 5 + [bad])  # failing at the deadline is no "not finished"
+        self.assertEqual((code, self.output), (1, ""), out)
         # the count is of reads in a row: a good read in between starts it again
         mixed = ([bad] * (g.MAX_FAILED_READS - 1) + [page()]) * 2 + [GREEN]
         self.assertEqual(self.go(mixed)[0], 0)
 
     def test_a_bad_environment_asks_nothing(self):
         bad = {"GITHUB_SHA": ("", "main", SHA + "\n"), "GITHUB_REPOSITORY": ("", "o/r/../x"), "GITHUB_REF": ("refs/heads/dev", "refs/tags/main")}
+        bad["PLAY_COMMIT"] = ("main", SHA[1:], SHA + "\n", SHA + "\nsha=x", None)  # None: not set
         for name, value in ((n, v) for n, values in bad.items() for v in values):
             with self.subTest(name, value=value):
-                code, out, polls, _ = self.go([page(ci_run())], {**ENV, name: value})
+                code, out, polls, _ = self.go([page(ci_run())], {k: v for k, v in {**ENV, name: value}.items() if v is not None})
                 self.assertEqual((code, polls), (1, 0), out)
                 self.assertIn(name, out)
 
@@ -196,7 +220,7 @@ class Replaced(unittest.TestCase):
 
     def test_green_runs_say_that_the_commit_is_tested(self):
         code, out, _, _ = self.go([GREEN])
-        self.assertEqual((code, self.output), (0, "tested=true\n"), out)
+        self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\n"), out)
 
     def test_a_waiting_run_that_a_newer_commit_replaced_ends_green_without_a_build(self):
         for label, answers, polls in (
@@ -278,6 +302,55 @@ class Replaced(unittest.TestCase):
         self.assertIn("::error title=No Play upload::", out)
 
 
+# trace: M2-208
+class AtMostOnce(unittest.TestCase):
+    """Every awaited run that ends wakes the workflow: one of them builds the commit, and testers never go back to an older one."""
+
+    go = Waiting.go
+    PR = ci_run(head_sha=OTHER, run_number=11, event="pull_request")
+    MAIN = page(PR, ci_run(head_sha=NEWER, run_number=8), ci_run(), ci_run(head_sha=OTHER, run_number=5))
+
+    def nothing(self, word, *args, **kw):
+        code, out, _, _ = self.go(*args, **kw)
+        self.assertEqual((code, self.output), (0, "tested=false\n"), out)
+        self.assertIn("::notice title=No Play upload::", out)
+        self.assertIn(word, out)
+
+    def test_a_commit_an_earlier_run_took_is_not_built_again(self):
+        self.nothing("took", [GREEN], taken=claims(SHA))
+        want = ["workflows/ci.yml/runs?branch=main&event=push&per_page=100", f"artifacts?name=play-commit-{SHA}&per_page=100"]
+        self.assertEqual(self.claim_paths, [f"repos/o/r/actions/{w}" for w in want])
+
+    def test_a_commit_older_than_one_that_was_taken_is_not_built(self):  # a re-run turned the old one green after the newer upload
+        self.nothing("took", [GREEN], main=self.MAIN, taken=claims(NEWER))
+        code, out, _, _ = self.go([GREEN], main=self.MAIN, taken=claims(OTHER))  # an older one was: the usual case
+        self.assertEqual((code, self.output), (0, f"tested=true\nsha={SHA}\n"), out)
+
+    def test_an_artifact_of_another_branch_or_a_fork_is_no_claim_and_one_without_a_source_is(self):
+        other_name = {f"play-commit-{SHA}": claims(OTHER)[f"play-commit-{OTHER}"]}
+        for taken in (claims(SHA, head_branch="dev"), claims(SHA, head_repository_id=2), other_name):
+            with self.subTest(taken):
+                self.assertEqual(self.go([GREEN], taken=taken)[0], 0)
+                self.assertIn("tested=true", self.output)
+        unknown = json.dumps({"total_count": 1, "artifacts": [{"name": f"play-commit-{SHA}", "workflow_run": None}]})
+        self.nothing("took", [GREEN], taken={f"play-commit-{SHA}": unknown})
+
+    def test_a_claim_or_a_list_of_main_that_cannot_be_read_builds_nothing(self):
+        error, name = g.AnswerError("HTTP 502"), f"play-commit-{SHA}"
+        bad = [{"taken": {name: a}} for a in (error, "not json", "{}", "[]", '{"artifacts": []}', '{"total_count": 1, "artifacts": []}')]
+        bad += [{"main": a} for a in (error, "not json", "{}", page(), page(ci_run(head_sha=NEWER)))]  # also one without this commit
+        for kw in bad:
+            with self.subTest(kw):
+                code, out, _, _ = self.go([GREEN], **kw)
+                self.assertEqual((code, self.output), (1, ""), out)
+
+    def test_a_manual_run_takes_mains_head_and_reads_no_claim(self):  # it uploads nothing: the bundle for MO-O11
+        env, head = {**ENV, "PLAY_COMMIT": ""}, page(ci_run(head_sha=OTHER), guards_run(head_sha=OTHER))
+        code, out, _, _ = self.go([head], env, taken=claims(OTHER))
+        self.assertEqual((code, self.output, self.claim_paths), (0, f"tested=true\nsha={OTHER}\n", []), out)
+        self.nothing("no CI run", [GREEN], env)  # green on another commit only
+
+
 class Fetch(unittest.TestCase):
     def test_a_failing_or_hanging_gh_is_a_failed_read(self):
         failed = subprocess.CompletedProcess([], 1, "", "gh: Bad credentials (HTTP 401)")
@@ -293,16 +366,14 @@ class Fetch(unittest.TestCase):
 
 
 class Fits(unittest.TestCase):
-    def test_the_deadline_ends_before_the_jobs_timeout_and_covers_the_longest_ci_job(self):
+    def test_the_deadline_ends_before_the_jobs_timeout(self):
         job = yaml_load.safe_load((ROOT / ".github/workflows/play-internal.yml").read_text())["jobs"]["green"]
-        ci = yaml_load.safe_load((ROOT / g.CI_PATH).read_text())
         self.assertLess(g.DEADLINE + 5 * 60, job["timeout-minutes"] * 60)
-        self.assertGreater(g.DEADLINE, 2 * 60 * max(j["timeout-minutes"] for j in ci["jobs"].values()))
 
-    def test_the_ci_workflow_it_waits_for_runs_on_every_push_to_main(self):
-        ci = yaml_load.safe_load((ROOT / g.CI_PATH).read_text())
-        self.assertEqual(ci[True]["push"], {"branches": ["main"]})  # no path filter: every main commit gets a run
-        self.assertEqual(yaml_load.safe_load((ROOT / g.GUARDS_PATH).read_text())[True]["push"], {"branches": ["main"]})
+    def test_the_workflows_it_waits_for_run_on_every_push_to_main(self):
+        self.assertLessEqual({g.CI_PATH, g.GUARDS_PATH}, set(g.AWAITED))
+        for path in g.AWAITED:  # no path filter: every main commit gets a run
+            self.assertEqual(yaml_load.safe_load((ROOT / path).read_text())[True]["push"], {"branches": ["main"]}, path)
 
 
 if __name__ == "__main__":

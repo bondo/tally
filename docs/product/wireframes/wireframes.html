@@ -214,7 +214,7 @@ const S = {
     verify: 'Verify', changePw: 'Change password', currentPw: 'Current password', newPw: 'New password',
     changePwNote: 'To keep your account safe, sign in again with your current password first.', iHaveIt: 'I have it',
     newList: 'New list', listName: 'List name', enterName: 'Enter a name', cancel: 'Cancel', create: 'Create',
-    showMissing: 'Show only missing', addItem: 'Add item', reReleased: 'Re-released',
+    missing: 'Missing', have: 'Have', addItem: 'Add item', reReleased: 'Re-released',
     offline: 'Offline: changes are sent when you are online again', pending: n => n === 1 ? '1 waiting' : `${n} waiting`,
     name: 'Name', releaseYear: 'Release year', reReleaseYear: 'Re-release year', optional: 'Optional',
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
@@ -298,7 +298,7 @@ const S = {
     verify: 'Bekræft', changePw: 'Skift adgangskode', currentPw: 'Nuværende adgangskode', newPw: 'Ny adgangskode',
     changePwNote: 'For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.', iHaveIt: 'Jeg har den',
     newList: 'Ny liste', listName: 'Listens navn', enterName: 'Skriv et navn', cancel: 'Annuller', create: 'Opret',
-    showMissing: 'Vis kun manglende', addItem: 'Tilføj ting', reReleased: 'Genudgivet',
+    missing: 'Mangler', have: 'Har', addItem: 'Tilføj ting', reReleased: 'Genudgivet',
     offline: 'Offline: ændringer sendes, når du er online igen', pending: n => `${n} venter`,
     name: 'Navn', releaseYear: 'Udgivelsesår', reReleaseYear: 'Genudgivelsesår', optional: 'Valgfrit',
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
@@ -416,11 +416,12 @@ const logo = () => `<div class="logo"><svg width="44" height="40" viewBox="0 0 4
 const typePart = (s, type) => `<span class="meta" style="gap:4px">${
   ic(type === 'collection' ? 'collections_bookmark' : 'format_list_bulleted').replace('class="ms ', 'style="font-size:16px" class="ms ')}${
   type === 'collection' ? s.collection : s.plainList}</span>`;
-const listHead = (s, l, filterOn) => `<div class="head"><div class="meta t-bodyMedium var">${typePart(s, l.type)}<span>·</span><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
+const chip = (label, on) => `<span class="chip t-labelLarge ${on ? 'on' : ''}">${on ? ic('check') : ''}${label}</span>`;
+const listHead = (s, l, filter) => `<div class="head"><div class="meta t-bodyMedium var">${typePart(s, l.type)}<span>·</span><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
   ic('group').replace('class="ms ', 'style="font-size:16px" class="ms ')}${l.by ? s.sharedBy(l.by) : s.shared}</span></div>
-  <div class="chipwrap"><span class="chip t-labelLarge ${filterOn ? 'on' : ''}">${filterOn ? ic('check') : ''}${s.showMissing}</span></div></div>`;
-const openList = (s, { items = ITEMS, filterOn = false, extraTop = '', overlay = '', fabOn = true, l = LISTS[0] } = {}) => {
-  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filterOn)}
+  <div class="chipwrap" style="display:flex;gap:var(--sp-s)">${chip(s.missing, filter === 'missing')}${chip(s.have, filter === 'have')}</div></div>`;
+const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = '', fabOn = true, l = LISTS[0] } = {}) => {
+  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filter)}
   <div class="scroll">${items.map(it => itemRow(s, it)).join('')}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
 };
 const sheetItem = (s, { title, name, y, r, yErr = false, rErr = false, focus = '', kbd = false, edit = false, plain = false }) => `<div class="scrim"></div><div class="sheet">
@@ -491,10 +492,10 @@ const SCREENS = [
     f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}</div>${dialog({
       title: s.newList, extra: `<div style="margin-top:var(--sp-s)">${field({ label: s.listName, state: 'err', trail: 'error' })}${support(s.enterName, true)}</div>${typeChoice(s)}`,
       acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${s.create}</span>` })}` },
-  { id: '05', t: 'Open list, collection', refs: 'Collection list. ITEM-04, ITEM-05, VIS-03, OQ-8 (release year, then name), OQ-9 ("12 of 30" at the top), after the type, an icon and the word (ITEM-05.7). The box is always "I have it" / "Jeg har den" (OQ-7; its accessible label). Ticked items stay in place. Items without a release year come last. Tap the row: edit.',
+  { id: '05', t: 'Open list, collection', refs: 'Collection list. ITEM-04, ITEM-05, VIS-03, OQ-8 (release year, then name), OQ-9 ("12 of 30" at the top), after the type, an icon and the word (ITEM-05.7). The box is always "I have it" / "Jeg har den" (OQ-7; its accessible label). Ticked items stay in place. Items without a release year come last. Tap the row: edit. Two filter chips, "Missing" and "Have": one at a time, tap the active one for everything; the progress counts the whole list; a result with nothing in it says so; remembered per list on this phone (OQ-8, ITEM-05.6).',
     f: s => openList(s) },
-  { id: '06', t: 'Show only missing, offline', refs: 'OQ-8 filter, OQ-14 offline bar with waiting changes, SYNC-01. Ticking works offline; the bar goes away when everything is sent.',
-    f: s => openList(s, { items: ITEMS.filter(i => !i.c), filterOn: true, extraTop: offline(s, 3) }) },
+  { id: '06', t: 'Missing only, offline', refs: 'OQ-8 filter, OQ-14 offline bar with waiting changes, SYNC-01. Ticking works offline; the bar goes away when everything is sent.',
+    f: s => openList(s, { items: ITEMS.filter(i => !i.c), filter: 'missing', extraTop: offline(s, 3) }) },
   { id: '07', t: 'Add item, collection, year out of range', refs: 'ITEM-01, OQ-6, OQ-19. Both years optional, any order, 1900 to this year + 50. The sheet stays open for the next item. The "I have it" box is unchecked and resets to unchecked after each add (ITEM-01.10).',
     f: s => openList(s, { fabOn: false, overlay: sheetItem(s, { title: s.addItem, name: 'Candle', y: '1992', r: '1890', rErr: true, focus: 'r', kbd: true }) }) },
   { id: '08', t: 'Edit item', refs: 'ITEM-02, ITEM-03. Clearing a year removes it; clearing the name keeps the old one with an error. Remove is here, and the "I have it" box with its label.',
@@ -547,7 +548,7 @@ const SCREENS = [
     f: s => `<div class="browser t-bodyMedium"><span class="url">${ic('lock').replace('class="ms ', 'style="font-size:16px" class="ms ')}&lt;host not decided&gt;/join/…</span>${iconBtn('more_vert')}</div>
       <div class="center">${logo()}<div class="t-headlineSmall" style="margin-top:var(--sp-s)">${s.webTitle}</div><div class="t-bodyLarge var">${s.webBody}</div>
       <div class="stack"><span class="btn filled wide t-labelLarge">${ic('shop')}${s.webPlay}</span></div><div class="t-bodySmall var">${s.webSmall}</div></div>` },
-  { id: '22', t: 'Plain list', refs: 'List types (owner, 2026-11-16): a plain list has name and the check only, sorted by name; same progress, filter and offline bar as a collection. The line under the name starts with "Plain list" (ITEM-05.7).',
+  { id: '22', t: 'Plain list', refs: 'List types (owner, 2026-11-16): a plain list has name and the check only, sorted by name; same progress, "Missing" and "Have" chips and offline bar as a collection. The line under the name starts with "Plain list" (ITEM-05.7).',
     f: s => openList(s, { l: LISTS[1], items: PLAIN }) },
   { id: '23', t: 'Add item, plain list', refs: 'ITEM-01 for a plain list: the name only; the sheet stays open for the next item. The "I have it" box (unchecked by default) is on this sheet too (ITEM-01.10). Edit (08) is the same without years.',
     f: s => openList(s, { l: LISTS[1], items: PLAIN, fabOn: false, overlay: sheetItem(s, { title: s.addItem, name: 'Kaffeb', focus: 'n', plain: true }) }) },

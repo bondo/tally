@@ -193,10 +193,10 @@ flowchart TD
     open["Open list"] -- "Rename (creator or shared with me)" --> rn{"New name empty?"}
     rn -- "yes" --> rnerr["Old name kept, field error<br>LIST-03"]
     rn -- "no" --> renamed["New name shown everywhere, also to members<br>LIST-03, OQ-3"]
-    open -- "Pin (also a read-only list)" --> pinfull{"500 lists pinned already?"}
+    open -- "Pin list (also a read-only list)" --> pinfull{"500 lists pinned already?"}
     pinfull -- "yes" --> pinmax["Message that no more can be pinned, nothing changes<br>LIST-05"] --> open
     pinfull -- "no" --> pinned["Pin on its row, before the unpinned lists; only I see it, also offline<br>LIST-05"]
-    open -- "Unpin" --> unpinned["Back in its usual place<br>LIST-05"]
+    open -- "Unpin list" --> unpinned["Back in its usual place<br>LIST-05"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
     del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
@@ -237,7 +237,8 @@ flowchart TD
     open -- "Remove item" --> rgone["Item gone at once; Undo stays until I act, dismiss it or leave the list<br>ITEM-03, OQ-10, OQ-39"]
     rgone -- "Undo" --> open
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
-    open -- "Show only missing" --> missing["Only unchecked items<br>ITEM-05, OQ-8"]
+    open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
+    filtered -- "Tap the active one" --> open
 ```
 
 Item order is set by the list type (ITEM-05; items without a release year last, OQ-33). Duplicate item names (OQ-11: allowed, with a quiet hint)
