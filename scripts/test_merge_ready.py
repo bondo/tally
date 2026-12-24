@@ -1421,11 +1421,12 @@ class LowRiskFactsTests(unittest.TestCase):
         cases = {"API problem": (2, "", "PROBLEM: ApiError: nope"), "crash": (1, "", "Traceback"), "no output": (0, "", ""),
                  "another commit": facts_output(M2), "another PR": facts_output(C1, 7), "exit 0 with a FAIL line": (0, facts_output(C1, round="FAIL")[1], ""),
                  "unknown exit status": (-9, ok, ""),
-                 "an unreadable line beside a head FAIL": (1, facts_output(C1, head="FAIL")[1] + "  7 new fact: FAIL bad\n  9: FAIL bad\n", "")}
+                 "an unreadable line beside a head FAIL": (1, facts_output(C1, head="FAIL")[1] + "  9: FAIL bad\n", ""),
+                 "exit 1 with every line PASS": (1, ok, "Traceback"), "exit 0 with a head FAIL": (0, facts_output(C1, head="FAIL")[1], "")}
         cases.update({f"no {label} line": (0, re.sub(rf"(?m)^  . {label}: .*\n", "", ok), "") for label in ("round", "goldens", "task rows", "veto")})
         for name, result in cases.items():
             with self.subTest(name):
-                self.refused(fake_facts(result=result), "low-risk record: ")
+                self.refused(fake_facts(result=result), "low-risk record: .*gave no readable answer")
 
     def test_a_run_that_cannot_start_refuses(self):
         def boom(n, sha):
