@@ -125,7 +125,7 @@
 <path d="M2543 1113 H2548 V1084 H2557" class="edge s3 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac3)"/>
 <path d="M378 1006 H394" class="edge s2 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 349/381 done, 32 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 350/382 done, 32 open</text>
 <text x="34" y="980" class="fg h">M3 Undo and redo: 11/42 done, 31 open</text>
 <text x="34" y="1160" class="fg h">M4 Packing lists and trips: 2/26 done, 24 open</text>
 <text x="34" y="1368" class="fg h">M6 Release: 46/50 done, 4 open</text>
@@ -143,7 +143,7 @@
 <g data-id="M2-213" data-state="blocked"><title>M2-213: One general message at the next start when changes were refused after a restart (review D-03) (blocked)</title><rect x="395" y="316" width="344" height="24" rx="4" class="nd-blocked"/><rect x="401" y="324" width="8" height="8" class="warn mk-blocked"/><text x="415" y="333" class="fg n">M2-213</text></g>
 <g data-id="M2-213.2" data-state="review"><title>M2-213.2: Data layer of M2-213: note each queued write on the record, and read back what landed (in progress)</title><rect x="34" y="316" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,332 49,332 44,323" class="info mk-progress"/><text x="54" y="333" class="fg n">M2-213.2</text></g>
 <g data-id="M2-214.1" data-state="ready"><title>M2-214.1: One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (r… (ready)</title><rect x="34" y="412" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="424" r="4.5" class="ok mk-ready"/><text x="54" y="429" class="fg n">M2-214.1</text></g>
-<g data-id="M2-164.1" data-state="ready"><title>M2-164.1: Tooling: remove the unused Sonnet review trial code and lines (ready)</title><rect x="34" y="444" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="456" r="4.5" class="ok mk-ready"/><text x="54" y="461" class="fg n">M2-164.1</text></g>
+<g data-id="M2-164.1" data-state="review"><title>M2-164.1: Tooling: remove the unused Sonnet review trial code and lines (in progress)</title><rect x="34" y="444" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,460 49,460 44,451" class="info mk-progress"/><text x="54" y="461" class="fg n">M2-164.1</text></g>
 <g data-id="M2-144.1.1" data-state="ready"><title>M2-144.1.1: firebase/ dev dependencies: bump minimatch to 11.0.10 and glob 13 to 14.0.6 (alerts #54 and #25) (ready)</title><rect x="34" y="476" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="488" r="4.5" class="ok mk-ready"/><text x="54" y="493" class="fg n">M2-144.1.1</text></g>
 <g data-id="M2-135.5" data-state="ready"><title>M2-135.5: Tooling: take the exemption for the three removed test lines out of guards.sh (ready)</title><rect x="34" y="508" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="520" r="4.5" class="ok mk-ready"/><text x="54" y="525" class="fg n">M2-135.5</text></g>
 <g data-id="M2-206.1" data-state="review"><title>M2-206.1: Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) (in progress)</title><rect x="34" y="540" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,556 49,556 44,547" class="info mk-progress"/><text x="54" y="557" class="fg n">M2-206.1</text></g>
@@ -259,5 +259,5 @@
 <text x="24" y="1902" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1922" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1942" class="muted s">62 transitive arrows hidden.</text>
-<text x="24" y="1962" class="muted s">Also not drawn: 610 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
+<text x="24" y="1962" class="muted s">Also not drawn: 611 dependencies on done or dropped tasks, 1 on a whole milestone.</text>
 </svg>

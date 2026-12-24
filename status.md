@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 349/381 (91%) | 32 |
+| M2 | Inventory lists | 350/382 (91%) | 32 |
 | M3 | Undo and redo | 11/42 (26%) | 31 |
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 349/381 done (91%), 32 open.
+**Progress:** 350/382 done (91%), 32 open.
 
 ### Tasks
 
@@ -753,12 +753,13 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-173 | The start-time list delete runs again after an offline start (#874) | done | M2-21.2 | implementer |  |
 | M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | done | M2-173, M2-22, M2-147, M2-156.1 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
+| M2-223 | Tooling&#58; the hook tests get one combined isolation run instead of two (CI speed review, proposal… | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
 | M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | ready | M2-156.1, M2-214 | implementer |  |
 | M2-214.2 | The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08) | done | M2-214 | implementer |  |
 | M2-164 | Tooling&#58; write into the process docs that ordinary full review rounds stay on Sonnet (the trial h… | done | none | implementer |  |
-| M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | ready | M2-161, M2-164 | implementer |  |
+| M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | in progress | M2-161, M2-164 | implementer | [#1458](https://github.com/bondo/tally/issues/1458) |
 | M2-174 | Tooling&#58; approve_facts.py accepts a compile stub and a test-only dependency in the failing-test co… | done | none | implementer |  |
 | M2-154 | Tooling&#58; approve_facts.py reads only a real golden note (#983) and more veto forms (#888); #1021 | done | none | implementer |  |
 | M2-154.1 | Tooling&#58; pr_next.py and ORCHESTRATION 1.1 give the golden note form approve_facts.py reads | done | M2-154 | implementer |  |
@@ -900,7 +901,7 @@ flowchart LR
     n8["M2-213 One general message at the next start … (blocked)"]:::blocked
     n9["M2-213.2 Data layer of M2-213: note each queued… (in progress)"]:::progress
     n10["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
-    n11["M2-164.1 Tooling: remove the unused Sonnet revi… (ready)"]:::ready
+    n11["M2-164.1 Tooling: remove the unused Sonnet revi… (in progress)"]:::progress
     n12["M2-144.1.1 firebase/ dev dependencies: bump mini… (ready)"]:::ready
     n13["M2-135.5 Tooling: take the exemption for the th… (ready)"]:::ready
     n14["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
@@ -1457,7 +1458,7 @@ flowchart LR
 |---|---|---|
 | Class A | 61 | 28 |
 | Class B | 36 | 6 |
-| Class C | 62 | 80 |
+| Class C | 63 | 80 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1495,7 +1496,6 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
-- **PR to merge** [#1449](https://github.com/bondo/tally/issues/1449): M2-223&#58; one combined isolation run instead of two in the hook tests
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
