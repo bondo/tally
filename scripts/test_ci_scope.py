@@ -471,11 +471,14 @@ def workflow(name):
 class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
-    def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
-        # M2-206: once ci-slow.yml exists, marking ready starts it (check_ci_hardening.py pins its trigger) and ci.yml no longer.
-        ready = [] if (ROOT / ".github/workflows/ci-slow.yml").is_file() else ["ready_for_review"]
-        _data, on = workflow("ci.yml")
-        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", *ready]}, "push": {"branches": ["main"]}})
+    # trace: M2-206.1
+    def test_marking_a_draft_ready_starts_the_slow_workflow_only_and_a_label_neither(self):
+        types = ["opened", "synchronize", "reopened"]
+        self.assertEqual(workflow("ci.yml")[1], {"pull_request": {"types": types}, "push": {"branches": ["main"]}})
+        self.assertEqual(workflow("ci-slow.yml")[1], {"pull_request": {"types": [*types, "ready_for_review"]}, "workflow_call": None})
+        for path in (ROOT / ".github/workflows").glob("*.y*ml"):
+            if path.name != "ci-slow.yml":
+                self.assertNotIn("ready_for_review", str(workflow(path.name)[1]), path.name)
 
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]

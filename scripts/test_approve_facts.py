@@ -541,7 +541,7 @@ PRODUCTION = changed("app/src/main/kotlin/x/Thing.kt", "+class Thing")
 DEPENDENCY = (changed(BUILD, " dependencies {", INTENTS), changed(CATALOG, ALIAS), changed(METADATA, *CHECKSUMS))
 
 
-class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (DECISIONS RA5), case #999 commit d3258ed
+class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHESTRATION §2.0), case #999 commit d3258ed
     def first(self, *commits, pr_files=None):
         """(status, text) of the test-first fact for a PR of these commits; the PR's files are their union unless given."""
         shas = [C1, C2, "e" * 40][: len(commits)]

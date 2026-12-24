@@ -26,11 +26,12 @@ class Rule(NamedTuple):
 
 
 # One row per package; the row names the most severe advisory (grpc-js also GHSA-f596-whhp-79r4, bcprov also GHSA-qp49-qgx5-5m26;
-# tar and jsoup have several, all inside the range shown).
+# tar and jsoup have several, all inside the range shown; minimatch's second range is GHSA-3924-r96c-gp9w).
 # A range starts at "0" when the advisory has no lower bound. Copy every range from the advisory page, not just the first one.
 RULES = [
     Rule("npm", "@grpc/grpc-js", "GHSA-m9gg-hp2v-232j", (("0", "1.13.6"), ("1.14.0", "1.14.5"))),
-    Rule("npm", "minimatch", "GHSA-g3hv-75wg-m249", (("7.0.0", "11.0.1"),)),
+    Rule("npm", "minimatch", "GHSA-g3hv-75wg-m249", (("7.0.0", "11.0.1"), ("11.0.6", "11.0.10"))),
+    Rule("npm", "glob", "GHSA-qxr8-q827-836c", (("13.0.5", "14.0.6"),)),
     Rule("npm", "uuid", "GHSA-w5hq-g745-h8pq", (("0", "11.1.1"), ("12.0.0", "12.0.1"), ("13.0.0", "13.0.1"))),
     Rule("npm", "tar", "GHSA-7c32-79xj-j3jp", (("0", "8.0.2"),)),
     Rule("gradle", "org.freemarker:freemarker", "GHSA-27j2-h3m2-8237", (("2.2.0", "2.3.35"),)),
