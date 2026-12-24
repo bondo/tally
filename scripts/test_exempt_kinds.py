@@ -27,7 +27,7 @@ def contents(path, ref, text):
     return {f"repos/{REPO}/contents/{quote(path)}?ref={ref}": {"encoding": "base64", "content": base64.b64encode(text.encode()).decode()}}
 
 
-def first(*commits, pr_files=None, merged=None):
+def first(*commits, pr_files=None, merged=None, replies=()):
     """(status, text) of the test-first fact for a PR of these commits (lists of file entries); the PR's files are their union.
     `merged` (path -> text at the head) adds a merge commit after them that leaves these contents."""
     shas = [*SHAS[: len(commits) - 1], HEAD] if merged is None else SHAS[: len(commits)]
@@ -51,6 +51,7 @@ def first(*commits, pr_files=None, merged=None):
         listed.append({"sha": HEAD, "parents": [{"sha": parent}, {"sha": BASE}], "commit": {"message": "Merge main"}})
         for name, text_ in merged.items():
             data.update(contents(name, HEAD, text_))
+    data.update(replies)
     world = base.world(**data, **{f"repos/{REPO}/pulls/7/commits": listed, f"repos/{REPO}/pulls/7/files": files})
     return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None), "3", "test-first")
 
@@ -96,24 +97,10 @@ TEST = file("scripts/test_x.py", before="", after="def test(): pass\n")
 
 
 class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
-    def test_the_1387_shape_passes(self):
+    def test_the_1387_and_935_shapes_pass(self):
         self.assertIn("dependency update", self.passes(BUMP, kind=1))
-
-    def test_the_935_shape_passes(self):
         self.passes(NPM, kind=1)
         self.passes(BUMP, NPM, kind=1)
-
-    def test_one_line_of_behaviour_hidden_in_a_bump_fails(self):
-        for hidden in (
-            file("app/build.gradle.kts", "+    minSdk = 21"),
-            file("config/licensee/policy.gradle", "+allow('GPL')"),
-            file(LICENCES, "+apply from: 'x'"),
-            file(METADATA, *SHA_LINES, "+      <verify-metadata>false</verify-metadata>"),
-            file(METADATA),
-            CODE,
-        ):
-            with self.subTest(hidden=hidden["filename"], patch=hidden.get("patch")):
-                self.fails([*[f for f in BUMP if f["filename"] != hidden["filename"]], hidden])
 
     def test_a_catalog_or_package_change_beyond_versions_fails(self):
         renamed = (BUMPED.replace('"a.b:bom"', '"evil:bom"'), BUMPED.replace('"h.plugin"', '"other.plugin"'), "not = [toml")
@@ -128,20 +115,20 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
     def test_an_exempt_commit_is_no_failing_test_for_a_later_one_and_hides_none(self):
         self.assertIn("scripts/x.py", self.fails(BUMP, [CODE]))
         self.passes(BUMP, [TEST], [CODE])
+        self.fails([TEST, CODE], BUMP)  # nor is it the real code a compile stub waits for
+        gone = file("scripts/test_old.py", "-def test(): pass", status="removed")  # and deleting a test is no failing test
+        self.fails([gone], [CODE])
+        self.fails([gone, CODE], [file("scripts/x.py", before="a = 2\n", after="a = 3\n")])
 
-    def test_a_merge_commits_own_change_is_not_passed_over(self):
-        files = [{"filename": "scripts/x.py", "status": "modified", "additions": 1, "deletions": 0}, {"filename": CATALOG, "status": "modified"}]
-        self.assertIn("scripts/x.py", self.fails([file(CATALOG, before=TOML, after=BUMPED)], pr_files=files))
+    def test_a_merge_commits_own_change_or_wiring_is_not_passed_over(self):
+        for extra in ("scripts/x.py", ".github/workflows/ci.yml"):
+            files = [{"filename": n, "status": "modified", "additions": 1, "deletions": 0} for n in (CATALOG, extra)]
+            self.assertIn(extra, self.fails([file(CATALOG, before=TOML, after=BUMPED)], pr_files=files))
 
     def test_with_a_merge_commit_the_whole_change_is_proven_too(self):
         bump = [file(CATALOG, before=TOML, after=BUMPED)]
         self.passes(bump, merged={CATALOG: BUMPED})
         self.assertIn("merge commit", self.fails(bump, merged={CATALOG: BUMPED.replace('"a.b:bom"', '"evil:bom"')}))
-
-    def test_deleting_a_test_is_no_failing_test(self):
-        gone = file("scripts/test_old.py", "-def test(): pass", status="removed")
-        self.fails([gone], [CODE])
-        self.fails([gone, CODE], [file("scripts/x.py", before="a = 2\n", after="a = 3\n")])
 
     def test_a_cut_off_file_list_or_a_rename_is_not_proven(self):
         self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
@@ -163,18 +150,12 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
         test = file("app/src/test/kotlin/x/ATest.kt", "+class ATest")
         self.passes(BUMP, [test, file("app/build.gradle.kts", "+    testImplementation(libs.turbine)")], kind=1)
 
-    def test_a_merge_commits_wiring_change_is_not_passed_over(self):
-        files = [{"filename": n, "status": "modified"} for n in (CATALOG, ".github/workflows/ci.yml")]
-        self.assertIn("ci.yml", self.fails([file(CATALOG, before=TOML, after=BUMPED)], pr_files=files))
-
     def test_a_lock_must_come_from_the_registry_under_its_own_name(self):
         self.passes([lock()], kind=1)
         for bad in (
-            lock("https://evil.example/node.tgz"),
-            lock(f"{REGISTRY}evil/-/evil-1.0.0.tgz"),
-            lock(f"{REGISTRY}@types/node/-/../../evil/-/evil-1.0.0.tgz"),
-            lock(integrity=""),
-            lock(link=True, resolved="../evil"), file("firebase/package-lock.json"), lock(version="9.9.9"),
+            lock("https://evil.example/node.tgz"), lock(f"{REGISTRY}evil/-/evil-1.0.0.tgz"), lock(integrity=""), file("firebase/package-lock.json"),
+            lock(f"{REGISTRY}@types/node/-/../../evil/-/evil-1.0.0.tgz"), lock(link=True, resolved="../evil"), lock(version="9.9.9"),
+            lock(f"{REGISTRY}@types/node/-/node-1/../../../evil/-/evil-1.0.0.tgz", version="1/../../../evil/-/evil-1.0.0"),
         ):
             with self.subTest(after=bad.get("_after")):
                 self.fails([bad])
@@ -196,19 +177,28 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             ("the CI workflow renamed into docs", [*BUMP, file("docs/ci.yml", status="renamed", previous_filename=".github/workflows/ci.yml")]),
             ("a checksum swapped beside a catalog comment", [file(CATALOG, before=TOML, after=TOML + "# x\n"), file(METADATA, *SHA_LINES)]),
             ("true to 1", [file("firebase/package.json", before='{"private": true}', after='{"private": 1}')]),
+            ("a build script line", [*BUMP, file("app/build.gradle.kts", "+    minSdk = 21")]),
+            ("the licence policy", [*BUMP, file("config/licensee/policy.gradle", "+allow('GPL')")]),
+            ("a script in the licence list", [BUMP[0], file(LICENCES, "+apply from: 'x'")]),
+            ("metadata verification off", [BUMP[0], file(METADATA, *SHA_LINES, "+      <verify-metadata>false</verify-metadata>")]),
+            ("metadata with no patch", [BUMP[0], file(METADATA)]),
+            ("a code line", [*BUMP, CODE]),
+            ("a removed line that is no checksum", [BUMP[0], file(METADATA, "-      <verify-metadata>true</verify-metadata>")]),
+            ("a removed line that is no licence", [file(LICENCES, "-apply from: 'x'")]),
+            ("a carriage return in a licence comment", [file(LICENCES, "+# why\rapply from: 'x'")]),
+            ("the licence list deleted", [file(LICENCES, "-a:b:1", status="removed")]),
+            ("a new licence list", [file(LICENCES, "+a:b:1", status="added")]),
         ):
             with self.subTest(what):
                 self.fails(commit)
+        large = {f"repos/{REPO}/contents/{CATALOG}?ref={ref}": {"encoding": "none", "content": ""} for ref in (BASE, HEAD)}  # above 1 MB
+        self.fails([file(CATALOG)], replies=large)
 
 
 class NotProvenYet(Case):  # kind 2, M2-219.1; case #1418 commit c127fa9
     def test_a_new_library_with_a_stub_stays_for_the_approver(self):
-        commit = [
-            file("app/build.gradle.kts", "+    implementation(libs.a.b)"),
-            file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
-            file("app/src/test/kotlin/x/ATest.kt", "+class ATest", status="added"),
-            file("core/data/src/main/kotlin/x/Auth.kt", "+    if (true) return true"),
-        ]
+        commit = [file("app/build.gradle.kts", "+    implementation(libs.a.b)"), file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
+                  file("app/src/test/kotlin/x/ATest.kt", "+class ATest", status="added"), file("core/data/src/main/kotlin/x/Auth.kt", "+    return true")]
         self.assertIn("by hand", self.fails(commit, [file("core/data/src/main/kotlin/x/Auth.kt", "+// later")]))
 
 
