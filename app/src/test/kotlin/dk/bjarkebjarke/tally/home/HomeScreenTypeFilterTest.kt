@@ -34,8 +34,6 @@ class HomeScreenTypeFilterTest {
 
     private val chosen = mutableListOf<ListTypeFilter>()
 
-    private val rows = listOf(ListRow("a", "Vinyl", Progress(1, 2), Sharing.Private))
-
     private fun show(state: ListsUiState.Loaded) =
         compose.setContent {
             TallyTheme(false) { HomeScreenNoOps(state = state, onShowType = { chosen += it }) }
@@ -58,7 +56,8 @@ class HomeScreenTypeFilterTest {
 
     @Test
     fun withAFilterOnAChipNamesTheTypeAndATapShowsAll() {
-        show(ListsUiState.Loaded(rows, type = ListTypeFilter.COLLECTION))
+        val row = ListRow("a", "Vinyl", Progress(1, 2), Sharing.Private)
+        show(ListsUiState.Loaded(listOf(row), type = ListTypeFilter.COLLECTION))
         val chip = compose.onNodeWithText("Collections").assertIsSelected()
         chip.fetchSemanticsNode().config[SemanticsActions.OnClick].label shouldBe "Show all"
         compose.onNodeWithText("Vinyl").assertIsDisplayed()

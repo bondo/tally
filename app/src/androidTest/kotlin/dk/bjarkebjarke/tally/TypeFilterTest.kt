@@ -63,7 +63,6 @@ class TypeFilterTest {
         steps.saveNameIfAsked(NAME)
         steps.createList(plain, collection = false)
         steps.backToListsFromList()
-
         steps.createList(collection, collection = true)
         steps.backToListsFromList()
         compose.onNodeWithContentDescription(context.getString(R.string.lists_sort)).performClick()
@@ -75,7 +74,6 @@ class TypeFilterTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         awaitOnlyTheCollection()
 
-        // The chip is the one node with the type's name; a tap shows all.
         steps.text(R.string.lists_type_collection).performClick()
         steps.awaitName(plain)
         steps.awaitName(collection)

@@ -31,21 +31,17 @@ class TypeFilterScreenshotTest(
     val compose = createComposeRule()
 
     @Test
-    fun chipOverTheRows() {
-        val row = ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna"))
-        capture("ListsFiltered", ListsUiState.Loaded(listOf(row), type = ListTypeFilter.COLLECTION))
-    }
+    fun chipOverTheRows() =
+        capture("ListsFiltered", listOf(ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna"))))
 
     @Test
-    fun noListOfTheType() {
-        val state = ListsUiState.Loaded(emptyList(), type = ListTypeFilter.COLLECTION, allHidden = true)
-        capture("ListsNoneOfType", state)
-    }
+    fun noListOfTheType() = capture("ListsNoneOfType", emptyList())
 
     private fun capture(
         screen: String,
-        state: ListsUiState,
+        rows: List<ListRow>,
     ) {
+        val state = ListsUiState.Loaded(rows, type = ListTypeFilter.COLLECTION, allHidden = rows.isEmpty())
         RuntimeEnvironment.setQualifiers("+${case.language}-w360dp-h640dp-xhdpi")
         RuntimeEnvironment.setFontScale(case.fontScale)
         compose.setContent {

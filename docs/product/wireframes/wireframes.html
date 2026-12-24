@@ -398,7 +398,6 @@ const listRow = (s, l) => {
 };
 // Pinned lists come first, the others keep their order (LIST-05.1).
 const pinnedFirst = name => [{ ...LISTS.find(l => l.name === name), pinned: true }, ...LISTS.filter(l => l.name !== name)];
-// The chip above the lists while one type is shown; a tap shows all (LIST-07.1, LIST-07.2).
 const typeChip = label => `<div class="chipwrap" style="padding:0 var(--sp-l)"><span class="chip t-labelLarge on" style="padding:0 var(--sp-s) 0 var(--sp-l)">${label}${ic('close')}</span></div>`;
 const listsBar = (s, first = '') => topbar(s.lists, { actions: `${first}${iconBtn('group')}<span class="icon"><span class="avatar">S</span></span>` });
 const fab = (label, icon = 'add') => `<div class="fab t-labelLarge">${ic(icon)}<span>${label}</span></div>`;

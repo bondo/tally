@@ -11,7 +11,6 @@ data class ListsActions(
     val onShowType: (ListTypeFilter) -> Unit,
 )
 
-/** The Lists screen's actions, wired to its two view models. */
 internal fun listsActions(
     createList: CreateListViewModel,
     lists: ListsViewModel,

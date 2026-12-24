@@ -67,10 +67,7 @@ internal fun ColumnScope.ListTypeMenuGroup(
     }
 }
 
-/**
- * Between the top bar and the lists: the offline bar (SYNC-01), then the chip while a filter is on over lists, so not
- * on first use or a failed read (LIST-07.1); a tap on it shows every type (LIST-07.2).
- */
+/** The offline bar (SYNC-01), then the chip while a filter is on over lists; a tap shows all (LIST-07.1, .2). */
 @Composable
 internal fun ColumnScope.ListsHeader(
     state: ListsUiState.Loaded,
@@ -93,7 +90,7 @@ internal fun ColumnScope.ListsHeader(
 @Composable
 internal fun NoListOfType(
     filter: ListTypeFilter,
-    onShowType: (ListTypeFilter) -> Unit,
+    onShowAll: () -> Unit,
 ) {
     CentredMessage {
         val message =
@@ -107,7 +104,6 @@ internal fun NoListOfType(
             }
         Text(
             stringResource(message),
-            // Announced, as the lists were just replaced by it.
             Modifier.semantics {
                 heading()
                 liveRegion = LiveRegionMode.Polite
@@ -115,9 +111,7 @@ internal fun NoListOfType(
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
-        OutlinedButton({
-            onShowType(ListTypeFilter.ALL)
-        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.lists_show_all)) }
+        OutlinedButton(onShowAll, Modifier.fillMaxWidth()) { Text(stringResource(R.string.lists_show_all)) }
     }
 }
 

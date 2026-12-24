@@ -148,7 +148,7 @@ fun HomeScreen(
                         when {
                             state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
                             state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> NoListOfType(state.type, actions.onShowType)
+                            state.allHidden -> NoListOfType(state.type) { actions.onShowType(ListTypeFilter.ALL) }
                             else -> EmptyLists()
                         }
                     }
@@ -158,10 +158,7 @@ fun HomeScreen(
     }
 }
 
-/**
- * The sort and filter icon and its menu: Last opened and Name (LIST-01.6), then the types to show (LIST-07), the
- * current one of each group marked and selected.
- */
+/** The sort and filter icon and menu: the orders (LIST-01.6), then the types (LIST-07), the current ones marked. */
 @Composable
 private fun SortMenu(
     state: ListsUiState.Loaded?,
