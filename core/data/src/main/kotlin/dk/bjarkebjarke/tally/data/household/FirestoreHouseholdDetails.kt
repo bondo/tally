@@ -10,6 +10,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.snapshots
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
@@ -19,11 +20,8 @@ import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.OpenInvite
 import dk.bjarkebjarke.tally.domain.household.householdState
 import dk.bjarkebjarke.tally.domain.household.splitAtExpiry
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -103,32 +101,9 @@ class FirestoreHouseholdDetails(
         }
     }
 
-    /**
-     * [register]'s snapshot listener on [session]'s instance as a flow of its latest snapshot. Signed out, the first
-     * error, or a registration on the instance a sign-out terminated (an IllegalStateException; registering does not
-     * suspend, so it is no CancellationException) end the flow with a [FirebaseFirestoreException].
-     */
+    /** [register]'s snapshots on [session]'s instance; signed out, it ends as [snapshots] does with no listener. */
     private fun <S : Any> listen(register: FirebaseFirestore.(EventListener<S>) -> ListenerRegistration): Flow<S> =
-        callbackFlow {
-            val listener =
-                EventListener<S> { snapshot, error ->
-                    if (error != null) {
-                        close(error)
-                    } else if (snapshot != null) {
-                        trySend(snapshot)
-                    }
-                }
-            val registration =
-                try {
-                    auth.currentUser?.let { session.firestore().register(listener) }
-                } catch (expected: IllegalStateException) {
-                    null
-                }
-            if (registration == null) {
-                close(FirebaseFirestoreException("not listening", FirebaseFirestoreException.Code.ABORTED))
-            }
-            awaitClose { registration?.remove() }
-        }.conflate()
+        snapshots { listener -> auth.currentUser?.let { session.firestore().register(listener) } }
 }
 
 private fun openInvite(invite: DocumentSnapshot): OpenInvite? {

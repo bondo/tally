@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -17,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -167,6 +169,42 @@ class ListsEmulatorTest {
             val id = (lists.create(ListKind.PLAIN, "Mine") as ListCreation.Created).id
             val shown = withTimeout(WAIT_MS) { refused.overview().first { !it.isNullOrEmpty() } }
             assertEquals(listOf(id), shown?.map { it.id })
+        }
+
+    // trace: M2-214
+    @Test
+    fun onTheInstanceASignOutTerminatedTheOverviewIsNotReadWithoutThrowing() =
+        fixture {
+            val uid = on.signIn("Ann")
+            for (household in listOf(null, "annsHousehold0000000")) {
+                // The membership answered just before the sign-out closed the connection.
+                val member =
+                    object : CurrentMembership {
+                        override fun current() = flowOf(CurrentUser(uid, household))
+                    }
+                val late = FirestoreLists(on.session, on.auth, member)
+                val db = on.session.firestore()
+                db.terminate().await() // the first step of a sign-out's clear()
+                assertNull(withTimeout(WAIT_MS) { late.overview().first() })
+            }
+        }
+
+    // trace: M2-214
+    @Test
+    fun aRenameWhoseWriteASignOutCameBeforeAndACreateAfterItFailWithoutThrowing() =
+        fixture {
+            on.signIn("Ann")
+            val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            var answer: ListRename? = null
+            coroutineScope {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    launch(start = CoroutineStart.UNDISPATCHED) { answer = lists.rename(id, "Movies") }
+                    on.session.firestore().terminate() // the read answers on this thread, so after this
+                }
+            }
+            assertEquals(ListRename.Failed, answer)
+            assertEquals(ListCreation.InvalidName(NameError.Empty), lists.create(ListKind.PLAIN, " "))
+            assertEquals(ListCreation.Failed, lists.create(ListKind.PLAIN, "Films"))
         }
 
     // trace: M2-152 VIS-04.1
