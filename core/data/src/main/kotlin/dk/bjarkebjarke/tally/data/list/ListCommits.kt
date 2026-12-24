@@ -46,7 +46,7 @@ internal class ListCommits(
     /** This client deletes [listId]: what is denied of it from before is no longer wanted. */
     fun deleted(listId: String) {
         changes.note(listId, null)
-        session.queued?.deleted(listId)
+        session.queued?.dropped(listId)
     }
 
     /** [sent] queued, and its denial followed; false and nothing queued on the instance a sign-out terminated. */
@@ -70,7 +70,7 @@ internal class ListCommits(
         write.addOnCompleteListener { done ->
             val denied = done.exception.isDenial()
             if (kind != null) changes.createAnswered(listId, denied)
-            if (done.isSuccessful) session.followed(listOf(entry))
+            if (done.isSuccessful) session.followed(entry)
             if (denied) denied(sent, db, entry)
         }
         return true
@@ -78,7 +78,8 @@ internal class ListCommits(
 
     /**
      * [sent], denied: classified on the list as the server holds it ([serverList]; null: not there or being deleted),
-     * and followed, if [follows] says so; its [entry] in the record is then forgotten, a resend having its own.
+     * and followed, if [follows] says so; its [entry] in the record is then forgotten, a resend having its own;
+     * a rename denied as its list's create was is left to that create, which, once told of, takes it along.
      */
     private fun denied(
         sent: Sent,
@@ -91,12 +92,15 @@ internal class ListCommits(
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name)
                 val again = changes.again(sent.listId, sent.change)
-                when (CountedWrites.after(kind, sent.sends, server?.editable != false)) {
+                val after = CountedWrites.after(kind, sent.sends, server?.editable != false)
+                when (after) {
                     AfterDenial.Drop -> Unit
                     AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
                     AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
                 }
-                session.followed(listOf(entry))
+                val new = sent.change.kind != null
+                if (new && after == AfterDenial.Show) session.queued?.dropped(sent.listId)
+                if (new || server != null || kind != DeniedWrite.Superseded) session.followed(entry)
                 classified(kind)
             }
         }

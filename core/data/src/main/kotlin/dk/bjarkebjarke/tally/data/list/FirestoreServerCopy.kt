@@ -3,42 +3,32 @@ package dk.bjarkebjarke.tally.data.list
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.Transaction
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.Held
 import dk.bjarkebjarke.tally.domain.list.ServerCopy
 import kotlinx.coroutines.tasks.await
 
-/** Read by one transaction at most, as another member's change of any of them meanwhile makes it start again. */
-private const val ITEMS = 100
-
-/**
- * [ServerCopy] over Firestore (M2-213): read in transactions, as [serverView] does, so that no write pending here
- * shows, each of the list and at most [ITEMS] of its items.
- */
+/** [ServerCopy] over Firestore (M2-213): read in a transaction, as [serverView], so no write pending here shows. */
 class FirestoreServerCopy(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
 ) : ServerCopy {
     override suspend fun sent(): Boolean = session.awaitPendingWrites()
 
+    /** A denied read is of a list not readable; any other failure, or a sign-out meanwhile, is no answer. */
     override suspend fun read(
         listId: String,
         itemIds: Set<String>,
     ): Map<String?, Held>? {
         val uid = auth.currentUser?.uid ?: return null
-        return inParts(itemIds, ITEMS) { part(uid, listId, it) }
-    }
-
-    /** [read] of one part of the items; a denied one is of a list not readable, any other failure is no answer. */
-    private suspend fun part(
-        uid: String,
-        listId: String,
-        itemIds: List<String>,
-    ): Map<String?, Held>? {
         val db = session.firestore()
-        val read = started { db.runTransaction { tx -> held(tx, listId, itemIds) } }
+        val read =
+            started {
+                val list = session.list(listId)
+                val items = itemIds.map { session.items(listId).document(it) }
+                db.runTransaction { tx -> held(tx.get(list)) { items.map(tx::get) } }
+            }
         val held =
             try {
                 read.await()
@@ -49,34 +39,18 @@ class FirestoreServerCopy(
     }
 
     private fun held(
-        tx: Transaction,
-        listId: String,
-        itemIds: List<String>,
+        list: DocumentSnapshot,
+        items: () -> List<DocumentSnapshot>,
     ): Map<String?, Held> {
-        val list = tx.get(session.list(listId))
         if (!list.exists() || list.getBoolean(ListDeletePass.DELETING) == true) return emptyMap()
-        val items = itemIds.map { tx.get(session.items(listId).document(it)) }.filter { it.exists() }
-        return items.associate<DocumentSnapshot, String?, Held> { it.id to held(it) } + (null to held(list))
+        val there = items().filter { it.exists() }
+        return there.associate<DocumentSnapshot, String?, Held> { it.id to held(it) } + (null to held(list))
     }
 
     private fun held(doc: DocumentSnapshot) = Held(doc.getBoolean(HAVE) ?: false, ListDocs.instant(doc, UPDATED_AT))
 }
 
-/** [ids] read [size] at a time, once for none, as one answer; null or empty as soon as one [part] is. */
-internal suspend fun inParts(
-    ids: Set<String>,
-    size: Int,
-    part: suspend (List<String>) -> Map<String?, Held>?,
-): Map<String?, Held>? {
-    val all = mutableMapOf<String?, Held>()
-    for (some in ids.chunked(size).ifEmpty { listOf(emptyList()) }) {
-        val held = part(some)
-        if (held.isNullOrEmpty()) return held
-        all += held
-    }
-    return all
+/** The write noted as [entry] in the record landed, or what follows its denial is done: it is forgotten. */
+internal fun FirestoreSession.followed(entry: String?) {
+    entry?.let { queued?.answered(it) }
 }
-
-/** The writes noted as [entries] in the record landed, or what follows their denial is done: they are forgotten. */
-internal fun FirestoreSession.followed(entries: List<String?>) =
-    entries.filterNotNull().forEach { queued?.answered(it) }

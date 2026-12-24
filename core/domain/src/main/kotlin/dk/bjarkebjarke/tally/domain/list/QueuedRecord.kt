@@ -29,7 +29,8 @@ interface QueuedChangeStore {
 /**
  * What this phone queued and the server has not answered (M2-213), kept in [store] over a restart: one entry per item
  * or list, its latest change. A change is noted when it is queued and forgotten once it landed, or once what follows
- * its denial while the process lives (SYNC-02) is done. [run] names this process; what another one noted is [left].
+ * its denial while the process lives (SYNC-02) is done; accepted: once a later change landed, an earlier one still
+ * followed goes untold if the process ends. [run] names this process; what another one noted is [left].
  * The steps run one after the other in [scope], in the order they were asked for, and nobody waits for the disk.
  */
 class QueuedRecord(
@@ -61,8 +62,11 @@ class QueuedRecord(
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 
-    /** The user deletes the list [listId]: what was queued on it is no longer wanted. */
-    fun deleted(listId: String) = change { all -> all.filterNot { it.listId == listId } }
+    /** What was queued on [listId], or on its [itemId] alone, is no longer wanted, or the user was told of its loss. */
+    fun dropped(
+        listId: String,
+        itemId: String? = null,
+    ) = change { all -> all.filterNot { it.listId == listId && (itemId == null || it.itemId == itemId) } }
 
     /** What earlier processes left unanswered. */
     suspend fun left(): List<QueuedChange> = inOrder { store.all().filterNot { it.id.startsWith("$run/") } }
