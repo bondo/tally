@@ -51,6 +51,10 @@ class ListChanges {
         change: ListChange,
     ): ListChange = if (change.kind != null) change.copy(name = last[listId]?.second ?: change.name) else change
 
+    /** Whether the last change noted of [listId] is its delete here: nothing made on it before is still wanted. */
+    @Synchronized
+    fun deleted(listId: String): Boolean = listId in last && count < 0
+
     /**
      * Why [change], noted as [number], was denied, from [server]: the list's name read after the denial, null when it
      * cannot be read or is being deleted. A change this client followed with a delete, or a rename with another one, is

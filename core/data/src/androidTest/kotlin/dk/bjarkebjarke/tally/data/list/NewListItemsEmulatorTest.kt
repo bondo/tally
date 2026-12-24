@@ -1,0 +1,293 @@
+package dk.bjarkebjarke.tally.data.list
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemDelete
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ItemUndo
+import dk.bjarkebjarke.tally.domain.list.ListChange
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
+
+// trace: M2-128.4.1 SYNC-02.6
+// trace: M2-128.4
+
+/**
+ * M2-128.4.1 on the emulators: Ann makes a list offline and adds items to it, and comes back online under rules that
+ * refuse the list's name ([FirebaseEmulator.loadShortListNameRules]), so the items are refused behind it. They are sent
+ * again once the list is there, told of beside it when it is lost, and neither once she deleted it.
+ */
+@RunWith(AndroidJUnit4::class)
+class NewListItemsEmulatorTest {
+    private val on = HouseholdsEmulatorTest()
+    private val db get() = on.session.firestore()
+    private val uid get() = checkNotNull(on.auth.currentUser).uid
+    private val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
+    private val told = CopyOnWriteArrayList<ItemDenial>()
+    private val lists by lazy {
+        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), { kinds.trySend(it) }) {}
+    }
+
+    /** The answers of the item writes made while [holding] reach the phone's code once [late] is set. */
+    private val late = TaskCompletionSource<Unit>()
+    private var holding = false
+    private val items by lazy {
+        val seams = CommitSeams(gate = { late.task.takeIf { holding } })
+        FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
+            kinds.trySend(it)
+        }
+    }
+
+    @Before
+    fun setUp() = on.setUp()
+
+    @After
+    fun tearDown() = on.tearDown()
+
+    @Test
+    fun aNewListRefusedOnceAndLetInUnderItsLastNameKeepsItsItemAndTheTick() =
+        offline {
+            val id = create()
+            assertEquals(ItemTick.Queued, items.setHave(id, add(id, "Milk"), true))
+            assertEquals(ListRename.Renamed, lists.rename(id, "Films"))
+            online()
+            assertThere(id, listOf("Milk"), have = 1)
+        }
+
+    // R1-03 of #1393: with a read-back for each item most of them were lost, unseen.
+    @Test
+    fun aLongNewListRefusedOnceKeepsEveryItem() =
+        offline {
+            val id = create()
+            val names = List(MANY) { "Film $it" }
+            names.forEach { add(id, it) }
+            assertEquals(ListRename.Renamed, lists.rename(id, "Films"))
+            online()
+            assertThere(id, names, have = 0)
+        }
+
+    @Test // one message, "4 changes could not be saved": the list and its items, not the tick
+    fun aNewListRefusedTwiceIsToldOfWithEachOfItsItems() =
+        offline {
+            val id = create()
+            val added = listOf("Milk", "Eggs", "Bread").map { add(id, it) }
+            assertEquals(ItemTick.Queued, items.setHave(id, added.first(), true))
+            online()
+            assertEquals((listOf(null) + added).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
+        }
+
+    // Milk is deleted, Eggs too but brought back by an Undo, and the answer of Bread comes once the list is lost.
+    @Test
+    fun ofALostNewListEachItemStillWantedIsToldOfOnce() =
+        offline {
+            val id = create()
+            val (milk, eggs) = listOf("Milk", "Eggs").map { add(id, it) }
+            val deleted = listOf(milk, eggs).map { (items.delete(id, it) as ItemDelete.Deleted).item }
+            assertEquals(ItemUndo.Queued, items.undo(id, deleted.last()))
+            holding = true
+            val bread = add(id, "Bread")
+            online()
+            assertEquals(listOf(null, eggs).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
+            late.setResult(Unit)
+            settled()
+            assertEquals(listOf(null, eggs, bread).map { ItemDenial(id, it, DeniedWrite.Rejected) }, told)
+        }
+
+    @Test
+    fun theItemsOfARefusedNewListDeletedBeforeItsFirstAnswerAreNotToldOf() =
+        offline {
+            val id = create()
+            add(id, "Milk")
+            coroutineScope {
+                launch(start = CoroutineStart.UNDISPATCHED) { lists.delete(id) } // it waits for the answer to its flag
+                withTimeout(WAIT_MS) { lists.overview().filterNotNull().first { all -> all.none { it.id == id } } }
+                online()
+            }
+            assertEquals(emptyList<ItemDenial>(), told)
+        }
+
+    // Deleted right after it was sent again, so the list lands (its flag is left out here): it stays empty.
+    @Test
+    fun theItemsOfANewListDeletedWhileItIsSentAgainAreNeitherSentAgainNorToldOf() =
+        offline {
+            val id = newId()
+            lateinit var commits: ListCommits
+            commits =
+                ListCommits(on.session, on.auth, {
+                    if (it == DeniedWrite.Rejected) commits.deleted(id)
+                    kinds.trySend(it)
+                })
+            commits.commit(id, ListChange(LONG, ListKind.PLAIN), uid)
+            add(id, "Milk")
+            commits.commit(id, ListChange("Films"), uid)
+            holding = true
+            add(id, "Eggs")
+            online()
+            late.setResult(Unit)
+            settled()
+            assertThere(id, emptyList(), have = 0)
+        }
+
+    // The new list landed, its answer was lost and the SDK sent it again: denied, as is the item, but found.
+    @Test
+    fun theItemOfANewListFoundByItsReadBackIsSentAgain() =
+        refusedTillReadBack { id, answer ->
+            ListCommits(on.session, on.auth, {}).commit(id, FILMS, uid) // the send whose answer was lost
+            db.waitForPendingWrites().await()
+            val milk = refused(id)
+            answer.setResult(Unit)
+            settled()
+            assertThere(id, listOf("Milk"), have = 0)
+            assertEquals("Milk", on.read("lists/$id/items/$milk").getString("name"))
+        }
+
+    @Test // the item's own read-back still tells of the loss
+    fun theItemOfANewListWhoseReadBackFailsIsFollowedOnItsOwn() =
+        refusedTillReadBack { id, answer ->
+            val milk = refused(id)
+            answer.setException(OFFLINE)
+            settled()
+            assertEquals(listOf(ItemDenial(id, milk, DeniedWrite.AccessLost)), told)
+        }
+
+    // S1-02 of #1393: the delete came before the first denial, so only the list's changes know of it.
+    @Test
+    fun theItemOfADeletedNewListWhoseReadBackFailsIsNotToldOf() =
+        refusedTillReadBack { id, answer ->
+            refused(id, deleted = true)
+            answer.setException(OFFLINE)
+            settled()
+            assertEquals(emptyList<ItemDenial>(), told)
+        }
+
+    private lateinit var refusing: ListCommits
+
+    /** [block] with a new list's id; the read-back of [refusing] waits for the answer it is given. */
+    private fun refusedTillReadBack(block: suspend (String, TaskCompletionSource<Unit>) -> Unit) =
+        signedIn {
+            val answer = TaskCompletionSource<Unit>()
+            refusing =
+                ListCommits(on.session, on.auth, { kinds.trySend(it) }) { db, id ->
+                    answer.task.onSuccessTask { on.session.serverList(db, id) }
+                }
+            block(newId(), answer)
+        }
+
+    /** The new list [id] and its item Milk, whose id it is, both denied, the list [deleted] here before that. */
+    private suspend fun refused(
+        id: String,
+        deleted: Boolean = false,
+    ): String {
+        FirebaseEmulator.loadWritesDeniedRules()
+        try {
+            db.disableNetwork().await()
+            refusing.commit(id, FILMS, uid)
+            val milk = add(id, "Milk")
+            if (deleted) refusing.deleted(id)
+            db.enableNetwork().await()
+            db.waitForPendingWrites().await()
+            return milk
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
+    private suspend fun create() = (lists.create(ListKind.PLAIN, LONG) as ListCreation.Created).id
+
+    private suspend fun add(
+        id: String,
+        name: String,
+    ) = (items.add(id, ItemFields(name)) as ItemAdd.Added).id
+
+    /** The list [id] holds the items [names] on the server, [have] of them ticked, and nothing was told of. */
+    private suspend fun assertThere(
+        id: String,
+        names: List<String>,
+        have: Long,
+    ) {
+        val held = db.collection("lists/$id/items").get(Source.SERVER).await()
+        assertEquals(names.sorted(), held.map { it.getString("name") }.sortedBy { it })
+        on.assertCountsEqualARecount(id, names.size.toLong(), have)
+        assertEquals("Films", on.read("lists/$id").getString("name"))
+        assertEquals(emptyList<ItemDenial>(), told)
+    }
+
+    /**
+     * [block] with Ann signed in and what is told of collected into [told], on [dispatcher], Unconfined for the reason
+     * of `collectToldOf` in [CountedRacesEmulatorTest] (#928).
+     */
+    private fun signedIn(
+        dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+        block: suspend () -> Unit,
+    ) = on.emulatorTest {
+        on.signIn("Ann")
+        val telling = launch(dispatcher, CoroutineStart.UNDISPATCHED) { on.session.told.collect { told += it } }
+        block() // a failure cancels the collector too
+        telling.cancel()
+    }
+
+    private fun offline(block: suspend () -> Unit) =
+        signedIn {
+            db.disableNetwork().await()
+            block()
+        }
+
+    /** Back online under the stricter rules, till all is [settled]. */
+    private suspend fun online() {
+        FirebaseEmulator.loadShortListNameRules()
+        try {
+            db.enableNetwork().await()
+            withTimeout(WAIT_MS) { kinds.receive() }
+            settled()
+        } finally {
+            FirebaseEmulator.restoreProjectRules()
+        }
+    }
+
+    /** Every write is answered and no denial was classified for [QUIET_MS], long enough for another read-back. */
+    private suspend fun settled() {
+        do {
+            db.waitForPendingWrites().await()
+        } while (withTimeoutOrNull(QUIET_MS) { kinds.receive() } != null)
+    }
+
+    private fun newId() = db.collection("lists").document().id
+
+    private companion object {
+        const val WAIT_MS = 10_000L
+        const val QUIET_MS = 3_000L
+        const val YEAR = 2026
+        const val MANY = 80
+        val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
+        val FILMS = ListChange("Films", ListKind.PLAIN)
+        val OFFLINE = FirebaseFirestoreException("offline", Code.UNAVAILABLE)
+    }
+}
