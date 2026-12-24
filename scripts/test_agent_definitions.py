@@ -13,6 +13,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import trace_check  # noqa: E402  # justified: must follow the sys.path insert above
+
 AGENTS = ROOT / ".claude" / "agents"
 CCR = "mcp__claude-code-remote__"
 SWEEP_PROMPT = "agents/prompts/session-sweep.md"
@@ -212,6 +215,12 @@ class NamingTests(unittest.TestCase):
     def test_the_test_runs_in_verify_and_ci(self) -> None:
         self.assertIn("python3 -I scripts/test_agent_definitions.py", read("scripts/verify.sh"))
         self.assertIn("python3 -I scripts/test_agent_definitions.py", read(".github/workflows/ci.yml"))
+
+
+class CoverageTests(unittest.TestCase):
+    def test_a_trace_tag_here_counts_the_task_row_as_covered(self) -> None:  # R1-01 of PR 1517
+        _, tags = trace_check.scan_tags(ROOT, {"M2-289"}, set())
+        self.assertIn(("M2-289", "scripts/test_agent_definitions.py"), {(task, rel) for _, rel, task, _ in tags})
 
 
 if __name__ == "__main__":
