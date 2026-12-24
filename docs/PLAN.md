@@ -545,6 +545,8 @@ enforce the rules rather than goodwill.
    docs, scripts, hooks, CI, agents or firebase files; unknown paths still build). It runs the hook tests (`--jobs 4`) only
    when the push changes a file they read, run or import (`scripts/hooks/prepush_scope.py --hook-tests`; unknown ranges
    run them); CI's `guards` job runs the full hook suite on every PR.
+   What `docs/tasks.toml`, this plan and `docs/ORCHESTRATION.md` must say is checked by `scripts/test_process_docs.py`,
+   which `verify.sh`, CI's `tasks` job and every pre-push run; no hook test reads those three documents.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
    * PreToolUse denies `git commit --no-verify`, `git push --force`, `git reset --hard`
      on shared branches, and pushes to `main`.
