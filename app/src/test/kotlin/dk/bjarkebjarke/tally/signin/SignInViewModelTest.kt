@@ -70,6 +70,8 @@ class SignInViewModelTest {
         viewModel.continueWithGoogle()
         viewModel.messageShown()
         viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
+        viewModel.continueWithGoogle()
+        viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
         connectivity.online = true
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState()

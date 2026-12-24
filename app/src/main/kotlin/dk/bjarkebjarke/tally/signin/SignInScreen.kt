@@ -71,14 +71,15 @@ fun SignInRoute(
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnOpened(viewModel::opened)
     SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier, googleEnabled)
 }
 
 /**
  * AUTH-01, wireframe 01: the app name, "Continue with Google" as the main button and "Use email and password" as the
  * second. No connection is a line above the buttons until the next try; the other messages (no Google account, failure)
- * are a snackbar; a closed picker shows nothing. With
- * [googleEnabled] off (M1-86, v1) there is no Google button and "Use email and password" is the only one.
+ * are a snackbar; a closed picker shows nothing. With [googleEnabled] off (M1-86, v1) there is no Google button and
+ * "Use email and password" is the only one.
  */
 @Composable
 fun SignInScreen(

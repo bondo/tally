@@ -53,7 +53,11 @@ class SignInViewModel
             }
         }
 
-        fun opened() = Unit
+        /**
+         * The screen was opened again (ADR 0005): the no-connection line of the last visit is gone. A message for the
+         * snackbar stays until it is shown, and a running try is not touched.
+         */
+        fun opened() = state.update { if (it.message == SignInMessage.NeedsConnection) it.copy(message = null) else it }
 
         /** The code step has been shown for [SignInUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = state.update { it.copy(secondFactorNeeded = false) }
