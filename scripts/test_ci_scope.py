@@ -1705,24 +1705,24 @@ LITERAL = re.compile(r""" "(?:[^"\\\n]|\\.)*" | '(?:[^'\\\n]|\\.)*' """, re.VERB
 NAMED = re.compile(rf"(?<![\w.$-])({PLACE})(?![\w-])")
 
 
-def places_in(source):
+def places_in(source, named=NAMED):
     """The safe-list places named anywhere inside a string literal of a build or emulator test source; comment lines do not count."""
     code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith(("//", "*", "/*")))
-    return {m for literal in LITERAL.findall(code) for m in NAMED.findall(literal[1:-1])}
+    return {m for literal in LITERAL.findall(code) for m in named.findall(literal[1:-1])}
 
 
-def places_in_values(node):
+def places_in_values(node, named=NAMED):
     """The safe-list places named in any value of a parsed YAML node (not a dump of it, which escapes line breaks)."""
     if isinstance(node, str):
-        return {m.rstrip(".") for m in NAMED.findall(node)}
+        return {m.rstrip(".") for m in named.findall(node)}
     values = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
-    return {m for value in values for m in places_in_values(value)}
+    return {m for value in values for m in places_in_values(value, named)}
 
 
-def places_in_job(job):
-    """The places the parsed `ui` job names; the names of the job and its steps are prose."""
+def places_in_job(job, named=NAMED):
+    """The places a parsed job names; the names of the job and its steps are prose."""
     unnamed = [{k: v for k, v in node.items() if k not in ("name", "steps")} for node in (job, *job.get("steps", []))]
-    return places_in_values(unnamed)
+    return places_in_values(unnamed, named)
 
 
 # trace: M2-121
@@ -2037,6 +2037,16 @@ FILE_READ = re.compile(r"(?<!\w)(?:File|FileInputStream|FileReader|RandomAccessF
 NAMED_NOT_READ_BY_PIT = {"app", "processdeath", "app/src/**", "core/data/src/**", "core/testing-android/src/**", "processdeath/src/**",
                          "docs/SECURITY.md"}
 
+MUTATION_SOURCES = r"^core/domain/src/(test|main)/(kotlin|java)/dk/bjarkebjarke/tally/domain/|^core/testing/src/"
+PIT_PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
+            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+PIT_NAMED = re.compile(rf"(?<![\w.$-])({PIT_PLACE})(?![\w-])")
+
+
+def pit_places(path, source):
+    """The places outside PIT's modules that the build file `path` names, less the exceptions."""
+    return places_in(source, PIT_NAMED) - NAMED_NOT_READ_BY_PIT
+
 
 # trace: M2-207.1
 class PitInputs(unittest.TestCase):
@@ -2064,12 +2074,16 @@ class PitInputs(unittest.TestCase):
 
     def test_the_mutation_tests_read_no_file(self):
         self.assertIn('targetTests.set(listOf("dk.bjarkebjarke.tally.domain.*"))', self.read("core/domain/build.gradle.kts"))
-        sources = self.tracked(r"^core/domain/src/(test|main)/(kotlin|java)/dk/bjarkebjarke/tally/domain/|^core/testing/src/")
+        for p, scanned in (("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/support/Repo.kt", True), ("core/testing/src/main/kotlin/A.kt", True),
+                           ("core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture/A.kt", False), ("core/data/src/main/kotlin/A.kt", False)):
+            self.assertEqual(bool(re.search(MUTATION_SOURCES, p)), scanned, p)
+        sources = self.tracked(MUTATION_SOURCES)
         self.assertGreater(len(sources), 40)
         self.assertEqual([p for p in sources if FILE_READ.search(self.read(p))], [])
         for line in ('val f = File("../../app/x")', 'java.io.File("../../app/x")', 'Path("../../docs/x").readText()', "RandomAccessFile(n, m)",
                      "Paths.get(name)", "javaClass.getResource(n)", "ClassLoader.getSystemResource(n)", "FileSystems.getDefault().getPath(n)",
-                     'System.getProperty("user.dir")', "import dk.bjarkebjarke.tally.architecture.sourcesOf"):
+                     'System.getProperty("user.dir")', "import dk.bjarkebjarke.tally.architecture.sourcesOf",
+                     'Konsist.scopeFromDirectory("app/src")'):
             self.assertRegex(line, FILE_READ)
         for line in ('ExportFile("a.json", "b", c)', "val profile = load()"):
             self.assertNotRegex(line, FILE_READ)
@@ -2086,19 +2100,17 @@ class PitInputs(unittest.TestCase):
             with self.subTest(p):
                 self.assertIn(p, files)
 
+    def test_a_place_is_seen_in_any_part_of_the_job_and_excepted_only_in_its_own_file(self):
+        for step in ({"run": "cat design/a.json"}, {"env": {"X": "design/a.json"}}, {"with": {"path": "design/a.json"}}):
+            self.assertEqual(places_in_job({"steps": [step]}, PIT_NAMED), {"design/a.json"}, step)
+        self.assertEqual(pit_places("settings.gradle.kts", 'include(":app")'), set())
+        self.assertEqual(pit_places("build-logic/src/main/kotlin/PitestPlugin.kt", 'dir("app")'), {"app"})
+
     def test_every_file_the_pit_job_and_its_build_name_runs_it_and_no_exception_is_stale(self):
-        place = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
-                r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
-        named = re.compile(rf"(?<![\w.$-])({place})(?![\w-])")
-        found = set()
-        for p in self.build_files():
-            code = "\n".join(ln for ln in self.read(p).splitlines() if not ln.lstrip().startswith(("//", "*", "/*")))
-            found |= {m for literal in LITERAL.findall(code) for m in named.findall(literal[1:-1])}
-        job = yaml_load.safe_load(ci_text())["jobs"]["pit"]
-        steps = [{k: v for k, v in s.items() if k != "name"} for s in job["steps"]]
-        found |= {m for s in steps for v in [*s.values(), *s.get("with", {}).values()] if isinstance(v, str) for m in named.findall(v)}
-        self.assertEqual(found - NAMED_NOT_READ_BY_PIT, set(ci_scope.PIT_READS) - {"firebase/firebase.json"})
-        self.assertLessEqual(NAMED_NOT_READ_BY_PIT, found)  # no stale exception
+        job = places_in_job(yaml_load.safe_load(ci_text())["jobs"]["pit"], PIT_NAMED)
+        found = {m for p in self.build_files() for m in pit_places(p, self.read(p))}
+        self.assertEqual(found | job, set(ci_scope.PIT_READS) - {"firebase/firebase.json"})
+        self.assertLessEqual(NAMED_NOT_READ_BY_PIT, {m for p in self.build_files() for m in places_in(self.read(p), PIT_NAMED)})  # none stale
         for p in ci_scope.PIT_READS:
             self.assertTrue((ROOT / p).is_file(), p)
             self.assertEqual(ci_scope.pit_scope([p]), "run", p)
