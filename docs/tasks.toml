@@ -9150,6 +9150,17 @@ notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregiste
 # slot 7
 
 [[task]]
+id = "M2-237"
+title = "Tooling: the orchestrator's context fills more slowly"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-237.1", "M2-237.2"]
+notes = "Owner decision 8034374024 on #1430. Split into two PRs: M2-237.1 (short spawn prompts) and M2-237.2 (start-up summary). This row has no work of its own: the PR of M2-237.2 sets it done. Tooling env"
+
+[[task]]
 id = "M2-237.1"
 title = "Tooling: worker spawn prompts of a few lines"
 milestone = "M2"
