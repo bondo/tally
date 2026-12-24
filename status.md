@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 373/406 (91%) | 33 |
+| M2 | Inventory lists | 374/407 (91%) | 33 |
 | M3 | Undo and redo | 14/44 (31%) | 30 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 373/406 done (91%), 33 open.
+**Progress:** 374/407 done (91%), 33 open.
 
 ### Tasks
 
@@ -763,6 +763,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | done | M2-173, M2-22, M2-147, M2-156.1 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
 | M2-223 | Tooling&#58; the hook tests get one combined isolation run instead of two (CI speed review, proposal… | done | none | implementer |  |
+| M2-243 | Tests&#58; the parts of the record of queued writes that nothing fails without (follow-up #1432) | done | M2-213.2 | implementer |  |
 | M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
@@ -1489,7 +1490,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 69 | 26 |
+| Class A | 70 | 26 |
 | Class B | 41 | 7 |
 | Class C | 70 | 87 |
 
@@ -1529,7 +1530,7 @@ Apart, in no slice: 474 done rows without a class, 7 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1476](https://github.com/bondo/tally/issues/1476): M2-243&#58; tests for the unguarded parts of the queued-write record (#1432)
+- **PR to merge** [#1490](https://github.com/bondo/tally/issues/1490): M2-281&#58; release-smoke says why the app process is gone (#1481)
 - **PR to merge** [#1491](https://github.com/bondo/tally/issues/1491): M2-279&#58; actions/cache 6.1.0, with the pin the tests hold (#1181)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
