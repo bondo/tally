@@ -673,7 +673,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-260 | Tooling&#58; the &#96;ui&#96; job runs as three parallel jobs behind a final &#96;ui&#96; job | ready | M2-206.1, M2-260.2 | implementer |  |
 | M2-260.2 | Tooling&#58; prove that the two halves of the &#58;core&#58;data tests run every test, and wait for a &#96;ui&#96; be… | done | M2-206.1 | implementer |  |
 | M2-260.1 | Tooling&#58; time each &#58;core&#58;data emulator test and shorten the slow ones without losing a check | blocked | M2-260 | implementer |  |
-| M2-290 | Tooling&#58; session_sweep.py takes the get_session replies from the transcript, nobody retypes them | parked | none | implementer |  |
+| M2-290 | Tooling&#58; session_sweep.py takes the get_session replies from the transcript, nobody retypes them | parked | none | implementer | [#1515](https://github.com/bondo/tally/issues/1515) |
 | M2-220 | Flaky test&#58; sharing a new list no longer races its own create in the list emulator tests (#1434) | done | none | implementer |  |
 | M2-170 | Missing and Have, part 1&#58; wireframes, docs, the filter and its per-list store | done | M2-169 | implementer |  |
 | M2-170.1 | Missing and Have, part 2&#58; the two chips on the open list, remembered per list | done | M2-170 | implementer |  |
@@ -906,7 +906,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1 | One presentation for This needs a connection in forms (#786, second half) | done | M2-218 | implementer |  |
 | M2-218.1.1 | Too-many-attempts card on the code step, create account, reset password and two-step setup | done | M2-218 | implementer |  |
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
-| M2-289 | Tooling&#58; the orchestrator helpers get agent definitions with only the tools they need | parked | none | implementer |  |
+| M2-289 | Tooling&#58; the orchestrator helpers get agent definitions with only the tools they need | parked | none | implementer | [#1517](https://github.com/bondo/tally/issues/1517) |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | ready | M2-269, MO-O26 | implementer |  |
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
@@ -1064,7 +1064,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-04.1 | Domain, step 1&#58; a history per open list, told of denied and resent writes | done | M3-04 | implementer |  |
 | M3-04.1.1 | Domain, step 1&#58; another person's removal that a later snapshot hides, and the random test that … | in progress | M3-04.1 | implementer | [#1514](https://github.com/bondo/tally/issues/1514) |
 | M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | done | M3-04.1 | implementer |  |
-| M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | ready | M3-04.3 | implementer |  |
+| M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | in progress | M3-04.3 | implementer | [#1516](https://github.com/bondo/tally/issues/1516) |
 | M3-04.2 | Emulator tests, step 1&#58; undo and redo with a second phone, and across a share | blocked | M3-04.4 | implementer |  |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
@@ -1117,7 +1117,7 @@ flowchart LR
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
     n4["M3-04.1.1 Domain, step 1: another person's remo… (in progress)"]:::progress
-    n5["M3-04.4 Data, step 1: undo and redo of my own… (ready)"]:::ready
+    n5["M3-04.4 Data, step 1: undo and redo of my own… (in progress)"]:::progress
     n6["M3-04.2 Emulator tests, step 1: undo and redo … (blocked)"]:::blocked
     n7["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
     n8["M3-07 PLAN amendments from the M3 plan: h… (blocked)"]:::blocked
@@ -1613,6 +1613,7 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1511](https://github.com/bondo/tally/issues/1511): M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1&#58; ruff format, chunk 18
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
