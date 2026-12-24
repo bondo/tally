@@ -161,21 +161,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        // M2-47: before super.onCreate, so the activity gets Theme.Tally (the splash theme's postSplashScreenTheme).
-        val splash = installSplashScreen()
-        super.onCreate(savedInstanceState)
-        splash.holdWhileLoading({ start.uiState.value })
-        // M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
-        // the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
-        // pending code survives the process being killed. A code this process offered or cleared is not replaced by an
-        // older activity's bundle (a clear stays cleared).
+    /**
+     * M1-20.1 (HH-03): an invite link that started the app. Not again after a recreation (rotation, theme):
+     * the intent is the same one, and the join may already have ended. What the activity saved comes back, so a
+     * pending code survives the process being killed. A code this process offered or cleared is not replaced by an
+     * older activity's bundle (a clear stays cleared).
+     */
+    private fun restoreOrOffer(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
             pendingInvite.offer(intent?.dataString)
         } else {
             pendingInvite.restore(savedInstanceState.getString(PENDING_INVITE_LINK))
             totpKeyNote.restore(savedInstanceState.getString(TOTP_KEY_GIVEN_TO))
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // M2-47: before super.onCreate, so the activity gets Theme.Tally (the splash theme's postSplashScreenTheme).
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        splash.holdWhileLoading({ start.uiState.value })
+        restoreOrOffer(savedInstanceState)
         // M1-89: once the start-up root is ready, the copy on the phone goes whenever nobody is signed in: at once,
         // since sign-in may be on screen and a copy left behind goes before anyone signs in (#357). The update gate's
         // read of config/app (M1-82) may still run through the Firestore instance the clear terminates (M2-45): it then
