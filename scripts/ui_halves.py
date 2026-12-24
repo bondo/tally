@@ -92,11 +92,11 @@ def problems(root: Path, parts: Iterable[Mapping[str, str]]) -> list[str]:
 
 
 def ran(root: Path, tasks: str, outputs: Path) -> int:
-    """After a half: 0 when its result files (the AGP layout, as in failing_tests.py) hold exactly its tests."""
+    """After a half: 0 when its result files (the AGP layout, as in failing_tests.py) hold exactly its tests; a skipped one did not run."""
     try:
         every = tests(root)
         want = {t for t in every if runs(t, *shard(tasks))}
-        cases = [c for f in sorted(outputs.rglob("TEST-*.xml")) for c in ET.parse(f).getroot().iter("testcase")]
+        cases = [c for f in sorted(outputs.rglob("TEST-*.xml")) for c in ET.parse(f).getroot().iter("testcase") if c.find("skipped") is None]
     except (ValueError, OSError, ET.ParseError) as e:
         print(f"ui_halves: {e}")
         return 1

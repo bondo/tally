@@ -5,7 +5,7 @@
     `-Ptally.allowStandInRelease=true` (no google-services.json in CI, so the demo-tally stand-in; M1-30), then checks that R8 wrote its
     mapping file and that the APK is unsigned. It then signs a copy under app/build/release-smoke with a throwaway key made in the job
     (keytool, a random password that stays in the environment; the build output stays unsigned), enables KVM and, in the emulator runner
-    pinned and configured as in the `ui` job, runs scripts/release_launch.py (install, launch, the sign-in screen shows, no crash).
+    pinned and configured as in the `ui-part` job, runs scripts/release_launch.py (install, launch, the sign-in screen shows, no crash).
     No secret, no signing key from outside the job, no upload. Any other key, step, flag, `if` or `needs` fails,
   * the opt-in flag appears in no other ci.yml or ci-slow.yml job, no workflow-level key of either (env reaches every job), no other workflow, no local
     composite action (.github/actions), no shell script under scripts/ (verify.sh, screenshots.sh, ...) and not in the root

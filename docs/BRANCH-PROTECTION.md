@@ -86,7 +86,7 @@ Required checks block a merge until they report. If a check never reports, the P
 - `ui` is the riskiest: its three parts (job `ui-part`, M2-260) each boot an Android emulator on a GitHub runner (45 min
   timeout) and can stall or queue when runners are busy. If one is stuck, see the escape hatch below rather than removing it.
   GitHub lists `ui` only when the parts have ended. So on a PR just marked ready the draft's skipped `ui`, which GitHub counts
-  as passed, stays the latest one until then: merge with `merge_ready.py`, which waits for the real one, never with the button.
+  as passed, stays the latest one until then: merge with `merge_ready.py`, which waits for the real one, never with the button or auto-merge.
 - Do not require checks from path-filtered workflows: a skipped workflow never reports and the PR waits.
   `ci.yml` and `ci-slow.yml` have no path filters today; keep it that way.
 - Only `guards.yml` re-runs on `labeled`/`unlabeled` (for `golden-update` and `big-pr`); it cancels no run of

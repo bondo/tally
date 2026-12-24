@@ -51,7 +51,7 @@ class Freeze(unittest.TestCase):
     def test_the_ui_part_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
         fixture.move(self.root, "ui-part")
         self.assertEqual(c.problems(self.root), [])
-        self.assertReported(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), "must equal the ui job's")
+        self.assertReported(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), "must equal the ui-part job's")
         fixture.copy_job(self.root, "ui-part")
         self.assertReported(c.problems(self.root), "job ui-part is in both")
 
@@ -114,7 +114,7 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, env, "env:\n  T: ${{ github['token'] }}\n  GRADLE_OPTS", "top-level", 1),
             (WORKFLOW, "daemon=false", "daemon=true", "top-level", 1),
             (WORKFLOW, env, "defaults:\n  run:\n    shell: bash -c 'true' {0}\n\n" + env, "top-level", 1),
-            # the emulator (S2): the ui job's runner action, image and wrapper
+            # the emulator (S2): the ui-part job's runner action, image and wrapper
             (WORKFLOW, "api-level: 34", "api-level: 35", "api-level, arch and target", 1),
             (WORKFLOW, "target: google_apis", "target: default", "api-level, arch and target", 1),
             (WORKFLOW, pinned, "reactivecircus/android-emulator-runner@v2", "reactivecircus/android-emulator-runner", 1),
