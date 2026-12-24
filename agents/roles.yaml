@@ -65,7 +65,7 @@ roles:
     use_when:
       - plan review, the full rounds of a PR labelled area:security-rules, area:sync-merge or area:release (owner decision 7956655498 on #1088)
     max_effort_when:
-      - the first reviewer of a PR labelled area:security-rules or area:sync-merge (owner decisions #134 and 7153510972; R7 in docs/reviews/README.md): the first reviewer (the primary reviewer, not the second reviewer) at max in round 1 of a batch only, and at high from round 2 on (owner decision 8046639482 on #1430, amends 7158603054 item 1); every other reviewer runs at high
+      - the first reviewer of a PR labelled area:security-rules or area:sync-merge (owner decisions #134 and 7153510972; R7 in docs/reviews/README.md): the first reviewer (the primary reviewer, not the second reviewer) at max in round 1 of a batch only, and at high from round 2 on (owner decision 8046639482 on #1430, amends 7158603054 item 1; round 1 lasts until a primary reviewer has finished a round of the batch); every other reviewer runs at high
     # Stop rule of 8046639482: max returns for all rounds when a major that a later round should have seen is found after the merge.
   # The same reviewer on Sonnet, for ordinary full rounds, for good (owner decision 7956655498 on #1088; ORCHESTRATION 7.2.4).
   reviewer-sonnet:

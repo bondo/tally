@@ -2206,17 +2206,24 @@ class SonnetTrialRemovedTest(Base):
 
     def test_the_process_texts_give_max_effort_to_round_1_only(self):  # owner decision 8046639482 item 2 (amends 7158603054 item 1)
         root = Path(__file__).resolve().parent.parent
-        texts = {
-            "agents/roles.yaml": "max_effort_when:",
-            "agents/prompts/reviewer.md": "You are a REVIEWER",
-            "docs/ORCHESTRATION.md": "4. **Reviewer effort**",
-            "docs/reviews/README.md": "| R7 | Security / rules review",
-        }
-        for name, anchor in texts.items():
+        anchors = (  # each anchor is the start of the one line that states the rule
+            ("agents/roles.yaml", "- the first reviewer of a PR labelled"),
+            ("agents/prompts/reviewer.md", "You are a REVIEWER"),
+            ("docs/ORCHESTRATION.md", "**Effort and size (owner decision 7153510972"),
+            ("docs/ORCHESTRATION.md", "4. **Reviewer effort**"),
+            ("docs/reviews/README.md", "| R7 | Security / rules review"),
+            ("docs/reviews/README.md", "| R7 | Opus worker"),
+            ("docs/PLAN.md", "in `Mx.md`. Their implementers run at high effort"),
+            ("docs/TESTING.md", "exactly `risk = \"high\"` (PLAN 9.1)"),
+        )
+        for name, anchor in anchors:
             text = (root / name).read_text(encoding="utf-8")
-            rule = next(line for line in text[text.index(anchor) :].split("\n") if "max" in line and "effort_when:" not in line)
-            self.assertIn("round 1", rule, name)
-            self.assertNotIn("every round", rule, name)
+            start = text.index(anchor)
+            rule = text[start : text.index("\n", start)]
+            if name == "docs/TESTING.md":  # the sentence wraps onto the next line
+                rule = text[start : text.index("\n", start + len(rule) + 1)]
+            self.assertIn("round 1", rule, (name, anchor))
+            self.assertNotIn("in every round (owner decision 7158603054", rule, (name, anchor))
         roles = (root / "agents" / "roles.yaml").read_text(encoding="utf-8")
         self.assertIn("8046639482", roles)
 
