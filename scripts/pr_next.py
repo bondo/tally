@@ -37,6 +37,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
@@ -70,27 +71,27 @@ KEYS = (
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
 
-def _process_text(name):
+def _process_text(name: str) -> bool:
     """A path on merge_ready's explicit owner-only lists (process files); its fail-closed fallback would make handoff/ and README.md process text."""
     n = name.casefold()
     return n in merge_ready.OWNER_ONLY_FILES or n.startswith(merge_ready.OWNER_ONLY_PREFIXES) or n.rsplit("/", 1)[-1] in merge_ready.OWNER_ONLY_BASENAMES
 
 
-def _kind(name):
+def _kind(name: str) -> str:
     if TEST_RE.search(name):
         return "tests"
     return "docs" if name.endswith(".md") and not _process_text(name) else "code"
 
 
-def _full(why):
+def _full(why: str) -> str:
     return f"reviewer (full): {why}"
 
 
-def _same(head, reviewed):
+def _same(head: str, reviewed: str) -> bool:
     return len(reviewed) >= 7 and (head.startswith(reviewed) or reviewed.startswith(head))
 
 
-def _delta_step(f):
+def _delta_step(f: dict[str, Any]) -> str:
     """The review of a head that moved past the reviewed one: recheck-reviewer for a small fix, else a full reviewer."""
     d = f["delta"]
     if not isinstance(d, dict) or not isinstance(d.get("lines"), int) or not isinstance(d.get("files"), list):
@@ -103,21 +104,21 @@ def _delta_step(f):
     return _full(f"reviewed..head is {d['lines']} lines, above the {limit} a recheck-reviewer takes")
 
 
-def _approved(f):
+def _approved(f: dict[str, Any]) -> str | None:
     return next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and f["head"].startswith(a["head"])), None)
 
 
-def _owner_step(f):
+def _owner_step(f: dict[str, Any]) -> str | None:
     """The step of a clean, ready PR whose paths are not all `general` ones, or None when `general` may merge it."""
     names = [x for fl in f["files"] for x in (fl["filename"], fl.get("previous_filename")) if x]
     record = _approved(f)
     if any(n.startswith(".claude/") for n in names) and record is None:
         return "owner: the PR touches .claude/ (owner-retained, 1.1): ask the owner for the batch approval"
-    if all(merge_ready.allowed("general", n) for n in names):
+    if all(merge_ready.allowed("general", n) for n in names):  # type: ignore[no-untyped-call]  # justified: merge_ready is not strict yet
         return None
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
-    if not merge_ready.low_risk_scope(f["files"], f["labels"]):
+    if not merge_ready.low_risk_scope(f["files"], f["labels"]):  # type: ignore[no-untyped-call]  # justified: merge_ready is not strict yet
         return (
             f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "
             "post its line on the state issue only when every fact passes, else the approver"
@@ -125,7 +126,7 @@ def _owner_step(f):
     return "approver: owner-only paths beyond the low-risk scope (7680868799), or a risk:high or area label"
 
 
-def _open_step(f):
+def _open_step(f: dict[str, Any]) -> str:
     """Findings above nit are open on the reviewed head: the fix round, the one escalation per PR, or the owner (REVIEW.md Loop and cap item 4)."""
     esc, rnd = f["escalation"], f["batch_round"] or f["round"]
     owner = "owner: the escalation ruling was already given, so anything above nit still open goes to the owner (no second escalation, 7.2.2)"
@@ -149,7 +150,7 @@ def _open_step(f):
     return f"fix round ({why}): {who}"
 
 
-def next_step(f):
+def next_step(f: dict[str, Any]) -> str:
     """The next step of one open PR as text (no `NEXT: ` prefix)."""
     if f["needs_owner"]:
         return "owner: " + "; ".join(str(x) for x in f["needs_owner"])
@@ -214,8 +215,10 @@ REASONS = (  # (pattern of one reason, tag): the first match wins, so the confli
 )
 
 
-def _moved(f, reason):
-    actual, asked = re.match(r"head is ([0-9a-f]+), not ([0-9a-f]+)", reason).groups()
+def _moved(f: dict[str, Any], reason: str) -> str:
+    heads = re.match(r"head is ([0-9a-f]+), not ([0-9a-f]+)", reason)
+    assert heads is not None  # the `moved` pattern of REASONS matched this reason
+    actual, asked = heads.groups()
     parts = [f"head moved to {actual}: rerun orch_wake.py and follow its NEXT line for #{f['number']}"]
     record = next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and asked.startswith(a["head"][:7])), None)
     if record is not None:
@@ -228,7 +231,7 @@ def _moved(f, reason):
     return "NEXT: " + "; ".join(parts)
 
 
-def _behind(f):
+def _behind(f: dict[str, Any]) -> str:
     n = f["number"]
     if f["holder"]:
         return f"NEXT: ask {f['holder']} (writer of the branch) to merge main into #{n} and push; then rerun orch_wake.py for the new head (MG4)"
@@ -237,10 +240,10 @@ def _behind(f):
     return f"NEXT: scripts/update-branch.sh {n} {f['head']}; the head moves, so rerun orch_wake.py and merge at the new head (MG4){stands}"
 
 
-def refusal_steps(text, f):
+def refusal_steps(text: str, f: dict[str, Any]) -> list[str]:
     """`NEXT:` lines for the stderr of a refused merge_ready.py call on this PR (7.5 refusal rules, MG4, MG6, MG7)."""
     n = f["number"]
-    tags = {}
+    tags: dict[str, str] = {}
     for r in (r for num, r in REASON_RE.findall(text) if int(num) == n):
         tag = next((t for p, t in REASONS if re.match(p, r)), None)
         if tag is None:
@@ -265,7 +268,9 @@ def refusal_steps(text, f):
         redraft = "" if f["draft"] else f"wait for a running ci-slow.yml run; if none runs, POST pulls/{n}/ccr/convert_to_draft, then "
         out.append(f"NEXT: the slow jobs have not run on this head: {redraft}scripts/mark-ready.sh {n} (keeps the head and its approval)")
     if "earlier" in tags:
-        out.append(f"NEXT: merge #{re.search(r'PR (\d+)', tags['earlier']).group(1)} first (a batch is merged in order)")
+        earlier = re.search(r"PR (\d+)", tags["earlier"])
+        assert earlier is not None  # the `earlier` pattern of REASONS matched this reason
+        out.append(f"NEXT: merge #{earlier.group(1)} first (a batch is merged in order)")
     if "approval" in tags:
         out.append(f"NEXT: approver: a fresh `batch approval:` record for #{n}@{f['head']}")
     if "owner" in tags:
@@ -274,9 +279,9 @@ def refusal_steps(text, f):
     return out
 
 
-def load_facts(path):
+def load_facts(path: str) -> dict[str, Any]:
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data: dict[str, Any] = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
         raise ValueError(f"facts {path}: {e}") from None
     missing = [k for k in KEYS if not isinstance(data, dict) or k not in data]
@@ -285,16 +290,17 @@ def load_facts(path):
     return data
 
 
-def digest_facts(dest, number):
+def digest_facts(dest: str, number: int) -> dict[str, Any]:
     import orch_wake  # noqa: PLC0415  # justified: orch_wake imports this module, so a top-level import would be circular
 
-    return orch_wake.digest_facts(dest, number)
+    facts: dict[str, Any] = orch_wake.digest_facts(dest, number)  # type: ignore[no-untyped-call]  # justified: orch_wake is not strict yet
+    return facts
 
 
 USAGE = "usage: pr_next.py next (FACTS.json | --digest DIR --pr N) | pr_next.py refusal (FACTS.json | --digest DIR --pr N) STDERR|-"
 
 
-def parse(argv):
+def parse(argv: list[str]) -> tuple[str, str | None, str | None, int | None, str | None] | None:
     """(mode, facts path or None, digest dir or None, PR number or None, stderr path or None), or None for bad usage."""
     if not argv or argv[0] not in ("next", "refusal"):
         return None
@@ -318,16 +324,21 @@ def parse(argv):
     return mode, None if digest else plain[0], digest, pr, plain[-1] if mode == "refusal" else None
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     got = parse(sys.argv[1:] if argv is None else argv)
     if got is None:
         print(USAGE, file=sys.stderr)
         return 2
     mode, path, digest, pr, stderr = got
     try:
-        f = load_facts(path) if path else digest_facts(digest, pr)
+        if path:
+            f = load_facts(path)
+        else:
+            assert digest is not None and pr is not None  # parse() gives both unless a facts path was given
+            f = digest_facts(digest, pr)
         text = ""
         if mode == "refusal":
+            assert stderr is not None  # parse() gives it in refusal mode
             text = sys.stdin.read() if stderr == "-" else Path(stderr).read_text(encoding="utf-8", errors="replace")
     except OSError as e:
         print(f"pr_next: stderr {stderr}: {e}", file=sys.stderr)

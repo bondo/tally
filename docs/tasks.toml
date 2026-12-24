@@ -6034,12 +6034,23 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.1.5"
 title = "mypy --strict, step 2p: the next five modules, one per-module section each (issue 40; about 410 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.4"]
 notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.4: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_startup_measure_phone 78, test_startup_upgrade 78, hooks/test_run_hook_tests 85, test_dependency_floors 85, test_min_version_check 85; pr_next 54, hooks/test_pretooluse_guard 72 and test_play_gate 84 come first once no open PR changes them); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.6"
+title = "mypy --strict, step 2q: the next five modules, one per-module section each (issue 40; about 418 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.5"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.5: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_startup_upgrade 78, hooks/test_run_hook_tests 85, test_dependency_floors 85, test_min_version_check 85, test_process_docs 85); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs; the longer derived ids pass the 30 characters scripts/spawn_msg.py accepts); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-03"
@@ -8685,7 +8696,7 @@ notes = "Decision 8025959796 item 3 on #1430. #1424 (M2-135.3) cannot remove thr
 id = "M2-135.5"
 title = "Tooling: take the exemption for the three removed test lines out of guards.sh"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8905,6 +8916,17 @@ depends_on = []
 notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 7973387338 on #1207), narrowing 7562826131: every shared file is in the closed DOCUMENTS list and docs_check, trace_check and tasks.py validate pass on the merged tree, run from main's checkout."
 
 # slot 6
+[[task]]
+id = "M2-216"
+title = "Tooling: a class A row whose code is in app/ can have an integration-level test (#1367)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-180.4"]
+notes = "Follow-up #1367 (finding R1-01 of PR #1348). scripts/trace_check.py counts an app/src/androidTest file at the integration level too (beside system) when it runs against the emulators: a file with one class, a Hilt test with FlowHarnessRule and a @Test whose own code reads or writes the emulators (docs/TESTING.md section 5). M2-191 is covered by this through AccountFlowTest; ListDialogsEndFlowTest is M2-180.4's new integration test. The other class A rows in app/ without one stay reported as not covered by scripts/coverage_model.py"
+
 [[task]]
 id = "M2-196"
 title = "PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs)"
@@ -10328,3 +10350,36 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1026 (owner decision 7800520301 on #1012). Rows are posted on the issue labelled orchestrator-metrics and read there and on the state issues; with no such issue they stay on the state issue. The orchestrator creates the label and the issue when the PR merges. Tooling env"
+
+[[task]]
+id = "M2-219"
+title = "Tooling: four kinds of commit need no test-first exception"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8026202868 on #1430. The rule is in ORCHESTRATION 2.0; approve_facts.py passes what it can prove from the diff (exempt_kinds.py) and names the kind. Tooling env"
+
+[[task]]
+id = "M2-219.1"
+title = "Tooling: approve_facts.py proves test-first kinds 3 and 4"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219"]
+notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: unused code deleted with its tests, and formatting and comments. Tooling env"
+
+[[task]]
+id = "M2-219.2"
+title = "Tooling: approve_facts.py proves test-first kind 2 and closes the gaps of kind 1"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219.1"]
+notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"
