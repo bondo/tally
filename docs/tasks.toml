@@ -10089,6 +10089,17 @@ depends_on = ["M2-128.4.1"]
 notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked"
 
 [[task]]
+id = "M2-128.4.2.1"
+title = "Tests: the app's own screens leave a new list refused for good with one message that counts it and its items (part 4 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-128.4.2"]
+notes = "area:sync-merge. Split from M2-128.4.2 for its size. The system-level half of that row's emulator test: a flow test on FlowHarnessRule makes a list with 3 items offline, another user's list then has its id on the server, so the create is refused each time, and once online the open list is left for the home with 4 changes could not be saved, never that the list is no longer available. Written but not run: NewListRefusedTest.kt in commit 4aafdbe, the first one of the PR of M2-128.4.2 (fetch refs/pull/N/head); it needs the ui job. The count whichever comes first is tested in HomeNoticeTest, the text in HomeListGoneMessageTest, the end of the open list and its 4 denials in NewListOpenEmulatorTest. Its tag names M2-128.4.2 too"
+
+[[task]]
 id = "M2-118"
 title = "Forms: the keyboard's Done key does what the main button does (review U-06)"
 milestone = "M2"
