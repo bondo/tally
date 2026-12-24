@@ -7342,6 +7342,28 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-242"
+title = "Flaky ui crash in the sign-out cleanup: find the cause; the flow harness joins the test's application scope (#1466)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown by a SignedOutCleanup clear. It needs a second user of the process's Firestore instance, which the shipped app does not have. Which one it was in the failed run is not proven (no logcat). Closed here: the flow harness cancelled a test's application scope without waiting for it. #1466 stays open. Tests: EndScopeTest, FlowHarnessScopeTest. Test and test-support code only"
+
+[[task]]
+id = "M2-242.1"
+title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui job). After M2-260, which splits that job: add it to depends_on once its row is on main"
+
+[[task]]
 id = "M2-222"
 title = "M2-FU batch: the lowered-threshold check compares every number of a line, not the first one only (#1411)"
 milestone = "M2"
@@ -7639,17 +7661,6 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-150"]
 notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, area security-rules (first reviewer at max effort, second reviewer, #65-R7). Normal env (firebase/test), tests only. More FORMS in firebase/test/compat.ts, each with a rule narrowed on a copy that fails exactly its rows: deletes of a doc already gone, an owner who did not create the household, and forms with other fields than the fixture's (an add or an edit without years or with one, an edit of one field, an anonymise of one uid, a delete or an Undo of an item not had, an Undo with years). At a limit: names of 1 and of 50, 80 and 200 code points, the 20th invite, the 2,000th item, the first and last year. From review rounds 1 to 3: the household has made an invite and its member joined by one, a form has a household that made none, a founder's member doc has no viaInvite, users docs have a name, with a form each for one without a name and one without a household; and the invite, join, leave and adderless item forms such households send."
-
-[[task]]
-id = "M2-242"
-title = "Flaky ui crash in the sign-out cleanup: find the cause; the flow harness joins the test's application scope (#1466)"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown by a SignedOutCleanup clear. It needs a second user of the process's Firestore instance, which the shipped app does not have. Which one it was in the failed run is not proven (no logcat). Closed here: the flow harness cancelled a test's application scope without waiting for it. #1466 stays open. Tests: EndScopeTest, FlowHarnessScopeTest. Test and test-support code only"
 
 # slot 3
 [[task]]
@@ -8525,17 +8536,6 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartable or never-started command fails the run, each output in its own block. Tooling env"
-
-[[task]]
-id = "M2-254"
-title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "normal"
-risk_class = "C"
-depends_on = []
-notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci.yml)"
 
 # slot 5
 [[task]]
