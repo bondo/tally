@@ -1,5 +1,5 @@
 """Git settings from outside must not reach the hook tests. R11-51: pushing from a linked worktree makes git export GIT_DIR to the
-pre-push hook, and tests that create repos must never touch the repository it names. R12-52: signing, hooks or identity in the
+pre-push hook, and tests that create repos must never touch the repository it names. R12-52: signing or hooks in the
 global git config must not matter to fixture repos. One run (M2-223) has both at once: GIT_DIR points at a sentinel repo that must
 stay unchanged, and the suites must pass, with every test run, under a hostile global config. A failure does not say which of the
 two settings caused it. Run: python3 -I -m unittest discover -s scripts/hooks"""
@@ -26,7 +26,7 @@ SUITES = (
     "test_pretooluse_guard.py",
     "test_stop_verify_guard.py",
 )
-HOSTILE_CONFIG = "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[core]\n\thooksPath = /nonexistent\n"
+HOSTILE_CONFIG = "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = {gpg}\n[core]\n\thooksPath = /nonexistent\n"
 
 
 def git(cwd: str, *args: str, env: Mapping[str, str] | None = None) -> str:
@@ -37,8 +37,6 @@ def sentinel() -> str:
     d = tempfile.mkdtemp(prefix="sentinel-")
     git(d, "init", "-q", "-b", "work")
     git(d, "-c", "user.name=s", "-c", "user.email=s@s", "commit", "-q", "--allow-empty", "-m", "sentinel")
-    # The hostile global config would make a leaked commit fail to sign and so leave no trace; the repo's own config wins over it.
-    git(d, "config", "commit.gpgsign", "false")
     return d
 
 
@@ -67,9 +65,14 @@ def isolation_problems(suites: tuple[str, ...], start: str = HERE) -> list[str]:
     """Runs the suites once with both git settings; returns what went wrong, so an empty list means isolated."""
     s = sentinel()
     before = snapshot(s)
-    cfg = os.path.join(tempfile.mkdtemp(), "hostile.cfg")
+    hostile = tempfile.mkdtemp(prefix="hostile-")
+    # A leaked commit fails to sign and so leaves the sentinel as it was: the signing program records that it was asked.
+    cfg, gpg, signed = (os.path.join(hostile, n) for n in ("config", "gpg", "signed"))
+    with open(gpg, "w", encoding="utf-8") as f:
+        f.write(f"#!/bin/sh\n: >'{signed}'\nexit 1\n")
+    os.chmod(gpg, 0o755)
     with open(cfg, "w", encoding="utf-8") as f:
-        f.write(HOSTILE_CONFIG)
+        f.write(HOSTILE_CONFIG.format(gpg=gpg))
     env = dict(os.environ, GIT_DIR=os.path.join(s, ".git"), GIT_CONFIG_GLOBAL=cfg)
     problems = []
     for suite, r in run_suites(suites, env, start).items():
@@ -79,18 +82,20 @@ def isolation_problems(suites: tuple[str, ...], start: str = HERE) -> list[str]:
             problems.append(f"{suite} failed: {r.stderr[-600:]}")
         # A plain "OK" on the last line: no skip and no expected failure, which unittest names in brackets after it.
         elif not expected or ran[-1:] != [str(expected)] or r.stderr.rstrip().splitlines()[-1] != "OK":
-            problems.append(f"{suite} did not run every test ({expected} collected): {r.stderr[-600:]}")
-    # The suites run at the same time, so a change to the sentinel cannot be pinned on one of them (PR 232 R1-04).
+            problems.append(f"{suite} did not run every test, or ended with more than a plain OK ({expected} collected): {r.stderr[-600:]}")
+    # The suites run at the same time, so neither of these can be pinned on one of them (PR 232 R1-04).
+    if os.path.exists(signed):
+        problems.append(f"one of {', '.join(suites)} tried to sign a commit: the hostile global config reached it")
     if snapshot(s) != before:
         problems.append(f"one of {', '.join(suites)} modified the repository named by GIT_DIR")
     return problems
 
 
-def fixture(name: str, body: str, head: str = "") -> str:
+def fixture(name: str, body: str) -> str:
     """A directory with one test file, `name`, whose single class has `body`. It does not import gitenv, so nothing scrubs the settings."""
     d = tempfile.mkdtemp(prefix="isolation-fixture-")
     with open(os.path.join(d, name), "w", encoding="utf-8") as f:
-        f.write("import os\nimport subprocess\nimport tempfile\nimport unittest\n" + head + "\n\nclass T(unittest.TestCase):\n")
+        f.write("import os\nimport subprocess\nimport tempfile\nimport unittest\n\n\nclass T(unittest.TestCase):\n")
         f.write(textwrap.indent(textwrap.dedent(body), "    "))
     return d
 
@@ -135,8 +140,8 @@ def test_a(self):
 class CombinedRun(unittest.TestCase):
     """The one run has both git settings at once; it must still fail for a test that depends on either."""
 
-    def problems(self, name: str, body: str, head: str = "") -> str:
-        return "\n".join(isolation_problems((name,), fixture(name, body, head)))
+    def problems(self, name: str, body: str) -> str:
+        return "\n".join(isolation_problems((name,), fixture(name, body)))
 
     def passes_without_settings(self, name: str, body: str) -> None:
         d = fixture(name, body)
@@ -192,6 +197,7 @@ class CombinedRun(unittest.TestCase):
         self.assertNotEqual(isolation_problems(("test_no_such_suite.py",), tempfile.mkdtemp()), [])
 
 
+# trace: M2-223
 class GitEnvIsolation(unittest.TestCase):
     def test_suites_pass_and_stay_isolated_with_both_git_settings_at_once(self) -> None:
         self.assertEqual(isolation_problems(SUITES), [])
