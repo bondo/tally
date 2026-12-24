@@ -1791,12 +1791,21 @@ class WaitTests(unittest.TestCase):
 
     def test_the_wait_ends_before_the_foreground_limit(self):
         """#1023: a foreground call is cut off at 600 s; the script's own refusal has to come first."""
-        self.assertLessEqual(merge_ready.WAIT_SECONDS, 540)
+        self.assertLessEqual(merge_ready.WAIT_SECONDS, 480)  # leaves 2 minutes for the evaluation before a merge
         api = pending_api()
         wait = FakeWait(api)
         code, text = self.go(api, wait)
         self.assertEqual((code, api.merged, wait.now), (1, [], merge_ready.WAIT_SECONDS), text)
         self.assertRegex(text, r"timed out")
+
+    def test_the_timeout_refuses_without_another_full_evaluation(self):
+        """#1023: an evaluation is many API calls (and git, for some kinds); none is started once the time is up."""
+        api = pending_api()
+        wait = FakeWait(api)
+        code, text = self.go(api, wait)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(api.requested.count(f"repos/{REPO}/pulls/{N}"), 1)
+        self.assertRegex(text, r"required check static: pending(.|\n)*timed out")
 
     def test_polls_only_the_checks_and_evaluates_in_full_before_the_merge(self):
         api = pending_api()
@@ -1806,7 +1815,7 @@ class WaitTests(unittest.TestCase):
         wait.sleep = lambda s: (seen.append(len(api.requested)), sleep(s))
         self.assertEqual(self.go(api, wait)[0], 0)
         checks = [f"repos/{REPO}/rules/branches/main", f"repos/{REPO}/commits/{SHA}/check-runs"]
-        for start, end in zip(seen, seen[1:]):
+        for start, end in zip(seen, seen[1:], strict=False):
             self.assertEqual(api.requested[start:end], checks)
         after = api.requested[seen[-1]:]
         self.assertIn(f"repos/{REPO}/pulls/{N}", after)
