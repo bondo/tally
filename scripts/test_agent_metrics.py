@@ -40,6 +40,13 @@ R1 = "2026-11-12,M0.5-13,60,1,session_r,abc1234,def5678,0,1,2,3,0,0,0,changes_re
 I1 = "2026-11-10,M0-1,session_a,destructive-git,work lost,reflog,deny hook"
 
 
+REAL_METRICS_ISSUES = getattr(am, "metrics_issues", None)
+NO_METRICS = mock.patch.object(am, "metrics_issues", return_value=([], []))
+
+
+setUpModule, tearDownModule = NO_METRICS.start, NO_METRICS.stop  # no test lists the real metrics issue (M1-289)
+
+
 def block(kind, header, *rows):
     return f"# metrics:{kind}\n{header}\n" + "\n".join(rows) + "\n"
 
@@ -2678,6 +2685,161 @@ class UnrowedTests(unittest.TestCase):
             am.main(["unrowed", "--help"])
         for word in ("REPLY_JSON", "idle or completed", "running", "cost_usd", "?"):
             self.assertIn(word, out.getvalue())
+
+
+def labelled(number, state="open", user="bondo", association="OWNER", label="orchestrator-metrics"):
+    return {"number": number, "state": state, "closed_at": None if state == "open" else "2026-11-01T00:00:00Z",
+            "labels": [{"name": label}], "user": {"login": user}, "author_association": association}
+
+
+def list_api(*items, fail=None):
+    """An API whose issues list holds `items` on page 1, then an empty page."""
+    def get(path):
+        if fail:
+            raise OSError(fail)
+        assert "labels=orchestrator-metrics&" in path, path
+        return list(items) if path.endswith("&page=1") else []
+    return mock.Mock(get=get)
+
+
+# trace: M1-289
+class MetricsIssueTests(unittest.TestCase):
+    """M1-289 (#1026): metrics rows are on the issue labelled orchestrator-metrics; rows on the state issues are still read."""
+
+    AT = "2026-11-30T10:00:00Z"
+    PACE = ["pacing", "--state-issue", "30", "--resets-at", "2026-12-05T00:00:00Z", "--now", "2026-12-01T00:00:00Z",
+            "--budget", "1910", "--orchestrator-rate", "4"]
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.ledger = self.dir / "cost-ledger.txt"
+        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
+
+    def world(self, argv, issues=None, opened=(), numbers=None, list_fail=None):
+        """Runs argv with `issues` as {number: comments}; `opened` and `numbers` are the metrics issues."""
+        issues = issues or {}
+
+        def fetch(n):
+            if n not in issues:
+                raise ValueError(f"#{n}: cannot read the issue")
+            return "State.\n", issues[n]
+
+        def listed():
+            if list_fail:
+                raise ValueError(list_fail)
+            return list(opened), sorted(opened if numbers is None else numbers)
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "metrics_issues", listed), \
+                mock.patch.object(am, "LEDGER_FILE", self.ledger), redirect_stdout(out), redirect_stderr(err):
+            code = am.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def pace(self, issues, **kw):
+        code, out, err = self.world(self.PACE, issues, **kw)
+        return code, dict(line.split(": ", 1) for line in out.splitlines() if ": " in line), err
+
+    def rows(self, cid, *sessions):
+        return metrics_comment(cid, self.AT, *[sess(sid, cost) for sid, cost in sessions])
+
+    def test_the_labelled_issues_are_the_owners_open_and_closed_ones(self):
+        others = (labelled(60, user="mallory"), labelled(61, association="COLLABORATOR"), labelled(62, label="orchestrator-state"),
+                  {**labelled(63), "pull_request": {}})
+        api = list_api(labelled(50), labelled(40, "closed"), *others)
+        self.assertEqual(REAL_METRICS_ISSUES(api, "bondo/tally"), ([50], [40, 50]))
+        self.assertEqual(REAL_METRICS_ISSUES(list_api(), "bondo/tally"), ([], []))
+        with self.assertRaisesRegex(ValueError, "orchestrator-metrics"):  # an unreadable list is never an empty one
+            REAL_METRICS_ISSUES(list_api(fail="HTTP 500"), "bondo/tally")
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            REAL_METRICS_ISSUES(mock.Mock(get=lambda path: [labelled(50)]), "bondo/tally")
+
+    def test_pacing_reads_both_places_and_every_metrics_issue_and_counts_a_row_once(self):
+        issues = {30: [self.rows(1, ("a", "10.00"))], 40: [self.rows(2, ("old", "2.00"))],
+                  50: [self.rows(3, ("a", "10.00"), ("b", "5.00"))]}
+        code, f, err = self.pace(issues, opened=[50], numbers=[40, 50])
+        self.assertEqual((code, f["spent_usd"], f["sessions_counted"], err), (0, "17.00", "3", ""))
+
+    def test_no_or_two_open_metrics_issues_are_said_and_every_row_still_counts(self):
+        issues = {30: [self.rows(1, ("a", "1.00"))], 50: [], 51: [self.rows(2, ("b", "2.00"))]}
+        for opened, spent, said in (((), "1.00", "no open issue labelled `orchestrator-metrics`"), ((50, 51), "3.00", "#50, #51")):
+            with self.subTest(opened=opened):
+                code, f, err = self.pace(issues, opened=opened)
+                self.assertEqual((code, f["spent_usd"]), (0, spent), err)
+                self.assertIn(said, err)
+
+    def test_an_unreadable_list_or_metrics_issue_is_an_error_with_no_figure(self):
+        for kw, said in (({"list_fail": "the list is down"}, "the list is down"), ({"opened": [99]}, "#99")):
+            with self.subTest(said=said):
+                code, f, err = self.pace({30: []}, **kw)
+                self.assertEqual((code, f, said in err), (1, {}, True), err)
+
+    def test_calibrate_and_unrowed_read_the_metrics_issue(self):
+        issues = {30: [], 50: [usage_comment(1, "2026-12-10T10:00:00Z", usage_row()), self.rows(2, ("session_a", "1.00"))]}
+        code, out, err = self.world(["calibrate", "--state-issue", "30", "--resets-at", WINDOW, "--budget", "1600"], issues, opened=[50])
+        self.assertEqual((code, "readings: 1" in out), (0, True), err)
+        replies = []
+        for sid in ("session_a", "session_b"):
+            (path := self.dir / f"{sid}.json").write_text(json.dumps(reply(sid)), encoding="utf-8")
+            replies.append(path)
+        argv = ["unrowed", "--state-issue", "30", "--now", self.AT, "--ledger", str(self.ledger), *map(str, replies)]
+        code, out, err = self.world(argv, issues, opened=[50])
+        self.assertEqual((code, [line.split(" | ")[0] for line in out.splitlines()]), (0, ["session_b"]), err)
+
+    def test_ledger_add_without_files_reads_the_state_issues_and_the_metrics_issue(self):
+        issues = {30: [self.rows(1, ("a", "1.00"))], 20: [self.rows(2, ("b", "2.00"))],
+                  50: [self.rows(3, ("a", "1.00"), ("c", "3.00"))]}
+        with mock.patch.object(am.merge_ready, "find_state_issues", return_value=(30, 20)), \
+                mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"):
+            code, out, err = self.world(["ledger-add", "--ledger", str(self.ledger)], issues, opened=[50])
+        self.assertEqual((code, "3 added, 1 already" in out), (0, True), out + err)
+
+    def test_ledger_add_without_files_names_an_unreadable_source_and_adds_nothing(self):
+        row, no_state = self.rows(1, ("a", "1.00")), am.merge_ready.StateIssueError("no single open issue")
+        for find, issues, kw, said in (({"return_value": (30,)}, {}, {}, "#30"),
+                                       ({"return_value": (30,)}, {30: [row]}, {"list_fail": "the list is down"}, "the list is down"),
+                                       ({"return_value": (30,)}, {30: [row]}, {"opened": [99]}, "#99"),
+                                       ({"side_effect": no_state}, {}, {}, "no single open issue")):
+            with self.subTest(said=said), mock.patch.object(am.merge_ready, "find_state_issues", **find), \
+                    mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"):
+                code, out, err = self.world(["ledger-add", "--ledger", str(self.ledger)], issues, **kw)
+                self.assertEqual((code, out, said in err), (1, "", True), err)
+                self.assertNotIn("--state-issue", err)  # ledger-add has no such option
+                self.assertEqual(self.ledger.read_text(encoding="utf-8"), am.LEDGER_PREAMBLE)
+
+    def test_metrics_issue_target_and_comments(self):
+        target = ["metrics-issue", "target", "--state-issue", "30"]
+        self.assertEqual(self.world(target, opened=[50])[:2], (0, "50\n"))
+        code, out, err = self.world(target)
+        self.assertEqual((code, out, "no open issue labelled" in err), (0, "30\n", True))
+        code, out, err = self.world(target, opened=[50, 51])
+        self.assertEqual((code, out, "#50, #51" in err), (1, "", True))
+        issues = {40: [comment(1, self.AT, "a")], 50: [comment(2, self.AT, "b")]}
+        code, out, err = self.world(["metrics-issue", "comments"], issues, [50], [40, 50])
+        self.assertEqual((code, [c["id"] for c in json.loads(out)]), (0, [1, 2]), err)
+        self.assertEqual(self.world(["metrics-issue", "comments"])[:2], (0, "[]\n"))
+
+
+# trace: M1-289
+class MetricsDuplicateRowTests(unittest.TestCase):
+    """M1-289: a row saved from both the state issue and the metrics issue is one row; differing rows are still an error."""
+
+    def test_identical_rows_in_two_blocks_count_once(self):
+        for kind, header, row in (("round", ROUND_HDR, R1), ("review", REVIEW_HDR, V1), ("escaped", ESCAPED_HDR, E1),
+                                  ("usage", ",".join(am.SCHEMA["usage"][0]), usage_row())):
+            with self.subTest(kind=kind):
+                rows, errors = run(block(kind, header, row), block(kind, header, row))
+                self.assertEqual((len(rows), errors), (1, []))
+        one = block("incident", INCIDENT_HDR, I1)
+        for texts in ((one, one), (block("incident", INCIDENT_HDR, I1, I1),)):  # an incident has no key: two alike are two incidents
+            rows, errors = run(*texts)
+            self.assertEqual((len(rows), errors), (2, []))
+
+    def test_differing_rows_with_one_key_are_still_errors(self):
+        for header, first, second, kind in ((REVIEW_HDR, V1, V1.replace(",1.50,", ",1.60,"), "review"),
+                                            (ROUND_HDR, R1, R1.replace("def5678", "def9999"), "round")):
+            with self.subTest(kind=kind):
+                self.assertTrue(run(block(kind, header, first), block(kind, header, second))[1])
 
 
 class FetchIssueTests(unittest.TestCase):

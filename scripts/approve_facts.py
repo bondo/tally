@@ -47,9 +47,11 @@ sys.path.insert(0, str(HERE))
 import defer  # noqa: E402  # justified: must follow the sys.path insert above
 import findings  # noqa: E402  # justified: must follow the sys.path insert above
 import gh_pages  # noqa: E402  # justified: must follow the sys.path insert above
+import label_notes  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
+from label_notes import golden_note  # noqa: E402  # justified: must follow the sys.path insert above
 
 SIZE_LIMIT = 500  # counted lines; the plan is about 400 and a PR above 500 is split before its first review round (REVIEW.md, implementer prompt)
 SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guards.sh runs (M1-237)
@@ -74,9 +76,6 @@ SESSION_RE = re.compile(r"session_[A-Za-z0-9]+")
 PROTECTED = ("security-rules", "sync-merge", "release")  # FOLLOW-UPS 2: such a deferral carries `owner-ok` and `area:<area>`, a major one `owner-ok`
 WORKERS = 8  # concurrent commit lookups of one PR
 LOW_RISK_NOTE = "orchestrator session {}, low-risk approval, 7680868799, approve_facts.py PASS"
-# A golden note's first line: `golden-update: #N at <head>` or `golden-update: #N@<head>`, the head 7 to 40 hex digits (#983).
-NOTE_RE = re.compile(r"golden-update: #(\d+)(?:\s+at\s+|\s*@\s*)([0-9a-f]{7,40})(?!\w)")
-ROUND_RE = re.compile(r"\bround\s*\d+|\bR\d+\b", re.I)
 # A veto comment's first line: `veto #A, #B`; also `veto PR #A`, `veto of #A`, `, and` and `or` (#888).
 VETO_RE = re.compile(r"[\W_]*veto(?:\W+of\b)?\W*((?:(?:PRs?\b\W*)?#\d+(?:\s*(?:,\s*(?:and|or)\b|,|and\b|&|or\b)\s*)?)+)", re.I)
 
@@ -200,21 +199,6 @@ def task_rows(api: Api, repo: str, base: str, sha: str) -> tuple[list[str], list
     return sorted(b.keys() - a.keys()), [f"changes existing rows beyond a todo-to-done flip of an agent task: {', '.join(bad)}"] if bad else []
 
 
-def golden_note(comment: Mapping[str, Any], n: int, sha: str) -> bool:
-    """Whether a state-issue comment is the owner account's unedited golden note for PR n at sha: its first line names both and the round (#983).
-    A comment that only mentions `golden-update` (a handover), names an older head, or was edited since (void) is none."""
-    line = (comment.get("body") or "").split("\n", 1)[0]
-    m = NOTE_RE.match(line)
-    return (
-        m is not None
-        and m.group(1) == str(n)  # as written: int() would also read `#007`, which the earlier rule refused
-        and sha.startswith(m.group(2))
-        and bool(ROUND_RE.search(line))
-        and comment.get("author_association") == "OWNER"
-        and comment.get("created_at") == comment.get("updated_at")
-    )
-
-
 def low_risk_facts(
     api: Api, repo: str, pr: Mapping[str, Any], n: int, sha: str, files: Sequence[File], comments: list[Any], state_comments: list[Any]
 ) -> list[Fact]:
@@ -238,7 +222,7 @@ def low_risk_facts(
     ]
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
     goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
-    notes = [c.get("id") for c in state_comments if golden_note(c, n, sha)]
+    notes = [c.get("id") for c in [*state_comments, *comments] if golden_note(c, n, sha)]
     wanted = f"an unedited comment with first line `golden-update: #{n} at {sha[:7]}, round R`"
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]} ({wanted})"])
     out.append(
@@ -423,8 +407,10 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
     files = all_pages(api, f"repos/{repo}/pulls/{n}/files", pr["changed_files"])
     veto, veto_text, state_comments = veto_facts(api, repo, n, pr.get("created_at"), state_issue, cache)
     count = counted_lines(files)
-    big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and any(  # the label and its record (§1.1), read by the approver too (7710221310)
-        c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments
+    comments = all_pages(api, f"repos/{repo}/issues/{n}/comments", pr["comments"])
+    big = any(x.get("name") == "big-pr" for x in pr.get("labels") or []) and (  # the label and its record (§1.1), read by the approver too (7710221310)
+        any(label_notes.big_note(c, n) for c in comments)  # on the PR (#1027); or, as recorded before, on a state issue
+        or any(c.get("author_association") == "OWNER" and "big-pr" in (b := c.get("body") or "") and re.search(rf"#{n}\b", b) for c in state_comments)
     )
     out.append(
         (
@@ -443,7 +429,6 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
         problems = [f"checks of {sha[:7]} unreadable: {e}"]
     out.append(("5", "checks", "FAIL" if problems else "PASS", "; ".join(problems) or "every required check succeeded on the head"))
     out.append(("6", "veto", veto, veto_text))
-    comments = all_pages(api, f"repos/{repo}/issues/{n}/comments", pr["comments"])
     rounds = round_facts(api, repo, n, pr, sha, comments, state_comments, low_risk)
     return out + (low_risk_facts(api, repo, pr, n, sha, files, comments, state_comments) if low_risk else []) + rounds
 

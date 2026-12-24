@@ -318,6 +318,190 @@ class GoldenFollowTests(unittest.TestCase):
         self.assertTrue(problems)
 
 
+def pr_note(text, login="bondo", association="OWNER", edited=False):
+    when = "2026-11-23T06:00:00Z"
+    return {
+        "id": 9,
+        "user": {"login": login},
+        "author_association": association,
+        "body": text,
+        "created_at": when,
+        "updated_at": "2026-11-23T07:00:00Z" if edited else when,
+    }
+
+
+GOLDEN_NOTE = f"golden-update: #12 at {SHA[:7]}, round 1: goldens intended"
+BIG_NOTE = "big-pr: #12, one concern"
+
+
+class PrNoteTests(unittest.TestCase):  # trace: M1-291 (#1027): the note is on the PR it labels
+    def run_check(self, label, comments, number="12"):
+        return accident_check.check(inputs(**{"open-prs": [pr(12, labels=[label])], "pr-notes": {number: comments}}), SINCE)
+
+    def test_an_owner_note_on_the_labelled_pr_records_the_label(self):
+        for label, text in (("golden-update", GOLDEN_NOTE), ("big-pr", BIG_NOTE), ("big-pr", BIG_NOTE + "\n\n---\n_footer_")):
+            with self.subTest(text=text):
+                self.assertEqual(self.run_check(label, [pr_note(text)]), ([], []))
+
+    def test_a_label_with_no_note_hits(self):
+        for label in accident_check.STEERING_LABELS:
+            with self.subTest(label=label):
+                self.assertEqual(len(self.run_check(label, [])[0]), 1)
+
+    def test_a_note_by_another_account_hits(self):
+        for label, text in (("golden-update", GOLDEN_NOTE), ("big-pr", BIG_NOTE)):
+            for who in ({"login": "carol", "association": "COLLABORATOR"}, {"login": "carol"}, {"association": "NONE"}):
+                with self.subTest(label=label, **who):
+                    self.assertEqual(len(self.run_check(label, [pr_note(text, **who)])[0]), 1)
+
+    def test_an_edited_note_hits(self):
+        for label, text in (("golden-update", GOLDEN_NOTE), ("big-pr", BIG_NOTE)):
+            with self.subTest(label=label):
+                self.assertEqual(len(self.run_check(label, [pr_note(text, edited=True)])[0]), 1)
+
+    def test_a_comment_that_only_mentions_the_label_hits(self):
+        """A PR thread is full of findings and results that name the label and the PR."""
+        for label, text in (
+            ("golden-update", f"R1-01: the golden-update label on #12 at {SHA[:7]}, round 1"),
+            ("golden-update", f"see below\n{GOLDEN_NOTE}"),
+            ("golden-update", f"golden-update: #12 at {SHA[:7]}: goldens intended"),  # no round
+            ("golden-update", f"golden-update: #120 at {SHA[:7]}, round 1"),
+            ("golden-update", f"golden-update: #12 at abcdef0, round 1 (head is {SHA[:7]})"),  # only the noted SHA counts
+            ("big-pr", "WORKER-RESULT: big-pr needed for #12"),
+            ("big-pr", "big-pr: #120, one concern"),
+            ("big-pr", "big-pr: #7, like #12"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(len(self.run_check(label, [pr_note(text)])[0]), 1)
+
+    def test_a_note_on_another_prs_thread_does_not_count(self):
+        self.assertEqual(len(self.run_check("big-pr", [pr_note(BIG_NOTE)], number="13")[0]), 1)
+
+    def test_a_note_on_a_merged_pr_records_its_label(self):
+        for label, text in (("golden-update", GOLDEN_NOTE), ("big-pr", BIG_NOTE)):
+            with self.subTest(label=label):
+                inp = inputs(**{"merged-prs": [merged(12, "bondo", labels=[label])], "pr-notes": {"12": [pr_note(text)]}})
+                self.assertEqual(accident_check.check(inp, SINCE), ([], []))
+
+    def test_a_note_on_the_state_issue_still_counts(self):
+        inp = inputs(**{"open-prs": [pr(12, labels=["big-pr"])], "state-comments": [note("big-pr on #12")], "pr-notes": {"12": []}})
+        self.assertEqual(accident_check.check(inp, SINCE), ([], []))
+
+    def test_a_wrong_shaped_pr_notes_file_is_a_problem(self):
+        for bad in ([], {"12": "x"}, {"12": [1]}):
+            with self.subTest(bad=bad):
+                usable, problems = accident_check.usable(inputs(**{"pr-notes": bad}))
+                self.assertNotIn("pr-notes", usable)
+                self.assertEqual(len(problems), 1)
+
+
+class PushApi(FakeApi):
+    """compare base...noted: the files of the PR at the noted head; compare noted...head: the files of the push."""
+
+    def __init__(self, before=("app/src/main/kotlin/A.kt",), pushed=(GOLDEN,), pushed_entries=None):
+        super().__init__(status="diverged")
+        self.before = [{"filename": f} for f in before]
+        self.pushed = pushed_entries if pushed_entries is not None else [{"filename": f} for f in pushed]
+
+    def get(self, path):
+        if path.endswith(f"compare/main...{NOTED}"):
+            return {"status": "ahead", "files": self.before}
+        if path.endswith(f"compare/{NOTED}...{M1}"):
+            return {"files": self.pushed}
+        return super().get(path)
+
+
+class GoldenPushTests(unittest.TestCase):  # trace: M1-291 (#886): note at the reviewed head, then the held goldens are pushed
+    def run_check(self, api=None, commits=None, head=M1, comments=None, where="pr-notes"):
+        comments = [pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1: goldens intended")] if comments is None else comments
+        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])] if commits is None else commits
+        over = {"pr-notes": {"12": comments}} if where == "pr-notes" else {"state-comments": comments}
+        inp = inputs(**{"open-prs": [pr(12, sha=head, labels=["golden-update"])], "pr-commits": {"12": chain}, **over})
+        return accident_check.check(inp, SINCE, api=api or PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({}))
+
+    def assert_hit(self, **kw):
+        hits = [h for h in self.run_check(**kw)[0] if not h.startswith("(e)")]  # a foreign commit is also its own hit
+        self.assertTrue(len(hits) == 1 and "(c)" in hits[0], hits)
+
+    def test_one_golden_only_commit_on_the_noted_head_passes(self):
+        for where in ("pr-notes", "state-comments"):
+            with self.subTest(where=where):
+                self.assertEqual(self.run_check(where=where), ([], []))
+
+    def test_a_push_that_changes_anything_else_hits(self):
+        for files in ((GOLDEN, "app/src/main/kotlin/A.kt"), ("docs/x.png",), ()):
+            with self.subTest(files=files):
+                self.assert_hit(api=PushApi(pushed=files))
+
+    def test_a_file_renamed_into_the_goldens_hits(self):
+        entry = {"filename": GOLDEN, "status": "renamed", "previous_filename": "app/src/main/res/drawable/a.png"}
+        self.assert_hit(api=PushApi(pushed_entries=[entry]))
+
+    def test_goldens_changed_after_the_re_check_hit(self):  # goldens at the noted head were reviewed: not the held push
+        self.assert_hit(api=PushApi(before=(GOLDEN,)))
+
+    def test_a_second_golden_commit_hits(self):
+        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED]), api_commit(M2, [M1])]
+        self.assert_hit(commits=chain, head=M2)
+
+    def test_a_merge_as_the_push_hits(self):
+        self.assert_hit(commits=[api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED, MAIN1])])
+
+    def test_a_foreign_golden_commit_hits(self):
+        foreign = {**api_commit(M1, [NOTED]), "author": {"login": "carol"}, "committer": {"login": "carol"}}
+        self.assert_hit(commits=[api_commit(NOTED, ["9" * 40]), foreign])
+
+    def test_no_note_or_a_note_that_does_not_count_hits(self):
+        text = f"golden-update: #12 at {NOTED[:7]}, round 1"
+        for name, comments in (
+            ("none", []),
+            ("another account", [pr_note(text, login="carol", association="COLLABORATOR")]),
+            ("edited", [pr_note(text, edited=True)]),
+            ("loose mention", [pr_note(f"golden-update on #12, head {NOTED[:7]}")]),
+        ):
+            with self.subTest(name=name):
+                self.assert_hit(comments=comments)
+        self.assert_hit(comments=[pr_note(f"golden-update on #12, head {NOTED[:7]}, round 1")], where="state-comments")
+
+    def test_a_golden_note_never_records_big_pr(self):  # The held push allowance is the golden-update label's only
+        chain, golden = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])], pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
+        inp = inputs(**{"open-prs": [pr(12, sha=M1, labels=["big-pr"])], "pr-commits": {"12": chain}, "state-comments": [golden]})
+        hits, _ = accident_check.check(inp, SINCE, api=PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({}))
+        self.assertTrue(len(hits) == 1 and "(c)" in hits[0] and "big-pr" in hits[0], hits)
+
+    def test_a_merged_pr_needs_the_note_at_its_head(self):  # The re-check and the new note are owed before the merge: the allowance is for an open PR only
+        over = {
+            "merged-prs": [merged(12, "bondo", labels=["golden-update"], sha=M1)],
+            "open-prs": [],
+            "pr-notes": {"12": [pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")]},
+        }
+        chain = [api_commit(NOTED, ["9" * 40]), api_commit(M1, [NOTED])]
+        hits, _ = accident_check.check(
+            inputs(**over, **{"pr-commits": {"12": chain}}), SINCE, api=PushApi(), repo="bondo/tally", base="main", merge_tree=merge_tree_of({})
+        )
+        self.assertEqual(len(hits), 1, hits)
+
+    def test_only_the_newest_golden_note_allows_a_push(self):  # the re-check's note ends the earlier one's
+        first = pr_note(f"golden-update: #12 at {NOTED[:7]}, round 1")
+        later = {**pr_note("golden-update: #12 at abcdef0, round 2"), "id": 10}
+        self.assert_hit(comments=[first, later])
+        self.assert_hit(comments=[later, first])
+
+    def test_an_unreadable_parent_is_a_hit_never_a_crash(self):
+        for parents in (["x"], [None], [{}]):
+            with self.subTest(parents=parents):
+                tip = {**api_commit(M1, [NOTED]), "parents": parents}
+                self.assert_hit(commits=[api_commit(NOTED, ["9" * 40]), tip])
+
+    def test_a_cut_off_file_list_is_a_problem_never_a_pass(self):
+        many = [f"app/src/main/K{i}.kt" for i in range(accident_check.merge_ready.COMPARE_FILES_CAP)]
+        goldens = [f"app/src/test/screenshots/{i}.png" for i in range(accident_check.merge_ready.COMPARE_FILES_CAP)]
+        for api in (PushApi(before=many), PushApi(pushed=goldens)):
+            hits, problems = self.run_check(api=api)
+            self.assertEqual(len(hits), 1)
+            self.assertTrue(problems)
+
+
 class HeadBranchTests(unittest.TestCase):  # (d)
     def test_an_open_pr_whose_head_branch_is_gone_is_a_hit(self):
         hits, _ = hits_of(**{"pr-branches": {"12": 404}})

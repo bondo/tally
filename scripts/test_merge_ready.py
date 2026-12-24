@@ -1079,6 +1079,11 @@ class GeneralKindTests(unittest.TestCase):
                      "docs/milestones/package.json", "docs/milestones/requirements-x.txt"):  # R3-03: the draft exception does not cover wrappers or manifests
             self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
 
+    # trace: M2-207
+    def test_the_document_checks_are_named_in_the_second_layer(self):  # R1-01 of #1389: no longer under the scripts/hooks/ prefix
+        self.assertIn("scripts/test_process_docs.py", merge_ready.OWNER_ONLY_FILES)
+        self.assertNotIn("scripts/test_process_docs_x.py", merge_ready.OWNER_ONLY_FILES)
+
     def test_approved_product_docs_and_gate_docs_are_owner_only(self):  # R1-04: only the real drafts are not
         for name in ("docs/product/flow.md", "docs/product/stories.md", "docs/product/rubric.md", "docs/product/wireframes/01-sign-in-dark.png",
                      "docs/ANDROID-BEST-PRACTICES.md"):
