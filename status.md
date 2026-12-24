@@ -9,12 +9,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 390/432 (90%) | 42 |
+| M2 | Inventory lists | 391/433 (90%) | 42 |
 | M3 | Undo, redo and a log of changes | 17/57 (29%) | 40 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 49/53 (92%) | 4 |
-| MO | Owner backlog | 19/34 (55%) | 15 |
+| MO | Owner backlog | 20/34 (58%) | 14 |
 
 ## M0 Foundation and process
 
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 390/432 done (90%), 42 open.
+**Progress:** 391/433 done (90%), 42 open.
 
 ### Tasks
 
@@ -845,7 +845,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-146 | Rules follow-ups&#58; Create item takes only an auto-id (#996); the fuzz of the Undo adders and the a… | done | M2-17 | implementer |  |
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
-| M2-287 | Tooling&#58; sessions start without the tools that no Tally role uses | parked | none | implementer |  |
+| M2-287 | Tooling&#58; sessions start without the tools that no Tally role uses | parked | none | implementer | [#1512](https://github.com/bondo/tally/issues/1512) |
 | M2-237 | Tooling&#58; the orchestrator's context fills more slowly | done | M2-237.1, M2-237.2 | implementer |  |
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
 | M2-237.2 | Tooling&#58; a one-page start-up summary for a new orchestrator | done | M2-237.1 | implementer |  |
@@ -908,7 +908,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-218.1.2 | Sign-in shows This needs a connection as the inline line, not a snackbar | done | M2-218.1 | implementer |  |
 | M2-289 | Tooling&#58; the orchestrator helpers get agent definitions with only the tools they need | parked | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
-| M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | blocked | M2-269, MO-O26 | implementer |  |
+| M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | ready | M2-269, MO-O26 | implementer |  |
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
@@ -931,8 +931,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-169 | An open list shows its type&#58; icon and word first in the summary line | done | none | implementer |  |
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
-| M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 | in progress | M2-219.1 | implementer | [#1504](https://github.com/bondo/tally/issues/1504) |
-| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | blocked | M2-219.1.1 | implementer |  |
+| M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 for deleted code files | done | M2-219.1 | implementer |  |
+| M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | ready | M2-219.1.1 | implementer |  |
+| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | ready | M2-219.1.1 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -974,17 +975,16 @@ flowchart LR
     n31["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
     n32["M2-128.4.2 Data: a new list that is open stays op… (in progress)"]:::progress
     n33["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n34["M2-269.1 UI: the notice that some lists could n… (blocked)"]:::blocked
+    n34["M2-269.1 UI: the notice that some lists could n… (ready)"]:::ready
     n35["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n36["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n37["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
     n38["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n39["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n40["M2-219.1.1 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n41["M2-219.2 Tooling: approve_facts.py proves test-f… (blocked)"]:::blocked
+    n40["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n41["M2-219.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
     n42["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n43["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n44["MO-O26 Approve the screen and texts of the not… (owner to-do)"]:::ext
     n42 --> n1
     n43 --> n1
     n3 --> n2
@@ -1024,14 +1024,12 @@ flowchart LR
     n25 --> n24
     n24 --> n26
     n27 --> n29
-    n44 --> n34
     n37 --> n35
     n35 --> n36
     n24 --> n36
     n36 --> n38
     n37 --> n38
     n26 --> n38
-    n40 --> n41
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1483,7 +1481,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 19/34 done (55%), 15 open.
+**Progress:** 20/34 done (58%), 14 open.
 
 ### Tasks
 
@@ -1520,7 +1518,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
 | MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
-| MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | owner to-do | M2-269 | owner | [#1510](https://github.com/bondo/tally/issues/1510) |
+| MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
 | MO-O16 | Read why Google sign-in stops on the Play build&#58; logcat status and the installed APK's signing cer… | done | none | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 
@@ -1544,7 +1542,6 @@ flowchart LR
     n11["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
     n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
-    n14["MO-O26 Approve the screen and texts of the not… (owner to-do)"]:::owner
     n2 --> n5
     n13 --> n6
     n7 --> n9
@@ -1578,7 +1575,7 @@ flowchart LR
 |---|---|---|
 | Class A | 75 | 27 |
 | Class B | 43 | 8 |
-| Class C | 70 | 93 |
+| Class C | 70 | 94 |
 
 Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 
@@ -1625,8 +1622,6 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **task** M2-197.1: waits on M2-197.1.3
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-269.1: waits on MO-O26
 - **task** M2-199: waits on M2-199.2
 - **task** M2-199.1: waits on M2-199, M2-197.1
 - **task** M2-199.3: waits on M2-199.1, M2-199.2, M2-197.3
-- **task** M2-219.2: waits on M2-219.1.1
