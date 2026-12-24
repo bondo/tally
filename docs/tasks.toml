@@ -10128,4 +10128,4 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.1"]
-notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"
+notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"

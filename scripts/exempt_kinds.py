@@ -68,11 +68,12 @@ def without_versions(path: str, text: str) -> Any:
 
 
 def from_registry(before: str, after: str) -> None:
-    """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum."""
+    """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum (the same while the version is)."""
     old = json.loads(before)["packages"]
     for key, entry in json.loads(after)["packages"].items():
         name = old.get(key, {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
-        version = str(entry.get("version"))  # checked, or it could be a path to another package's tarball
+        swapped = key in old and old[key].get("version") == entry.get("version") and old[key].get("integrity") != entry.get("integrity")
+        version = "" if swapped else str(entry.get("version"))  # checked, or it could be a path to another package's tarball
         url = re.escape(f"https://registry.npmjs.org/{name}/-/{name.rsplit('/', 1)[-1]}-{version}.tgz") if VERSION_RE.fullmatch(version) else "(?!)"
         if key and entry != old.get(key) and not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):
             raise Unproven(f"{NPM_LOCK}: {key} is not the registry's own package")
