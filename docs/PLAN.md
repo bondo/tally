@@ -132,7 +132,9 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
-  re-share their lists, before the unsharing has finished (OQ-5).
+  re-share their lists, before the unsharing has finished (OQ-5). Each of these writes to the lists, the member doc and the users doc is a one-attempt transaction, not a
+  queued write: one that loses the connection fails and is done again at the next start, instead of waiting on the phone and landing after a rejoin and a share on another device (M2-156.1). A write still on its way when the self-heal gives up can arrive a little
+  later: an unshare page therefore reads `users/{uid}` first, which a rejoin changes, so the server refuses the page when the rejoin came after that read, and the rules refuse a late clear while the person is a member.
 * Tests (M1-08, member and household docs seeded with rules off): allow create with `householdId: null`, set while the
   own member doc exists in a live household (the create-household and join batches themselves: M1-10, M1-54), clear after
   removal, clear under a tombstone once the own member doc is gone, delete the doc when `null`; deny create with a household, set without

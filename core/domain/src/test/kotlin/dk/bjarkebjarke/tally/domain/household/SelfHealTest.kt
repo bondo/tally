@@ -483,6 +483,7 @@ class SelfHealTest :
             }
         }
 
+        // trace: M2-156.1
         test(
             "an unshare that fails or hangs skips P6 and the clear and keeps the copy; the next start unshares again",
         ) {
