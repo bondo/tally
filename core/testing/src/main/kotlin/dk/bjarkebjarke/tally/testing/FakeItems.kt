@@ -119,7 +119,7 @@ class FakeItems(
             !open.list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> ItemSave.Removed.also { denials.tryEmit(ItemDenial.gone(listId, opened)) }
-            else -> ItemSave.Saved.also { saved(open, item, opened, fields, ItemSavePlan.of(opened, fields, have)) }
+            else -> ItemSave.Saved.also { saved(open, item, opened, ItemSavePlan.of(opened, fields, have), fields) }
         }
     }
 
@@ -196,8 +196,8 @@ class FakeItems(
         open: OpenList.Open,
         item: ListItem,
         opened: ListItem,
-        fields: ItemFields,
         plan: ItemSavePlan,
+        fields: ItemFields,
     ) {
         val flip = plan.flip?.takeIf { it.have != item.have }
         if (plan.changed.isEmpty() && flip == null) return
