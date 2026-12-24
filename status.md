@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 389/431 (90%) | 42 |
+| M2 | Inventory lists | 390/432 (90%) | 42 |
 | M3 | Undo, redo and a log of changes | 17/57 (29%) | 40 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 389/431 done (90%), 42 open.
+**Progress:** 390/432 done (90%), 42 open.
 
 ### Tasks
 
@@ -878,6 +878,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | parked | none | implementer |  |
+| M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
 | M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | ready | none | implementer |  |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
 | M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
@@ -1575,7 +1576,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 74 | 27 |
+| Class A | 75 | 27 |
 | Class B | 43 | 8 |
 | Class C | 70 | 93 |
 
