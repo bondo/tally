@@ -18,6 +18,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_screenshots as c  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -139,6 +140,7 @@ class Wiring(unittest.TestCase):
         for name in self.FILES:
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.single(ROOT, self.root)
 
     def mutated(self, name, old, new, count=1, last=False):
         """Replace `count` occurrences of old; with last=True the last one (the unit job's M1-164 report upload also has `if: failure()`)."""
@@ -154,6 +156,14 @@ class Wiring(unittest.TestCase):
 
     def test_the_repository_wiring_is_complete(self):
         self.assertEqual(c.wiring_problems(ROOT), [])
+
+    def test_the_screenshots_job_may_be_in_ci_slow_yml_and_never_in_both(self):  # trace: M2-206
+        fixture.move(self.root, "screenshots")
+        self.assertEqual(c.wiring_problems(self.root), [])
+        got = self.mutated(fixture.SLOW, f"run: {c.GATE_CMD}", "run: true")
+        self.assertEqual(got, [f"ci-slow.yml screenshots job has no step running: {c.GATE_CMD}"])
+        fixture.copy_job(self.root, "screenshots")
+        self.assertIn("job screenshots is in both ci.yml and ci-slow.yml: it must be in exactly one", c.wiring_problems(self.root))
 
     def test_verify_sh_must_run_the_screenshot_gate(self):
         got = self.mutated("scripts/verify.sh", "step screenshots ./scripts/screenshots.sh verify\n", "")
@@ -808,6 +818,7 @@ class Main(unittest.TestCase):
         for name in names:
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.single(ROOT, self.root)
 
     def run_main(self):
         out = io.StringIO()

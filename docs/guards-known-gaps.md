@@ -321,5 +321,5 @@ triggers, `if:`, `needs:`); which job, step or key the line lands in, also the t
 still there, so a flag can leave a command that stays in `ci.yml`; and lines without a check setting, which are never compared. The
 checkers of the workflow jobs (`scripts/check_ci_hardening.py` and its siblings, `scripts/test_ci_scope.py`) hold only what each
 names, in the files each reads. Those that read every workflow (action pins, secret names, actionlint, zizmor) read a new
-`ci-slow.yml` too; the job rules (timeouts, triggers, steps) do not before task M2-206, which creates it and has to extend them.
+`ci-slow.yml` too; since M2-206 the job rules (timeouts, triggers, steps) hold there too.
 `.github/` is owner-only, so an approver reads every such diff.

@@ -6745,7 +6745,7 @@ notes = "Part 2 of #863 (ADR 0005). Test first: press Back before the answer, th
 id = "M2-180.7"
 title = "The start's deletion prompt and its typed password do not outlive a sign-out (#863, part 2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -8045,6 +8045,16 @@ depends_on = ["M2-137", "M2-165"]
 notes = "Owner decision 7985426907 on #1088 (yes to question 1 of the CI speed review, comment 7973387338 on #1207); changes 7929668571 item 2. Tooling environment. Release area (second reviewer): it changes the Play gate of M2-137. ci.yml and guards.yml: one concurrency group for the pushes to main, only a PR run is cancelled, so GitHub finishes the running one and keeps the newest waiting one. scripts/play_ci_green.py: a cancelled run without jobs and with a newer commit on main was replaced (green end, nothing built), else it is red. MT1: runs and minutes of ci.yml on main per merge."
 
 # slot 4
+[[task]]
+id = "MO-O24"
+title = "Approve the pinned-list line of the privacy text (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-197.2"]
+notes = "Section 2 of docs/privacy, the line on pinned lists, or say what to change. M2.md 8.3 N8: in before the first build that offers Pin, so M2-197.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
+
 
 [[task]]
 id = "M2-194"
@@ -8083,7 +8093,7 @@ notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the half
 id = "M2-214.2"
 title = "The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -8730,6 +8740,28 @@ depends_on = []
 notes = "Docs only. Owner decision on #204 (#1088 comment 7972565311 item 1): the shared-quota risk is accepted for people the owner invites, App Check enforced before anyone else joins (PLAN 3.3, 7). Follow-up #706: PLAN 3.1's P3 residual names the household's last counted invite code as the exception. #716 keeps tracking App Check"
 
 [[task]]
+id = "M2-206"
+title = "Tooling: the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part 1)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-165", "M2-193"]
+notes = "Proposal 4 of the CI speed review, comment 7973387338 on #1207. No job moved. scripts/ci_jobs.py: a job is in ci.yml or ci-slow.yml, in exactly one; the checkers of the slow jobs read the file that has it. Where ci-slow.yml exists, check_ci_hardening.py holds its jobs to the rules of ci.yml and pins its layout: a ready PR starts it, ci.yml calls it on a push to main. The move is M2-206.1."
+
+[[task]]
+id = "M2-206.1"
+title = "Tooling: marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206", "M2-211"]
+notes = "Proposal 4, comment 7973387338 on #1207. Tooling environment. Release area (second reviewer): the ci.yml run that gates the Play upload gets its slow jobs through a call. Settle first, the call form (tested with scripts/linters.pins): `uses: ./.github/workflows/ci-slow.yml` passes actionlint 1.7.12 (exit 0) and fails zizmor 1.32.0 (self-repository, low, exit 12); `uses: $/.github/workflows/ci-slow.yml` passes zizmor (exit 0) and fails actionlint (exit 1). Nothing approved (orchestrator, 2026-12-23): no config file that switches the rule off, --no-ignores is there on purpose. Try in this order: (1) an actionlint release that reads $/ (then a pin bump in a PR of its own); (2) another way to one run per commit on main that both linters accept; (3) only if neither works, the narrowest exception (this rule, this one line of ci.yml), put to the owner before it is written; under --no-ignores neither an inline ignore nor a config ignore of ci.yml:<line> takes effect (both exit 12). ci_jobs.CALLER pins ./. For the reviewer to judge: check_ci_hardening.py lets that one caller job have no timeout-minutes (the key is not allowed on a call). Do: add ci-slow.yml from commit 399983bb with pull_request (incl. ready_for_review) and workflow_call, no push; move firebase, pit, release-smoke, screenshots and ui with their comments, byte for byte; in ci.yml drop ready_for_review and add job `slow`, exactly ci_jobs.CALLER; take pr_next.py's message and the docs from 399983bb, corrected to one run on main. play_ci_green.py and play-internal.yml stay. ci.yml's job play-wake (M2-208) then needs `slow` in place of the five jobs; ci-slow.yml has no push trigger, so it needs no play-wake and no place in AWAITED: its jobs on main are part of the ci.yml run. The checkers and tests passed with the move applied to the head of M2-206; only test_lint_workflows.py failed (the zizmor finding). Also: test_merge_ready.py (the scripts required jobs run are owner-only) and the one-job-only case of test_check_nix_shell.py read ci.yml alone; make both read ci_jobs_fixture.read_single. Before relying on the Play gate, see on main that a red called job turns the ci.yml run red. Not verified: check names are `slow / <job>` on main and a PR shows a skipped check `slow` (community reports); check the Gradle cache hits of the first ci-slow.yml run. Size: a moved line counts twice, so the five jobs alone count 388, and about 450 with their comments, the header and the docs, before new tests (review of #1412, the total is an estimate); the exact-set rule of check_ci_hardening.py rules out a move job by job, so above 500 it needs the big-pr record. MT1 before: the quick jobs a READY repeated, median 26.8 runner minutes (mean 25.5, min 13.9, max 43.3; 30 READY runs, 2026-12-22 to 23; tasks 9.0, unit 7.8, static 5.8); after: 0 expected."
+
+[[task]]
 id = "M2-176"
 title = "A list opened right after it is created no longer stays empty (#1264, #790)"
 milestone = "M2"
@@ -9076,7 +9108,7 @@ notes = "M2.md 8, N2, N4, N5, N9 to N11. Merge after the owner approved the depl
 id = "M2-197.2"
 title = "Stories, flow, wireframes and privacy text for pinned lists (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -9091,7 +9123,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-197.1", "M2-197.2"]
+depends_on = ["M2-197.1", "M2-197.2", "MO-O24"]
 notes = "M2.md 8, wireframes 03 and 10. The menu entry of the open list, a short message for pinned, unpinned and the limit of 500, the pin icon on the row with a TalkBack text, en and da; a read-only list has Pin or Unpin alone (N14). Reuse from d0181cf2 on m2/pin-lists-197: section 8.7. An androidTest step on the M2-57 harness: pin the last list, it is first in both orders, also after a restart. Files of open PRs #1330 and #1345 (strings). Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 300 changed lines"
 
 [[task]]
@@ -9406,7 +9438,7 @@ notes = "Owner decisions 7986242120, 7986391877, 7986510698 and 7986563170 on #1
 id = "M2-198.1"
 title = "The Lists screen can show one type of list: domain, device store and view model"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -10064,3 +10096,14 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Owner request #1088 comment 7959857734, decision comment 7959970721; brief in #1300. Every open list, with or without items: icon and Collection or Plain list first in the line under the name. The Lists screen does not change. Records goldens"
+
+[[task]]
+id = "M1-289"
+title = "M1-FU batch: metrics rows on their own issue, not the state issue (#1026)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1026 (owner decision 7800520301 on #1012). Rows are posted on the issue labelled orchestrator-metrics and read there and on the state issues; with no such issue they stay on the state issue. The orchestrator creates the label and the issue when the PR merges. Tooling env"

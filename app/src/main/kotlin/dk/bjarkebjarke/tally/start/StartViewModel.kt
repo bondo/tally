@@ -54,7 +54,7 @@ class StartViewModel
         private var drawn: StartUiState? = null // the value the root last handed to [shown]
 
         init {
-            resume.begin(viewModelScope)
+            resume.begin(viewModelScope, session)
         }
 
         val uiState: StateFlow<StartUiState> =
