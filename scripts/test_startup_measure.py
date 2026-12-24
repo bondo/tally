@@ -663,5 +663,141 @@ class ScreenInFailures(unittest.TestCase):
         self.assertIn("tags on screen: email_signin_email, email_signin_password, email_signin_button", str(ctx.exception))
 
 
+NULL_ROOT = (0, "ERROR: null root node returned by UiTestAutomationBridge.\n")
+
+# Lines as an API 34 emulator prints them (M2-252), each among lines of the same command that must not be kept.
+STATE_OUTPUT = {
+    "dumpsys window": (
+        0,
+        "  Window #0 Window{4f364533 u0 ShellDropTarget}:\n"
+        "  mCurrentFocus=Window{b1957e0 u0 Application Not Responding: com.android.systemui}\n"
+        "  mFocusedApp=ActivityRecord{154566a u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}\n"
+        "    mShowingDream=false mDreamingLockscreen=true\n"
+        "    isKeyguardShowing=true\n",
+    ),
+    "dumpsys power": (0, "  mWakefulness=Asleep\n  mWakefulnessChanging=false\n  mHalInteractiveModeEnabled=true\n"),
+    "dumpsys activity activities": (
+        0,
+        "  * Task{154566a #7 type=home}\n      topResumedActivity=ActivityRecord{154566a u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}\n",
+    ),
+    f"pidof {PKG}": (1, ""),
+    "uptime": (0, " 14:42:54 up 26 min,  0 users,  load average: 15.95, 15.22, 10.12\n"),
+    "logcat -d": (
+        0,
+        "12-24 14:23:32.579   556   556 W ActivityManager: Slow operation: 124ms so far, now at startProcess: done starting proc!\n"
+        "12-24 14:24:19.630   556   995 E ActivityManager: ANR in com.android.systemui\n"
+        "12-24 14:24:19.630   556   995 E ActivityManager: Reason: executing service com.android.systemui/.wallpapers.ImageWallpaper\n"
+        "12-24 14:24:34.513   556   951 I ActivityManager: Process WebViewLoader-x86_64 (pid 1127) has died: psvc PER\n"
+        f"12-24 14:25:11.000   556   951 I ActivityManager: Process {PKG} (pid 2201) has died: fg  TOP\n"
+        "12-24 14:25:28.244   556   579 W Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread\n"
+        "12-24 14:25:30.103   885   885 E AndroidRuntime: FATAL EXCEPTION: main\n"
+        "12-24 14:25:30.103   885   885 E AndroidRuntime: Process: com.android.systemui, PID: 885\n"
+        "12-24 14:42:15.523  3443  3443 W Looper  : Slow dispatch took 1518ms main h=com.android.server.accessibility.Handler\n"
+        "12-24 14:42:18.010  5557  5557 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY\n"
+        "12-24 14:42:19.000  3443  3443 W AccessibilityManagerService: no interaction connection for window 12\n",
+    ),
+}
+
+
+# trace: M2-252
+class DeviceStateInFailures(unittest.TestCase):
+    """uiautomator says nothing about why it has no root node (#1204), so a wait that ends on a failed dump reads the device's state."""
+
+    def run_wait(self, dumps, outputs=None):
+        """(the message or None, the commands run besides the dumps, the clock) of a wait for the sign-in button."""
+        left, outputs, commands, clock = list(dumps), STATE_OUTPUT if outputs is None else outputs, [], Clock()
+
+        def runner(args):
+            if "uiautomator" in args:
+                return left.pop(0) if len(left) > 1 else left[0]
+            command = " ".join(args[1:] if args[0] == "shell" else args)
+            commands.append(command)
+            return outputs.get(command, (0, ""))
+
+        try:
+            sm.wait_for(sm.Adb(runner), sm.EMAIL_BUTTON_TAG, clock.sleep, clock.time)
+        except sm.MeasureError as error:
+            return str(error), commands, clock
+        return None, commands, clock
+
+    def test_every_dump_failed_so_the_state_says_focus_power_app_load_and_log(self):
+        message, _, clock = self.run_wait([NULL_ROOT])
+        self.assertEqual(clock.now, sm.SCREEN_WAIT_S)
+        self.assertIn("all 31 uiautomator dumps failed", message)
+        self.assertNotIn("\n", message)
+        state = message.split("; device state: ", 1)[1]
+        for kept in (
+            "mCurrentFocus=Window{b1957e0 u0 Application Not Responding: com.android.systemui}",
+            "mFocusedApp=ActivityRecord{154566a u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}",
+            "mDreamingLockscreen=true",
+            "isKeyguardShowing=true",
+            "mWakefulness=Asleep",
+            "topResumedActivity=ActivityRecord{154566a",
+            "app process: none",
+            "load average: 15.95, 15.22, 10.12",
+        ):
+            self.assertIn(kept, state)
+        for dropped in ("ShellDropTarget", "mWakefulnessChanging", "Task{154566a"):
+            self.assertNotIn(dropped, state)
+
+    def test_the_log_keeps_anr_crash_watchdog_accessibility_and_the_apps_death_only(self):
+        outputs = {"logcat -d": STATE_OUTPUT["logcat -d"]}
+        with mock.patch.object(sm, "STATE_LOG_LINES", 20):
+            state = self.run_wait([NULL_ROOT], outputs)[0].split("; device state: ", 1)[1]
+        for kept in (
+            "ANR in com.android.systemui",
+            "Reason: executing service",
+            f"Process {PKG} (pid 2201) has died",
+            "WATCHDOG KILLING SYSTEM PROCESS",
+            "FATAL EXCEPTION: main",
+            "Process: com.android.systemui, PID: 885",
+            "W AccessibilityManagerService: no interaction connection",
+        ):
+            self.assertIn(kept, state)
+        for dropped in ("Slow operation", "WebViewLoader", "Slow dispatch", "UiAutomation:"):
+            self.assertNotIn(dropped, state)
+
+    def test_only_the_last_matching_log_lines_are_kept_and_each_is_cut(self):
+        log = "".join(f"E ActivityManager: ANR in app{i:02} " + "x" * 400 + "\n" for i in range(30))
+        state = self.run_wait([NULL_ROOT], {"logcat -d": (0, log)})[0]
+        self.assertIn("ANR in app29", state)
+        self.assertIn(f"ANR in app{30 - sm.STATE_LOG_LINES:02}", state)
+        self.assertNotIn(f"ANR in app{29 - sm.STATE_LOG_LINES:02}", state)
+        self.assertNotIn("x" * sm.SHOWN_CHARS, state)
+
+    def test_the_app_process_is_named_when_it_runs(self):
+        outputs = dict(STATE_OUTPUT, **{f"pidof {PKG}": (0, "4006\n")})
+        self.assertIn("app process: 4006", self.run_wait([NULL_ROOT], outputs)[0])
+
+    def test_a_command_that_fails_or_matches_nothing_says_so_and_the_rest_is_read(self):
+        outputs = dict(STATE_OUTPUT, **{"dumpsys window": (255, "adb: device offline\n"), "dumpsys power": (0, "nothing here\n")})
+        message = self.run_wait([NULL_ROOT], outputs)[0]
+        self.assertIn("window: failed (exit 255: adb: device offline)", message)
+        self.assertIn("power: nothing matched", message)
+        self.assertIn("load average", message)
+        self.assertIn("no node tagged 'signin_email_button' within 30 s", message)
+
+    def test_a_pidof_that_could_not_run_is_not_a_dead_app(self):
+        outputs = dict(STATE_OUTPUT, **{f"pidof {PKG}": (255, "adb: device offline\n")})
+        self.assertIn("app process: failed (exit 255: adb: device offline)", self.run_wait([NULL_ROOT], outputs)[0])
+
+    def test_dumps_that_worked_and_then_failed_give_the_tags_and_the_state(self):
+        message = self.run_wait([dumped(full_node("home")), NULL_ROOT])[0]
+        self.assertIn("tags on screen: home", message)
+        self.assertIn("; device state: ", message)
+
+    def test_a_readable_last_screen_reads_no_state(self):
+        for dumps in ([dumped(full_node("home"))], [NULL_ROOT, dumped(full_node("home"))]):
+            message, commands, _ = self.run_wait(dumps)
+            self.assertIn("tags on screen: home", message)
+            self.assertNotIn("device state", message)
+            self.assertEqual(commands, [])
+
+    def test_a_wait_that_succeeds_reads_no_state(self):
+        message, commands, _ = self.run_wait([NULL_ROOT, NULL_ROOT, dumped(full_node("signin_email_button"))])
+        self.assertIsNone(message)
+        self.assertEqual(commands, [])
+
+
 if __name__ == "__main__":
     unittest.main()

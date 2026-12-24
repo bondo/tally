@@ -7342,6 +7342,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-252"
+title = "Flaky startup job: every uiautomator dump fails at P-RTT's sign-in (#1204)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-124"]
+notes = "Issue #1204 (DECISIONS MG8). Job 158548847840: set P-RTT, base APK, no signin_email_button within 30 s, all 11 uiautomator dumps failed with 'null root node returned by UiTestAutomationBridge'. Fix the cause, never the wait; a cause that cannot be proven is not claimed fixed, and then the failure also collects the device state that can prove it next time, test first. The measured figures keep their meaning. Environment: scripts/startup_measure.py and its tests."
+
+[[task]]
 id = "M2-222"
 title = "M2-FU batch: the lowered-threshold check compares every number of a line, not the first one only (#1411)"
 milestone = "M2"
