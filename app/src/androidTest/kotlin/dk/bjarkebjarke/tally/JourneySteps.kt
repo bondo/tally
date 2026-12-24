@@ -27,6 +27,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.home.HOME_TAG
 import dk.bjarkebjarke.tally.household.CREATE_HOUSEHOLD_BUTTON_TAG
 import dk.bjarkebjarke.tally.household.INVITE_BUTTON_TAG
@@ -34,6 +36,7 @@ import dk.bjarkebjarke.tally.signin.CREATE_ACCOUNT_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_BUTTON_TAG
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import java.util.concurrent.TimeUnit
 
 /**
  * M2-51 (owner decision 7576210653 item 1, F1, F5, F6): the journey's steps, each a named function so a failure names
@@ -248,6 +251,8 @@ class JourneySteps(
 
     /** VIS-02: Share with household from the list menu, confirmed. */
     fun shareList() {
+        // The server has the list: a share that overtakes its create is refused (#1434).
+        Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(), TIMEOUT_MS, TimeUnit.MILLISECONDS)
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
         compose.onNodeWithText(context.getString(R.string.open_list_share)).performClick()
         awaitText(R.string.share_list_confirm)
