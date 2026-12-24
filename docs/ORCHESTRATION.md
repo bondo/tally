@@ -730,7 +730,6 @@ The one home of these rules; `REVIEW.md` and `agents/roles.yaml` link here.
 
 * **On Sonnet:** ordinary full review rounds stay on `reviewer-sonnet` (Sonnet, high) for good (session tag `role:reviewer`; `spawn_msg.py reviewer --profile` picks it) (7956655498).
 * **Unchanged, on Opus:** PRs in the security-rules, sync-merge and release areas (role `reviewer`), plan review (role `reviewer`; the script takes a PR that changes a `docs/milestones/*.md` and nothing outside `docs/` and `handoff/` for one), second and escalation reviewers, the approver (except `approver-sonnet`, §7.5), the orchestrator (7956655498).
-* **Trial ended:** the trial of 7928611659 and its Opus check are over; M2-161 switched the check off and M2-164.1 removes the trial code and lines still left (7956655498).
 
 ### 7.3 Results
 
@@ -1018,7 +1017,7 @@ an unknown placeholder, a failed or empty `gh api` answer or a missing PR field 
 **Short spawn prompts (owner decision 8034374024 on #1430: the orchestrator's context fills more slowly).** The orchestrator adds `--short` to the call and sends the printed lines above `profile:` as the spawn prompt (or with `send_message`, for a fix round of a running implementer); it does not read the full message. The `profile:` line is for `create_session`.
 The prompt is a few lines: role, PR or task, pinned head, round, the orchestrator's session id and one command. The worker runs it in its own checkout; what it prints is its spawn message, the same as the orchestrator's script would have printed at spawn time. The command runs the script and docs of `origin/main` in a throwaway worktree, so neither the commit of the worker's checkout nor the PR under review changes them; `--expect-head` stops the worker if the PR head moved, and `--comments-through` with `--rounds-through` ignore later comments and later rounds, so round and open findings are those of the spawn.
 Add the orchestrator's own lines with `--note TEXT` (repeatable: findings to look at, "send me a message also when clean"). No approval travels in a spawn prompt: `--short` refuses free text and branch names that speak of one (a tripwire, not a guarantee: the rule is yours). `--short` also refuses `--collab` and `--tasks-toml`, which name local files: use `--tasks-ref`, or the full message for collaborator text. For an approver batch repeat `--pr`: one prompt with one command per PR.
-`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `recheck --pr N`, `opus-check --pr N` (unused since 7956655498; M2-164.1 removes it) and `fixround --pr N`, `approver [--state-issue N]` (default: the labelled state issue, §3.4; needed with `--offline`) and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`, `reviewer`, `opus-check` and `recheck`: `reviewer` is `reviewer-sonnet`, Sonnet high (§7.2.4, 7956655498), except for a PR in one of the three areas, which is `reviewer`, Opus high, max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`; `opus-check` is `reviewer`; `recheck` is `recheck-reviewer`, Sonnet medium; `fixround` has none) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, an implementer is the `Profile x` of its task notes, else `implementer` for a `risk:high` task in one of the three areas (its notes or the PR's label), else `implementer-sonnet`; the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
+`python3 -I scripts/spawn_msg.py reviewer --pr N --orchestrator <your session id>` (also `recheck --pr N`, `fixround --pr N`, `approver [--state-issue N]` (default: the labelled state issue, §3.4; needed with `--offline`) and `implementer --task ID --inputs TEXT`; `--offline DIR` reads saved JSON instead of fetching). `oneoff --role R --task ID --branch B --inputs TEXT` writes §8.4 and `design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]` §8.5; adding `--profile` to any of those (or to `approver`, `reviewer` and `recheck`: `reviewer` is `reviewer-sonnet`, Sonnet high (§7.2.4, 7956655498), except for a PR in one of the three areas, which is `reviewer`, Opus high, max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`; `recheck` is `recheck-reviewer`, Sonnet medium; `fixround` has none) prints only the one profile line (the §7.1 profile with its model and effort from `agents/roles.yaml`, an implementer is the `Profile x` of its task notes, else `implementer` for a `risk:high` task in one of the three areas (its notes or the PR's label), else `implementer-sonnet`; the environment from the task notes and the changed paths against the process files, the §2.1 tags; M1-238). §8.1 stays by hand.
 For a new task whose branch has no PR yet (M1-201; owner decision 7453628849 item 2 on #593) the implementer message takes the branch instead of the PR data:
 `python3 -I scripts/spawn_msg.py implementer --branch B --task ID [--title TEXT] --inputs TEXT --orchestrator <your session id>`. `--branch` excludes `--pr` and `--offline` and is refused for the reviewer and approver;
 B must match the script's branch pattern; the PR is written "none yet" and the worker opens a draft PR on its first push; a task id that is not a row of `docs/tasks.toml` is allowed only here and only with `--title` (one task, the title of its new row).
@@ -1070,7 +1069,6 @@ Goldens: this task records screenshot goldens. Never add or remove any label on 
 ```
 Role: {role line}. PR #{pr}, round {round}, whole diff {base_sha}..{head_sha}, focus since {reviewed_through}.
 Batch round: {batch round}. Write the line `batch: {batch round}` (a line of its own, outside the JSON block) in your findings comment (agents/prompts/reviewer.md).
-{trial line}
 Open findings to re-check: {ids with one line each}. Tasks this PR claims to finish: {task ids}.
 Check that docs/tasks.toml marks exactly those as done (not on a PR whose branch is the tasks ref, §4.4; status-sync commits that mark other PRs' tasks are fine).
 Task rows: {if this PR's docs/tasks.toml diff changes more than status lines: "check every new or changed row item by item (ids, dependencies, risk, notes, the PR-size rule) and say so in your findings comment" (owner decision, #431 comment 7254118509 item 3); otherwise omit this line}
@@ -1084,7 +1082,7 @@ When the round is done, remove that line: the final edit of that one comment hol
 A routine result (status done, needs_owner none) sends no message: post the WORKER-RESULT on the PR and stop.
 ```
 
-`{batch round}` (M1-263.1.1) is this round's number within its batch: the latest marked round's `batch: N`, plus the round numbers after it (not the Opus check), plus 1; or the last round's number plus 1 when no round has the line; and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
+`{batch round}` (M1-263.1.1) is this round's number within its batch: the latest marked round's `batch: N`, plus the round numbers after it, plus 1; or the last round's number plus 1 when no round has the line; and 1 for the first round. Pass `--new-batch` to `spawn_msg.py reviewer` or `recheck` for the first round after the implementer started a new batch of the PR (§6.2), so the batch round is 1.
 
 `{role line}` is the next block for `scripts/spawn_msg.py reviewer`, and the one after it for `recheck` (M1-265; owner decision 7861921972 on #1088): the §8.3 block for the delta re-check of §7.2.3, written only when the PR has an earlier round and an open finding. The fourth block is the role line of `scripts/spawn_msg.py second` (#1005): the second reviewer of §7.2.2, same whole-diff range and round as the reviewer, with `S` finding ids.
 
@@ -1098,16 +1096,6 @@ agents/prompts/reviewer.md, as the recheck-reviewer of agents/roles.yaml (delta 
 
 ```
 agents/prompts/second-reviewer.md (finding ids S<round>-<nn>, never R<round>-<nn>)
-```
-
-`{trial line}` (M1-274; the trial ended, 7956655498, and M2-164.1 removes the line) is the first of the next two blocks for `reviewer` and `recheck` on a trial PR, the second for `spawn_msg.py opus-check`, else the line is left out.
-
-```
-Sonnet review trial: Write the line `trial: sonnet` (a line of its own, outside the JSON block) in your findings comment.
-```
-
-```
-Opus check of the Sonnet review trial: review the whole PR diff afresh, not only the new commits. Write the line `trial: opus-check` (a line of its own, outside the JSON block) in your findings comment.
 ```
 
 ### 8.4 One-off task (planner, retro, process review)

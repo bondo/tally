@@ -1382,6 +1382,34 @@ if [ "$STAGED" = 0 ]; then
     printf '%s\n' "$rdiff" | awk -v REFMT="$refmt" -v MOVED="$moved" -v D2WHY="$d2why" -v D2KEY="a/$DETEKT_CFG|maxIssues: N" "$MOVE_FN"'
       function norm(l,   n) { sub(/^[-+]/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); return l }
       function num(l) { if (match(l, /[0-9]+/)) return substr(l, RSTART, RLENGTH) + 0; return -1 }
+      # M2-222 (#1411): num() reads the first number only (the 3 of `python3 ... --fail-under=80`). So the numbers of the old and the
+      # new line are also compared by position, as decimals: the line rules cannot tell which one is the threshold, so any lower one
+      # refuses. Set aside as surely no threshold: a number glued to a name (python3, v4), three or more dotted parts, a dotted pin
+      # (coverage==7.9, tool@29.7) and the value of maxIssues (lower is stricter there). A name that is itself a check setting
+      # (threshold80, thresholds.lines==80.5) sets nothing aside, and neither does -t80, 0xA9 or 1e2.
+      function noth(p, t,   w) {  # p: the line before the number t
+        if (p ~ /maxIssues["\047]?[ \t]*([:=(]|\.set\()[ \t]*$/ || t ~ /\..*\./) return 1
+        if (p ~ /(\\|(^|[ \t"\047=])-)[A-Za-z]$|(^|[^A-Za-z0-9_])[0-9][0-9_.]*[A-Za-z]+$/) return 0  # an escape, a short option, hex, an exponent
+        w = p
+        if (p ~ /[A-Za-z]$/) { sub(/^.*[ \t"\047=]/, "", w); return !chk(w) }
+        if (t !~ /\./ || p !~ /[A-Za-z0-9_.-](\[[A-Za-z0-9_,.-]*\])?(==|@)$/) return 0
+        sub(/^.*[ \t]/, "", w)
+        return !chk(w)
+      }
+      function nums(s, v, x,   c, p, t) {  # v: the numbers of s, x: which are surely no threshold
+        while (match(s, /\.?[0-9]+([._][0-9]+)*/)) {
+          p = p substr(s, 1, RSTART - 1); t = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
+          if (t ~ /^\./ && p ~ /\.$/) { p = p "."; t = substr(t, 2) }  # a range: 0..80
+          x[++c] = noth(p, t); p = p t; gsub(/_/, "", t); v[c] = t + 0
+        }
+        return c
+      }
+      function lower(o, l,   a, b, xa, xb, c, i) {  # 1: a number of line l may be a lowered threshold of line o
+        c = nums(o, a, xa)
+        if (nums(l, b, xb) != c) return 1  # a number became a word, or the reverse
+        for (i = 1; i <= c; i++) if (b[i] < a[i] && !(xa[i] && xb[i])) return 1
+        return 0
+      }
       # M1-205 (owner decision 7460627820 item 4 on #640; PR 661 rounds 1 and 2): a formatter (ruff format) rewraps, re-quotes or joins
       # lines of a Python file, so the line key above no longer matches while the code is still there. REFMT lists the hunks of the diff
       # that scripts/hooks/guards_reformat.py reads as a pure reformat: the hunks of a .py file whose whole old and whole new text give
@@ -1503,10 +1531,11 @@ if [ "$STAGED" = 0 ]; then
       chk(kw) ||
       (file ~ /(jest|vitest|vite)\.config\.[^\/]*$|nycrc[^\/]*$|c8rc[^\/]*$/ && kw ~ /^[-+][ \t]*["\047]?(branches|functions|lines|statements)["\047]?[ \t]*:[ \t]*[0-9]/) {
         l = norm($0); key = file "|" l; gsub(/[0-9]+/, "N", key); n = num(norm(body))
-        if (mkey != "") { key = file "|" mkey; n = -1; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
-        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remf[key] = file; RH[key] = RH[key] hk ","
+        t = norm(body)
+        if (mkey != "") { key = file "|" mkey; n = -1; t = ""; mc[key] += substr($0, 1, 1) == "-" ? 1 : -1 }  # each copy counts (PR 379 R1-01)
+        if (substr($0, 1, 1) == "-") { rem[key] = l; remn[key] = n; remb[key] = t; remf[key] = file; RH[key] = RH[key] hk ","
           if (ispr) { r = substr($0, 2); prrm[r]++; prkey[r] = key }
-          if (isci) { r = substr($0, 2); cirm[r]++; cikey[r] = key } } else { add[key] = l; addn[key] = n }
+          if (isci) { r = substr($0, 2); cirm[r]++; cikey[r] = key } } else { add[key] = l; addn[key] = n; addb[key] = t }
       }
       END {
         for (k in rem) {
@@ -1519,7 +1548,7 @@ if [ "$STAGED" = 0 ]; then
             print "guard: removed check setting: " rem[k]; bad = 1
             if (k == D2KEY && !(k in add) && rem[k] == "maxIssues: 0") print "guard: note: maxIssues: 0 may go only with the detekt 2 config: " D2WHY
           }
-          else if (remn[k] >= 0 && addn[k] >= 0 && addn[k] < remn[k] && rem[k] !~ /maxIssues/) { print "guard: lowered threshold: " add[k]; bad = 1 }
+          else if ((remn[k] >= 0 && addn[k] >= 0 && addn[k] < remn[k] && rem[k] !~ /maxIssues/) || lower(remb[k], addb[k])) { print "guard: lowered threshold: " add[k]; bad = 1 }
         }
         exit bad
       }' || fail=1
