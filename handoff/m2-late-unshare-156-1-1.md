@@ -41,7 +41,7 @@ scripts/verify.sh
   - Turn off the test network block there: the `jvmArgs` in `Conventions.kt` and the `META-INF/services` of `:core:testing`.
   - `EmulatorRest.HOST` is `127.0.0.1`; put `firestore.rules` in the main assets; one emulator, so one test run at a time.
 - 8 tests of `OldShapesEmulatorTest` cannot run that way (HTTP `PATCH` on the desktop JVM). One does a Leave: `ui` job.
-- "Number of loaded files in snapshots differs" from `:app:ksp...` is a stale local cache: delete `app/build/kspCaches`.
+- "Number of loaded files in snapshots differs" from `:app:ksp...` is a stale local cache: delete the kspCaches folder in `:app`'s build output.
 - `verify.sh` takes about 45 minutes here. Stop other Gradle daemons first, or `mutation` can run out of memory.
 
 ## Waiting on the owner
