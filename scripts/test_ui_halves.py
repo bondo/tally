@@ -147,7 +147,8 @@ class Ran(Tree):
 
     def test_a_test_that_did_not_run_or_belongs_to_the_other_half_fails(self) -> None:
         mine, other = self.share(0), self.share(1)
-        for label, names, word in (("missing", mine[1:], mine[0]), ("the other half's", [*mine, other[0]], other[0]), ("unknown", [*mine, "x(a.b.New)"], "x(a.b.New)")):
+        cases = (("missing", mine[1:], mine[0]), ("the other half's", [*mine, other[0]], other[0]), ("unknown", [*mine, "x(a.b.New)"], "x(a.b.New)"))
+        for label, names, word in cases:
             with self.subTest(label):
                 code, out = self.ran(names)
                 self.assertEqual(code, 1, out)
