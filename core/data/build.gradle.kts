@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.licensee)
     // M2-149 (issue 865): a report only, of the JVM tests, for docs/metrics/coverage.csv. No rule, and not in the root aggregate.
     alias(libs.plugins.kover)
+    // M2-149.1: the JVM and emulator tests in one report, with -Ptally.deviceCoverage=true (floor: coverage-floor.properties).
+    alias(libs.plugins.tally.device.coverage)
 }
 
 // M0.5-10, M1-66: :app ships this module, so its dependencies must be on the owner's licence allowlist too
