@@ -41,6 +41,8 @@ internal object WriteShapes {
             ),
             WriteShape("user.clearHousehold", Method.Update, USER, "self", null, UserPayloads.userHousehold(null)),
             WriteShape("user.delete", Method.Delete, USER, "self", null),
+            WriteShape("user.pin", Method.Update, USER, "self", null, UserPayloads.pin("l")),
+            WriteShape("user.unpin", Method.Update, USER, "self", null, UserPayloads.unpin("l")),
             WriteShape(
                 "household.create",
                 Method.Set,

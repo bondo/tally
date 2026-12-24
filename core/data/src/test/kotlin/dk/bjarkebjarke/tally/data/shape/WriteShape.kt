@@ -38,5 +38,7 @@ internal fun typeOf(value: Any?): String =
         Sentinel.ServerTimestamp -> "serverTimestamp"
         is Sentinel.Increment -> "increment"
         Sentinel.Delete -> "delete"
+        is Sentinel.ArrayUnion -> "arrayUnion"
+        is Sentinel.ArrayRemove -> "arrayRemove"
         else -> error("no shape type for ${value::class.simpleName}")
     }

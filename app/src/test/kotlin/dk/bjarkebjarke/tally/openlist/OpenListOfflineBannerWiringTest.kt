@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -66,6 +67,7 @@ import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeLocalUserData
 import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
@@ -170,6 +172,9 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val listSort: ListSortStore = sortStore
+
+    @BindValue @JvmField
+    val pinnedLists: PinnedLists = FakePinnedLists()
 
     @BindValue @JvmField
     val membership: CurrentMembership = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }

@@ -18,6 +18,16 @@ internal sealed interface Sentinel {
     ) : Sentinel
 
     data object Delete : Sentinel
+
+    /** One entry added to an array, unless it is in it. */
+    data class ArrayUnion(
+        val entry: String,
+    ) : Sentinel
+
+    /** Every occurrence of one entry taken out of an array. */
+    data class ArrayRemove(
+        val entry: String,
+    ) : Sentinel
 }
 
 private val now = Sentinel.ServerTimestamp
@@ -36,6 +46,10 @@ internal object UserPayloads {
     fun userHousehold(householdId: String?) = mapOf("householdId" to householdId)
 
     fun memberName(name: String) = mapOf("displayName" to name)
+
+    fun pin(listId: String): Map<String, Any?> = emptyMap<String, Any?>() - listId
+
+    fun unpin(listId: String): Map<String, Any?> = emptyMap<String, Any?>() - listId
 }
 
 /** Households, members, invites and the removed marker. */
@@ -187,6 +201,8 @@ internal fun Map<String, Any?>.toFirestore(): Map<String, Any?> =
             Sentinel.ServerTimestamp -> FieldValue.serverTimestamp()
             is Sentinel.Increment -> FieldValue.increment(value.by)
             Sentinel.Delete -> FieldValue.delete()
+            is Sentinel.ArrayUnion -> FieldValue.arrayUnion(value.entry)
+            is Sentinel.ArrayRemove -> FieldValue.arrayRemove(value.entry)
             is Instant -> Timestamp(value.epochSecond, value.nano)
             else -> value
         }

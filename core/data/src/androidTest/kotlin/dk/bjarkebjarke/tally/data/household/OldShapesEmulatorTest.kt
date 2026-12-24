@@ -3,13 +3,16 @@ package dk.bjarkebjarke.tally.data.household
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
+import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
+import dk.bjarkebjarke.tally.domain.list.Pinning
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -153,6 +156,24 @@ class OldShapesEmulatorTest {
             assertEquals(false, FirestoreNameState(session, auth).saved().first()) // `name` is a number: no name
         }
 
+    // trace: M2-197.1.2 LIST-05.4
+    @Test
+    fun aUsersDocWithoutPinnedReadsAsNoPinsAndTakesThePinAndTheUnpin() =
+        fixture {
+            val ann = signIn("Ann")
+            userWithoutPinned(ann).seed()
+            val pins = FirestorePinnedLists(session, auth)
+            val listId = hid()
+
+            assertEquals(emptySet<String>(), pins.pinned().first())
+            assertEquals(Pinning.Sent, pins.pin(listId))
+            assertEquals(setOf(listId), pins.pinned().first { it.isNotEmpty() })
+            assertEquals(Pinning.Sent, pins.unpin(listId))
+            assertEquals(emptySet<String>(), pins.pinned().first { it.isEmpty() })
+            session.firestore().waitForPendingWrites().await()
+            assertEquals(emptyList<String>(), read("users/$ann")["pinned"])
+        }
+
     @Test
     fun everyCatalogueShapeListsItsDocsAndHasAUniqueId() {
         val shapes =
@@ -164,6 +185,7 @@ class OldShapesEmulatorTest {
                 wrongTypeDeleted("h", "a"),
                 wrongTypeUser("h", "a"),
                 wrongTypeName("h", "a"),
+                userWithoutPinned("a"),
             )
         assertEquals(shapes.size, shapes.map { it.id }.toSet().size)
         assertTrue(shapes.all { it.docs.isNotEmpty() && it.since.isNotBlank() })

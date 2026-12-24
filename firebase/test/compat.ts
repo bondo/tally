@@ -232,6 +232,8 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.rename": {},
     "user.clearHousehold": { [`households/${HOME}/members/${ALICE}`]: null },
     "user.delete": { [P.alice]: NO_HOME },
+    "user.pin": {},
+    "user.unpin": { [P.alice]: { ...BASE[P.alice], pinned: [LIST] } },
     "household.create": { [P.alice]: NO_HOME },
     "invite.create.window": { [P.home]: household() },
     "invite.create.counted": {
@@ -778,6 +780,10 @@ function valueOf(
             return false;
         case "serverTimestamp":
             return FV.serverTimestamp();
+        case "arrayUnion":
+            return FV.arrayUnion(ids.listId);
+        case "arrayRemove":
+            return FV.arrayRemove(ids.listId);
         case "timestamp":
             return T0;
         case "increment":

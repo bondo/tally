@@ -237,6 +237,25 @@ test.each([
     h.SETUP_TIMEOUT,
 );
 
+// trace: M2-197.1.2
+test(
+    "compat-2's pin and unpin are sent, and rules from before pinned fail their rows",
+    async () => {
+        const sets = ALL.filter((s) => s.shapeSet === "compat-2");
+        const only = ["user.pin", "user.unpin"];
+        expect(sets.flatMap((s) => c.sentWrites(s))).toEqual(expect.arrayContaining(only));
+        expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
+        const keys = "affectedKeys().hasOnly(['householdId', 'name', 'pinned'])";
+        expect(h.RULES.split(keys)).toHaveLength(2);
+        const rules = h.RULES.replace(keys, "affectedKeys().hasOnly(['householdId', 'name'])");
+        const failures = await c.runCompat(rules, sets, { only });
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(
+            only.map((id) => `compat-2 ${id} as its actor`),
+        );
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.

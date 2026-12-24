@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.shownBy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,17 +50,25 @@ sealed interface ListsUiState {
     ) : ListsUiState
 }
 
+/** What picks and orders the Lists screen's rows: the phone's times and choices, and my pinned lists. */
+class ListViewSources
+    @Inject
+    constructor(
+        val lastOpened: LastOpenedStore,
+        val choices: ListSortStore,
+        val pins: PinnedLists,
+    )
+
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */
 @HiltViewModel
 class ListsViewModel
     @Inject
     constructor(
         lists: Lists,
-        lastOpened: LastOpenedStore,
+        private val sources: ListViewSources,
         me: CurrentMembership,
         details: HouseholdDetails,
         banners: BannerUpdates,
-        private val sortStore: ListSortStore,
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 
@@ -71,7 +80,13 @@ class ListsViewModel
         val uiState: StateFlow<ListsUiState> =
             retries
                 .flatMapLatest {
-                    listsState(lists, me, details, banners.updates(), view(lastOpened, sortStore, chosen, chosenType))
+                    listsState(
+                        lists,
+                        me,
+                        details,
+                        banners.updates(),
+                        view(sources.lastOpened, sources.choices, chosen, chosenType),
+                    )
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
@@ -82,19 +97,19 @@ class ListsViewModel
         /** The user chose [sort] (LIST-01.6): kept on the device. */
         fun sortBy(sort: ListSort) {
             chosen.value = sort // at once, also when it cannot be saved
-            viewModelScope.launch { sortStore.save(sort) }
+            viewModelScope.launch { sources.choices.save(sort) }
         }
 
         /** The user chose which type to show (LIST-07.1): kept on the device. */
         fun showType(filter: ListTypeFilter) {
             chosenType.value = filter // at once, also when it cannot be saved
-            viewModelScope.launch { sortStore.saveShownType(filter) }
+            viewModelScope.launch { sources.choices.saveShownType(filter) }
         }
 
         /** A list of [kind] was just created: a filter that hides it is turned off (LIST-07.5). */
         fun listCreated(kind: ListKind) {
             viewModelScope.launch {
-                val filter = chosenType.value ?: sortStore.shownType().first()
+                val filter = chosenType.value ?: sources.choices.shownType().first()
                 if (!filter.shows(kind)) showType(ListTypeFilter.ALL)
             }
         }
