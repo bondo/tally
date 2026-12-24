@@ -964,6 +964,9 @@ class RunnerList(unittest.TestCase):
             # `expand` drops these lines, and GitHub fills an expression in there too.
             "an expression in a list comment": runner_job("# ${{ secrets.ANY_NAME }}", line),
             "an expression in the name": runner_job(line).replace("script tests", "script tests ${{ secrets.ANY_NAME }}"),
+            # A quoted name reads its escapes (here to `${{`) and may run on over the lines below (here the whole list).
+            "an escaped expression in a quoted name": runner_job(line).replace("script tests", '"script tests $\\x7B{ secrets.ANY_NAME }}"'),
+            "a quoted name over the list": runner_job(line, after='      - # "\n        run: echo nothing\n').replace("script tests", '"x'),
             # PyYAML ends a line at these too, so the step would carry an `if:` the pattern does not see.
             **{f"a key behind {c!r}": runner_job(line).replace("script tests", f"script tests{c}        if: false") for c in "\x85\u2028\u2029"},
         }
