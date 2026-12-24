@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing lists and trips | 2/26 (7%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 46/50 (92%) | 4 |
-| MO | Owner backlog | 17/32 (53%) | 15 |
+| MO | Owner backlog | 18/32 (56%) | 14 |
 
 ## M0 Foundation and process
 
@@ -926,7 +926,6 @@ flowchart LR
     n37["M2-149.1 :core:data coverage counts its emulato… (ready)"]:::ready
     n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n40["MO-O24 Approve the pinned-list line of the pri… (owner to-do)"]:::ext
     n38 --> n2
     n39 --> n2
     n4 --> n3
@@ -972,7 +971,6 @@ flowchart LR
     n10 --> n9
     n20 --> n21
     n21 --> n22
-    n40 --> n22
     n23 --> n25
     n28 --> n29
     n20 --> n32
@@ -1368,7 +1366,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 17/32 done (53%), 15 open.
+**Progress:** 18/32 done (56%), 14 open.
 
 ### Tasks
 
@@ -1401,7 +1399,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-FU | Follow-up burn-down for MO | blocked | MO-01, MO-02, MO-03, MO-04, MO-04.1, MO-07, MO-05, MO-06 | implementer |  |
 | MO-O21 | Record in floor.json the version code of the first Play build that writes compat-1 | owner to-do | M2-77 | owner |  |
 | MO-O22 | Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… | owner to-do | M2-78 | owner |  |
-| MO-O24 | Approve the pinned-list line of the privacy text (en, da) | owner to-do | M2-197.2 | owner |  |
+| MO-O24 | Approve the pinned-list line of the privacy text (en, da) | done | M2-197.2 | owner |  |
 | MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
 | MO-O16 | Read why Google sign-in stops on the Play build&#58; logcat status and the installed APK's signing cer… | done | none | owner |  |
@@ -1426,10 +1424,9 @@ flowchart LR
     n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n11["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
-    n13["MO-O24 Approve the pinned-list line of the pri… (owner to-do)"]:::owner
-    n14["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
+    n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n2 --> n5
-    n14 --> n6
+    n13 --> n6
     n7 --> n9
     n8 --> n9
     n5 --> n10
@@ -1496,7 +1493,6 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1199](https://github.com/bondo/tally/issues/1199): &#91;owner&#93; MO-O22&#58; grant the rules deploy service account a custom role with only datastore.entiti…
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
-- **owner to-do** [#1427](https://github.com/bondo/tally/issues/1427): &#91;owner&#93; MO-O24&#58; approve the lines on pinned lists and the remembered filter in the privacy text
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
