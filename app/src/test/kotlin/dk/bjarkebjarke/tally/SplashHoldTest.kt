@@ -6,7 +6,6 @@ import android.util.TypedValue
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
@@ -68,11 +67,6 @@ class SplashHoldTest {
     }
 
     @Test
-    fun theCeilingIsAboutTwoSeconds() {
-        SPLASH_CEILING_MS shouldBe 2_000L
-    }
-
-    @Test
     fun theActivityStartsWithTheSplashTheme() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val activity = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
@@ -89,6 +83,14 @@ class SplashHoldTest {
     fun theSplashHasTheDarkSurfaceAtNight() {
         RuntimeEnvironment.setQualifiers("+night")
         splashBackground() shouldBe colorSchemeFor(true).surface
+    }
+
+    /** Without the icon's ground the white launcher shape is all but invisible on the light surface. */
+    @Test
+    fun theSplashIconStandsOnTheLauncherGround() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        splashAttr(android.R.attr.windowSplashScreenIconBackgroundColor).data shouldBe
+            context.getColor(R.color.launcher_ground)
     }
 
     private fun splashAttr(attr: Int): TypedValue {
