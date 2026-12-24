@@ -1017,7 +1017,7 @@ Undo and redo of my own changes in each list, without a step limit; a conflict s
 | M3-03 | Wireframes and flow for undo, redo and the conflict message (docs) | done | M3-O3, M2-170, M2-170.1 | planner |  |
 | M3-04 | Domain, step 1&#58; my changes and what others wrote while a list is open, noted in memory | done | M3-O3, M3-02.1, M2-128 | implementer |  |
 | M3-04.1 | Domain, step 1&#58; a history per open list, told of denied and resent writes | done | M3-04 | implementer |  |
-| M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | ready | M3-04.1 | implementer |  |
+| M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | in progress | M3-04.1 | implementer | [#1480](https://github.com/bondo/tally/issues/1480) |
 | M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | blocked | M3-04.3 | implementer |  |
 | M3-04.2 | Emulator tests, step 1&#58; undo and redo with a second phone, and across a share | blocked | M3-04.4 | implementer |  |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
@@ -1058,7 +1058,7 @@ flowchart LR
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
-    n4["M3-04.3 Domain and fake, step 1: the ItemStep… (ready)"]:::ready
+    n4["M3-04.3 Domain and fake, step 1: the ItemStep… (in progress)"]:::progress
     n5["M3-04.4 Data, step 1: undo and redo of my own… (blocked)"]:::blocked
     n6["M3-04.2 Emulator tests, step 1: undo and redo … (blocked)"]:::blocked
     n7["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
