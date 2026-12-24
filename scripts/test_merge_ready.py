@@ -1694,12 +1694,24 @@ class ReplacedRunTests(unittest.TestCase):
 
     def test_a_replaced_run_does_not_hide_the_newer_result(self):
         for name in ("firebase", "guards"):  # a slow job and a ruleset job
-            for conclusion in ("skipped", "cancelled", "failure"):
+            for conclusion in ("skipped", "cancelled"):
                 with self.subTest(name=name, conclusion=conclusion):
                     checks = self.checks(name, job(name, 100, 20, conclusion=conclusion), job(name, 101, 10))
                     api = make_api(checks=checks, slow=False)
                     code, text = go(api)
                     self.assertEqual(code, 0, text)
+
+    def test_a_later_check_run_that_is_not_a_replaced_result_still_counts(self):
+        """R1-01: two workflows may share a job name, so a newer workflow run's pass must not hide a failure or a pending run of another."""
+        cases = {"failure": dict(conclusion="failure"), "timed_out": dict(conclusion="timed_out"), "neutral": dict(conclusion="neutral"),
+                 "pending": dict(status="queued", conclusion=None)}
+        for name in ("firebase", "guards"):
+            for label, later in cases.items():
+                with self.subTest(name=name, label=label):
+                    api = make_api(checks=self.checks(name, job(name, 101, 10), job(name, 100, 20, **later)), slow=False)
+                    code, text = go(api)
+                    self.assertEqual((code, api.merged), (1, []), text)
+                    self.assertRegex(text, rf"required check {name}: {label}")
 
     def test_the_newest_run_still_refuses_unless_it_succeeded(self):
         cases = {"skipped": dict(conclusion="skipped"), "cancelled": dict(conclusion="cancelled"), "failure": dict(conclusion="failure"),
@@ -1806,6 +1818,28 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertEqual(api.requested.count(f"repos/{REPO}/pulls/{N}"), 1)
         self.assertRegex(text, r"required check static: pending(.|\n)*timed out")
+
+    def test_the_last_sleep_ends_at_the_deadline_when_evaluating_takes_time(self):
+        api = pending_api()
+        wait = FakeWait(api)
+        get = api.get
+
+        def slow_get(path):
+            if path == f"repos/{REPO}/pulls/{N}":
+                wait.now += 100  # the full evaluation takes time, not only the sleeps
+            return get(path)
+
+        api.get = slow_get
+        self.assertEqual(self.go(api, wait)[0], 1)
+        self.assertEqual((wait.sleeps[-1], wait.now), (20, merge_ready.WAIT_SECONDS))
+
+    def test_no_negative_sleep_when_the_deadline_passes_between_two_clock_reads(self):
+        api = pending_api()
+        wait = FakeWait(api)
+        reads = iter([0, merge_ready.WAIT_SECONDS - 0.1, merge_ready.WAIT_SECONDS + 0.1])
+        wait.clock = lambda: next(reads, merge_ready.WAIT_SECONDS + 1)
+        code, text = self.go(api, wait)
+        self.assertEqual((code, wait.sleeps), (1, [0]), text)
 
     def test_polls_only_the_checks_and_evaluates_in_full_before_the_merge(self):
         api = pending_api()
