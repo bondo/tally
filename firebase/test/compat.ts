@@ -538,8 +538,19 @@ export const FORMS: Form[] = [
     { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
     {
         name: "by someone without a household",
-        groups: ["user.saveName"],
+        groups: ["user.saveName", "user.pin", "user.unpin"],
         world: { [P.alice]: { householdId: null } },
+    },
+    // Every other users-doc write an installed app sends goes over the pins it has stored (M2.md N3).
+    {
+        name: "of someone with pins",
+        groups: [
+            ...["user.saveName", "user.rename", "user.clearHousehold", "user.delete"],
+            ...["household.create", "household.join", "household.leave"],
+        ],
+        world: Object.fromEntries(
+            [ALICE, BOB, CAROL].map((uid) => [`users/${uid}`, { pinned: [LIST] }]),
+        ),
     },
     {
         name: "by a member, not the owner",
