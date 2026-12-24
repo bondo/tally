@@ -57,7 +57,7 @@ def unreadable(root: str | Path) -> list[str]:
     found = []
     for path in sorted((Path(root) / ".github/workflows").glob("*.y*ml")):
         for line in path.read_text().splitlines():
-            if (m := ANY_USES.match(line)) and not m["ref"].startswith("./") and not USES.match(line):
+            if (m := ANY_USES.match(line)) and not m["ref"].startswith(("./", "$/")) and not USES.match(line):
                 found.append(f"{path.name}: `{line.strip()}` is not `owner/repo@<40 hex> # vX.Y`, so its pin cannot be checked against the tag")
     return found
 

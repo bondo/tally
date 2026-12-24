@@ -8,7 +8,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 
 ## 1. Test levels (ISTQB) and where they run
 
-| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | CI job (`ci.yml`; `guards` in `guards.yml`) |
+| Level | What it tests here | Where the tests live | `scripts/verify.sh` step | CI job (`ci.yml` and `ci-slow.yml`; `guards` in `guards.yml`) |
 |---|---|---|---|---|
 | Component | Pure Kotlin domain (Kotest, property tests), view models and screens with fakes (Robolectric), screenshot goldens, the scripts and hooks | `core/*/src/test`, `app/src/test`, `scripts/test_*.py`, `scripts/hooks` | `unit-tests`, `coverage`, `mutation`, `screenshots`, `hook-tests`, the `*-tests` steps | `unit`, `pit`, `screenshots`, `tasks`, `guards`, `selftests` |
 | Component integration | Firestore rules against the emulator (allow/deny matrix, fuzzer, mutants); repositories against the Auth and Firestore emulators; `app/` classes against them | `firebase/test`; `core/data/src/androidTest`; the emulator tests of `app/src/androidTest` (section 5) | `firebase-rules` (rules); none for the emulator androidTests (`build` only assembles them) | `firebase`, `firebase-tooling`; `ui` |
