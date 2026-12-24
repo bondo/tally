@@ -10476,7 +10476,7 @@ notes = "Tooling env (it edits the CI workflow). Split from M2-149 (issue #865).
 
 [[task]]
 id = "M2-149.2"
-title = "Why the core:data JVM coverage figure fell from 376 to 209 lines"
+title = "Why the core:data JVM coverage figure fell from 376 to 209 lines (docs)"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
