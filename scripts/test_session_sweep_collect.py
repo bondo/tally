@@ -223,6 +223,11 @@ class RefusalTests(Base):
                     self.main_file(*lines)
                     self.refused("session_a", "time")
 
+    def test_a_reply_that_cannot_be_written_as_utf8_leaves_no_file(self):
+        line = json.dumps(result("t1", bare("session_a", title="\ud83d")))  # half an emoji, escaped in the transcript
+        self.main_file(use("t1", "session_a"), line)
+        self.refused("session_a", "surrogates")
+
     def test_a_line_that_is_no_json_refuses_every_id_and_names_the_line(self):
         for bad in ('{"type": "user", "mess', "[1]", "7"):
             with self.subTest(bad=bad):

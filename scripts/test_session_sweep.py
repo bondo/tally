@@ -334,7 +334,7 @@ class WakeStartTests(unittest.TestCase):
     def test_the_usage_mode_saves_the_reply_and_returns_only_the_gate_lines(self):
         mode = self.usage_mode()
         fetch = mode.index("`get_session` with `session_id`")
-        gate = mode.index("python3 -I scripts/usage_gate.py <dir>/own.json --reply <ID> --state <dir>/state.md")
+        gate = mode.index("python3 -I scripts/usage_gate.py <dir>/<ID>.json --reply <ID> --state <dir>/state.md")
         self.assertLess(mode.index("mktemp -d"), fetch)
         self.assertLess(fetch, gate)
         self.assertLess(fetch, mode.index("session_sweep.py collect --dir <dir> <ID>"))  # M2-290: taken from the transcript
