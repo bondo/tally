@@ -8450,6 +8450,16 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 
 # slot 5
 [[task]]
+id = "MO-O25"
+title = "Approve the archived-list words of the privacy text (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-199.2"]
+notes = "Section 2 of docs/privacy, the line on pinned lists, which now says pinned or archived, or say what to change. M2.md 8.3 N8: in before the first build that offers Archive, so M2-199.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
+
+[[task]]
 id = "M2-215"
 title = "Rules tests: the three states the app can leave a list or an item in that no compatibility row sends (#1342)"
 milestone = "M2"
@@ -9939,7 +9949,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199.1", "M2-199.2", "M2-197.3"]
+depends_on = ["M2-199.1", "M2-199.2", "M2-197.3", "MO-O25"]
 notes = "M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
 
 [[task]]

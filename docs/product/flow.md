@@ -17,7 +17,7 @@ Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes 
   *household owner*, *list creator*, *private list*, *shared list*, *item*, "I have it".
 * Screen names are working names for M0.5-03: **Sign-in** (Google first, then "Use email and password", AUTH-01),
   **Email sign-in** (sign in, create account, reset password: AUTH-05, AUTH-07, AUTH-08), **Verify email** (AUTH-06),
-  **Lists** (all lists I can see, LIST-01), **Open list**
+  **Lists** (all lists I can see and have not archived, LIST-01), **Archived** (the lists I put away, LIST-06), **Open list**
   (one list and its items, ITEM-05), **Household** (HH-04), **Join** (HH-03), **Account** (sign out, delete account,
   two-step verification, change password; no language switch, OQ-12).
 * A dotted arrow is something that happens later, not a tap. A step marked OQ-n is not decided: the diagram shows
@@ -55,6 +55,10 @@ flowchart TD
     join --> lists
     lists -- "tap a list" --> open["Open list<br>ITEM-05, VIS-03"]
     lists -- "Create list" --> open
+    lists -- "Archived row, only with archived lists" --> archived["Archived<br>LIST-06"]
+    archived -- "tap a list" --> open
+    open -- "back, when opened from Archived" --> archived
+    archived -- "back" --> lists
     lists --> household["Household<br>HH-01..06"]
     lists --> account["Account<br>AUTH-03, AUTH-04, AUTH-09, AUTH-11"]
     open -- "back" --> lists
@@ -203,6 +207,11 @@ flowchart TD
     pinfull -- "yes" --> pinmax["Message that no more can be pinned, nothing changes<br>LIST-05"] --> open
     pinfull -- "no" --> pinned["Pin on its row, before the unpinned lists; only I see it, also offline<br>LIST-05"]
     open -- "Unpin list" --> unpinned["Back in its usual place<br>LIST-05"]
+    open -- "Archive list (also a read-only list)" --> arfull{"500 lists archived already?"}
+    arfull -- "yes" --> armax["Message that no more can be archived, nothing changes<br>LIST-06"] --> open
+    arfull -- "no" --> arch["Back on Lists without it, a message says where it is; pin removed; only for me, also offline<br>LIST-06"] --> lists
+    lists -- "Archived row" --> arlist["Archived lists<br>LIST-06"] -- "tap a list" --> open
+    open -- "Bring back (archived list, which has no Pin)" --> back["On Lists again, not pinned<br>LIST-06"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
     del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
@@ -437,10 +446,10 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 
 | Section | Stories |
 |---|---|
-| 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, ITEM-05, VIS-03 |
+| 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, LIST-06, ITEM-05, VIS-03 |
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
-| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, VIS-01, VIS-02, VIS-03, VIS-04 |
+| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04 |
 | 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05; M3: ITEM-06, ITEM-07, SYNC-04 |
 | 6. Offline and sync | SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04 |
 | 7. Language | LANG-01, LANG-02 |

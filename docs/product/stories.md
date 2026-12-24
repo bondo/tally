@@ -279,7 +279,8 @@ ownership or delete the household, so that the household stays under control.
 ## 3. Lists
 
 **LIST-01 See my lists.** As a user, I want one screen with all lists I can see, so that I find a list quickly.
-* Given I am signed in, when I open the app, then I see my private lists and the lists shared with my household. <!-- ac: LIST-01.1 M2 -->
+* Given I am signed in, when I open the app, then I see my private lists and the lists shared with my household, except
+  those I archived (LIST-06.2). <!-- ac: LIST-01.1 M2 -->
 * Given a list in that screen, then it shows its name and whether it is private or shared; a shared list created by
   someone else also shows the creator's display name. <!-- ac: LIST-01.2 M2 -->
 * Given I have no lists, then I see an empty state that explains lists and offers "Create list". <!-- ac: LIST-01.3 M2 -->
@@ -297,7 +298,7 @@ ownership or delete the household, so that the household stays under control.
   hidden or disabled, the screen says "Update the app to edit this list" with the Play link, the Lists screen marks it
   read-only, and no write to it is sent (rename, delete, share, stop sharing, add, edit, remove, check); a list at the
   known, an older or no version keeps every control (owner decision 7578582042). A read-only list can still be pinned
-  and unpinned, as that writes nothing to the list (LIST-05). <!-- ac: LIST-01.8 M2 -->
+  and unpinned, archived and brought back, as that writes nothing to the list (LIST-05, LIST-06). <!-- ac: LIST-01.8 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
@@ -331,6 +332,23 @@ lists stay tidy.
   again. <!-- ac: LIST-05.6 M2 -->
 * Given 500 pinned lists, when I pin one more, then a message says that no more can be pinned and nothing changes.
   <!-- ac: LIST-05.7 M2 -->
+
+**LIST-06 Archive a list.** As a user, I want to put away a list I am done with, so that my Lists screen stays short and
+nothing is lost.
+* Given a list I can see, when I choose "Archive list" in its menu, then I am back on the Lists screen without it, a
+  message says where it is, and nothing changes for the others; no confirmation is asked. <!-- ac: LIST-06.1 M2 -->
+* Given archived lists, then the last row of the Lists screen says "Archived" with their number, whatever type is chosen
+  (LIST-07), and opens all of them in the chosen order; without any there is no such row, and with all lists archived it
+  is the only row. <!-- ac: LIST-06.2 M2 -->
+* Given an archived list, when I open it, then I can do everything I can on any list except pin it, and a change by
+  someone else leaves it archived. <!-- ac: LIST-06.3 M2 -->
+* Given an archived list, when I choose "Bring back" in its menu, then it is on the Lists screen again, not pinned
+  (archiving removed the pin). <!-- ac: LIST-06.4 M2 -->
+* Given I export my lists, then the archived ones are in the file. <!-- ac: LIST-06.5 M2 -->
+* Given I archive or bring back a list, then, as for pins, it is there on another phone (LIST-05.4), works without a
+  network and is sent later (LIST-05.5), and past 500 archived lists a message says that no more can be archived and
+  nothing changes (LIST-05.7); the server
+  refuses to show or change which lists I archived for anyone but me (LIST-05.3). <!-- ac: LIST-06.6 M2 -->
 
 **LIST-07 Show one type of list.** As a user with many lists, I want to see only one type, so that I find a list quickly.
 * Given the sort menu, when I choose "Plain lists" or "Collections", then only lists of that type are shown, in the
@@ -599,7 +617,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
-| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). | LIST-01, LIST-05, LIST-07, ITEM-05 |
+| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). Archived lists are behind the "Archived" row (amended, owner decision 7986391877). | LIST-01, LIST-05, LIST-06, LIST-07, ITEM-05 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |

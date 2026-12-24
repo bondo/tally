@@ -221,7 +221,7 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
     removed: n => `“${n}” removed`, undo: 'Undo',
-    pinList: 'Pin list', rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
+    pinList: 'Pin list', archiveList: 'Archive list', archived: 'Archived', rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
     deleteList: 'Delete list', deleteListQ: 'Delete list?',
     // Prototype text, not a resource: "${c} items" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `“${n}” and its ${c} items will be deleted for everyone who can see it. This cannot be undone.`,
@@ -313,7 +313,7 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Brug et år fra 1900 til 2076', done: 'Færdig', add: 'Tilføj', editItem: 'Rediger ting', remove: 'Fjern', save: 'Gem',
     removed: n => `»${n}« er fjernet`, undo: 'Fortryd',
-    pinList: 'Fastgør liste', rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
+    pinList: 'Fastgør liste', archiveList: 'Arkivér liste', archived: 'Arkiveret', rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
     deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
     // Prototype text, not a resource: "${c} ting" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `»${n}« og dens ${c} ting slettes for alle, der kan se den. Det kan ikke fortrydes.`,
@@ -415,6 +415,10 @@ const listRow = (s, l) => {
   return `<div class="row card"><div class="txt"><div class="t-titleMedium">${l.name}</div>
     <div class="t-bodySmall var meta"><span>${prog}</span><span aria-hidden="true">·</span><span class="meta" style="gap:4px">${ic(icn).replace('class="ms ', 'style="font-size:14px" class="ms ')}${vis}</span></div></div>${l.pinned ? ic('keep').replace('class="ms ', 'style="font-size:18px;color:var(--primary)" class="ms ') : ''}${ic('chevron_right', 'lead')}</div>`;
 };
+const ARCHIVED = [
+  { name: 'Julegaver 2025', have: 14, total: 14, shared: true, type: 'plain' },
+  { name: 'Summer house', have: 8, total: 9, shared: false, type: 'plain' },
+];
 // Pinned lists come first, the others keep their order (LIST-05.1).
 const pinnedFirst = name => [{ ...LISTS.find(l => l.name === name), pinned: true }, ...LISTS.filter(l => l.name !== name)];
 const listsBar = s => topbar(s.lists, { actions: `${iconBtn('group')}<span class="icon"><span class="avatar">S</span></span>` });
@@ -531,10 +535,11 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, overlay: sheetItem(s, { title: s.editItem, name: 'Star', y: '1985', r: '2015', edit: true }) }) },
   { id: '09', t: 'Item removed, undo', refs: 'ITEM-03, OQ-10: no confirmation, undo in the snackbar, which stays until the user acts, dismisses it or leaves the list (OQ-39). The same snackbar style carries the SYNC-02 messages.',
     f: s => openList(s, { items: ITEMS.filter(i => i.n !== 'Heart'), fabOn: false, overlay: snack(s.removed('Heart'), s.undo) }) },
-  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, VIS-02, OQ-20: Pin (Unpin on a pinned list) is there for every list; on a read-only list it is the only entry. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
+  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, LIST-06, VIS-02, OQ-20: Pin (Unpin on a pinned list) and Archive are there for every list; on a read-only list they are the only entries. An archived list has Bring back (Danish "Hent tilbage") instead of Archive, and no Pin. Archive goes back to Lists with a message that says where the list is. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
     f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="center"><div class="bubble">${ic('playlist_add')}</div>
       <div class="t-titleLarge">${s.emptyListTitle}</div></div><div class="menu t-bodyLarge" style="top:56px;right:8px">
       <div class="mi">${ic('keep')}<span>${s.pinList}</span></div>
+      <div class="mi">${ic('archive')}<span>${s.archiveList}</span></div>
       <div class="mi">${ic('edit')}<span>${s.rename}</span></div>
       <div class="mi">${ic('group_add', 'dis')}<span><span class="dis">${s.share}</span><span class="disnote t-bodySmall">${s.needHousehold}</span></span></div>
       <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` },
@@ -661,10 +666,12 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, undo: { u: true, r: false }, overlay: snack(s.changedSince('Dove')) }) },
   { id: '50', t: 'Undo, offline, needs a connection', refs: 'ITEM-06.5. Undo and Redo work offline (47). Only when the phone cannot tell whether someone else changed the same thing, nothing changes and the message says why. The step stays: Undo works again when the phone is online.',
     f: s => openList(s, { fabOn: false, extraTop: offline(s, 2), undo: { u: true, r: false }, overlay: snack(s.undoNeedsConnection('Dove')) }) },
-  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin (10).',
+  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin and Archive (10).',
     f: s => readOnlyList(s) },
   { id: '52', t: 'Delete account, takes more than one day', refs: 'AUTH-04.5. After "Delete account" (19), when the history is too long for one day. The lists are gone for everyone at once. Each start of Tally goes on with the deletion and shows this again until only the account is left. Then it asks for a new sign-in (AUTH-04.4), deletes the account and shows the sign-in screen. The one button closes the app, so nobody makes a list that is then deleted.',
     f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
+  { id: '53', t: 'Archived lists', refs: 'LIST-06. Opened by the "Archived" row, the last row of Lists (03). The same rows as Lists, all types, in the chosen order, none pinned. No Create list button. Tap opens the list, whose menu has Bring back (10). Back returns to Lists.',
+    f: s => `${topbar(s.archived, { back: true })}<div class="scroll" style="padding-top:var(--sp-s)">${ARCHIVED.map(l => listRow(s, l)).join('')}</div>` },
 ];
 
 /* ---------- Token plumbing ---------- */
