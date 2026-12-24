@@ -242,6 +242,9 @@ class TextOnly(Case):  # kind 4
             ("unparsable python", "a.py", "a = 1", "a = ("),
             ("a shell comment", "a.sh", "# a", "# b"),
             ("a yaml comment", "a.yml", "# a", "# b"),
+            ("a slash pair in an unread kind of file", "a.sh", "cp a b // x", "cp a b // y"),
+            ("a string after braces in a template", "a.kt", 'val a = "${run { 1 }.plus("//x")}"', 'val a = "${run { 1 }.plus("//y")}"'),
+            ("an unclosed string beside a comment", "a.kt", '// a\nval a = "', '// b\nval a = "'),
         ):
             with self.subTest(what):
                 self.fails([edit("app/" + name, before, after)])
@@ -265,6 +268,7 @@ class TextOnly(Case):  # kind 4
             ("a shebang", "a.py", "#!/usr/bin/env python3\na = 1", "#!/bin/true\na = 1"),
             ("a shebang moved down", "a.py", "#!/bin/sh\na = 1", "\n#!/bin/sh\na = 1"),
             ("an encoding", "a.py", "a = 1", "# -*- coding: latin-1 -*-\na = 1"),
+            ("an encoding in a sentence", "a.py", "a = 1", "# set coding=latin-1\na = 1"),
             ("a formatter switch", "a.kt", "val a = 1", "// @formatter\nval a = 1"),
         ):
             with self.subTest(what):

@@ -10353,14 +10353,25 @@ notes = "Owner decision 8026202868 on #1430. The rule is in ORCHESTRATION 2.0; a
 
 [[task]]
 id = "M2-219.1"
-title = "Tooling: approve_facts.py proves test-first kinds 3 and 4"
+title = "Tooling: approve_facts.py proves test-first kind 4"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219"]
-notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: unused code deleted with its tests, and formatting and comments. Tooling env"
+notes = "Kind 4 (formatting and comments, Kotlin and Python). Kind 3 moved to M2-219.1.1 (size). Tooling env"
+
+[[task]]
+id = "M2-219.1.1"
+title = "Tooling: approve_facts.py proves test-first kind 3"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219.1"]
+notes = "Start from commit 4912c40b of the M2-219.1 PR (git fetch origin pull/<PR>/head). Its wrong PASSes to fix, tests first: a private on a parameter or member hides the next top-level name; a string template breaks the brace count; a test counts as of deleted code through a destructured val, a receiver type or a local val; unknown or qualified test annotations are skipped; a function type in a receiver gives the wrong name; search_checkout and several guards have no failing-input test. A deleted Python test stays by hand (verify.sh names every one). Tooling env"
 
 [[task]]
 id = "M2-219.2"
@@ -10370,5 +10381,5 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-219.1"]
+depends_on = ["M2-219.1.1"]
 notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"

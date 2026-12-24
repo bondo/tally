@@ -1,9 +1,8 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
 Kind 1: only version, lock, checksum and licence-list values differ.
-Kind 3: whole Kotlin or Python files are deleted, no file left mentions a name they declared, and a deleted Kotlin test exercises a deleted file.
 Kind 4: Kotlin and Python files with the same code, and the same comments that a tool may read, before and after.
-Kind 2 comes with M2-219.2.
+Kind 2 comes with M2-219.2, kind 3 with M2-219.1.1.
 """
 
 from __future__ import annotations
@@ -11,18 +10,14 @@ from __future__ import annotations
 import ast
 import io
 import json
-import os
 import re
-import subprocess
 import tokenize
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
-from pathlib import Path
 from typing import Any
 
 File = Mapping[str, Any]  # one entry of the commits or PR files API
 Read = Callable[[str, bool], str]  # (path, after) -> the file's text before or after the change
-Search = Callable[[Sequence[str]], Sequence[str]]  # names -> the files left that mention one of them
 
 FILE_LIMIT = 300  # one page of a commit's files; a list this long may be cut off
 CATALOG, METADATA = "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
@@ -40,11 +35,10 @@ DEPENDENCY_FILES = (CATALOG, METADATA, LICENCES, NPM_MANIFEST, NPM_LOCK)
 TEXT_SUFFIXES = (".kt", ".kts", ".py")  # the files whose comments the script can tell from code
 # A comment a tool may read is no descriptive text: `word:` at its start (trace:, type:, justified:, ledger-group:), a TAG-, or a switch.
 DIRECTIVE_RE = re.compile(
-    r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter|\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck)\b"
+    r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter"
+    r"|(?i:\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck|ktlint)\b)"
 )
-PLAIN_ANNOTATIONS = ("Composable", "Deprecated", "JvmInline", "OptIn", "Suppress")  # Kotlin annotations that register nothing
-DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
-TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a "{" or "@" in it is not read as code
+TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that it is never taken for a space or a line break
 
 
 class Unproven(Exception):
@@ -124,13 +118,13 @@ def prove_file(f: File, read: Read) -> None:
         raise Unproven(f"{path} changes more than {'checksums' if path == METADATA else 'the licence list'}: {bad[0].strip()[:60]}")
 
 
-def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
-    """(code, comments) of Kotlin source. Code is a token list: strings verbatim, a run of spaces one " " and a run of line breaks one "\\n",
+def kotlin_tokens(text: str) -> tuple[list[str], list[tuple[str, int, int]]]:
+    """(code, comments with their offset and the number of code tokens before each) of Kotlin source. Code is a token list: strings verbatim, a run of spaces one " " and a run of line breaks one "\\n",
     so that indentation, blank lines and comments leave it equal, and a split or joined line does not."""
     if re.search(r'\$\$+"', text):
         raise Unproven("a multi-dollar string is not read")
     code: list[str] = []
-    comments: list[str] = []
+    comments: list[tuple[str, int, int]] = []
     stack: list[list[Any]] = [["code", 0]]  # ["code", open braces] or ["string", the closing quote]
     i = 0
 
@@ -146,6 +140,9 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
         if code and code[-1] not in ("\n", token) and (token == "\n" or code[-1] != " "):
             code.append(token)
 
+    def comment(token: str, at: int) -> None:
+        comments.append((token, at, sum(t not in (" ", "\n") for t in code)))
+
     while i < len(text):
         mode, detail = stack[-1]
         if mode == "string":
@@ -158,7 +155,7 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
             else:
                 code.append(TEXT + ((detail == '"' and take(r"\\.")) or take(r'[^"$\\]+|.')))
         elif token := take(r"//[^\n]*"):
-            comments.append(token)
+            comment(token, i - len(token))
             space(" ")
         elif text.startswith("/*", i):
             start, depth = i, 0
@@ -166,9 +163,9 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
                 if not (part := take(r"/\*|\*/|(?:(?!/\*|\*/).)+")):
                     raise Unproven("a block comment is not closed")
                 depth += {"/*": 1, "*/": -1}.get(part, 0)
-            comments.append(text[start:i])
+            comment(text[start:i], start)
             # Whether such a comment ends the line is not for this script to say, unless a real line break is beside it.
-            if "\n" in comments[-1] and code and "\n" not in code[-2:] and not re.compile(r"[ \t\r]*(\n|$)").match(text, i):
+            if "\n" in comments[-1][0] and code and "\n" not in code[-2:] and not re.compile(r"[ \t\r]*(\n|$)").match(text, i):
                 raise Unproven("a block comment with a line break sits between code on both sides")
             space(" ")
         elif take(r"[ \t\r]+"):
@@ -179,7 +176,9 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
             code.append(token)
             stack.append(["string", token])
         else:
-            token = take(r"'(?:\\[^'\n]+|[^'\\\n])'|`[^`\n]*`|\w+|.")
+            token = take(r"'(?:\\u[0-9a-fA-F]{4}|\\.|[^'\\\n])'|`[^`\n]*`|\w+|.")
+            if token == "'":
+                raise Unproven("a character literal is not read")
             code.append(token)
             if token == "{":
                 stack[-1][1] += 1
@@ -194,25 +193,34 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[str]]:
     return code, comments
 
 
-def comments_read(path: str, text: str) -> tuple[Any, list[tuple[str, str]]]:
-    """(what the file means without comments and layout, its comments a tool may read, each with the line it is on)."""
+def comments_read(path: str, text: str) -> tuple[Any, list[tuple[str, int, bool]]]:
+    """(what the file means without comments and layout, the comments a tool may read). Each such comment comes with the number of code
+    tokens before it and whether it trails code on its line, so that it cannot move to other code; a shebang or encoding line keeps its place."""
+    if re.search(r"\r(?!\n)", text):
+        raise Unproven(f"{path} has a carriage return that ends no line")
     lines = text.split("\n")
+    found: list[tuple[str, int, int, int]] = []  # (comment, code tokens before it, line, column)
     if path.endswith(".py"):
+        layout = (tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.ENCODING, tokenize.ENDMARKER)
         try:
             meaning: Any = ast.dump(ast.parse(text))
-            tokens = tokenize.generate_tokens(io.StringIO(text).readline)
-            found = [(t.string, t.start[0] - 1) for t in tokens if t.type == tokenize.COMMENT]
+            before = 0
+            for t in tokenize.generate_tokens(io.StringIO(text).readline):
+                if t.type == tokenize.COMMENT:
+                    found.append((t.string, before, t.start[0] - 1, t.start[1]))
+                elif t.type not in layout:
+                    before += 1
         except (SyntaxError, ValueError, tokenize.TokenError) as e:
             raise Unproven(f"{path} cannot be parsed ({type(e).__name__})") from e
     else:
         meaning, comments = kotlin_tokens(text)
-        found, at = [], 0
-        for comment in comments:
-            at = text.index(comment, at)
-            found.append((comment, text.count("\n", 0, at)))
-            at += len(comment)
-    # A shebang and an encoding line also count by where they stand.
-    return meaning, [(c, f"{n if n < 2 and c.startswith('#') else ''} {lines[n].strip()}") for c, n in found if DIRECTIVE_RE.search(c)]
+        found = [(c, before, text.count("\n", 0, at), at - text.rfind("\n", 0, at) - 1) for c, at, before in comments]
+    read = []
+    for c, before, line, column in found:
+        if DIRECTIVE_RE.search(c):
+            header = f" @{line}" if line < 2 and c.startswith("#") else ""
+            read.append((c.strip() + header, before, bool(lines[line][:column].strip())))
+    return meaning, read
 
 
 def text_only(path: str, before: str, after: str) -> None:
@@ -220,125 +228,10 @@ def text_only(path: str, before: str, after: str) -> None:
     if old != new:
         raise Unproven(f"{path} changes more than formatting and comments")
     if old_read != new_read:
-        raise Unproven(f"{path} changes a comment that a tool may read, or the line it is on")
+        raise Unproven(f"{path} changes or moves a comment that a tool may read")
 
 
-def kotlin_declarations(path: str, text: str) -> set[str]:
-    """The top-level names of a Kotlin file that another file could use. Unproven when something in it can be used without its name."""
-    code = [t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")]
-    spaced = kotlin_tokens(text)[0]
-    for i, token in enumerate(spaced):
-        label = i > 0 and re.fullmatch(r"\w+", spaced[i - 1])  # return@forEach, this@Old: no space before the "@"
-        if token == "@" and not label and "".join(spaced[i + 1 : i + 2]) not in PLAIN_ANNOTATIONS:
-            raise Unproven(f"{path} has an annotation that can register it without a mention: @{''.join(spaced[i + 1 : i + 2])}")
-    if "operator" in code:
-        raise Unproven(f"{path} declares an operator, which is used without its name")
-    names: set[str] = set()
-    depth, private = 0, False
-    for i, token in enumerate(code):
-        depth += (token in ("{", "(", "[")) - (token in ("}", ")", "]"))
-        private = private or token == "private"
-        if depth or token not in DECLARING or code[i - 1 : i] == [":"] or code[i + 1 : i + 2] in ([":"], ["interface"]):
-            continue
-        j, angle, name = i + 1, 0, ""
-        while j < len(code) and (angle or code[j] not in ("(", ":", "=", "{", "by")):
-            angle += (code[j] == "<") - (code[j] == ">")
-            if not angle and re.fullmatch(r"\w+|`.*`", code[j]):
-                name = code[j].strip("`")
-                if token not in ("fun", "val", "var") or code[j + 1 : j + 2] not in (["."], ["<"], ["?"]):
-                    break
-            j += 1
-        if not name:
-            raise Unproven(f"{path} has a declaration the script cannot read")
-        if not private:
-            names.add(name)
-        private = False
-    return names
-
-
-def kotlin_test_uses(path: str, text: str, deleted: set[str]) -> None:
-    """Every test function mentions a deleted name, directly or through a property or function of the file that does."""
-    code = [t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")]
-    starts = [i for i, t in enumerate(code) if t in ("fun", "val", "var")]
-    members = [code[a:b] for a, b in zip(starts, [*starts[1:], len(code)], strict=False)]
-    heads = [code[a:b] for a, b in zip([0, *starts], starts, strict=False)]  # what precedes each member: its annotations
-    marks = [any(a == "@" and b.endswith(("Test", "Property")) for a, b in zip(head, head[1:], strict=False)) for head in heads]
-    tests = [m for m, marked in zip(members, marks, strict=True) if marked]
-    used = set(deleted)
-    while more := {m[1].strip("`") for m in members if len(m) > 1 and used & set(m[2:])} - used:
-        used |= more
-    if not tests or not all(used & set(m[2:]) for m in tests):
-        raise Unproven(f"{path}: not every test in it can be read as a test of the deleted code")
-
-
-def declared_names(path: str, text: str) -> set[str]:
-    """The names by which other files could use a deleted Kotlin or Python file."""
-    name = path.rsplit("/", 1)[-1]
-    stem = name.rsplit(".", 1)[0]
-    if path.endswith(".py"):
-        if name in ("__init__.py", "__main__.py", "conftest.py", "sitecustomize.py") or "__main__" in text:
-            raise Unproven(f"{path} can run without being imported")
-        return {stem}  # an import or a path names a Python file by its stem
-    if not path.endswith(".kt"):
-        raise Unproven(f"{path}: only Kotlin and Python files can be proven unused")
-    return kotlin_declarations(path, text) | {stem + "Kt"}  # what Java calls the file's top level; the file name itself is no symbol
-
-
-def tested_file(path: str) -> str:
-    """The code file a Kotlin test file is named after ("" for none)."""
-    m = re.fullmatch(r"(.*)src/(?:test|androidTest)/(.*?)Tests?\.kt", path)
-    return f"{m.group(1)}src/main/{m.group(2)}.kt" if m else ""
-
-
-def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> None:
-    """`files` are the commit's files that are no document: all deleted, and nothing left uses them."""
-    if other := [f["filename"] for f in files if f.get("status") != "removed"]:
-        raise Unproven(f"{other[0]} changes beside the deletion")
-    texts: dict[str, str] = {}
-    for f in files:
-        removed, added = changed_lines(f)  # all of the file, or Unproven: the patch may be cut
-        if added:
-            raise Unproven(f"the patch of {f['filename']} is not a deletion")
-        texts[f["filename"]] = "\n".join(removed)
-    code = [p for p in texts if kind_of(p) == "code"]
-    if not code:
-        raise Unproven("only tests are deleted")
-    names = {p: declared_names(p, texts[p]) for p in code}
-    wanted = set().union(*names.values())
-    for path in (p for p in texts if p not in code):
-        if (subject := tested_file(path)) not in names:
-            raise Unproven(f"{path} does not go with the code it tests: no deleted file has its name")
-        stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        if not path.endswith(".kt"):
-            raise Unproven(f"{path}: only a Kotlin test can be read")
-        kotlin_test_uses(path, texts[path], names[subject] | {stem.removesuffix("Test").removesuffix("Tests")})
-        wanted.add(stem)
-    if used := search(sorted(wanted)):
-        raise Unproven(f"{used[0]} still mentions a deleted name")
-
-
-def git_search(root: Path, sha: str, names: Sequence[str]) -> list[str]:
-    """The files of commit `sha`, outside docs/ and handoff/, that mention one of `names` as a word. The commit is fetched if it is missing."""
-    if not re.fullmatch(r"[0-9a-f]{40}", sha):
-        raise Unproven(f"{sha!r} is no commit id")
-    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")}
-
-    def git(*args: str) -> subprocess.CompletedProcess[bytes]:
-        try:
-            return subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=120, env=env)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            raise Unproven(f"git cannot run ({type(e).__name__})") from e
-
-    if git("cat-file", "-e", f"{sha}^{{commit}}").returncode and git("fetch", "--quiet", "--no-tags", "origin", sha).returncode:
-        raise Unproven(f"commit {sha[:7]} cannot be fetched to search it")
-    words = [x for name in names for x in ("-e", name)]
-    found = git("grep", "-a", "-z", "-w", "-F", "-l", *words, sha, "--", ".", ":(exclude)docs", ":(exclude)handoff")
-    if found.returncode not in (0, 1):
-        raise Unproven(f"the search of {sha[:7]} failed")
-    return [x.split(":", 1)[1] for x in found.stdout.decode(errors="replace").split("\0") if x]
-
-
-def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> str:
+def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read) -> str:
     """The kind a commit with these files is, as text; Unproven when it cannot be told. `files` hold the docs too."""
     if len(files) >= FILE_LIMIT:
         raise Unproven(f"{len(files)} files: the list may be cut off")
@@ -348,9 +241,6 @@ def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read, sear
         if f.get("status") == "renamed":
             raise Unproven(f"{f['filename']} is renamed")
     code = [f for f in files if kind_of(f["filename"]) != "doc"]
-    if any(f.get("status") == "removed" and f["filename"].endswith(TEXT_SUFFIXES) for f in code):
-        unused_deletion(code, kind_of, read, search)
-        return "kind 3 (unused code deleted with its tests)"
     for f in code:
         prove_file(f, read)
     dropped = any(f["filename"] == METADATA and any("<sha" in x for x in changed_lines(f)[0]) for f in files)
