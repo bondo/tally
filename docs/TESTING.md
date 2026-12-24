@@ -123,8 +123,15 @@ total mutants on `core/domain`; the trend is read from it. At each milestone R8 
 `python3 -I scripts/coverage_impact.py --figures`; `scripts/test_coverage_impact.py` checks the file) and reports the drop or rise
 against the previous milestone's rows. M1 was never measured, so the first baseline is the rows of `main` at `b464d36` (during M2),
 which M2's R8 compares with. The new rows go into the file through a PR. `overall` (`:app` and `:core:domain`) carries the
-80 % floor. `core/data` is in no floor: the figure counts its JVM tests only, and its Firestore and Auth layer is tested on the
-emulator, which Kover does not measure yet (row M2-149.1).
+80 % floor. The `core/data` row is in no floor: it counts its JVM tests only, and Kover does not measure the emulator tests
+that cover its Firestore and Auth layer.
+
+**`core/data` with the emulator tests (M2-149.1).** The `ui` job collects JaCoCo coverage of `:core:data`'s JVM and emulator
+tests in one report (`-Ptally.deviceCoverage=true`, plugin `tally.device.coverage`), and
+`python3 -I scripts/coverage_impact.py --device` fails the job below the floor in `core/data/coverage-floor.properties`
+(whole percent, raise only). Its step log prints the row of scope `core/data+emulator`; R8 copies the one of the `main` run it
+measures into `docs/metrics/coverage.csv`, beside that commit's four rows. It is counted by JaCoCo, not Kover, so compare it
+with earlier `core/data+emulator` rows only. A PR whose `ui` job skips the emulator (`scripts/ci_scope.py`) does not check it.
 
 A criterion not met is a finding. Trace gaps (E1) and coverage gaps (E2) become test-only rows **in the same milestone**,
 so its burn-down row, and with it the milestone, waits for them; other findings follow R8's usual target. The report, at most

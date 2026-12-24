@@ -33,6 +33,8 @@ kotlinxCoroutines = "1.11.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
+# M2-149.1: AGP's and Gradle's JaCoCo, one version (tally.device.coverage).
+jacoco = "0.8.15"
 licensee = "1.14.1"
 pitest = "1.22.1"
 # M1-124: the PIT JUnit 5 plugin runs Kotest 6 and JUnit 5 tests; its version is independent of PIT's.
@@ -133,5 +135,6 @@ tally-android-library = { id = "tally.android.library" }
 tally-android-application = { id = "tally.android.application" }
 tally-android-test = { id = "tally.android.test" }
 tally-dependency-floors = { id = "tally.dependency.floors" }
+tally-device-coverage = { id = "tally.device.coverage" }
 # M1-124: PIT without gradle-pitest-plugin, which isolated projects rejects.
 tally-pitest = { id = "tally.pitest" }

@@ -3,7 +3,7 @@
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
   * the `ui` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping (EXPECTED_UI), which
     runs the `:app`, `:core:data` and `:processdeath` (M2-64)
-    connected tests inside
+    connected tests, with :core:data's coverage report and its floor (M2-149.1), inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every emulator run (M2-120.2).
     Its emulator step alone loads firebase/emulator-keepalive.cjs and checks the timeout the Auth emulator announces (M2-190.1).
     Any other key, step, flag, `if`, `needs` or fallback fails,
@@ -80,11 +80,17 @@ EXPECTED_UI = {
                 # M2-190.1: the answer's headers go to the log, and the step fails unless the Auth emulator announces the preload's timeout.
                 '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
                 "&& grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers "
-                "&& ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest "
-                ":processdeath:connectedBenchmarkAndroidTest "
+                "&& ./gradlew --console=plain :app:connectedDebugAndroidTest "
+                ":core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest :core:data:deviceCoverageReport -Ptally.deviceCoverage=true "
                 "|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs "
                 'processdeath/build/outputs ; false)"',
             },
+        },
+        # M2-149.1: :core:data's coverage floor, on the report the build above wrote.
+        {
+            "name": ":core:data coverage floor (M2-149.1)",
+            "if": "steps.scope.outputs.emulator != 'skip'",
+            "run": "python3 -I scripts/coverage_impact.py --device",
         },
         {
             "name": "emulator connect retries (M2-120.2, every run, also a passing one)",

@@ -38,6 +38,10 @@ gradlePlugin {
             id = "tally.pitest"
             implementationClass = "PitestPlugin"
         }
+        register("deviceCoverage") {
+            id = "tally.device.coverage"
+            implementationClass = "DeviceCoveragePlugin"
+        }
         register("dependencyFloors") {
             id = "tally.dependency.floors"
             implementationClass = "DependencyFloorsPlugin"
