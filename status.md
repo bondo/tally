@@ -9,9 +9,9 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 358/389 (92%) | 31 |
+| M2 | Inventory lists | 359/390 (92%) | 31 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
-| M4 | Packing lists and trips | 2/26 (7%) | 24 |
+| M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 46/50 (92%) | 4 |
 | MO | Owner backlog | 18/32 (56%) | 14 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 358/389 done (92%), 31 open.
+**Progress:** 359/390 done (92%), 31 open.
 
 ### Tasks
 
@@ -804,7 +804,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
-| M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | in progress | M2-206, M2-211 | implementer | [#1431](https://github.com/bondo/tally/issues/1431) |
+| M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | done | M2-206, M2-211 | implementer |  |
+| M2-206.1.1 | Check the call of ci-slow.yml on main and on a ready PR, once M2-206.1 is merged | ready | M2-206.1 | implementer |  |
 | M2-176 | A list opened right after it is created no longer stays empty (#1264, #790) | done | none | implementer |  |
 | M2-176.1 | A list closed or refused before the server answered both its listeners opens the next time (from… | done | M2-176 | implementer |  |
 | M2-136 | A closed owner to-do no longer turns every PR red (review C-02) | done | none | implementer |  |
@@ -909,7 +910,7 @@ flowchart LR
     n9["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n10["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
     n11["M2-135.5 Tooling: take the exemption for the th… (in progress)"]:::progress
-    n12["M2-206.1 Tooling: marking a PR ready starts onl… (in progress)"]:::progress
+    n12["M2-206.1.1 Check the call of ci-slow.yml on mai… (ready)"]:::ready
     n13["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n14["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
     n15["M2-207.1 Tooling: a PR skips #96;pit#96; and the hook … (in progress)"]:::progress
@@ -1155,7 +1156,7 @@ flowchart LR
 
 (After M3.) Packing rules and templates, create a trip, trip checklist and one-off items.
 
-**Progress:** 2/26 done (7%), 24 open.
+**Progress:** 2/27 done (7%), 25 open.
 
 ### Tasks
 
@@ -1186,7 +1187,8 @@ flowchart LR
 | M4-O3 | R10 device notes for M4 (docs/reviews/README.md 3.5) | owner to-do | M4-13 | owner |  |
 | M4-17 | R12 screens vs wireframes for M4 (issue 65 review catalogue) | blocked | M4-13 | process |  |
 | M4-18 | R8 milestone quality review for M4 (issue 65 review catalogue) | blocked | M4-14, M4-16, M4-17 | process |  |
-| M4-FU | Follow-up burn-down for M4 | blocked | M4-01, M4-02, M4-03, M4-04, M4-05, M4-05.1, M4-06, M4-06.1, M4-07, M4-08, M4-08.1, M4-08.2, M4-09, M4-10, M4-11, M4-12, M4-13, M4-14, M4-15, M4-16, M4-17, M4-18 | implementer |  |
+| M4-FU | Follow-up burn-down for M4 | blocked | M4-01, M4-02, M4-03, M4-04, M4-05, M4-05.1, M4-06, M4-06.1, M4-07, M4-08, M4-08.1, M4-08.2, M4-09, M4-10, M4-11, M4-12, M4-13, M4-14, M4-15, M4-16, M4-17, M4-18, M4-27 | implementer |  |
+| M4-27 | Tooling&#58; drop the actionlint ignore for the call of ci-slow.yml once a release reads $/ | blocked | all of M3 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1218,8 +1220,9 @@ flowchart LR
     n21["M4-17 R12 screens vs wireframes for M4 (is… (blocked)"]:::blocked
     n22["M4-18 R8 milestone quality review for M4 (… (blocked)"]:::blocked
     n23["M4-FU Follow-up burn-down for M4 (blocked)"]:::blocked
-    n24["all of M3"]:::ext
-    n24 --> n0
+    n24["M4-27 Tooling: drop the actionlint ignore for… (blocked)"]:::blocked
+    n25["all of M3"]:::ext
+    n25 --> n0
     n0 --> n1
     n1 --> n2
     n3 --> n2
@@ -1274,6 +1277,8 @@ flowchart LR
     n19 --> n23
     n21 --> n23
     n22 --> n23
+    n24 --> n23
+    n25 --> n24
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1463,7 +1468,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 63 | 28 |
+| Class A | 64 | 28 |
 | Class B | 39 | 7 |
 | Class C | 64 | 82 |
 
