@@ -171,17 +171,16 @@ private fun listsState(
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
             combine(lists.overview(), names, view, shown) { visible, byUid, picked, bar ->
-                val (_, pinned, sort) = picked
-                val type = picked.type
                 val all = visible.orEmpty()
-                val rows = pinnedFirst(ListRows.of(all.shownBy(type), picked.opened, user.uid, byUid, sort), pinned)
+                val listed = ListRows.of(all.shownBy(picked.type), picked.opened, user.uid, byUid, picked.sort)
+                val rows = pinnedFirst(listed, picked.pinned)
                 ListsUiState.Loaded(
                     rows,
                     bar,
-                    sort,
+                    picked.sort,
                     failed = visible == null,
-                    type = type,
-                    allHidden = hidesEveryList(all, type),
+                    type = picked.type,
+                    allHidden = hidesEveryList(all, picked.type),
                 )
             }
         }

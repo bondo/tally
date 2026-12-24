@@ -152,6 +152,21 @@ class ListsViewModelTest {
         }
 
     @Test
+    fun underATypeFilterThePinnedListsOfThatTypeComeFirst() =
+        runTest {
+            lists.seed(list("a", "sam", updated = 1))
+            lists.seed(list("b", "sam", updated = 2))
+            lists.seed(list("c", "sam", updated = 3).copy(kind = ListKind.COLLECTION))
+            pins.ids = setOf("a", "c")
+            val model = viewModel()
+            val seen = states(model)
+            model.showType(ListTypeFilter.PLAIN)
+
+            val rows = (seen.last() as ListsUiState.Loaded).rows
+            rows.map { it.id to it.pinned } shouldBe listOf("a" to true, "b" to false)
+        }
+
+    @Test
     fun pinsMadeElsewhereShowAtTheStartAndUnknownIdsShowNothing() =
         runTest {
             lists.seed(list("a", "sam", updated = 1))

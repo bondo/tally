@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.MAX_PINS
 import dk.bjarkebjarke.tally.domain.list.Pinning
+import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
@@ -27,7 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-197.1.2 LIST-05.3 LIST-05.4 LIST-05.5 LIST-05.6 LIST-05.7
+// trace: M2-197.1.2 LIST-05.4 LIST-05.5 LIST-05.6 LIST-05.7
 
 /**
  * M2-197.1.2 against the Auth and Firestore emulators (`ui` job) with the project's rules: my pinned lists in my own
@@ -50,6 +51,8 @@ class PinnedListsEmulatorTest {
 
     private fun id(of: Char) = of.toString().repeat(20)
 
+    private fun ids(shown: List<TallyList>?) = shown.orEmpty().map { it.id }
+
     private suspend fun synced() = db.waitForPendingWrites().await()
 
     /** The stored `pinned` of [uid], as its signed-in owner reads it from the server. */
@@ -63,7 +66,10 @@ class PinnedListsEmulatorTest {
         val doc = JSONObject().put("name", EmulatorRest.document("users/$uid"))
         val update = doc.put("fields", JSONObject().put("pinned", value))
         val mask = JSONObject().put("fieldPaths", JSONArray(listOf("pinned")))
-        EmulatorRest.commitAsAdmin(JSONObject().put("update", update).put("updateMask", mask))
+        EmulatorRest.commitAsAdmin(
+            JSONObject().put("update", update).put("updateMask", mask),
+            idempotent = true,
+        )
     }
 
     private fun text(value: String) = JSONObject().put("stringValue", value)
@@ -87,16 +93,19 @@ class PinnedListsEmulatorTest {
         }
 
     @Test
-    fun offlineAPinShowsAtOnceAndIsSentLater() =
+    fun offlineAPinAndAnUnpinShowAtOnceAndAreSentLater() =
         on.emulatorTest {
             val ann = on.signIn("Ann")
             pins.pinned().first()
             db.disableNetwork().await()
             assertEquals(Pinning.Sent, pins.pin(one))
             assertEquals(setOf(one), pins.pinned().first())
+            assertEquals(Pinning.Sent, pins.pin(two))
+            assertEquals(Pinning.Sent, pins.unpin(one))
+            assertEquals(setOf(two), pins.pinned().first())
             db.enableNetwork().await()
             synced()
-            assertEquals(listOf(one), stored(ann))
+            assertEquals(listOf(two), stored(ann))
         }
 
     @Test
@@ -138,10 +147,10 @@ class PinnedListsEmulatorTest {
         on.emulatorTest {
             val ann = on.signIn("Ann")
             storePinned(ann, text(one))
-            on.read("users/$ann")
+            assertEquals(one, stored(ann))
             assertEquals(emptySet<String>(), pins.pinned().first())
             storePinned(ann, array(text(one), text("short")))
-            on.read("users/$ann")
+            assertEquals(listOf(one, "short"), stored(ann))
             assertEquals(emptySet<String>(), pins.pinned().first())
         }
 
@@ -181,13 +190,18 @@ class PinnedListsEmulatorTest {
             on.member(on.households.join(code))
             assertEquals(Pinning.Sent, pins.pin(listId))
             synced()
+
+            suspend fun sees(shown: Boolean) = lists.overview().first { (listId in ids(it)) == shown }
+            sees(true)
             on.signIn("Ann")
             assertEquals(ListSharing.Done, lists.stopSharing(listId))
             on.signIn("Bob")
+            sees(false)
             assertEquals(setOf(listId), pins.pinned().first { it.isNotEmpty() })
             on.signIn("Ann")
             assertEquals(ListSharing.Done, lists.share(listId))
             on.signIn("Bob")
+            sees(true)
             assertEquals(setOf(listId), pins.pinned().first { it.isNotEmpty() })
             assertEquals(listOf(listId), stored(bob))
         }
@@ -199,7 +213,10 @@ class PinnedListsEmulatorTest {
             pins.pinned().first()
             db.disableNetwork().await()
             assertEquals(Pinning.Sent, pins.pin(one))
-            EmulatorRest.commitAsAdmin(JSONObject().put("delete", EmulatorRest.document("users/$ann")))
+            EmulatorRest.commitAsAdmin(
+                JSONObject().put("delete", EmulatorRest.document("users/$ann")),
+                idempotent = true,
+            )
             db.enableNetwork().await()
             synced()
             assertFalse(on.read("users/$ann").exists())

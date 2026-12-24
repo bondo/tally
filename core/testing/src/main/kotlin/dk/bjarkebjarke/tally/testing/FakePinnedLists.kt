@@ -13,20 +13,16 @@ class FakePinnedLists(
     private val flow = MutableStateFlow(initial)
     var ids: Set<String> by flow::value
 
-    /** Signed out, or a sign-out under way. */
-    var writeFails = false
-
     override fun pinned(): Flow<Set<String>> = flow
 
     override suspend fun pin(listId: String): Pinning =
-        when {
-            writeFails -> Pinning.Failed
-            !canPin(ids, listId) -> Pinning.Full
-            else -> Pinning.Sent.also { ids = ids + listId }
+        if (canPin(ids, listId)) {
+            Pinning.Sent.also { ids = ids + listId }
+        } else {
+            Pinning.Full
         }
 
     override suspend fun unpin(listId: String): Pinning {
-        if (writeFails) return Pinning.Failed
         ids = ids - listId
         return Pinning.Sent
     }

@@ -31,10 +31,12 @@ class WriteShapesTest {
     // trace: M2-197.1.2
     @Test
     fun `compat-2 adds the pin and the unpin to compat-1 and changes nothing else`() {
-        val before = WriteShapes.all.filterNot { it.id == "user.pin" || it.id == "user.unpin" }
-        ShapeFixture.render("compat-1", before) shouldBe File(fixtures, "compat-1.json").readText()
-        val pins = WriteShapes.all.filterNot { it in before }
-        pins.map { it.method to it.types() } shouldBe
+        fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
+        val one = writes("compat-1")
+        val two = writes("compat-2")
+        two.filterKeys { it in one } shouldBe one
+        (two.keys - one.keys) shouldBe setOf("user.pin", "user.unpin")
+        WriteShapes.all.filter { it.id.endsWith("pin") }.map { it.method to it.types() } shouldBe
             listOf(
                 Method.Update to mapOf("pinned" to "arrayUnion"),
                 Method.Update to mapOf("pinned" to "arrayRemove"),
