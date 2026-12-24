@@ -125,7 +125,7 @@
 <path d="M2543 1071 H2549 V1038 H2558" class="edge s1 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac1)"/>
 <path d="M378 964 H395" class="edge s3 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 363/395 done, 32 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 364/396 done, 32 open</text>
 <text x="34" y="938" class="fg h">M3 Undo and redo: 13/44 done, 31 open</text>
 <text x="34" y="1118" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1330" class="fg h">M6 Release: 47/51 done, 4 open</text>
@@ -220,7 +220,7 @@
 <g data-id="M4-18" data-state="blocked"><title>M4-18: R8 milestone quality review for M4 (issue 65 review catalogue) (blocked)</title><rect x="4356" y="1236" width="344" height="24" rx="4" class="nd-blocked"/><rect x="4362" y="1244" width="8" height="8" class="warn mk-blocked"/><text x="4376" y="1253" class="fg n">M4-18</text></g>
 <g data-id="M4-FU" data-state="blocked"><title>M4-FU: Follow-up burn-down for M4 (blocked)</title><rect x="4715" y="1200" width="344" height="24" rx="4" class="nd-blocked"/><rect x="4721" y="1208" width="8" height="8" class="warn mk-blocked"/><text x="4735" y="1217" class="fg n">M4-FU</text></g>
 <g data-id="M4-27" data-state="blocked"><title>M4-27: Tooling: drop the actionlint ignore for the call of ci-slow.yml once a release reads $/ (blocked)</title><rect x="34" y="1164" width="344" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1172" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1181" class="fg n">M4-27</text></g>
-<g data-id="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1" data-state="ready"><title>M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1: ruff format, chunk 16: the smallest still-unformatted files by a fresh whole-tree ranking (issu… (ready)</title><rect x="34" y="1344" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1356" r="4.5" class="ok mk-ready"/><text x="54" y="1361" class="fg n">M6-05.1.1.…</text></g>
+<g data-id="M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1" data-state="review"><title>M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1: ruff format, chunk 16: the smallest still-unformatted files by a fresh whole-tree ranking (issu… (in progress)</title><rect x="34" y="1344" width="344" height="24" rx="4" class="nd-review"/><polygon points="39,1360 49,1360 44,1351" class="info mk-progress"/><text x="54" y="1361" class="fg n">M6-05.1.1.…</text></g>
 <g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="1374" width="344" height="24" rx="4" class="nd-parked"/><rect x="39" y="1385" width="10" height="3" class="muted mk-parked"/><text x="54" y="1391" class="fg n">M6-05.1.1.5</text></g>
 <g data-id="M6-05.1.6" data-state="ready"><title>M6-05.1.6: mypy --strict, step 2q: the next five modules, one per-module section each (issue 40; about 418 … (ready)</title><rect x="34" y="1404" width="344" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1416" r="4.5" class="ok mk-ready"/><text x="54" y="1421" class="fg n">M6-05.1.6</text></g>
 <g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="396" y="1374" width="344" height="24" rx="4" class="nd-blocked"/><rect x="402" y="1382" width="8" height="8" class="warn mk-blocked"/><text x="416" y="1391" class="fg n">M6-FU</text></g>
@@ -260,5 +260,5 @@
 <text x="24" y="1864" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1884" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="1904" class="muted s">64 transitive arrows hidden.</text>
-<text x="24" y="1924" class="muted s">Also not drawn: 626 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="1924" class="muted s">Also not drawn: 627 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

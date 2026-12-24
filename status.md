@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 363/395 (91%) | 32 |
+| M2 | Inventory lists | 364/396 (91%) | 32 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 363/395 done (91%), 32 open.
+**Progress:** 364/396 done (91%), 32 open.
 
 ### Tasks
 
@@ -757,6 +757,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-173.1 | The start-time list delete no longer fails the self-heal's unshare (#873) | done | M2-173, M2-22, M2-147, M2-156.1 | implementer |  |
 | M2-193 | Tooling&#58; main is tested one CI run at a time, newest commit next (CI speed review, proposal 1) | done | M2-137, M2-165 | implementer |  |
 | M2-223 | Tooling&#58; the hook tests get one combined isolation run instead of two (CI speed review, proposal… | done | none | implementer |  |
+| M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
 | M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | ready | M2-156.1, M2-214 | implementer |  |
@@ -1331,7 +1332,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.1.1.1.… | ruff format, chunk 13&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 14&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.1.1.… | ruff format, chunk 15&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1 | implementer |  |
-| M6-05.1.1.1.1.… | ruff format, chunk 16&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 | implementer |  |
+| M6-05.1.1.1.1.… | ruff format, chunk 16&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | in progress | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1 | implementer | [#1484](https://github.com/bondo/tally/issues/1484) |
 | M6-05.1.1.1.1.… | Run scripts/test_ruff_format_chunk6.py in CI (issue 40; tooling env, owner merge) | done | M6-05.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.1.1.3 | ruff format scripts/play_upload.py together with its PLAY_SCRIPT_SHA256 pin (issue 40; 24 changed… | done | M6-05.1.1 | implementer |  |
 | M6-05.1.1.4 | ruff format scripts/repo_slug.py together with its REPO_SLUG_SHA256 pin (issue 40; 30 changed lin… | done | M6-05.1.1 | implementer |  |
@@ -1369,7 +1370,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 
 ```mermaid
 flowchart LR
-    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 ruff format, chunk 16: the smallest s… (ready)"]:::ready
+    n0["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1 ruff format, chunk 16: the smallest s… (in progress)"]:::progress
     n1["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n2["M6-05.1.6 mypy --strict, step 2q: the next five … (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
@@ -1478,7 +1479,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 66 | 26 |
-| Class B | 39 | 7 |
+| Class B | 40 | 7 |
 | Class C | 66 | 85 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
@@ -1517,8 +1518,9 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1473](https://github.com/bondo/tally/issues/1473): M2-251&#58; the journey tests wait for a new list to reach the server before sharing it
-- **PR to merge** [#1477](https://github.com/bondo/tally/issues/1477): M2-244&#58; a merge conflict on a pin line no longer locks the session that merges (#1343)
+- **PR to merge** [#1459](https://github.com/bondo/tally/issues/1459): M2-225&#58; an open list is left when its member is removed or its household deleted
+- **PR to merge** [#1467](https://github.com/bondo/tally/issues/1467): M2-149.1&#58; &#58;core&#58;data coverage counts its emulator tests and has a floor
+- **PR to merge** [#1474](https://github.com/bondo/tally/issues/1474): M2-242&#58; the flow harness waits for a test's application scope to end (refs #1466)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
