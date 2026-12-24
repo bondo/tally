@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 359/390 (92%) | 31 |
+| M2 | Inventory lists | 360/391 (92%) | 31 |
 | M3 | Undo and redo | 13/44 (29%) | 31 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 359/390 done (92%), 31 open.
+**Progress:** 360/391 done (92%), 31 open.
 
 ### Tasks
 
@@ -792,7 +792,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-135.2 | Delete the shard runner that only the prompt rule tests used | done | M2-135 | implementer |  |
 | M2-135.3 | Tooling&#58; remove the deletion exemption for the two prompt-wording checker files | done | M2-135, M2-135.4 | implementer |  |
 | M2-135.4 | Tooling&#58; guards.sh accepts the removal of the three test lines of the removed deletion exemption | done | M2-135 | implementer |  |
-| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | in progress | M2-135.3 | implementer | [#1462](https://github.com/bondo/tally/issues/1462) |
+| M2-135.5 | Tooling&#58; take the exemption for the three removed test lines out of guards.sh | ready | M2-135.3 | implementer |  |
 | M2-95 | Add item&#58; the I have it box on the add sheet (ITEM-01.10) | done | M2-32.3, M2-32.2, M2-32 | implementer |  |
 | M2-85 | Fix&#58; ItemsEmulatorTest.anOfflineEditAndTickOfAnItemAnotherPhoneDeletedDoNotBringItBack times ou… | done | none | implementer |  |
 | M2-105 | Fix the flaky CreateListSurvivalTest.theNameAndTypeSurviveRotation (#1101) | done | none | implementer |  |
@@ -802,6 +802,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | done | none | implementer |  |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
+| M2-216 | Tooling&#58; a class A row whose code is in app/ can have an integration-level test (#1367) | done | M2-180.4 | implementer |  |
 | M2-196 | PLAN records the accepted shared-quota risk and the last counted invite code (#204, #706) (docs) | done | none | implementer |  |
 | M2-206 | Tooling&#58; the CI checkers find a job in ci.yml or ci-slow.yml (CI speed review, proposal 4, part… | done | M2-165, M2-193 | implementer |  |
 | M2-206.1 | Tooling&#58; marking a PR ready starts only the slow CI jobs (CI speed review, proposal 4, part 2) | done | M2-206, M2-211 | implementer |  |
@@ -863,7 +864,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.2.1 | Tests for when a denied list change is followed (S1-02 and R1-03 of PR 1344) | done | M2-128.2 | implementer |  |
 | M2-128.3 | A Save of an item no longer there is told of as a lost change (part of M2-128&#58; U-03) | done | M2-79, M2-33 | implementer |  |
 | M2-128.4 | Domain&#58; what is denied behind a refused new list is held and given back once the list is there (… | done | M2-128.2 | implementer |  |
-| M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | ready | M2-128.4, M2-176.1, M2-192 | implementer |  |
+| M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | in progress | M2-128.4, M2-176.1, M2-192 | implementer | [#1472](https://github.com/bondo/tally/issues/1472) |
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | blocked | M2-128.4.1 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
@@ -909,7 +910,7 @@ flowchart LR
     n8["M2-213 One general message at the next start … (ready)"]:::ready
     n9["M2-214.1 One paged unshare: unshareListsOf and u… (ready)"]:::ready
     n10["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (ready)"]:::ready
-    n11["M2-135.5 Tooling: take the exemption for the th… (in progress)"]:::progress
+    n11["M2-135.5 Tooling: take the exemption for the th… (ready)"]:::ready
     n12["M2-206.1.1 Check the call of ci-slow.yml on mai… (ready)"]:::ready
     n13["M2-136.1 Tooling: remove tasks.py drift --check… (in progress)"]:::progress
     n14["M2-156.1.1 The unshare of Delete household and of … (in progress)"]:::progress
@@ -921,7 +922,7 @@ flowchart LR
     n20["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n21["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n22["M2-198.2 UI: the type filter in the sort menu, … (in progress)"]:::progress
-    n23["M2-128.4.1 Data: the items of a new list refused… (ready)"]:::ready
+    n23["M2-128.4.1 Data: the items of a new list refused… (in progress)"]:::progress
     n24["M2-128.4.2 Data: a new list that is open stays op… (blocked)"]:::blocked
     n25["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
     n26["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
@@ -1468,9 +1469,9 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 64 | 28 |
+| Class A | 66 | 26 |
 | Class B | 39 | 7 |
-| Class C | 64 | 82 |
+| Class C | 65 | 82 |
 
 Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 
@@ -1510,8 +1511,6 @@ Apart, in no slice: 474 done rows without a class, 6 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1379](https://github.com/bondo/tally/issues/1379): M2-136.1&#58; remove tasks.py drift --check, which lost its only caller
 - **PR to merge** [#1437](https://github.com/bondo/tally/issues/1437): M2-219&#58; four kinds of commit need no test-first exception (rule; script proves dependency update…
-- **PR to merge** [#1450](https://github.com/bondo/tally/issues/1450): M6-05.1.5&#58; mypy --strict, step 2p (five modules)
-- **PR to merge** [#1467](https://github.com/bondo/tally/issues/1467): M2-149.1&#58; &#58;core&#58;data coverage counts its emulator tests and has a floor
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
