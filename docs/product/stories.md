@@ -492,7 +492,8 @@ so that we never work on an old copy.
 * Given my phone queued changes to items, a new list or a new list name and the app was closed before the server
   answered, when the app is started again and the server has refused any of them, then, once there is a network, I see one
   general message, "Some changes could not be saved", not one that names each change (owner, 7929668571 item 3). It also
-  covers a change refused because I lost access to the list meanwhile. A list I deleted is not checked.
+  covers a change refused because I lost access to the list meanwhile (owner, 8038508439 item 2). A list
+  I deleted is not checked.
   <!-- ac: SYNC-02.7 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
