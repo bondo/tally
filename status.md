@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 388/430 (90%) | 42 |
+| M2 | Inventory lists | 389/431 (90%) | 42 |
 | M3 | Undo, redo and a log of changes | 16/55 (29%) | 39 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 388/430 done (90%), 42 open.
+**Progress:** 389/431 done (90%), 42 open.
 
 ### Tasks
 
@@ -854,9 +854,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
 | M2-207.3 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… | ready | M2-207.1 | implementer |  |
 | M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | done | M2-197.2 | implementer |  |
-| M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | blocked | M2-197, M2-197.1.1, M2-197.1.2 | implementer |  |
+| M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | blocked | M2-197, M2-197.1.1, M2-197.1.2, M2-197.1.3 | implementer |  |
 | M2-197.1.1 | Domain&#58; pinned lists come first in both orders | done | M2-197 | implementer |  |
-| M2-197.1.2 | Data&#58; the pins in my users doc, read and written, and the Lists screen's order from them | in progress | M2-197.1.1 | implementer | [#1482](https://github.com/bondo/tally/issues/1482) |
+| M2-197.1.2 | Data&#58; the pins in my users doc, read and written | done | M2-197.1.1 | implementer |  |
+| M2-197.1.3 | Data&#58; the Lists screen's order from my pins, and a pin does not reload the lists | ready | M2-197.1.2 | implementer |  |
 | M2-197.2 | Stories, flow, wireframes and privacy text for pinned lists (docs) | done | none | implementer |  |
 | M2-197.3 | UI&#58; Pin and Unpin in the list's menu, and the pin on the row | blocked | M2-197.1, M2-197.2, MO-O24 | implementer |  |
 | M2-167 | An app test leaves a real Firestore open, whose failure hits a random later test (#1295) | done | none | implementer |  |
@@ -963,7 +964,7 @@ flowchart LR
     n22["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
     n23["M2-207.3 Tooling: a PR that changes only mypy.i… (ready)"]:::ready
     n24["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n25["M2-197.1.2 Data: the pins in my users doc, read a… (in progress)"]:::progress
+    n25["M2-197.1.3 Data: the Lists screen's order from m… (ready)"]:::ready
     n26["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
     n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n28["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
@@ -1513,7 +1514,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
 | MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
-| MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | owner to-do | M2-269 | owner |  |
+| MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | owner to-do | M2-269 | owner | [#1510](https://github.com/bondo/tally/issues/1510) |
 | MO-O16 | Read why Google sign-in stops on the Play build&#58; logcat status and the installed APK's signing cer… | done | none | owner |  |
 | MO-06 | Docs&#58; the immutable OIDC subject in MO-O12, M1-O19 and the README | done | MO-O12 | implementer |  |
 
@@ -1562,14 +1563,14 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 78 | 1 | 21 | Inventory lists |
+| M2 | 80 | 1 | 19 | Inventory lists |
 | M3 | 16 | 0 | 18 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 73 | 27 |
+| Class A | 74 | 27 |
 | Class B | 43 | 8 |
 | Class C | 70 | 93 |
 
@@ -1610,13 +1611,15 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1492](https://github.com/bondo/tally/issues/1492): M6-05.1.6&#58; mypy --strict, step 2q (four modules)
+- **PR to merge** [#1493](https://github.com/bondo/tally/issues/1493): M2-278&#58; a PR of documents only skips screenshots and release-smoke
+- **PR to merge** [#1506](https://github.com/bondo/tally/issues/1506): M3-24.8&#58; when someone leaves, their changes stay in the log without a name (docs)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
 - **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +26
 - **task** M2-260.1: waits on M2-260
-- **task** M2-197.1: waits on M2-197.1.2
+- **task** M2-197.1: waits on M2-197.1.3
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
 - **task** M2-269.1: waits on MO-O26
