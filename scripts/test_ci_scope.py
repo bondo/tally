@@ -216,6 +216,7 @@ CI_STEPS = [
 ]
 
 
+TASKS_STEP = "      - name: listed scripts/test_tasks.py\n"  # M2-224: a listed command, as the checks read it
 PIT_CACHE_USES = "actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5"
 PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
@@ -666,8 +667,8 @@ class CiWiring(unittest.TestCase):
              f"      - run: ./gradlew {PIT_TASK}\n      - name: gradle repos check tests"),
             ("static", f"static: excludes {PIT_TASK} (only the unit job may)", "      - name: gradle repos check tests",
              f"      - run: ./gradlew test -x {PIT_TASK}\n      - name: gradle repos check tests"),
-            ("tasks", f"tasks: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", "      - name: tasks.py tests",
-             f"      - run: ./gradlew {PIT_TASK}\n      - name: tasks.py tests"),
+            ("tasks", f"tasks: names {PIT_TASK} (only the pit job runs it, and the unit job excludes it once)", TASKS_STEP,
+             f"      - run: ./gradlew {PIT_TASK}\n{TASKS_STEP}"),
         ]
         for name, problem, old, new in cases:
             with self.subTest(job=name, problem=problem, new=new[:50]):
@@ -679,7 +680,7 @@ class CiWiring(unittest.TestCase):
     def test_the_gate_selftests_run_in_no_other_job(self):
         # M1-198: back in the static job they would again leave too little of its 30 minutes for spotless, detekt and lint.
         step = "      - name: Gradle gate self-tests\n        run: python3 -I scripts/ci_scope.py selftests\n"
-        for name, before in (("static", "      - name: gradle wrapper checksum check tests"), ("tasks", "      - name: tasks.py tests"),
+        for name, before in (("static", "      - name: gradle wrapper checksum check tests"), ("tasks", TASKS_STEP),
                              ("unit", "      - name: PIT task fixture tests")):
             with self.subTest(name):
                 self.assertIn(f"{name}: runs ci_scope.py selftests (only the selftests job may)", self.mutated_in(name, before, step + before))

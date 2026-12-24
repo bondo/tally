@@ -23,6 +23,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import play_gate as g  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -343,7 +344,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("step play-gate-tests python3 -I scripts/test_play_gate.py\n", (ROOT / "scripts" / "verify.sh").read_text())
 
     def test_the_ci_scripts_job_runs_the_tests(self):
-        ci = yaml_load.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+        ci = yaml_load.safe_load(ci_jobs.expand((ROOT / ".github" / "workflows" / "ci.yml").read_text()))
         steps = ci["jobs"]["tasks"]["steps"]  # the job that runs the scripts/ tests
         self.assertIn("python3 -I scripts/test_play_gate.py", [s.get("run") for s in steps])
         self.assertNotIn("if", ci["jobs"]["tasks"])

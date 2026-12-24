@@ -16,6 +16,7 @@ import sys
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -63,7 +64,7 @@ def active(text: str) -> str:
 
 def problems(domain: str, root: str, verify: str, ci: str, plugin: str, catalog: str) -> list[str]:
     out = []
-    d, r, v, w = active(domain), active(root), active(verify), active(ci)
+    d, r, v, w = active(domain), active(root), active(verify), active(ci_jobs.expand(ci))
     p, c = active(plugin), active(catalog)
     if not re.search(r"alias\(libs\.plugins\.tally\.pitest\)", d):
         out.append("core/domain/build.gradle.kts does not apply tally.pitest (build-logic, M1-124)")

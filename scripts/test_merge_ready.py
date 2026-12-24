@@ -20,6 +20,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: its SELFTESTS are the gate self-tests CI runs without naming them
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
@@ -2683,7 +2684,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("step merge-ready-tests python3 -I scripts/test_merge_ready.py", self.active(self.read("scripts/verify.sh")))
 
     def test_ci_runs_the_tests(self):
-        self.assertIn("run: python3 -I scripts/test_merge_ready.py", self.active(self.read(".github/workflows/ci.yml")))
+        self.assertIn("run: python3 -I scripts/test_merge_ready.py", self.active(ci_jobs.expand(self.read(".github/workflows/ci.yml"))))
 
     def test_script_and_tests_are_protected_process_files(self):
         guard = self.read("scripts/hooks/pretooluse_guard.py")

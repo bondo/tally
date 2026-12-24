@@ -75,7 +75,7 @@ GOOD_CI = (
 )
 CLI_FILES = (
     *("scripts/check_nix_shell.py", "scripts/verify.sh", "flake.nix", "shell.nix", "flake.lock"),
-    *("firebase/package-lock.json", "firebase/.firebaserc", "docs/milestones/M1.md"),
+    *("firebase/package-lock.json", "firebase/.firebaserc", "docs/milestones/M1.md", "scripts/ci_jobs.py", "scripts/yaml_load.py"),
 )
 PIN_SLOT = "packages = [ pkgs.nodejs_22 ];"
 

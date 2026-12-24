@@ -1,6 +1,7 @@
 """M2-206: a job of CI is in ci.yml or in ci-slow.yml (the jobs a draft PR skips), in exactly one. The checkers of single jobs ask `find`.
 ci-slow.yml need not exist; where it does, check_ci_hardening.py holds its layout. Tests: scripts/test_check_ci_hardening.py."""
 
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -14,11 +15,37 @@ CALLER_ID = "slow"
 # ci.yml's only job that calls a workflow: no required check of its own (the called jobs are), skipped on a PR.
 CALLER = {"name": CALLER_ID, "if": "github.event_name == 'push'", "uses": f"./.github/workflows/{SLOW}"}
 
+# M2-224: the first line of the one step that lists commands for scripts/hooks/run_parallel.py, which runs every one and fails on any.
+RUNNER = "python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'"
+# Exactly that step: a name, `run: |`, the line above, the list and EOF. The lookahead refuses any further key of the step (`if:`,
+# `continue-on-error`, `shell:`, `env:`, also after blank or comment lines) and any further command in the block.
+RUNNER_STEP = re.compile(
+    r"^      - name: [^\n]*\n        run: \|\n          " + re.escape(RUNNER) + r"\n((?:          [^\n]*\n| *\n)*?)          EOF\n"
+    r"(?=(?:[ \t]*(?:#[^\n]*)?\n)*(?:      - | {0,5}[^ #\n]|\Z))",
+    re.M,
+)
+
+
+def expand(text: str) -> str:
+    """A workflow with each runner step read as one `run:` step per listed command, which is what the checks of a job's commands
+    ask for. Any other form of the step is left as it is, so those checks then find none of its commands."""
+
+    def steps(match: re.Match[str]) -> str:
+        commands = (line.strip() for line in match.group(1).splitlines())
+        # The name leaves out "python3 -I ", so the command stands in the text once, on its `run:` line.
+        return "".join(
+            f"      - name: listed {command.removeprefix('python3 -I ')}\n        run: {command}\n"
+            for command in commands
+            if command and not command.startswith("#")
+        )
+
+    return RUNNER_STEP.sub(steps, text)
+
 
 def read(root: str | Path) -> dict[str, str]:
-    """{file name: text} of ci.yml and, when it exists, ci-slow.yml."""
+    """{file name: text} of ci.yml and, when it exists, ci-slow.yml, each through `expand`."""
     folder = Path(root) / ".github/workflows"
-    return {name: (folder / name).read_text(encoding="utf-8") for name in (CI, SLOW) if name == CI or (folder / name).is_file()}
+    return {name: expand((folder / name).read_text(encoding="utf-8")) for name in (CI, SLOW) if name == CI or (folder / name).is_file()}
 
 
 def job_ids(text: str) -> set[str]:

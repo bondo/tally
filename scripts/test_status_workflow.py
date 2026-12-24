@@ -5,7 +5,11 @@ case: a mutated copy of the real workflow must be flagged. Run: python3 -I scrip
 
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 IMAGE_URL = "https://raw.githubusercontent.com/bondo/tally/status/status.svg"
@@ -234,7 +238,7 @@ class StatusWorkflow(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_tests_run_in_verify_and_ci(self):
-        verify, ci = read("scripts", "verify.sh"), read(".github", "workflows", "ci.yml")
+        verify, ci = read("scripts", "verify.sh"), ci_jobs.expand(read(".github", "workflows", "ci.yml"))
         for cmd in TESTS:
             self.assertTrue(runs(verify, cmd), f"verify.sh must run {cmd}")
             self.assertTrue(runs(ci, cmd), f"ci.yml must run {cmd}")

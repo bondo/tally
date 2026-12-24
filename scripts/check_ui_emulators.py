@@ -172,7 +172,7 @@ def wiring_problems(root: Path) -> list[str]:
         problems.append(f"verify.sh build step does not compile {DATA_COMPILE}")
     if not any(ln.startswith("step build ") and PD_COMPILE in ln.split() for ln in verify):
         problems.append(f"verify.sh build step does not compile {PD_COMPILE}")
-    tasks = _steps(_job((root / ".github/workflows/ci.yml").read_text(), "tasks"))
+    tasks = _steps(_job(ci_jobs.expand((root / ".github/workflows/ci.yml").read_text()), "tasks"))
     for cmd in (TESTS_CMD, CHECK_CMD):
         if not any(ln.removeprefix("- ") == f"run: {cmd}" for s in tasks for ln in _active_lines(s)):
             problems.append(f"ci.yml tasks job has no step running: {cmd}")

@@ -950,7 +950,8 @@ class RunnerList(unittest.TestCase):
         commands = [r for r in runs_of(ci_jobs.expand(ci), "tasks") if r and r.startswith("python3 -I scripts/")]
         self.assertGreater(len(commands), 80)
         self.assertEqual(len(commands), len(set(commands)))
-        self.assertFalse([r for r in runs_of(ci, "tasks") if r and r.startswith("python3 -I scripts/")], "a script test runs outside the list")
+        outside = [r for r in runs_of(ci, "tasks") if r and r.startswith("python3 -I scripts/") and "\n" not in r]
+        self.assertEqual(outside, [], "a script test runs outside the list")
 
     def test_a_command_taken_out_of_the_list_is_reported(self):
         self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)

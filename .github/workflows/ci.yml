@@ -385,194 +385,108 @@ jobs:
         run: pip install --require-hashes -r scripts/requirements-ci.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      - name: ci scope tests (classification, merge-commit CLI, required checks keep reporting)
-        run: python3 -I scripts/test_ci_scope.py
-      - name: dependency floors tests (PR 224 R1-02)
-        run: python3 -I scripts/test_dependency_floors.py
-      - name: no vulnerable dependency version in package-lock.json or verification-metadata.xml (PR 224 R1-02)
-        run: python3 -I scripts/dependency_floors.py
-      - name: build guards tests (M1-51)
-        run: python3 -I scripts/test_check_build_guards.py
-      - name: targetSdk floor (M1-51)
-        run: python3 -I scripts/check_build_guards.py
-      - name: java api level checker tests (M1-37)
-        run: python3 -I scripts/test_check_java_api_level.py
-      - name: PIT config tests (M1-05)
-        run: python3 -I scripts/test_check_pit_config.py
-      - name: PIT stays wired on core/domain (M1-05)
-        run: python3 -I scripts/check_pit_config.py
-      - name: failing test names checker tests (M1-137)
-        run: python3 -I scripts/test_failing_tests.py
-      - name: emulator retry report tests (M2-120.2)
-        run: python3 -I scripts/test_emulator_retries.py
-      - name: yaml_load.py tests, the C and Python parsers give one result (M2-194)
-        run: python3 -I scripts/test_yaml_load.py
-      - name: tasks.py tests
-        run: python3 -I scripts/test_tasks.py
-      - name: state issue body tests (M1-77)
-        run: python3 -I scripts/test_state_body.py
-      - name: usage gate tests (M1-239)
-        run: python3 -I scripts/test_usage_gate.py
-      - name: verify.sh step runner tests (M1-174, see #512)
-        run: python3 -I scripts/test_verify_steps.py
-      - name: issue form tests
-        run: python3 -I scripts/test_issue_forms.py
-      - name: issue forms validate
-        run: python3 -I scripts/issue_forms.py
-      - name: collab inbox tests
-        run: python3 -I scripts/test_collab_inbox.py
-      - name: orch_wake.py tests (M1-156)
-        run: python3 -I scripts/test_orch_wake.py
-      - name: accident_check.py tests (M1-157)
-        run: python3 -I scripts/test_accident_check.py
-      - name: spawn_msg.py tests (M1-161)
-        run: python3 -I scripts/test_spawn_msg.py
-      - name: findings.py shared parser tests (M1-231)
-        run: python3 -I scripts/test_findings.py
-      - name: round_rows.py tests (M1-231)
-        run: python3 -I scripts/test_round_rows.py
-      - name: handover_check.py tests (M1-236)
-        run: python3 -I scripts/test_handover_check.py
-      - name: defer.py tests (M1-232)
-        run: python3 -I scripts/test_defer.py
-      - name: pipeline end-to-end test (M1-254)
-        run: python3 -I scripts/test_pipeline_e2e.py
-      - name: approve_facts.py tests (M1-233)
-        run: python3 -I scripts/test_approve_facts.py
-      - name: approver_rules.py tests (M1-277)
-        run: python3 -I scripts/test_approver_rules.py
-      - name: pr_size.py tests (M1-237)
-        run: python3 -I scripts/test_pr_size.py
-      - name: pr_next.py tests (M1-263)
-        run: python3 -I scripts/test_pr_next.py
-      - name: review_block.py tests (M1-245)
-        run: python3 -I scripts/test_review_block.py
-      - name: session sweep prompt and wiring tests (M1-207)
-        run: python3 -I scripts/test_session_sweep.py
-      - name: session_sweep.py formatter tests (M2-82)
-        run: python3 -I scripts/test_session_sweep_script.py
-      - name: session_sweep.py plan and post tests (M1-262)
-        run: python3 -I scripts/test_session_sweep_post.py
-      - name: session_sweep.py plan --state tests (M1-262.2)
-        run: python3 -I scripts/test_session_sweep_plan.py
-      - name: orchestrator delegation prompts and wiring tests (M1-255)
-        run: python3 -I scripts/test_orch_delegation.py
-      - name: orchestrator skill tests (M1-190)
-        run: python3 -I scripts/test_orchestrator_skill.py
-      - name: orchestrator skill equals ORCHESTRATION 8.1 (M1-190)
-        run: python3 -I scripts/orchestrator_skill.py
-      - name: repo slug tests (M1-85, one place for the repository name)
-        run: python3 -I scripts/test_repo_slug.py
-      - name: merge_ready.py tests
-        run: python3 -I scripts/test_merge_ready.py
-      - name: status renderer and fetch tests
-        run: python3 -I scripts/test_status_visual.py
-      - name: status detail page tests
-        run: python3 -I scripts/test_status_page.py
-      - name: status publisher tests
-        run: python3 -I scripts/test_status_publish.py
-      - name: status graph tests
-        run: python3 -I scripts/test_status_graph.py
-      - name: status workflow tests
-        run: python3 -I scripts/test_status_workflow.py
-      - name: ruleset read-back tests (M1-133, for the rules deploy of M1-127)
-        run: python3 -I scripts/test_rules_readback.py
-      - name: min version check tests (M2-78, for the rules deploy of M1-127)
-        run: python3 -I scripts/test_min_version_check.py
-      - name: Play upload script tests (M6-02)
-        run: python3 -I scripts/test_play_upload.py
-      - name: rules deploy workflow tests (M1-127)
-        run: python3 -I scripts/test_rules_deploy.py
-      - name: rules deploy workflow stays keyless, main-only and approval-gated (M1-127)
-        run: python3 -I scripts/check_rules_deploy.py
-      - name: Play internal gate tests (build and upload decisions, the owner to-do notice; M6-05)
-        run: python3 -I scripts/test_play_gate.py
-      - name: Play internal wait for a green CI run tests (M2-137)
-        run: python3 -I scripts/test_play_ci_green.py
-      - name: Play internal workflow tests (M6-03)
-        run: python3 -I scripts/test_check_play_internal.py
-      - name: Play internal workflow stays main-only, gated and keyless for the upload (M6-03)
-        run: python3 -I scripts/check_play_internal.py
-      - name: site builder tests (M1-170)
-        run: python3 -I scripts/test_build_site.py
-      - name: pages workflow tests (M1-171)
-        run: python3 -I scripts/test_pages_deploy.py
-      - name: pages workflow stays main-only and secret-free (M1-171)
-        run: python3 -I scripts/check_pages_deploy.py
-      - name: prompt label list tests (M2-135)
-        run: python3 -I scripts/test_check_prompt_labels.py
-      - name: agent prompts keep the label lists and drop the stale state files (M2-135)
-        run: python3 -I scripts/check_prompt_labels.py
-      - name: docs/tasks.toml validates
-        run: python3 -I scripts/tasks.py validate
-      - name: what tasks.toml, PLAN and ORCHESTRATION must say (M2-207)
-        run: python3 -I scripts/test_process_docs.py
-      - name: docs check tests
-        run: python3 -I scripts/test_docs_check.py
-      - name: docs links and paths exist
-        run: python3 -I scripts/docs_check.py
-      - name: trace check tests (M2-66)
-        run: python3 -I scripts/test_trace_check.py
-      - name: acceptance lines carry ids (M2-66)
-        run: python3 -I scripts/trace_check.py check
-      - name: coverage model tests (M2-73)
-        run: python3 -I scripts/test_coverage_model.py
-      - name: coverage model computes from the repository (M2-73)
-        run: python3 -I scripts/coverage_model.py
-      - name: design tokens tests (Petrol decision, theme-swappable roles)
-        run: python3 -I scripts/test_design_tokens.py
-      - name: design tokens pass WCAG AA in light and dark
-        run: python3 -I scripts/design_tokens.py
-      - name: wireframes page safety tests
-        run: python3 -I scripts/test_wireframes_safety.py
-      - name: wireframes page has no URL or error text in innerHTML
-        run: python3 -I scripts/wireframes_safety.py
-      - name: screenshot gate tests (M1-03)
-        run: python3 -I scripts/test_screenshots.py
-      - name: screenshot gate wiring (M1-03)
-        run: python3 -I scripts/check_screenshots.py
-      - name: ui emulators wiring tests (M1-02)
-        run: python3 -I scripts/test_check_ui_emulators.py
-      - name: ui job runs the data-layer tests inside the Auth and Firestore emulators (M1-02)
-        run: python3 -I scripts/check_ui_emulators.py
-      - name: startup measurement script tests (M2-43)
-        run: python3 -I scripts/test_startup_measure.py
-      - name: startup measurement offline set, base and head, table tests (M2-43.1)
-        run: python3 -I scripts/test_startup_measure_sets.py
-      - name: startup measurement P-RTT set tests (M2-43.4)
-        run: python3 -I scripts/test_startup_measure_prtt.py
-      - name: startup measurement phone mode tests (M2-43.6)
-        run: python3 -I scripts/test_startup_measure_phone.py
-      - name: startup upgrade script tests (M2-61)
-        run: python3 -I scripts/test_startup_upgrade.py
-      - name: scroll frame-time budget tests (M2-63.1)
-        run: python3 -I scripts/test_frame_budget.py
-      - name: startup workflow check tests (M2-44)
-        run: python3 -I scripts/test_check_startup_workflow.py
-      - name: startup workflow stays read-only, secret-free, label-gated and on the ui job's emulator (M2-44)
-        run: python3 -I scripts/check_startup_workflow.py
-      - name: release launch script tests (M2-54)
-        run: python3 -I scripts/test_release_launch.py
-      - name: release smoke build wiring tests (M1-33)
-        run: python3 -I scripts/test_check_release_smoke.py
-      - name: release smoke build with R8 stays wired, and the stand-in flag stays in that job only (M1-33)
-        run: python3 -I scripts/check_release_smoke.py
-      - name: CI hardening check tests (M1-44)
-        run: python3 -I scripts/test_check_ci_hardening.py
-      - name: CI hardening (job timeouts, pinned python and node, npm ci --ignore-scripts, gitleaks download, hashed pip lock; M1-44)
-        run: python3 -I scripts/check_ci_hardening.py
-      - name: dependency submission check tests (M2-203)
-        run: python3 -I scripts/test_check_dependency_submission.py
-      - name: dependency submission runs on main only, when a Gradle input changes, with contents write on that job only (M2-203)
-        run: python3 -I scripts/check_dependency_submission.py
-      - name: Nix dev shell check tests (M1-96)
-        run: python3 -I scripts/test_check_nix_shell.py
-      - name: Nix dev shell files (flake.nix, shell.nix, flake.lock) match package-lock.json and verify.sh and CI are wired (M1-96; static, no network)
-        run: python3 -I scripts/check_nix_shell.py
-      - name: agent_metrics.py tests
-        run: python3 -I scripts/test_agent_metrics.py
-      - name: docs/agent-metrics.csv is up to date
-        run: python3 -I scripts/agent_metrics.py --check
+      # M2-224 (CI speed review, proposal 6): the list runs four at a time; each command's output is one block of the log, and one
+      # that fails, is killed, hangs, cannot start or was never started fails the job. The checks of this job's commands
+      # (scripts/ci_jobs.py `expand`) read the step only in exactly this form. Commands that share a file, a port or a fixed path
+      # must not be in the list.
+      - name: script tests and checks, four at a time
+        run: |
+          python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'
+          python3 -I scripts/test_ci_scope.py
+          python3 -I scripts/test_dependency_floors.py
+          python3 -I scripts/dependency_floors.py
+          python3 -I scripts/test_check_build_guards.py
+          python3 -I scripts/check_build_guards.py
+          python3 -I scripts/test_check_java_api_level.py
+          python3 -I scripts/test_check_pit_config.py
+          python3 -I scripts/check_pit_config.py
+          python3 -I scripts/test_failing_tests.py
+          python3 -I scripts/test_emulator_retries.py
+          python3 -I scripts/test_yaml_load.py
+          python3 -I scripts/test_tasks.py
+          python3 -I scripts/test_state_body.py
+          python3 -I scripts/test_usage_gate.py
+          python3 -I scripts/test_verify_steps.py
+          python3 -I scripts/test_issue_forms.py
+          python3 -I scripts/issue_forms.py
+          python3 -I scripts/test_collab_inbox.py
+          python3 -I scripts/test_orch_wake.py
+          python3 -I scripts/test_accident_check.py
+          python3 -I scripts/test_spawn_msg.py
+          python3 -I scripts/test_findings.py
+          python3 -I scripts/test_round_rows.py
+          python3 -I scripts/test_handover_check.py
+          python3 -I scripts/test_defer.py
+          python3 -I scripts/test_pipeline_e2e.py
+          python3 -I scripts/test_approve_facts.py
+          python3 -I scripts/test_approver_rules.py
+          python3 -I scripts/test_pr_size.py
+          python3 -I scripts/test_pr_next.py
+          python3 -I scripts/test_review_block.py
+          python3 -I scripts/test_session_sweep.py
+          python3 -I scripts/test_session_sweep_script.py
+          python3 -I scripts/test_session_sweep_post.py
+          python3 -I scripts/test_session_sweep_plan.py
+          python3 -I scripts/test_orch_delegation.py
+          python3 -I scripts/test_orchestrator_skill.py
+          python3 -I scripts/orchestrator_skill.py
+          python3 -I scripts/test_repo_slug.py
+          python3 -I scripts/test_merge_ready.py
+          python3 -I scripts/test_status_visual.py
+          python3 -I scripts/test_status_page.py
+          python3 -I scripts/test_status_publish.py
+          python3 -I scripts/test_status_graph.py
+          python3 -I scripts/test_status_workflow.py
+          python3 -I scripts/test_rules_readback.py
+          python3 -I scripts/test_min_version_check.py
+          python3 -I scripts/test_play_upload.py
+          python3 -I scripts/test_rules_deploy.py
+          python3 -I scripts/check_rules_deploy.py
+          python3 -I scripts/test_play_gate.py
+          python3 -I scripts/test_play_ci_green.py
+          python3 -I scripts/test_check_play_internal.py
+          python3 -I scripts/check_play_internal.py
+          python3 -I scripts/test_build_site.py
+          python3 -I scripts/test_pages_deploy.py
+          python3 -I scripts/check_pages_deploy.py
+          python3 -I scripts/test_check_prompt_labels.py
+          python3 -I scripts/check_prompt_labels.py
+          python3 -I scripts/tasks.py validate
+          python3 -I scripts/test_process_docs.py
+          python3 -I scripts/test_docs_check.py
+          python3 -I scripts/docs_check.py
+          python3 -I scripts/test_trace_check.py
+          python3 -I scripts/trace_check.py check
+          python3 -I scripts/test_coverage_model.py
+          python3 -I scripts/coverage_model.py
+          python3 -I scripts/test_design_tokens.py
+          python3 -I scripts/design_tokens.py
+          python3 -I scripts/test_wireframes_safety.py
+          python3 -I scripts/wireframes_safety.py
+          python3 -I scripts/test_screenshots.py
+          python3 -I scripts/check_screenshots.py
+          python3 -I scripts/test_check_ui_emulators.py
+          python3 -I scripts/check_ui_emulators.py
+          python3 -I scripts/test_startup_measure.py
+          python3 -I scripts/test_startup_measure_sets.py
+          python3 -I scripts/test_startup_measure_prtt.py
+          python3 -I scripts/test_startup_measure_phone.py
+          python3 -I scripts/test_startup_upgrade.py
+          python3 -I scripts/test_frame_budget.py
+          python3 -I scripts/test_check_startup_workflow.py
+          python3 -I scripts/check_startup_workflow.py
+          python3 -I scripts/test_release_launch.py
+          python3 -I scripts/test_check_release_smoke.py
+          python3 -I scripts/check_release_smoke.py
+          python3 -I scripts/test_check_ci_hardening.py
+          python3 -I scripts/check_ci_hardening.py
+          python3 -I scripts/test_check_dependency_submission.py
+          python3 -I scripts/check_dependency_submission.py
+          python3 -I scripts/test_check_nix_shell.py
+          python3 -I scripts/check_nix_shell.py
+          python3 -I scripts/test_agent_metrics.py
+          python3 -I scripts/agent_metrics.py --check
+          EOF
 
   python-lint:
     name: python-lint
