@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3330" viewBox="0 0 880 3330" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 352/355; M2 Inventory lists 344/380; M3 Undo and redo 10/39; M4 Packing lists and trips 2/26; M5 Barcode scanning 0/0; M6 Release 46/50; MO Owner backlog 18/32), 10 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3330" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3330" viewBox="0 0 880 3330" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 352/355; M2 Inventory lists 344/380; M3 Undo and redo 11/42; M4 Packing lists and trips 2/26; M5 Barcode scanning 0/0; M6 Release 46/50; MO Owner backlog 18/32), 13 PRs waiting, 16 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3330" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-24 10:59 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-24 11:14 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 19. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -106,12 +106,12 @@
 <text x="60" y="932" class="muted">+24 more open tasks</text>
 <rect x="24" y="956" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="980" class="fg h">M3 Undo and redo</text>
-<text x="840" y="980" class="fg" text-anchor="end">25%  10/39</text>
+<text x="840" y="980" class="fg" text-anchor="end">26%  11/42</text>
 <text x="40" y="998" class="muted s">Undo and redo of my own changes in each list, without a step limit; a conflict shows its other side.</text>
 <rect x="40" y="1010" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1010" width="164" height="8" rx="3" class="bar"/>
+<rect x="40" y="1010" width="167" height="8" rx="3" class="bar"/>
 <polyline points="40,1038 43,1041 48,1034" class="tick mk-done"/>
-<text x="60" y="1042" class="ok">10 done</text>
+<text x="60" y="1042" class="ok">11 done</text>
 <polygon points="39,1058 44,1053 49,1058 44,1063" class="bad mk-owner"/>
 <text x="60" y="1062" class="bad">owner to-do</text>
 <text x="180" y="1062" class="fg h">M3-O4</text>
@@ -135,8 +135,8 @@
 <text x="60" y="1184" class="bad">owner to-do</text>
 <text x="180" y="1184" class="fg h">M3-O8</text>
 <text x="262" y="1184" class="fg">A throwaway Firebase project to try the history query for real</text>
-<circle cx="44" cy="1200" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1204" class="ok">ready</text>
+<polygon points="39,1204 49,1204 44,1195" class="info mk-progress"/>
+<text x="60" y="1204" class="info">in progress #1452</text>
 <text x="180" y="1204" class="fg h">M3-04.1</text>
 <text x="262" y="1204" class="fg">Data, step 1: undo and redo of my own changes since the list was opened</text>
 <rect x="40" y="1216" width="8" height="8" class="warn mk-blocked"/>
@@ -169,7 +169,7 @@
 <text x="180" y="1394" class="fg h">M3-10</text>
 <text x="262" y="1394" class="fg">Rules 3: the fuzz model covers the history, and compat-1 runs on a list with…</text>
 <text x="262" y="1408" class="muted s">waits on M3-09</text>
-<text x="60" y="1428" class="muted">+17 more open tasks</text>
+<text x="60" y="1428" class="muted">+19 more open tasks</text>
 <rect x="24" y="1452" width="832" height="526" rx="6" class="card"/>
 <text x="40" y="1476" class="fg h">M4 Packing lists and trips</text>
 <text x="840" y="1476" class="fg" text-anchor="end">7%  2/26</text>
@@ -350,13 +350,13 @@
 <text x="24" y="2862" class="fg h">#1405</text>
 <text x="80" y="2862" class="fg">M2-216: an app test on the emulators counts at the integr…</text>
 <text x="856" y="2862" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2884" class="fg h">#1423</text>
-<text x="80" y="2884" class="fg">M3-11: the other side of a conflict</text>
+<text x="24" y="2884" class="fg h">#1424</text>
+<text x="80" y="2884" class="fg">M2-135.3: remove the deletion exemption for the two pro…</text>
 <text x="856" y="2884" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2906" class="fg h">#1436</text>
 <text x="80" y="2906" class="fg">M2-217.1: CI runs the release-gate self-test on a change o…</text>
 <text x="856" y="2906" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2928" class="muted">+2 more</text>
+<text x="24" y="2928" class="muted">+5 more</text>
 <text x="24" y="2962" class="fg h">BLOCKERS</text>
 <text x="856" y="2962" class="muted s" text-anchor="end">16 open</text>
 <line x1="24" y1="2970" x2="856" y2="2970" class="rule"/>
