@@ -1,6 +1,5 @@
 """ORCHESTRATION §2.0 kind 1 (M2-219): its shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
-Run: python3 -I scripts/test_exempt_kinds.py
-"""
+Run: python3 -I scripts/test_exempt_kinds.py"""
 
 import base64
 import json
@@ -86,9 +85,9 @@ REGISTRY = "https://registry.npmjs.org/"
 
 
 def lock(resolved=f"{REGISTRY}@types/node/-/node-22.20.7.tgz", **entry):
-    entry = {"version": "22.20.7", "resolved": resolved, "integrity": "sha512-ab", **entry}
-    text = json.dumps({"lockfileVersion": 3, "packages": {"": {}, "node_modules/@types/node": entry}})
-    return file("firebase/package-lock.json", before="{}", after=text)
+    old = {"": {}, "node_modules/react-is-18": {"name": "react-is", "resolved": "an alias the change leaves as it was"}}
+    packages = {**old, "node_modules/@types/node": {"version": "22.20.7", "resolved": resolved, "integrity": "sha512-ab", **entry}}
+    return file("firebase/package-lock.json", before=json.dumps({"packages": old}), after=json.dumps({"packages": packages}))
 
 
 NPM = [file("firebase/package.json", before=PACKAGE, after=PACKAGE_BUMP), lock()]
@@ -134,10 +133,8 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             with self.subTest(after=after):
                 self.fails([file("firebase/package.json", before=PACKAGE, after=after)])
 
-    def test_an_exempt_commit_is_no_failing_test_for_a_later_one(self):
+    def test_an_exempt_commit_is_no_failing_test_for_a_later_one_and_hides_none(self):
         self.assertIn("scripts/x.py", self.fails(BUMP, [CODE]))
-
-    def test_a_test_commit_still_counts_after_an_exempt_one(self):
         self.passes(BUMP, [TEST], [CODE])
 
     def test_a_merge_commits_own_change_is_not_passed_over(self):
@@ -157,11 +154,6 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
     def test_a_cut_off_file_list_or_a_rename_is_not_proven(self):
         self.fails([*BUMP, *(file(f"docs/{n}.md") for n in range(300))])
         self.fails([file("docs/x.py", status="renamed", previous_filename="scripts/x.py"), *BUMP])
-
-    def test_the_wiring_of_the_checks_is_no_doc_beside_a_bump(self):
-        for name in (".github/workflows/ci.yml", "scripts/verify.sh"):
-            with self.subTest(name=name):
-                self.fails([*BUMP, file(name, "+run: 'true'")])
 
     def test_every_commit_beside_an_exempt_one_is_harmless(self):
         for other in (
@@ -195,22 +187,19 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
             with self.subTest(after=bad.get("_after")):
                 self.fails([bad])
 
-    def test_only_the_repositorys_own_dependency_files_count(self):
-        self.fails([file("app/src/main/assets/package.json", before=PACKAGE, after=PACKAGE_BUMP)])
-
-    def test_a_dynamic_version_fails(self):
-        for after in (BUMPED.replace('"35.3.0"', '"35.+"'), BUMPED.replace('"35.3.0"', '"35.x"')):
-            with self.subTest(after=after[:60]):
-                self.fails([file(CATALOG, before=TOML, after=after)])
-
-    def test_a_checksum_that_changes_with_no_version_fails(self):
-        self.fails([file(METADATA, *SHA_LINES)])
-
-    def test_a_patch_the_api_cut_short_fails(self):
-        self.fails([BUMP[0], {**file(METADATA, *SHA_LINES), "additions": 500}])
-
-    def test_a_json_value_of_another_type_is_a_change(self):
-        self.fails([file("firebase/package.json", before='{"private": true}', after='{"private": 1}')])
+    def test_other_hidden_changes_fail(self):
+        for what, commit in (
+            ("another package.json", [file("app/src/main/assets/package.json", before=PACKAGE, after=PACKAGE_BUMP)]),
+            ("any 35.x version", [file(CATALOG, before=TOML, after=BUMPED.replace('"35.3.0"', '"35.+"'))]),
+            ("any 35.x version", [file(CATALOG, before=TOML, after=BUMPED.replace('"35.3.0"', '"35.x"'))]),
+            ("a checksum swapped with no version", [file(METADATA, *SHA_LINES)]),
+            ("a patch the API cut short", [BUMP[0], {**file(METADATA, *SHA_LINES), "additions": 500}]),
+            ("the CI workflow beside a bump", [*BUMP, file(".github/workflows/ci.yml", "+run: 'true'")]),
+            ("verify.sh beside a bump", [*BUMP, file("scripts/verify.sh", "+true")]),
+            ("true to 1", [file("firebase/package.json", before='{"private": true}', after='{"private": 1}')]),
+        ):
+            with self.subTest(what):
+                self.fails(commit)
 
 
 class NotProvenYet(Case):  # kind 2, M2-219.1; case #1418 commit c127fa9

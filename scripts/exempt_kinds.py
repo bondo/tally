@@ -1,6 +1,6 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
-Here: kind 1, only version, lock, checksum and licence-list values differ. Kind 2 is in approve_facts.py; 3 and 4: M2-219.1.
+Here: kind 1, only version, lock, checksum and licence-list values differ. Kinds 2, 3 and 4 are not proven yet (M2-219.1).
 """
 
 from __future__ import annotations
@@ -17,24 +17,18 @@ Read = Callable[[str, bool], str]  # (path, after) -> the file's text before or 
 FILE_LIMIT = 300  # one page of a commit's files; a list this long may be cut off
 CATALOG, METADATA = "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
 LICENCES = "config/licensee/google-sdk-terms.txt"
+NPM_MANIFEST, NPM_LOCK = "firebase/package.json", "firebase/package-lock.json"
+WIRING = ("scripts/verify.sh", ".github/workflows/")  # they run the checks, so no document beside an exempt commit
 CHECKSUM_RE = re.compile(
     r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*'
 )
 LICENCE_RE = re.compile(r"\s*(?:[\w.-]+:[\w.-]+:[\w.+-]+\s*)?(?:#.*)?")
-VERSION_RE = re.compile(r"\d[\w.+-]*")
-NPM_VERSION_RE = re.compile(r"[\^~]?\d[\w.+-]*")
+VERSION_RE = re.compile(r"(?!.*\.[xX]\b)\d[\w.-]*(?:\+[\w.-]+)?")  # one version: no `1.+`, no `1.x`
+NPM_VERSION_RE = re.compile(r"[\^~]?" + VERSION_RE.pattern)
 NPM_SECTIONS = ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides")
+
 class Unproven(Exception):
     """The script cannot prove that the commit is one of the kinds."""
-
-
-def base_name(path: str) -> str:
-    return path.rsplit("/", 1)[-1]
-
-
-def is_dependency_path(path: str) -> bool:
-    name = base_name(path)
-    return path in (CATALOG, METADATA, LICENCES) or name in ("package.json", "package-lock.json")
 
 
 def changed_lines(f: File) -> tuple[list[str], list[str]]:
@@ -44,6 +38,8 @@ def changed_lines(f: File) -> tuple[list[str], list[str]]:
         raise Unproven(f"the API gives no patch for {f['filename']}")
     lines = patch.split("\n")
     out = [x[1:] for x in lines if x.startswith("-")], [x[1:] for x in lines if x.startswith("+")]
+    if [len(x) for x in out] != [f.get("deletions"), f.get("additions")]:
+        raise Unproven(f"the patch of {f['filename']} is not the whole change")
     if not all(x.replace("\t", " ").isprintable() for side in out for x in side):
         raise Unproven(f"{f['filename']} has an unprintable character in a changed line")
     return out
@@ -71,16 +67,31 @@ def without_versions(path: str, text: str) -> Any:
     return data
 
 
-def dependency_update(f: File, read: Read) -> None:
-    path, name = f["filename"], base_name(f["filename"])
-    if name == "package-lock.json":
-        return  # a lock file: every change is a lock change
-    if path == CATALOG or name == "package.json":
+def from_registry(before: str, after: str) -> None:
+    """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum."""
+    old = json.loads(before)["packages"]
+    for key, entry in json.loads(after)["packages"].items():
+        url = rf"https://registry\.npmjs\.org/{re.escape(key.rsplit('node_modules/', 1)[-1])}/-/[\w.+-]+\.tgz"
+        if key and entry != old.get(key) and not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):
+            raise Unproven(f"{NPM_LOCK}: {key} is not the registry's own package")
+
+
+def prove_file(f: File, read: Read) -> None:
+    """The change of one file is a change of versions, locks, checksums or licence lines only."""
+    path = f["filename"]
+    if f.get("status") != "modified":
+        raise Unproven(f"{path} is {f.get('status') or 'of no known status'}, not modified")
+    if path not in (CATALOG, METADATA, LICENCES, NPM_MANIFEST, NPM_LOCK):
+        raise Unproven(f"{path} is no version, lock, checksum or licence-list file")
+    if path in (CATALOG, NPM_MANIFEST, NPM_LOCK):
         try:
-            same = without_versions(path, read(path, False)) == without_versions(path, read(path, True))
-        except (ValueError, AttributeError) as e:
+            if path == NPM_LOCK:
+                from_registry(read(path, False), read(path, True))
+                return
+            before, after = (json.dumps(without_versions(path, read(path, side)), sort_keys=True, default=str) for side in (False, True))
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
             raise Unproven(f"{path} cannot be parsed ({type(e).__name__})") from e
-        if not same:
+        if before != after:
             raise Unproven(f"{path} changes more than versions")
         return
     removed, added = changed_lines(f)
@@ -94,14 +105,13 @@ def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read) -> s
     if len(files) >= FILE_LIMIT:
         raise Unproven(f"{len(files)} files: the list may be cut off")
     for f in files:
+        if f["filename"].startswith(WIRING):
+            raise Unproven(f"{f['filename']} runs the checks")
         if f.get("status") == "renamed" and kind_of(f.get("previous_filename") or "") != "doc":
             raise Unproven(f"{f['filename']} is renamed")
-    for f in files:
-        if kind_of(f["filename"]) == "doc":
-            continue
-        if f.get("status") != "modified":
-            raise Unproven(f"{f['filename']} is {f.get('status') or 'of no known status'}, not modified")
-        if not is_dependency_path(f["filename"]):
-            raise Unproven(f"{f['filename']} is no version, lock, checksum or licence-list file")
-        dependency_update(f, read)
+        if kind_of(f["filename"]) != "doc":
+            prove_file(f, read)
+    dropped = any(f["filename"] == METADATA and any("<sha" in x for x in changed_lines(f)[0]) for f in files)
+    if dropped and not any(f["filename"] == CATALOG for f in files):
+        raise Unproven(f"{METADATA} replaces or drops a checksum and no version changes")
     return "kind 1 (dependency update)"

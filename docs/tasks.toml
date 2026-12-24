@@ -10110,11 +10110,11 @@ notes = "Owner decision 8026202868 on #1430. The rule is in ORCHESTRATION 2.0; a
 
 [[task]]
 id = "M2-219.1"
-title = "Tooling: approve_facts.py proves test-first kinds 3 and 4"
+title = "Tooling: approve_facts.py proves test-first kinds 2, 3 and 4"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219"]
-notes = "Split from M2-219 (size). Code and tests are at commit ce63b1c of PR #1437 (git fetch origin pull/1437/head): restore kinds 3 and 4 and pip requirements locks of kind 1, tests first. Tooling env"
+notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: kinds 3 and 4, pip requirements locks, and kind 2 with a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Tooling env"
