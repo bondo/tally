@@ -24,5 +24,14 @@ interface PinnedLists {
     suspend fun unpin(listId: String): Pinning
 }
 
-/** The stored `pinned` field as list ids. */
-fun pinnedIds(stored: Any?): Set<String> = setOf(stored.toString()) - stored.toString()
+private val LIST_ID = Regex("[A-Za-z0-9]{20}")
+
+/**
+ * The stored `pinned` field as list ids. A missing field, one of another type and one with any entry that is not an
+ * auto-id read as none: the rules allow no build to write such a field.
+ */
+fun pinnedIds(stored: Any?): Set<String> {
+    val entries = stored as? List<*> ?: return emptySet()
+    val ids = entries.mapNotNull { entry -> (entry as? String)?.takeIf(LIST_ID::matches) }
+    return if (ids.size == entries.size) ids.toSet() else emptySet()
+}

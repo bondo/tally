@@ -47,9 +47,9 @@ internal object UserPayloads {
 
     fun memberName(name: String) = mapOf("displayName" to name)
 
-    fun pin(listId: String): Map<String, Any?> = emptyMap<String, Any?>() - listId
+    fun pin(listId: String) = mapOf("pinned" to Sentinel.ArrayUnion(listId))
 
-    fun unpin(listId: String): Map<String, Any?> = emptyMap<String, Any?>() - listId
+    fun unpin(listId: String) = mapOf("pinned" to Sentinel.ArrayRemove(listId))
 }
 
 /** Households, members, invites and the removed marker. */
