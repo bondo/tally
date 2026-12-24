@@ -7542,6 +7542,39 @@ notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, ar
 
 # slot 3
 [[task]]
+id = "M2-213"
+title = "One general message at the next start when changes were refused after a restart (review D-03)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128", "M2-213.1", "M2-213.2"]
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text)"
+
+[[task]]
+id = "M2-213.1"
+title = "Domain half of M2-213: keep what the server has not answered, and tell at the next start what did not land"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128"]
+notes = "area:sync-merge. QueuedRecord, LostAfterRestart and their fakes in core/domain and core/testing; no app code uses them before M2-213; the emulator tests of M2-213.2 are the integration level of this row too: tag them trace: M2-213.1"
+
+[[task]]
+id = "M2-213.2"
+title = "Data layer of M2-213: note each queued write on the record, and read back what landed"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213.1"]
+notes = "area:sync-merge. FirestoreServerCopy, the notes in the item and list commits, the session's clear, LostAfterRestartEmulatorTest; a patch is in comment 8009423512 on #1404, from before #1363 (merged), which also changed ItemCommits.kt. Pass null, not the estimated updatedAt, as the time before an edit of an item or list with an unsent write (S1-05 of #1404). A denial forgets the entry at once, so a process that ends before what follows it is queued again (the read-back, a tick or edit held for its item's create) tells nothing: close that or state it as accepted. Tests to add (R2-04 of #1404): a change denied while the app lives leaves the record empty, and a component test, as class A needs one; tag these two and the emulator tests with M2-213.2 as well"
+
+[[task]]
 id = "M2-203"
 title = "CI: the Gradle dependency list is submitted on main only, when build files change"
 milestone = "M2"

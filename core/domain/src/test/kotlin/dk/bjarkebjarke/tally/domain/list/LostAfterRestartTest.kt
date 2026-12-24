@@ -1,0 +1,226 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
+import dk.bjarkebjarke.tally.testing.FakeServerCopy
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.list
+import io.kotest.property.checkAll
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import java.time.Instant
+
+// trace: M2-213.1 SYNC-02.5
+
+private val BEFORE = Instant.EPOCH
+private val NOW = BEFORE.plusSeconds(1)
+private val LIST = Held(false, NOW)
+
+/** One phone over its processes: [store] stays, [start] begins the next process, with a record of its own. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private class Phone(
+    private val scope: TestScope,
+) {
+    val store = FakeQueuedChangeStore()
+    val server = FakeServerCopy()
+    var told = 0
+    private var runs = 0
+    lateinit var record: QueuedRecord
+    lateinit var lost: LostAfterRestart
+
+    fun start() {
+        record = QueuedRecord(store, scope.backgroundScope, "run${runs++}")
+        lost = LostAfterRestart(record, server)
+        lost.found.onEach { told++ }.launchIn(scope.backgroundScope)
+    }
+
+    fun queued(
+        change: ItemChange,
+        was: Instant? = null,
+    ) = record.queued("l", change.itemId, Wanted.by(change, was)).also { scope.runCurrent() }
+
+    /** The home's check, once: how often the message was told until now. */
+    suspend fun check(): Int {
+        lost.run()
+        scope.runCurrent()
+        return told
+    }
+}
+
+/** M2-213 (D-03): a change still unanswered when the process ended is compared with the server at the next start. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LostAfterRestartTest :
+    FunSpec({
+        val create = ItemChange.Create("i", have = true)
+        val tick = ItemChange.SetHave("i", have = true)
+        val edit = ItemChange.Edit("i")
+        val delete = ItemChange.Delete("i")
+
+        fun phoneTest(
+            name: String,
+            block: suspend TestScope.(Phone) -> Unit,
+        ) = test(name) { runTest { block(Phone(this).apply { start() }) } }
+
+        // The decision table: a change, what the server holds of its item once the queue was sent, whether it is lost.
+        listOf(
+            Triple(create, Held(true, NOW), false),
+            Triple(create, Held(false, NOW), false), // unticked by another member since
+            Triple(create, null, true), // a full list, or an Undo whose adder has left
+            Triple(tick, Held(true, NOW), false),
+            Triple(tick, Held(true, BEFORE), false), // ticked by another member before: nothing is lost
+            Triple(tick, Held(false, NOW), true),
+            Triple(tick, null, true), // removed by another member
+            Triple(edit, Held(false, NOW), false),
+            Triple(edit, Held(false, BEFORE), true), // not written since the edit
+            Triple(edit, null, true),
+            Triple(delete, null, false),
+            Triple(delete, Held(true, NOW), true), // another member ticked it meanwhile
+        ).forEach { (change, held, lost) ->
+            phoneTest("$change with $held on the server is ${if (lost) "told of once" else "not told of"}") { phone ->
+                phone.record.queued("l", "j", Wanted()) // another item of the list, which landed
+                phone.queued(change, was = BEFORE)
+                phone.start()
+                phone.server.lists["l"] = mapOf(null to LIST, "j" to LIST) + listOfNotNull(held?.let { "i" to it })
+                phone.check() shouldBe if (lost) 1 else 0
+                phone.store.changes.size shouldBe if (lost) 1 else 0 // kept until the message was shown
+                phone.lost.told()
+                runCurrent()
+                phone.store.changes shouldBe emptyList()
+                phone.server.reads to testScheduler.currentTime shouldBe (1 to 0L)
+            }
+        }
+
+        phoneTest("on unreadable lists a tick, a delete and a new list are lost, in one message") { phone ->
+            phone.record.queued("b", "i", Wanted.by(delete))
+            phone.record.queued("new", null, Wanted())
+            phone.record.queued("c", "i", Wanted())
+            phone.queued(tick)
+            phone.start()
+            phone.server.unanswered += setOf(1, 3, 6, 7, 8, 9) // "b" answers at the second try, "c" never
+            phone.check() shouldBe 1
+            phone.server.reads shouldBe 9
+            phone.store.changes.size shouldBe 4
+            phone.lost.told()
+            runCurrent()
+            phone.store.changes.map { it.listId } shouldBe listOf("c")
+        }
+
+        phoneTest("a new list and a rename that landed are not told of; a rename not written is") { phone ->
+            phone.record.queued("new", null, Wanted())
+            phone.record.queued("l", null, Wanted(was = Instant.MIN)) // landed since: the next one's time counts
+            phone.record.queued("l", null, Wanted(was = BEFORE))
+            runCurrent()
+            val left = phone.store.changes
+            phone.server.lists += mapOf("new" to mapOf(null to LIST), "l" to mapOf(null to LIST))
+            phone.start()
+            phone.check() shouldBe 0
+            phone.store.changes = left
+            phone.server.lists["l"] = mapOf(null to Held(false, BEFORE))
+            phone.check() shouldBe 1
+        }
+
+        phoneTest("a change answered while the process lived, or of a list deleted since, is forgotten") { phone ->
+            phone.record.queued("b", "j", Wanted())
+            phone.record.answered(phone.record.queued("b", "i", Wanted.by(tick)))
+            phone.queued(edit)
+            phone.record.deleted("l")
+            runCurrent()
+            phone.store.changes.map { it.itemId } shouldBe listOf("j")
+        }
+
+        phoneTest("this process's own changes are left to the denials") { phone ->
+            phone.queued(tick)
+            phone.check() shouldBe 0
+            phone.store.changes.size shouldBe 1
+        }
+
+        phoneTest("offline nothing is told and the changes stay for the next start") { phone ->
+            phone.queued(tick)
+            phone.start()
+            phone.server.sent = false
+            phone.check() shouldBe 0
+            phone.server.sent = true
+            phone.start()
+            phone.check() shouldBe 1
+        }
+
+        listOf(4 to 1, 5 to 0).forEach { (failing, told) ->
+            phoneTest("a read not answered $failing times: told $told times, kept for the next start") { phone ->
+                phone.queued(tick)
+                phone.start()
+                phone.server.unanswered += 1..failing
+                phone.check() shouldBe told
+                phone.server.reads to testScheduler.currentTime shouldBe (5 to 40_000L) // 10 s between the tries
+                phone.store.changes.size shouldBe 1
+            }
+        }
+
+        phoneTest("a message not shown before the process ended is told of again at the next start") { phone ->
+            phone.queued(tick)
+            repeat(2) {
+                phone.start()
+                phone.check() shouldBe it + 1
+            }
+            phone.lost.told()
+            phone.start()
+            phone.check() shouldBe 2
+        }
+
+        phoneTest("an item the user changes again while the check runs is left to that change's own answer") { phone ->
+            phone.record.queued("b", "i", Wanted())
+            phone.queued(tick)
+            phone.start()
+            phone.server.unanswered += setOf(1, 3, 4, 5, 6) // "b": the change comes 10 s after "l" was found lost
+            phone.server.onRead = { if (phone.server.reads == 3) phone.queued(tick.copy(have = false)) }
+            phone.check() shouldBe 0
+            phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(), Wanted(have = false))
+        }
+
+        phoneTest("a clear forgets every change, also one noted just before it, and tells when it could not") { phone ->
+            phone.record.queued("l", "i", Wanted.by(tick))
+            phone.record.clear() shouldBe true
+            runCurrent()
+            phone.store.changes shouldBe emptyList()
+            phone.store.writeFails = true
+            phone.record.clear() shouldBe false
+        }
+
+        test("property: over any restarts, what lands is silent, and what the server refused is told of") {
+            val changes = Arb.element(tick, tick.copy(have = false), edit, delete)
+            checkAll(Arb.list(changes, 1..6), Arb.boolean(), Arb.boolean()) { wishes, restarts, had ->
+                runTest {
+                    val phone = Phone(this).apply { start() }
+                    val before = Held(had, BEFORE)
+                    var held: Held? = before
+                    wishes.asSequence().takeWhile { held != null }.forEach { change ->
+                        phone.queued(change, held?.updatedAt?.takeIf { it == BEFORE }) // else not the server's time
+                        held = change.on(held)
+                        if (restarts) phone.start()
+                    }
+                    val left = phone.store.changes
+                    phone.start()
+                    phone.server.lists["l"] = mapOf(null to LIST) + (held?.let { mapOf("i" to it) }.orEmpty())
+                    phone.check() shouldBe 0
+                    phone.store.changes = left
+                    phone.server.lists["l"] = mapOf(null to LIST, "i" to before)
+                    // as it was again: nothing is lost, but for an edit made on the server's own copy
+                    phone.check() shouldBe if (held?.have == had && wishes.first() != edit) 0 else 1
+                }
+            }
+        }
+    })
+
+/** The item once this change of [held] landed. */
+private fun ItemChange.on(held: Held?): Held? =
+    when (this) {
+        is ItemChange.SetHave -> Held(have, NOW)
+        is ItemChange.Edit -> held?.copy(updatedAt = NOW)
+        else -> null
+    }
