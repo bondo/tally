@@ -70,6 +70,7 @@ TEST_DEPENDENCY_RE = re.compile(
 )
 # §2.0 kind 2: the same lines, or those of a new library the production code gets.
 LIBRARY_LINE_RE = re.compile(TEST_DEPENDENCY_RE.pattern.replace("(testImplementation|", "(implementation|api|testImplementation|"))
+TEST_SOURCE_RE = re.compile(r"(^|/)src/(test|androidTest)/")
 LIBRARY_RE = re.compile(
     r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
     r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
@@ -137,7 +138,7 @@ def test_only_dependencies(changed: Sequence[File], line_re: re.Pattern[str] = T
     is a component or checksum. A removed line, a new file, a patch the API left out or an unprintable character is none of these.
     Not checked: that the test uses the library, and which components the checksums are (transitive ones cannot be told apart).
     build-logic Kotlin and settings.gradle.kts are no dependency files here.
-    With LIBRARY_LINE_RE (kind 2) a line may also add a production library; the change then adds its catalog entry, and at least one."""
+    With LIBRARY_LINE_RE (kind 2) a line may also add a production library, whose catalog entry the change then adds."""
     deps = [f for f in changed if dependency_file(f["filename"])]
     if any(f.get("status") != "modified" or not f.get("patch") or diff_lines(f, "-") for f in deps):
         return set()
@@ -151,10 +152,12 @@ def test_only_dependencies(changed: Sequence[File], line_re: re.Pattern[str] = T
         if name in (CATALOG, METADATA):
             continue
         for line in lines:
+            if "/*" in line or "*/" in line:  # in a comment line too: inside a block comment it would end or open one
+                return set()
             if line.startswith("//"):
                 continue
             m = line_re.fullmatch(line)
-            if not m:
+            if not m or m.group(3) and m.group(1) in ("implementation", "api"):  # a production platform moves other libraries' versions
                 return set()
             sets = {"testImplementation": ("test",), "androidTestImplementation": ("androidTest",)}.get(m.group(1), ("test", "androidTest"))
             if not any(t.startswith(tuple(f"{name.removesuffix(BUILD_FILE)}src/{x}/" for x in sets)) for t in tests):
@@ -171,20 +174,32 @@ def test_only_dependencies(changed: Sequence[File], line_re: re.Pattern[str] = T
             versions.add(m.group(1))
         else:
             return set()
-    if line_re is LIBRARY_LINE_RE and (production - defined or not defined):
-        return set()
-    if not declared or versions - referenced or not all(exempt_kinds.CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
+    if production - defined or not declared or versions - referenced or not all(exempt_kinds.CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
         return set()
     return set(added)
 
 
+def module_of(library: Any) -> str:
+    """group:name of a version catalog's library entry, in any of its forms."""
+    if isinstance(library, str):
+        return ":".join(library.split(":")[:2])
+    return str(library.get("module") or f"{library.get('group')}:{library.get('name')}")
+
+
 def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt_kinds.Search) -> None:
-    """ORCHESTRATION §2.0 kind 2, proven strictly: the commit holds only a new library's lines, tests, documents and new source files of empty
-    stubs, whose top-level names no other file mentions (a stub could take over a call, as a `require` of its own package would).
-    Not checked: that the tests need the library or fail."""
+    """ORCHESTRATION §2.0 kind 2, proven strictly: the commit holds only the lines of a library new to the catalog, tests of the test source
+    sets, documents and new src/main files of empty stubs, whose top-level names no other file mentions (a stub could take over a call, as a
+    `require` of its own package would). Not checked: that the module was no transitive dependency, that the tests need the library and fail,
+    and that the later commit fills the stubs."""
     deps = test_only_dependencies(changed, LIBRARY_LINE_RE)
     if not deps or len(changed) >= exempt_kinds.FILE_LIMIT:
         raise exempt_kinds.Unproven("the dependency lines do not add a new library with a test of its module, or the file list may be cut off")
+    try:
+        had, has = (tomllib.loads(read(CATALOG, side)).get("libraries", {}) for side in (False, True))
+        if again := [k for k, v in has.items() if k not in had and module_of(v) in map(module_of, had.values())]:
+            raise exempt_kinds.Unproven(f"the catalog already has the module of {again[0]}: no new library")
+    except (ValueError, AttributeError) as e:
+        raise exempt_kinds.Unproven(f"{CATALOG} cannot be parsed ({type(e).__name__})") from e
     names: set[str] = set()
     for f in changed:
         path = f["filename"]
@@ -194,7 +209,11 @@ def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt
                 raise exempt_kinds.Unproven(f"{path} does more than add licence lines")
         elif f.get("status") == "added" and "/src/main/" in path and path.endswith(".kt"):
             names |= exempt_kinds.stub_names(path, read(path, True))
-        elif "/src/main/" in path or not harmless(f):
+        elif not (
+            f.get("status") in ("added", "modified")
+            and harmless(f)
+            and (TEST_SOURCE_RE.search(path) or "src" not in path.split("/") and kind_of(path) == "doc")
+        ):
             raise exempt_kinds.Unproven(f"{path} is no new source file, test, document or dependency file")
     if not names:
         raise exempt_kinds.Unproven("no new source file declares a stub")
@@ -371,7 +390,7 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
                         return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub; {by_hand}"
                     return "PASS", (
                         f"commit {c['sha'][:7]} is kind 2 (new library with its tests and empty stubs); a later commit brings the behaviour "
-                        f"(that the tests need the library and fail is not checked){'; '.join(['', *taken])}"
+                        f"(that the tests need the library and fail, and that it fills the stubs, is not checked){'; '.join(['', *taken])}"
                     )
                 return "PASS", (
                     f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "

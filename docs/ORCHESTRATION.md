@@ -145,7 +145,7 @@ Everything that changes behaviour stays test-first; any other shape takes an exc
 dependency (`testImplementation`, `androidTestImplementation`) added with the first test that uses it (7804682580), and a compile stub in the
 failing-test commit when a later commit changes code (7688187519 item 1). `scripts/approve_facts.py` passes only what it can prove from the diff
 and names the kind (kinds 1, 2 and 4, and 3 with no deleted test; a deleted test: M2-219.1.2); the approver may apply this rule by hand to a FAIL.
-Kind 2 passes only when the new source files hold only types and functions with empty bodies.
+Kind 2 passes only when the catalog gets a module it did not have and the new `src/main` files hold only types and functions with empty bodies.
 
 ### 2.1 Session tags
 

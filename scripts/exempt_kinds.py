@@ -55,11 +55,13 @@ MODIFIERS = tuple(
     )
 )
 # Kind 2, matched on a stub's code tokens joined by one space, a string without a template written as TEXT: nothing here can run.
-PART = r"(?:(?!(?:val|var|by|fun|class|object|interface)\b)\w+|@ Composable|[.,:<>?()*-]) "  # of a signature: no "=" and no brace
+WORD = r"(?:(?!(?:val|var|by|fun|class|object|interface)\b)\w+|@ Composable|[.,:<>?*-]) "  # of a signature: no "=" and no brace
+PART = rf"(?:{WORD}|[()] )"
+GROUP = rf"\( (?:{WORD}|\( (?:{WORD})*\) )*\) "  # a function type, one level of parentheses inside it
 STUB_BODY = rf"(?:= TODO \( (?:{chr(0)} )?\) |= Unit |\{{ (?:TODO \( (?:{chr(0)} )?\) )?\}} )"
 MODIFIER = r"(?:(?:private|internal|public|protected|suspend|sealed|data|@ Composable) )*"
-STUB_FUN = rf"{MODIFIER}fun (?:< (?:{PART})*> )?(?:[\w<>,?. ]*?\. )?(\w+) \( (?:{PART})*"
-STUB_TYPE = rf"{MODIFIER}(?:class|interface|object) (\w+) (?:\( (?:(?:va[lr]|private|internal) |{PART})*?\) )?"
+STUB_FUN = rf"{MODIFIER}fun (?:< (?:{WORD})*> )?(?:[\w<>,?. ]*?\. )?(\w+) \( (?:{PART})*"
+STUB_TYPE = rf"{MODIFIER}(?:class|interface|object) (\w+) (?:\( (?:(?:va[lr]|private|internal) |{WORD}|{GROUP})*\) )?"
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a space, a line break or a "{" in it is not read as code
 
 
@@ -327,7 +329,8 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
 
 
 def stub_names(path: str, text: str) -> set[str]:
-    """The top-level names of a Kotlin file that declares only types and functions with empty bodies; Unproven for anything else."""
+    """The top-level names of a Kotlin file in the app's package of its folder that declares only types and functions with empty bodies;
+    Unproven for anything else."""
     words: list[str] = []
     quote = ""
     for token in (t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")):
@@ -349,7 +352,10 @@ def stub_names(path: str, text: str) -> set[str]:
         at = m.end() if m else at
         return m
 
-    take(r"(?:package (?:\w+ \. )*\w+ )?")
+    # In another package it could take a library class's place, which no search for its name shows.
+    folder = re.search(r"/src/main/(?:kotlin|java)/(dk/bjarkebjarke/tally(?:/\w+)*)/[^/]+$", path)
+    if not folder or not take("package " + folder.group(1).replace("/", r" \. ") + r" (?!\. )"):
+        raise Unproven(f"{path} is not in the app's package of its folder")
     while m := take(r"import (?:\w+ \. )*(\w+) "):
         if m.group(1) in ("TODO", "Unit"):
             raise Unproven(f"{path} imports another {m.group(1)}")

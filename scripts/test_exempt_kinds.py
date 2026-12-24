@@ -667,7 +667,6 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             "fun a(): Int class B {}",
             "fun a(): Int object B {}",
             "fun a(): Int interface B {}",
-            "fun <T> require(ok: T, m: () -> suspend () -> Unit) {}",  # no function type among type parameters: the name read would be wrong
         ):
             with self.subTest(text):
                 self.assertIn("by hand", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
@@ -742,6 +741,8 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
         self.assertEqual(shas, ["1" * 40])  # the stub's commit, not the head
         text = self.fails([*LIBRARY, stub(PKG + "fun require(ok: Boolean) {}")], NEXT, search=lambda sha, names: ["app/Main.kt"])
         self.assertIn("app/Main.kt", text)
+        greedy = stub(PKG + "fun <T> require(ok: T, m: () -> suspend () -> Unit) {}")  # the name is `require`, not a later word
+        self.fails([*LIBRARY, greedy], NEXT, search=lambda sha, names: ["app/Main.kt"] if "require" in names else [])
 
 
 if __name__ == "__main__":
