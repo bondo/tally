@@ -185,6 +185,8 @@ class OtherSideTest :
             find(edit, showed(undo, ConflictHalf.Before)) shouldBe null
             find(edit, showed(undo, half = null)) shouldBe null
             find(edit, showed(undo, of = "4")) shouldBe null
+            val redo = MY to showed(Edit(OAT, SKIMMED)).second.copy(undoes = null, redoes = "5")
+            find(edit, showed(undo, n = 8), redo) shouldBe OtherSide(OAT, NAME)
             // My late Undo landed on her name, the same as the one it took back.
             find(late(Edit(SKIMMED, SAW)), showed(Edit(SAW, SKIMMED))) shouldBe OtherSide(SKIMMED, NAME)
             find(late(Remove(SKIMMED.item(), mine = false)), showed(Add(SKIMMED.item()))) shouldBe
@@ -208,6 +210,10 @@ class OtherSideTest :
                 val early = if (write == edit) undo else Add(OAT.item())
                 find(oat, milk, write, showed(early))?.run { fields.name to by } shouldBe ("Milk" to setOf(HER))
             }
+            find(oat, milk, edit, showed(undo, seen = 1, n = 8), showed(Edit(OAT, SAW), seen = 8)) shouldBe
+                OtherSide(SAW, NAME, by = setOf(HER))
+            find(oat, entry(HER, 2, Edit(OAT, SKIMMED)), edit, showed(undo, seen = 1)) shouldBe
+                OtherSide(SKIMMED, NAME, by = setOf(HER))
         }
 
         test("a part of their logs is gone: what my Undo showed counts over what it had seen, not over later ones") {
