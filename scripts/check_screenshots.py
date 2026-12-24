@@ -3,7 +3,8 @@
   * verify.sh runs the gate's tests, this check and `scripts/screenshots.sh verify` as active steps,
   * ci.yml's `tasks` job runs the tests and this check; the `screenshots` job (ci.yml or ci-slow.yml, M2-206) runs the gate, then uploads the Roborazzi
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
-    commands' steps can be skipped (`if:`, except the gate on the documents-only answer, M2-278), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
+    commands' steps can be skipped (`if:`, except the gate on the documents-only answer, M2-278),
+    allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
   * the golden set under app/src/test/screenshots is exactly, for every screen found by name, the pairwise set of GoldenCases.kt
     (M2-75: light and dark x en and da, Danish light and English dark at 200 %, offline cases on the Lists and open-list screens;
