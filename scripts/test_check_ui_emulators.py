@@ -254,7 +254,8 @@ class Wiring(unittest.TestCase):
         want = {upload["name"].replace("${{ matrix.part }}", h): f"{upload['path']}/{h}" for h in halves}
         self.assertEqual(len(want), 2)
         self.assertEqual(got, want)
-        self.assertEqual({f"{coverage_impact.DEVICE_OUTPUTS}/{folder}" for _kind, folder, glob in coverage_impact.DEVICE_DATA if glob == "*.ec"}, set(got.values()))
+        wanted = {f"{coverage_impact.DEVICE_OUTPUTS}/{folder}" for _kind, folder, glob in coverage_impact.DEVICE_DATA if glob == "*.ec"}
+        self.assertEqual(set(got.values()), wanted)
 
     # trace: M2-190.1
     def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:

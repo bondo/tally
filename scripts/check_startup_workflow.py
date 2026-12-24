@@ -220,7 +220,7 @@ def workflow_problems(root: Path) -> list[str]:
         out.append("startup.yml: reactivecircus/android-emulator-runner must be pinned at the ui-part job's sha")
     script = str((emulator.get("with") or {}).get("script", ""))
     if script.count(f"npx --no-install {EXEC} ") != 3:  # the measurement, the frame budget and the upgrade check, each in its own emulator suite
-        out.append(f"startup.yml: each script line (the measurement, the frame budget and the upgrade check) must run inside `{EXEC}`, as the ui job does")
+        out.append(f"startup.yml: each script line (the measurement, the frame budget and the upgrade check) must run inside `{EXEC}`, as the ui-part job does")
     if TC not in script:
         out.append(f"startup.yml: the script must pass{TC} (netem needs root; M2-43.2)")
     if SETS not in script:

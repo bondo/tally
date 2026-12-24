@@ -1,8 +1,8 @@
 name: CI slow
 
-# M2-206.1: the five jobs a draft skips (7956734919, M2-165). Marking a PR ready starts this file only: the quick jobs of ci.yml have already run
+# M2-206.1: the jobs a draft skips (7956734919, M2-165). Marking a PR ready starts this file only: the quick jobs of ci.yml have already run
 # on that commit. They get no `if` instead: GitHub counts a skipped job as passed, which would hide an earlier failure
-# (scripts/merge_ready.py, SLOW_JOBS, does not). Job names are the required check names. On a push to main ci.yml calls this file, so main has
+# (scripts/merge_ready.py, SLOW_JOBS, does not). Job names are the required check names, but for ui-part (M2-260). On a push to main ci.yml calls this file, so main has
 # one run per commit and the Play upload waits for these jobs too.
 on:
   pull_request:
