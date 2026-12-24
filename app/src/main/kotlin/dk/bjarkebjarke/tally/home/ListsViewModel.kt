@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.shownBy
+import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,14 @@ sealed interface ListsUiState {
     ) : ListsUiState
 }
 
+/** Who the lists are read for: who is signed in, and whether their email is verified (AUTH-06). */
+class ListsAccount
+    @Inject
+    constructor(
+        val me: CurrentMembership,
+        val email: EmailVerification,
+    )
+
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */
 @HiltViewModel
 class ListsViewModel
@@ -56,7 +65,7 @@ class ListsViewModel
     constructor(
         lists: Lists,
         lastOpened: LastOpenedStore,
-        me: CurrentMembership,
+        account: ListsAccount,
         details: HouseholdDetails,
         banners: BannerUpdates,
         private val sortStore: ListSortStore,
@@ -71,7 +80,13 @@ class ListsViewModel
         val uiState: StateFlow<ListsUiState> =
             retries
                 .flatMapLatest {
-                    listsState(lists, me, details, banners.updates(), view(lastOpened, sortStore, chosen, chosenType))
+                    listsState(
+                        lists,
+                        account.me,
+                        details,
+                        banners.updates(),
+                        view(lastOpened, sortStore, chosen, chosenType),
+                    )
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */

@@ -9,11 +9,13 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
+import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
+import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
@@ -22,6 +24,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -37,6 +40,7 @@ import java.time.Instant
 // trace: M2-96 LIST-01.7
 // trace: M2-152 LIST-01.3
 // trace: M2-198.1 LIST-07.1 LIST-07.2 LIST-07.3 LIST-07.5
+// trace: M2-233 LIST-01.1
 
 private fun list(
     id: String,
@@ -55,6 +59,7 @@ class ListsViewModelTest {
     private val connectivity = FakeConnectivity()
     private val banners = DeviceBannerUpdates(connectivity) { lists.unsent.updates }
     private val sortStore = FakeListSortStore()
+    private val email = FakeEmailVerification()
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -62,7 +67,8 @@ class ListsViewModelTest {
     @After
     fun resetDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = ListsViewModel(lists, opened, me, details, banners, sortStore)
+    private fun viewModel(source: Lists = lists) =
+        ListsViewModel(source, opened, ListsAccount(me, email), details, banners, sortStore)
 
     private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()
@@ -396,5 +402,52 @@ class ListsViewModelTest {
             model.listCreated(ListKind.COLLECTION)
             loaded(seen).type shouldBe ListTypeFilter.COLLECTION
             sortStore.type shouldBe ListTypeFilter.COLLECTION
+        }
+
+    /** M2-233: a new email account is signed in unverified, and the rules refuse its lists until it is verified. */
+    private fun seedUnverified() {
+        lists.seed(list("a", "sam"))
+        lists.unreadable = true
+        email.isVerified = false
+    }
+
+    private fun verify() {
+        lists.unreadable = false
+        email.isVerified = true
+    }
+
+    /** [lists], counting in [reads] how often the overview is read. */
+    private var reads = 0
+    private val counted =
+        object : Lists by lists {
+            override fun overview() = lists.overview().onStart { reads++ }
+        }
+
+    @Test
+    fun theListsShowWithoutARetryOnceTheEmailIsVerified() =
+        runTest {
+            seedUnverified()
+            val seen = states(viewModel())
+            verify()
+            val last = loaded(seen)
+            last.failed shouldBe false
+            ids(last) shouldBe listOf("a")
+        }
+
+    @Test
+    fun anUnverifiedAccountReadsNoListsAndSaysNoReadFailed() =
+        runTest {
+            seedUnverified()
+            val seen = states(viewModel(counted))
+            seen.distinct() shouldBe listOf(ListsUiState.Loading)
+            reads shouldBe 0
+        }
+
+    @Test
+    fun aVerifiedStartReadsTheListsOnce() =
+        runTest {
+            lists.seed(list("a", "sam"))
+            ids(states(viewModel(counted)).last()) shouldBe listOf("a")
+            reads shouldBe 1
         }
 }
