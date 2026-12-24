@@ -6919,6 +6919,28 @@ risk_class = "C"
 depends_on = []
 notes = "Finding U-05 of the review on #1207 (comment 7929277952). At 200 % Danish text the Create list button covered the end of the empty Lists text, and the last note of the sign-in and update screens was cut off. They scroll now; text of normal size stays where it was. Test first in LargeTextScrollTest."
 
+[[task]]
+id = "M2-210"
+title = "Flaky test: processdeath's return through Recents fails again (#1061)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-102.1"]
+notes = "Issue #1061 (comment 8004493346), owner decision MG8; ui job 158797312781: Recents was open with the app's card (the screen before the steps showed Select), neither the card click nor the centre tap returned within 20 s each, the device ended on the launcher's Home and the task was still Recent #1. Which tap led Home, and why, is in no log: hypothesis, a tap during the Recents entry animation lands beside the card and closes Recents. Fix: the return no longer depends on the launcher's picture: the launcher's own intent brings the task to the front, and the helper checks that the activity records are the ones from before (restored, not started anew). A failure shows the process, Recents tasks, system log lines and the screen. The Recents helpers in core/testing-android (ReturnChain, HomeScreen, RecentsFailureMessage, ActOnFresh) now have no caller; M2-210.1 removes them. Normal env (processdeath and core/testing-android only)"
+
+[[task]]
+id = "M2-210.1"
+title = "Remove the Recents return helpers that no test calls since M2-210"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-210"]
+notes = "R1-02 of PR #1394. In core/testing-android, ReturnChain, HomeScreen, RecentsFailureMessage and ActOnFresh and their four test files have had no caller since M2-210 (about 300 lines with the tests). Delete them; nothing else. Normal env"
+
 # slot 1
 
 [[task]]
@@ -9181,6 +9203,28 @@ risk = "normal"
 risk_class = "B"
 depends_on = []
 notes = "Follow-up #1266 (R1-02 of M2-141). The name goes into SavedStateHandle with the uid that typed it; another account never sees it. Emptied by a create, a join, a sign-out and on finding the user in a household."
+
+[[task]]
+id = "M2-217"
+title = "Tooling: CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #1004 (R1-01 of #1000). scripts/ci_scope.py reads the changed Kotlin and Java files of release-relevant module source sets, before and after; a file that names Dagger, Hilt or inject runs only scripts/test_google_services_release_gate.py. By content, so no module or entry point is missed by its file name. CI only: verify.sh's local-scope is unchanged. Tests first in scripts/test_ci_scope.py"
+
+[[task]]
+id = "M2-217.1"
+title = "Tooling: CI runs the release-gate self-test on a change of a manifest that release or benchmark merges"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-217"]
+notes = "Found in M2-217. test_google_services_release_gate.py also asserts on the release and benchmark merged manifests (cleartext, network security config, debuggable), but ci_scope.py still skips the AndroidManifest.xml of module source sets that a release or benchmark build merges: app/src/main, app/src/release and library modules such as core/data/src/main (app/src/benchmark already runs). Also app/src/release files that are not Kotlin or Java. Test first in scripts/test_ci_scope.py"
 
 # slot 8
 [[task]]

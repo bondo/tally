@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.processdeath
 
-import android.content.Context
 import android.content.Intent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -22,7 +21,6 @@ import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
  */
 class AppDriver {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val context: Context = instrumentation.targetContext
     val device: UiDevice = UiDevice.getInstance(instrumentation)
 
     /** The app's process id, or null while it has none. */
@@ -34,11 +32,7 @@ class AppDriver {
         shell("am force-stop $PACKAGE")
         shell("pm clear $PACKAGE")
         device.pressHome()
-        val intent =
-            checkNotNull(
-                context.packageManager.getLaunchIntentForPackage(PACKAGE),
-            ) { "$PACKAGE has no launcher activity" }
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         check(
             device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), LAUNCH_MS),
         ) { "$PACKAGE did not come to the front" }
@@ -86,11 +80,20 @@ class AppDriver {
 
     companion object {
         const val PACKAGE = "dk.bjarkebjarke.tally"
-        const val APP_LABEL = "Tally"
         const val LAUNCH_MS = 20_000L
         const val UI_MS = 15_000L
         private const val TASKS_MAX = 250
     }
+}
+
+/** The launcher's own intent for the app, with [flags]. */
+internal fun startApp(flags: Int) {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val intent =
+        checkNotNull(
+            context.packageManager.getLaunchIntentForPackage(AppDriver.PACKAGE),
+        ) { "${AppDriver.PACKAGE} has no launcher activity" }
+    context.startActivity(intent.addFlags(flags))
 }
 
 /** What the app shows, for a failure message: every node's resource id and text. */
@@ -108,7 +111,7 @@ internal fun UiDevice.screenSummary(): String =
         summarizeLabels(screenLabels(), SUMMARY_MAX)
 
 /** The labels of the foreground package; read again when a node goes stale while the screen redraws (M2-102.1). */
-internal fun UiDevice.screenLabels(): List<NodeLabel> =
+private fun UiDevice.screenLabels(): List<NodeLabel> =
     readFresh({ it is StaleObjectException }) {
         findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) }
     }
