@@ -111,8 +111,8 @@ JOB_PROBLEM = "startup.yml jobs.startup (parsed) is not equal to the frozen job 
 
 
 def _ui_steps(ci: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """The ui job's steps this workflow shares, by role; {} when the ui job no longer has them (check_ui_emulators reports that)."""
-    raw = ((ci.get("jobs") or {}).get("ui") or {}).get("steps")
+    """The ui-part job's steps this workflow shares, by role; {} when that job no longer has them (check_ui_emulators reports that)."""
+    raw = ((ci.get("jobs") or {}).get("ui-part") or {}).get("steps")
     steps = [s for s in raw if isinstance(s, dict)] if isinstance(raw, list) else []
 
     def uses(prefix: str) -> dict[str, Any]:
@@ -192,7 +192,7 @@ def workflow_problems(root: Path) -> list[str]:
     wf = yaml_load.safe_load(text)
     if not isinstance(wf, dict):
         return ["startup.yml is not a mapping"]
-    _name, ui_text, placed = ci_jobs.find(ci_jobs.read(root), "ui")
+    _name, ui_text, placed = ci_jobs.find(ci_jobs.read(root), "ui-part")
     ui = _ui_steps(yaml_load.safe_load(ui_text) or {})
     jobs = wf.get("jobs")
     job = jobs.get("startup") if isinstance(jobs, dict) else None

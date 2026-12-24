@@ -551,6 +551,13 @@ def slow_unrun(runs: list) -> list:
     return sorted(set(SLOW_JOBS) - ran)
 
 
+def overtaken(r: dict, runs: list) -> bool:
+    """Whether the skipped check run <r> of a slow job is an older answer than the workflow run of another slow job (M2-260): GitHub creates the check
+    run of a job with `needs` (`ui`) only when those jobs end, so after READY the draft's skip is the newest one while the parts still run."""
+    mine = workflow_run(r)
+    return r.get("name") in SLOW_JOBS and mine is not None and any(o.get("name") in SLOW_JOBS and (workflow_run(o) or 0) > mine for o in runs)
+
+
 def check_problems(api, repo, base, sha):
     """Required checks (from the base branch ruleset) and SLOW_JOBS that lack a latest successful run on <sha>."""
     ruleset = {
@@ -572,6 +579,8 @@ def check_problems(api, repo, base, sha):
             problems.append(f"required check {name}: missing (no check run on {sha[:7]})")
         elif r.get("status") != "completed":
             problems.append(f"required check {name}: pending ({r.get('status')})")
+        elif r.get("conclusion") == "skipped" and overtaken(r, runs):
+            problems.append(f"required check {name}: pending (a newer run has not reported it yet)")
         elif r.get("conclusion") != "success":
             problems.append(f"required check {name}: {r.get('conclusion')}")
     return problems

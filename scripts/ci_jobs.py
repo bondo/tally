@@ -11,6 +11,7 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 CI = "ci.yml"
 SLOW = "ci-slow.yml"
 CALLER_ID = "slow"
+PARTS = ("ui-part",)  # M2-260: skipped on a draft, but no check of its own to require: the required `ui` job waits for it
 # ci.yml's only job that calls a workflow: no required check of its own (the called jobs are), skipped on a PR. `$/` is this repository at the
 # running commit; zizmor refuses `./` here.
 CALLER = {"name": CALLER_ID, "if": "github.event_name == 'push'", "uses": f"$/.github/workflows/{SLOW}"}

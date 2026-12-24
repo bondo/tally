@@ -40,7 +40,7 @@ FLAG = "allowStandInRelease"
 JOB = "release-smoke"
 # The whole job, frozen like the `ui` job in check_ui_emulators.py: an allowlist fails closed where a deny list (--dry-run, -x, `; true`,
 # an upload, a signing secret, a quoted `"if": false`) can always be bypassed. Changing the job changes this mapping, in the same PR.
-# The emulator step and the KVM step equal the `ui` job's (a test compares them with check_ui_emulators.EXPECTED_UI); 45 minutes as there.
+# The emulator step and the KVM step equal the `ui-part` job's (a test compares them with check_ui_emulators.EXPECTED_PART); 45 minutes as there.
 SIGN_RUN = (
     "set -eu\n"
     'tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)\n'

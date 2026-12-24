@@ -248,6 +248,7 @@ step screenshots-tests python3 -I scripts/test_screenshots.py
 step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
+step ui-halves-tests python3 -I scripts/test_ui_halves.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
 step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
 step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py

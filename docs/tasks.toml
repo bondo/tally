@@ -6676,6 +6676,28 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # slot 0
 
 [[task]]
+id = "M2-260"
+title = "Tooling: the `ui` job runs as three parallel jobs behind a final `ui` job"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-206.1"]
+notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. The test runner splits the halves itself (numShards, shardIndex); scripts/ui_halves.py proves from the sources that each test is in exactly one, and after each half that it ran exactly its tests. merge_ready.py waits while a newer run has not reported `ui` yet. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: see the PR."
+
+[[task]]
+id = "M2-260.1"
+title = "Tooling: time each :core:data emulator test and shorten the slow ones without losing a check"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-260"]
+notes = "Second part of owner decision 8031249234 on #1430. The result XML of each half (core/data/build/outputs/androidTest-results) has the time of every test; scripts/ui_halves.py already reads those files. List the slowest, then shorten them (waits, repeated set-up) with every check kept. MT1: minutes of the two data parts of ui-part, before and after."
+
+[[task]]
 id = "M2-220"
 title = "Flaky test: sharing a new list no longer races its own create in the list emulator tests (#1434)"
 milestone = "M2"
