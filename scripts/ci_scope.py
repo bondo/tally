@@ -83,6 +83,7 @@ EMULATOR_READS = {
     "scripts/requirements-ci.txt",  # the job installs it
     "scripts/failing_tests.py",  # the job reads a failed run with it
     "scripts/emulator_retries.py",  # the job reports the connect retries with it
+    "scripts/coverage_impact.py",  # the job checks the :core:data coverage floor with it
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }
