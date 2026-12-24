@@ -118,17 +118,16 @@ internal object Conflicts {
 
     /**
      * What the step below it reverses, once [side] is shown: its Undo gives the values from before both, of the fields
-     * that someone else wrote and, while [all] of [edit] is on the list, of those without a conflict. What I wrote
-     * myself has its own step.
+     * that someone else wrote and of those that [edit] still has on the list, [there]. What I wrote myself has its own
+     * step.
      */
     fun before(
         edit: HistoryChange.Edit,
         side: OtherSide,
-        all: Boolean,
+        there: Set<ItemField>,
     ): HistoryChange.Edit {
         val after = edit.after.with(side.changed, side.fields)
-        val fields = if (all) edit.fields else side.changed
-        return HistoryChange.Edit(after.with(fields - side.mine, edit.before), after)
+        return HistoryChange.Edit(after.with(there + side.changed - side.mine, edit.before), after)
     }
 
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */

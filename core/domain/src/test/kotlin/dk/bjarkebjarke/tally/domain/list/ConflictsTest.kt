@@ -181,7 +181,7 @@ class ConflictsTest :
             world.by(ME, "Bread", rename("Bread", "Bun"), START)
             world.annas -= world.by(ANNA, "Bread", rename("Bun", "Soy bread"))
             world.by(ME, "Bread", rename("Soy bread", "Rye"))
-            world.all()
+            world.all() shouldContain OAT
             world.values(MILK).fields shouldBe ItemFields(MILK)
             world.all(undo = false)
             world.annas -= world.by(ANNA, MILK, rename(SKIMMED, "Soy milk"))
@@ -221,6 +221,20 @@ class ConflictsTest :
             world.tap(undo = false)
             world.values(MILK).fields shouldBe ItemFields(OAT, 1980)
             world.tap()
+            world.values(MILK).fields shouldBe ItemFields(MILK, 1980)
+        }
+
+        test("H4: the same after an early Undo, when the Redo of the whole edit puts on only the other year") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980, 2003))
+            world.offline(Edit(save.after, save.before), undoes = world.offline(save))
+            world.all() shouldBe listOf(OAT, MILK)
+            world.annas -= world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(MILK, 1980)))
+            world.by(ANNA, MILK, HistoryChange.SetHave(true))
+            world.all(undo = false)
+            world.values(MILK).fields shouldBe ItemFields(SKIMMED, 1980, 2003)
+            world.all()
             world.values(MILK).fields shouldBe ItemFields(MILK, 1980)
         }
 
