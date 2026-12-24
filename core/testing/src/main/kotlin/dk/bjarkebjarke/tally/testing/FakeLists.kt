@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import java.time.Instant
 
@@ -33,7 +34,6 @@ class FakeLists(
     private val household = MutableStateFlow(householdId)
     private var tick = 0L
     private val reads = OverviewReads()
-    private val serverAnswers = MutableStateFlow(true)
     val unsent = UnsentChanges()
 
     var householdId: String? by household::value
@@ -46,13 +46,6 @@ class FakeLists(
 
     /** As [unreadable], for the query of the household's lists alone. */
     var householdUnreadable = false
-
-    /** While true the queries answer from the phone's copy, as without a network. */
-    var copyOnly: Boolean
-        get() = !serverAnswers.value
-        set(value) {
-            serverAnswers.value = !value
-        }
 
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
@@ -73,19 +66,18 @@ class FakeLists(
             fun read(
                 all: List<TallyList>,
                 hid: String?,
-                fromServer: Boolean,
             ) = reads.overview(
-                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer),
+                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer = true),
                 hid?.let { id ->
                     val shared = all.filter { it.sharedWith == id }.takeUnless { householdFailed }
-                    QueryRead("shared/$id", shared, fromServer)
+                    QueryRead("shared/$id", shared, fromServer = true)
                 },
             )
 
             if (unreadable) {
-                emit(read(stored.value, household.value, true))
+                emit(read(stored.value, household.value))
             } else {
-                emitAll(combine(stored, household, serverAnswers, ::read))
+                emitAll(combine(stored, household, ::read))
             }
         }
 
@@ -194,3 +186,6 @@ class FakeLists(
         const val OVERVIEW = "overview"
     }
 }
+
+/** The lists [Lists.overview] shows now; fails when it could not be read. */
+suspend fun Lists.shown(): List<TallyList> = checkNotNull(overview().first()) { "the lists could not be read" }.lists

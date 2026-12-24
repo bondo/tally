@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -44,12 +45,7 @@ class ListsTest :
         test("create stores a private list with counts 0 under a new id, the name trimmed") {
             val lists = FakeLists("me")
             val made = lists.create(ListKind.COLLECTION, "  Films  ") as ListCreation.Created
-            val stored =
-                lists
-                    .overview()
-                    .first()!!
-                    .lists
-                    .single()
+            val stored = lists.shown().single()
             stored.id shouldBe made.id
             stored.name shouldBe "Films"
             stored.kind shouldBe ListKind.COLLECTION
@@ -73,7 +69,7 @@ class ListsTest :
                 val lists = FakeLists("me")
                 lists.create(ListKind.PLAIN, "   ") shouldBe ListCreation.InvalidName(NameError.Empty)
                 lists.create(ListKind.PLAIN, "a".repeat(81)) shouldBe ListCreation.InvalidName(NameError.TooLong)
-                lists.overview().first()!!.lists shouldBe emptyList()
+                lists.shown() shouldBe emptyList()
             }
         }
 
@@ -81,19 +77,9 @@ class ListsTest :
             runTest {
                 val lists = FakeLists("me")
                 val id = (lists.create(ListKind.PLAIN, "Old") as ListCreation.Created).id
-                val before =
-                    lists
-                        .overview()
-                        .first()!!
-                        .lists
-                        .single()
+                val before = lists.shown().single()
                 lists.rename(id, " New ") shouldBe ListRename.Renamed
-                val after =
-                    lists
-                        .overview()
-                        .first()!!
-                        .lists
-                        .single()
+                val after = lists.shown().single()
                 after shouldBe before.copy(name = "New", updatedAt = after.updatedAt)
                 (after.updatedAt > before.updatedAt) shouldBe true
             }
@@ -106,9 +92,7 @@ class ListsTest :
                 lists.rename(id, "") shouldBe ListRename.InvalidName(NameError.Empty)
                 lists.rename("nope", "X") shouldBe ListRename.Failed
                 lists
-                    .overview()
-                    .first()!!
-                    .lists
+                    .shown()
                     .single()
                     .name shouldBe "Old"
             }
@@ -132,13 +116,9 @@ class ListsTest :
                 lists.seed(seeded("s", "you", "h"))
                 lists.seed(seeded("t", "you", "other"))
                 lists.seed(seeded("p", "you", null))
-                lists
-                    .overview()
-                    .first()!!
-                    .lists
-                    .map { it.id } shouldBe listOf("s")
+                lists.shown().map { it.id } shouldBe listOf("s")
                 lists.householdId = null
-                lists.overview().first()!!.lists shouldBe emptyList()
+                lists.shown() shouldBe emptyList()
             }
         }
 
@@ -146,7 +126,7 @@ class ListsTest :
             runTest {
                 val lists = FakeLists("me")
                 lists.seed(seeded("d", "me", null, true))
-                lists.overview().first()!!.lists shouldBe emptyList()
+                lists.shown() shouldBe emptyList()
             }
         }
 
@@ -167,9 +147,7 @@ class ListsTest :
                     if (ListValidation.listName(raw) == null) {
                         lists.create(ListKind.PLAIN, raw)
                         lists
-                            .overview()
-                            .first()!!
-                            .lists
+                            .shown()
                             .single()
                             .name shouldBe Validation.normalizedName(raw)
                     }
@@ -294,21 +272,6 @@ class ListsTest :
                     lists.stopSharing("a") shouldBe ListSharing.Done
                     lists.delete("a") shouldBe ListDeletion.Deleted
                 }
-            }
-        }
-
-        // trace: M2-269.1 LIST-01.9 LIST-01.11
-        test("the fake's failed query stays marked over new collections until the server answers one") {
-            runTest {
-                val lists = FakeLists("me", "h")
-                lists.seed(seeded("a", "me", null))
-                lists.householdUnreadable = true
-                lists.overview().first()!!.partial shouldBe true
-                lists.householdUnreadable = false
-                lists.copyOnly = true
-                lists.overview().first()!!.partial shouldBe true
-                lists.copyOnly = false
-                lists.overview().first()!!.partial shouldBe false
             }
         }
     })

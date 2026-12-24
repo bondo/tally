@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -139,12 +140,6 @@ class DeleteListDialogTest {
         compose.onNodeWithText("Delete").performClick()
         left shouldBe 1
         compose.onNodeWithText("Delete list?").assertDoesNotExist()
-        runBlocking {
-            lists
-                .overview()
-                .first()!!
-                .lists
-                .map { it.id }
-        } shouldBe emptyList()
+        runBlocking { lists.shown().map { it.id } } shouldBe emptyList()
     }
 }

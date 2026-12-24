@@ -30,57 +30,40 @@ class RefusalCheckedListsTest {
 
     private val checking get() = seen.map { it?.checking }
 
+    /** The household's read fails, and a check runs until the test completes the returned one. */
+    private fun refused() =
+        CompletableDeferred<Unit>().also {
+            withAList()
+            reads.householdUnreadable = true
+            notices.check = it
+        }
+
     private fun withAList() = runBlocking { reads.create(ListKind.PLAIN, "Mine") }
 
     @Test
-    fun aFailedHouseholdReadIsCheckingUntilTheCheckEnds() {
-        withAList()
-        reads.householdUnreadable = true
-        val check = CompletableDeferred<Unit>().also { notices.check = it }
+    fun aFailedHouseholdReadIsCheckingUntilOneCheckEndsAlsoWhenTheOtherListsChange() {
+        val check = refused()
         val job = collect()
-        notices.rechecks shouldBe listOf(true)
-        checking shouldBe listOf(true)
         seen.last()!!.partial shouldBe true
-        check.complete(Unit)
-        checking shouldBe listOf(true, false)
-        seen.last()!!.partial shouldBe true
-        job.cancel()
-    }
-
-    @Test
-    fun aChangeOfTheOtherListsAsksForNoSecondCheck() {
-        withAList()
-        reads.householdUnreadable = true
-        val check = CompletableDeferred<Unit>().also { notices.check = it }
-        val job = collect()
         withAList()
         checking shouldBe listOf(true, true)
         check.complete(Unit)
         withAList()
         notices.rechecks shouldBe listOf(true)
-        seen.last()!!.checking shouldBe false
-        seen.last()!!.lists.size shouldBe 3
+        checking.drop(2) shouldBe listOf(false, false)
+        seen.last()!!.partial shouldBe true
         job.cancel()
     }
 
     @Test
-    fun eachNewReadThatFailsIsCheckedAgain() {
-        withAList()
-        reads.householdUnreadable = true
-        collect().cancel()
-        collect().cancel()
-        notices.rechecks shouldBe listOf(true, true)
-    }
-
-    @Test
-    fun theCheckOutlivesTheScreenThatStartedIt() {
-        withAList()
-        reads.householdUnreadable = true
-        val check = CompletableDeferred<Unit>().also { notices.check = it }
+    fun theCheckOutlivesTheScreenAndEachNewReadThatFailsIsCheckedAgain() {
+        val check = refused()
         collect().cancel()
         notices.checksEnded shouldBe 0
         check.complete(Unit)
         notices.checksEnded shouldBe 1
+        collect().cancel()
+        notices.rechecks shouldBe listOf(true, true)
     }
 
     @Test

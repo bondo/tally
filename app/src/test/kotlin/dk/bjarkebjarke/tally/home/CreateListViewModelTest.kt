@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
@@ -38,7 +39,7 @@ class CreateListViewModelTest {
 
     private fun model() = CreateListViewModel(lists, SavedStateHandle(), session)
 
-    private suspend fun stored() = lists.overview().first()!!.lists
+    private suspend fun stored() = lists.shown()
 
     @Test
     fun theDialogIsClosedUntilOpened() {

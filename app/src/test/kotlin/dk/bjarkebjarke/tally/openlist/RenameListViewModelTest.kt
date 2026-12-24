@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,9 +40,7 @@ class RenameListViewModelTest {
 
     private suspend fun name() =
         lists
-            .overview()
-            .first()!!
-            .lists
+            .shown()
             .single()
             .name
 
@@ -154,11 +153,6 @@ class RenameListViewModelTest {
             model.open("l2", "Films")
             model.nameChanged("Movies")
             model.rename()
-            lists
-                .overview()
-                .first()!!
-                .lists
-                .associate { it.id to it.name } shouldBe
-                mapOf("l1" to "Games", "l2" to "Movies")
+            lists.shown().associate { it.id to it.name } shouldBe mapOf("l1" to "Games", "l2" to "Movies")
         }
 }
