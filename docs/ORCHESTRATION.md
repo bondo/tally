@@ -695,8 +695,8 @@ blocker or major is open; majors, and anything in `security-rules`, `sync-merge`
 or `release` or on a `risk:high` task, by the other §2 conditions with no owner OK (owner decision 7325527346); blockers never. For each deferral it files the follow-up issue, posts a
 `decision` comment on the state issue, and lists the finding in the PR's review table (`Deferred` column). The 4-round cap
 and the "only nits remain" test count only unresolved, non-deferred findings. If everything above nit was deferred and no
-commit followed the reviewed range, the PR needs no further round: the orchestrator posts a `decision` comment
-`accepted: all findings above nit deferred (#a, #b)` and sets the round's verdict to `ready_deferred` (taking precedence
+commit followed the reviewed range, the PR needs no further round: the orchestrator posts the comment
+`accepted: all findings above nit deferred (#a, #b)` on the PR (copied to the state issue when wanted, §6.2) and sets the round's verdict to `ready_deferred` (taking precedence
 over `cap_reached`); that is the signal to mark the PR READY (§7.5). An implementer deciding without an orchestrator posts the
 `accepted:` comment on the PR with the round row inside it, and writes nothing to the state issue; the next orchestrator copies the row into the log. There is no limit on open deferral follow-ups per milestone (owner decision 7325454068; `Mx-FU` depends on every task of its milestone, so it cannot start early); count targets
 with `tasks.py --followups … --json followups`, minus the repo-wide review issues, which it does not tell apart yet, for the state issue. The deferral is in the decision comment at once; the PR review table
@@ -715,7 +715,7 @@ Deferrals need no owner OK (owner decisions 7325454068 and 7325527346): the orch
 
 ### 7.2.3 Token rules (owner decision, #15 comment 7070278995, 2026-11-21)
 
-The one home of these rules; `REVIEW.md`, `agents/roles.yaml` and the orchestrator prompt link here.
+The one home of these rules; `REVIEW.md` and `agents/roles.yaml` link here.
 
 1. **Nits are accepted without a round.** A review with verdict `ready_nits_only` goes to the merge request (§7.5). Its nits are recorded as accepted in the PR review table and the round row: no fix round, no re-review, no follow-up issue.
 2. **A small fix is re-checked cheaply.** A re-check of a small fix-only or docs-only commit (the fixes of the previous round's findings, about 30 changed lines or fewer in total, or up to about 150 when they touch only tests or docs; owner decision 7153510972, item 4) is the delta review of §7.2, with its inputs, done by a fresh Sonnet medium reviewer (`recheck-reviewer` in `agents/roles.yaml`), focused on those findings. Full rounds stay Opus at the effort `agents/roles.yaml` gives the reviewer, except the ordinary full rounds, which are Sonnet (§7.2.4, 7956655498). A re-check's findings block restates every `REVIEW.md` field of each re-checked finding with a valid status and names its own session id, and every reviewer checks the comment with `python3 -I scripts/review_block.py check FILE` before posting (M1-245): the check runs on the final edit, which drops `ROUND IN PROGRESS` and appends the WORKER-RESULT (an in-progress edit fails only on those two lines).
@@ -987,7 +987,7 @@ Never throttled: review rounds, verification of blockers and majors, the second 
 
 ### 7.8 Repo access and worker-prompt recipes
 
-Working recipes of the orchestrator (owner decisions, #15 comment 7001335975); `agents/prompts/orchestrator.md` carries the one-line versions.
+Working recipes of the orchestrator (owner decisions, #15 comment 7001335975).
 
 * **Repo access:** REST only (GraphQL is blocked; paginate with &page=N or `since=`). Mark a PR ready with POST `pulls/N/ccr/ready_for_review`,
   which `scripts/mark-ready.sh N` does (§7.5). Update a branch with PUT `pulls/N/update-branch` with `expected_head_sha` (the head you last saw; a moved head is refused).

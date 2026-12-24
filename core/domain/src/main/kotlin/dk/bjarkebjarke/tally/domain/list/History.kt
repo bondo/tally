@@ -126,7 +126,7 @@ object History {
     private val ORDER = compareBy<HistoryEntry, Instant?>(nullsLast()) { it.at }.thenBy { it.id }
 }
 
-private operator fun ItemFields.get(field: ItemField): Any? =
+internal operator fun ItemFields.get(field: ItemField): Any? =
     when (field) {
         ItemField.Name -> name
         ItemField.ReleaseYear -> releaseYear

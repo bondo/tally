@@ -76,6 +76,11 @@ CHUNK = [
     "check_build_guards",
     # chunk 14 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1)
     "test_build_site",
+    # chunk 15 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1)
+    "test_check_release_smoke",
+    "check_prompt_labels",
+    "test_approver_rules",
+    "test_status_visual",
 ]
 
 

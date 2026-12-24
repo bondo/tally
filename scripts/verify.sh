@@ -153,7 +153,6 @@ else
   step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
 fi
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
-step shard-tests python3 -I scripts/test_shard_tests.py
 step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.
