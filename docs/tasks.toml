@@ -7275,6 +7275,17 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 
 # slot 2
 [[task]]
+id = "M1-292"
+title = "M1-FU batch: merge_ready.py --wait ends before the foreground limit, and a replaced CI run hides no result (#1023, #1338)"
+milestone = "M1"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "M1-FU burn-down batch (TO3; M1-FU stays todo). Issues #1023 and #1338. Tooling env, owner merge. Files: scripts/merge_ready.py (MERGE_READY_SHA256 pin), test_merge_ready.py, test_approve_facts.py, docs/ORCHESTRATION.md"
+
+[[task]]
 id = "M2-192"
 title = "A give-back sends nothing to a list that became read-only (#1326, #1327)"
 milestone = "M2"
