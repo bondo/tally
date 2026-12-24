@@ -2258,6 +2258,57 @@ class LedgerDocsTests(unittest.TestCase):
         self.assertIn("brought in by `ledger-add`", s6)
 
 
+class CostLedgerRetiredTests(unittest.TestCase):
+    """M2-298 (owner decision 8046639482 item 3): the empty cost ledger is gone; rows are read from the issues only."""
+
+    PACE = ["pacing", "--resets-at", "2026-12-05T00:00:00Z", "--now", "2026-12-01T00:00:00Z", "--budget", "1910",
+            "--orchestrator-rate", "4"]
+
+    def test_the_file_and_its_code_are_gone(self):
+        self.assertFalse((ROOT / "docs/ledger/cost-ledger.txt").exists())
+        for name in ("LEDGER_FILE", "LEDGER_PREAMBLE", "parse_ledger", "ledger_sources", "ledger_add_main"):
+            with self.subTest(name=name):
+                self.assertFalse(hasattr(am, name), name)
+
+    def test_ledger_add_is_no_command_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d, "out.csv")
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertNotEqual(am.main(["-o", str(out), "ledger-add"]), 0)
+            self.assertFalse(out.exists())
+
+    def test_pacing_takes_no_ledger_option(self):
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as raised, redirect_stdout(io.StringIO()), redirect_stderr(err):
+            am.main([*self.PACE, "--ledger", "x.txt"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--ledger", err.getvalue())
+
+    def test_the_review_run_ledger_command_stays(self):
+        with self.assertRaises(SystemExit) as raised, redirect_stdout(io.StringIO()):
+            am.main(["ledger", "--help"])
+        self.assertEqual(raised.exception.code, 0)
+
+    def test_no_text_sends_a_reader_to_the_cost_ledger(self):
+        help_text = io.StringIO()
+        with self.assertRaises(SystemExit), redirect_stdout(help_text):
+            am.main(["pacing", "--help"])
+        texts = {"pacing --help": help_text.getvalue(), "agent_metrics.py": am.__doc__}
+        for path in ("docs/ORCHESTRATION.md", "agents/prompts/session-sweep.md"):
+            texts[path] = (ROOT / path).read_text(encoding="utf-8")
+        for name, text in texts.items():
+            for word in ("cost ledger", "cost-ledger", "ledger-add"):
+                with self.subTest(name=name, word=word):
+                    self.assertNotIn(word, text.lower())
+
+    def test_6_still_says_how_pacing_reads_the_rows(self):
+        text = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
+        s6 = " ".join(text.split("## 6. Metrics and incidents", 1)[1].split("### 6.2", 1)[0].split())
+        self.assertIn("state-issue chain", s6)
+        self.assertIn("unreadable state issue inside that window", s6)
+        self.assertIn("re-archived session", s6)
+
+
 def reply(sid, status="IDLE", role="implementer", cost="1.25", **extra):
     """A get_session reply as the tools return it: under "ccr", the role as a tag, the cost under external_metadata.usage."""
     body = {"id": sid, "session_status": f"SESSION_STATUS_{status}", "tags": ["tally:M1", f"role:{role}"] if role else ["tally:M1"],
