@@ -1,7 +1,7 @@
 # Orchestrator bootstrap card
 
 Read this first (owner decision 7269669470 group 1 on #431). It condenses the wake routine and the hard rules of
-`agents/prompts/orchestrator.md` and `docs/ORCHESTRATION.md` and points to the section that holds each detail. It adds no rule:
+`docs/ORCHESTRATION.md` and points to the section that holds each detail. It adds no rule:
 where the card and the section differ, the section wins. Read `docs/ORCHESTRATION.md` only by section, never the whole file (about
 130 KB): find a section with `grep -n '^#' docs/ORCHESTRATION.md` (headings) or `grep -n '^\*\*§' docs/ORCHESTRATION.md` (the
 §7.7.1 to §7.7.6 lead-ins), then `Read` with `offset` and `limit` up to the next heading. `docs/PLAN.md` and `agents/roles.yaml`
