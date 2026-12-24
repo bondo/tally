@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.data.list
 
+import android.os.Handler
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.DocumentSnapshot
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
@@ -19,6 +21,8 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
@@ -35,6 +40,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
 
 // trace: M3-02
 // trace: M3-02.1
@@ -51,7 +59,11 @@ import org.junit.runner.RunWith
 class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
-    private val items by lazy { FirestoreItems(on.session, on.auth) { 2026 } }
+    private var onCommit = {}
+    private val items by lazy {
+        val seams = CommitSeams(gate = { onCommit().let { null } })
+        FirestoreItems(on.session, on.auth, { 2026 }, FirestoreFormerMembers(on.session, on.auth), seams)
+    }
     private val db get() = on.session.firestore()
     private val uid get() = checkNotNull(on.auth.currentUser).uid
 
@@ -83,7 +95,7 @@ class ItemStepsEmulatorTest {
 
         suspend fun offered() = items.steps.offered(listId).first()
 
-        suspend fun add(name: String) = (items.add(listId, ItemFields(name, 1979), true) as ItemAdd.Added).id
+        suspend fun add(name: String) = (items.add(listId, ItemFields(" $name", 1979), true) as ItemAdd.Added).id
 
         suspend fun online() {
             db.enableNetwork().await()
@@ -136,7 +148,7 @@ class ItemStepsEmulatorTest {
             val new = add("Alien")
             changed()
             val fields = ItemFields("Aliens", null, 2003)
-            assertEquals(ItemSave.Saved, items.save(listId, item(new), fields, have = false))
+            assertEquals(ItemSave.Saved, items.save(listId, item(new), fields.copy(name = "Aliens "), have = false))
             until { state[new] == ItemValues(fields, false, null) }
             states += state + (new to ItemValues(fields, true, null)) // two steps (H6), the edit first
             states += state
@@ -171,6 +183,8 @@ class ItemStepsEmulatorTest {
             val new = add("Alien")
             assertTrue(undo() is ItemStep.Done)
             assertTrue(redo() is ItemStep.Done)
+            items.delete(listId, new) as ItemDelete.Deleted
+            assertTrue(undo() is ItemStep.Done)
             online()
             val stored = stored(new)
             assertEquals(stored.getTimestamp("updatedAt"), stored.getTimestamp("createdAt"))
@@ -200,15 +214,33 @@ class ItemStepsEmulatorTest {
         }
 
     // trace: M3-04.4 ITEM-06.3
-    @Test // M3.md H4 (b)
-    fun anUndoLeavesACheckAnotherPhoneTookOffAndPutOnSince() =
+    @Test
+    fun anUndoLeavesACheckAnotherPhoneTookOffAndPutOnSince() = takenOffAndPutOn(busy = false)
+
+    // trace: M3-04.4 ITEM-06.3
+    @Test // R1-01 of #1516
+    fun anUndoLeavesACheckTakenOffAndPutOnWhileTheMainThreadWasBusy() = takenOffAndPutOn(busy = true)
+
+    /** M3.md H4 (b), with the main thread [busy] from this phone's check until both changes of the other are here. */
+    private fun takenOffAndPutOn(busy: Boolean) =
         withOpen {
-            items.setHave(listId, id, true)
-            db.waitForPendingWrites().await()
-            for (have in listOf(false, true)) {
-                elsewhere(have)
-                until { it.items.single().have == have }
+            val free = CountDownLatch(if (busy) 1 else 0)
+            onCommit = { Handler(Looper.getMainLooper()).post { free.await(WAIT_MS, TimeUnit.MILLISECONDS) } }
+            val copy = MutableStateFlow<DocumentSnapshot?>(null) // as it comes, not on the main thread
+            db.document("lists/$listId/items/$id").addSnapshotListener({ it.run() }) { doc, _ -> copy.value = doc }
+            val here: suspend (Boolean) -> Unit = { have ->
+                copy.first { it?.get("have") == have && !it.metadata.hasPendingWrites() }
             }
+            items.setHave(listId, id, true)
+            withTimeout(WAIT_MS) {
+                here(true)
+                for (have in listOf(false, true)) {
+                    elsewhere(have)
+                    here(have)
+                }
+            }
+            onCommit = {}
+            free.countDown()
             assertEquals(ItemSave.Saved, items.save(listId, item(), ItemFields("Arrakis", 1984), have = true))
             assertEquals("Arrakis", (undo() as ItemStep.Done).name)
             assertEquals(ItemStep.ChangedSince("Dune"), undo())
@@ -229,6 +261,23 @@ class ItemStepsEmulatorTest {
             on.session.clear()
             assertEquals(StepsOffered(), offered())
             assertEquals(ItemStep.Failed, undo()) // the new instance's copy is empty
+        }
+
+    @Test // R1-05 of #1516: between its two reads of the copy
+    fun aTapThatASignOutOvertakesFails() =
+        withOpen {
+            var resumed = 0
+            val signsOut =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        if (++resumed == 2) db.terminate()
+                        block.run()
+                    }
+                }
+            assertEquals(ItemStep.Failed, withContext(signsOut) { undo() })
         }
 
     private companion object {
