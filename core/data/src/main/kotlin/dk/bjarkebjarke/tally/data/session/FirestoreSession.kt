@@ -4,7 +4,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
-import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.list.detachUntilSent
@@ -85,9 +84,6 @@ class FirestoreSession(
      */
     internal val told = MutableSharedFlow<ItemDenial>(0, DENIALS, BufferOverflow.DROP_OLDEST)
 
-    /** What the user changed on each open list (M3-04.1), for its Undo and Redo; [clear] forgets it. */
-    internal val histories = OpenHistories()
-
     override fun unsentChangesSeen(): Boolean = unsent.seen
 
     /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
@@ -107,7 +103,6 @@ class FirestoreSession(
                 unsent.clear()
                 instance.terminate().await()
                 unanswered = UnansweredListens(settling)
-                histories.clear()
                 instance.clearPersistence().await()
             }
             true

@@ -24,7 +24,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ListSchema
-import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
@@ -45,21 +44,6 @@ internal class CommitSeams(
     val gate: CommitGate? = null,
     val checkSeconds: Long = CHECK_SECONDS,
 )
-
-/** A write's note [id] in the [history] of its open list (M3-04.1), told when the write is denied or sent again. */
-internal class Noted(
-    private val history: OpenHistory,
-    private val id: String,
-) {
-    /** The write was queued for the [time]th time, the first time 1. */
-    fun queued(time: Int) {
-        if (time > 1) history.resent(id)
-    }
-
-    fun answered(landed: Boolean) {
-        if (!landed) history.denied(id)
-    }
-}
 
 /**
  * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
@@ -86,14 +70,13 @@ internal class ItemCommits(
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
      * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited;
-     * throws IllegalStateException on the instance a sign-out terminated. [noted]: its note, if any.
+     * throws IllegalStateException on the instance a sign-out terminated.
      */
     fun commit(
         listId: String,
         batch: ItemBatch,
         fields: Map<String, Any?>,
         uid: String,
-        noted: Noted? = null,
     ) {
         val number = record.note(listId, batch.change)
         when (batch.write) {
@@ -101,13 +84,12 @@ internal class ItemCommits(
             ItemWrite.Update -> creates.updateSent(listId, number, batch.change)
             ItemWrite.Delete -> Unit
         }
-        queue(Sent(listId, batch, fields, uid, number, 1, noted))
+        queue(Sent(listId, batch, fields, uid, number, 1))
     }
 
     /**
      * [sent] queued; once answered: a create gives back what it held ([back]), a denial is [denied], else [lost]; a
-     * tick or edit's answer is then noted ([DeniedCreates.answered]). The history of the open list learns of a failure
-     * at once, also of one followed by a resend, and then of that.
+     * tick or edit's answer is then noted ([DeniedCreates.answered]).
      */
     private fun queue(sent: Sent) {
         val batch = sent.batch
@@ -124,10 +106,8 @@ internal class ItemCommits(
             write.update(session.list(sent.listId), ItemPayloads.counts(batch, counted).toFirestore())
         }
         val commit = write.commit()
-        sent.noted?.queued(sent.sends)
         val gate = seams.gate?.invoke(batch)
         (gate?.continueWithTask { commit } ?: commit).addOnCompleteListener { done ->
-            sent.noted?.answered(done.isSuccessful)
             when {
                 done.isSuccessful -> (batch.change as? ItemChange.Create)?.let { back(sent, db, it.have) }
                 done.exception.isDenial() -> denied(sent)
@@ -359,7 +339,6 @@ internal class ItemCommits(
         val uid: String,
         val number: Long,
         val sends: Int,
-        val noted: Noted?,
     )
 }
 
