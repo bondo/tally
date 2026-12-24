@@ -10339,3 +10339,36 @@ risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "#1026 (owner decision 7800520301 on #1012). Rows are posted on the issue labelled orchestrator-metrics and read there and on the state issues; with no such issue they stay on the state issue. The orchestrator creates the label and the issue when the PR merges. Tooling env"
+
+[[task]]
+id = "M2-219"
+title = "Tooling: four kinds of commit need no test-first exception"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Owner decision 8026202868 on #1430. The rule is in ORCHESTRATION 2.0; approve_facts.py passes what it can prove from the diff (exempt_kinds.py) and names the kind. Tooling env"
+
+[[task]]
+id = "M2-219.1"
+title = "Tooling: approve_facts.py proves test-first kinds 3 and 4"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219"]
+notes = "Split from M2-219 (size). Start from commit ce63b1c of PR #1437 (git fetch origin pull/1437/head), tests first: unused code deleted with its tests, and formatting and comments. Tooling env"
+
+[[task]]
+id = "M2-219.2"
+title = "Tooling: approve_facts.py proves test-first kind 2 and closes the gaps of kind 1"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219.1"]
+notes = "Kind 2 needs a strict stub proof (new source files only, narrow stub forms): ce63b1c passed behaviour added to an existing file. Kind 1 gaps: a checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Tooling env"
