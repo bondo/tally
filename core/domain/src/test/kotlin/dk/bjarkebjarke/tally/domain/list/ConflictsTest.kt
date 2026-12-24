@@ -251,6 +251,21 @@ class ConflictsTest :
             }
         }
 
+        test("H4: the same when only her year was shown since then: the year goes back, her name stays") {
+            for (redone in listOf(false, true)) {
+                val world = World()
+                world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(OAT, 1979)))
+                world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
+                if (redone) listOf(true, false).forEach { world.tap(undo = it) }
+                world.annas -= world.by(ANNA, MILK, rename(SKIMMED, OAT))
+                world.by(ANNA, MILK, HistoryChange.SetHave(true))
+                world.tap()
+                world.values(MILK).fields shouldBe ItemFields(OAT, 1979)
+                world.all()
+                world.values(MILK).fields shouldBe ItemFields(OAT)
+            }
+        }
+
         test("H5: a name and a year, her name shown and mine put on again: undoing all takes the year too") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
