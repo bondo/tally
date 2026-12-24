@@ -499,6 +499,124 @@ class Figures(unittest.TestCase):
         self.assertIn("\n    alias(libs.plugins.kover)\n", text)
 
 
+FLOOR = "coverageThreshold.line=60\ncoverageThreshold.branch=40\n"
+EXEC = "core/data/build/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+EC = "core/data/build/outputs/code_coverage/debugAndroidTest/connected/test(AVD) - 14/coverage.ec"
+
+
+# trace: M2-149.1
+class DeviceCoverage(unittest.TestCase):
+    """M2-149.1: :core:data's JVM and emulator tests together (one JaCoCo report) have a floor, and give a row for coverage.csv."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name)
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "base")
+        self.write(ci.DEVICE_FLOOR, "# a comment\n\n" + FLOOR)
+        git(self.repo, "add", ci.DEVICE_FLOOR)
+        git(self.repo, "commit", "-qm", "floor")
+        self.write(".gitignore", "build/\n")
+        self.write(ci.DEVICE_REPORT, totals(line=(40, 60), branch=(60, 40)))
+        self.write(EXEC, "x")
+        self.write(EC, "x")
+
+    write = Figures.write
+
+    def run_device(self):
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), "--device"], cwd=self.repo, capture_output=True, text=True)
+
+    def test_a_report_at_the_floor_passes_and_prints_its_row(self):
+        r = self.run_device()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        (row,) = r.stdout.splitlines()
+        self.assertRegex(row, r"^\d{4}-\d\d-\d\d,[0-9a-f]{12},core/data\+emulator,60,100,40,100,,$")
+
+    def test_below_either_floor_fails_and_still_prints_the_row(self):
+        for name, line, branch in [("line", (41, 59), (60, 40)), ("branch", (40, 60), (61, 39)), ("line", (401, 599), (60, 40))]:
+            with self.subTest(line=line, branch=branch):
+                self.write(ci.DEVICE_REPORT, totals(line=line, branch=branch))
+                r = self.run_device()
+                self.assertEqual(r.returncode, 1, r.stderr)
+                self.assertIn(f"{name} coverage", r.stderr)
+                self.assertIn("below the floor", r.stderr)
+                self.assertIn(",core/data+emulator,", r.stdout)
+
+    def assert_unusable(self, what):
+        r = self.run_device()
+        self.assertEqual((r.returncode, r.stdout), (2, ""), r.stderr)
+        self.assertIn(what, r.stderr)
+
+    def test_a_report_without_the_data_of_both_test_kinds_is_refused(self):
+        """A report made from the JVM tests alone would pass a low floor and be recorded as the merged figure."""
+        for path, what in [(EXEC, "JVM tests"), (EC, "emulator tests")]:
+            with self.subTest(path=path):
+                (self.repo / path).unlink()
+                self.assert_unusable(what)
+                self.write(path, "")  # an empty file holds no execution data either
+                self.assert_unusable(what)
+                self.write(path, "x")
+
+    def test_a_missing_or_unusable_report_is_refused(self):
+        for text in (None, "<report", totals(line=None), totals(branch=(0, 0))):
+            with self.subTest(text=text):
+                if text is None:
+                    (self.repo / ci.DEVICE_REPORT).unlink()
+                else:
+                    self.write(ci.DEVICE_REPORT, text)
+                self.assert_unusable(ci.DEVICE_REPORT)
+
+    def test_a_missing_or_malformed_floor_is_refused(self):
+        (self.repo / ci.DEVICE_FLOOR).unlink()
+        git(self.repo, "commit", "-qam", "no floor")
+        self.assert_unusable(ci.DEVICE_FLOOR)
+        cases = [
+            "",
+            "coverageThreshold.line=60\n",
+            FLOOR + "coverageThreshold.line=0\n",  # twice: the last one would win in silence
+            FLOOR.replace("60", "101"),
+            FLOOR.replace("60", "-1"),
+            FLOOR.replace("60", "6.5"),
+            FLOOR.replace("60", ""),
+            FLOOR + "coverageThreshold.lines=0\n",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.write(ci.DEVICE_FLOOR, text)
+                git(self.repo, "add", ci.DEVICE_FLOOR)
+                git(self.repo, "commit", "-qm", "floor", "--allow-empty")
+                self.assert_unusable(ci.DEVICE_FLOOR)
+
+    def test_uncommitted_sources_are_refused(self):
+        self.write("core/data/src/main/kotlin/New.kt", "a\n")
+        self.assert_unusable("uncommitted")
+
+    def test_the_figures_file_may_hold_the_merged_row_of_a_commit_once(self):
+        rows = [f"2026-12-22,abcdef012345,{s},9,10,8,10,{'2,3' if s == 'core/domain' else ','}" for s in ci.FIGURE_REPORTS]
+        merged = "2026-12-22,abcdef012345,core/data+emulator,9,10,8,10,,"
+        good = "\n".join([ci.FIGURES_HEADER, *rows, merged]) + "\n"
+        self.assertEqual(ci.figure_problems(good), [])
+        for text in (
+            good + merged + "\n",
+            good.replace(merged, merged.replace("9,10", "11,10")),
+            good.replace(merged, merged + "2,3"),
+            "\n".join([ci.FIGURES_HEADER, merged]) + "\n",  # not instead of the four rows of a commit
+        ):
+            with self.subTest(text=text):
+                self.assertNotEqual(ci.figure_problems(text), [])
+
+    def test_the_repository_wires_it(self):
+        build = (ROOT / "core/data/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("\n    alias(libs.plugins.tally.device.coverage)\n", build)
+        floors = ci.parse_floor((ROOT / ci.DEVICE_FLOOR).read_text(encoding="utf-8"))
+        self.assertTrue(all(floors.values()), floors)
+        plugin = (ROOT / "build-logic/src/main/kotlin/DeviceCoveragePlugin.kt").read_text(encoding="utf-8")
+        report = ci.DEVICE_REPORT.removeprefix("core/data/build/")
+        for part in (report, 'gradleProperty("tally.deviceCoverage")', "enableAndroidTestCoverage", "enableUnitTestCoverage"):
+            self.assertIn(part, plugin)
+
+
 class Wiring(unittest.TestCase):
     def test_repo_wiring_has_no_problems(self):
         self.assertEqual(verify_problems("\n".join(active_lines(ROOT / "scripts" / "verify.sh")) + "\n"), [])

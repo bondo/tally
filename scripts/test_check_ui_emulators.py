@@ -98,6 +98,15 @@ class Wiring(unittest.TestCase):
             "short dry run": ("--console=plain :app", "-m --console=plain :app"),
             "excluded task": ("--console=plain :app", f"--console=plain -x {tasks} :app"),
             "extra task": (":app:connectedDebugAndroidTest", ":app:connectedDebugAndroidTest :app:assembleRelease"),
+            # M2-149.1: :core:data's coverage of both test kinds is collected in this run and checked against its floor after it.
+            "no coverage flag": (" -Ptally.deviceCoverage=true", ""),
+            "no merged report": (" :core:data:deviceCoverageReport", ""),
+            "no floor step": ("scripts/coverage_impact.py --device", "scripts/nothing.py"),
+            "floor step ignores its result": ("coverage_impact.py --device\n", "coverage_impact.py --device || true\n"),
+            "floor step never runs": (
+                "- name: :core:data coverage floor (M2-149.1)\n        if: steps.scope.outputs.emulator != 'skip'",
+                "- name: :core:data coverage floor (M2-149.1)\n        if: false",
+            ),
             "echo for gradle": ("./gradlew --console=plain", "echo --console=plain"),
             "semicolon for &&": ("&& ./gradlew", "; ./gradlew"),
             "fallback exits 0": ("; false)", ")"),
