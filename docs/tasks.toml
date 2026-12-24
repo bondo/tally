@@ -5509,8 +5509,8 @@ milestone = "M3"
 status = "todo"
 assignee = "process"
 risk = "normal"
-depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23"]
-notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too), and the stored size of the history against M3.md section 1"
+depends_on = ["M3-14", "M3-19.1", "M3-20", "M3-21", "M3-23", "M3-25.2"]
+notes = "As M2-39: exit criteria of docs/TESTING.md section 6, the read counter against M3-16, the console's reads of a day against M3.md section 2 (a change's too, and the listener of a list's order, M2.md 9.5), and the stored size of the history against M3.md section 1"
 
 [[task]]
 id = "M3-23"
@@ -7091,7 +7091,7 @@ status = "todo"
 assignee = "planner"
 risk = "normal"
 depends_on = ["M2-270"]
-notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Starts once the three questions of 9.7 are answered. Wireframes, light and dark, en and da, 200 % font: the choice between today's order and My order (weigh the list's menu against an icon: the chip row already holds Missing, Have, Undo and Redo), a list in My order with handles (plain and collection, a long name), the handle's menu on the first, a middle and the last row, a row being dragged, a read-only list, the message when someone chooses My order on a shared list. The Danish words for every text, the TalkBack names and what it says after a move (K24). Stories: ITEM-05.1, .2 and .6, OQ-8 and section 8 changed, ITEM-08 new, as 9.6 (check first that no other PR took ITEM-08); flow.md section 5; the Items row of PLAN 1; docs/privacy section 2, en and da (K21). Files of open PRs #1454 and #1469 (stories, privacy, wireframes) and of the change-log plan: the later one merges main. Design review, then M2-O5"
+notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Starts once the two questions of 9.7 are answered. Wireframes, light and dark, en and da, 200 % font: the choice between today's order and My order (weigh the list's menu against an icon: the chip row already holds Missing, Have, Undo and Redo), a list in My order with handles (plain and collection, a long name), the handle's menu on the first, a middle and the last row, a row being dragged, a read-only list, the message when someone chooses My order on a shared list, the message that the first choice needs a connection (K8). The Danish words for every text, the TalkBack names and what it says after a move (K24). Stories: ITEM-05.1, .2 and .6, OQ-8 and section 8 changed, ITEM-08 new, as 9.6, with the milestone tag M2 on .1 to .14 and M3 on .15 and .16; flow.md section 5; the Items row of PLAN 1; docs/privacy section 2, en and da (K21). Files of open PRs #1454 and #1469 (stories, privacy, wireframes) and of the change-log plan: the later one merges main. Design review, then M2-O5"
 
 [[task]]
 id = "M2-270.2"
@@ -7102,7 +7102,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-O5"]
-notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. If the owner chose each person's own order choice (9.7 item 1), the list gets no sort and this row is only the document. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
+notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
 
 [[task]]
 id = "M2-270.3"
@@ -7123,8 +7123,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270"]
-notes = "M2.md section 9. K1 to K6, K10, K12, K16. Pure Kotlin, BigInteger or digit arithmetic, no floating point; nothing calls it yet. HandOrder(start, placed) with the order of items, tolerant of an unknown or malformed entry; move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo. Property tests: the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; an item not in start is last by createdAt; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.1, .4, .5, .6, .7, .9, .10. About 400 lines"
+depends_on = ["M2-270.1"]
+notes = "M2.md section 9. K1 to K6, K10, K12, K16. Pure Kotlin, BigInteger or digit arithmetic, no floating point; nothing calls it yet. Waits for the lines of ITEM-08 in the stories file (M2-270.1), which its tags name, not for M2-O5. HandOrder(start, placed) with the order of items, tolerant of an unknown or malformed entry; move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo. Property tests: the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; an item not in start is last by createdAt; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.1, .4, .5, .6, .7, .9, .10. About 400 lines"
 
 [[task]]
 id = "M2-270.5"
@@ -7135,18 +7135,40 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.2", "M2-270.4"]
-notes = "Merge after the owner approved the deploy of M2-270.2. Starts after #1459 (M2-225) and #1472 (M2-128.4.1), which change FirestoreItems, UnansweredListens and FirestoreSession. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
+notes = "Merge after the owner approved the deploy of M2-270.2. Starts after #1472 (M2-128.4.1), which changes FirestoreSession. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
 
 [[task]]
 id = "M2-270.6"
-title = "Data: choose My order, move an item, also offline and on two phones"
+title = "Data: the write shapes of a list's order"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-270.3", "M2-270.5"]
-notes = "area:sync-merge. M2.md section 9. K3, K7 to K12, K15. The start as one batch, sort alone afterwards, the move as update() of placed.<id> by field path, never set(merge); queued, not awaited. Builders in Payloads and WriteShapes, the next free compat fixture (older ones unchanged, floor.json as it is), OldShape, label test:upgrade; the fixture repeats every shape, so the PR may need the big-pr label (orchestrator). Emulator tests: offline start and moves, then online; two phones that both start offline: the second start is refused without a message and its moves land; two items at once, one item at once; a move of an item the other phone removes, then its Undo; a move on a list being deleted, gone or no longer shared leaves no message of its own; a new list made, filled and ordered offline; entries of removed items taken out past 500. A refusal must not reach ItemDenial. Component tests for the plan of each write. Tag ITEM-08.2, .3, .4, .7, .8, .9; also M2-270.3. About 400 lines by hand"
+depends_on = ["M2-270.3"]
+notes = "area:sync-merge. M2.md section 9. K8, K10, K15. Builders in Payloads and WriteShapes for the start (one batch), sort alone and the move (update() of placed.<id> by field path, never set(merge); one place, several, one taken out), the next free compat fixture (older ones unchanged, floor.json as it is), OldShape, label test:upgrade. Nothing calls the builders yet, so no build of this PR writes an order. The fixture repeats every shape, so the PR may need the big-pr label (orchestrator). Component tests of each shape; the integration level comes from M2-270.6.1 and .6.2, whose tests tag this row too. About 250 lines by hand"
+
+[[task]]
+id = "M2-270.6.1"
+title = "Data: choose My order or today's order, also offline"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.5", "M2-270.6"]
+notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K7 to K9, K13. The start as one batch, sort alone afterwards; queued, not awaited. start holds every item in today's order whatever filter is on, and needs the whole list: the server's answer, or as many items in the copy as itemCount; else a typed answer that it needs a connection, and nothing is written. Component tests for the plan of each write: with Missing on, the hidden items are in start; one item fewer in the copy than itemCount, offline: refused; the same count: written; sort alone needs no whole list. Emulator tests: the start with a filter on gives the second phone every item in the first one's order; offline on a phone that never read the whole list, then online; an offline start, then online; a new list made, filled and ordered offline; back to today's order and My order again as it was; a second start is refused without a message. A refusal must not reach ItemDenial. Tag ITEM-08.2, .3, .8; also M2-270.3 and M2-270.6. About 350 lines"
+
+[[task]]
+id = "M2-270.6.2"
+title = "Data: move an item, also offline and on two phones"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.6.1"]
+notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K3 to K5, K10 to K12. The move on M2-270.4's answer, in one update(); queued, not awaited. Emulator tests: offline moves, then online; two phones that both start and move offline: the second start is refused and its moves land; two items at once, one item at once; a move of an item the other phone removes, then its Undo; a move on a list being deleted, gone or no longer shared leaves no message of its own; entries of removed items taken out past 500. A refusal must not reach ItemDenial. Component tests for the plan of each write. Tag ITEM-08.4, .7, .8, .9; also M2-270.3 and M2-270.6. About 350 lines"
 
 [[task]]
 id = "M2-270.7"
@@ -7167,8 +7189,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6", "M2-270.7", "M3-05"]
-notes = "M2.md section 9. K7, K13, K22 and the approved wireframes. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. The choice with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the message as designed. OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+depends_on = ["M2-270.6.1", "M2-270.7", "M3-05"]
+notes = "M2.md section 9. K7, K13, K22 and the approved wireframes. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. The choice with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). Reads: 9.5 says which M3 row goes in before this one. OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
 
 [[task]]
 id = "M2-270.9"
@@ -7178,7 +7200,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.8"]
+depends_on = ["M2-270.6.2", "M2-270.8"]
 notes = "M2.md section 9. K6, K22 to K24, K26. The handle, at least 48 dp, only in My order; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
 
 [[task]]
@@ -7190,40 +7212,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.9"]
-notes = "M2.md section 9. K25. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write when the item is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
-
-[[task]]
-id = "M2-270.11"
-title = "Undo and Redo of a move while the list is open"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-270.10", "M3-04.2"]
-notes = "area:sync-merge. Dropped if the owner says no to 9.7 item 2. M2.md section 9. K16. A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message for a change by someone else; it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its message, en and da, as designed in M2-270.1. Property tests: Undo then Redo gives the same order; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
-
-[[task]]
-id = "M2-270.12"
-title = "Rules: a move in the stored history"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-270.11", "M3-19"]
-notes = "area:security-rules. Dropped if the owner says no to 9.7 item 2. M2.md section 9. K16, K17; M3.md H7, H12, H15. An entry of a move: the item, before and after with the place alone, checked against the order document after the batch, in the batch of that move; no item changes in it. Marked, so that the change log can leave it out. Allow and deny tests as M3-08, the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
-
-[[task]]
-id = "M2-270.13"
-title = "Data: Undo takes back moves from the stored history"
-milestone = "M2"
-status = "todo"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-270.12", "M3-17.1"]
-notes = "area:sync-merge. Dropped if the owner says no to 9.7 item 2. M2.md section 9. K16. The entry in the move's batch, its write shape in the next free compat fixture, and the step read back from the log in place of the phone's memory (M2-270.11). Emulator tests: a move undone after a restart and on another phone of mine; one that someone moved since stays. Tag ITEM-08.16. About 250 lines"
+notes = "M2.md section 9. K25. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write when the item is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
 
 # slot 1
 
@@ -8758,6 +8747,39 @@ notes = "Part 1 of M2-224. Every command runs; a failed, killed, hung, unstartab
 
 # slot 5
 [[task]]
+id = "M3-25"
+title = "Undo and Redo of a move while the list is open"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-270.9", "M3-04.2"]
+notes = "area:sync-merge. Dropped if the owner says no to 9.7 item 1. M2.md section 9. K16. Comes right after M2-270.9, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message for a change by someone else; it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its message, en and da, as designed in M2-270.1. Property tests: Undo then Redo gives the same order; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
+
+[[task]]
+id = "M3-25.1"
+title = "Rules: a move in the stored history"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25", "M3-19"]
+notes = "area:security-rules. Dropped if the owner says no to 9.7 item 1. M2.md section 9. K16, K17; M3.md H7, H12, H15. The entry of a move as K16 writes it: move true, name as H18, base null, before and after always there with place as their only key or empty, after checked against the order document after the batch, in the batch of that move; no item changes in it. Allow and deny tests as M3-08: a first move (before empty), a move taken back to no place (after empty), its Undo and Redo; deny it without name, with move other than true, with before or after null or with another key, with a place that is not the one written, with step or mine, and move on an entry of an item change; and the fuzz model, the calls of the batch in ADR 0006; a move without an entry still passes. Tag ITEM-08.16. About 200 lines"
+
+[[task]]
+id = "M3-25.2"
+title = "Data: Undo takes back moves from the stored history"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-25.1", "M3-17.1"]
+notes = "area:sync-merge. Dropped if the owner says no to 9.7 item 1. M2.md section 9. K16. The entry in the move's batch, its write shape in the next free compat fixture, and the step read back from the log in place of the phone's memory (M3-25). M3-16 left entries with move out for both logs: from here my own are read, others' stay out of H3 and H4 (K17). Named test: I add Milk, rename it and undo that, Anna moves it, and my next Undo takes back the add. docs/privacy, en and da, before the build that writes them: moves are among the stored changes (K20; approver). The log of changes still shows no move (test on its reader). Emulator tests: a move undone after a restart and on another phone of mine; one that someone moved since stays. Tag ITEM-08.16. About 250 lines"
+
+[[task]]
 id = "M2-225"
 title = "Data: an open list ends at AccessLost when the member is removed or the household is deleted, and stays live while it waits for queued writes (#790)"
 milestone = "M2"
@@ -9131,7 +9153,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-270.1"]
-notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built). The three choices of section 9.7 are asked before that design starts"
+notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built). The two choices of section 9.7 are asked before that design starts"
 
 # slot 6
 [[task]]
