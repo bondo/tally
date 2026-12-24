@@ -1,0 +1,50 @@
+package dk.bjarkebjarke.tally.data
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.DataInputStream
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+
+// trace: M2-156.1.1
+
+/** [SlowLink] itself, with a plain server behind it: no emulator. */
+@RunWith(AndroidJUnit4::class)
+class SlowLinkTest {
+    @Test
+    fun aFailureInBeforeSendingDoesNotEndTheLinksThread() =
+        listOf(IllegalStateException("HTTP 499"), IOException("refused")).forEach { failure ->
+            linked { link, client, server ->
+                link.beforeSending(REQUEST) { throw failure }
+                client.getOutputStream().write(REQUEST.toByteArray())
+                val received = ByteArray(REQUEST.length)
+                DataInputStream(server.getInputStream()).readFully(received)
+                assertEquals(REQUEST, String(received))
+            }
+        }
+
+    /** [block] with a [SlowLink], its client's end and its server's. */
+    private fun linked(block: (SlowLink, Socket, Socket) -> Unit) {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        ServerSocket(0, 1, loopback).use { listening ->
+            listening.soTimeout = TIMEOUT_MS
+            SlowLink("127.0.0.1", listening.localPort, delayMs = 0).use { link ->
+                Socket(loopback, link.localPort).use { client ->
+                    listening.accept().use { server ->
+                        server.soTimeout = TIMEOUT_MS
+                        block(link, client, server)
+                    }
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val REQUEST = "/lists/one"
+        const val TIMEOUT_MS = 5_000
+    }
+}
