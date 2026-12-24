@@ -540,12 +540,15 @@ UI_PART_RE = re.compile(r"ui-part(?: \(|$)")  # M2-260: the job `ui` waits for; 
 
 def settled(r: dict, runs: list) -> dict:
     """<r>, or a pending copy of it when it is a finished `ui` that is older than one of its parts (M2-260). GitHub creates the check run of a job
-    with `needs` only when those jobs end, so until then the latest `ui` is the answer of an earlier run (a draft's skip, a failure that is run again)."""
+    with `needs` only when those jobs end, so until then the latest `ui` is the answer of an earlier run (a draft's skip, a failure that is run again).
+    A part is newer unless it ended by the time `ui` started. Times, not ids: "Re-run failed jobs" copies every other job of the run to a new id, in
+    no fixed order, and the copies keep their times. A part without an end (it runs) is newer."""
     if r.get("name") != "ui" or r.get("status") != "completed" or (r.get("app") or {}).get("id") != ACTIONS_APP_ID:
         return r
     mine = workflow_run(r) or 0
     newer = [p for p in runs if isinstance(p, dict) and UI_PART_RE.match(str(p.get("name"))) and (p.get("app") or {}).get("id") == ACTIONS_APP_ID
-             and p.get("conclusion") != "skipped" and p.get("id", 0) > r.get("id", 0) and (workflow_run(p) or mine) >= mine]
+             and p.get("conclusion") != "skipped" and (workflow_run(p) or mine) >= mine
+             and not "" < (p.get("completed_at") or "") <= (r.get("started_at") or "")]
     return {**r, "status": "in_progress", "conclusion": None} if newer else r
 
 

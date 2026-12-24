@@ -26,8 +26,10 @@ SOURCES = "core/data/src/androidTest"
 TASK = ":core:data:connectedDebugAndroidTest"
 ARG = "-Pandroid.testInstrumentationRunnerArguments."
 SHOWN = 5  # names per line of a report
-COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+# A string, a character, a block comment or a line comment. Strings are matched so that a `/*` in one opens no comment.
+NO_CODE = re.compile(r'"""[\s\S]*?"""+|"(?:\\.|[^"\\\n])*"|\'(?:\\.[^\'\n]*|[^\'\\\n])\'|/\*[\s\S]*?\*/|//[^\n]*')
 TEST = re.compile(r"@(?:org\.junit\.)?Test\b")
+HIDDEN = re.compile(r"(?m)^\s*" + TEST.pattern)
 FUNCTION = re.compile(r"(?:\([^()]*\))?(?:\s+@\w+(?:\([^()]*\))?)*\s+fun (\w+)\(\)")
 CLASS = re.compile(r"(?m)^((?:\w+ )*)class (\w+)")
 
@@ -36,7 +38,10 @@ def tests(root: Path) -> list[str]:
     """Every :core:data emulator test as the runner names it, `method(class)`. A @Test it cannot name is a ValueError, never left out."""
     found = []
     for path in sorted((root / SOURCES).rglob("*.kt")):
-        text = COMMENT.sub("", path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        if any(HIDDEN.search(m[0]) for m in NO_CODE.finditer(text)):
+            raise ValueError(f"{path.name}: a line with @Test inside a block comment or a string, or scripts/ui_halves.py misreads where one starts")
+        text = NO_CODE.sub("", text)
         package = re.search(r"(?m)^package ([\w.]+)", text)
         for m in TEST.finditer(text):
             function, classes = FUNCTION.match(text, m.end()), CLASS.findall(text, 0, m.start())
