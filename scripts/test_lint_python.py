@@ -198,6 +198,11 @@ STRICT_MODULES = [
     "test_wireframes_safety",
     "test_lint_workflows",
     "test_check_pit_config",
+    "pr_next",
+    "test_pretooluse_guard",
+    "test_play_gate",
+    "test_settings_permissions",
+    "test_startup_measure_phone",
 ]
 
 
