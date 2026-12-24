@@ -980,8 +980,7 @@ class RunnerList(unittest.TestCase):
 
     def test_an_expression_where_expand_drops_text_is_still_reported(self):
         Rules.setUp(self)
-        listed = fixture.listed((ROOT / CI).read_text())
-        self.assertEqual(fixture.listed(listed), listed)  # part 3 on, the repository's ci.yml has the list itself
+        listed = (ROOT / CI).read_text()
         line = "          python3 -I scripts/test_check_ci_hardening.py\n"
         name = re.search(r"- name: [^\n]*(?=\n        run: \|\n          " + re.escape(ci_jobs.RUNNER) + ")", listed)[0]
         for expression in ("${{ secrets.ANY_NAME }}", "${{ toJSON(secrets) }}"):
@@ -999,7 +998,7 @@ class RunnerList(unittest.TestCase):
                     shutil.copytree(entry, root / entry.name)
                 else:
                     (root / entry.name).symlink_to(entry)
-            listed = fixture.listed((ROOT / CI).read_text())
+            listed = (ROOT / CI).read_text()
             for checker, test in TASKS_CHECKERS.items():
                 line = f"          python3 -I scripts/{test}.py\n"
                 self.assertEqual(listed.count(line), 1, line)
