@@ -2,13 +2,12 @@
 
   * firebase.json starts both emulators on the ports EmulatorRest.kt (the :core:testing-android helper) uses, for a `demo-` project,
   * the `ui-part` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping (EXPECTED_PART), which
-    runs the `:app`, `:core:data` and `:processdeath` (M2-64) connected tests in two parallel parts (M2-260), with :core:data's coverage report
-    and its floor (M2-149.1), each inside
+    runs the `:app`, `:core:data` and `:processdeath` (M2-64) connected tests in two parallel parts (M2-260), the :core:data one with its
+    coverage report and floor (M2-149.1), each inside
     `firebase emulators:exec --only auth,firestore --project demo-tally`, then prints the connect retries of every emulator run (M2-120.2).
     Its emulator step alone loads firebase/emulator-keepalive.cjs and checks the timeout the Auth emulator announces (M2-190.1).
     Any other key, step, flag, `if`, `needs` or fallback fails,
-  * M2-260: the two :core:data halves together run every test, each once (scripts/ui_halves.py), and the `ui` job, frozen too (EXPECTED_UI),
-    runs also after a failed part, passes only when every part succeeded, and checks :core:data's coverage floor on both halves together (M2-149.1),
+  * M2-260: the `ui` job, frozen too (EXPECTED_UI), runs also after a failed part and passes only when every part succeeded,
   * verify.sh and the CI `tasks` job run this check and its tests; verify.sh compiles the :core:data androidTest sources,
   * M2-64: the :processdeath test module (a self-instrumenting com.android.test module on the benchmark build) is included in settings, runs in
     the same emulators:exec and is compiled by verify.sh,
