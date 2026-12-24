@@ -15,6 +15,9 @@ import dk.bjarkebjarke.tally.data.household.lostHousehold
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.NewItem
+import dk.bjarkebjarke.tally.data.shape.Sentinel
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
@@ -71,7 +74,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
  * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
- * no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps], M3-04.4).
+ * no longer there is told of there too (M2-128.3). Each write but [undo] is noted for Undo and Redo ([steps], M3-04.4).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -89,7 +92,8 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val noted = FirestoreItemSteps(session, auth, ItemCommits(session, auth, classified, seams))
+    private val commits = ItemCommits(session, auth, classified, seams)
+    private val noted = FirestoreItemSteps(session, auth, commits)
 
     override val steps: ItemSteps = noted
 
@@ -210,13 +214,28 @@ class FirestoreItems internal constructor(
         val uid = auth.currentUser?.uid
         val refused = refusal(fields, uid, uid?.let { session.cachedList(listId) })
         if (refused != null || uid == null) return refused ?: ItemAdd.Failed
-        val stored = fields.copy(name = ListValidation.normalizedItemName(fields.name))
+        val created =
+            ItemPayloads.item(
+                NewItem(
+                    ListValidation.normalizedItemName(fields.name),
+                    have,
+                    uid,
+                    Sentinel.ServerTimestamp,
+                    fields.releaseYear,
+                    fields.reReleaseYear,
+                ),
+            )
         return try {
             // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = session.items(listId).document()
-            val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null))
-            val add = HistoryChange.Add(ItemValues(stored, have, createdAt = null))
-            noted.commit(listId, batch, uid, Made(null, add, createdBy = uid))
+            val stored = fields.copy(name = ListValidation.normalizedItemName(fields.name))
+            noted.commit(
+                listId,
+                checkNotNull(CountedWrites.batch(ItemChange.Create(item.id, have), null)),
+                created,
+                uid,
+                Made(null, HistoryChange.Add(ItemValues(stored, have, null))),
+            )
             ItemAdd.Added(item.id)
         } catch (expected: IllegalStateException) {
             ItemAdd.Failed // the instance a sign-out terminated
@@ -260,7 +279,7 @@ class FirestoreItems internal constructor(
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
             item == null -> removed(listId, opened)
-            else -> send(listId, doc, edit(opened, fields), ItemSavePlan.of(opened, fields, have).flip, uid)
+            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, edit(opened, fields), uid)
         }
     }
 
@@ -284,27 +303,40 @@ class FirestoreItems internal constructor(
     ) = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
 
     /**
-     * [edit] as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
-     * meanwhile fails instead of bringing it back (PLAN 3.2); then [flip] as M2-06's counted batch of its own,
-     * counted on the have of [doc], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
+     * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then its flip as M2-06's counted batch of its own,
+     * counted on the have of [item], the phone's copy, and not sent when the copy holds it already (PLAN 3.1 Items).
      * Both queued, not awaited.
      */
     private fun send(
         listId: String,
+        plan: ItemSavePlan,
         doc: DocumentSnapshot,
-        edit: HistoryChange.Edit,
-        flip: ItemChange.SetHave?,
+        made: HistoryChange.Edit,
         uid: String,
     ): ItemSave =
         try {
-            // nothing in here suspends, so the IllegalStateException is never a CancellationException
             val item = checkNotNull(item(doc))
-            if (edit.fields.isNotEmpty()) {
-                val batch = checkNotNull(CountedWrites.batch(ItemChange.Edit(item.id, edit.fields), item.have))
-                noted.commit(listId, batch, uid, Made(item, edit, was = ListDocs.written(doc)))
+            val was = ListDocs.written(doc)
+            // nothing in here suspends, so the IllegalStateException is never a CancellationException
+            val edit =
+                CountedWrites
+                    .batch(
+                        ItemChange.Edit(item.id, plan.changed),
+                        item.have,
+                    ).takeIf { plan.changed.isNotEmpty() }
+            edit?.let {
+                noted.commit(listId, it, ItemPayloads.edit(plan.changed, made.after), uid, Made(item, made, was))
             }
-            flip?.let { CountedWrites.batch(it, item.have) }?.let {
-                noted.commit(listId, it, uid, Made(item, HistoryChange.SetHave(flip.have)))
+            plan.flip?.let { flip ->
+                CountedWrites
+                    .batch(
+                        flip,
+                        item.have,
+                    )?.let {
+                        val ticked = Made(item, HistoryChange.SetHave(flip.have))
+                        noted.commit(listId, it, ItemPayloads.have(flip.have), uid, ticked)
+                    }
             }
             ItemSave.Saved
         } catch (expected: IllegalStateException) {
@@ -342,7 +374,7 @@ class FirestoreItems internal constructor(
                 queued(
                     ItemTick.Queued,
                     ItemTick.Failed,
-                ) { noted.commit(listId, batch, uid, Made(item, HistoryChange.SetHave(have))) }
+                ) { noted.commit(listId, batch, ItemPayloads.have(have), uid, Made(item, HistoryChange.SetHave(have))) }
             }
         }
     }
@@ -374,7 +406,7 @@ class FirestoreItems internal constructor(
                 queued(ItemDelete.Deleted(item), ItemDelete.Failed) {
                     val addedAt = addedAt(doc)
                     val removal = HistoryChange.Remove(item.kept(addedAt), mine = item.createdBy == uid)
-                    noted.commit(listId, batch, uid, Made(item, removal))
+                    noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
                     val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
                     if (addedAt == null) estimated += key else estimated -= key
                 }
@@ -390,33 +422,14 @@ class FirestoreItems internal constructor(
         val list = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
         val back = list != null && session.cachedItem(listId, deleted.id) != null // another phone's Undo, a 2nd tap
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
-        // the server's time then, as the unsent add's was to be: a clock ahead of the server's would break the rules
-        val stamp = "$listId/${deleted.id}" in estimated
-        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not opened, or closed since
+        val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
+        val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
         return when {
-            uid == null || list == null -> {
-                ItemUndo.Failed
-            }
-
-            !list.editable -> {
-                ItemUndo.ReadOnly
-            }
-
-            back || removal?.last?.undoes != null -> {
-                ItemUndo.Queued
-            }
-
-            CountedWrites.isFull(list.itemCount) -> {
-                ItemUndo.ListFull
-            }
-
-            else -> {
-                queued(ItemUndo.Queued, ItemUndo.Failed) {
-                    val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
-                    val adder = UndoAdder.of(deleted.createdBy, uid, list)
-                    noted.commit(listId, batch, uid, Made(null, add, adder, undoes = removal?.id))
-                }
-            }
+            uid == null || list == null || created == null -> ItemUndo.Failed
+            !list.editable -> ItemUndo.ReadOnly
+            back -> ItemUndo.Queued
+            CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
+            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commits.commit(listId, batch, created, uid) }
         }
     }
 }
@@ -457,6 +470,28 @@ internal inline fun <R> queued(
     } catch (expected: IllegalStateException) {
         failed
     }
+
+/**
+ * [deleted] as [uid]'s Undo creates it again on [list] (PLAN 3.2): its fields, have, createdAt (OQ-37) and adder. With
+ * [stamp], createdAt is the server's time: the copy held only this phone's estimate, which a clock ahead of the server
+ * would make later than the rules' `request.time`.
+ */
+private fun undone(
+    deleted: ListItem,
+    uid: String,
+    list: TallyList,
+    stamp: Boolean,
+): Map<String, Any?> =
+    ItemPayloads.item(
+        NewItem(
+            deleted.name,
+            deleted.have,
+            UndoAdder.of(deleted.createdBy, uid, list),
+            if (stamp) Sentinel.ServerTimestamp else deleted.createdAt,
+            deleted.releaseYear,
+            deleted.reReleaseYear,
+        ),
+    )
 
 private const val NAME = "name"
 internal const val CREATED_AT = "createdAt"

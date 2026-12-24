@@ -141,10 +141,7 @@ sealed interface ItemDelete {
 
 /** The Undo of a delete (ITEM-03, PLAN 3.2), queued at once as a counted create, also offline (M2-20.3). */
 enum class ItemUndo {
-    /**
-     * Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap), or
-     * [ItemSteps] took the removal back already, also when the item was removed again since.
-     */
+    /** Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap). */
     Queued,
 
     /** The list holds [CountedWrites.MAX_ITEMS] items (M2.md L8). */
@@ -219,7 +216,7 @@ interface Items {
      */
     val denials: Flow<ItemDenial>
 
-    /** Undo and Redo of what this user did here ([add], [save], [setHave], [delete], [undo]) while a list is open. */
+    /** Undo and Redo of what this user did here while a list is open. */
     val steps: ItemSteps
 
     /**
@@ -271,9 +268,8 @@ interface Items {
     /**
      * Creates [deleted] again under its id with its fields, have and `createdAt` (OQ-37), and the adder of [UndoAdder],
      * as M2-06's counted create (PLAN 3.2), planned on the phone's copy: nothing is sent when the copy holds the item
-     * again, nor when [steps] took this removal back already, and [ItemUndo.ListFull] past the cap of M2.md L8. An item
-     * deleted before its add reached the server gets the server's time as `createdAt`: the copy held only this phone's
-     * estimate.
+     * again, and [ItemUndo.ListFull] past the cap of M2.md L8. An item deleted before its add reached the server gets
+     * the server's time as `createdAt`: the copy held only this phone's estimate.
      */
     suspend fun undo(
         listId: String,

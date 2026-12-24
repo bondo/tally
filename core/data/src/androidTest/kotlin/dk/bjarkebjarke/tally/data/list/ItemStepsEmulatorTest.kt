@@ -11,7 +11,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
-import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -20,7 +19,6 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -35,7 +33,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M3-04.4 M3-04.3 M3-04.1.1 M3-04.1 M3-04 M3-02.1 M3-02
+// trace: M3-04.4 M3-04.3 M3-04 M3-02.1 M3-02
 // trace: M3-04.4 ITEM-06.1 ITEM-06.4 ITEM-06.5 ITEM-06.7 ITEM-06.8 ITEM-07.1 ITEM-07.2 ITEM-07.4
 
 /**
@@ -88,17 +86,13 @@ class ItemStepsEmulatorTest {
 
         suspend fun stored(id: String = this.id): DocumentSnapshot = on.read("lists/$listId/items/$id")
 
-        /** Another phone's writes: the [list]'s fields and "Dune"'s [have], or its delete when that is null. */
-        fun elsewhere(
-            have: Boolean?,
-            vararg list: Pair<String, JSONObject>,
-        ) {
-            val path = "lists/$listId/items/$id"
+        /** "Dune"'s have as another phone counts it. */
+        fun elsewhere(have: Boolean) {
             val ticked = "have" to JSONObject().put("booleanValue", have)
-            val item =
-                have?.let { update(path, ticked, "updatedBy" to str("bob")) }
-                    ?: JSONObject().put("delete", EmulatorRest.document(path))
-            EmulatorRest.commitAsAdmin(item, update("lists/$listId", *list))
+            EmulatorRest.commitAsAdmin(
+                update("lists/$listId/items/$id", ticked, "updatedBy" to str("bob")),
+                update("lists/$listId", "haveCount" to int(if (have) 1 else 0)),
+            )
         }
 
         fun list(vararg fields: Pair<String, JSONObject>) = EmulatorRest.commitAsAdmin(update("lists/$listId", *fields))
@@ -196,61 +190,23 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 1, 0)
         }
 
-    // trace: M3-04.4 ITEM-03.1
-    @Test
-    fun theSnackbarsUndoAndUndoTakeOneRemovalBackOnce() =
-        withOpen {
-            val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
-            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
-            item()
-            assertEquals(StepsOffered(undo = true, redo = true), offered())
-            assertTrue(redo() is ItemStep.Done) // removed again
-            assertTrue(undo() is ItemStep.Done)
-            db.waitForPendingWrites().await()
-            elsewhere(have = null, "itemCount" to int(0))
-            until { it.items.isEmpty() }
-            assertEquals(ItemUndo.Queued, items.undo(listId, deleted)) // taken back already: nothing is sent
-            db.waitForPendingWrites().await()
-            on.assertCountsEqualARecount(listId, 0, 0)
-        }
-
     // trace: M3-04.4 ITEM-06.3
-    @Test // S1-01 of #1420: the copy, which this phone wrote last, looks as if its tick was not denied
-    fun twoUndosAfterADeniedTickAndARenameLeaveTheOtherPhonesTick() =
+    @Test // M3.md H4 (b)
+    fun anUndoLeavesACheckAnotherPhoneTookOffAndPutOnSince() =
         withOpen {
-            db.disableNetwork().await()
-            assertEquals(ItemTick.Queued, items.setHave(listId, id, true))
-            assertEquals(ItemSave.Saved, items.save(listId, item(), ItemFields("Arrakis", 1984), true))
-            elsewhere(have = true, "haveCount" to int(1))
-            online()
-            steps(2) // the add and the rename: the denial is answered
-            assertTrue(undo() is ItemStep.Done)
-            assertEquals(ItemStep.ChangedSince("Dune"), undo()) // her tick changed the item I added
-            assertEquals(ItemStep.Nothing, undo())
+            items.setHave(listId, id, true)
+            db.waitForPendingWrites().await()
+            for (have in listOf(false, true)) {
+                elsewhere(have)
+                until { it.items.single().have == have }
+            }
+            assertEquals(ItemSave.Saved, items.save(listId, item(), ItemFields("Arrakis", 1984), have = true))
+            assertEquals("Arrakis", (undo() as ItemStep.Done).name)
+            assertEquals(ItemStep.ChangedSince("Dune"), undo())
             db.waitForPendingWrites().await()
             assertEquals(listOf("Dune", true), stored().let { listOf(it["name"], it["have"]) })
             on.assertCountsEqualARecount(listId, 1, 1)
         }
-
-    // trace: M3-04.4 ITEM-06.3
-    @Test
-    fun aDeleteSentAgainOverAnotherPhonesTickIsNotUndone() =
-        withOpen {
-            db.disableNetwork().await()
-            items.delete(listId, id) as ItemDelete.Deleted
-            elsewhere(have = true, "haveCount" to int(1))
-            online() // denied, as it counted no tick, and sent again
-            withTimeout(WAIT_MS) { while (stored().exists()) delay(POLL_MS) }
-            steps(2)
-            assertEquals(ItemStep.ChangedSince("Dune"), undo()) // it would bring Dune back without her tick
-            db.waitForPendingWrites().await()
-            on.assertCountsEqualARecount(listId, 0, 0)
-        }
-
-    private suspend fun Screen.steps(count: Int) {
-        val history = checkNotNull(on.session.histories.of(uid, listId))
-        withTimeout(WAIT_MS) { while (history.stacks().undo.size != count) delay(POLL_MS) }
-    }
 
     @Test
     fun aClosedListAndASignOutForgetTheChanges() =
@@ -270,6 +226,5 @@ class ItemStepsEmulatorTest {
     private companion object {
         const val YEAR = 2026
         const val WAIT_MS = 10_000L
-        const val POLL_MS = 50L
     }
 }
