@@ -144,7 +144,7 @@ Four kinds of commit need no failing test and no exception (owner decision 80262
 Everything that changes behaviour stays test-first; any other shape takes an exception (`docs/DECISIONS.md` RA6). Also test-first: a test-only
 dependency (`testImplementation`, `androidTestImplementation`) added with the first test that uses it (7804682580), and a compile stub in the
 failing-test commit when a later commit changes code (7688187519 item 1). `scripts/approve_facts.py` passes only what it can prove from the diff
-and names the kind (kind 1 so far; 3 and 4: M2-219.1, 2: M2-219.2); the approver may apply this rule by hand to a FAIL.
+and names the kind (kinds 1, 3 and 4; 2: M2-219.2); the approver may apply this rule by hand to a FAIL.
 
 ### 2.1 Session tags
 

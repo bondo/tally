@@ -282,7 +282,6 @@ class Deletion(Case):  # kind 3
     def test_a_test_goes_only_with_the_code_it_tests(self):
         other = OLD_TEST[:-2] + "\n    @Test\n    fun other() {\n        Kept().go()\n    }\n}"
         for what, commit in (
-            ("a test alone", DELETION[1:]),
             ("a test of other code", [DELETION[0], gone(UNIT + "KeptTest.kt", OLD_TEST)]),
             ("a test in another module", [DELETION[0], gone("core/src/test/kotlin/x/OldTest.kt", OLD_TEST)]),
             ("one test of other code", [DELETION[0], gone(UNIT + "OldTest.kt", other)]),
@@ -294,6 +293,10 @@ class Deletion(Case):  # kind 3
         ):
             with self.subTest(what):
                 self.fails(commit)
+
+    def test_a_test_alone_proves_nothing(self):  # a PR of tests only passes before any commit is read, so ask the proof itself
+        with self.assertRaisesRegex(exempt_kinds.Unproven, "only tests"):
+            exempt_kinds.prove(DELETION[1:], approve_facts.kind_of, lambda path, after: "", lambda names: [])
 
     def test_a_merge_commit_has_the_names_searched_at_the_head(self):
         seen = []
@@ -331,7 +334,7 @@ class TextOnly(Case):  # kind 4
         for name, before, after in (
             ("A.kt", 'val a = "x" // old\n\n\nfun b() {\n  c()\n}', '/** New. */\nval a = "x"\nfun b() {\n    c() /* why */\n}\n'),
             ("a.gradle.kts", "a()\n/* one\n two */\nb()", "a()\nb()"),
-            ("a.py", "a = (1,\n     2)  # type: int\n# old", "# new\na = (1, 2)  # type: int\n"),
+            ("a.py", "a = (1,\n     2)\nb = 1  # type: int\n# old", "# new\na = (1, 2)\nb = 1  # type: int\n"),
         ):
             with self.subTest(name):
                 self.passes([edit("app/" + name, before, after)], kind=4)
@@ -357,7 +360,7 @@ class TextOnly(Case):  # kind 4
             with self.subTest(what):
                 self.fails([edit("app/" + name, before, after)])
         self.fails([file("app/A.kt", "+x", status="added", after="// x")])
-        self.fails([edit(".github/workflows/a.py", "a = 1", "a = 1  # x")])
+        self.fails([edit("app/a.py", "a = 1", "a = 1  # x"), file(".github/workflows/a.yml", "+# x")])
 
     def test_a_comment_a_tool_reads_fails(self):
         for what, name, before, after in (

@@ -37,7 +37,7 @@ import os
 import re
 import sys
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Protocol, TextIO
@@ -55,6 +55,7 @@ import pr_size  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 from label_notes import golden_note  # noqa: E402  # justified: must follow the sys.path insert above
 
+Search = Callable[[str, Sequence[str]], Sequence[str]]  # (commit, names) -> the files at it that mention one of the names
 SIZE_LIMIT = 500  # counted lines; the plan is about 400 and a PR above 500 is split before its first review round (REVIEW.md, implementer prompt)
 SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guards.sh runs (M1-237)
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
@@ -261,21 +262,38 @@ def harmless(f: File) -> bool:
     return not any(n.startswith(exempt_kinds.WIRING) for n in names) and (kinds == {"doc"} or kinds == {"test"} and f.get("status") != "removed")
 
 
-def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool) -> str:
+def beyond_the_commits(
+    api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool, search: exempt_kinds.Search
+) -> str:
     """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only."""
     try:
         merge_base = api.get(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"] if merged else ""
-        for f in (x for x in files if not harmless(x)):
+        rest = [x for x in files if not harmless(x)]
+        for f in rest:
             if f["filename"] not in covered:
                 return f"the PR's change of {f['filename']} is in no proven commit's own files (a merge commit's?)"
-            if merged:
-                exempt_kinds.prove_file(f, lambda path, after: text_at(api, repo, path, head if after else merge_base))
+        if merged:
+
+            def read(path: str, after: bool) -> str:
+                return text_at(api, repo, path, head if after else merge_base)
+
+            # The deletions of the whole PR are proven together, against the head; every other file by itself.
+            if deleted := [f for f in rest if f.get("status") == "removed"]:
+                exempt_kinds.unused_deletion(deleted, kind_of, read, search)
+            for f in (x for x in rest if x.get("status") != "removed"):
+                exempt_kinds.prove_file(f, read)
     except (exempt_kinds.Unproven, merge_ready.ApiError, KeyError, TypeError) as e:
         return f"the PR's whole change is not proven, with a merge commit in it ({e})"
     return ""
 
 
-def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File], base: str, head: str) -> tuple[str, str]:
+def search_checkout(sha: str, names: Sequence[str]) -> list[str]:
+    return exempt_kinds.git_search(HERE.parent, sha, names)
+
+
+def test_first(
+    api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files: Sequence[File], base: str, head: str, search: Search
+) -> tuple[str, str]:
     """(status, text): the first commit that changes code comes after a commit that changes a test (update-branch merges skipped). Owner decision
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
@@ -299,7 +317,7 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
             return text_at(api, repo, path, sha if after else str(parents[0].get("sha")))
 
         try:
-            return exempt_kinds.prove(changes[i], kind_of, read), ""
+            return exempt_kinds.prove(changes[i], kind_of, read, lambda names: search(sha, names)), ""
         except exempt_kinds.Unproven as e:
             return "", str(e)
 
@@ -335,7 +353,7 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
             if other := cut + [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
                 return "FAIL", f"commit {own[i]['sha'][:7]} also changes {other[0]}, which is no document or test; {', '.join(taken)}"
         covered = {f["filename"] for i in exempt for f in changes[i]}.union(*test_only)
-        if problem := beyond_the_commits(api, repo, base, head, rest, covered, len(own) < len(commits)):
+        if problem := beyond_the_commits(api, repo, base, head, rest, covered, len(own) < len(commits), lambda names: search(head, names)):
             return "FAIL", f"{problem}; {', '.join(taken)}"
         return "PASS", f"no commit needs an earlier test (ORCHESTRATION §2.0): {', '.join(taken)}"
     if any(test_only):
@@ -459,7 +477,16 @@ def round_facts(
     return [("4", "round", ("PASS" if ok else "FAIL") if low_risk else "INFO", text)] + deferral_facts(api, repo, n, pr, history, owner_comments, links)
 
 
-def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_risk: bool = False, cache: dict[int, list[Any]] | None = None) -> list[Fact]:
+def facts(
+    api: Api,
+    repo: str,
+    n: int,
+    sha: str,
+    state_issue: int | None,
+    low_risk: bool = False,
+    cache: dict[int, list[Any]] | None = None,
+    search: Search | None = None,
+) -> list[Fact]:
     """[(item, label, PASS|FAIL|INFO, text)] for PR n at the head sha the approver (or, with low_risk, the orchestrator) was given."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     head = pr["head"]["sha"]
@@ -483,7 +510,7 @@ def facts(api: Api, repo: str, n: int, sha: str, state_issue: int | None, low_ri
             f"{', above it with the `big-pr` label and record' if count > SIZE_LIMIT and big else ''})",
         )
     )
-    status, text = test_first(api, repo, commits, files, pr["base"]["ref"], head)
+    status, text = test_first(api, repo, commits, files, pr["base"]["ref"], head, search or search_checkout)
     out.append(("3", "test-first", status, text))
     try:
         problems = merge_ready.check_problems(api, repo, pr["base"]["ref"], sha)  # type: ignore[no-untyped-call]  # justified: merge_ready is not typed yet
