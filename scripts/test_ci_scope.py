@@ -1941,9 +1941,9 @@ class ReleaseGateFiles(unittest.TestCase):
                               (["app/src/main/kotlin/A.kt", "app/src/release/res/raw/a.txt"], "release-gate"),
                               (["app/src/main" + self.NAME, "build.gradle.kts"], "run"),
                               (["app/src/debug" + self.NAME], "run")):  # M2-50.2: the gate reads it, and it runs every self-test
-            with self.subTest(paths=paths), mock.patch.object(ci_scope, "changed_paths", return_value=paths):
-                with mock.patch.object(ci_scope, "hilt_in", return_value=False):
-                    self.assertEqual(ci_scope.scope(), answer)
+            changed = mock.patch.object(ci_scope, "changed_paths", return_value=paths)
+            with self.subTest(paths=paths), changed, mock.patch.object(ci_scope, "hilt_in", return_value=False):
+                self.assertEqual(ci_scope.scope(), answer)
 
     def test_the_static_job_still_drops_the_licensee_self_test(self):
         self.assertEqual(run_cli(self.pr("app/src/main" + self.NAME, None, self.XML), "gradle-exclude"), (0, "-x testLicenseeGate"))

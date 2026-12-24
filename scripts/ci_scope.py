@@ -46,7 +46,7 @@ HILT_NAME = r"(dagger|javax\.inject|jakarta\.inject|androidx\.hilt)\."
 NOT_IN_GRAPH = ("test", "androidTest", "debug")  # source sets of no release or benchmark build
 # M2-217.1: the release gate also asserts on the release and benchmark merged manifests, so a manifest of any module's source set that
 # such a build may merge runs it, and so does every other file of app/src/release (code goes by HILT_NAME). By path, not by a module
-# list: a new module needs no edit. CI only, as above.
+# list: a new module needs no edit, at the price that test-only modules (processdeath, core/testing-android) run it too. CI only.
 MANIFEST = "AndroidManifest.xml"
 RELEASE_SRC = "app/src/release/"
 CODE = (".kt", ".java")
