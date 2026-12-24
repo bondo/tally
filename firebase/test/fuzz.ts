@@ -71,6 +71,10 @@ const SEEN = {
 // the bounds of HIDS.
 const [L1, L2, L3] = [H3, H2, H1];
 const list = (lid: string): string => `lists/${lid}`;
+// carol's stored pins (M2-197), and `n` different list ids.
+const PINS = [L1, L2];
+const many = (n: number): string[] =>
+    Array.from({ length: n }, (_v, i) => `P${String(i).padStart(19, "0")}`);
 const STORED_LIST: m.Doc = {
     kind: "PLAIN",
     name: "Food",
@@ -214,7 +218,24 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     "users doc: clear": () =>
         draft(DAN, { ...HOME, [m.user(DAN)]: points(H1) }, up(m.user(DAN), points(null))),
     "users doc: create": () => draft(BOB, {}, set(m.user(BOB), { householdId: null, name: "B" })),
-    "users doc: name": () => draft(CAROL, SEEN, up(m.user(CAROL), { name: "C" })),
+    // carol's name, with PINS stored; or (M2-197) her pins, by n % 16: the name (0, 13 to 15); the
+    // first pin (1) or one more (2); 500 ids (3) or 501 (4); none left (5); ids of 19 and 21
+    // characters (6), one with a `_` (7), an entry of two ids (8), an empty text for a list (9); a
+    // pin that also clears her household, of which she is a member (10); by alice (11); a create of
+    // her doc with a pin (12).
+    "users doc: name": (n) => {
+        const v = n % 16;
+        const pins = Array.of<m.Value>(
+            ...[[L3], [...PINS, L3], many(500), many(501), [], [L1.slice(1), `${L2}x`]],
+            ...[[`${L1.slice(1)}_`], [`${L1},${L2}`], "", [L3], [L3], [L3]],
+        )[v - 1];
+        const data: m.Doc = pins === undefined ? { name: "C" } : { pinned: pins };
+        const hers = v === 1 ? points(H1) : { ...points(H1), pinned: PINS };
+        const world = { ...SEEN, [m.user(CAROL)]: hers };
+        if (v === 10) return draft(CAROL, world, up(m.user(CAROL), { ...data, ...points(null) }));
+        if (v === 12) return draft(CAROL, CAROLS, set(m.user(CAROL), { ...points(null), ...data }));
+        return draft(v === 11 ? ALICE : CAROL, world, up(m.user(CAROL), data));
+    },
     // Each invite reader (n % 5) and each invite read.
     "invite: read": (n) => ({
         ...draft(ALICE, SEEN),
@@ -640,10 +661,11 @@ const STORED: Record<string, m.Value[]> = {
     kind: ["PLAIN", "COLLECTION"],
     have: [true, false],
     deleting: [true, false],
+    pinned: [[], [L1]],
 };
 // An `extra` key: one of PLAN section 3 for the collection that the write lacks (P4), or unknown.
 const KEYS: Record<string, string[]> = {
-    users: ["householdId", "name"],
+    users: ["householdId", "name", "pinned"],
     households: [...Object.keys(LIVE), "inviteWindow", "invitesInWindow", "countedInvite"],
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
@@ -693,7 +715,10 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
     if (t.kind === "name" && w && named) w.data = { ...w.data, [named]: t.name };
     if (t.kind === "drop" && w)
         w.data = Object.fromEntries(Object.entries(w.data).filter(([k]) => k !== key(w.data)));
-    if (t.kind === "extra" && w) w.data = { ...w.data, [extra]: t.value };
+    // An added pinned is a list of the value, if a text, half of the time.
+    const listed = extra === "pinned" && t.v % 2 === 1 && typeof t.value === "string";
+    if (t.kind === "extra" && w)
+        w.data = { ...w.data, [extra]: listed ? [String(t.value)] : t.value };
     if (t.kind === "alone" && w) d.writes = [w];
     if (t.kind === "op" && w) w.op = pick<Op>(["set", "update", "delete"], t.key) ?? "set";
     if (t.kind === "id" && w) w.path = reid(w.path);
