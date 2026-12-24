@@ -79,7 +79,7 @@ class OpenHistory(
         denied += id
         val entry = entries.first { it.id == id }
         val others = items.getValue(entry.itemId).others
-        entry.change.slots().forEach { others[it] = maxOf(others[it] ?: id, id) }
+        entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
         steps.value = stacks().offered
     }
 
@@ -213,13 +213,6 @@ class OpenHistory(
     private companion object {
         /** What of an item is written on its own: each field, and null: its have. */
         val SLOTS: List<ItemField?> = ItemField.entries + null
-
-        fun HistoryChange.slots(): Collection<ItemField?> =
-            when (this) {
-                is HistoryChange.Edit -> fields
-                is HistoryChange.SetHave -> listOf(null)
-                is HistoryChange.Add, is HistoryChange.Remove -> SLOTS
-            }
 
         const val DIGITS = 19
 
