@@ -301,6 +301,8 @@ class JourneySteps(
 
     /** VIS-02: Share with household from the list menu, confirmed. */
     fun shareList() {
+        // The server has the list: a share that overtakes its create is refused (#1434).
+        Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(), TIMEOUT_MS, TimeUnit.MILLISECONDS)
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
         compose.onNodeWithText(context.getString(R.string.open_list_share)).performClick()
         awaitText(R.string.share_list_confirm)
