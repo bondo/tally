@@ -143,6 +143,8 @@ class Wiring(unittest.TestCase):
         self.assertEqual(c.problems(self.root), [])
         flagged = self.mutated(fixture.SLOW, "  pit:\n    name: pit\n", f"  pit:\n    name: pit\n    env:\n      X: {FLAG}\n")
         self.assertIn(c.flag_problem("ci-slow.yml job pit"), flagged)
+        flagged = self.mutated(fixture.SLOW, "name: CI slow\n", f"name: CI slow\nrun-name: {FLAG}\n")
+        self.assertIn(c.flag_problem("ci-slow.yml workflow-level keys"), flagged)
         self.assertIn(JOB_PROBLEM, self.mutated(fixture.SLOW, ":app:assembleRelease", ":app:assembleDebug"))
         fixture.copy_job(self.root, "release-smoke")
         self.assertIn("job release-smoke is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
