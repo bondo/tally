@@ -570,6 +570,35 @@ class Entry(unittest.TestCase):
         self.assertEqual(rc, 255)
         self.assertTrue(out)
 
+    def fake_adb(self, body):
+        script = Path(self.tmp.name) / "fakeadb"
+        script.write_text("#!/bin/sh\n" + body)
+        script.chmod(script.stat().st_mode | stat.S_IXUSR)
+        return str(script)
+
+    # trace: M2-252
+    def test_a_byte_that_is_not_utf8_is_replaced_and_the_rest_of_the_output_kept(self):
+        # \342\202 is a three-byte character cut after its second byte, as a truncated log message can be
+        adb = self.fake_adb("printf 'caf\\303\\251 cut \\342\\202\\nnext line\\n'; printf 'err \\377\\n' >&2; exit 3\n")
+        rc, out = sm.subprocess_runner(adb, None)(["shell", "logcat", "-d"])
+        self.assertEqual(rc, 3)
+        self.assertEqual(out, "caf\u00e9 cut \ufffd\nnext line\nerr \ufffd\n")
+
+    # trace: M2-252
+    def test_a_bad_byte_in_the_log_does_not_lose_the_failure_message(self):
+        adb = self.fake_adb(
+            'case "$*" in\n'
+            "*uiautomator*) echo 'ERROR: null root node returned by UiTestAutomationBridge.';;\n"
+            "*logcat*) printf 'E ActivityManager: ANR in com.android.systemui \\342\\202\\n';;\n"
+            "esac\n"
+        )
+        clock = Clock()
+        with self.assertRaises(sm.MeasureError) as ctx:
+            sm.wait_for(sm.Adb(sm.subprocess_runner(adb, None)), sm.EMAIL_BUTTON_TAG, clock.sleep, clock.time)
+        message = str(ctx.exception)
+        self.assertIn("no node tagged 'signin_email_button' within 30 s", message)
+        self.assertIn("log: E ActivityManager: ANR in com.android.systemui \ufffd", message)
+
 
 def full_node(rid="", package=PKG, text=""):
     return f'<node text="{text}" resource-id="{rid}" package="{package}" bounds="[0,0][10,10]" />'
