@@ -10065,6 +10065,17 @@ notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582
 
 # slot 9
 [[task]]
+id = "M2-279"
+title = "Tooling: actions/cache 6 in the workflows, with the pin the tests hold (#1181)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #1181. actions/cache 5.0.5 to 6.1.0, pinned by commit SHA in ci-slow.yml (PIT's history cache, the only use) and in PIT_CACHE_USES of scripts/test_ci_scope.py."
+
+[[task]]
 id = "M2-209"
 title = "Tooling: the screenshots job runs only the screenshot tests (CI speed review, proposal 14)"
 milestone = "M2"
