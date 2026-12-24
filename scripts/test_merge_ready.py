@@ -5,6 +5,7 @@ unmade (`FakeApi.merged` stays empty)."""
 
 import ast
 import base64
+import contextlib
 import copy
 import io
 import os
@@ -131,6 +132,7 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
     rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c, "integration_id": 15368} for c in contexts]}}]
     return FakeApi(
         {
+            **state_pages(labelled(CURRENT), closed_issue(PREVIOUS, 18)),
             pulls: {"head": {"sha": sha}, "base": {"ref": base}, "title": title, "body": body, "mergeable_state": state, "draft": False,
                      "changed_files": counts.get("files", len(files)), "commits": counts.get("commits", len(commits))},
             pulls + "/files": files,
@@ -1077,6 +1079,11 @@ class GeneralKindTests(unittest.TestCase):
                      "docs/milestones/package.json", "docs/milestones/requirements-x.txt"):  # R3-03: the draft exception does not cover wrappers or manifests
             self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
 
+    # trace: M2-207
+    def test_the_document_checks_are_named_in_the_second_layer(self):  # R1-01 of #1389: no longer under the scripts/hooks/ prefix
+        self.assertIn("scripts/test_process_docs.py", merge_ready.OWNER_ONLY_FILES)
+        self.assertNotIn("scripts/test_process_docs_x.py", merge_ready.OWNER_ONLY_FILES)
+
     def test_approved_product_docs_and_gate_docs_are_owner_only(self):  # R1-04: only the real drafts are not
         for name in ("docs/product/flow.md", "docs/product/stories.md", "docs/product/rubric.md", "docs/product/wireframes/01-sign-in-dark.png",
                      "docs/ANDROID-BEST-PRACTICES.md"):
@@ -1123,8 +1130,17 @@ def fake_merge_tree(result=TREE, calls=None, fail=None):
     return merge_tree
 
 
+CURRENT, PREVIOUS = 1088, 1012  # the numbers of the fake state issues
+STATE_LIST = f"repos/{REPO}/issues?labels=orchestrator-state&state=all&per_page=100&page="
+
+
+def state_pages(*items):
+    """The issues list by label, as the two pages find_state_issues reads."""
+    return {f"{STATE_LIST}1": list(items), f"{STATE_LIST}2": []}
+
+
 def approval_comment(listed, login="bondo", assoc="OWNER", issue=None, edited=False, line="batch approval: "):
-    issue = merge_ready.STATE_ISSUE if issue is None else issue  # the current state issue, whatever the pointer says at call time
+    issue = CURRENT if issue is None else issue
     return {"user": {"login": login}, "author_association": assoc, "issue_url": f"https://api.github.com/repos/{REPO}/issues/{issue}",
             "body": f"{line}{listed}\nThanks.", "created_at": "2026-11-19T12:00:00Z",
             "updated_at": "2026-11-19T12:05:00Z" if edited else "2026-11-19T12:00:00Z"}
@@ -1333,17 +1349,25 @@ class OwnerBatchTests(unittest.TestCase):
         self.refused(api, r"mergeable_state.*behind")
 
 
+# trace: M2-138.1
 class StateIssueRotationTests(unittest.TestCase):
     """M1-78, owner decision #15 7076313976: after a rotation an approval on the current or the previous state issue counts, nothing else; the owner,
-    unedited and anchored-line checks still hold on both. The pointer (STATE_ISSUE, PREVIOUS_STATE_ISSUE) moves in an owner-merged PR."""
+    unedited and anchored-line checks still hold on both. M2-138.1: both are found by their label (owner decision 7929668571 item 6)."""
 
     OK = f"#{N}@{C1[:7]}"
 
-    def rotated(self, current=400, previous=15):
-        return mock.patch.multiple(merge_ready, STATE_ISSUE=current, PREVIOUS_STATE_ISSUE=previous)
+    items = ()  # the labelled issues of the fake repository; none: the ones batch_api serves
+
+    @contextlib.contextmanager
+    def rotated(self, current=400, previous=15, *older):
+        self.items = (labelled(current), *([] if previous is None else [closed_issue(previous, 9)]), *older)
+        yield
+        self.items = ()
 
     def code(self, comment):
         api = batch_api(comment=comment)
+        if self.items:
+            api.data.update(state_pages(*self.items))
         code, text = go_batch(api)
         return code, text, api.merged
 
@@ -1399,35 +1423,21 @@ class StateIssueRotationTests(unittest.TestCase):
                     self.assertEqual((code, merged), (1, []), text)
                     self.assertRegex(text, r"not on the state issue")
 
-    def test_the_pointer_names_two_different_issues_or_only_the_current_one(self):
-        cur, prev = merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE
-        self.assertTrue(type(cur) is int and cur > 0, cur)
-        self.assertTrue(prev is None or (type(prev) is int and 0 < prev != cur), prev)
-        self.assertEqual(merge_ready.state_issues(), (cur,) if prev is None else (cur, prev))
+    def test_only_the_most_recently_closed_issue_is_the_previous_one(self):
+        with self.rotated(400, 15, closed_issue(300, 3)):
+            self.assertEqual(self.code(approval_comment(self.OK, issue=15))[0], 0)
+            code, text, merged = self.code(approval_comment(self.OK, issue=300))
+            self.assertEqual((code, merged), (1, []), text)
 
-    def test_the_pointer_is_the_state_issue_after_the_rotation_from_1012_to_1088(self):  # rotation decision: #1012 comment 7853295501
-        self.assertEqual((merge_ready.STATE_ISSUE, merge_ready.PREVIOUS_STATE_ISSUE), (1088, 1012))
-        self.assertEqual(merge_ready.state_issues(), (1088, 1012))
-
-    def test_with_the_real_pointer_1088_and_1012_count_and_any_third_issue_is_refused(self):
-        for issue in (1088, 1012):
-            with self.subTest(issue=issue):
-                code, text, merged = self.code(approval_comment(self.OK, issue=issue))
-                self.assertEqual((code, len(merged)), (0, 1), text)
-        refused = (910, 884, 855, 834, 808, 778, 733, 720, 663, 657, 640, 593, 582, 545, 539, 520, 490, 475, 455, 431, 399, 15, 1087, 1089, 1011, 1013,
-                   1086, 1090, 909, 911, 108, 10880, 1880, 1008, 1808, 8810, 1100, 1, 8, 9, 100, 1000, 10120)
-        for issue in refused:
-            with self.subTest(refused=issue):
-                code, text, merged = self.code(approval_comment(self.OK, issue=issue))
-                self.assertEqual((code, merged), (1, []), text)
-                self.assertRegex(text, r"not on the state issue #1088 or the previous state issue #1012")
-
-    def test_a_bad_pointer_refuses_every_approval(self):  # a typo in the rotation PR must fail closed, not open
-        for cur, prev in ((15, 15), (0, None), (None, 15), ("15", None), (True, None), (400, "15"), (400, 0), (-1, 15)):
-            with self.subTest(cur=cur, prev=prev), self.rotated(current=cur, previous=prev):
+    def test_a_state_issue_that_cannot_be_told_refuses_every_approval(self):
+        cases = {"none open": [closed_issue(15, 9)], "two open": [labelled(400), labelled(15)],
+                 "opened by someone else": [labelled(15, login="mallory", assoc="NONE")], "unreadable": [{"number": 15}]}
+        for name, items in cases.items():
+            with self.subTest(name):
+                self.items = items
                 code, text, merged = self.code(approval_comment(self.OK, issue=15))
                 self.assertEqual((code, merged), (1, []), text)
-                self.assertRegex(text, r"state issue pointer")
+                self.assertRegex(text, r"cannot tell which issue an approval must be on")
 
 
 def labelled(number, state="open", closed_at=None, login="bondo", assoc="OWNER", labels=("orchestrator-state",), **extra):
@@ -1544,6 +1554,36 @@ class StateIssueLookupTests(unittest.TestCase):
         self.refused(*endless, says="truncated")
 
 
+# trace: M2-138.1
+class VetoStateIssuesTests(unittest.TestCase):
+    """M2-138.1: the issues a `veto #N` of a PR may sit on. The label lookup's `previous` is the newest closed_at, so an old issue labelled and
+    closed later takes its place; the veto read therefore also reads every closed state issue with activity since the PR was created."""
+
+    SINCE = "2026-12-10T00:00:00Z"
+
+    def read(self, *items, since=SINCE):
+        return merge_ready.veto_state_issues(ListApi(list(items)), REPO, since)
+
+    def closed(self, number, day, updated=None):
+        return closed_issue(number, day, updated_at=f"2026-12-{day if updated is None else updated:02d}T12:00:00Z")
+
+    def test_the_current_the_previous_and_every_issue_with_activity_since_the_pr_was_created(self):
+        items = (labelled(50), self.closed(40, 20), self.closed(30, 15), closed_issue(20, 3, updated_at=self.SINCE), self.closed(10, 2))
+        self.assertEqual(self.read(*items), (50, 40, 30, 20))
+
+    def test_the_previous_issue_is_read_even_without_activity_since(self):
+        self.assertEqual(self.read(labelled(50), self.closed(40, 3), self.closed(30, 2)), (50, 40))
+
+    def test_every_doubt_refuses(self):
+        good = (labelled(50), self.closed(40, 20))
+        for name, items, since in (("no open issue", (self.closed(40, 20),), self.SINCE), ("two open", (labelled(50), labelled(49)), self.SINCE),
+                                   ("no updated_at", (*good, closed_issue(30, 3)), self.SINCE),
+                                   ("updated_at not a time", (*good, closed_issue(30, 3, updated_at="today")), self.SINCE),
+                                   ("no creation time", good, None), ("a creation time that is not a time", good, "yesterday")):
+            with self.subTest(name), self.assertRaises(merge_ready.StateIssueError):
+                self.read(*items, since=since)
+
+
 class MergeTreeGitTests(unittest.TestCase):
     """R1-02 of #245 with real git: the merge agent's clean checkout fetches main and pull/N/head, and a merge of main after the approved
     sha is accepted only if its tree equals `git merge-tree --write-tree` of its two parents with no conflicts."""
@@ -1638,6 +1678,81 @@ class MergeTreeGitTests(unittest.TestCase):
             broken(self.c1, self.main2)
 
 
+def job(name, wf, rid, **kwargs):
+    """A check run of the Actions workflow run <wf> (None: a details_url that names no workflow run)."""
+    url = f"https://github.com/{REPO}/runs/{rid}" if wf is None else f"https://github.com/{REPO}/actions/runs/{wf}/job/{rid}"
+    return {**run(name, rid=rid, **kwargs), "details_url": url}
+
+
+class ReplacedRunTests(unittest.TestCase):
+    """#1338: the latest result of a check is that of the newest workflow run, not the check run with the highest id: a cancelled, replaced
+    run can create its skipped or cancelled check runs after the newer run's."""
+
+    def checks(self, name, *given):
+        others = [run(c) for c in REQUIRED if c != name]
+        return [*others, *(r for r in slow_runs() if r["name"] != name), *given]
+
+    def test_a_replaced_run_does_not_hide_the_newer_result(self):
+        for name in ("firebase", "guards"):  # a slow job and a ruleset job
+            for conclusion in ("skipped", "cancelled"):
+                with self.subTest(name=name, conclusion=conclusion):
+                    checks = self.checks(name, job(name, 100, 20, conclusion=conclusion), job(name, 101, 10))
+                    api = make_api(checks=checks, slow=False)
+                    code, text = go(api)
+                    self.assertEqual(code, 0, text)
+
+    def test_a_later_check_run_that_is_not_a_replaced_result_still_counts(self):
+        """R1-01: two workflows may share a job name, so a newer workflow run's pass must not hide a failure or a pending run of another."""
+        cases = {"failure": dict(conclusion="failure"), "timed_out": dict(conclusion="timed_out"), "neutral": dict(conclusion="neutral"),
+                 "pending": dict(status="queued", conclusion=None)}
+        for name in ("firebase", "guards"):
+            for label, later in cases.items():
+                with self.subTest(name=name, label=label):
+                    api = make_api(checks=self.checks(name, job(name, 101, 10), job(name, 100, 20, **later)), slow=False)
+                    code, text = go(api)
+                    self.assertEqual((code, api.merged), (1, []), text)
+                    self.assertRegex(text, rf"required check {name}: {label}")
+
+    def test_the_newest_run_still_refuses_unless_it_succeeded(self):
+        cases = {"skipped": dict(conclusion="skipped"), "cancelled": dict(conclusion="cancelled"), "failure": dict(conclusion="failure"),
+                 "pending": dict(status="queued", conclusion=None)}
+        for name in ("firebase", "guards"):
+            for label, newest in cases.items():
+                for ids in ((10, 20), (20, 10)):  # whichever check run was created first
+                    with self.subTest(name=name, label=label, ids=ids):
+                        checks = self.checks(name, job(name, 100, ids[0]), job(name, 101, ids[1], **newest))
+                        api = make_api(checks=checks, slow=False)
+                        code, text = go(api)
+                        self.assertEqual((code, api.merged), (1, []), text)
+                        self.assertRegex(text, rf"required check {name}: {label}")
+
+    def test_a_re_run_in_the_same_workflow_run_replaces_the_earlier_one(self):
+        checks = self.checks("ui", job("ui", 100, 10), job("ui", 100, 20, conclusion="failure"))
+        self.assertEqual(go(make_api(checks=checks, slow=False))[0], 1)
+
+    def test_a_check_run_without_a_workflow_run_falls_back_to_the_check_run_id(self):
+        for later in (job("ui", None, 20, conclusion="failure"), {**job("ui", 100, 20, conclusion="failure"), "details_url": None}):
+            with self.subTest(url=later["details_url"]):
+                api = make_api(checks=self.checks("ui", job("ui", 101, 10), later), slow=False)
+                self.assertEqual(go(api)[0], 1)
+
+    def test_only_an_actions_url_names_a_workflow_run(self):
+        runs = [job("x", 101, 10, app=999), job("x", 100, 20, app=999)]
+        self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [20])
+
+    def test_latest_runs_and_slow_unrun_follow_the_workflow_run(self):  # status_fetch.py and orch_wake.py read them
+        runs = [job("ui", 101, 10), job("ui", 100, 20, conclusion="skipped")]
+        self.assertEqual([r["id"] for r in merge_ready.latest_runs(runs)], [10])
+        self.assertNotIn("ui", merge_ready.slow_unrun(runs))
+
+    def test_the_codeql_case_reads_the_newest_analyze_run(self):
+        old = job("analyze (python)", 100, 30, conclusion="cancelled")
+        self.assertEqual(go(codeql_api(extra=[old, job("analyze (python)", 101, 21)]))[0], 0)
+        api = codeql_api(extra=[job("analyze (python)", 101, 21, conclusion="cancelled"), job("analyze (python)", 100, 20)])
+        code, text = go(api)
+        self.assertEqual((code, api.merged), (1, []), text)
+
+
 class FakeWait:
     """A fake clock and sleep. After `settle` sleeps the PR is clean and its last check finished (red if `fail`)."""
 
@@ -1685,6 +1800,76 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(api.merged, [])
         self.assertRegex(text, r"static.*pending(.|\n)*timed out")
         self.assertTrue(merge_ready.WAIT_SECONDS <= wait.now <= merge_ready.WAIT_SECONDS + merge_ready.WAIT_POLL)
+
+    def test_the_wait_ends_before_the_foreground_limit(self):
+        """#1023: a foreground call is cut off at 600 s; the script's own refusal has to come first."""
+        self.assertLessEqual(merge_ready.WAIT_SECONDS, 480)  # leaves 2 minutes for the evaluation before a merge
+        api = pending_api()
+        wait = FakeWait(api)
+        code, text = self.go(api, wait)
+        self.assertEqual((code, api.merged, wait.now), (1, [], merge_ready.WAIT_SECONDS), text)
+        self.assertRegex(text, r"timed out")
+
+    def test_the_timeout_refuses_without_another_full_evaluation(self):
+        """#1023: an evaluation is many API calls (and git, for some kinds); none is started once the time is up."""
+        api = pending_api()
+        wait = FakeWait(api)
+        code, text = self.go(api, wait)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(api.requested.count(f"repos/{REPO}/pulls/{N}"), 1)
+        self.assertRegex(text, r"required check static: pending(.|\n)*timed out")
+
+    def test_the_last_sleep_ends_at_the_deadline_when_evaluating_takes_time(self):
+        api = pending_api()
+        wait = FakeWait(api)
+        get = api.get
+
+        def slow_get(path):
+            if path == f"repos/{REPO}/pulls/{N}":
+                wait.now += 100  # the full evaluation takes time, not only the sleeps
+            return get(path)
+
+        api.get = slow_get
+        self.assertEqual(self.go(api, wait)[0], 1)
+        self.assertEqual((wait.sleeps[-1], wait.now), (20, merge_ready.WAIT_SECONDS))
+
+    def test_no_negative_sleep_when_the_deadline_passes_between_two_clock_reads(self):
+        api = pending_api()
+        wait = FakeWait(api)
+        reads = iter([0, merge_ready.WAIT_SECONDS - 0.1, merge_ready.WAIT_SECONDS + 0.1])
+        wait.clock = lambda: next(reads, merge_ready.WAIT_SECONDS + 1)
+        code, text = self.go(api, wait)
+        self.assertEqual((code, wait.sleeps), (1, [0]), text)
+
+    def test_polls_only_the_checks_and_evaluates_in_full_before_the_merge(self):
+        api = pending_api()
+        wait = FakeWait(api, settle=4)
+        seen = []
+        sleep = wait.sleep
+        wait.sleep = lambda s: (seen.append(len(api.requested)), sleep(s))
+        self.assertEqual(self.go(api, wait)[0], 0)
+        checks = [f"repos/{REPO}/rules/branches/main", f"repos/{REPO}/commits/{SHA}/check-runs"]
+        for start, end in zip(seen, seen[1:], strict=False):
+            self.assertEqual(api.requested[start:end], checks)
+        after = api.requested[seen[-1]:]
+        self.assertIn(f"repos/{REPO}/pulls/{N}", after)
+        self.assertIn(f"repos/{REPO}/compare/{MB}...main", after)
+
+    def test_what_changed_while_waiting_still_refuses(self):
+        pulls = f"repos/{REPO}/pulls/{N}"
+        cases = {
+            "head moved": (lambda d: d[pulls].update(head={"sha": OTHER_SHA}), r"head is"),
+            "main moved": (lambda d: d[f"repos/{REPO}/compare/{MB}...main"].update(files=[{"filename": "docs/product/flow.md"}]), r"main changed"),
+        }
+        for name, (change, reason) in cases.items():
+            with self.subTest(name):
+                api = pending_api()
+                wait = FakeWait(api, settle=2)
+                sleep = wait.sleep
+                wait.sleep = lambda s, change=change, api=api, sleep=sleep: (sleep(s), change(api.data))
+                code, text = self.go(api, wait)
+                self.assertEqual((code, api.merged), (1, []), text)
+                self.assertRegex(text, reason)
 
     def test_a_check_that_goes_red_while_waiting_refuses_and_stops_waiting(self):
         api = pending_api()
@@ -2740,8 +2925,11 @@ class WiringTests(unittest.TestCase):
 
     def test_docs_say_an_approval_may_sit_on_the_current_or_the_previous_state_issue(self):  # M1-78
         doc = re.sub(r"\s+", " ", self.read("docs/ORCHESTRATION.md"))
-        self.assertIn("it must be the owner's account, on the current or the previous state issue (#15 until the first rotation; "
-                      "`STATE_ISSUE` and `PREVIOUS_STATE_ISSUE` in the script, moved by an owner-only PR) and unedited", doc)
+        self.assertIn("it must be the owner's account, on the current or the previous state issue (found by the label "
+                      "`orchestrator-state`, §3.4) and unedited", doc)
+        for rel in ("docs/ORCHESTRATION.md", "docs/DECISIONS.md", "agents/prompts/orchestrator.md"):
+            with self.subTest(rel=rel):  # M2-138.1: the pointer and its PR are gone
+                self.assertNotRegex(self.read(rel), r"STATE_ISSUE|pointer[ -]PR|(rotation|state issue) pointer|move the pointer")
         self.assertNotIn("it must be the owner's account, on #15 and unedited", doc)
 
     def test_docs_describe_the_merge_race_check(self):  # M1-220

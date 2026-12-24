@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
@@ -25,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
+import java.util.concurrent.TimeUnit
 
 /** The read of the list and the item after a denial of a write on them: its Firestore instance, list id, item id. */
 internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<ServerView>
@@ -32,10 +35,14 @@ internal typealias ReadBack = (FirebaseFirestore, String, String) -> Task<Server
 /** The tests' seam: a task the answer of a queued batch's commit waits for, or null: the batch. */
 internal typealias CommitGate = (ItemBatch) -> Task<Unit>?
 
-/** [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]). */
+/**
+ * [ItemCommits]' test seams: the server's state after a denial ([readBack]), a commit's answer held ([gate]), how long
+ * a give-back waits for its check of the list ([checkSeconds]).
+ */
 internal class CommitSeams(
     val readBack: ReadBack? = null,
     val gate: CommitGate? = null,
+    val checkSeconds: Long = CHECK_SECONDS,
 )
 
 /**
@@ -47,9 +54,9 @@ internal class CommitSeams(
  * ([CountedWrites.replay]), or dropped with the create, whose item then shows no "removed". M2-20.4.2: every tick or
  * edit's answer is noted ([DeniedCreates.answered]), so a create found on the server by its read-back gives back once
  * the ticks and edits queued before are answered. #1137: a denied write whose read-back finds the list read-only for
- * this app (LIST-01.8) is not resent and gives nothing back; what is dropped so is told of. A give-back whose create
- * was read back before a newer app's write is still sent, as any write queued before it. Only while the process lives:
- * a write queued before a restart is resent by Firestore, unseen here. [classified], [seams]: the tests' seams.
+ * this app (LIST-01.8) is not resent and gives nothing back; what is dropped so is told of. #1326, #1327: a give-back
+ * that comes later than such a read-back reads the list again first ([checkedBack]). Only while the process lives: a
+ * write queued before a restart is resent by Firestore, unseen here. [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
@@ -107,7 +114,7 @@ internal class ItemCommits(
                 else -> lost(sent)
             }
             if (batch.write == ItemWrite.Update) { // M2-20.4.2: it may end found creates' wait, guarded as a give-back
-                giveBack(sent.uid, db, creates.answered(sent.listId, batch.change.itemId, sent.number))
+                checkedBack(sent, db, creates.answered(sent.listId, batch.change.itemId, sent.number))
             }
         }
     }
@@ -155,7 +162,7 @@ internal class ItemCommits(
      * [sent], denied, classified on [server] and followed as [CountedWrites.after] says; an ItemRemoved is not told of
      * when [quiet]. A denied create whose item is there (Benign) is found ([DeniedCreates.found]): it gives back what
      * it held at once, or once the ticks and edits it waits for are answered, or, on a list read-only for this app,
-     * drops it ([dropHeld]); one not resent is [lost].
+     * drops it; one not resent is [lost].
      */
     private fun answer(
         sent: Sent,
@@ -189,8 +196,7 @@ internal class ItemCommits(
         when {
             sent.batch.write != ItemWrite.Create || resent -> Unit
             kind != DeniedWrite.Benign || readable == null -> lost(sent)
-            readable.editable -> back(sent, db, readable.have, found = true)
-            else -> dropHeld(sent, readable.have)
+            else -> back(sent, db, readable.have, readable.editable)
         }
         return kind
     }
@@ -219,67 +225,97 @@ internal class ItemCommits(
     }
 
     /**
-     * [create], this client's create, is on the server with [have]: committed (M2-20.4.1), or [found] by its read-back
-     * (M2-20.4.2, [DeniedCreates.found]): what it held, given back now if due.
+     * [create], this client's create, is on the server with [have]: committed (M2-20.4.1), or found by its read-back
+     * (M2-20.4.2, [DeniedCreates.found]), which also read whether the list is [editable]: what it held, given back now
+     * if due. #1137: on a list read-only for this app a change not answered yet is no longer held, so its own denial is
+     * read back.
      */
     private fun back(
         create: Sent,
         db: FirebaseFirestore,
         have: Boolean?,
-        found: Boolean = false,
+        editable: Boolean? = null,
     ) {
         val (listId, itemId) = create.listId to create.batch.change.itemId
         val held =
-            if (found) {
-                creates.found(
-                    listId,
-                    itemId,
-                    create.number,
-                    have,
-                )
+            if (editable == true) {
+                creates.found(listId, itemId, create.number, have)
             } else {
                 creates.back(listId, itemId, create.number)
             }
-        giveBack(create.uid, db, listOf(GivenBack(have, held)))
+        val backs = listOf(GivenBack(have, held))
+        if (editable == null) checkedBack(create, db, backs) else giveBack(create, db, backs, editable)
+    }
+
+    /**
+     * #1326, #1327: [backs], due later than the read-back of their create, given back once the list was read again, as
+     * a newer app may have written it since. Planned on the item as read then, if still there, so a tick the server
+     * holds by now is neither sent nor told of; one that changed nothing on the item before is left out, as it would
+     * undo another phone's. When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
+     * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
+     * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
+     * not shown, not queued, nor seen by a sign-out.
+     */
+    private fun checkedBack(
+        by: Sent,
+        db: FirebaseFirestore,
+        backs: List<GivenBack<Sent>>,
+    ) {
+        val due = CountedWrites.replayed(backs).map { (sent, _) -> sent }
+        if (due.isEmpty() || !current(by.uid, db)) return
+        val readBack = seams.readBack ?: session::serverView
+        val check = started { readBack(db, by.listId, by.batch.change.itemId) }
+        var now = backs
+        Tasks
+            .withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS)
+            .continueWithTask { read ->
+                if (read.isSuccessful) {
+                    val server = read.result as? ServerView.Readable
+                    server?.have?.let { have ->
+                        now = backs.map { back -> GivenBack(have, back.changes.filter { (sent, _) -> sent in due }) }
+                    }
+                    Tasks.forResult(server?.editable != false)
+                } else {
+                    started { session.list(by.listId).get(Source.CACHE) }
+                        .continueWith { !it.isSuccessful || ListSchema.editable(ListDocs.schemaVersion(it.result)) }
+                }
+            }.addOnCompleteListener { giveBack(by, db, now, editable = it.result) }
     }
 
     /**
      * M2-20.4.1: [backs], the ticks and edits of an item held while this client's creates of it were denied, less what
-     * a later one changes again ([DeniedCreates.back]), once the item is on the server: each create's planned again on
-     * its have in the order they were made, the oldest create first ([CountedWrites.replayed]), and queued, each under
-     * its own number as a resend, an edit with only the fields it still sets; only for [uid], who made them, on [db],
-     * the instance they were queued on.
+     * a later one changes again ([DeniedCreates.back], and since then by the [record]), once the item is on the server:
+     * each create's planned again on its have in the order they were made, the oldest create first
+     * ([CountedWrites.replayed]), and queued, each under its own number as a resend, an edit with only the fields it
+     * still sets; only for the user of [by], who made them, on [db], the instance they were queued on. #1137: on a list
+     * not [editable] by this app none is queued, and each is told of as dropped.
      */
     private fun giveBack(
-        uid: String,
+        by: Sent,
         db: FirebaseFirestore,
         backs: List<GivenBack<Sent>>,
+        editable: Boolean,
     ) {
-        val planned = CountedWrites.replayed(backs)
-        if (planned.isEmpty() || auth.currentUser?.uid != uid || !session.holds(db)) return
+        val (listId, itemId) = by.listId to by.batch.change.itemId
+        val planned = CountedWrites.replayed(backs) { record.after(listId, itemId, it.number) }
+        if (planned.isEmpty() || !current(by.uid, db)) return
         planned.forEach { (sent, batch) ->
             val edit = batch.change as? ItemChange.Edit
             val fields =
                 edit?.fields?.map { it.key }?.let { keys -> sent.fields.filterKeys { it in keys } } ?: sent.fields
-            if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) return
+            if (!editable) {
+                session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
+            } else if (!queued { queue(sent.copy(batch = batch, fields = fields, sends = sent.sends + 1)) }) {
+                return
+            }
         }
     }
 
-    /**
-     * #1137: [create]'s item is on the server with [have], on a list read-only for this app: what it held is not given
-     * back; each change that would have been sent is told of as dropped. One not answered yet is no longer held, so
-     * its own denial is read back.
-     */
-    private fun dropHeld(
-        create: Sent,
-        have: Boolean?,
-    ) {
-        val (listId, itemId) = create.listId to create.batch.change.itemId
-        val held = creates.back(listId, itemId, create.number)
-        repeat(CountedWrites.replayed(listOf(GivenBack(have, held))).size) {
-            session.told.tryEmit(ItemDenial(listId, itemId, DeniedWrite.Rejected))
-        }
-    }
+    /** Whether [uid] is still signed in, on the same instance [db]: no sign-out came between. */
+    private fun current(
+        uid: String,
+        db: FirebaseFirestore,
+    ): Boolean = auth.currentUser?.uid == uid && session.holds(db)
 
     /** [sent], when a create: it will not be sent again and its item is not there by it, so what it held is dropped. */
     private fun lost(sent: Sent) {
@@ -322,6 +358,9 @@ internal fun FirestoreSession.follows(
 internal fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
 
 private const val ITEM_COUNT = "itemCount"
+
+/** R1-01 of #1363: how long a give-back waits for its check; a transaction with no connection retries for some 8 s. */
+private const val CHECK_SECONDS = 3L
 
 /**
  * The list's `itemCount`, whether this app may write it (its `schemaVersion`, #1137) and the item's `have` in one

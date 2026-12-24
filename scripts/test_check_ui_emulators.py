@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_ui_emulators as c  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +40,7 @@ class Wiring(unittest.TestCase):
         for name in (CI, VERIFY, FIREBASE, HELPER, SMOKE, BUILD, PLUGIN, SETTINGS, PD_BUILD, PD_TEST):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.root / name)
+        fixture.single(ROOT, self.root)
 
     def mutated(self, name: str, old: str, new: str, count: int = 1) -> list[str]:
         path = self.root / name
@@ -49,6 +51,13 @@ class Wiring(unittest.TestCase):
 
     def test_the_repository_wiring_is_complete(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
+
+    def test_the_ui_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
+        fixture.move(self.root, "ui")
+        self.assertEqual(c.problems(self.root), [])
+        self.assertEqual(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), [c.UI_PROBLEM])
+        fixture.copy_job(self.root, "ui")
+        self.assertIn("job ui is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
 
     def test_firebase_json_must_start_the_auth_emulator(self) -> None:
         path = self.root / FIREBASE
@@ -90,7 +99,7 @@ class Wiring(unittest.TestCase):
             "excluded task": ("--console=plain :app", f"--console=plain -x {tasks} :app"),
             "extra task": (":app:connectedDebugAndroidTest", ":app:connectedDebugAndroidTest :app:assembleRelease"),
             "echo for gradle": ("./gradlew --console=plain", "echo --console=plain"),
-            "semicolon for &&": ("cd .. && ./gradlew", "cd .. ; ./gradlew"),
+            "semicolon for &&": ("&& ./gradlew", "; ./gradlew"),
             "fallback exits 0": ("; false)", ")"),
             "fallback exit 0 at the end": ("; false)", "; exit 0)"),
             "fallback exit 0 first": ("(python3 -I scripts/failing_tests.py", "(exit 0; python3 -I scripts/failing_tests.py"),
@@ -147,8 +156,36 @@ class Wiring(unittest.TestCase):
         }
         for name, (old, new) in mutations.items():
             with self.subTest(name):
-                shutil.copy(ROOT / CI, self.root / CI)
+                fixture.single(ROOT, self.root)
+                placed = ["job ui is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui job" else []
+                self.assertEqual(self.mutated(CI, old, new), [*placed, c.UI_PROBLEM])
+
+    # trace: M2-190.1
+    def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:
+        # #1209: without the preload the flake stays, and a preload that no longer takes effect would be silent without the header check.
+        env = "        env:\n          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
+        read = "curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && "
+        show = "cat $RUNNER_TEMP/auth-headers && "
+        match = "grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && "
+        mutations = {
+            "no preload": (env, ""),
+            "another file": ("firebase/emulator-keepalive.cjs\n", "firebase/other.cjs\n"),
+            "relative path": ("--require=${{ github.workspace }}/", "--require=./"),
+            "no header check": (read + show + match, ""),
+            "header check ignored": (match, match.replace(" && ", " ; ")),
+            "any timeout passes": (match, "grep -qi '^keep-alive:' $RUNNER_TEMP/auth-headers && "),
+            "a longer number passes": ("timeout=600[^0-9]'", "timeout=600'"),
+            "headers not in the log": (show, ""),
+        }
+        for name, (old, new) in mutations.items():
+            with self.subTest(name):
+                fixture.single(ROOT, self.root)
                 self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
+        with self.subTest("preload on the whole job"):
+            fixture.single(ROOT, self.root)
+            self.mutated(CI, env, "")
+            job_env = "    env:\n      NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
+            self.assertEqual(self.mutated(CI, "  ui:\n    name: ui\n", "  ui:\n    name: ui\n" + job_env), [c.UI_PROBLEM])
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
@@ -164,14 +201,16 @@ class Wiring(unittest.TestCase):
             "no scope step id": ("        id: scope\n", ""),
             "answer written elsewhere": (decide, decide.replace("$GITHUB_OUTPUT", "/dev/null")),
             "the answer is fixed": (decide, 'run: echo emulator=skip >> "$GITHUB_OUTPUT"'),
-            "one-commit checkout": ("fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
-                                    "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java"),
+            "one-commit checkout": (
+                "fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-java",
+                "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java",
+            ),
         }
-        ui = c._job((ROOT / CI).read_text(), "ui")
+        ui = c._job(fixture.read_single(ROOT), "ui")
         for name, (old, new) in mutations.items():
             with self.subTest(name):
                 self.assertIn(old, ui, f"the ui job no longer contains {old!r}: update the test")
-                (self.root / CI).write_text((ROOT / CI).read_text().replace(ui, ui.replace(old, new, 1), 1))
+                (self.root / CI).write_text(fixture.read_single(ROOT).replace(ui, ui.replace(old, new, 1), 1))
                 self.assertEqual(c.problems(self.root), [c.UI_PROBLEM])
 
     def test_verify_sh_must_run_the_check(self) -> None:

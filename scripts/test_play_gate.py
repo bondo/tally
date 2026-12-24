@@ -3,7 +3,7 @@
 Run: python3 -I scripts/test_play_gate.py
 
 The gate gets only whether each name is set (HAS_<name> = true|false, from `secrets.X != ''` and `vars.X != ''` in the step's env:)
-and the event (GITHUB_EVENT_NAME). It writes build= and upload= to $GITHUB_OUTPUT, one line to $GITHUB_STEP_SUMMARY and, when a
+and the event (PLAY_EVENT). It writes build= and upload= to $GITHUB_OUTPUT, one line to $GITHUB_STEP_SUMMARY and, when a
 name is missing, a ::notice:: naming each missing name with its owner to-do; it exits 0 when off. Every combination of present and
 missing names is checked against an oracle written here, for both events; then the bad inputs, which must fail without writing a
 decision and without echoing what they were given.
@@ -22,10 +22,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import yaml
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import play_gate as g  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "play_gate.py"
@@ -40,7 +39,7 @@ EVENTS = ("push", "workflow_dispatch")
 
 def presence_env(present, event="push"):
     env = {f"HAS_{name}": "true" if name in present else "false" for name in ALL}
-    env["GITHUB_EVENT_NAME"] = event
+    env["PLAY_EVENT"] = event
     return env
 
 
@@ -259,12 +258,12 @@ class BadInput(unittest.TestCase):
     def test_an_event_other_than_push_or_workflow_dispatch_is_refused_unechoed(self):
         for event in ("pull_request", "pull_request_target", "schedule", "Push", "", self.SECRETISH):
             with self.subTest(event=event):
-                self.assert_refused(Run(self, presence_env(set(ALL), event)), "GITHUB_EVENT_NAME")
+                self.assert_refused(Run(self, presence_env(set(ALL), event)), "PLAY_EVENT")
 
     def test_a_missing_event_is_refused(self):
         env = presence_env(set(ALL))
-        del env["GITHUB_EVENT_NAME"]
-        self.assert_refused(Run(self, env), "GITHUB_EVENT_NAME")
+        del env["PLAY_EVENT"]
+        self.assert_refused(Run(self, env), "PLAY_EVENT")
 
     def test_the_runner_files_must_be_given(self):
         r = Run(self, presence_env(set(ALL)), output=False)
@@ -315,7 +314,7 @@ class BadInput(unittest.TestCase):
 
         for fail_on in ("write", "close"):
             with self.subTest(fail_on=fail_on), mock.patch.object(g, "open", functools.partial(lambda mode, *a, **k: Broken(mode), fail_on), create=True):
-                env = {**presence_env(set(ALL)), "GITHUB_OUTPUT": "/runner/out", "GITHUB_STEP_SUMMARY": "/runner/sum", "GITHUB_EVENT_NAME": "push"}
+                env = {**presence_env(set(ALL)), "GITHUB_OUTPUT": "/runner/out", "GITHUB_STEP_SUMMARY": "/runner/sum", "PLAY_EVENT": "push"}
                 buf = io.StringIO()
                 self.assertEqual(g.run(env, buf), 1)
                 self.assertTrue(buf.getvalue().startswith("::error title=Play gate::"), buf.getvalue())
@@ -344,7 +343,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("step play-gate-tests python3 -I scripts/test_play_gate.py\n", (ROOT / "scripts" / "verify.sh").read_text())
 
     def test_the_ci_scripts_job_runs_the_tests(self):
-        ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+        ci = yaml_load.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
         steps = ci["jobs"]["tasks"]["steps"]  # the job that runs the scripts/ tests
         self.assertIn("python3 -I scripts/test_play_gate.py", [s.get("run") for s in steps])
         self.assertNotIn("if", ci["jobs"]["tasks"])

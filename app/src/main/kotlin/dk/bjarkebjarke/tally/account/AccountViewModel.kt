@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,10 +30,31 @@ class AccountViewModel
         private val crashReports: CrashReports,
         private val signOutSteps: SignOut,
         private val deletion: DeleteAccount,
+        session: SessionState,
     ) : ViewModel() {
         private val state =
             MutableStateFlow(AccountUiState(profiles.current(), sendCrashReports = crashReports.isSending()))
         val uiState: StateFlow<AccountUiState> = state.asStateFlow()
+
+        /** How often nobody was signed in: a step's answer from before the last time is dropped. */
+        private var signOuts = 0
+
+        /** How often the question was cancelled: one asked for before the last time is not asked (ADR 0005). */
+        private var cancels = 0
+
+        init {
+            // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
+            viewModelScope.launch {
+                session.signedIn().collect { signedIn ->
+                    if (!signedIn) {
+                        signOuts++
+                        state.update {
+                            AccountUiState(it.profile, sendCrashReports = it.sendCrashReports)
+                        }
+                    }
+                }
+            }
+        }
 
         /** The screen opened: the account that is signed in now (a view model outlives a sign-out in its activity). */
         fun opened() =
@@ -58,7 +80,14 @@ class AccountViewModel
             begin { if (aboutDeletion) signOutSteps() else signOutSteps.discardingUnsentChanges() }
         }
 
-        fun cancelSignOut() = state.update { it.copy(question = null) }
+        /**
+         * "Cancel", or the screen was left (not by a configuration change): the question goes, also one still to come
+         * (#863).
+         */
+        fun cancelSignOut() {
+            cancels++
+            state.update { it.copy(question = null) }
+        }
 
         /** The screen has shown the failure message: it does not show it again. */
         fun failureShown() = state.update { it.copy(failed = false) }
@@ -80,12 +109,19 @@ class AccountViewModel
         private fun begin(step: suspend () -> SignOutResult?) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
+            val asked = signOuts
+            val cancelled = cancels
             viewModelScope.launch {
                 val result = step()
+                if (asked != signOuts) return@launch
+                val left = cancelled != cancels
                 state.update {
                     when (result) {
                         null -> {
-                            it.copy(signingOut = false, question = SignOutQuestion.DeletionUnfinished)
+                            it.copy(
+                                signingOut = false,
+                                question = SignOutQuestion.DeletionUnfinished.takeUnless { left },
+                            )
                         }
 
                         SignOutResult.SignedOut -> {
@@ -100,12 +136,7 @@ class AccountViewModel
                         is SignOutResult.ConfirmUnsentChanges -> {
                             it.copy(
                                 signingOut = false,
-                                question =
-                                    if (result.unsentChangesSeen) {
-                                        SignOutQuestion.NotSentYet
-                                    } else {
-                                        SignOutQuestion.MayNotBeSent
-                                    },
+                                question = result.question().takeUnless { left },
                             )
                         }
                     }
@@ -113,6 +144,9 @@ class AccountViewModel
             }
         }
     }
+
+private fun SignOutResult.ConfirmUnsentChanges.question(): SignOutQuestion =
+    if (unsentChangesSeen) SignOutQuestion.NotSentYet else SignOutQuestion.MayNotBeSent
 
 data class AccountUiState(
     val profile: AccountProfile,

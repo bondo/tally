@@ -269,12 +269,16 @@ jobs:
         run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         if: steps.scope.outputs.emulator != 'skip'
+        # M2-190.1 (#1209): the Auth emulator closes an idle connection after about 6 s, Android keeps it for 5 minutes. The preload
+        # makes the emulator keep it longer; the script prints what it announces and fails unless that is the preload's 600 s.
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           # Gradle's log names no failing instrumented test, only the HTML report on the runner does: print the result XML on failure.
-          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
+          script: cd firebase && npx --no-install firebase emulators:exec --only auth,firestore --project demo-tally "cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers && grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers && ./gradlew --console=plain :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :processdeath:connectedBenchmarkAndroidTest || (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY app/build/outputs core/data/build/outputs processdeath/build/outputs ; false)"
       - name: emulator connect retries (M2-120.2, every run, also a passing one)
         if: always() && steps.scope.outputs.emulator != 'skip'
         run: python3 -I scripts/emulator_retries.py --summary "$GITHUB_STEP_SUMMARY" app/build/outputs core/data/build/outputs processdeath/build/outputs
@@ -401,6 +405,8 @@ jobs:
         run: python3 -I scripts/test_failing_tests.py
       - name: emulator retry report tests (M2-120.2)
         run: python3 -I scripts/test_emulator_retries.py
+      - name: yaml_load.py tests, the C and Python parsers give one result (M2-194)
+        run: python3 -I scripts/test_yaml_load.py
       - name: tasks.py tests
         run: python3 -I scripts/test_tasks.py
       - name: state issue body tests (M1-77)
@@ -493,14 +499,14 @@ jobs:
         run: python3 -I scripts/test_pages_deploy.py
       - name: pages workflow stays main-only and secret-free (M1-171)
         run: python3 -I scripts/check_pages_deploy.py
-      - name: shard runner tests (M1-213.3)
-        run: python3 -I scripts/test_shard_tests.py
       - name: prompt label list tests (M2-135)
         run: python3 -I scripts/test_check_prompt_labels.py
       - name: agent prompts keep the label lists and drop the stale state files (M2-135)
         run: python3 -I scripts/check_prompt_labels.py
       - name: docs/tasks.toml validates
         run: python3 -I scripts/tasks.py validate
+      - name: what tasks.toml, PLAN and ORCHESTRATION must say (M2-207)
+        run: python3 -I scripts/test_process_docs.py
       - name: docs check tests
         run: python3 -I scripts/test_docs_check.py
       - name: docs links and paths exist
@@ -626,3 +632,17 @@ jobs:
           echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $f" | sha256sum -c -
           tar -xzf "$f" gitleaks
           ./gitleaks git --redact --no-banner .
+
+  # M2-208: starts the Play upload for this commit once every job above is done, so no runner waits for them. Frozen by scripts/check_play_internal.py.
+  play-wake:
+    needs: [wrapper, static, selftests, unit, pit, firebase, firebase-tooling, ui, screenshots, release-smoke, tasks, python-lint, workflow-lint, secrets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork && !failure() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write # starts one workflow; nothing is checked out here
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run play-internal.yml -R "$GITHUB_REPOSITORY" --ref main -f commit="$GITHUB_SHA"

@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +23,12 @@ data class CreateListDraft(
     val name: String,
     val kind: ListKind,
     val error: NameError?,
+)
+
+/** A list just created: its id and type. */
+data class CreatedList(
+    val id: String,
+    val kind: ListKind,
 )
 
 /** The controls of the create-list dialog. */
@@ -43,18 +50,30 @@ class CreateListViewModel
     constructor(
         private val lists: Lists,
         private val savedState: SavedStateHandle,
+        session: SessionState,
     ) : ViewModel() {
         private val state = MutableStateFlow(restoredDraft())
         val uiState: StateFlow<CreateListDraft?> = state.asStateFlow()
 
+        private val createdList = MutableStateFlow<CreatedList?>(null)
+
+        /** The list just created, until [createdShown]: the screen opens it (state, not a callback). */
+        val created: StateFlow<CreatedList?> = createdList.asStateFlow()
+
+        /** How often nobody was signed in: a create's answer from before the last time is dropped. */
+        private var signOuts = 0
+
         init {
             state.onEach(::saveDraft).launchIn(viewModelScope)
+            // Nobody signed in, by the session: the next person does not see what was typed or made.
+            viewModelScope.launch { session.signedIn().collect { if (!it) drop() } }
         }
 
-        private val createdId = MutableStateFlow<String?>(null)
-
-        /** The id of the list just created, until [createdShown]: the screen opens it (state, not a callback). */
-        val created: StateFlow<String?> = createdId.asStateFlow()
+        private fun drop() {
+            signOuts++
+            state.value = null
+            createdList.value = null
+        }
 
         /** "Create list": the dialog opens with an empty name and the plain type; an open dialog stays as it is. */
         fun open() = state.update { it ?: CreateListDraft("", ListKind.PLAIN, null) }
@@ -68,17 +87,20 @@ class CreateListViewModel
         }
 
         /**
-         * Creates the list; on success the dialog closes and [created] holds the new id. An invalid name keeps the
+         * Creates the list; on success the dialog closes and [created] holds the new list. An invalid name keeps the
          * dialog open with the field error and creates nothing.
          */
         fun create() {
             val draft = state.value ?: return
+            val asked = signOuts
             viewModelScope.launch {
-                // Failed: nobody is signed in, and the start gates leave this screen.
-                when (val result = lists.create(draft.kind, draft.name)) {
+                val result = lists.create(draft.kind, draft.name)
+                if (asked != signOuts) return@launch
+                // Failed: nobody is signed in or a sign-out is ending, and the start gates leave this screen.
+                when (result) {
                     is ListCreation.Created -> {
                         state.value = null
-                        createdId.value = result.id
+                        createdList.value = CreatedList(result.id, draft.kind)
                     }
 
                     is ListCreation.InvalidName -> {
@@ -108,7 +130,7 @@ class CreateListViewModel
 
         /** The screen has opened [created]. */
         fun createdShown() {
-            createdId.value = null
+            createdList.value = null
         }
 
         private companion object {

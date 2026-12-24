@@ -187,6 +187,89 @@ class CleanAndDisabledTests(GuardsCase):
         self.repo.commit()
         self.assertPasses()
 
+    # Compose's WindowInsets.only(WindowInsetsSides) in app/src/main Kotlin is not a focused test.
+    # trace: M2-200
+    INSETS = "WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)"
+
+    def assertRefused(self, rel, text, *args):
+        self.repo.write(rel, text + "\n")
+        self.repo.git("add", "-A")
+        self.assertFails("guard: disabled test: " + rel + ":", *args)
+        self.repo.git("rm", "-q", "-f", rel)
+
+    def test_window_insets_only_passes_in_production_kotlin(self):
+        self.repo.write("app/src/main/kotlin/dk/S.kt", "\n".join([
+            "val a = Modifier.windowInsetsPadding(" + self.INSETS + ")",
+            "val b = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)",
+            "val c = listOf(x.only(WindowInsetsSides.Start), y.only(WindowInsetsSides.End))",
+        ]) + "\n")
+        self.repo.git("add", "-A")
+        self.assertPasses("--staged")
+        self.repo.commit()
+        self.assertPasses()
+
+    def test_window_insets_only_is_still_refused_outside_app_production_kotlin(self):
+        paths = [
+            "app/src/test/kotlin/A.kt", "app/src/androidTest/kotlin/A.kt", "app/src/testDebug/kotlin/A.kt",
+            "app/src/sharedTest/kotlin/A.kt", "app/src/testFixtures/kotlin/A.kt", "app/src/debug/kotlin/A.kt",
+            "core/testing/src/main/kotlin/A.kt", "core/testing-android/src/main/kotlin/A.kt", "core/data/src/main/kotlin/A.kt",
+            "processdeath/src/main/kotlin/A.kt", "firebase/test/a.test.js", "firebase/test/a.test.ts", "firebase/test/A.kt",
+            "app/src/main/assets/a.js", "app/src/main/kotlin/a.ts", "app/src/main/kotlin/a.kts", "app/src/main/java/A.java",
+            "odd/ATest.kt", "odd/app/src/main/kotlin/A.kt", "app/src/test/app/src/main/A.kt", "ATest.kt",
+            # Test-named folders and files inside app/src/main, and a folder whose name looks like a grep hit.
+            "app/src/main/test/kotlin/A.kt", "app/src/main/kotlin/test/A.kt", "app/src/main/kotlin/androidTest/dk/A.kt",
+            "app/src/main/kotlin/testing/A.kt", "app/src/main/kotlin/FooTest.kt", "app/src/main/kotlin/FooTests.kt",
+            "app/src/main/x.kt:1:/a.js",
+        ]
+        for rel in paths:
+            self.repo.write(rel, "val a = " + self.INSETS + "\n")
+        self.repo.git("add", "-A")
+        for args in ([], ["--staged"]):
+            rc, out = self.repo.guards(*args)
+            self.assertNotEqual(rc, 0, out)
+            for rel in paths:
+                with self.subTest(rel=rel, args=args):
+                    self.assertIn("guard: disabled test: " + rel + ":1:", out)
+
+    def test_focused_and_skipped_forms_are_still_refused_in_app_production_kotlin(self):
+        for line in [
+            "describe.only(\"a\") {}", "describe.skip(\"a\") {}", "it.only('a')", "x.only(name)", "x.only()", "x.only(",
+            "x.only(MyWindowInsetsSides.Top)", "x.only(WindowInsetsSides)", "x.skip(WindowInsetsSides.Top)",
+            "x.only(WindowInsetsSides.Top.toString()) {}", "x.only(WindowInsetsSides.Top, \"a\")",
+            "x.only(WindowInsetsSides.Top + name)", "x.only( \"a\" ) // .only(WindowInsetsSides.Top)",
+            "x.only(WindowInsetsSides.Top,)", "x.only( WindowInsetsSides.Top )", "x.only(sides = WindowInsetsSides.Top)", "x.only(Horizontal)",
+            "a(" + self.INSETS + "); describe.only(\"a\") {}", "describe.only(\"a\") { a(" + self.INSETS + ") }",
+            "a(" + self.INSETS + "); b.skip(1)", "@Ignore val a = " + self.INSETS, "@Disabled val a = " + self.INSETS,
+        ]:
+            with self.subTest(line=line):
+                self.assertRefused("app/src/main/kotlin/S.kt", line)
+
+    def test_window_insets_exemption_covers_one_line_not_the_whole_file(self):
+        self.repo.write("app/src/main/kotlin/S.kt", "val a = " + self.INSETS + "\nfun f() = describe.only(\"a\")\nval b = " + self.INSETS + "\n")
+        self.repo.commit()
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual([x for x in out.splitlines() if x.startswith("guard: disabled test:")],
+                         ["guard: disabled test: app/src/main/kotlin/S.kt:2:fun f() = describe.only(\"a\")"])
+
+    def test_window_insets_exemption_holds_for_a_very_long_line(self):
+        """A second hit at the far end of a long line must not be lost with the exemption."""
+        self.assertRefused("app/src/main/kotlin/L.kt", "d.skip(1); val a = " + self.INSETS + "; val b = \"" + "x" * 300000 + "\"")
+
+    def test_window_insets_exemption_keeps_the_hit_when_its_sed_or_grep_fails(self):
+        """R1-01: a fake tool earlier on PATH fails only for the exemption's own call, else runs the real one."""
+        self.repo.write("app/src/main/kotlin/S.kt", "describe.only(\"a\")\n")
+        self.repo.git("add", "-A")
+        for tool, fails_on, rc in (("sed", "*WindowInsetsSides*", 1), ("grep", "-cE", 2)):
+            with self.subTest(tool=tool):
+                bin_dir = tempfile.mkdtemp(prefix="guards-bin-")
+                self.addCleanup(shutil.rmtree, bin_dir)
+                fake = os.path.join(bin_dir, tool)
+                with open(fake, "w") as f:
+                    f.write(f"#!/bin/sh\nfor a; do case $a in {fails_on}) exit {rc};; esac; done\nexec {shutil.which(tool)} \"$@\"\n")
+                os.chmod(fake, 0o755)
+                self.assertFails("guard: disabled test: app/src/main/kotlin/S.kt:1:", "--staged", PATH=bin_dir + os.pathsep + os.environ["PATH"])
+
     def test_enabled_false_is_allowed_in_production_code_only(self):
         self.repo.write("app/src/main/kotlin/P.kt", "val x = Feature(enabled = false)\n")
         self.repo.commit()
@@ -1903,6 +1986,269 @@ class MovedCheckSettings(DiffCase):
         self.change(self.MODULE, "kover { }\n")
         self.change(self.PLUGIN, self.plugin("kover { minBound(80) }"))
         self.assertFails("guard: removed check setting: kover { minBound(80) }")
+
+
+class CheckSettingsMovedToCiSlow(DiffCase):
+    """M2-211 (needed by M2-206): a check-setting line removed from ci.yml passes only when the same diff adds the same line,
+    byte for byte and copy for copy, to ci-slow.yml. Every other removal stays refused."""
+    # trace: M2-211
+
+    CI = ".github/workflows/ci.yml"
+    SLOW = ".github/workflows/ci-slow.yml"
+    COMMENT = "  # leaves it out of koverVerify; this job runs only that task, with the same threshold, mutators and targets."
+    STEP = "      - name: mutation tests (PIT on core/domain, threshold 80; M1-05, M1-213.5)"
+    RUN = "        run: python3 -m coverage report --fail-under=80"
+    LINES = (COMMENT, STEP, RUN)
+    REFUSED = "guard: removed check setting: "
+
+    def wf(self, *lines):
+        """A workflow text: a head that holds no check setting, then `lines`."""
+        return "name: w\non: [push]\njobs:\n" + "".join(x + "\n" for x in lines)
+
+    def pr(self, before, after):
+        """main holds the files of `before`, the PR turns them into those of `after` (None: the file is absent)."""
+        self.repo.git("rm", "-q", "-r", "--ignore-unmatch", ".github")
+        for rel, text in before.items():
+            self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        for rel, text in after.items():
+            if text is None:
+                self.repo.git("rm", "-q", rel)
+            else:
+                self.repo.write(rel, text, raw=True)
+        self.repo.commit()
+
+    def assertRefused(self, *lines):
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        for line in lines:
+            self.assertIn(self.REFUSED + line.strip(), out)
+        return out
+
+    def test_lines_moved_byte_for_byte_into_a_new_ci_slow_pass(self):
+        self.pr({self.CI: self.wf("  unit:", *self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  pit:", *self.LINES)})
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        for line in self.LINES:
+            self.assertIn("guard: note: check setting moved to ci-slow.yml: " + line.strip(), out)
+
+    def test_lines_moved_into_an_existing_ci_slow_pass(self):
+        self.pr({self.CI: self.wf("  unit:", self.STEP), self.SLOW: self.wf("  ui:")},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  ui:", "  pit:", self.STEP)})
+        self.assertPasses()
+
+    def test_two_copies_removed_and_two_added_pass(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN)},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
+        self.assertPasses()
+
+    def test_a_removal_with_nothing_added_is_refused(self):
+        self.pr({self.CI: self.wf(*self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  pit:")})
+        self.assertRefused(*self.LINES)
+
+    def test_each_moved_line_needs_its_own_added_line(self):
+        self.pr({self.CI: self.wf(*self.LINES)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.STEP)})
+        out = self.assertRefused(self.COMMENT, self.RUN)
+        self.assertNotIn(self.REFUSED + self.STEP.strip(), out)
+
+    def test_a_changed_value_is_refused(self):
+        for value in ("70", "90", "8", "800"):
+            with self.subTest(value=value):
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.RUN.replace("80", value))})
+                self.assertRefused(self.RUN)
+
+    def test_a_line_that_is_not_byte_for_byte_the_same_is_refused(self):
+        for name, line in (("less indented", self.RUN[2:]), ("more indented", "  " + self.RUN), ("trailing space", self.RUN + " "),
+                           ("carriage return", self.RUN + "\r"), ("tab", "\t" + self.RUN.lstrip()), ("commented out", "# " + self.RUN),
+                           ("appended", self.RUN + " || true")):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(line)})
+                self.assertRefused(self.RUN)
+
+    def test_two_copies_removed_and_one_added_are_refused(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN)}, {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_lines_that_differ_only_in_a_number_each_need_their_own_copy(self):
+        """The rule pairs removed and added lines with numbers blanked, so one moved line must not carry the other."""
+        first, second = self.RUN, self.RUN.replace("80", "90")
+        for moved in (first, second):
+            with self.subTest(moved=moved):
+                self.pr({self.CI: self.wf(first, second)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(moved)})
+                self.assertRefused()
+        self.pr({self.CI: self.wf(first, second)}, {self.CI: self.wf("  unit:"), self.SLOW: self.wf(first, second)})
+        self.assertPasses()
+
+    def test_a_move_into_any_other_file_is_refused(self):
+        for other in (".github/workflows/nightly.yml", ".github/workflows/ci-slow.yaml", ".github/workflows/ci-slow.yml.off",
+                      ".github/workflows/old/ci-slow.yml", ".github/ci-slow.yml", "ci-slow.yml", "x/.github/workflows/ci-slow.yml"):
+            with self.subTest(other=other):
+                self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "ci-slow.yml", "x")
+                self.pr({self.CI: self.wf(self.RUN)}, {self.CI: self.wf("  unit:"), other: self.wf(self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_a_move_in_the_opposite_direction_is_refused(self):
+        self.pr({self.CI: self.wf("  unit:"), self.SLOW: self.wf(self.RUN)}, {self.CI: self.wf("  unit:", self.RUN), self.SLOW: self.wf("  pit:")})
+        self.assertRefused(self.RUN)
+
+    def test_a_move_from_another_file_into_ci_slow_is_refused(self):
+        for source in (".github/workflows/guards.yml", ".github/workflows/nightly.yml", "x/.github/workflows/ci.yml"):
+            with self.subTest(source=source):
+                self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "x")
+                self.pr({source: self.wf(self.RUN)}, {source: self.wf("  unit:"), self.SLOW: self.wf(self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_a_ci_yml_renamed_to_another_file_is_refused(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        self.pr({self.CI: self.wf(*keep, self.RUN)},
+                {self.CI: None, ".github/workflows/nightly.yml": self.wf(*keep), self.SLOW: self.wf(self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_file_renamed_to_ci_slow_does_not_count(self):
+        keep = [f"  # filler line {i}" for i in range(40)]
+        other = ".github/workflows/nightly.yml"
+        self.pr({self.CI: self.wf(self.RUN), other: self.wf(*keep)},
+                {self.CI: self.wf("  unit:"), other: None, self.SLOW: self.wf(*keep, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_threshold_lowered_in_ci_yml_is_not_excused_by_a_copy_in_ci_slow(self):
+        line = "        run: ./cov --fail-under=80"  # its only number is the threshold, which is what the number compare reads
+        self.pr({self.CI: self.wf(line)}, {self.CI: self.wf(line.replace("80", "70")), self.SLOW: self.wf(line)})
+        self.assertFails("guard: lowered threshold: " + line.replace("80", "70").strip())
+
+    def test_a_line_that_was_already_in_ci_slow_does_not_count(self):
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  pit:", self.RUN)}, {self.CI: self.wf("  unit:")})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_only_reordered_inside_ci_slow_does_not_count(self):
+        jobs = [f"  # filler line {i}" for i in range(6)]
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf(self.RUN, *jobs)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf(*jobs, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_does_not_count(self):
+        """A line ci-slow.yml already had, reindented or with another number, was not added: one line would stand for two."""
+        for name, old in (("more indented", "  " + self.RUN), ("less indented", self.RUN[2:]), ("trailing space", self.RUN + " "),
+                          ("lower value", self.RUN.replace("80", "70")), ("higher value", self.RUN.replace("80", "90"))):
+            with self.subTest(name=name):
+                self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", old)},
+                        {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN)})
+                self.assertRefused(self.RUN)
+
+    def test_an_edited_line_of_ci_slow_cannot_stand_for_one_of_two_copies(self):
+        self.pr({self.CI: self.wf("  a:", self.RUN, "  b:", self.RUN), self.SLOW: self.wf(self.RUN.replace("80", "70"))},
+                {self.CI: self.wf("  a:", "  b:"), self.SLOW: self.wf(self.RUN, self.RUN)})
+        self.assertRefused(self.RUN)
+
+    def test_a_line_added_beside_one_with_another_number_in_ci_slow_counts(self):
+        other = self.RUN.replace("80", "70")
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", other)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", other, "  b:", self.RUN)})
+        self.assertPasses()
+
+    def test_a_second_copy_added_beside_the_one_in_ci_slow_counts(self):
+        self.pr({self.CI: self.wf(self.RUN), self.SLOW: self.wf("  a:", self.RUN)},
+                {self.CI: self.wf("  unit:"), self.SLOW: self.wf("  a:", self.RUN, "  b:", self.RUN)})
+        self.assertPasses()
+
+
+class RemovedExemptionLines(DiffCase):
+    """M2-135.4 (decision 8025959796 item 3 on #1430): #1424 removes the deletion exemption of pr_size.py, and three lines of
+    scripts/test_pr_size.py that only test it. Exactly those three removed lines pass; every other removal stays refused.
+    The class goes with the block in guards.sh once #1424 is on main."""
+    # trace: M2-135.4
+
+    FILE = "scripts/test_pr_size.py"
+    COUNT = '                self.assertEqual(out.count("removed check setting: min_threshold = 80"), 2, out)'
+    LOOP = '        for rel, also in (("gate.toml", "removed check setting: fail_under = 90"), ("big.txt", "")):'
+    CHECK = '        self.check(1, ["fail_under = 90"])'
+    LINES = (COUNT, LOOP, CHECK)
+    REFUSED = "guard: removed check setting: "
+    NOTE = "guard: note: line of the removed deletion exemption: "
+
+    def pr(self, before, after, rel=FILE, to=None):
+        """main holds `before` at rel, the PR leaves `after` there (at `to` when it also moves the file)."""
+        self.repo.git("rm", "-q", "-r", "--ignore-unmatch", "scripts/hooks", self.FILE, "scripts/test_pr_sizes.py", "test_pr_size.py", "scripts/moved.py")
+        self.base(rel, "".join(x + "\n" for x in ("import unittest", *before)))
+        if to:
+            self.repo.git("mv", rel, to)
+        self.change(to or rel, "".join(x + "\n" for x in ("import unittest", *after)))
+
+    def assertRefused(self, line):
+        rc, out = self.repo.guards()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn(self.REFUSED + line.strip(), out)
+        return out
+
+    def test_the_three_lines_removed_together_pass(self):
+        self.pr(self.LINES, ())
+        rc, out = self.repo.guards()
+        self.assertEqual(rc, 0, out)
+        for line in self.LINES:
+            self.assertIn(self.NOTE + line.strip(), out)
+
+    def test_each_of_the_three_lines_alone_passes(self):
+        for line in self.LINES:
+            with self.subTest(line=line):
+                self.pr((line,), ())
+                self.assertPasses()
+
+    def test_the_same_line_removed_from_another_file_is_refused(self):
+        for rel in ("scripts/test_pr_sizes.py", "test_pr_size.py", "scripts/hooks/test_pr_size.py", "scripts/hooks/scripts/test_pr_size.py"):
+            for line in self.LINES:
+                with self.subTest(rel=rel, line=line):
+                    self.pr((line,), (), rel=rel)
+                    self.assertRefused(line)
+
+    def test_a_move_of_the_file_that_drops_a_line_is_refused(self):
+        kept = tuple(f"x{i} = {i}" for i in range(20))  # enough in common for git to report a rename
+        self.pr((*kept, self.CHECK), kept, to="scripts/moved.py")
+        self.assertRefused(self.CHECK)
+
+    def test_a_changed_copy_of_a_line_is_refused(self):
+        for line in self.LINES:
+            for name, changed in (("more indented", "    " + line), ("less indented", line[4:]), ("trailing space", line + " "),
+                                  ("lower number", line.replace("80", "70").replace("90", "70")), ("other words", line.replace("check", "assert_"))):
+                with self.subTest(name=name, line=line):
+                    self.assertNotEqual(changed, line)
+                    self.pr((changed,), ())
+                    self.assertRefused(changed)
+
+    def test_a_line_that_differs_in_a_number_cannot_go_with_one_of_the_three(self):
+        """The line rules share one key for both, so the last removed line must not speak for the other."""
+        for line in self.LINES:
+            other = line.replace("80", "70").replace("90", "70")
+            for before in ((line, other), (other, line)):
+                with self.subTest(before=before):
+                    self.pr(before, ())
+                    self.assertRefused(before[-1])
+
+    def test_a_second_copy_of_a_line_is_refused(self):
+        for line in self.LINES:
+            with self.subTest(line=line):
+                self.pr((line, "x = 1", line), ("x = 1",))
+                self.assertRefused(line)
+
+    def test_a_line_changed_in_place_to_a_lower_number_is_still_refused(self):
+        """The key is in the added lines too: a change of the line is no removal."""
+        for line, old, new in ((self.COUNT, "80", "70"), (self.LOOP, "90", "70"), (self.CHECK, "check(1", "check(0")):
+            changed = line.replace(old, new)
+            with self.subTest(line=line):
+                self.assertNotEqual(changed, line)
+                self.pr((line,), (changed,))
+                rc, out = self.repo.guards()
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn("guard: lowered threshold: " + changed.strip(), out)
+
+    def test_another_setting_removed_from_the_file_is_still_refused(self):
+        for other in ('        self.check(1, ["min_threshold = 80"] * 2)', '        self.check(self.LINES, ["min_threshold = 80"])',
+                      '    BODY = "min_threshold = 80\\n"'):
+            with self.subTest(other=other):
+                self.pr((*self.LINES, other), ())
+                out = self.assertRefused(other)
+                for line in self.LINES:
+                    self.assertNotIn(self.REFUSED + line.strip(), out)
 
 
 class EmbeddedPackageJsonConfig(GuardsCase):

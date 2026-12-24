@@ -1,9 +1,10 @@
 # Privatliv i Tally
 
-> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22), undtagen afsnit 10,
-> et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
-> Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet. Den engelske tekst er `privacy-en.md`; de har de
-> samme afsnit.
+> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
+> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen afsnit 10, et udkast der afventer godkendelse
+> (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov. Tekst i
+> `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
+> Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
 ## 1. Hvem står bag
 
@@ -38,7 +39,9 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - på din husstand, dens invitationer og dine lister: dit tilfældige konto-id (hvem der har lavet dem, og hvem der
   ejer husstanden), og hvornår hver af dem blev oprettet (for lister også, hvornår de sidst blev ændret);
 - dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvornår en ting blev tilføjet eller sidst
-  ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes).
+  ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes);
+- hvilke lister du har fastgjort: de listers tilfældige id'er. Ingen andre brugere kan læse dem, og de slettes sammen med din
+  konto. Id'et på en liste, der er slettet, eller som du ikke længere kan se, kan blive stående indtil da.
 
 **Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted, du
 selv vælger på telefonen. Appen læser dine synlige lister og deres ting én gang for at lave filen (det kræver en
@@ -52,6 +55,7 @@ så listerne kan sorteres; det forlader aldrig telefonen og slettes også, når 
 alle Tallys data på telefonen for din konto). Det sker også, når Firebase selv logger dig ud, og det gør Firebase,
 næste gang det fornyer dit login på denne telefon (inden for cirka en time, mens Tally er åben og på nettet), efter at
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
+Telefonen husker også filteret Mangler eller Har, der er valgt på hver liste; det slettes på samme måde.
 
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
@@ -79,7 +83,8 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
 ## 5. Nedbrudsrapporter (kun hvis du slår dem til)
 
 Nedbrudsrapporter er **slået fra**, indtil du slår "Send nedbrudsrapporter" til under Konto. Du kan altid slå dem
-fra igen.
+fra igen. De slås også fra, når du bliver logget ud af appen, for eksempel når du logger ud eller sletter din konto, så
+hver person, der logger ind på telefonen, selv bestemmer.
 
 Når de er slået til, og appen går ned eller holder op med at svare, sendes en rapport til Googles Firebase Crashlytics. Den viser fx, hvor i
 appens kode det gik galt (nedbrudssporet), appens version, telefonmodel og Android-version, tekniske detaljer som
@@ -170,4 +175,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22. Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24. Afsnit 10 afventer godkendelse._

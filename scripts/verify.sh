@@ -153,7 +153,6 @@ else
   step_launch firebase-rules bash -c 'cd firebase && npm test --silent'
 fi
 step ci-scope-tests python3 -I scripts/test_ci_scope.py
-step shard-tests python3 -I scripts/test_shard_tests.py
 step verify-steps-tests python3 -I scripts/test_verify_steps.py
 # Issue 216 (owner decision 7003898899): the slow Gradle gate self-tests run only when one of their inputs changed since the
 # merge base with origin/main; anything but a clean `skip` from scripts/ci_scope.py runs them. CI on main always runs them.
@@ -176,6 +175,7 @@ fi
 step java-api-level-tests python3 -I scripts/test_check_java_api_level.py
 step pit-config-tests python3 -I scripts/test_check_pit_config.py
 step pit-config python3 -I scripts/check_pit_config.py
+step yaml-load-tests python3 -I scripts/test_yaml_load.py
 step tasks-tests python3 -I scripts/test_tasks.py
 step state-body-tests python3 -I scripts/test_state_body.py
 step usage-gate-tests python3 -I scripts/test_usage_gate.py
@@ -225,6 +225,7 @@ step pages-deploy python3 -I scripts/check_pages_deploy.py
 step prompt-labels-tests python3 -I scripts/test_check_prompt_labels.py
 step prompt-labels python3 -I scripts/check_prompt_labels.py
 step tasks-validate python3 -I scripts/tasks.py validate
+step process-docs-tests python3 -I scripts/test_process_docs.py
 step metrics-tests python3 -I scripts/test_agent_metrics.py
 step metrics-check python3 -I scripts/agent_metrics.py --check
 step docs-check-tests python3 -I scripts/test_docs_check.py

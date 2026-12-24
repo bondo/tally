@@ -2,18 +2,16 @@ package dk.bjarkebjarke.tally
 
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -44,6 +42,7 @@ import dk.bjarkebjarke.tally.start.NameStepUiState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import dk.bjarkebjarke.tally.update.UpdateScreen
+import kotlinx.coroutines.flow.first
 
 /** Account as the app hosts it: its Back and what its rows open (Change password, two-step, household). */
 typealias AccountHost =
@@ -78,10 +77,13 @@ fun TallyApp(
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it.
+    // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it, so a
+    // home that still waits for its lists is not shown yet (M2-46).
     LaunchedEffect(state) {
+        val value = state
+        snapshotFlow { viewModel.homeWait.over || !value.isHome() }.first { it }
         withFrameNanos {}
-        viewModel.shown(state)
+        viewModel.shown(value)
     }
     TallyApp(
         state,
@@ -99,6 +101,7 @@ fun TallyApp(
         finishSecondFactor = finishSecondFactor,
         avatarInitial = avatarInitial,
         lists = lists,
+        homeWait = viewModel.homeWait,
         onAcknowledgeNotice = viewModel::acknowledgeNotice,
         finishActions = viewModel.finishActions,
         onDismissTransferFirst = viewModel::transferFirstSeen,
@@ -147,15 +150,16 @@ fun TallyApp(
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
     homeNotice: HomeNotice? = null,
+    homeWait: HomeWait = remember { HomeWait() },
 ) {
+    val drawHome = drawsHome(state, lists, homeWait)
     // M2-41 (#713): fully drawn is the first frame of a Ready state, never the Loading background; on the home (also
     // behind a notice) it also waits for the Lists overview's first value, from the cache or the server (M2-29).
     // The lambda captures a Boolean, so it is one instance until it changes (a new instance restarts the reporter).
     val ready = isFullyDrawn(state, lists)
     ReportDrawnWhen { ready }
     TallyTheme(darkTheme) {
-        // M2-42: uiautomator sees test tags as resource ids, so the startup script (M2-43) drives the real screens.
-        Surface(modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+        AppSurface(modifier) {
             if (state is StartUiState.FinishDeletion) FinishDeletion(state.ui, finishActions, finishSecondFactor)
             if (state is StartUiState.Ready) {
                 // Saved across a recreated activity (R1-05), reset by a new step; closing it twice is harmless (R1-04).
@@ -190,6 +194,7 @@ fun TallyApp(
                             }
                             entry<StartStep.Home> {
                                 HomeEntry(
+                                    drawHome,
                                     lists,
                                     listsActions,
                                     avatarInitial(),
@@ -204,10 +209,7 @@ fun TallyApp(
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> {
-                                AccountEntry(account, { close(Opened.Account) }) { screen ->
-                                    opened =
-                                        screen
-                                }
+                                AccountEntry(account, { close(Opened.Account) }) { screen -> opened = screen }
                             }
                             entry<ChangePasswordKey> { changePassword { close(Opened.ChangePassword) } }
                             entry<TotpEnrolKey> { totpEnrol { close(Opened.TotpEnrol) } }
@@ -274,6 +276,7 @@ private fun AccountEntry(
 /** The home with the create-list screen over it; the open list's stamp moves it up only when no open animation runs. */
 @Composable
 private fun HomeEntry(
+    draw: Boolean,
     lists: ListsUiState,
     actions: ListsActions,
     avatarInitial: String,
@@ -283,6 +286,7 @@ private fun HomeEntry(
     homeNotice: HomeNotice?,
     createList: @Composable (onCreated: (String) -> Unit) -> Unit,
 ) {
+    if (!draw) return
     HomeScreen(
         state = heldListRows(lists),
         actions = actions,

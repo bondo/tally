@@ -12,12 +12,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -65,7 +67,7 @@ class ShareListDialogTest {
                         Progress(2, 30),
                         sharing,
                         emptyList(),
-                        onlyMissing = false,
+                        filter = ItemFilter.ALL,
                         empty = false,
                         mine = mine,
                         household = household,
@@ -151,7 +153,7 @@ class ShareListDialogTest {
             FakeLists("sam", "h1").apply {
                 seed(TallyList("l1", ListKind.PLAIN, "Games", "sam", null, Instant.EPOCH, Instant.EPOCH, 2, 0))
             }
-        val model = ShareListViewModel(lists, FakeConnectivity(online = false))
+        val model = ShareListViewModel(lists, FakeConnectivity(online = false), FakeSessionState())
         model.open("l1", ShareKind.Share, "Home")
         val snackbar = SnackbarHostState()
         compose.setContent {
@@ -168,7 +170,7 @@ class ShareListDialogTest {
     @Test
     @Config(qualifiers = "en")
     fun aMessageCutShortByLeavingTheListDoesNotComeBackOnTheNext() {
-        val model = ShareListViewModel(FakeLists("sam", "h1"), FakeConnectivity(online = false))
+        val model = ShareListViewModel(FakeLists("sam", "h1"), FakeConnectivity(online = false), FakeSessionState())
         model.open("l1", ShareKind.Share, "Home")
         val snackbar = SnackbarHostState()
         var shown by mutableStateOf(true)

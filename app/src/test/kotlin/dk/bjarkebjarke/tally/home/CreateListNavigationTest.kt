@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -44,7 +45,7 @@ class CreateListNavigationTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val lists = FakeLists("sam")
-    private val model = CreateListViewModel(lists, SavedStateHandle())
+    private val model = CreateListViewModel(lists, SavedStateHandle(), FakeSessionState())
     private val items = FakeItems("sam")
     private val openModel =
         OpenListViewModel(
@@ -63,7 +64,7 @@ class CreateListNavigationTest {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 onCreateList = model::open,
-                createList = { onCreated -> CreateListRoute(model, onCreated) },
+                createList = { onCreated -> CreateListRoute(model) { onCreated(it.id) } },
                 openList = {
                     id,
                     onBack,

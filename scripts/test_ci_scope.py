@@ -6,6 +6,7 @@ for anything else: unknown paths, an empty list, a push, a diff that cannot be c
 ci_scope.py (`selftests`, `gradle-exclude`); the CI jobs have no job-level condition at all (no `if:`, `needs:` or `paths:`), so every
 required check always runs and reports. The `ui` job's step conditions on `emulator` (M2-121) are pinned by check_ui_emulators.py."""
 
+import collections
 import importlib.util
 import io
 import os
@@ -18,13 +19,14 @@ import tempfile
 import tokenize
 import unittest
 from pathlib import Path
-
-import yaml
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ci_hardening  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import ci_scope  # noqa: E402  # justified: must follow the sys.path insert above
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "ci_scope.py"
@@ -175,7 +177,8 @@ class Selftests(unittest.TestCase):
 
 
 def ci_text():
-    return (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    """ci.yml with the jobs of ci-slow.yml, when there is one, back in it (M2-206): the job rules hold wherever the job is."""
+    return ci_jobs_fixture.read_single(ROOT)
 
 
 def job_in(text, name):
@@ -290,7 +293,7 @@ EXPRESSION_NAMES = {("codeql.yml", "analyze")}
 
 def check_names(text, file=""):
     """The check name of every job of a parsed workflow as {job id: name}: its `name`, else its id; an expression name is None unless listed."""
-    jobs = (yaml.safe_load(text) or {}).get("jobs")
+    jobs = (yaml_load.safe_load(text) or {}).get("jobs")
     names = {}
     for job, body in (jobs if isinstance(jobs, dict) else {}).items():
         name = str(job) if not isinstance(body, dict) or body.get("name") is None else str(body["name"])
@@ -317,6 +320,7 @@ def check_name_problems(texts):
 def wiring_problems(text):
     """What is wrong with a ci.yml text, as a list of messages (empty when the wiring is right)."""
     problems = pit_history_problems(text)
+    problems += [f"{n}: in both ci.yml and ci-slow.yml" for n, count in collections.Counter(job_names(text)).items() if count > 1]
     for job, cmd, _source in CI_STEPS:
         body = job_in(text, job) or ""
         # No `$` match followed by a more-indented line: YAML folds that line into the run scalar (`|| true`, `--help`).
@@ -396,7 +400,9 @@ class CheckNameStandIns(unittest.TestCase):
     """Issue #297: no job other than the canonical one may carry the check name of a required job, in any workflow file."""
 
     def texts(self):
-        return {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+        texts = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))}
+        texts.pop("ci-slow.yml", None)  # M2-206: its jobs are back in ci_text()
+        return texts | {"ci.yml": ci_text()}
 
     def test_real_workflows_have_no_stand_in(self):
         self.assertEqual(check_name_problems(self.texts()), [])
@@ -458,7 +464,7 @@ class CheckNameStandIns(unittest.TestCase):
 
 
 def workflow(name):
-    data = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
+    data = yaml_load.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))
     return data, data[True]  # YAML 1.1 reads the key `on` as True
 
 
@@ -466,19 +472,21 @@ class TriggerShape(unittest.TestCase):
     """7956734919 (M2-165): slow jobs wait for ready; a label change runs only the guards workflow."""
 
     def test_ci_runs_again_when_a_draft_is_marked_ready_and_never_on_a_label(self):
+        # M2-206: once ci-slow.yml exists, marking ready starts it (check_ci_hardening.py pins its trigger) and ci.yml no longer.
+        ready = [] if (ROOT / ".github/workflows/ci-slow.yml").is_file() else ["ready_for_review"]
         _data, on = workflow("ci.yml")
-        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "push": {"branches": ["main"]}})
+        self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", *ready]}, "push": {"branches": ["main"]}})
 
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
-        data, _on = workflow("ci.yml")
+        jobs = yaml_load.safe_load(ci_text())["jobs"]
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        self.assertEqual({k: v["if"] for k, v in data["jobs"].items() if "if" in v}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
+        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
         data, on = workflow("guards.yml")
         self.assertEqual(on, {"pull_request": {"types": ["opened", "synchronize", "reopened", "labeled", "unlabeled"]}, "push": {"branches": ["main"]}})
-        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards"], {"contents": "read"}))
+        self.assertEqual((list(data["jobs"]), data["permissions"]), (["guards", "play-wake"], {"contents": "read"}))  # M2-208: the wake job is frozen elsewhere
         job = data["jobs"]["guards"]
         self.assertEqual((job["name"], "if" in job, "needs" in job), ("guards", False, False))
         self.assertEqual(data["concurrency"], {"group": "guards-${{ github.ref }}",
@@ -495,6 +503,17 @@ class TriggerShape(unittest.TestCase):
 class CiWiring(unittest.TestCase):
     def test_real_ci_yml_has_no_problems(self):
         self.assertEqual(wiring_problems(ci_text()), [])
+
+    # trace: M2-206
+    def test_the_slow_jobs_may_be_in_ci_slow_yml_and_no_job_in_both(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".github/workflows").mkdir(parents=True)
+            ci_jobs_fixture.single(ROOT, root)
+            ci_jobs_fixture.move(root)
+            self.assertEqual(wiring_problems(ci_jobs_fixture.read_single(root)), [])
+            ci_jobs_fixture.copy_job(root, "pit")
+            self.assertIn("pit: in both ci.yml and ci-slow.yml", wiring_problems(ci_jobs_fixture.read_single(root)))
 
     def mutated(self, old, new):
         text = ci_text()
@@ -668,7 +687,7 @@ class CiWiring(unittest.TestCase):
     def test_the_unit_job_carries_no_push_to_main_condition_any_more(self):
         # M1-217: the debug APK steps (keys, signed build, upload, cleanup) are gone, so no unit step may run on a push to main only.
         text = ci_text()
-        self.assertNotIn(DEBUG_APK_IF, text)
+        self.assertNotIn(DEBUG_APK_IF, text.replace(job_in(text, "play-wake"), ""))  # M2-208: that job alone, frozen by check_play_internal.py
         self.assertEqual(wiring_problems(text), [])
         before = "      - name: coverage impact tests (M1-07)"
         for condition in (DEBUG_APK_IF, CLEANUP_IF):
@@ -1684,7 +1703,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        return found | places_in_job(yaml.safe_load(ci_text())["jobs"]["ui"])
+        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()
@@ -1727,6 +1746,140 @@ class EmulatorInputs(unittest.TestCase):
         self.assertEqual(self.named(), set(ci_scope.EMULATOR_READS))
         for p in ci_scope.EMULATOR_READS:  # exact paths only: a build that names a folder needs a prefix rule in emulator_scope first
             self.assertTrue((ROOT / p).is_file(), p)
+
+
+def aliased_hilt_names(root):
+    """The Kotlin files under `root` that hold both a typealias and a Hilt name: such an alias, also of an imported annotation, would
+    hide the name from ci_scope.HILT_NAME in the files that use it."""
+    both = ["--all-match", "-e", r"(^|[[:space:]])typealias[[:space:]]", "-e", ci_scope.HILT_NAME]
+    r = subprocess.run(["git", "grep", "--untracked", "-l", "-E", *both, "--", "*.kt"], cwd=root, capture_output=True, text=True)
+    assert r.returncode in (0, 1), r.stderr
+    return r.stdout.splitlines()
+
+
+# trace: M2-217
+class HiltGraph(unittest.TestCase):
+    """#1004: the release gate reads the Hilt graph, so a PR that changes it runs that self-test, and only that one."""
+
+    KT = "app/src/main/kotlin/dk/bjarkebjarke/tally/"
+    MODULE = "import dagger.Module\n\n@Module\nobject SessionModule\n"
+    PLAIN = "class A\n"
+
+    def pr(self, path, before, after):
+        """A pull_request merge commit that turns `before` into `after` at `path` (None: no such file)."""
+        d = tempfile.mkdtemp(prefix="ci-scope-hilt-")
+        self.addCleanup(shutil.rmtree, d, True)
+        git(d, "init", "-q", "-b", "main")
+        write(d, "app/src/main/kotlin/Untouched.kt", self.MODULE)  # only changed files are read
+        if before is not None:
+            write(d, path, before)
+        for args in (("add", "-A"), ("commit", "-q", "-m", "base"), ("checkout", "-q", "-b", "pr")):
+            git(d, *args)
+        if after is None:
+            os.unlink(Path(d, path))
+        else:
+            write(d, path, after)
+        for args in (("add", "-A"), ("commit", "-q", "-m", "change"), ("checkout", "-q", "main"), ("merge", "-q", "--no-ff", "-m", "merge", "pr")):
+            git(d, *args)
+        return d
+
+    def ran(self, repo, event="pull_request"):
+        """Which of a fake release gate (`gate`) and a fake other gate (`other`) `selftests` runs there."""
+        tmp = tempfile.mkdtemp(prefix="ci-scope-fakes-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        fakes = {"gate": "test_google_services_release_gate.py", "other": "test_warnings_gate.py"}
+        for mark, name in fakes.items():
+            write(tmp, name, MARK % mark)
+        rc, out = run_cli(repo, "selftests", "--scripts", *(os.path.join(tmp, n) for n in fakes.values()), event=event)
+        self.assertEqual(rc, 0, out)
+        marker = Path(tmp, "marker")
+        return marker.read_text(encoding="utf-8").split() if marker.exists() else []
+
+    def test_a_change_to_the_graph_runs_the_release_gate_only(self):
+        a, mod = self.KT + "A.kt", self.MODULE
+        cases = [  # (what, path, before, after)
+            ("a new module", self.KT + "ListModule.kt", None, mod),
+            ("an edited module", self.KT + "ListModule.kt", mod, mod + "// more\n"),
+            ("a deleted module", self.KT + "ListModule.kt", mod, None),
+            ("the last Hilt name removed", a, mod, self.PLAIN),
+            ("a new entry point", a, self.PLAIN, "import dagger.hilt.android.AndroidEntryPoint\n@AndroidEntryPoint\nclass A\n"),
+            ("an injected constructor", a, self.PLAIN, "import javax.inject.Inject\nclass A @Inject constructor()\n"),
+            ("jakarta", a, self.PLAIN, "import jakarta.inject.Inject\n"),
+            ("androidx.hilt", a, self.PLAIN, "import androidx.hilt.work.HiltWorker\n"),
+            ("a wildcard import", a, self.PLAIN, "import javax.inject.*\n"),
+            ("a fully qualified name", a, self.PLAIN, "@dagger.Module\nobject A\n"),
+            ("Java", "app/src/main/java/A.java", None, "import dagger.Module;\n"),
+            ("the release source set", "app/src/release/kotlin/M.kt", mod, mod + "// more\n"),
+            ("a core module", "core/data/src/main/kotlin/A.kt", None, "import javax.inject.Singleton\n"),
+            ("an unknown source set", "app/src/shared/kotlin/A.kt", None, mod),
+            ("an odd file name", self.KT + "A [1] *.kt", None, mod),
+        ]
+        for what, path, before, after in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, before, after)), ["gate"])
+
+    def test_a_change_that_cannot_alter_the_graph_runs_nothing(self):
+        cases = [  # (what, path, before, after)
+            ("plain Kotlin", self.KT + "A.kt", self.PLAIN, "class B\n"),
+            ("plain Kotlin deleted", self.KT + "A.kt", self.PLAIN, None),
+            ("the word without a dot", self.KT + "A.kt", None, "// a dagger, to inject\n"),
+            ("unit tests", "app/src/test/kotlin/M.kt", None, self.MODULE),
+            ("instrumented tests", "app/src/androidTest/kotlin/M.kt", None, self.MODULE),
+            ("the debug source set", "app/src/debug/kotlin/M.kt", None, self.MODULE),
+            ("a resource", "app/src/main/res/values/strings.xml", None, "<!-- dagger.Module -->\n"),
+            ("a document", "docs/x.md", None, self.MODULE),
+        ]
+        for what, path, before, after in cases:
+            with self.subTest(what):
+                self.assertEqual(self.ran(self.pr(path, before, after)), [])
+
+    def test_another_gate_input_or_a_push_still_runs_every_self_test(self):
+        module = self.pr(self.KT + "M.kt", None, self.MODULE)
+        self.assertEqual(self.ran(module, event="push"), ["gate", "other"])
+        self.assertEqual(self.ran(self.pr("build.gradle.kts", None, self.MODULE)), ["gate", "other"])
+
+    def test_the_static_job_still_drops_the_licensee_self_test(self):
+        self.assertEqual(run_cli(self.pr(self.KT + "M.kt", None, self.MODULE), "gradle-exclude"), (0, "-x testLicenseeGate"))
+
+    def test_an_unreadable_diff_runs_everything(self):
+        repo = self.pr(self.KT + "M.kt", None, self.MODULE)
+        with self.assertRaises(ValueError):
+            ci_scope.hilt_in([self.KT + "M.kt"], (("no-such-revision",),), repo)
+        failing = mock.patch.object(ci_scope, "hilt_in", side_effect=ValueError("git grep exited 128"))
+        with mock.patch.object(ci_scope, "changed_paths", return_value=[self.KT + "M.kt"]), failing:
+            self.assertEqual(ci_scope.scope(), "run")
+
+    def test_every_file_of_the_real_graph_is_seen(self):
+        self.assertIn(ci_scope.RELEASE_GATE, ci_scope.SELFTESTS)
+        marked = re.compile(r"(?m)^\s*@(Module|HiltAndroidApp|AndroidEntryPoint|HiltViewModel|Provides|Binds\w*|EntryPoint)\b|@Inject constructor")
+        tracked = subprocess.run(["git", "ls-files", "-z", "*/src/main/*.kt", "*/src/release/*.kt", "*/src/benchmark/*.kt"], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout.split("\0")
+        graph = [p for p in tracked if p and marked.search((ROOT / p).read_text(encoding="utf-8"))]
+        app = "app/src/main/kotlin/dk/bjarkebjarke/tally/"
+        for p in (app + "MainActivity.kt", app + "TallyApplication.kt", app + "session/SessionModule.kt",
+                  "app/src/release/kotlin/dk/bjarkebjarke/tally/appcheck/AppCheckFactoryModule.kt"):
+            self.assertIn(p, graph)
+        for p in graph:
+            with self.subTest(p):
+                self.assertTrue(p.startswith("app/src/benchmark/") or ci_scope.graph_source(p))  # benchmark runs every gate anyway
+                self.assertTrue(ci_scope.hilt_in([p], (("--untracked",),), str(ROOT)))
+        self.assertEqual(aliased_hilt_names(ROOT), [])
+
+    def test_a_typealias_that_would_hide_a_hilt_name_is_reported(self):
+        cases = [  # (what, source, reported)
+            ("an imported annotation", "import javax.inject.Inject\n\ntypealias Injected = Inject\n", True),
+            ("a wildcard import", "import dagger.*\n\ninternal typealias Graph = Module\n", True),
+            ("a qualified one", "typealias Injected = javax.inject.Inject\n", True),
+            ("an alias beside no Hilt name", "import kotlin.time.Duration\n\ntypealias Wait = Duration\n", False),
+            ("a Hilt file with no alias", self.MODULE, False),
+        ]
+        for what, source, reported in cases:
+            with self.subTest(what):
+                d = tempfile.mkdtemp(prefix="ci-scope-alias-")
+                self.addCleanup(shutil.rmtree, d, True)
+                git(d, "init", "-q", "-b", "main")
+                write(d, "app/src/main/kotlin/Alias.kt", source)
+                self.assertEqual(aliased_hilt_names(d), ["app/src/main/kotlin/Alias.kt"] if reported else [])
 
 
 if __name__ == "__main__":

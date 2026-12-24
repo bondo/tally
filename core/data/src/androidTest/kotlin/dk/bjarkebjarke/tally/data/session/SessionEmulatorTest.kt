@@ -137,6 +137,31 @@ class SessionEmulatorTest {
             collecting.cancel()
         }
 
+    // trace: M2-180.5
+    // trace: M2-180.7
+    @Test
+    fun aRunningCollectorSeesFirebaseEndTheSessionAndTheNextSignIn() =
+        emulatorTest {
+            val states = Channel<Boolean>(Channel.UNLIMITED)
+            val collecting = launch { authentication.signedIn().collect { states.send(it) } }
+            assertFalse(states.receive())
+            signIn(googleIdToken("ended-${UUID.randomUUID()}@example.com"))
+            assertTrue(states.receive())
+            val user = checkNotNull(auth.currentUser)
+
+            AuthEmulator.disableUser(user.uid)
+            try {
+                user.getIdToken(true).await()
+            } catch (expected: FirebaseAuthInvalidUserException) {
+                // The refusal that makes Firebase sign out.
+            }
+
+            assertFalse(states.receive())
+            signIn(googleIdToken("next-${UUID.randomUUID()}@example.com"))
+            assertTrue(states.receive())
+            collecting.cancel()
+        }
+
     @Test
     fun signOutWithEverythingSentAsksNothingAndKeepsTheServerCopy() =
         emulatorTest {

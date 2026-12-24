@@ -12,7 +12,9 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent / "hooks"))
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
+import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (M2-207.2)
 import spawn_msg  # noqa: E402  # justified: must follow the sys.path insert above
 
 ORCH = "session_013srDQhuy3KCgMbvJ2QBvqw"
@@ -403,7 +405,7 @@ class ResultDeliveryTest(Base):
 
     def test_the_approver_message_is_conditional_too(self):  # R1-01 of #649: the decision says "workers"
         write_review_dir(self.dir)
-        out = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH)[1]
+        out = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH, "--state-issue", "1088")[1]
         self.assertRegex(out, SECTION_ONLY_WHEN)
         self.assertRegex(out, r"otherwise send no message")
         self.assertNotRegex(out, r"last action: send_message")
@@ -546,7 +548,15 @@ class ReviewerTest(Base):
 class ApproverTest(Base):
     def approve(self, *extra, comments=(), **dir_args):
         write_review_dir(self.dir, comments=comments, **dir_args)
+        if "--state-issue" not in extra:
+            extra = ("--state-issue", "1088", *extra)
         return run("approver", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def online(self, *extra, **lookup):
+        """`approver --pr 7` with the PR's data written instead of fetched, and the label lookup answered by `lookup` (a mock's kwargs)."""
+        write = lambda dest, *_: write_review_dir(dest)  # noqa: E731  # justified: a tiny local stand-in for fetch
+        with mock.patch.object(spawn_msg, "fetch", write), mock.patch.object(merge_ready, "find_state_issues", **lookup) as found:
+            return (*run("approver", "--pr", "7", "--orchestrator", ORCH, *extra), found)
 
     def test_fills_the_approver_message(self):
         found = [finding("R1-01", status="fixed"), finding("R1-02", status="deferred", title="Rename later")]
@@ -583,14 +593,36 @@ class ApproverTest(Base):
         self.assertEqual(code, 0)
         self.assertIn("R1-02 Later (no issue link recorded)", out)
 
-    def test_the_state_issue_defaults_to_the_one_merge_ready_names(self):
-        code, out, _ = self.approve()
-        self.assertEqual(code, 0)
-        self.assertIn(f"State issue: #{merge_ready.STATE_ISSUE}.", out)
+    # trace: M2-138.1
+    def test_the_state_issue_defaults_to_the_one_labelled_issue(self):
+        code, out, err, found = self.online(return_value=(778, 733))
+        self.assertEqual(code, 0, err)
+        self.assertIn("State issue: #778.", out)
+        self.assertEqual(found.call_count, 1)
+
+    def test_a_state_issue_that_cannot_be_told_is_a_named_error(self):
+        code, out, err, _ = self.online(side_effect=merge_ready.StateIssueError("found 2: #5, #6"))
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("found 2: #5, #6", err)
+        self.assertIn("--state-issue", err)
+
+    def test_offline_needs_the_state_issue(self):  # --offline reads no network, the lookup would
+        write_review_dir(self.dir)
+        with mock.patch.object(merge_ready, "find_state_issues") as found:
+            code, out, err = run("approver", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, out, found.call_count), (1, "", 0))
+        self.assertIn("--state-issue", err)
+
+    def test_a_given_state_issue_and_a_profile_look_nothing_up(self):
+        for extra in (("--state-issue", "15"), ("--profile",)):
+            with self.subTest(extra=extra):
+                code, out, err, found = self.online(*extra, side_effect=AssertionError("looked up"))
+                self.assertEqual((code, found.call_count), (0, 0), err)
 
     def test_no_rounds_and_no_deferrals_say_none(self):
         code, out, _ = self.approve()
         self.assertEqual(code, 0)
+        self.assertIn("State issue: #1088.", out)
         self.assertIn("Round history: none.", out)
         self.assertIn("Deferral records: none.", out)
 
@@ -1012,14 +1044,44 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_a_process_file_path_forces_tooling_over_the_notes(self):
         for path in ("agents/prompts/x.md", ".claude/settings.json", ".github/workflows/ci.yml", ".githooks/pre-commit", "scripts/guards.sh",
-                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md"):
+                     "scripts/hooks/a.py", "CLAUDE.md", "REVIEW.md", "scripts/test_process_docs.py"):
             env, why = spawn_msg.pick_environment(["Environment: normal"], ["app/Main.kt", path])
             self.assertEqual(env, "tooling", path)
             self.assertIn(path, why)
 
     def test_other_paths_do_not(self):
-        for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "app/src/main/kotlin/A.kt"):
+        for path in ("scripts/spawn_msg.py", "docs/ORCHESTRATION.md", "agents_notes.md", "myscripts/hooks/a.py", "scripts/test_process_docs_x.py",
+                     "app/src/main/kotlin/A.kt"):
             self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
+
+    # trace: M2-207.2
+    def test_every_protected_path_of_the_guard_picks_tooling(self):
+        for entry in pretooluse_guard.PROTECTED:
+            path = entry + "x.py" if entry.endswith("/") else entry
+            env, why = spawn_msg.pick_environment(["Strings only."], [path])
+            self.assertEqual((env, why), ("tooling", f"changed path {path}"), entry)
+
+    def test_a_near_miss_of_a_protected_path_does_not(self):
+        for entry in pretooluse_guard.PROTECTED:
+            near = ["app/" + entry.rstrip("/") + "_x", entry.rstrip("/") + ".bak"]
+            for path in near:
+                self.assertEqual(spawn_msg.pick_environment(["Strings only."], [path])[0], "normal", path)
+
+    def test_notes_that_say_tooling_environment_in_full_pick_tooling(self):
+        notes = "Found in a fix round (R1-01). Tooling environment. PROCESS_RE misses entries."
+        self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling")
+
+    def test_tooling_in_passing_does_not(self):
+        for notes in ("Adds a test to the tooling suite.", "The tooling envelope is unchanged.", "No tooling or environment change."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
+
+    def test_a_negated_tooling_environment_does_not(self):
+        for notes in ("No tooling environment needed.", "Not a tooling environment task.", "It runs without the tooling env."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "normal", notes)
+
+    def test_a_negation_of_something_else_keeps_tooling(self):
+        for notes in ("No data impact. Tooling environment.", "Not the app: tooling env, tests first."):
+            self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling", notes)
 
 
 class ApproverProfileTest(unittest.TestCase):
@@ -1090,6 +1152,204 @@ class ProfileTest(Base):
         for name in picked:
             self.assertIn(name, roles)
             self.assertEqual(set(roles[name]), {"model", "effort"})
+
+
+AREA_TOML = PROFILE_TOML + '''
+[[task]]
+id = "M2-60"
+title = "Row 60"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "area:security-rules. M2.md 8.2."
+
+[[task]]
+id = "M2-61"
+title = "Row 61"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Older than it. area:sync-merge. (1) The unshare."
+
+[[task]]
+id = "M2-62"
+title = "Row 62"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Tooling environment. Release area (second reviewer): the ci.yml run."
+
+[[task]]
+id = "M2-63"
+title = "Row 63"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk class A, area security-rules (first reviewer at max effort)."
+
+[[task]]
+id = "M2-64"
+title = "Row 64"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No data impact, release area (second reviewer)."
+
+[[task]]
+id = "M2-70"
+title = "Row 70"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk high: a release build beside the security rules, which stay."
+
+[[task]]
+id = "M2-71"
+title = "Row 71"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "A label such as area:sync-merge-docs is not an area."
+
+[[task]]
+id = "M2-72"
+title = "Row 72"
+milestone = "M2"
+status = "todo"
+risk = "normal"
+notes = "area:security-rules. A text fix."
+
+[[task]]
+id = "M2-73"
+title = "Row 73"
+milestone = "M2"
+status = "todo"
+notes = "area:sync-merge. No risk key."
+
+[[task]]
+id = "M2-74"
+title = "Row 74"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "area:sync-merge. Profile implementer-sonnet."
+
+[[task]]
+id = "M2-75"
+title = "Row 75"
+milestone = "M2"
+status = "todo"
+notes = "Strings only. Profile implementer-sonnet."
+
+[[task]]
+id = "M2-80"
+title = "Row 80"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Risk high, outside the release area."
+
+[[task]]
+id = "M2-81"
+title = "Row 81"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "Not in the security-rules, sync-merge or release area."
+
+[[task]]
+id = "M2-82"
+title = "Row 82"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No sync-merge area change."
+
+[[task]]
+id = "M2-83"
+title = "Row 83"
+milestone = "M2"
+status = "todo"
+risk = "high"
+notes = "No data impact, release area (second reviewer)."
+'''
+
+
+# trace: M2-207.2
+class AreaProfileTest(Base):
+    """M2-207.2: a risk:high task in the security-rules, sync-merge or release area gets the `implementer` profile (roles.yaml use_when)."""
+
+    def setUp(self):
+        super().setUp()
+        (self.dir / "tasks.toml").write_text(AREA_TOML, encoding="utf-8")
+
+    def pick(self, *tasks):
+        flags = [x for t in tasks for x in ("--task", t)]
+        code, out, err = run("implementer", "--profile", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"), "--branch", "b",
+                             *flags, "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        return out
+
+    def pr_pick(self, task, *labels):
+        pr = pr_json()
+        pr["labels"] = [{"name": n} for n in labels]
+        write_review_dir(self.dir, **{"pr.json": json.dumps(pr)})
+        code, out, err = run("implementer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH,
+                             "--tasks-toml", str(self.dir / "tasks.toml"), "--task", task, "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        return out
+
+    def test_a_high_risk_task_in_one_of_the_three_areas_gets_opus_high(self):
+        for task in ("M2-60", "M2-61", "M2-62", "M2-63", "M2-64"):
+            self.assertIn("profile: implementer model=opus effort=high ", self.pick(task), task)
+
+    def test_the_area_rule_and_the_environment_are_separate(self):
+        self.assertIn(" environment=normal ", self.pick("M2-60"))
+        self.assertIn(" environment=tooling ", self.pick("M2-62"))
+
+    def test_outside_the_areas_or_below_high_risk_keeps_the_normal_pick(self):
+        for task in ("M2-70", "M2-71", "M2-72", "M2-73"):
+            self.assertIn("profile: implementer-sonnet model=sonnet effort=medium ", self.pick(task), task)
+
+    def test_an_area_the_notes_rule_out_keeps_the_normal_pick(self):
+        for task in ("M2-80", "M2-81", "M2-82"):
+            self.assertIn("profile: implementer-sonnet ", self.pick(task), task)
+
+    def test_a_negation_of_something_else_keeps_the_area(self):
+        self.assertIn("profile: implementer model=opus ", self.pick("M2-83"))
+
+    def test_the_labels_are_read_only_for_a_high_risk_task(self):
+        pr = pr_json()
+        del pr["labels"]
+        write_review_dir(self.dir, **{"pr.json": json.dumps(pr)})
+        args = ("implementer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"),
+                "--inputs", "x", "--task")
+        code, out, err = run(*args, "M2-72")
+        self.assertEqual((code, err), (0, ""), out)
+        code, out, err = run(*args, "M2-70")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("labels missing", err)
+
+    def test_a_profile_named_in_the_notes_still_wins(self):
+        self.assertIn("profile: implementer-sonnet ", self.pick("M2-74"))
+
+    def test_a_batch_takes_the_stronger_pick_in_either_order(self):
+        for tasks in (("M2-75", "M2-60"), ("M2-60", "M2-75"), ("M2-5", "M2-60"), ("M2-75", "M1-41")):
+            self.assertIn("profile: implementer model=opus ", self.pick(*tasks), tasks)
+
+    def test_the_area_label_of_the_pr_counts_for_a_high_risk_task(self):
+        for label in ("area:security-rules", "area:sync-merge", "area:release"):
+            self.assertIn("profile: implementer model=opus effort=high ", self.pr_pick("M2-70", label), label)
+
+    def test_the_label_alone_or_another_label_does_not(self):
+        self.assertIn("profile: implementer-sonnet ", self.pr_pick("M2-72", "area:release"))
+        self.assertIn("profile: implementer-sonnet ", self.pr_pick("M2-70", "risk:high", "area:sync-merge-docs"))
+
+    def test_a_oneoff_implementer_follows_the_same_rule(self):
+        code, out, err = run("oneoff", "--profile", "--role", "implementer", "--orchestrator", ORCH, "--tasks-toml", str(self.dir / "tasks.toml"),
+                             "--branch", "b", "--task", "M2-61", "--inputs", "x")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("profile: implementer model=opus effort=high ", out)
 
 
 class ProfileTagsTest(Base):

@@ -138,10 +138,10 @@ class Pins(unittest.TestCase):
         self.assertTrue(all(len(sha) == 40 and tag.startswith("v") for _file, _repo, sha, tag in pins))
 
     def test_the_real_workflows_use_the_same_pins_the_hardening_check_accepts(self) -> None:
-        # every remote `uses:` line is a pin this check reads (check_ci_hardening.py makes every line one)
+        # every remote `uses:` line is a pin this check reads (check_ci_hardening.py makes every line one); a local ./ call has no sha (M2-206)
         lines = 0
         for path in (ROOT / ".github/workflows").glob("*.y*ml"):
-            lines += len([ln for ln in path.read_text().splitlines() if re.match(r"\s*(?:-\s+)?uses:\s*[\w.-]+/", ln)])
+            lines += len([ln for ln in path.read_text().splitlines() if re.match(r"\s*(?:-\s+)?uses:\s*(?!\./)[\w.-]+/", ln)])
         self.assertEqual(lines, len(c.pins(ROOT)))
 
 

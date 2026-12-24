@@ -17,7 +17,7 @@ time between members. After v1 (M1, M2 and M6) come undo and redo (M3), then pac
 | Data location | Firestore database in **`eur3`** (EU multi-region, Belgium and the Netherlands; cannot be changed after creation[^loc]). Firebase Authentication processes data only in the US[^authus]. The privacy text (OQ-30) names both |
 | Sync | Firestore snapshot listeners; offline cache on; one document per item; updates write only the changed fields; same-field conflicts resolve last write wins |
 | Lists | Private to their creator by default (Q3, VIS-01); the creator may share a list with their household (VIS-02) and stop sharing it (VIS-04). A household is needed only to share (OQ-1). Type `kind` is `PLAIN` or `COLLECTION`, chosen at creation and fixed (OQ-32). Access: the creator does everything; household members of a list shared with their household do everything except stop the share or change its creator or household (OQ-2, OQ-3, OQ-4). A member who joins later sees every list already shared (OQ-16, confirmed 2026-11-18) |
-| Items (v1) | Name + "I have it"; collection lists add an optional release year and re-release year (1900 to the current year + 50, OQ-6, OQ-19). Sorted per type (OQ-8, OQ-33), "show only missing" filter, progress "12 of 30" (OQ-9). Equal names are allowed, with a quiet "Already in this list" hint while typing (OQ-11). An item belongs to its list (OQ-18). No notes, tags, quantity, barcode or search in v1 (stories section 8) |
+| Items (v1) | Name + "I have it"; collection lists add an optional release year and re-release year (1900 to the current year + 50, OQ-6, OQ-19). Sorted per type (OQ-8, OQ-33), "Missing" and "Have" filters (one at a time, remembered per list on the phone), progress "12 of 30" (OQ-9). Equal names are allowed, with a quiet "Already in this list" hint while typing (OQ-11). An item belongs to its list (OQ-18). No notes, tags, quantity, barcode or search in v1 (stories section 8) |
 | Backup | No Firestore backups (they need Blaze). An in-app export of every list I can see (my own lists and lists shared with me) to a JSON or CSV file through the system file picker, in M2, before the first external tester; it also covers data portability (OQ-38, scope decided) |
 | Sharing | Households: one per user; members join through a **single-use invite link** (code `<householdId>_<secret>`, a random 22-character secret of 132 bits bound to its household, M1 plan P3, #243; expires after 7 days, can be revoked). Household, invite and sharing actions need a connection (OQ-22) |
 | After v1 (M3 to M5 and later) | First, M3: infinite global undo/redo internally for each list, with conflict handling (owner requirement, 2026-11-18, quoted in section 7; plan: `docs/milestones/M3.md`). Then packing templates, scaling, merging and trips (section 4); barcode scanning (ML Kit + CameraX) and title lookup (UPCitemdb). Not in M1 or M2 (OQ-36 2026-11-17, OQ-15 2026-11-18, section 7) |
@@ -55,7 +55,8 @@ CLAUDE.md             Agent instructions: the only commands to run, and the rule
 ## 3. Data model (Firestore)
 
 ```
-users/{uid}                      { householdId, name? }                // only the user; name: AUTH-12 (P9)
+users/{uid}                      { householdId, name?, pinned? }       // only the user; name: AUTH-12 (P9); pinned: my
+                                                                       // pinned lists, at most 500 list ids; missing = none
 households/{hid}                 { name, createdBy|null, createdAt, ownerUid, deleted: bool, // null on a tombstone (M2-16)
                                    inviteWindow?, invitesInWindow?,    // invite cap, section 3.1; missing = no window
                                    countedInvite? }                    // upper-case hex SHA-256 of the counted invite's code
@@ -108,7 +109,8 @@ old app can say "Update the app" before sign-in or verification). The `config` a
 only the invites they created, the owner all: Query invites below, #280); the `removed`
 markers are owner-only (no recursive member read rule over the household).
 `users/{uid}` can be read and written only by that user, and holds nothing but
-`householdId`, which enforces one household per user (HH-01, HH-03), and `name`, the user's own name (AUTH-12, P9). The
+`householdId`, which enforces one household per user (HH-01, HH-03), `name`, the user's own name (AUTH-12, P9), and
+`pinned`, the ids of the lists they pinned (LIST-05, M2-197). The
 `householdId` field is always present: the doc is
 created with `householdId: null` (first sign-in, or before the first household action), and no write may drop
 the field. Deleting the doc is allowed only when `householdId` is `null`, never while it holds a value, live or stale
@@ -120,6 +122,14 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   together with it in one batch (M1-39); no rule compares the two. Tests (M1-08): allow create with and without
   `name`, an update of `name` alone, by an unverified user too, a 50-code-point name with non-BMP characters; deny a
   51-code-point name, spaces only, a non-string, an unknown field;
+* `pinned` may be missing (no pins); when written it is a list of at most 500 entries, each an auto-id (`[A-Za-z0-9]{20}`).
+  Rules have no loop, so they check the entries joined with commas: the length (20 characters an entry and a comma between two)
+  and a regex. The length keeps one entry from holding many ids, past the limit. No `get` or `exists`: whether the list exists is
+  not checked. The app sends one id at a time by `update()` with `arrayUnion` or `arrayRemove`, never `set(merge)`, which could
+  bring back the document of a deleted account (`docs/milestones/M2.md` N1, N2). Tests: `firebase/test/pins.test.ts`.
+  **One-way (N3):** once someone has pinned a list, also when nothing is pinned any more (the last unpin leaves an empty
+  `pinned`), rules from before M2-197 refuse every update of that person's document (a new
+  name, joining or leaving a household), so rules without `pinned` are never deployed again: a problem is fixed forward;
 * set (`null` → `hid`) only together with `existsAfter(/households/hid/members/uid)` **and**
   `getAfter(/households/$(hid)).data.deleted == false` (the create-household and join batches; P5, #210 item 2: a user
   cannot point back at a tombstone whose cleanup still keeps their member doc); a direct change from one household to
@@ -128,11 +138,14 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   a removal, or under a tombstone once the user's own member doc is gone: P6 deletes it first or in the same batch,
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
-  While the app runs it checks again when it comes to the front or a household read is refused, and shows the notice after two server reads that both give it (M2-117).
+  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it.
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
-  re-share their lists, before the unsharing has finished (OQ-5).
+  re-share their lists, before the unsharing has finished (OQ-5). Each of these writes to the lists, the member doc and the users doc is a one-attempt transaction, not a
+  queued write: one that loses the connection fails and is done again at the next start, instead of waiting on the phone and landing after a rejoin and a share on another device (M2-156.1). A write still on its way when the self-heal gives up can arrive a little
+  later: an unshare page therefore reads `users/{uid}` first, which a rejoin changes, so the server refuses the page when the rejoin came after that read, and the rules refuse a late clear while the person is a member.
+  A list the server already holds as `deleting` is left out of every unshare by its creator: it stays shared until its delete ends, which the creator's next start finishes too. A list flagged and deleted after the query makes the rules deny its whole page: the lists are queried and sent again, up to three tries, here and after Delete household (M2-173.1). A rejoin and a share on another device between two of those tries are undone, as they are just before the first page (accepted, M2-156).
 * Tests (M1-08, member and household docs seeded with rules off): allow create with `householdId: null`, set while the
   own member doc exists in a live household (the create-household and join batches themselves: M1-10, M1-54), clear after
   removal, clear under a tombstone once the own member doc is gone, delete the doc when `null`; deny create with a household, set without
@@ -210,8 +223,8 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
 * types, string lengths and allowed enum values. **Keys** (P4, #203): every create checks
   `request.resource.data.keys().hasOnly([...])` and `hasAll([...required])`; every update row checks
   `request.resource.data.diff(resource.data).affectedKeys().hasOnly([...])` with the keys its row names (users doc:
-  `householdId`, `name`; own member doc: `displayName`; transfer: `ownerUid` on the household, `role` on each member doc; soft delete: `deleted`, `name`, `createdBy` (→ `null`, M2-16);
-  marker overwrite: `removedAt`). Keys, all required unless marked: `users` `householdId`, `name` (optional);
+  `householdId`, `name`, `pinned`; own member doc: `displayName`; transfer: `ownerUid` on the household, `role` on each member doc; soft delete: `deleted`, `name`, `createdBy` (→ `null`, M2-16);
+  marker overwrite: `removedAt`). Keys, all required unless marked: `users` `householdId`, `name` and `pinned` (optional);
   `households` `name`, `createdBy`, `createdAt`, `ownerUid`, `deleted`; `members` `role`, `displayName`, `joinedAt`,
   `viaInvite` (Join only); `removed` `removedAt`; `invites` `householdId`, `householdName`, `createdBy`, `createdAt`,
   `expiresAt`, and on the household doc `inviteWindow`, `invitesInWindow`, `countedInvite` (optional, only by the invite cap update); `lists` `kind`, `name`, `createdBy`, `sharedWith`, `schemaVersion`, `createdAt`, `updatedAt`, `itemCount`, `haveCount`, and `countedItem`, `deleting` only on the update shapes of Update list; `items` `name`, `have`, `createdBy`, `createdAt`, `updatedAt`, `updatedBy`, and `releaseYear`, `reReleaseYear` (optional, `COLLECTION` only). **Lengths** in code points as the app counts them (in the
@@ -543,6 +556,8 @@ enforce the rules rather than goodwill.
    docs, scripts, hooks, CI, agents or firebase files; unknown paths still build). It runs the hook tests (`--jobs 4`) only
    when the push changes a file they read, run or import (`scripts/hooks/prepush_scope.py --hook-tests`; unknown ranges
    run them); CI's `guards` job runs the full hook suite on every PR.
+   What `docs/tasks.toml`, this plan and `docs/ORCHESTRATION.md` must say is checked by `scripts/test_process_docs.py`,
+   which `verify.sh`, CI's `tasks` job and every pre-push run; no hook test reads those three documents.
 3. **Claude Code hooks** in `.claude/settings.json`, which agents can't skip:
    * PreToolUse denies `git commit --no-verify`, `git push --force`, `git reset --hard`
      on shared branches, and pushes to `main`.
@@ -579,10 +594,11 @@ enforce the rules rather than goodwill.
      `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121)
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
-     `screenshot-diffs` artifact. Its own job because the artifact step needs `if: failure()`, which the required jobs
+     `screenshot-diffs` artifact. It runs only the screenshot tests (M2-209): a class that compares a golden is named `*ScreenshotTest`
+     (or `LauncherIconRenderTest`, as listed in `screenshots.sh`; `check_screenshots.py`), and `unit` runs every app test. Its own job because the artifact step needs `if: failure()`, which the required jobs
      that `scripts/test_ci_scope.py` guards may not have
    * `guards` (`scripts/guards.sh`) fails on:
-     * `@Ignore`, `@Disabled`, `xit`, `.only`
+     * `@Ignore`, `@Disabled`, `xit`, `.only` (not Compose's `.only(WindowInsetsSides.…)` call in `app/src/main` Kotlin, M2-200)
      * `@Suppress`, `tools:ignore`, `ktlint-disable`, `detekt:` suppressions, or
        `lint.disable` / `.editorconfig` rule-offs, unless the line carries
        `// justified: <reason>` of at least 3 words of letters (the reviewer checks the content)
@@ -653,7 +669,7 @@ enforce the rules rather than goodwill.
 | M0 | **Foundation**: agent setup (section 9: role prompts, `.claude/` settings, status line, handoff template, metrics script) + Gradle multi-module skeleton, version catalog, spotless/detekt/lint/Kover, `verify.sh`, hooks, CI workflows, Firebase emulator config + an empty rules test, REVIEW.md, CLAUDE.md, PR template, branch-protection guide | All CI jobs run green on a hello-world app plus a trivial test, and a test that's deliberately broken makes CI fail |
 | M0.5 | **Product design** (no code): user stories with acceptance criteria (`docs/product/stories.md`), app-flow diagram (`docs/product/flow.md`, Mermaid), screen wireframes and design tokens (colors, type, spacing, dark mode) published as an artifact for review | You approve stories, flow and design (owner-only sign-off; the collaborator comments and reviews, `docs/COLLABORATING.md`). Each later milestone's acceptance tests are traced to story IDs |
 | M1 | Accounts + households: Google and email + password sign-in (verification, reset, change password), the non-Gmail collision message, create household, single-use invite link, join, leave, remove member, transfer ownership, delete account; rules requiring a verified email (`email_verified`, also to read an invite) + allow and deny tests; `LocaleConfig`; Crashlytics opt-in; App Check (monitoring); privacy text draft (OQ-30). The rules and sign-in PRs are `risk:high` (`area:security-rules` for rules). The list parts of leaving, removal, household deletion and account deletion wait for M2. Plan: the M1 milestone doc (task M1-01) | Two verified emulator users (one Google, one password) join one household; an unverified user and an outsider are denied (rules allow and deny tests) |
-| M2 | Lists and items (v1), plus optional TOTP two-step verification (AUTH-09, task M2-49, moved from M1 by owner decision 7575777540): lists without a household, private by default, plain and collection types (`kind`), items with "I have it" and years, sorting per type, "show only missing", progress, "most recently used" kept on the device (OQ-35), duplicate-name hint (OQ-11), Undo snackbar (OQ-39), share and stop sharing, the creator and household-member access rules, real-time sync, offline banner, export of every list I can see to JSON or CSV (OQ-38), en/da; plus the list parts of HH-05, HH-06 and AUTH-04 (unsharing on leave, the `removed` marker unsharing, the creators' self-heal after deletion, anonymising the user's items on other people's lists and deleting the deleted account's lists, OQ-18) with their rules tests. The list rules, sharing and sync PRs are `risk:high` with `area:security-rules` or `area:sync-merge` | A UI test shows an edit on client A appearing on client B through the emulator; rules tests deny reading another user's private list and allow and deny each list part of HH-05, HH-06 and AUTH-04 |
+| M2 | Lists and items (v1), plus optional TOTP two-step verification (AUTH-09, task M2-49, moved from M1 by owner decision 7575777540): lists without a household, private by default, plain and collection types (`kind`), items with "I have it" and years, sorting per type, "Missing" and "Have" filters, progress, "most recently used" kept on the device (OQ-35), duplicate-name hint (OQ-11), Undo snackbar (OQ-39), share and stop sharing, the creator and household-member access rules, real-time sync, offline banner, export of every list I can see to JSON or CSV (OQ-38), en/da; plus the list parts of HH-05, HH-06 and AUTH-04 (unsharing on leave, the `removed` marker unsharing, the creators' self-heal after deletion, anonymising the user's items on other people's lists and deleting the deleted account's lists, OQ-18) with their rules tests. The list rules, sharing and sync PRs are `risk:high` with `area:security-rules` or `area:sync-merge` | A UI test shows an edit on client A appearing on client B through the emulator; rules tests deny reading another user's private list and allow and deny each list part of HH-05, HH-06 and AUTH-04 |
 | M3 | *After v1, first (owner decision 7959054333).* Undo and redo of my own changes in each list (7960339699), without a step limit and on every phone of mine (7960457991); an undo after a conflict shows its other side. Plan: `docs/milestones/M3.md` | A UI test with two phones: both rename one item offline, then Undo where the name won shows the other name and a second Undo the first one; rules tests deny a member what others did before the share |
 | M4 | *After M3 (OQ-36, OQ-15, 7959054333).* Packing lists and trips: scaling, per-person templates and merging in `core/domain`, then the screens | Coverage and mutation floors met, all invariants property-tested; an end-to-end UI test from templates to a trip with the expected amounts |
 | M5 | *After v1 (OQ-36, OQ-15, decided).* Barcode: CameraX + ML Kit scanning, UPCitemdb lookup | Scanner logic tested with an injected fake decoder, and lookup failure falls back to manual entry |
@@ -789,9 +805,7 @@ Role definitions are checked in, so they get reviewed and versioned like code:
 Each metric must have a data source proven in M0; a metric whose source can't be
 proven is dropped, not guessed. The sources are the orchestrator's CSV comments on the state issue
 (`docs/ORCHESTRATION.md` §6), filled from `get_session` → `external_metadata.usage` (cost and tokens per
-session; confirmed to work on 2026-11-10) and from the reviewer's findings. The SessionEnd hook writes to the
-gitignored `metrics/sessions/` inside ephemeral containers, so it is not a source for cloud sessions (it stays
-for local runs).
+session; confirmed to work on 2026-11-10) and from the reviewer's findings.
 
 `scripts/agent_metrics.py` parses those comments, saved under `docs/metrics/`, with no network access, and
 writes `docs/agent-metrics.csv` (a row per session, review round and incident):

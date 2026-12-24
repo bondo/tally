@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.ApplicationScope
+import dk.bjarkebjarke.tally.HomeWait
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
 import dk.bjarkebjarke.tally.domain.session.SessionState
@@ -46,11 +47,14 @@ class StartViewModel
         private val resume: ResumeDeletion,
         private val deletes: StartListDeletes,
     ) : ViewModel() {
+        /** The home's wait for its lists (M2-46): here, so a recreated activity does not wait again. */
+        val homeWait = HomeWait()
+
         private var checkOnceShown = false
         private var drawn: StartUiState? = null // the value the root last handed to [shown]
 
         init {
-            resume.begin(viewModelScope)
+            resume.begin(viewModelScope, session)
         }
 
         val uiState: StateFlow<StartUiState> =
