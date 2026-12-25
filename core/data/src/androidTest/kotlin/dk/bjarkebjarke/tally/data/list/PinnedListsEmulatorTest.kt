@@ -219,7 +219,8 @@ class PinnedListsEmulatorTest {
             synced()
 
             // a failed overview (null) is not a list that is gone
-            suspend fun sees(shown: Boolean) = lists.overview().first { it != null && (listId in ids(it)) == shown }
+            suspend fun sees(shown: Boolean) =
+                lists.overview().first { it != null && (listId in ids(it.lists)) == shown }
             sees(true)
             on.signIn("Ann")
             assertEquals(ListSharing.Done, lists.stopSharing(listId))

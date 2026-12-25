@@ -5579,14 +5579,38 @@ notes = "Needs neither M3-O8 nor any rule. Files of open PRs #1447 and #1454 (wi
 
 [[task]]
 id = "M3-24.2"
-title = "Domain: the changes of several people in one order, a page at a time"
+title = "Domain: a logged change, and what a viewer reads and names in the log"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.8"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H10, H19. Pure Kotlin in core/domain: a type of its own for a logged change, not HistoryEntry, which the Undo code matches kind by kind and which has no place for a list's rename: whose it is (me, a member, nobody), log id, entry id, at, the kind (add, removal, edit, check, list renamed, move, unknown), the item's name, undoes or redoes; what a viewer may read of each log (H10) and which changes have a name (H19: the creator's, and a current member's from their joinedAt and historyFrom on). LIST-08.3, .7, .8"
+
+
+[[task]]
+id = "M3-24.2.1"
+title = "Domain: the changes of several people in one order"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.8"]
-notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H19, H20. Pure Kotlin in core/domain, a new file: a type of its own for a logged change, not HistoryEntry, which the Undo code matches kind by kind and which has no place for a list's rename: whose it is (me, a member, nobody), log id, entry id, at, the kind (add, removal, edit, check, list renamed, move, unknown), the item's name, undoes or redoes; the merge by at, log id, entry id, unconfirmed first, moves left out; from what is read of each log and whether it has more, the changes that may be shown and the log to read next; a closed log only once the page is down to its until; what this viewer may read of each log (H10) and which changes have a name (H19: the creator's, and a current member's from their joinedAt and historyFrom on). LIST-08.3, .6, .7, .8. Property tests: for random logs and page sizes what is shown is always the newest of a plain sort of everything but the moves, 20 more a page unless a log was read five times for it (H20), whatever the split; without moves always 20; no line ever moves or appears above one already shown when more is read; closing any logs, at any time, changes no line but takes its name, and no change of someone who is no member has a name, closed or not; the entries read are at most those shown and left out plus one page a log. Boundaries: 0, 19, 20 and 21 changes, a log of moves only, 50 and 51 moves in a row, equal times in two logs, an empty log, one log only, two logs of mine, someone who left and is back (old changes without a name, new ones with), a list shared again, as its creator and as a member. Can start at once: it needs no screen, rule or stored entry"
+depends_on = ["M3-24.2"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H19, H20. First half of the merge, from logs read whole; written in ChangeLog.kt and ChangeLogTest.kt at commit 7316c525 (branch m3/log-merge-domain-24-2, also in the history of M3-24.2's PR): start from main, keep LoggedChange.kt's types and take the merge and LogViewer.sees from there, without the partial reads. Pure Kotlin in core/domain: the merge by at, log id, entry id, unconfirmed first, moves left out, names by LogViewer.who; a member is not shown changes from before historyFrom (H19). LIST-08.3, .7, .8. Property tests: for random logs the lines are a plain sort of everything but the moves; closing any logs changes no line but takes its name, and no change of someone who is no member has a name. Boundaries: equal times in two logs, an empty log, one log only, two logs of mine, someone who left and is back (old changes without a name, new ones with), a list shared again, as its creator and as a member. Can start once M3-24.2 is in"
+
+
+[[task]]
+id = "M3-24.2.2"
+title = "Domain: the log of changes a page at a time"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.2.1"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H20. Second half, partial reads; written in ChangeLog.kt and ChangeLogTest.kt at commit 7316c525 (branch m3/log-merge-domain-24-2, also in the history of M3-24.2's PR): take ChangeLog.page from there onto M3-24.2.1's merge. Pure Kotlin in core/domain: from what is read of each log and whether it has more, the changes that may be shown, whether there are older ones, down to when the logs were looked through, and the log to read next; a closed log only once the page is down to its until; 20 more a page, a log read at most five times a page. LIST-08.6. Property tests: for random logs and page sizes what is shown is always the newest of a plain sort of everything but the moves, 20 more a page unless a log was read five times for it, whatever the split; without moves always 20; no line ever moves or appears above one already shown when more is read; closing any logs, at any time, changes no line but takes its name; the entries read are at most those shown and left out plus one page a log. Boundaries: 0, 19, 20 and 21 changes, a log of moves only, 50 and 51 moves in a row, an unread closed log whose until is the time of another log's entry"
 
 
 [[task]]
@@ -5597,8 +5621,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.2", "M3-O9"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind (never a move, H12); days in a given time zone; runs of three or more of one kind by one person, all changes without a name counting as one person's (H21); the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change, a run without a name out of two logs, a run cut by someone else's change, by an Undo and by the end of what is loaded"
+depends_on = ["M3-24.2.2", "M3-O9"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind (never a move, H12); days in a given time zone; runs of three or more of one kind by one person, all changes without a name counting as one person's (H21); the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change, a run without a name out of two logs, a run cut by someone else's change, by an Undo and by the end of what is loaded"
 
 
 [[task]]
@@ -5997,6 +6021,17 @@ depends_on = ["M6-05.1.1"]
 notes = "Found in M6-05.1.1.1.1: `ruff format` changes 62 lines of scripts/test_check_pit_config.py, and the pre-push guard (scripts/guards.sh, the removed-check-setting rule) refuses two of them: the three-element `MutationCoverageReport`/`--testPlugin=junit5`/`--mutationThreshold` list that ruff splits one element per line, and the `pitest { ... mutationThreshold.set(80) }` fixture string that ruff joins into one concatenation line. Parked until the owner decides that guards.sh accepts a formatter's rewrap of these two shapes, as M1-205 did for the shape of M6-05.1.1.2; that guards.sh change (a process path: tooling env, owner merge) is its own task, and this row then depends on it and goes back to todo. Formatting this file is not itself a process-path edit. Do not work around it by rewording the fixtures or with a suppression."
 
 [[task]]
+id = "M6-05.1.1.6"
+title = "ruff format scripts/test_check_build_guards.py once the pre-push guard accepts its reflowed fixture lines (issue 40; 394 changed lines)"
+milestone = "M6"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1"]
+notes = "Found in M6-05.21: `ruff format` gives the same AST, but the pre-push guard (the removed-check-setting rule) refuses two fixture lines holding `minBound(80)`, whose quote style ruff swaps. The reformat exemption in scripts/hooks/guards_reformat.py does not cover the file because ruff also adds trailing commas to exploded tuples and drops backslashes before quotes inside f-strings, neither of which it sets aside. Parked until the owner decides that the exemption accepts these; that change (a process path: tooling env, owner merge) is its own task, and this row then depends on it and goes back to todo. Do not work around it by rewording the fixtures or with a suppression."
+
+[[task]]
 id = "M6-05.1.1.2"
 title = "ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture lines (issue 40; 23 changed lines)"
 milestone = "M6"
@@ -6249,12 +6284,23 @@ notes = "Done: test_status_workflow, hooks/test_guard_round2, hooks/test_precomm
 id = "M6-05.1.8"
 title = "mypy --strict, step 2s: test_guard_pins plus the next three modules, one per-module section each (issue 40; about 280 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.7"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.7: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take hooks/test_guard_pins plus the next three smallest modules (first hooks/test_guard_pins, 4 errors, whose calls to `land` need a justified ignore while test_guard_merge_ready is untyped; then test_min_version_check 85, test_issue_forms 94, test_release_build_gate 94, then test_process_docs 96 once the open PR #1512 has merged, hooks/test_tasks_wiring 97); about 400 changed lines or fewer. In test_min_version_check, keep the line `self.body, self.error, self.requests = body, error, []` unchanged and declare `requests` with its type at the end of `class Opener`, after `__call__`, so it is its own diff hunk: beside `__init__` scripts/guards.sh refuses the branch, and directly under the docstring `ruff format` adds a blank line that puts it beside `__init__` again. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: hooks/test_guard_pins, test_min_version_check, test_issue_forms, test_release_build_gate (test_process_docs left out, open PR #1512 still changes it). Planned as: Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.7: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take hooks/test_guard_pins plus the next three smallest modules (first hooks/test_guard_pins, 4 errors, whose calls to `land` need a justified ignore while test_guard_merge_ready is untyped; then test_min_version_check 85, test_issue_forms 94, test_release_build_gate 94, then test_process_docs 96 once the open PR #1512 has merged, hooks/test_tasks_wiring 97); about 400 changed lines or fewer. In test_min_version_check, keep the line `self.body, self.error, self.requests = body, error, []` unchanged and declare `requests` with its type at the end of `class Opener`, after `__call__`, so it is its own diff hunk: beside `__init__` scripts/guards.sh refuses the branch, and directly under the docstring `ruff format` adds a blank line that puts it beside `__init__` again. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.9"
+title = "mypy --strict, step 2t: the next three modules, one per-module section each (issue 40; about 290 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.8"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.8: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_tasks_wiring 97, test_failing_tests 97, test_pages_deploy 97; test_process_docs 96 comes first once the open PR #1512 has merged, check_ci_hardening 98 once #1507 has); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -6282,12 +6328,23 @@ notes = "Same recipe as M6-05.19: re-rank the whole tree first, leave out the fi
 id = "M6-05.21"
 title = "ruff format, chunk 21: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.20"]
 notes = "Same recipe as M6-05.20: re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.22"
+title = "ruff format, chunk 22: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.21"]
+notes = "Same recipe as M6-05.21: re-rank the whole tree first, leave out the files of M6-05.1.1.5 and M6-05.1.1.6, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. Run the pre-push guard on the committed reformat before pushing (M6-05.21 found a file it refuses). If every remaining eligible file would put the PR above 500 counted lines or is in an open PR, stop and report instead. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-03"
@@ -6931,8 +6988,19 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-206.1", "M2-260.2"]
-notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. The switch itself, split from M2-260.2 for size (712 counted lines together). It is written, but for an older main: commit d201d150 in the history of #1485 (`git fetch origin pull/1485/head`); the steps: `git show 217e5862:handoff/m2-ui-job-split-260.md`. Take it over with a three-way merge, the test files too, never by checking files out whole: main has changed files of both steps since (#1463, #1467, #1471), and whole files would drop its tests. Part of this task since #1467: each half runs with -Ptally.deviceCoverage=true, which shard() in scripts/ui_halves.py must accept (test first), and uploads its coverage data; the final `ui` job merges both and checks the floor, by the steps in the description of #1467. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did. MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
+depends_on = ["M2-206.1", "M2-260.2", "M2-260.3"]
+notes = "Owner decision 8031249234 on #1430 (T-05 of 7929341938 on #1207). Release area: the Play upload waits for it on main. In two steps, split for size (577 counted lines together): step 1 (PR #1507) runs `ui` behind two parallel parts, data (:core:data with its coverage report and floor) and app; step 2, the two halves of data, is M2-260.3. ci-slow.yml: the job ui-part runs two halves of :core:data, and :app with :processdeath; the required check `ui` waits for it and passes only when all three did (after M2-260.3). MT1 before: 32.6 and 32.7 minutes (jobs 159372986307 and 159378417629); after: from real runs, runner minutes too."
+
+[[task]]
+id = "M2-260.3"
+title = "Tooling: the `data` part of the `ui` job runs as two parallel halves"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-260.2"]
+notes = "Step 2 of M2-260 (owner decision 8031249234 on #1430), after its step 1 (PR #1507) is merged. Release area. It is written and its script tests pass: commit 3342d3bf in the history of that PR (`git fetch origin pull/1507/head`) holds the whole switch; take the rest over with a three-way merge, tests first, never by checking files out whole. ci-slow.yml: the job ui-part runs data-1 and data-2 (numShards, shardIndex) and app; after each half scripts/ui_halves.py checks that it ran exactly its tests, then the half uploads its coverage. The final `ui` job downloads both by name, runs :core:data:deviceCoverageReport and checks the floor; coverage_impact.py --device wants data and a session of each half. Untried: JaCoCo data merged from two runners; compare the counts with a run of one runner. MT1: minutes of `ui` and runner minutes, before (after step 1) and after. Its PR sets M2-260 done too."
 
 [[task]]
 id = "M2-260.2"
@@ -9631,7 +9699,7 @@ status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-269"]
-notes = "Wireframes 54 to 56, LIST-01.9 to .15, flow.md section 8 and the texts in en and da, or say what to change. Owner decision 8038508439 item 4 on #1430: approved before it is built (M2-269.1). Owner answer: comment 8046638565 on #1430, approved as drawn"
+notes = "Wireframes 54 to 56, LIST-01.9 to .15, flow.md section 8 and the texts in en and da, or say what to change. Owner decision 8038508439 item 4 on #1430: approved before it is built (M2-269.1.1). Owner answer: comment 8046638565 on #1430, approved as drawn"
 
 [[task]]
 id = "M2-216"
@@ -10966,19 +11034,30 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Follow-up #1284, owner decision 8038508439 item 4 on #1430. LIST-01.9 to .14, flow.md section 8, wireframes 54 to 56 and the texts in en and da. The owner approves the screen and texts before it is built"
+notes = "Follow-up #1284, owner decision 8038508439 item 4 on #1430. LIST-01.9 to .15, flow.md section 8, wireframes 54 to 56 and the texts in en and da. The owner approves the screen and texts before it is built"
 
 [[task]]
 id = "M2-269.1"
+title = "Data: the Lists overview says that one read failed, and when the membership check ended (#1284)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-269", "MO-O26"]
+notes = "Step 1 of 2 (R3-02 of PR #1483). ListsOverview from OverviewReads: partial (a failed query stays marked until the server answers it), answered, householdFailed, and checking while RefusalCheckedLists' membership check runs (R3-03); FakeLists too. No UI: M2-269.1.1"
+
+[[task]]
+id = "M2-269.1.1"
 title = "UI: the notice that some lists could not be loaded, with Try again (#1284)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-269", "MO-O26"]
+depends_on = ["M2-269.1", "M3-24.6", "M2-197.1.3"]
 issue = 1284
-notes = "Waits for the owner's approval of the M2-269 design (MO-O26). LIST-01.9 to .15, flow.md section 8, wireframes 54 to 56. The notice waits for the membership check and does not show when the removed or household-deleted dialog is the answer (LIST-01.15). Domain and data: Lists.overview() must also say that one query failed (ListOverview.readable drops that today), with property tests; FakeLists too; scripts/verify.sh in full. A cached answer never clears the mark of a failed query (the listeners report fromCache); the retry button is off 1 s at least and 10 s at most, without a network 1 s. Card like TooManyAttemptsCard but shapes.large as the rows, icon ic_error centred on the first text line. A failed listener says nothing more, so recovery is a new collection. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
+notes = "LIST-01.9 to .15, flow.md section 8, wireframes 54 to 56 (approved: comment 8046638565 on #1430; drop their draft marks in wireframes.html, its intro and the README, R3-01). From ListsOverview (M2-269.1): the notice appears when partial and not checking and no removed or household-deleted notice is pending, and it stays away after that dialog's OK until the household changes (the pending notice is dropped before the OK's writes land, LIST-01.15; test the OK); once shown it stays while partial, also while a later check runs. Retry is a new collection, which ends at the first answered value; the button is off 1 s at least and 10 s at most, without a network 1 s. FakeLists needs a switch for answers from the phone's copy. Card like TooManyAttemptsCard but shapes.large as the rows, icon ic_error centred on the first text line. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
 
 [[task]]
 id = "M2-279"
@@ -11006,7 +11085,7 @@ notes = "Proposal 14 of the CI speed review (comment 7973387338 on #1207). scree
 id = "M2-199"
 title = "Rules: my archived lists, as list ids in my own users doc"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
