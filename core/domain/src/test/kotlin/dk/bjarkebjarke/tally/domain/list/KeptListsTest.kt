@@ -179,10 +179,15 @@ class KeptListsTest :
             screen.copy(MILK, EGGS, synced = true) shouldBe keptOpen(listOf(TICKED, eggs))
             screen.copy(synced = true)
             screen.lists.settled("l", 3, landed = true) // so it is on the server
+            screen.copy(synced = true) // the same read, told of again
             screen.lists.changed("l", 4, SetHave("milk", false), MILK)
             screen.lists.settled("l", 2, landed = false) // 4 says it, wherever milk is
             screen.lists.lost("l", 4, SetHave("milk", false)) // removed there
             screen.shown shouldBe listOf(eggs)
+            screen.lists.changed("l", 5, Create("ale", false), keptItem("ale"))
+            screen.copy(EGGS, synced = true)
+            screen.lists.settled("l", 5, landed = false) // found
+            screen.shown shouldBe listOf(EGGS, keptItem("ale"))
         }
 
         test("a list refused while its screen does not listen is kept, and shown at once") {
@@ -251,6 +256,7 @@ class KeptListsTest :
             screen.shown shouldBe listOf(TICKED)
             screen.create = null
             listOf(2L, 3L, 4L).forEach { lists.settled("l", it, landed = true) }
+            screen.copy(synced = true) shouldBe keptOpen(listOf(TICKED))
             screen.copy(MILK, synced = true) shouldBe keptOpen(listOf(TICKED))
             lists.lost("l", 1, Create("milk", false)) // created again since
             screen.copy(synced = false) shouldBe keptOpen(listOf(TICKED))
