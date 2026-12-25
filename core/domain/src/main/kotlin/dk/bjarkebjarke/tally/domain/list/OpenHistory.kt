@@ -11,7 +11,8 @@ import java.time.Instant
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
  * write of mine; and a value that only the earlier of two snapshots showed that both waited for a write of mine
- * ([settled]). A removal is not lost that way as long as the snapshots after it come too.
+ * ([settled]), or only one that waited for an add of mine. A removal is not lost that way as long as the snapshots
+ * after it come too. What I did to an item that others had just put back may count as from before that.
  * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
  * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
@@ -171,7 +172,11 @@ class OpenHistory(
             reached = step ?: 0
             held = Shown.of(now)
         } else {
-            held?.let { compare(it) } // came before now, so it is without that write too
+            val before = held // came before now, so it is without that write too
+            // So what went or came back before now was not by the writes that wait.
+            if (reached > 0) compare(shown, whole = true)
+            reached = 0
+            before?.let { compare(it) }
             compare(Shown.of(now))
         }
     }
