@@ -17,7 +17,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.ByteBuffer
 
-// trace: M2-156.1.1 M2-299
+// trace: M2-156.1.1
 
 /** [SlowLink] itself, with a plain server behind it, and the app of a link: no emulator. */
 @RunWith(AndroidJUnit4::class)
