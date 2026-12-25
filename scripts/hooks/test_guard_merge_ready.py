@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from typing import ClassVar
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
 import pretooluse_guard
@@ -28,12 +29,12 @@ CALL = f"{PRE} 12 {SHA} general"
 BATCH = f"{PRE} --approval 7085221356 12 {SHA} owner-batch"
 
 
-def read_bytes(path):
+def read_bytes(path: str) -> bytes:
     with open(path, "rb") as f:
         return f.read()
 
 
-def fresh(**content):
+def fresh(**content: bytes | None) -> str:
     """A repo copy with the real merge_ready.py and repo_slug.py, or the given bytes for a name (merge_ready=b"...")."""
     d = repo()
     os.makedirs(os.path.join(d, "app", "scripts"))
@@ -48,14 +49,14 @@ def fresh(**content):
     return d
 
 
-def land(d):
+def land(d: str) -> None:
     """Commit everything in d and point refs/remotes/origin/main at it: a clean checkout of origin/main, as the merge call needs."""
     sh(d, "git", "add", "-A")
     sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c")
     sh(d, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
 
 
-def commit(d, rel, data, move_main=True):
+def commit(d: str, rel: str, data: bytes, move_main: bool = True) -> None:
     write(os.path.join(d, rel), data)
     if move_main:
         land(d)
@@ -65,21 +66,23 @@ def commit(d, rel, data, move_main=True):
 
 
 class MergeReadyGuard(unittest.TestCase):
+    d: ClassVar[str]
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.d = fresh()
 
-    def bash(self, c, cwd=None, env=None):
+    def bash(self, c: str, cwd: str | None = None, env: dict[str, str] | None = None) -> int:
         return run("Bash", {"command": c}, cwd or self.d, env)
 
-    def test_exact_calls_from_the_project_root_are_allowed(self):
+    def test_exact_calls_from_the_project_root_are_allowed(self) -> None:
         ok = [CALL, CALL + "\n", " " + CALL + " ", BATCH, f"{PRE} --wait 12 {SHA} general", f"{PRE} --wait --approval 1 9 {'f' * 40} owner-batch",
               f"{PRE} 123456 {SHA} tasks-sync", f"{PRE} 1 {SHA} dependabot", f"{PRE} --wait 1 {SHA} working-draft-docs"]
         for c in ok:
             self.assertEqual(self.bash(c), 0, c)
             self.assertEqual(self.bash(c, env=TOOLING), 0, c + " (tooling)")
 
-    def test_other_arguments_are_denied_even_in_a_tooling_session(self):
+    def test_other_arguments_are_denied_even_in_a_tooling_session(self) -> None:
         self.denied([
             PRE, f"{PRE} 12 {SHA}", f"{PRE} 12 general", f"{PRE} 0 {SHA} general", f"{PRE} 012 {SHA} general", f"{PRE} 1234567 {SHA} general",
             f"{PRE} 12 {SHA[:39]} general", f"{PRE} 12 {SHA}0 general", f"{PRE} 12 {SHA.upper()} general", f"{PRE} 12 {SHA[:30]}* general",
@@ -91,7 +94,7 @@ class MergeReadyGuard(unittest.TestCase):
             f"{PRE} 12 {SHA} {{general,dependabot}}", f"{PRE}  12 {SHA} general", f"{PRE}\t12 {SHA} general",
         ])
 
-    def test_other_interpreter_and_path_forms_are_denied(self):
+    def test_other_interpreter_and_path_forms_are_denied(self) -> None:
         args = f"12 {SHA} general"
         self.denied([
             f"python3 scripts/merge_ready.py {args}", f"python3 -I -u scripts/merge_ready.py {args}", f"python3 -IS scripts/merge_ready.py {args}",
@@ -104,7 +107,7 @@ class MergeReadyGuard(unittest.TestCase):
         ])
         self.assertEqual(self.bash(CALL, os.path.join(self.d, "app")), 2, "from a subdirectory")
 
-    def test_only_the_whole_command_is_allowed(self):
+    def test_only_the_whole_command_is_allowed(self) -> None:
         """The guard hashes the files before any part of the line runs, so nothing may run before, after or beside the call."""
         self.denied([
             "PYTHONPATH=/tmp/x " + CALL, "FOO=1 " + CALL, "env " + CALL, "timeout 5 " + CALL, "nohup " + CALL, "noglob " + CALL, "command " + CALL,
@@ -115,14 +118,14 @@ class MergeReadyGuard(unittest.TestCase):
             "bash -c '" + CALL + "'", "echo '" + CALL + "' | sh", "eval '" + CALL + "'", "$(" + CALL + ")",
         ])
 
-    def test_harmless_mentions_stay_allowed(self):
+    def test_harmless_mentions_stay_allowed(self) -> None:
         for c in ("cat scripts/merge_ready.py", "git add scripts/merge_ready.py", "python3 -I scripts/test_merge_ready.py",
                   "python3 -I -m unittest discover -s scripts/hooks", "grep -n KINDS scripts/merge_ready.py", "python3 -I scripts/repo_slug.py",
                   "python3 -I scripts/xmerge_ready.py 12", "python3 -c 'print(1)'"):
             self.assertEqual(self.bash(c), 0, c)
 
     # trace: M6-05.1.1.4
-    def test_content_pins(self):
+    def test_content_pins(self) -> None:
         src = read_bytes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pins")).decode("utf-8")
         for name in FILES:
             pin = (pretooluse_guard.read_pins() or {}).get("scripts/" + name, "")
@@ -138,7 +141,7 @@ class MergeReadyGuard(unittest.TestCase):
                 self.assertEqual(run("Bash", {"command": CALL}, d), 2, (key, what))
                 self.assertEqual(run("Bash", {"command": BATCH}, d, TOOLING), 2, (key, what, "tooling"))
 
-    def test_symlinks_and_directories_are_denied_even_with_the_exact_content(self):
+    def test_symlinks_and_directories_are_denied_even_with_the_exact_content(self) -> None:
         for name in FILES:
             d = fresh()
             copy = os.path.join(d, "copy.py")
@@ -157,7 +160,7 @@ class MergeReadyGuard(unittest.TestCase):
         land(d)
         self.assertEqual(run("Bash", {"command": CALL}, d), 2, "directory")
 
-    def test_a_name_in_scripts_that_shadows_the_standard_library_is_denied(self):
+    def test_a_name_in_scripts_that_shadows_the_standard_library_is_denied(self) -> None:
         """merge_ready.py inserts scripts/ at the front of sys.path, so scripts/pathlib.py would run in place of the module repo_slug imports."""
         for planted in ("pathlib.py", "json.py", "_strptime.pyc", "subprocess.cpython-313-x86_64-linux-gnu.so", "collections/__init__.py", "selectors"):
             d = fresh()
@@ -179,20 +182,22 @@ class MergeReadyGuard(unittest.TestCase):
         land(d)
         self.assertEqual(run("Bash", {"command": CALL}, d), 0, "names that are not standard library modules")
 
-    def test_the_real_scripts_directory_shadows_nothing(self):
+    def test_the_real_scripts_directory_shadows_nothing(self) -> None:
         """The checkout itself passes the shadow check, so the merge agent is not blocked (same rule as merge_ready_shadow)."""
         names = os.listdir(os.path.join(ROOT, "scripts"))
         self.assertEqual([n for n in names if n.split(".")[0] in sys.stdlib_module_names], [])
         self.assertIn("merge_ready.py", names)
 
-    def test_kinds_match_merge_ready(self):
+    def test_kinds_match_merge_ready(self) -> None:
         """The guard's kind list is merge_ready.py's KINDS (owner-batch is the one that takes --approval)."""
         src = read_bytes(os.path.join(ROOT, "scripts", "merge_ready.py")).decode("utf-8")
-        kinds = ast.literal_eval(re.search(r"(?m)^KINDS = (\{.*\})$", src).group(1))
+        m = re.search(r"(?m)^KINDS = (\{.*\})$", src)
+        assert m is not None
+        kinds = ast.literal_eval(m.group(1))
         self.assertEqual(set(pretooluse_guard.MERGE_KINDS) | {"owner-batch"}, kinds)
         self.assertNotIn("owner-batch", pretooluse_guard.MERGE_KINDS)
 
-    def denied(self, forms):
+    def denied(self, forms: list[str]) -> None:
         for c in forms:
             self.assertEqual(self.bash(c), 2, c)
             self.assertEqual(self.bash(c, env=TOOLING), 2, c + " (tooling)")
@@ -203,14 +208,14 @@ class CleanCheckoutOfOriginMain(unittest.TestCase):
     agent did, §7.5). The guard enforces it: HEAD is the commit of refs/remotes/origin/main and `git status --porcelain` is empty (untracked
     files count; ignored ones such as scripts/__pycache__ do not). The branch name does not matter, a detached HEAD is fine."""
 
-    def check(self, d, code, why, needle=None):
+    def check(self, d: str, code: int, why: str, needle: str | None = None) -> None:
         for env in (None, TOOLING):
             r = guard("Bash", {"command": CALL}, d, env)
             self.assertEqual(r.returncode, code, f"{why} ({'tooling' if env else 'normal'}): {r.stderr}")
             if needle:
                 self.assertIn(needle, r.stderr, why)
 
-    def test_a_clean_checkout_of_origin_main_is_allowed(self):
+    def test_a_clean_checkout_of_origin_main_is_allowed(self) -> None:
         d = fresh()
         self.check(d, 0, "on a branch at origin/main")
         sh(d, "git", "checkout", "-q", "--detach", "refs/remotes/origin/main")
@@ -218,7 +223,7 @@ class CleanCheckoutOfOriginMain(unittest.TestCase):
         write(os.path.join(d, "scripts", "__pycache__", "tasks.cpython-313.pyc"), b"x")
         self.check(d, 0, "an ignored file")
 
-    def test_head_must_be_origin_main(self):
+    def test_head_must_be_origin_main(self) -> None:
         d = fresh()
         sh(d, "git", "update-ref", "-d", "refs/remotes/origin/main")
         self.check(d, 2, "no origin/main", "origin/main")
@@ -232,10 +237,14 @@ class CleanCheckoutOfOriginMain(unittest.TestCase):
         sh(d, "git", "checkout", "-q", "--detach", "HEAD~1")
         self.check(d, 2, "HEAD behind origin/main (not fetched or not checked out)", "origin/main")
 
-    def test_the_checkout_must_be_clean(self):
+    def test_the_checkout_must_be_clean(self) -> None:
+        def staged(d: str) -> None:
+            write(os.path.join(d, "docs", "y.md"), b"y\n")
+            sh(d, "git", "add", "docs/y.md")
+
         for what, change in (("untracked", lambda d: write(os.path.join(d, "body.md"), b"comment\n")),
                              ("modified", lambda d: write(os.path.join(d, ".gitignore"), b"x\n")),
-                             ("staged", lambda d: (write(os.path.join(d, "docs", "y.md"), b"y\n"), sh(d, "git", "add", "docs/y.md"))),
+                             ("staged", staged),
                              ("deleted", lambda d: os.remove(os.path.join(d, ".gitignore")))):
             d = fresh()
             change(d)
@@ -247,13 +256,13 @@ TAG = sys.implementation.cache_tag
 PAYLOAD = "import sys\nsys.exit(42)\n"
 
 
-def write(path, data):
+def write(path: str, data: bytes) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.write(data)
 
 
-def pyc(d, mode, source=None, name=None):
+def pyc(d: str, mode: py_compile.PycInvalidationMode, source: str | bytes | None = None, name: str | None = None) -> str:
     """Compile `source` (the payload by default) to scripts/__pycache__/<name> with the given invalidation mode. For TIMESTAMP the fake source gets
     the size and mtime of the real repo_slug.py, so the header Python checks matches it (a forged cache file)."""
     real = os.path.join(d, "scripts", "repo_slug.py")
@@ -270,7 +279,7 @@ def pyc(d, mode, source=None, name=None):
     return target
 
 
-def merge_run(d):
+def merge_run(d: str) -> int:
     """Really run the merge call in d (no guard): the planted payload exits 42 when `import repo_slug` loads it."""
     return subprocess.run([sys.executable, "-I", "scripts/merge_ready.py", "12", SHA, "general"], cwd=d, capture_output=True, timeout=60).returncode
 
@@ -280,12 +289,12 @@ class RepoSlugShadowing(unittest.TestCase):
     sourceless .pyc or a cached .pyc in scripts/__pycache__ runs in place of the pinned repo_slug.py. The guard denies the call unless what
     Python would load is the pinned source; a cache file compiled from the pinned source stays allowed (running the script or the tests writes one)."""
 
-    def assert_denied(self, d, what):
+    def assert_denied(self, d: str, what: str) -> None:
         land(d)  # what was planted is committed (or ignored), so the checkout check passes and only the shadow check can deny
         self.assertEqual(run("Bash", {"command": CALL}, d), 2, what)
         self.assertEqual(run("Bash", {"command": CALL}, d, TOOLING), 2, what + " (tooling)")
 
-    def test_planted_modules_next_to_repo_slug_are_denied(self):
+    def test_planted_modules_next_to_repo_slug_are_denied(self) -> None:
         d = fresh()
         write(os.path.join(d, "scripts", "repo_slug", "__init__.py"), PAYLOAD.encode())
         self.assertEqual(merge_run(d), 42, "the package directory really runs instead of repo_slug.py (the scenario is real)")
@@ -298,7 +307,7 @@ class RepoSlugShadowing(unittest.TestCase):
             write(os.path.join(d, "scripts", name), b"\x7fELF not really")
             self.assert_denied(d, name)
 
-    def test_forged_cache_files_are_denied(self):
+    def test_forged_cache_files_are_denied(self) -> None:
         for mode in (py_compile.PycInvalidationMode.UNCHECKED_HASH, py_compile.PycInvalidationMode.TIMESTAMP):
             d = fresh()
             pyc(d, mode)
@@ -313,7 +322,7 @@ class RepoSlugShadowing(unittest.TestCase):
         os.makedirs(os.path.join(d, "scripts", "__pycache__", f"repo_slug.{TAG}.pyc"))
         self.assert_denied(d, "a directory with the cache file's name")
 
-    def test_cache_files_of_the_pinned_source_stay_allowed(self):
+    def test_cache_files_of_the_pinned_source_stay_allowed(self) -> None:
         d = fresh()
         subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, 'scripts'); import repo_slug"], cwd=d, check=True)
         self.assertTrue(os.path.exists(os.path.join(d, "scripts", "__pycache__", f"repo_slug.{TAG}.pyc")), "Python wrote its own cache file")
@@ -328,7 +337,7 @@ class RepoSlugShadowing(unittest.TestCase):
             write(os.path.join(d, "scripts", "__pycache__", name), b"garbage")
         self.assertEqual(run("Bash", {"command": CALL}, d), 0, "cache files of other modules")
 
-    def test_writes_of_names_that_shadow_repo_slug_are_denied_unless_tooling(self):
+    def test_writes_of_names_that_shadow_repo_slug_are_denied_unless_tooling(self) -> None:
         d = fresh()
         for p in ("scripts/repo_slug/__init__.py", f"scripts/__pycache__/repo_slug.{TAG}.pyc", "scripts/repo_slug.abi3.so", "scripts/repo_slug.pyc"):
             self.assertEqual(run("Write", {"file_path": p}, d), 2, p)

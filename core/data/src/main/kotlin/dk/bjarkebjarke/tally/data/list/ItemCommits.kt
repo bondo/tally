@@ -26,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.LaterChanges
 import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListSchema
+import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.UndoAdder
 import dk.bjarkebjarke.tally.domain.list.UpdateDenial
@@ -48,6 +49,29 @@ internal class CommitSeams(
     val gate: CommitGate? = null,
     val checkSeconds: Long = CHECK_SECONDS,
 )
+
+/**
+ * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
+ * told when the write failed, also when it is then sent again, and of that (M3-04.2).
+ */
+internal class Noted(
+    val was: Instant?,
+    private val history: OpenHistory? = null,
+    private val id: String = "",
+) {
+    /** It was queued for the [time]th time, the first time 1. */
+    fun queued(time: Int) {
+        if (time > 1) history?.resent(id)
+    }
+
+    fun answered(landed: Boolean) {
+        if (!landed) history?.denied(id)
+    }
+
+    fun refused(kind: DeniedWrite) {
+        if (kind == DeniedWrite.ListFull) history?.denied(id, full = true)
+    }
+}
 
 /**
  * The item writes of [FirestoreItems] (M2.md L2), each noted in a [ChangeRecord], and what follows a denial (M2-20.2):
@@ -77,14 +101,14 @@ internal class ItemCommits(
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
      * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited;
-     * throws IllegalStateException on the instance a sign-out terminated. [was]: as [Wanted.was].
+     * throws IllegalStateException on the instance a sign-out terminated.
      */
     fun commit(
         listId: String,
         batch: ItemBatch,
         fields: Map<String, Any?>,
         uid: String,
-        was: Instant? = null,
+        noted: Noted,
     ) {
         val number = record.note(listId, batch.change)
         session.deniedLists.changed(number)
@@ -93,7 +117,7 @@ internal class ItemCommits(
             ItemWrite.Update -> creates.updateSent(listId, number, batch.change)
             ItemWrite.Delete -> Unit
         }
-        queue(Sent(listId, batch, fields, uid, number, 1, was))
+        queue(Sent(listId, batch, fields, uid, number, 1, noted))
     }
 
     /**
@@ -115,9 +139,11 @@ internal class ItemCommits(
             write.update(session.list(sent.listId), ItemPayloads.counts(batch, counted).toFirestore())
         }
         val commit = write.commit()
-        sent.entry = session.queued?.queued(sent.listId, batch.change.itemId, Wanted.by(batch.change, sent.was))
+        sent.entry = session.queued?.queued(sent.listId, batch.change.itemId, Wanted.by(batch.change, sent.noted.was))
+        sent.noted.queued(sent.sends)
         val gate = seams.gate?.invoke(batch)
         (gate?.continueWithTask { commit } ?: commit).addOnCompleteListener { done ->
+            sent.noted.answered(done.isSuccessful)
             if (done.isSuccessful && batch.write == ItemWrite.Delete) session.followed(sent.entry)
             when {
                 done.isSuccessful -> (batch.change as? ItemChange.Create)?.let { back(sent, db, it.have) }
@@ -230,6 +256,7 @@ internal class ItemCommits(
         val itemId = sent.batch.change.itemId
         val later = record.after(sent.listId, itemId, sent.number)
         val kind = CountedWrites.classify(sent.batch, server, later)
+        sent.noted.refused(kind)
         val readable = server as? ServerView.Readable
         val resent =
             when (CountedWrites.after(kind, sent.sends, readable?.editable == true)) {
@@ -390,7 +417,7 @@ internal class ItemCommits(
         val uid: String,
         val number: Long,
         val sends: Int,
-        val was: Instant?,
+        val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
     }
