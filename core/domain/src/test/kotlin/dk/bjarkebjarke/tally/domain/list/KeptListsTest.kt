@@ -179,7 +179,9 @@ class KeptListsTest :
             screen.copy(MILK, EGGS, synced = true) shouldBe keptOpen(listOf(TICKED, eggs))
             screen.copy(synced = true)
             screen.lists.settled("l", 3, landed = true) // so it is on the server
-            screen.lists.lost("l", 2, SetHave("milk", true)) // removed there
+            screen.lists.changed("l", 4, SetHave("milk", false), MILK)
+            screen.lists.settled("l", 2, landed = false) // 4 says it, wherever milk is
+            screen.lists.lost("l", 4, SetHave("milk", false)) // removed there
             screen.shown shouldBe listOf(eggs)
         }
 
