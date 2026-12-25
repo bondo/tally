@@ -1,0 +1,60 @@
+package dk.bjarkebjarke.tally
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+
+/**
+ * A password field that fills the width. [value] is the password the view model holds, [onChange] gets the whole text
+ * after each edit of the user's, and the field takes over a [value] that changes, as when the view model empties it.
+ * Hidden, every character is masked, also the one just typed; [visible] shows the text.
+ *
+ * The field's text is remembered, never saved: no password goes into the instance state (so no
+ * `rememberTextFieldState`).
+ */
+@Composable
+internal fun PasswordTextField(
+    value: String,
+    onChange: (String) -> Unit,
+    visible: Boolean,
+    imeAction: ImeAction,
+    modifier: Modifier = Modifier,
+    label: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    supportingText: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    onKeyboardAction: KeyboardActionHandler? = null,
+) {
+    val state = remember { TextFieldState(value) }
+    SideEffect(value) {
+        if (!state.text.contentEquals(value)) state.setTextAndPlaceCursorAtEnd(value)
+    }
+    val report by rememberUpdatedState(onChange)
+    // Runs for the user's edits only, so a value taken over above is not reported back.
+    val reportEdits = remember { InputTransformation { report(asCharSequence().toString()) } }
+    OutlinedSecureTextField(
+        state,
+        modifier.fillMaxWidth(),
+        label = label?.let { { it() } },
+        trailingIcon = trailingIcon,
+        supportingText = supportingText,
+        isError = isError,
+        inputTransformation = reportEdits,
+        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        onKeyboardAction = onKeyboardAction,
+    )
+}
