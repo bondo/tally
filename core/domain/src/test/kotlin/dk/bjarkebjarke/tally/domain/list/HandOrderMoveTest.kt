@@ -79,21 +79,28 @@ class HandOrderMoveTest :
             val items = abc + handItem("n", 10) + handItem("m", 11)
             val new = setOf("n", "m")
             val move = started.move(items, "n", Drop.Below("m"), new)!!
-            // K2: W, the microseconds of createdAt in nine digits, V.
-            move.before shouldBe "W8F80aq0USV"
+            // A step after the last confirmed place, never this phone's guess of the time (K5).
+            move.before shouldBe "G003V01"
             val back = applied(emptyMap(), move) + ("n" to move.before!!)
             HandOrder(listOf("a", "b", "c", "d"), back).ids(items, new) shouldBe listOf("a", "b", "c", "d", "n", "m")
         }
 
-        test("an unconfirmed add moved up writes itself and the unconfirmed adds it passes, no other row") {
+        test("an unconfirmed add moved up above every unconfirmed add writes itself only, and Undo takes it out") {
             val items = abc + handItem("n", 10) + handItem("m", 11)
             val new = setOf("n", "m")
             val move = started.move(items, "m", Drop.Above("a"), new)!!
-            move.places.keys shouldBe setOf("m", "n")
+            move.places.keys shouldBe setOf("m")
+            move.before shouldBe null
             val after = HandOrder(listOf("a", "b", "c", "d"), move.places)
             after.ids(items, new) shouldBe listOf("m", "a", "b", "c", "d", "n")
-            val back = move.places + ("m" to move.before!!)
-            HandOrder(listOf("a", "b", "c", "d"), back).ids(items, new) shouldBe listOf("a", "b", "c", "d", "n", "m")
+        }
+
+        test("a place written for an unconfirmed add is not this phone's guess, so later adds stay last") {
+            val items = abc + handItem("n", 3_600)
+            val move = started.move(items, "a", Drop.Below("n"), setOf("n"))!!
+            val later = abc + handItem("n", 10) + handItem("new", 20)
+            val after = HandOrder(listOf("a", "b", "c", "d"), move.places)
+            after.ids(later) shouldBe listOf("b", "c", "d", "n", "a", "new")
         }
 
         test("Undo of a move that wrote no other unconfirmed add takes the entry out, so no clock guess is stored") {
@@ -123,7 +130,9 @@ class HandOrderMoveTest :
             val placed = mapOf("a" to min, "b" to min)
             val move = HandOrder(emptyList(), placed).move(items, "b", Drop.Above("a"))!!
             move.places.values.forEach { PLACE.matches(it) shouldBe true }
-            HandOrder(emptyList(), applied(placed, move)).ids(items) shouldBe listOf("b", "a")
+            val after = HandOrder(emptyList(), applied(placed, move))
+            after.ids(items) shouldBe listOf("b", "a")
+            after.ids(items + handItem("new", 9)) shouldBe listOf("b", "a", "new")
         }
 
         test("the menu offers the moves that change the shown rows") {

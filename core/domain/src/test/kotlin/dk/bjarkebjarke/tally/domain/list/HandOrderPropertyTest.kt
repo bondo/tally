@@ -15,7 +15,7 @@ import kotlin.random.Random
 private const val RUNS = 2_000
 
 // Tied, adjacent, full-length and extreme places, so that gaps run out in most lists. Not the highest or lowest of all
-// places: nothing fits beyond those, only a modified app writes them, and HandOrderTest covers them.
+// places: nothing fits beyond those, only a modified app writes them, and HandOrderMoveTest covers them.
 private val PLACES =
     listOf(
         "5",
@@ -90,10 +90,60 @@ class HandOrderPropertyTest :
                 val start = items.map { it.id }.filter { rnd.nextInt(4) > 0 }.shuffled(rnd)
                 val unconfirmed = items.map { it.id }.filter { it !in start && rnd.nextBoolean() }.toSet()
                 val (id, anchor) = items.map { it.id }.shuffled(rnd)
-                val move = HandOrder(start, emptyMap()).move(items, id, Drop.Above(anchor), unconfirmed)
+                val drop = if (rnd.nextBoolean()) Drop.Above(anchor) else Drop.Below(anchor)
+                val move = HandOrder(start, emptyMap()).move(items, id, drop, unconfirmed)
                 if (move != null) {
                     (move.places.keys - id - unconfirmed) shouldBe emptySet()
                     move.places.keys shouldContain id
+                }
+            }
+        }
+
+        test("a move and its Undo still hold when the server confirms adds earlier than this phone guessed") {
+            checkAll(RUNS, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val confirmed = (0 until rnd.nextInt(1, 6)).map { handItem("c$it", it.toLong()) }
+                val adds = 0 until rnd.nextInt(1, 5)
+                // This phone's clock is an hour ahead: the server's time of each add is earlier than the guess.
+                val guessed = confirmed + adds.map { handItem("n$it", 3_600L + it) }
+                val later = confirmed + adds.map { handItem("n$it", 100L + it) }
+                val unconfirmed = adds.map { "n$it" }.toSet()
+                val start = confirmed.map { it.id }.filter { rnd.nextBoolean() }.shuffled(rnd)
+                val order = HandOrder(start, emptyMap())
+                val before = order.sort(guessed, unconfirmed).map { it.id }
+                val (id, anchor) = before.shuffled(rnd)
+                val drop = if (rnd.nextBoolean()) Drop.Above(anchor) else Drop.Below(anchor)
+                val move = order.move(guessed, id, drop, unconfirmed)
+                if (move != null) {
+                    HandOrder(start, move.places).sort(later).map { it.id } shouldBe moved(before, id, drop)
+                    val old = move.before
+                    val undone = if (old == null) move.places - id else move.places + (id to old)
+                    HandOrder(start, undone).sort(later).map { it.id } shouldBe before
+                }
+            }
+        }
+
+        test("each move of the menu over some rows moves the item among those, and no other item") {
+            checkAll(RUNS, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val case = Case(rnd)
+                val all = case.ids()
+                val shown = all.filter { rnd.nextBoolean() }
+                val order = HandOrder(case.start, case.placed)
+                shown.forEachIndexed { at, id ->
+                    menuMoves(shown, id).forEach { (step, drop) ->
+                        val move = order.move(case.items, id, drop, case.unconfirmed)!!
+                        val after = case.ids(applied(case.placed, move))
+                        val to =
+                            when (step) {
+                                MoveStep.TOP -> 0
+                                MoveStep.UP -> at - 1
+                                MoveStep.DOWN -> at + 1
+                                MoveStep.BOTTOM -> shown.lastIndex
+                            }
+                        after.filter { it in shown } shouldBe (shown - id).take(to) + id + (shown - id).drop(to)
+                        after - id shouldBe all - id
+                    }
                 }
             }
         }
