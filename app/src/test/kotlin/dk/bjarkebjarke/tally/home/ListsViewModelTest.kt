@@ -18,9 +18,11 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -79,8 +81,14 @@ class ListsViewModelTest {
         source: Lists = lists,
         verification: EmailVerification = email,
         shown: Boolean = true, // the Lists screen shows (M3-24.6)
-    ) = ListsViewModel(source, opened, ListsAccount(me, verification), details, banners, sortStore)
-        .also { if (shown) it.shown(true) }
+    ) = ListsViewModel(
+        source,
+        ListViewSources(opened, sortStore, FakePinnedLists()),
+        ListsAccount(me, verification),
+        details,
+        banners,
+        PartialNoticeSources(FakeHouseholdNotices(), connectivity),
+    ).also { if (shown) it.shown(true) }
 
     private fun TestScope.states(model: ListsViewModel): MutableList<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()

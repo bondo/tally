@@ -5,15 +5,17 @@ The test runner splits them itself (`numShards`, `shardIndex`), so a new test cl
 `method(class)`. This script computes the same from the sources, twice:
 
   * `problems`, before a run (scripts/check_ui_emulators.py): every @Test under SOURCES is in exactly one half; anything but these two
-    arguments on the task is refused,
+    arguments and the coverage flag (M2-149.1) on the task is refused,
   * the command, after each half: its result files hold exactly the tests its arguments give it. So the halves together ran every test,
     also when the runner changes its rule.
 
-The job and the call in check_ui_emulators.py come with M2-260; until then only the tests of this script run it (M2-260.2).
+The command also prints what the half's time went on (M2-260.1): the sum of the tests' times, the slowest tests and the slowest classes. It is a
+report only: a time that is missing or unreadable counts as nothing, and no time changes the exit code.
 
 Usage: TASKS=<the Gradle arguments> python3 -I scripts/ui_halves.py <build-outputs-dir>
 Exits 0 when the tests are the expected ones, 1 when not, 2 for a usage error. Standard library only (ci_scope.EMULATOR_READS)."""
 
+import math
 import os
 import re
 import sys
@@ -25,7 +27,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = "core/data/src/androidTest"
 TASK = ":core:data:connectedDebugAndroidTest"
 ARG = "-Pandroid.testInstrumentationRunnerArguments."
+COVERAGE = "-Ptally.deviceCoverage=true"  # collects the coverage of the same tests, filters none
 SHOWN = 5  # names per line of a report
+SLOWEST_TESTS = 20
+SLOWEST_CLASSES = 10
 # A string, a character, a block comment or a line comment. Strings are matched so that a `/*` in one opens no comment.
 NO_CODE = re.compile(r'"""[\s\S]*?"""+|"(?:\\.|[^"\\\n])*"|\'(?:\\.[^\'\n]*|[^\'\\\n])\'|/\*[\s\S]*?\*/|//[^\n]*')
 TEST = re.compile(r"@(?:org\.junit\.)?Test\b")
@@ -66,10 +71,10 @@ def runs(test: str, count: int, index: int) -> bool:
 
 
 def shard(tasks: str) -> tuple[int, int]:
-    """(numShards, shardIndex) of the Gradle arguments of a half; a ValueError for anything but the task and these two."""
-    m = re.fullmatch(rf"{re.escape(TASK)} {re.escape(ARG)}numShards=([1-9]\d*) {re.escape(ARG)}shardIndex=(\d+)", tasks)
+    """(numShards, shardIndex) of the Gradle arguments of a half; a ValueError for anything but the task, these two and COVERAGE."""
+    m = re.fullmatch(rf"{re.escape(TASK)}(?: {re.escape(COVERAGE)})? {re.escape(ARG)}numShards=([1-9]\d*) {re.escape(ARG)}shardIndex=(\d+)", tasks)
     if not m or int(m[2]) >= int(m[1]):
-        raise ValueError(f"want `{TASK} {ARG}numShards=<n> {ARG}shardIndex=<0 to n-1>`, not `{tasks}`")
+        raise ValueError(f"want `{TASK} [{COVERAGE}] {ARG}numShards=<n> {ARG}shardIndex=<0 to n-1>`, not `{tasks}`")
     return int(m[1]), int(m[2])
 
 
@@ -98,6 +103,29 @@ def problems(root: Path, parts: Iterable[Mapping[str, str]]) -> list[str]:
     return out
 
 
+def _seconds(case: ET.Element) -> float:
+    try:
+        value = float(case.get("time", ""))
+    except ValueError:
+        return 0.0
+    return value if math.isfinite(value) and value > 0 else 0.0
+
+
+def _times(cases: Iterable[ET.Element]) -> None:
+    """What the half's time went on, slowest first (M2-260.1)."""
+    tests_: dict[str, float] = {}
+    classes: dict[str, list[float]] = {}
+    for c in cases:
+        seconds = _seconds(c)
+        tests_[f"{c.get('name')}({c.get('classname')})"] = seconds
+        classes.setdefault(str(c.get("classname")), []).append(seconds)
+    print(f"ui_halves: test time {sum(tests_.values()):.1f} s; slowest tests, then classes:")
+    for name, seconds in sorted(tests_.items(), key=lambda t: (-t[1], t[0]))[:SLOWEST_TESTS]:
+        print(f"ui_halves: {seconds:7.1f} s  {name}")
+    for name, spent in sorted(classes.items(), key=lambda t: (-sum(t[1]), t[0]))[:SLOWEST_CLASSES]:
+        print(f"ui_halves: {sum(spent):7.1f} s  ({len(spent)} tests) {name}")
+
+
 def ran(root: Path, tasks: str, outputs: Path) -> int:
     """After a half: 0 when its result files (the AGP layout, as in failing_tests.py) hold exactly its tests; a skipped one did not run."""
     try:
@@ -112,6 +140,7 @@ def ran(root: Path, tasks: str, outputs: Path) -> int:
     for names, what in ((want - got, "did not run"), (got - want, "ran but not expected here")):
         if names:
             print(f"ui_halves: {what}: {_names(names)}")
+    _times(cases)
     return 0 if got and got == want else 1
 
 

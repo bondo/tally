@@ -2,11 +2,20 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.SecondPhone
+import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
+import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
+import dk.bjarkebjarke.tally.domain.list.ListCreation
+import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.MAX_PINS
 import dk.bjarkebjarke.tally.domain.list.Pinning
+import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M2-197.1.2 LIST-05.4 LIST-05.5 LIST-05.7
+// trace: M2-197.1.3 LIST-05.6
 
 /**
  * M2-197.1.2 against the Auth and Firestore emulators (`ui` job) with the project's rules: my pinned lists in my own
@@ -39,6 +49,8 @@ class PinnedListsEmulatorTest {
     private val two = id('b')
 
     private fun id(of: Char) = of.toString().repeat(20)
+
+    private fun ids(shown: List<TallyList>?) = shown.orEmpty().map { it.id }
 
     private suspend fun synced() = db.waitForPendingWrites().await()
 
@@ -189,5 +201,58 @@ class PinnedListsEmulatorTest {
             db.enableNetwork().await()
             synced()
             assertFalse(on.read("users/$ann").exists())
+        }
+
+    @Test
+    fun aListNoLongerSharedKeepsItsPinAndIsPinnedWhenSharedAgain() =
+        on.emulatorTest {
+            val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
+            on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            val code = checkNotNull(on.households.inviteCode(home))
+            val listId = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            synced()
+            assertEquals(ListSharing.Done, lists.share(listId))
+            val bob = on.signIn("Bob")
+            on.member(on.households.join(code))
+            assertEquals(Pinning.Sent, pins.pin(listId))
+            synced()
+
+            // a failed overview (null) is not a list that is gone
+            suspend fun sees(shown: Boolean) =
+                lists.overview().first { it != null && (listId in ids(it.lists)) == shown }
+            sees(true)
+            on.signIn("Ann")
+            assertEquals(ListSharing.Done, lists.stopSharing(listId))
+            on.signIn("Bob")
+            sees(false)
+            assertEquals(setOf(listId), pins.pinned().first { it.isNotEmpty() })
+            on.signIn("Ann")
+            assertEquals(ListSharing.Done, lists.share(listId))
+            on.signIn("Bob")
+            sees(true)
+            assertEquals(setOf(listId), pins.pinned().first { it.isNotEmpty() })
+            assertEquals(listOf(listId), stored(bob))
+        }
+
+    // N11: a pin must not reload the lists, which follow the membership.
+    @Test
+    fun aPinDoesNotGiveTheMembershipAgainAndANewHouseholdDoes() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            val seen = Channel<CurrentUser?>(Channel.UNLIMITED)
+            val membership = FirestoreCurrentMembership(on.session, on.auth).current()
+            val following = launch { membership.collect { seen.send(it) } }
+            try {
+                assertEquals(CurrentUser(ann, null), seen.receive())
+                assertEquals(Pinning.Sent, pins.pin(one))
+                synced()
+                pins.pinned().first { one in it }
+                val home = on.member(on.households.create("Home"))
+                // the next value is the household's: the pin gave none
+                assertEquals(CurrentUser(ann, home), seen.receive())
+            } finally {
+                following.cancel()
+            }
         }
 }

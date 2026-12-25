@@ -6,7 +6,7 @@ Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no
                                                                      or only the release gate for a change of the Hilt graph (M2-217),
                                                                      of a merged manifest or of app/src/release (M2-217.1)
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
-    python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
+    python3 -I scripts/ci_scope.py emulator                          the ui-part job (M2-121): prints the step output `emulator=skip|run`,
                                                                      and for a skip writes why to the job summary
     python3 -I scripts/ci_scope.py documents                         the screenshots and release-smoke jobs (M2-278): the same, as
                                                                      `documents=skip|run`
@@ -82,19 +82,22 @@ RUN_FILES = {
 }
 # Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (see above).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
-SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
-# M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
+# M2-207.4: also the root settings of the Python linters. No Gradle gate reads them; test_ci_scope.LintConfigGradleScope holds that.
+SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
+# M2-121 (review T-04 on #1207): the `ui-part` job boots the emulator unless every changed path is in one of these places, where no emulator
 # test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
-EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
-# Files in those places that the ui job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
+# M2-207.3: also the root settings of the Python linters. The ui-part and pit jobs and their builds do not read them; python-lint and guards.sh do.
+EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
+# Files in those places that the ui-part job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
 # It does not follow imports: these scripts import the standard library only.
 EMULATOR_READS = {
     "scripts/ci_scope.py",  # makes this decision
     "scripts/requirements-ci.txt",  # the job installs it
     "scripts/failing_tests.py",  # the job reads a failed run with it
     "scripts/emulator_retries.py",  # the job reports the connect retries with it
-    "scripts/coverage_impact.py",  # the job checks the :core:data coverage floor with it
+    "scripts/coverage_impact.py",  # the `ui` job checks the :core:data coverage floor with it
+    "scripts/ui_halves.py",  # the job checks with it that a half ran its tests (M2-260)
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }

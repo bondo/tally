@@ -1,9 +1,9 @@
 # Privacy in Tally
 
 > Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22,
-> to section 5 again 2026-12-23 and to section 2 again 2026-12-24), except the words on archived lists in
-> section 2 (the stored ids and the export), awaiting approval (task MO-O35), and section 10, a draft awaiting
-> approval (task MO-04). Not legal advice, and not a claim that the app meets any law. Text in
+> to section 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored
+> ids and the export; task MO-O35) approved 2026-12-24, and the words on My order in it (task M2-O5) approved
+> 2026-12-25), except section 10, a draft awaiting approval (task MO-04). Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
 
@@ -39,6 +39,10 @@ what data the app collects and is responsible for it. Questions go to the contac
   and when each was created (for lists, also when last changed);
 - your lists and their items: names, "I have it", the years on collection lists, and when an item was added or last changed (and, by a random account id
   that is not your name, who; section 7 says when it is removed);
+- if you or someone else arranges a list by hand ("My order"): the order, as the random ids of its items, also of items
+  removed since, and when My order was first chosen. It does not say who chose it or who moved what. Everyone who can
+  see the list can read it, and it is deleted with the list. If an older version of the app deletes the list, the order
+  can stay behind; no user can read it then;
 - which lists you pinned or archived: the random ids of those lists. No other user can read them, and they are deleted
   with your account. The id of a list that is deleted, or that you can no longer see, can stay there until then.
 
@@ -183,4 +187,4 @@ Tally does not check anyone's age, so it relies on you to follow this.
   `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
   whether the contract basis holds for users under 18.]`
 
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24. The words on archived lists in section 2 (the stored ids and the export; task MO-O35) and section 10 await approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. Section 10 awaits approval._

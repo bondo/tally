@@ -1,4 +1,4 @@
-"""ORCHESTRATION §2.0 kinds 1, 3 and 4 (M2-219, M2-219.1, M2-219.1.1): each shape passes the test-first fact, and the same shape with behaviour
+"""ORCHESTRATION §2.0 kinds 1 to 4 (M2-219, M2-219.1, M2-219.1.1, M2-219.2): each shape passes the test-first fact, and the same shape with behaviour
 hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py"""
 
@@ -348,15 +348,17 @@ class Deletion(Case):  # kind 3
     def test_the_label_claims_no_deleted_test(self):
         self.assertIn("kind 3 (unused code deleted)", self.passes(DELETION))
 
-    def test_a_deleted_test_stays_by_hand(self):  # reading what it exercised is M2-219.1.2
-        for what, commit in (
-            ("with its code", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
-            ("alone, beside code", [*DELETION, gone(UNIT + "KeptTest.kt", OLD_TEST)]),
-            ("a python test", [*PY_DELETION, gone("scripts/test_old.py", "import old")]),
+    def test_a_test_goes_only_with_the_code_it_tests(self):
+        java = gone("app/src/test/java/x/OldTest.java", "class OldTest {}")
+        for why, commit in (
+            ("does not go with the code", [*DELETION, gone(UNIT + "KeptTest.kt", OLD_TEST)]),
+            ("does not go with the code", [*DELETION, gone("core/src/test/kotlin/x/OldTest.kt", OLD_TEST)]),
+            ("only a Kotlin test", [*DELETION, java]),
+            ("only a Kotlin test", [*PY_DELETION, gone("scripts/test_old.py", "import old")]),
         ):
-            with self.subTest(what):
-                self.assertIn("a deleted test", self.fails(commit))
-        with self.assertRaisesRegex(exempt_kinds.Unproven, "a deleted test"):  # a PR of tests only passes before any commit is read
+            with self.subTest(why=why, test=commit[-1]["filename"]):
+                self.assertIn(why, self.fails(commit))
+        with self.assertRaisesRegex(exempt_kinds.Unproven, "only tests"):  # a PR of tests only passes before any commit is read
             exempt_kinds.prove([gone(UNIT + "OldTest.kt", OLD_TEST)], approve_facts.kind_of, lambda path, after: "", lambda names: [])
 
     def test_a_merge_commit_has_the_names_searched_at_the_head(self):
@@ -430,13 +432,201 @@ class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
         self.assertEqual(self.names(*lines), ["both", "first", "orNone", "runAll"])
 
 
+def old_test(*members, head="", header="class OldTest {", top=()):
+    """DELETION with a test of Old: one good test and `members`; `head` stands before the class, `top` after it."""
+    body = "\n".join((head, header, "    @Test fun good() { Old().go() }", *members, "}", *top))
+    return [*DELETION, gone(UNIT + "OldTest.kt", f"package x\n\n{body}")]
+
+
+def other(body):
+    """A second test, with this body."""
+    return f"@Test fun other() {{ {body} }}"
+
+
+class DeletedTests(Case):  # kind 3, M2-219.1.2
+    # trace: M2-219.1.2
+    def refused(self, why, cases):
+        for what, commit in cases:
+            with self.subTest(what):
+                self.assertIn(why, self.fails(commit))
+
+    def test_a_test_that_goes_with_its_code_passes(self):
+        self.assertIn("kind 3 (unused code deleted with its tests)", self.passes([*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]))
+        self.passes([*DELETION, gone("app/src/androidTest/kotlin/x/OldTests.kt", OLD_TEST.replace("OldTest", "OldTests"))])
+
+    def test_the_usual_shapes_of_a_test_pass(self):
+        members = (
+            "private val old by lazy { Old() }",
+            "private lateinit var subject: Old",
+            "@get:Rule val rule = createComposeRule()",
+            "@Before fun setUp() { subject = Old() }",
+            "private class Fake : Port {\n    override fun send() = Unit\n}",
+            "private data class Row(val n: Int)",
+            "private enum class Step { A }",
+            "private annotation class Mark",
+            "private fun <T : Any> make(o: x.Old, t: List<T>): x.Old = o",
+            "private var last: x.Old? = null",
+            "private val (a, b) = Old().pair()",
+            "private fun Old.state() = 1",
+            "@Test fun w() { when (n) { 1 -> Old() } }",
+            "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
+            "val port = object : Port {}",
+            "@Test fun a() = runTest { Old().go() }",
+            "@Test fun b() = runTest(timeout = 1) { assertEquals(Old.N, 1) }",
+            "@Test fun c(): Unit = rule.runTest { check(it is Old) }",
+            "@Test @Config(sdk = [34]) fun d() { assertFailsWith<Old> { fail() } }",
+            "@org.junit.Test fun `two words`() { val x: Old = make() }",
+            "@Test fun e() { listOf(1).forEach { if (it > 0) return@forEach else use(Old::class) } }",
+            "@Test fun g() { this@OldTest.run { Old() } }",
+            "@ParameterizedTest @Test internal fun f() { x.Old\n Old { 1 } }",
+        )
+        head = "@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"
+        self.passes(old_test(*members, head=head, top=("private fun list() = 1", "private const val N = 2")))
+        parameterized = "@RunWith(ParameterizedRobolectricTestRunner::class)"
+        self.passes(old_test(head=parameterized, header="internal class OldTest(private val size: Int) {"))
+        self.passes(old_test(head="import x.Old\nimport org.junit.Test"))
+
+    def test_a_test_must_name_the_deleted_code_in_its_own_braces(self):
+        helper, value = "private fun drive() = Old().go()", "private val old = Old()"
+        cases = (
+            ("kept code", (other("Kept().go()"),)),
+            ("a function helper", (helper, other("drive()"))),
+            ("a value helper", (value, other("old.go()"))),
+            ("a helper inside apply", (helper, other("Kept().apply { drive() }"))),
+            ("a reference to a helper name", (helper, other("Kept::drive"))),
+            ("a member of something else", (other("Kept().Old()"),)),
+            ("a reference on a kept type", (other("map(Kept::Old)"),)),
+            ("an annotation argument", ("@Test(expected = Old.Failure::class) fun other() { Kept() }",)),
+            ("a context after the test", (other("Kept()"), "context(Kept)", "private fun drive() = Old()")),
+            ("after the braces", ("@Test fun other() = runTest { Kept() }.also { Old() }",)),
+            ("after a line that ends in `this`", ("private fun me() = this", other("Kept().go()"))),  # R1-01 of #1556: no label
+            ("after `this` and a comment", ("private fun me() = this/**/" + other("Kept().go()"),)),
+        )
+        self.refused("not every test", [(what, old_test(*members)) for what, members in cases])
+        code = gone(MAIN + "Old.kt", "package x\n\nfun go() = 1")
+        stem = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    @Test fun other() { Old.kept() }\n}")
+        self.assertIn("not every test", self.fails([code, stem]))
+
+    def test_a_deleted_name_used_in_any_other_way_is_refused(self):
+        bodies = (
+            "val Old = Kept(); Old.go()",
+            "Kept().let { Old -> Old.go() }",
+            "Kept().let { Old, -> Old.go() }",
+            "Kept().let { Old: Kept -> Old.go() }",
+            "Kept().let { (Old, b) -> Old.go() }",
+            "Kept().let { @OptIn(X::class) Old -> Old.go() }",
+            "val (Old, b) = Kept().pair()",
+            "val (a: Kept, Old: Kept) = Kept().pair()",
+            "for (Old in Kept().all) Old.go()",
+            "each(fun(Old) { Old.go() })",
+            "Kept() Old 1",
+            "take(Old)",
+            "check(size() < Old)",
+        )
+        cases = [(body, old_test(other(body))) for body in bodies]
+        declared = ("private class Old", "private fun Old() = Kept()", "private fun <T> Old(x: T) = x", "fun a(Old: Kept) {}")
+        declared += ("private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
+        declared += ("private class Old(val n: Int)", "private object Old { fun go() = 1 }", "private interface Old<T>")  # R2-01 of #1556
+        declared += ("private class Box<Old>(val old: Old)",)
+        declared += (  # R1-03 of #1556: an extension with a deleted name
+            "private fun Kept.Old() = go()",
+            "private fun x.Kept<List<Int>>?.Old() = go()",
+            "private fun <T : Any> T.Old() = go()",
+            "private fun <T : (Int) -> Kept> T.Old() = go()",
+            "private fun (() -> Kept).Old() = go()",
+            "private val Kept.Old get() = go()",
+            "private var Kept.Old: Int\n get() = 1\n set(x) {}",
+            other("fun Kept.Old() = go(); Old()"),
+        )
+        cases += [(member, old_test(member)) for member in declared]
+        self.refused("a way the script cannot read", cases)
+        self.refused("a declaration the script cannot read", [("an annotated receiver", old_test("private fun @Config Kept.Old() = go()"))])
+
+    def test_an_import_that_gives_a_deleted_name_to_something_else_fails(self):
+        # R1-02 of #1556: what may stand before an import hides none
+        for before in ("", "@file:OptIn(X::class)\n", "@file:Config(sdk = [34])\n", "import a.B;\n", ";"):
+            self.refused("import alias", [(before + x, old_test(head=before + x)) for x in ("import y.Kept as Old", "import y.Test as Check")])
+            self.refused("another package", [(before + x, old_test(head=before + x)) for x in ("import y.Old", "import y.`Old`")])
+        self.passes(old_test(head="@file:Config(sdk = [34])\nimport x.Old;\nimport a.*"))
+        self.refused("cannot judge", [("a file annotation", old_test(head="@file:Stress\nimport x.Old"))])
+
+    def test_what_could_bring_a_test_that_is_not_seen_is_refused(self):
+        base = "private val n = 1"
+        self.refused(
+            "one test class",
+            (
+                ("a base class", old_test(header="class OldTest : Contract() {")),
+                ("a private class with a base", old_test(header="private class OldTest : Contract() {")),
+                ("an interface", old_test(header="class OldTest : Contract {")),
+                ("a second class", old_test(top=("private class Other : Contract()",))),
+                ("a top-level object", old_test(top=("private object Other",))),
+                ("a public top-level function", old_test(top=("fun shared() = 1",))),
+                ("a public top-level value", old_test(top=("val shared = 1",))),
+                ("a public top-level variable", old_test(top=("var shared = 1",))),
+                ("a typealias", old_test(top=("private typealias Check = Test",))),
+            ),
+        )
+        nested = (
+            "class Inner : Contract()",
+            "class Inner",
+            "companion object : Fixtures()",
+            "private companion object : Fixtures()",
+            "private object P { class Inner : Contract() }",
+            "enum class Step { A }",
+            "interface Port",
+        )
+        self.refused("a nested type", [(x, old_test(base, x)) for x in nested])
+
+    def test_an_annotation_it_does_not_know_is_refused(self):
+        self.refused(
+            "no function of the test class",
+            (
+                ("a class-level test", old_test(head="@Test")),
+                ("a test in a nested class", old_test("private class Inner { @Test fun x() { Old() } }")),
+                ("a test in an anonymous object", old_test("val o = object : Run { @Test override fun run() { Old() } }")),
+                ("a test on a property", old_test("@Test val x = Old()")),
+                ("a top-level test", old_test(top=("@Test private fun x() { Old() }",))),
+            ),
+        )
+        self.refused(
+            "cannot judge",
+            (
+                ("an unknown annotation", old_test("@Stress fun x() { Kept() }")),
+                ("glued to another", old_test("@Rule@Stress fun x() { Kept() }")),
+                ("a label like an annotation", old_test(other("Old@ for (i in all) Old.go()"))),
+                ("a module that replaces another", old_test("@TestInstallIn private val x = 1")),
+                ("on the line after `this`", old_test("private val s = this\n@Stress fun x() { Kept() }")),
+            ),
+        )
+        self.refused("annotation the script cannot read", [("a list", old_test("@[Test Ignore] fun x() { Kept() }"))])
+        runners = ("@RunWith(KeptRunner::class)", "@RunWith(value = Parameterized::class)", "@RunWith(Parameterized.Kept::class)")
+        self.refused("runner", [(x, old_test(head=x)) for x in runners])
+
+    def test_a_test_it_cannot_tell_fails(self):
+        bodies = ("@Test fun x() = Kept().apply { Old() }", "@Test fun x() = Old()", "@Test fun Kept.x() { Old() }")
+        self.refused("cannot read", [(x, old_test(x)) for x in bodies])
+        self.refused("no function of the test class", [("a context", old_test("@Test context(Kept) fun x() { Old() }"))])
+        self.refused("brackets", [(x, old_test(x)) for x in ("fun a() {", "val a = listOf(1]", "}}")])
+        empty = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    fun helper() = Old()\n}")
+        self.refused("no test", [("no test", [*DELETION, empty])])
+
+    def test_the_names_of_the_test_are_searched(self):
+        seen = []
+        self.passes(old_test(head="private val kept = Kept::class", header="class OldSpec {"), search=lambda sha, names: seen.extend(names) or [])
+        self.assertEqual(sorted(set(seen)), ["Old", "OldKt", "OldSpec", "OldTest"])
+
+        def used(sha, names):
+            return ["app/src/test/kotlin/x/KeptTest.kt"] if "OldTest" in names else []
+
+        self.assertIn("still mentions", self.fails(old_test(), search=used))
+
+
 class DeletionGuards(Case):  # kind 3: each guard has an input that only it refuses
     def test_each_guard_refuses_its_input(self):
         for why, commit in (
             ("is not a deletion", [file(MAIN + "Old.kt", "-class Old", "+class New", status="removed")]),
             ("only Kotlin and Python", [DELETION[0], gone("app/src/main/res/values/a.xml", "<a/>")]),
             ("can run without", [gone("scripts/conftest.py", "a = 1")]),
-            ("a deleted test", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
             ("changes beside", [*DELETION, file("app/src/main/kotlin/x/A.kt", "+a")]),
             ("registers it", [gone(MAIN + "Old.kt", "package x\n@Module\nobject Old")]),
             ("declares an operator", [gone(MAIN + "Old.kt", "package x\noperator fun Int.plus(a: String) = 1")]),
@@ -510,6 +700,8 @@ class TextOnly(Case):  # kind 4
             ("an escaped quote", "a.kt", "f('\\'','\"'); g(\"http://a\")", "f('\\'','\"'); g(\"http://b\")"),
             ("a stray quote", "a.kt", "val a = 1 ' // x", "val a = 1 ' // y"),
             ("a lone carriage return", "a.kt", "a() // x", "a() // x\revil()"),
+            ("a comment sign on a shebang line", "a.kts", "#!/*\nval a = 1\n// */", "#!/*\nval a = 2\n// */"),
+            ("a shebang after a byte order mark", "a.kts", "\ufeff#!/*\nval a = 1\n// */", "\ufeff#!/*\nval a = 2\n// */"),
             ("a joined line", "a.kt", "a\n-b", "a -b"),
             ("a newline in a comment", "a.kt", "a -b", "a /*\n*/ -b"),
             ("a newline in a comment on a later line", "a.kt", "x()\na -b", "x()\na/*\n*/ -b"),
@@ -568,15 +760,238 @@ class TextOnly(Case):  # kind 4
         self.assertIn("merge commit", self.fails(commit, merged={"app/A.kt": "b()"}))
 
 
-class NotProvenYet(Case):  # kind 2, M2-219.2; case #1418 commit c127fa9
-    def test_a_new_library_with_a_stub_stays_for_the_approver(self):
-        commit = [
-            file("app/build.gradle.kts", "+    implementation(libs.a.b)"),
-            file(CATALOG, '+a-b = { module = "a:b", version = "1.0" }'),
-            file("app/src/test/kotlin/x/ATest.kt", "+class ATest", status="added"),
-            file("core/data/src/main/kotlin/x/Auth.kt", "+    return true"),
-        ]
-        self.assertIn("by hand", self.fails(commit, [file("core/data/src/main/kotlin/x/Auth.kt", "+// later")]))
+BUILD = "app/build.gradle.kts"
+LIBRARY = [
+    file(BUILD, "+    implementation(libs.a.b)"),
+    file(
+        CATALOG,
+        '+a-b = { module = "a:b", version = "1.0" }',
+        before=TOML,
+        after=TOML.replace("[libraries]\n", '[libraries]\na-b = { module = "a:b", version = "1.0" }\n'),
+    ),
+    file(UNIT + "HoldTest.kt", "+class HoldTest", status="added"),
+]
+HOME, PKG = "app/src/main/kotlin/dk/bjarkebjarke/tally/", "package dk.bjarkebjarke.tally\n"
+EMPTY = """package dk.bjarkebjarke.tally
+
+import a.b.Screen
+
+/** Stub: the failing tests come first. */
+internal fun holdSplash(screen: Screen, now: () -> Long) = TODO()
+
+internal class Holder(private val screen: Screen, val now: () -> Long) {
+    fun hold() {}
+    fun release(): Unit = Unit
+    suspend fun left(all: List<Int>): Int = TODO("later")
+}
+
+interface Clock {
+    fun now(): Long
+    fun <T> List<T>.ofNow(): T?
+}
+
+data class Held(val at: Long)
+
+object Splash {
+    @Composable
+    fun Show(content: @Composable () -> Unit) {
+        TODO()
+    }
+}
+"""
+NEXT = [edit(MAIN + "Use.kt", "a()", "b()")]  # another file: a later commit of Hold.kt would give its text at the stub's commit
+
+
+def stub(text=EMPTY, name=HOME + "Hold.kt", status="added"):
+    return file(name, "+x", status=status, after=text)
+
+
+class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
+    # trace: M2-219.2
+    def test_a_constructor_of_many_private_parameters_is_refused_at_once(self):  # R1-01 of #1527: two readings of each meant 2^40 paths
+        text = PKG + "class H(" + ", ".join(f"private val p{i}: Int" for i in range(40)) + ", val z: Int = 0)"
+        code = "import sys; sys.path[:0] = sys.argv[1:3]; import exempt_kinds as e\ntry: e.stub_names(sys.argv[3], sys.argv[4])\nexcept e.Unproven: sys.exit(3)"
+        paths = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent / "hooks")]
+        done = subprocess.run([sys.executable, "-I", "-c", code, *paths, HOME + "Hold.kt", text], timeout=30)
+        self.assertEqual(done.returncode, 3)
+        self.passes([*LIBRARY, stub(PKG + "class H(private val a: Int, internal var b: Int)")], NEXT, kind=2)
+
+    def test_a_catalog_that_cannot_be_read_is_refused(self):
+        for before in ("not = [toml", "libraries = 1\n"):
+            catalog = {**LIBRARY[1], "_before": before}
+            with self.subTest(before):
+                self.assertIn("cannot be parsed", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
+
+    def test_a_new_library_with_its_tests_and_empty_stubs_passes(self):
+        for extra in ([], [file(METADATA, *SHA_LINES[:-1]), file(LICENCES, "+a:b:1.0 # why"), file("docs/a.md", "+x")]):
+            with self.subTest(extra=extra):
+                self.passes([*LIBRARY, stub(), *extra], NEXT, kind=2)
+        bumped = [{**LIBRARY[1], "_before": BUMPED, "_after": BUMPED.replace("[libraries]\n", '[libraries]\na-b = { module = "a:b", version = "1.0" }\n')}]
+        self.passes(BUMP, [LIBRARY[0], *bumped, LIBRARY[2], stub()], NEXT, kind=2)
+        api = [file(BUILD, "+    api(libs.a.b)"), LIBRARY[1], file("app/src/androidTest/kotlin/x/ATest.kt", "+class ATest", status="added")]
+        self.passes([*api, stub()], NEXT, kind=2)
+
+    def test_a_later_commit_must_bring_the_behaviour(self):
+        self.fails([*LIBRARY, stub()])
+        self.fails([*LIBRARY, stub()], [edit(MAIN + "Use.kt", "a()", "a() // x")])
+
+    def test_a_stub_that_runs_something_fails(self):
+        for text in (
+            "fun a() = 1",
+            "fun a() { go() }",
+            "fun a() = go()",
+            "val a = 1",
+            "val a by heavy",
+            "fun a() {}\nvar b: Int by heavy",
+            "fun a(x: Int = go()) {}",
+            "class A(val x: Int = go())",
+            "class A { init { go() } }",
+            "object A { val x = go() }",
+            "class A : Base()",
+            "class A : Base by make",
+            'fun a() = TODO("${go()}")',
+            'fun a() = TODO("$b")',
+            "fun a(): Int = TODO().also { go() }",
+            "fun a() = Unit\n    .also(::go)",
+            "fun a()",
+            "interface A { fun a() = go() }",
+            "@Module\nobject A",
+            "@HiltAndroidApp\nclass A",
+            "import x.go as TODO\nfun a() = TODO()",
+            "import x.TODO\nfun a() = TODO()",
+            "import x.Unit\nfun a() = Unit",
+            "import x.*\nfun a() = TODO()",
+            "fun a() {",
+            "fun a() {} }",
+            "import x.A",
+            "class A {",
+            "class A { fun a() }",
+            "class A : Base(go())",
+            "fun a(): Int val b: List<Int> {}",
+            "fun a(): Int var b: Int {}",
+            "fun a(): Int by heavy {}",
+            "fun a(): Int fun b() {}",
+            "fun a(): Int class B {}",
+            "fun a(): Int object B {}",
+            "fun a(): Int interface B {}",
+            "fun a(TODO: () -> Int): Int = TODO()",  # a name of its own takes over the empty body
+            "class A(val TODO: () -> Unit) { fun a() { TODO() } }",
+            "interface A { fun TODO()\n fun a() { TODO() } }",
+            "interface A { fun TODO() }\nfun A.a() { TODO() }",
+            "fun a(Unit: Int) = Unit",
+            "class A(private val b: Int, val Unit: Int) { fun a(): Int = Unit }",
+            "class A { object Unit {}\n fun a() = Unit }",
+        ):
+            with self.subTest(text):
+                self.assertIn("by hand", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
+
+    def test_a_stub_file_with_a_hidden_line_break_fails(self):  # R2-01 of #1527: Kotlin ends the comment at a lone `\r`, so `ran` is code
+        for end in ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029", "\0"):
+            for text in (f"// note{end}val ran = go()\nfun hold() {{}}", f"/* note{end}*/\nfun hold() {{}}", f'fun hold() {{ TODO("a{end}b") }}'):
+                with self.subTest(repr(text)):
+                    self.assertIn("unprintable", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
+        self.passes([*LIBRARY, stub(PKG + "fun a(b: () -> Unit, c: List<Unit>): Unit = Unit\nfun d(): Unit { TODO() }")], NEXT, kind=2)
+        self.passes([*LIBRARY, stub(PKG + "// note: æ\nfun hold() {\n\tTODO()\n}\n")], NEXT, kind=2)
+
+    def test_a_stub_in_another_package_than_the_apps_folder_fails(self):  # it could take a library class's place
+        for name, text in (
+            (HOME + "Hold.kt", "package okhttp3.internal\nclass Util"),
+            (HOME + "Hold.kt", PKG.strip() + ".other\nclass Util"),
+            (HOME + "Hold.kt", "class Util"),
+            ("app/src/main/kotlin/okhttp3/internal/Util.kt", "package okhttp3.internal\nclass Util"),
+        ):
+            with self.subTest(text):
+                self.assertIn("by hand", self.fails([*LIBRARY, stub(text, name)], NEXT))
+
+    def test_only_a_module_the_catalog_does_not_have_is_a_new_library(self):
+        for alias in ('a-b = { module = "c:zx", version = "9" }', 'a-b = { group = "a.b", name = "bom", version = "9" }'):
+            catalog = file(CATALOG, "+" + alias, before=TOML, after=TOML.replace("[libraries]\n", f"[libraries]\n{alias}\n"))
+            with self.subTest(alias):
+                self.assertIn("already has", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
+        old = TOML.replace("[libraries]\n", '[libraries]\na_b = { module = "d:e", version = "1" }\n')  # Gradle reads a_b and a-b as one alias
+        catalog = {**LIBRARY[1], "_before": old, "_after": old.replace("a_b", 'a-b = { module = "a:b", version = "9" }\na_b')}
+        self.assertIn("already has", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
+        self.fails([file(BUILD, "+    implementation(platform(libs.a.b))"), *LIBRARY[1:], stub()], NEXT)
+        old = [file(BUILD, "+    implementation(libs.a.b)", "+    implementation(libs.zx)"), *LIBRARY[1:]]
+        self.fails([*old, stub()], NEXT)
+
+    def test_only_the_test_source_sets_hold_more_than_stubs(self):
+        for name, status in (
+            ("app/src/release/kotlin/x/test/Main.kt", "added"),
+            ("app/src/release/kotlin/x/SpeedTest.kt", "modified"),
+            ("app/src/release/assets/x.md", "added"),
+            ("app/src/main/kotlin/x/test/A.kt", "modified"),
+            ("app/src/release/kotlin/src/test/Main.kt", "added"),  # R3-01 of #1527: only a module's own `src/` names the source set
+            ("app/src/main/kotlin/src/androidTest/Main.kt", "modified"),
+            ("app/src/release/kotlin/" + HOME[4:] + "A.kt", "added"),
+            ("app/src/main/kotlin/" + HOME[4:] + "A.kt", "added"),
+            (HOME + "FooTest.kt", "modified"),
+            (HOME + "Hold.java", "added"),
+            ("processdeath/src/main/kotlin/x/ItemSurvivalTest.kt", "modified"),
+            (UNIT + "MovedTest.kt", "renamed"),
+            ("docs/old.md", "removed"),
+        ):
+            with self.subTest(name):
+                extra = stub(PKG + "class A", name, status)
+                if status == "renamed":  # from a test too, so that only its status refuses it
+                    extra["previous_filename"] = UNIT + "OldTest.kt"
+                commit = [*LIBRARY, stub(), extra] if name != HOME + "Hold.java" else [*LIBRARY, stub(name=name)]
+                self.assertIn("by hand", self.fails(commit, NEXT))
+
+    def test_a_production_source_set_holds_no_tests_or_documents(self):  # the same gap as R3-01 in the rule for every commit
+        nested = ("app/src/main/kotlin/x/test/A.kt", "app/src/release/kotlin/src/test/A.kt", "src/main/kotlin/tests/A.kt")
+        for name in (*nested, MAIN + "SpeedTest.kt", "app/src/release/kotlin/test_a.kt", "app/src/main/assets/a.md", "x/src/testing/ATest.kt"):
+            with self.subTest(name):
+                self.assertEqual(approve_facts.kind_of(name), "code")
+                hidden = [file(name, "+val ran = go()", status="added")]
+                self.fails(hidden)
+                self.fails(BUMP, hidden)
+        death = "processdeath/src/main/kotlin/x/ItemSurvivalTest.kt"  # a test module keeps its tests in src/main, told by their names
+        debug = "app/src/testDebug/kotlin/x/ATest.kt"
+        for name in (debug, UNIT + "Fake.kt", "src/test/kotlin/x/Fake.kt", UNIT + "src/main/Fake.kt", "firebase/test/a.js", "scripts/src/test_x.py", death):
+            with self.subTest(name):
+                self.assertEqual(approve_facts.kind_of(name), "test")
+        self.passes([*LIBRARY, stub(), file(UNIT + "src/main/Fake.kt", "+class Fake", status="added")], NEXT, kind=2)
+
+    def test_anything_beside_the_library_its_tests_and_new_stubs_fails(self):
+        for what, extra in (
+            ("a changed source file", [stub(name=MAIN + "Old.kt", status="modified")]),
+            ("a resource", [file("app/src/main/res/values/a.xml", "+<a/>", status="added")]),
+            ("a source outside src/main", [stub(name="app/src/debug/kotlin/x/A.kt")]),
+            ("a script", [file("scripts/x.py", "+a = 1", status="added")]),
+            ("the wiring", [file("scripts/verify.sh", "+step x")]),
+            ("a removed test", [file(UNIT + "OldTest.kt", "-class OldTest", status="removed")]),
+            ("a changed build line", [file(BUILD, "+    implementation(libs.a.b)", "+    minSdk = 21")]),
+            ("a removed build line", [file(BUILD, "+    implementation(libs.a.b)", "-    implementation(libs.c)")]),
+            ("another processor", [file(BUILD, "+    ksp(libs.a.b)")]),
+            ("a library the commit does not add", [file(BUILD, "+    implementation(libs.c)")]),
+            ("a module dependency", [file(BUILD, '+    implementation(project(":c"))')]),
+            ("no library", [file(CATALOG, "+# why")]),
+            ("a cut patch", [{**file(BUILD, "+    implementation(libs.a.b)"), "additions": 2}]),
+            ("a licence script", [file(LICENCES, "+apply from: 'x'")]),
+            ("a removed licence line", [file(LICENCES, "-a:b:1")]),
+            ("no stub", [file("docs/a.md", "+x")]),
+            ("too many files", [file(f"docs/{n}.md") for n in range(300)]),
+        ):
+            with self.subTest(what):
+                names = {f["filename"] for f in extra}
+                commit = [*(f for f in LIBRARY if f["filename"] not in names), *extra]
+                if what != "no stub":
+                    commit += [stub()] if HOME + "Hold.kt" not in names else []
+                self.fails(commit, NEXT)
+        other = file("core/data/src/test/kotlin/x/OtherTest.kt", "+class OtherTest", status="added")
+        self.fails([*LIBRARY[:2], other, stub()], NEXT)
+
+    def test_a_stub_name_the_code_already_mentions_fails(self):  # it could take over a call, as a `require` of its own package would
+        seen, shas = [], []
+        own = [HOME + "Hold.kt", UNIT + "HoldTest.kt"]
+        self.passes([*LIBRARY, stub()], NEXT, search=lambda sha, names: shas.append(sha) or seen.extend(names) or own)
+        self.assertEqual(sorted(seen), ["Clock", "Held", "Holder", "Splash", "holdSplash"])
+        self.assertEqual(shas, ["1" * 40])  # the stub's commit, not the head
+        text = self.fails([*LIBRARY, stub(PKG + "fun require(ok: Boolean) {}")], NEXT, search=lambda sha, names: ["app/Main.kt"])
+        self.assertIn("app/Main.kt", text)
+        greedy = stub(PKG + "fun <T> require(ok: T, m: () -> suspend () -> Unit) {}")  # the name is `require`, not a later word
+        self.fails([*LIBRARY, greedy], NEXT, search=lambda sha, names: ["app/Main.kt"] if "require" in names else [])
 
 
 if __name__ == "__main__":

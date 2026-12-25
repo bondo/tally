@@ -10,7 +10,10 @@ import java.time.Instant
  * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
- * write of mine; and what only the earlier of two snapshots showed that both waited for a write of mine ([settled]).
+ * write of mine; and a value that only the earlier of two snapshots showed that both waited for a write of mine
+ * ([settled]), or only one that waited for an add of mine. A removal is seldom lost that way when the snapshots after
+ * it come too, but it can be when my other phone had put the item back just before. What I did to an item that others
+ * had just removed or put back may count as from before that, so that its step is dropped.
  * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
  * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
@@ -50,7 +53,9 @@ class OpenHistory(
     ): String {
         val entry = HistoryEntry(id(entries.size + 1), null, itemId, change, undoes, redoes)
         entries += entry
-        items.getOrPut(itemId) { Noted(Shown.of(item)) }.unsettled += entry
+        val noted = items.getOrPut(itemId) { Noted(Shown.of(item)) }
+        noted.unsettled += entry
+        noted.refused = null
         allSettled.value = false
         steps.value = stacks().offered
         return entry.id
@@ -61,7 +66,10 @@ class OpenHistory(
     fun settled(id: String) {
         val entry = entries.first { it.id == id }
         val noted = items.getValue(entry.itemId)
+        // I add an item only when it is not there, also when no snapshot told that someone else removed it.
+        if (entry.change is HistoryChange.Add) noted.compare(Shown(null))
         noted.unsettled -= entry
+        noted.reached = maxOf(noted.reached - 2, 0)
         noted.shown = noted.shown.after(entry.change)
         if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
         // Last: who waits for quiet may be resumed in place, and plans at once.
@@ -73,13 +81,30 @@ class OpenHistory(
      * no step, and an Undo or Redo gives its step back. What it wrote counts as changed by others since all the same:
      * the server may hold someone else's value there, which looks like mine if I wrote the item again (S1-01 of #1420).
      * So an older step of mine of the same field, or the one given back, is dropped at its tap, also when nobody did.
+     * Not when the server then answers that an add was refused as the list is [full], and that it holds no such item:
+     * told of that, all is as before the refusal, so the removal it took back can be, when there is room. Unless the
+     * item was seen, or a write of mine on it noted or refused, since; what others did unseen meanwhile is not known.
      */
     @Synchronized
-    fun denied(id: String) {
+    fun denied(
+        id: String,
+        full: Boolean = false,
+    ) {
         denied += id
         val entry = entries.first { it.id == id }
-        val others = items.getValue(entry.itemId).others
-        entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
+        val mine = entries.filter { it.itemId == entry.itemId }
+        items.getValue(entry.itemId).run {
+            val before = refused?.takeIf { full && it.id == id }
+            val last = entry.change is HistoryChange.Add && entry == mine.last()
+            refused = if (last && !full) Refused(id, others.toMap(), dropped.toSet()) else null
+            entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
+            if (before != null) {
+                shown = Shown(null)
+                others.clear()
+                others += before.others
+                dropped -= mine.map { it.id }.toSet() - before.dropped
+            }
+        }
         steps.value = stacks().offered
     }
 
@@ -107,13 +132,15 @@ class OpenHistory(
 
     /**
      * My last removal of [itemId], which the Undo of its snackbar takes back whatever others did since (ITEM-03.1), so
-     * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted.
+     * also one that [plan] dropped; taken back already when [HistoryStep.last] undoes it. Null: none was noted, or the
+     * server refused it.
      */
     @Synchronized
     fun removal(itemId: String): HistoryStep? {
-        val mine = entries.filter { it.itemId == itemId && it.id !in denied }
+        val mine = entries.filter { it.itemId == itemId }
         val made = mine.lastOrNull { it.change is HistoryChange.Remove && it.undoes == null && it.redoes == null }
-        return made?.let { HistoryStep(it.id, mine.last { last -> it.id in setOf(last.id, last.undoes, last.redoes) }) }
+        if (made == null || made.id in denied) return null
+        return HistoryStep(made.id, mine.last { it.id !in denied && made.id in setOf(it.id, it.undoes, it.redoes) })
     }
 
     /** The last name the item [itemId], one I changed, was seen with. */
@@ -146,26 +173,52 @@ class OpenHistory(
     /**
      * [now], as the phone's copy holds it. While a write of mine is not [settled], an item I wrote last may be from
      * before or after that write, and so may none if I removed it, so it waits; any other is without that write.
+     * Snapshots come in the order of my writes, and I add an item only when it is not there. So an item that goes or
+     * comes back once more than fits those that wait was removed, or added, by someone else: before them, for all we
+     * know.
      */
     private fun Noted.look(now: ListItem?) {
         val mine = if (now == null) unsettled.any { it.change is HistoryChange.Remove } else now.updatedBy == me
         if (mine && unsettled.isNotEmpty()) {
+            // whether the item is there: settled, and before and after each write that waits
+            val there =
+                unsettled.fold(listOf(shown.fields != null)) { was, write ->
+                    when (write.change) {
+                        is HistoryChange.Add -> was + false + true
+                        is HistoryChange.Remove -> was + was.last() + false
+                        else -> was + was.last() + was.last()
+                    }
+                }
+            val step = (reached..there.lastIndex).firstOrNull { there[it] == (now != null) }
+            if (step == null) compare(shown, whole = true)
+            reached = step ?: 0
             held = Shown.of(now)
         } else {
-            held?.let { compare(it) } // came before now, so it is without that write too
+            // What waited came before now, so it is without that write too: an item that went or came back in it
+            // did so by someone else.
+            compare(held ?: shown, whole = reached > 0)
+            reached = 0
             compare(Shown.of(now))
         }
     }
 
-    /** Notes what differs in [now] from what was [Noted.shown], which has all my settled writes, as others' writes. */
-    private fun Noted.compare(now: Shown) {
+    /**
+     * Notes what differs in [now] from what was [Noted.shown], which has all my settled writes, as others' writes;
+     * [whole]: all of the item, whatever differs.
+     */
+    private fun Noted.compare(
+        now: Shown,
+        whole: Boolean = false,
+    ) {
         val changed = SLOTS.filter { now[it] != shown[it] }
         val gone = now.fields == null
         val rewritten = changed.isEmpty() && !gone && now.by != me && now.at != shown.at
-        val whole = rewritten || gone != (shown.fields == null)
+        val all = whole || rewritten || gone != (shown.fields == null)
         // seen while a write of mine waits: from before that write, as it comes without it
         val last = unsettled.firstOrNull()?.let { entries.indexOf(it) } ?: entries.size
-        (if (whole) SLOTS else changed).forEach { others[it] = id(last) }
+        val theirs = if (all) SLOTS else changed
+        theirs.forEach { others[it] = maxOf(others[it].orEmpty(), id(last)) }
+        if (!gone && theirs.isNotEmpty()) refused = null
         shown = now
         held = null
     }
@@ -184,7 +237,23 @@ class OpenHistory(
         val unsettled = mutableListOf<HistoryEntry>()
         val others = HashMap<ItemField?, String>()
         var held: Shown? = null
+
+        /** My last write of the item, an add that was [denied], while nothing else happened to the item. */
+        var refused: Refused? = null
+
+        /**
+         * How far in [unsettled] the last snapshot that waited is at least ([look]), two steps for each write; 0 after
+         * one that did not wait.
+         */
+        var reached = 0
     }
+
+    /** What was noted before the add [id] was denied: what others wrote of its item, and the steps [dropped]. */
+    private class Refused(
+        val id: String,
+        val others: Map<ItemField?, String>,
+        val dropped: Set<String>,
+    )
 
     /** An item's values, [fields] null when it is not there, and its last write, [at] null: mine, settled. */
     private data class Shown(

@@ -69,28 +69,51 @@ service cloud.firestore {
       return list.createdBy == request.auth.uid || time >= list.historyFrom;
     }
 
-    // Read an entry (H10): one's own log whole, another's as seesFrom. `list` is read in the argument:
-    // one call, two more for a member.
-    function readsEntry(uid, list) {
-      return (uid == request.auth.uid || seesFrom(list, resource.data.at)) && followsList(list);
+    function logDoc(lid, log) {
+      return /databases/$(database)/documents/lists/$(lid)/history/$(log);
+    }
+
+    // Read an entry of another's log (H10), a closed one too: with the log document four calls, the creator two.
+    // One's own open log is asked for first, in the allow statement: whole, on its document alone, one call.
+    function readsEntry(list) {
+      return seesFrom(list, resource.data.at) && followsList(list);
+    }
+
+    // Make a log (H7): 20 letters or digits, which no account id is (28), and one's own uid only in the document
+    // (H8). A second one passes too: two phones, both offline, each make one. Three calls.
+    function opensLog(log, doc, list) {
+      return log.matches('^[A-Za-z0-9]{20}$') && doc.keys().hasOnly(['uid', 'since']) && doc.uid == request.auth.uid
+        && doc.since == request.time && keepsLog(list) && followsList(list);
+    }
+
+    function keepsLog(list) {
+      return 'historyFrom' in list && !deleting(list);
     }
 
     // Write an entry (H7): only in one's own log, whose document is there, at the request time, on a list that
     // has a history and is not deleting; `after` is what the item holds after the batch, null when it is gone. An
     // Undo or Redo only of a change in that log, so that of a refused change is refused too. Five calls: the
     // list, a member's two, the log document, the item after the batch; one more for an Undo or Redo.
-    function writesEntry(lid, uid, entry) {
+    function writesEntry(lid, log, entry) {
       let back = entry.get('undoes', entry.get('redoes', null));
-      return uid == request.auth.uid && entry.at == request.time
-        && keepsLog(get(listDoc(lid)).data)
-        && exists(/databases/$(database)/documents/lists/$(lid)/history/$(uid))
+      return entry.at == request.time
+        && addsTo(get(logDoc(lid, log)).data, get(listDoc(lid)).data)
         && (back == null
-          || exists(/databases/$(database)/documents/lists/$(lid)/history/$(uid)/changes/$(back)))
+          || exists(/databases/$(database)/documents/lists/$(lid)/history/$(log)/changes/$(back)))
         && leaves(itemDoc(lid, entry.item), entry.after);
     }
 
-    function keepsLog(list) {
-      return 'historyFrom' in list && !deleting(list) && followsList(list);
+    // A log from before the share or before its writer joined takes no more entries (H9); the creator's always.
+    function addsTo(log, list) {
+      return log.uid == request.auth.uid && keepsLog(list)
+        && (list.createdBy == request.auth.uid
+          || (log.since >= list.historyFrom && joinedBy(list.sharedWith, log.since)));
+    }
+
+    // As inLiveHousehold, two calls, with a get of the member in place of exists.
+    function joinedBy(hid, time) {
+      return hid is string && time >= get(memberDoc(hid, request.auth.uid)).data.joinedAt
+        && get(householdDoc(hid)).data.deleted == false;
     }
 
     function leaves(item, after) {
@@ -98,27 +121,36 @@ service cloud.firestore {
         : getAfter(item).data.diff(after).unchangedKeys().hasAll(after.keys());
     }
 
-    // Delete an entry or a log document (H9), `time` its at or since: one's own on the path alone, no call,
-    // so also after leaving; a former member's as seesFrom, four calls for a member.
-    function clears(lid, uid, time) {
-      return uid == request.auth.uid || clearsFormer(uid, time, get(listDoc(lid)).data);
+    // Close a log (H9): the uid goes, for good, as nobody writes a closed log. No call; whose is in the allow statement.
+    function closes(before, after) {
+      return after.uid == null && after.until == request.time
+        && after.diff(before).affectedKeys().hasOnly(['uid', 'until']);
     }
 
-    function clearsFormer(uid, time, list) {
-      return seesFrom(list, time) && followsList(list)
-        && formerUid(uid, list);
+    // Another's log, once its writer is no member or the list is not shared; never the creator's. Four calls.
+    function closesFormer(uid, list) {
+      return formerUid(uid, list) && followsList(list);
     }
 
-    match /lists/{lid}/history/{uid} {
-      allow get, list: if signedIn() && followsList(get(listDoc(lid)).data);
-      allow create: if signedIn() && uid == request.auth.uid
-        && request.resource.data.since == request.time && keepsLog(get(listDoc(lid)).data);
-      allow delete: if signedIn() && clears(lid, uid, resource.data.since);
+    // Delete an entry or a log document (H11), `time` its at or since, only while the list is deleting: the
+    // creator all, one call, a member as seesFrom, three.
+    function clears(list, time) {
+      return deleting(list) && seesFrom(list, time) && followsList(list);
+    }
+
+    match /lists/{lid}/history/{log} {
+      allow get, list: if signedIn()
+        && (resource.data.uid == request.auth.uid || followsList(get(listDoc(lid)).data));
+      allow create: if signedIn() && opensLog(log, request.resource.data, get(listDoc(lid)).data);
+      allow update: if signedIn() && closes(resource.data, request.resource.data)
+        && (resource.data.uid == request.auth.uid || closesFormer(resource.data.uid, get(listDoc(lid)).data));
+      allow delete: if signedIn() && clears(get(listDoc(lid)).data, resource.data.since);
 
       match /changes/{cid} {
-        allow get, list: if signedIn() && readsEntry(uid, get(listDoc(lid)).data);
-        allow create: if signedIn() && writesEntry(lid, uid, request.resource.data);
-        allow delete: if signedIn() && clears(lid, uid, resource.data.at);
+        allow get, list: if signedIn()
+          && (get(logDoc(lid, log)).data.uid == request.auth.uid || readsEntry(get(listDoc(lid)).data));
+        allow create: if signedIn() && writesEntry(lid, log, request.resource.data);
+        allow delete: if signedIn() && clears(get(listDoc(lid)).data, resource.data.at);
       }
     }
     // history: end

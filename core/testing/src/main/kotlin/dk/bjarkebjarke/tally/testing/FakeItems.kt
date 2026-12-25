@@ -41,8 +41,8 @@ class FakeItems(
     private val stored = MutableStateFlow<Map<String, OpenList.Open>>(emptyMap())
     private var tick = 0L
 
-    /** Undo and Redo of what [uid] did here; [Items] gets its steps in M3-04.4. */
-    val steps = FakeItemSteps(uid, ::visible, ::next) { stored.write(it) }
+    /** Undo and Redo of what [uid] did here. */
+    override val steps = FakeItemSteps(uid, ::visible, ::next) { stored.write(it) }
 
     /**
      * The denials of the screens' tests (M2-33): `tryEmit` one to tell the collectors of it. Hot and never failing an

@@ -26,7 +26,10 @@ interface HouseholdStart {
     /** The signed-in user's uid, or null while signed out. Asks no server. */
     fun signedInUid(): String?
 
-    /** [uid]'s household as the server lets [uid] read it; null when [uid] is not signed in or a read failed. */
+    /**
+     * [uid]'s household as the server lets [uid] read it; null when [uid] is not signed in, a read failed, or
+     * `users/{uid}` names another household by the end ([pastTheListener]).
+     */
     suspend fun read(uid: String): HouseholdFacts?
 
     /** Sets [uid]'s `householdId` to null; false when [uid] is not signed in, the rules refused it or it failed. */
@@ -246,7 +249,13 @@ class SelfHealNotices(
     )
 
     private val lock = Mutex()
-    private val held = MutableStateFlow<Held?>(null)
+    private val holding = MutableStateFlow<Held?>(null)
+
+    override val held: Flow<HouseholdNotice?> =
+        flow {
+            val uid = start.signedInUid()
+            emitAll(holding.map { it?.takeIf { held -> held.uid == uid }?.notice })
+        }
 
     private var healed: String? = null // the user whose self-heal finished; read and written under lock
     private val checking = AtomicReference<Job?>() // the last start's check a collection began
@@ -259,24 +268,24 @@ class SelfHealNotices(
             val uid = start.signedInUid()
             // one at a time: a check still running, offline say, ends for the new one, which does what it had left
             checking.getAndSet(scope.launch { startCheck() })?.cancel()
-            emitAll(held.map { it?.takeIf { held -> held.uid == uid }?.notice })
+            emitAll(holding.map { it?.takeIf { held -> held.uid == uid }?.notice })
         }
 
     /** The start's own check, once per process and user when it finishes; the notice pending after it, if any. */
     suspend fun startCheck(): HouseholdNotice? {
         val uid = start.signedInUid() ?: return null
         return lock.withLock {
-            if (healed != uid && held.value?.uid != uid) heal(uid)
-            held.value?.takeIf { it.uid == uid }?.notice
+            if (healed != uid && holding.value?.uid != uid) heal(uid)
+            holding.value?.takeIf { it.uid == uid }?.notice
         }
     }
 
     /**
-     * Never before the start's own check. To the front also only once that check finished (a failed one is [pending]'s
-     * to run again) and not lately: a read costs up to three server reads. A notice needs two reads that both give
-     * it, as a change between a read's docs, this phone's own too, can look like a removal, and its OK unshares lists
-     * first. Under the user's own tombstone it ends their deletion as the start does ([cleanedUp]), to the front only:
-     * a refusal can come from that deletion, still running.
+     * Never before the start's own check. To the front also only once that check finished (a failed one is
+     * [pending]'s to run again) and not lately: a read costs up to four server reads. A notice needs two reads that
+     * both give it, as a change between a read's docs, a rejoin of the same household say, can look like a removal,
+     * and its OK unshares lists first. Under the user's own tombstone it ends their deletion as the start does
+     * ([cleanedUp]), to the front only: a refusal can come from that deletion, still running.
      */
     override suspend fun recheck(householdRefused: Boolean) {
         val uid = start.signedInUid() ?: return
@@ -288,7 +297,7 @@ class SelfHealNotices(
                 } else {
                     healed == uid && !checked.lately(now())
                 }
-            if (!due || held.value?.uid == uid) return@withLock
+            if (!due || holding.value?.uid == uid) return@withLock
             // a refusal says that the last answer is old: when its own reads fail, the next return asks again at once
             checked.answeredAt = checked.answeredAt.takeIf { !householdRefused }
             val before = refused.get() // a refusal from here on can be of a change these reads miss
@@ -300,7 +309,7 @@ class SelfHealNotices(
             if (!again.agrees(step)) return@withLock
             checked.refusals = before
             checked.answeredAt = now().takeIf { cleanedUp(uid, again, mayWrite = !householdRefused) }
-            if (again.notice != null) held.value = Held(uid, again.notice, again.unshareIn)
+            if (again.notice != null) holding.value = Held(uid, again.notice, again.unshareIn)
         }
     }
 
@@ -309,8 +318,8 @@ class SelfHealNotices(
 
     override suspend fun acknowledge(notice: HouseholdNotice) {
         lock.withLock {
-            val seen = held.value?.takeIf { it.notice == notice } ?: return@withLock // another one is not seen yet
-            held.value = null
+            val seen = holding.value?.takeIf { it.notice == notice } ?: return@withLock // another one is not seen yet
+            holding.value = null
             healed = seen.uid
             // A failed read or write keeps householdId and the copy for the next check's notice. A failed copy delete
             // (names.delete) leaves the copy for the sign-out's (M1-186); its name fits no later notice.
@@ -331,12 +340,13 @@ class SelfHealNotices(
         val step = selfHealStep(seen.uid, facts, copy)
         val notice = step.notice
         val same = notice != null && notice::class == seen.notice::class && step.unshareIn == seen.householdId
-        // After a deletion (for good) it is the other device's clear, which an open listener can hide from both reads.
+        // After a deletion (for good) it is the other device's clear: a second guard, as [HouseholdStart.read] confirms
+        // a removal past an open listener (M2-299).
         val clearing = notice is HouseholdNotice.Removed && step.unshareIn == seen.householdId
         if (notice != null && !same && !clearing) {
             val again = read(seen.uid)?.let { selfHealStep(seen.uid, it, copy) }
             val confirmed = again?.notice == notice && again.unshareIn == step.unshareIn
-            if (confirmed) held.value = Held(seen.uid, notice, step.unshareIn)
+            if (confirmed) holding.value = Held(seen.uid, notice, step.unshareIn)
         }
         return facts == HouseholdFacts.NoHousehold || (same && bounded { start.write(seen.uid, step) })
     }
@@ -353,7 +363,7 @@ class SelfHealNotices(
         return lock.withLock {
             markerJob?.cancel() // the next start deletes the markers
             markerJob = null
-            held.value = null
+            holding.value = null
             healed = null
             checked.uid = null
             names.delete()
@@ -362,8 +372,8 @@ class SelfHealNotices(
 
     /**
      * The home is in use while this reads (M2-46), so, as at [recheck], a notice needs a second read that gives it too:
-     * this phone's own Leave between a read's docs looks like a removal. Reads that disagree raise nothing and run
-     * again at the next collection.
+     * a rejoin of the same household between a read's docs can look like a removal. Reads that disagree raise nothing
+     * and run again at the next collection.
      */
     private suspend fun heal(uid: String) {
         checked.uid = uid
@@ -377,7 +387,7 @@ class SelfHealNotices(
         val step = if (first.notice == null) first else read(uid)?.let { selfHealStep(uid, it, copy) }
         if (step?.agrees(first) != true) return
         checked.answeredAt = now()
-        held.value = step.notice?.let { Held(uid, it, step.unshareIn) }
+        holding.value = step.notice?.let { Held(uid, it, step.unshareIn) }
         // the owner's deletion, resumed at once; a live household's markers go after the check
         healed = if (step.notice == null && cleanedUp(uid, step)) uid else null
         val markers = step.deleteMarkersIn
