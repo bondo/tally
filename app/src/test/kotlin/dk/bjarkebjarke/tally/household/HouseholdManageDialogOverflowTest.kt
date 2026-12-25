@@ -7,7 +7,9 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.noOpHouseholdActions
@@ -36,10 +38,7 @@ class HouseholdManageDialogOverflowTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun assertScrollsToTheEnd(
-        confirm: ManageConfirm,
-        bodyPart: String,
-    ) {
+    private fun show(confirm: ManageConfirm) {
         RuntimeEnvironment.setFontScale(2f)
         val state =
             HouseholdUiState(
@@ -50,6 +49,13 @@ class HouseholdManageDialogOverflowTest {
                 confirm = confirm,
             )
         compose.setContent { TallyTheme(false) { HouseholdScreen(state, noOpHouseholdActions()) } }
+    }
+
+    private fun assertScrollsToTheEnd(
+        confirm: ManageConfirm,
+        bodyPart: String,
+    ) {
+        show(confirm)
         val body = compose.onNode(hasScrollAction() and hasText(bodyPart, substring = true))
 
         fun scroll() = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
@@ -60,6 +66,17 @@ class HouseholdManageDialogOverflowTest {
         compose.waitForIdle()
         scroll().value() shouldBe scroll().maxValue()
         compose.onNodeWithTag(CONFIRM_MANAGE_BUTTON_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da-w320dp-h568dp-xhdpi")
+    fun anOrdinaryNamesDanishTitleIsWholeAt200Percent() {
+        show(ManageConfirm.MakeOwner("anna", "Anna Jensen"))
+        val layout = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText("Gør Anna Jensen til husstandens ejer?")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        layout.single().run { (0 until lineCount).none { isLineEllipsized(it) } } shouldBe true
     }
 
     @Test
