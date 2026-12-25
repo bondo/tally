@@ -282,6 +282,7 @@ class LostAfterRestartEmulatorTest {
     fun aTickedAddReadBackAgainWhenTheAppEndedIsToldOf() =
         restarted(lost = true, FirebaseEmulator::restoreProjectRules) { listId, _ ->
             answer = { number, _ -> if (number == 1) offline() else unanswered() }
+            tickAnswer = unanswered() // so both reads are the add's
             addTicked(listId, "Eggs")
             online(FirebaseEmulator::loadWritesDeniedRules)
             withTimeout(WAIT_MS) { repeat(2) { reads.receive() } }

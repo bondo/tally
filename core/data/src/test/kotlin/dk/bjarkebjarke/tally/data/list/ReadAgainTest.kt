@@ -6,6 +6,7 @@ import com.google.android.gms.tasks.Tasks
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -84,6 +85,12 @@ class ReadAgainTest {
             assertNull(again({ false }) { Tasks.forResult("server") })
             val signedOutWhileWaiting = suspend { true.also { follows = false } }
             assertNull(again(signedOutWhileWaiting) { Tasks.forResult("server") })
+            follows = true // and a terminated instance never answers
+            val read = async { again({ awaitCancellation() }) { Tasks.forResult("server") } }
+            advanceTimeBy(HOUR_MS)
+            follows = false
+            advanceTimeBy(HOUR_MS)
+            assertNull(read.getCompleted())
             assertEquals(0, reads)
         }
 

@@ -115,6 +115,7 @@ class NewListOpenEmulatorTest {
         openWhileRefused { id, shown, answer ->
             answer.setException(NewListItemsEmulatorTest.OFFLINE)
             with(screen) { shown.until("never saved") { it == OpenList.NeverSaved } }
+            new.settled()
             assertEquals(listOf(id, id), new.told.map { it.listId }) // the list and Milk
         }
 
