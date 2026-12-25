@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 426/463 (92%) | 37 |
+| M2 | Inventory lists | 427/463 (92%) | 36 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 426/463 done (92%), 37 open.
+**Progress:** 427/463 done (92%), 36 open.
 
 ### Tasks
 
@@ -705,7 +705,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-210.1 | Remove the Recents return helpers that no test calls since M2-210 | done | M2-210 | implementer |  |
 | M2-270 | Plan&#58; reorder the items of a list by hand, "My order" (docs) | done | none | planner |  |
 | M2-270.1 | Design&#58; My order on the open list, with the handle, its menu and dragging (docs) | done | M2-270 | planner |  |
-| M2-270.2 | Rules&#58; the order document of a list and the list's sort | blocked | M2-O5 | implementer |  |
+| M2-270.2 | Rules&#58; the order document of a list and the list's sort | ready | M2-O5 | implementer |  |
 | M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | blocked | M2-270.2 | implementer |  |
 | M2-270.4 | Domain&#58; places, My order and moves | ready | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; read a list's sort and its order | blocked | M2-270.2, M2-270.4 | implementer |  |
@@ -841,7 +841,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-175.2 | Tooling&#58; the SessionEnd metrics hook and its test go (review C-10, dead tooling) | done | none | implementer |  |
 | M2-175.3 | The handoff files of branches that no longer exist go (review C-10) (docs) | done | none | implementer |  |
 | M2-205 | Tooling&#58; merge_ready.py merges without an update when only documents overlap with newer main | done | none | implementer |  |
-| M2-O5 | Approve My order&#58; the wireframes, the texts in English and Danish, the stories and the privacy l… | owner to-do | M2-270.1 | owner |  |
+| M2-O5 | Approve My order&#58; the wireframes, the texts in English and Danish, the stories and the privacy l… | done | M2-270.1 | owner |  |
 | M2-296 | Tooling&#58; session_sweep.py plan accepts an approver of several PRs | done | none | implementer |  |
 | M2-266 | The messages on the Lists screen name the item and the list (#1341) | done | M2-128.1 | implementer |  |
 | M2-216 | Tooling&#58; a class A row whose code is in app/ can have an integration-level test (#1367) | done | M2-180.4 | implementer |  |
@@ -980,7 +980,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-260.1.1 Tooling: shorten the slow tests of the… (ready)"]:::ready
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n9["M2-270.2 Rules: the order document of a list an… (blocked)"]:::blocked
+    n9["M2-270.2 Rules: the order document of a list an… (ready)"]:::ready
     n10["M2-270.3 Rules: the fuzz model knows a list's … (blocked)"]:::blocked
     n11["M2-270.4 Domain: places, My order and moves (ready)"]:::ready
     n12["M2-270.5 Data: read a list's sort and its order (blocked)"]:::blocked
@@ -996,23 +996,22 @@ flowchart LR
     n22["M2-213 One general message at the next start … (in progress)"]:::progress
     n23["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
     n24["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
-    n25["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
-    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n27["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n29["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n30["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n31["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
-    n32["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n33["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n35["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n36["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
-    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n39["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n28["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n29["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n30["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n31["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
+    n32["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n34["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n35["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n38["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n36 --> n1
     n37 --> n1
-    n38 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1036,6 +1035,7 @@ flowchart LR
     n19 --> n6
     n20 --> n6
     n22 --> n6
+    n25 --> n6
     n26 --> n6
     n27 --> n6
     n28 --> n6
@@ -1046,8 +1046,6 @@ flowchart LR
     n33 --> n6
     n34 --> n6
     n35 --> n6
-    n36 --> n6
-    n25 --> n9
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1058,12 +1056,12 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n39 --> n17
+    n38 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
-    n26 --> n28
-    n32 --> n33
+    n25 --> n27
+    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1665,13 +1663,11 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1566](https://github.com/bondo/tally/issues/1566): Status sync&#58; M2-O5 done
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
 - **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
-- **task** M2-270.2: waits on M2-O5
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
