@@ -451,14 +451,14 @@ so that I know at a glance what I have.
   if set), sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
   release year (or both without one) are sorted by name with the same rule as plain lists, and then oldest added
   first. The re-release year does not change the order. <!-- ac: ITEM-05.2 M2 -->
-* Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9). <!-- ac: ITEM-05.3 M2 -->
+* Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9; packing lists and trips, M4: PACK-01.1, TRIP-02.1). <!-- ac: ITEM-05.3 M2 -->
 * Given a list with 30 or more items, then all can be reached by scrolling, and no name or year is cut off at the
   default font size in English or Danish. <!-- ac: ITEM-05.4 M2 -->
 * Given an empty list, then I see an empty state that offers "Add item". <!-- ac: ITEM-05.5 M2 -->
 * Given I turn on "Missing" or "Have" on a list with items, then only its unchecked or only its checked items are
   shown; turning one on turns the other off, and tapping the active one shows everything. The progress still counts the
   whole list, a result with nothing in it says so, and the list opens the way I left it, on this phone only (OQ-8,
-  owner decisions 7960339699 item 2 and 7960457991 item 2). There is no search in v1. <!-- ac: ITEM-05.6 M2 -->
+  owner decisions 7960339699 item 2 and 7960457991 item 2). There is no search in v1. (Packing lists and trips, M4: PACK-01.1, TRIP-02.7.) <!-- ac: ITEM-05.6 M2 -->
 * Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
@@ -518,7 +518,8 @@ so that it follows the shop or our own ranking.
 are written as M3 plans them; M4-04.1 checks these stories against M3 when it is done.*
 
 **PACK-01 Write a packing list.** As someone who travels, I want to write once what I always bring, so that I don't start from nothing each time.
-* Given I create a list, when I choose the type "Packing list", then it is private, opens empty, and has no checkboxes. <!-- ac: PACK-01.1 M4 -->
+* Given I create a list, when I choose the type "Packing list", then it is private, opens empty, and has no checkboxes, no "12 of 30" and no
+  "Missing" and "Have" filters. <!-- ac: PACK-01.1 M4 -->
 * Given a packing list, when I add or edit a line, then it has a name and a number from 1 to 999 (1 if I change nothing); another number is refused with an
   error. <!-- ac: PACK-01.2 M4 -->
 * Given a line, when I turn on "per night", or per so many nights (1 to 365), then a trip counts it by its nights. <!-- ac: PACK-01.3 M4 -->
@@ -546,6 +547,9 @@ nights and people; 7986037286: one packing list per trip).
 * Given a trip, when I add, edit or remove a line or change its number (1 to 9,999; another number is refused with an error), then only this trip changes. <!-- ac: TRIP-02.3 M4 -->
 * Given I changed a number, when I tap "Undo", then the old number is back; Undo never takes away what the start of the trip put in. <!-- ac: TRIP-02.4 M4 -->
 * Given my lists, when I export them, then packing lists and trips are in the file with their numbers. <!-- ac: TRIP-02.5 M4 -->
+* Given the Lists screen, then trips and packing lists are among my other lists, each with the icon of its type (owner, 7986242120), and a trip shows how many of its
+  lines are packed. <!-- ac: TRIP-02.6 M4 -->
+* Given a trip, then its two filters are called "Not packed" and "Packed" and work as "Missing" and "Have" do on other lists (ITEM-05.6). <!-- ac: TRIP-02.7 M4 -->
 
 ## 5. Private and shared lists
 
