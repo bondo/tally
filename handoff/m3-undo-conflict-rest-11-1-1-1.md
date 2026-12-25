@@ -6,5 +6,5 @@
 2. Let `EditConflict` of `StackFold.kt` hold a removal too: all values with the check, and whether the item is gone. 15e41b56 (class `Conflict`) shows how, but its Redo rules are older than those of `EditConflict`: keep the newer ones.
 3. Then delete `sides`, `removals`, `whole`, `remains`, `parts` and `Key.check` from the fold.
 
-**Facts:** a Redo goes back to what the item had before that Undo, not to what the edit itself had left: other choices were about ten times as often worse than main when two phones edit one item. `showed` and `start` look needless, but each has a case in the table that fails without it.
+**Facts:** a Redo goes back to what the item had before that Undo, not to what the edit itself had left: the other choices tried were 3 to 10 times as often worse than main when two phones edit one item. `showed` and `start` look needless, but each has a case in the table that fails without it.
 When KSP fails with "Number of loaded files in snapshots differs", delete the generated folder kspCaches in the build folder of app.
