@@ -10882,6 +10882,17 @@ notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582
 # slot 9
 
 [[task]]
+id = "M2-299"
+title = "Data: the check when the app comes to the front no longer repeats a false removal (#1306)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-156"]
+notes = "Follow-up #1306 (R2-02 of #1289). area:sync-merge. An open listener on users/{uid} that has not heard of the other phone's clear answered both reads of recheck() with the old householdId, so the refused household looked like a removal. FirestoreHouseholdStart now takes a refused household without an own member doc only when a transaction read of users/{uid} still has that household; none reads as no household, another one as no answer. So the start's check and the OK get it too. Emulator tests with a listener that loses the server's change (SlowLink.loseFromServer). No rules, domain or string changes"
+
+[[task]]
 id = "M2-289"
 title = "Tooling: the orchestrator helpers get agent definitions with only the tools they need"
 milestone = "M2"

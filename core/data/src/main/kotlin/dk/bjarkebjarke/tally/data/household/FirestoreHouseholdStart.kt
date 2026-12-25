@@ -176,7 +176,29 @@ private class FactsReader(
         val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
         val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
         val household = household(db, householdId, member.exists())
-        return household?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
+        val facts = household?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
+        return facts?.let {
+            if (!it.ownMemberDoc && it.household == HouseholdDoc.Refused) confirmed(db, uid, it) else it
+        }
+    }
+
+    /**
+     * [facts] that look like a removal, only while the server still has their household in `users/{uid}`: the first
+     * `get()` can be answered by an open listener that has not heard of the other phone's clear (M2-299). Read in a
+     * transaction, as the refused household. No household there is the answer; another one is a change between the
+     * reads, so no answer.
+     */
+    private suspend fun confirmed(
+        db: FirebaseFirestore,
+        uid: String,
+        facts: HouseholdFacts.InHousehold,
+    ): HouseholdFacts? {
+        val user = started { db.runTransaction { it.get(db.document("users/$uid")) } }.await()
+        return when (user.stringOrNull(HOUSEHOLD_ID)) {
+            facts.householdId -> facts
+            null -> HouseholdFacts.NoHousehold
+            else -> null
+        }
     }
 
     /**
