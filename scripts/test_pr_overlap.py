@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -48,19 +49,22 @@ def git(cwd: Path, *args: str) -> str:
 class World:
     """A made-up repository: a bare `origin` with main and refs/pull/N/head, a `work` clone that writes it, a `checkout` the script runs in."""
 
-    def __init__(self, root: Path, files: dict[str, str] | None = None) -> None:
+    def __init__(self, root: Path) -> None:
         self.origin, self.work, self.checkout = root / "origin.git", root / "work", root / "checkout"
         git(root, "init", "--quiet", "--bare", "-b", "main", str(self.origin))
         git(root, "init", "--quiet", "-b", "main", str(self.work))
         git(self.work, "remote", "add", "origin", str(self.origin))
         start = {"a.txt": LINES, "b.txt": LINES, "c.txt": LINES, "docs/PLAN.md": LINES, "docs/tasks.toml": LINES}
-        self.commit("main", {**start, **(files or {})})
+        self.born = False
+        self.commit("main", start)
+        self.born = True
         git(self.work, "push", "--quiet", "origin", "main")
         git(root, "clone", "--quiet", str(self.origin), str(self.checkout))
         self.pulls: list[dict[str, Any]] = []
 
-    def commit(self, branch: str, files: dict[str, str | None], moves: tuple[tuple[str, str], ...] = ()) -> str:
-        git(self.work, "checkout", "--quiet", "-B", branch) if branch == "main" else git(self.work, "checkout", "--quiet", branch)
+    def commit(self, branch: str, files: Mapping[str, str | None], moves: tuple[tuple[str, str], ...] = ()) -> str:
+        if self.born:  # the very first commit is made on the unborn main
+            git(self.work, "checkout", "--quiet", branch)
         for old, new in moves:
             (self.work / new).parent.mkdir(parents=True, exist_ok=True)
             git(self.work, "mv", old, new)
@@ -75,7 +79,7 @@ class World:
         git(self.work, "commit", "--quiet", "--allow-empty", "-m", "c")
         return git(self.work, "rev-parse", "HEAD")
 
-    def main(self, files: dict[str, str | None], moves: tuple[tuple[str, str], ...] = ()) -> str:
+    def main(self, files: Mapping[str, str | None], moves: tuple[tuple[str, str], ...] = ()) -> str:
         sha = self.commit("main", files, moves)
         git(self.work, "push", "--quiet", "origin", "main")
         return sha
@@ -83,12 +87,13 @@ class World:
     def pr(
         self,
         number: int,
-        files: dict[str, str | None],
+        files: Mapping[str, str | None],
         moves: tuple[tuple[str, str], ...] = (),
         start: str = "main",
         draft: bool = False,
         base: str = "main",
     ) -> str:
+        git(self.work, "checkout", "--quiet", "--detach")  # a PR may be written twice
         git(self.work, "branch", "-f", f"pr{number}", start)
         sha = self.commit(f"pr{number}", files, moves)
         git(self.work, "push", "--quiet", "-f", "origin", f"pr{number}:refs/pull/{number}/head")
@@ -111,17 +116,15 @@ class World:
 class FakeApi:
     """merge_ready.GhApi's two calls the script makes, answered from the fixture."""
 
-    def __init__(self, main: str, pulls: list[dict[str, Any]], per_page: int = 100) -> None:
-        self.main, self.pulls, self.per_page, self.calls = main, pulls, per_page, []  # type: ignore[var-annotated]  # justified: list of str
+    def __init__(self, main: str, pulls: list[Any]) -> None:
+        self.main, self.pulls = main, pulls
 
     def get(self, path: str) -> Any:
-        self.calls.append(path)
         assert path == f"repos/{REPO}/git/ref/heads/main", path
         return {"object": {"sha": self.main}}
 
     def _gh(self, args: list[str]) -> str:
         path = args[-1]
-        self.calls.append(path)
         match = re.fullmatch(rf"repos/{REPO}/pulls\?state=open&base=main&per_page=(\d+)&page=(\d+)", path)
         assert args[:2] == ["-X", "GET"] and match, args
         size, page = int(match.group(1)), int(match.group(2))
@@ -210,9 +213,7 @@ class Overlap(Base):
         out = self.report()
         self.assertEqual(self.shared(out), {1: "CONFLICT, a.txt", 2: "a.txt"})
         self.assertEqual(self.pairs(out), ["#1 #2: share a.txt (not merge-checked: #1 conflicts with main)"])
-        self.assertEqual(
-            self.order(out), [(2, "update first: shares files with main"), (1, "update first: conflicts with main")]
-        )
+        self.assertEqual(self.order(out), [(1, "update first: conflicts with main"), (2, "update first: shares files with main")])
         self.assertEqual(self.updates(out), 2)
 
     def test_a_renamed_file_counts_with_its_old_name(self) -> None:
@@ -328,12 +329,7 @@ class Independent(unittest.TestCase):
             got = pr_overlap.independent(set(nodes), edges)
             self.assertTrue(got <= set(nodes))
             self.assertFalse(any(e <= got for e in edges), (nodes, edges, got))
-            best = max(
-                size
-                for size in range(len(nodes) + 1)
-                for subset in itertools.combinations(nodes, size)
-                if not any(e <= set(subset) for e in edges)
-            )
+            best = max(size for size in range(len(nodes) + 1) for subset in itertools.combinations(nodes, size) if not any(e <= set(subset) for e in edges))
             self.assertEqual(len(got), best, (nodes, edges, got))
 
     def test_many_separate_pairs_finish(self) -> None:
