@@ -243,9 +243,7 @@ class OpenListDispatcherTest {
             (seen.last() as OpenListUiState.Loaded).pinned shouldBe true
             model.homeNotice.value?.notice shouldBe OpenListNotice.ChangesLost
             store.changes.size shouldBe 1
-            model.homeNotice.value
-                ?.onOver
-                ?.invoke()
+            checkNotNull(model.homeNotice.value).onOver()
             runCurrent()
             store.changes shouldBe emptyList()
         }

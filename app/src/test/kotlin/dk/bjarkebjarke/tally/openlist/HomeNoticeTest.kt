@@ -121,17 +121,53 @@ class HomeNoticeTest {
 
     // trace: M2-213 SYNC-02.7
     @Test
-    fun changesLostOverARestartAreForgottenOnceTheHomeShowedThemAndNotToldToTheNextUser() =
+    fun changesLostOverARestartWaitTheirTurnAreForgottenOnceShownAndNotToldToTheNextUser() =
         runTest {
-            home() shouldBe null
+            denied(DeniedWrite.ItemRemoved)
+            lost.tryEmit(Unit)
+            home() shouldBe OpenListNotice.ItemRemoved
+            next() to told shouldBe (OpenListNotice.ChangesLost to 0)
+            next() to told shouldBe (null to 1)
             lost.tryEmit(Unit)
             home() shouldBe OpenListNotice.ChangesLost
-            told shouldBe 0
-            next() shouldBe null
-            told shouldBe 1
-            lost.tryEmit(Unit)
             me.user = null // cut off by a sign-out, whose clear empties the record
             home() shouldBe null
+        }
+
+    /** R1-03 of #1496: a start that Android restores is back on the open list, not on the home. */
+    @Test
+    fun changesLostOverARestartAreToldOnTheOpenListOnceAndAfterItsOtherMessages() =
+        runTest {
+            openList()
+            denied(DeniedWrite.Rejected, "l1")
+            lost.tryEmit(Unit)
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            model.dismissNotice()
+            model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
+            denied(DeniedWrite.Rejected, "l1") // goes ahead of it, not in its place
+            lost.tryEmit(Unit) // found again, as the app came to the front
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            model.dismissNotice()
+            model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
+            model.dismissNotice()
+            model.notice.value to told shouldBe (null to 1)
+            model.close()
+            home() shouldBe null
+        }
+
+    @Test
+    fun changesLostOverARestartFollowTheUserBetweenTheListAndTheHomeUntilShownToTheEnd() =
+        runTest {
+            openList()
+            lost.tryEmit(Unit)
+            model.close()
+            model.notice.value to home() shouldBe (null to OpenListNotice.ChangesLost)
+            model.open("l1")
+            model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
+            model.close()
+            lost.tryEmit(Unit)
+            home() shouldBe OpenListNotice.ChangesLost
+            next() to told shouldBe (null to 1)
         }
 
     @Test

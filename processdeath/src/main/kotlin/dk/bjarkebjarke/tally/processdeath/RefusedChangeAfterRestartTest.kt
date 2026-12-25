@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.processdeath
 
-import android.content.Intent
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -8,6 +7,8 @@ import dk.bjarkebjarke.tally.testing.android.pollUntil
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Test
+
+// trace: M2-213 SYNC-02.7
 
 /**
  * M2-213 (SYNC-02.7): a tick made offline is still unanswered when the app's process dies, and its item is removed
@@ -38,10 +39,7 @@ class RefusedChangeAfterRestartTest {
         app.killProcess()
         network(on = true)
         EmulatorRest.commitAsAdmin(JSONObject().put("delete", item), idempotent = true)
-        // A new task, at the home, where the message shows; returnToTask would open the list again.
-        app.shell("am force-stop ${AppDriver.PACKAGE}")
-        startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        app.text(LIST)
+        app.returnToTask() // back on the open list, which says it
         val lost = By.text("Some changes could not be saved")
         checkNotNull(app.device.wait(Until.findObject(lost), LOST_MS)) { app.device.windowSummary() }
     }

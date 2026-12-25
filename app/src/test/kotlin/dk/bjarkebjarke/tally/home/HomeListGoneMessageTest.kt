@@ -91,6 +91,7 @@ class HomeListGoneMessageTest {
     fun changesLostOverARestartAreToldInOneGeneralMessageInEnglish() {
         show(OpenListNotice.ChangesLost)
         compose.onNodeWithText("Some changes could not be saved").assertIsDisplayed()
+        compose.onNodeWithText("Undo").assertDoesNotExist()
     }
 
     @Test
