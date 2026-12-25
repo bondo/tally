@@ -89,6 +89,8 @@ class LogLinesTest :
             val put = change(2, what = LoggedWhat.Add(MILK), mark = StepMark.Redo)
             read(listOf(put)).lines().single() shouldBe
                 LogLine("a", "2", put.entry.at, StepMark.Redo, LineWhat.PutBack(MILK))
+            val undone = change(5, what = LoggedWhat.Add(MILK), mark = StepMark.Undo)
+            read(listOf(undone)).lines().single().what shouldBe LineWhat.PutBack(MILK)
             val nameless = change(3, what = LoggedWhat.Unknown).unnamedItem()
             read(listOf(nameless)).lines().single().what shouldBe LineWhat.Changed(null, null, null)
             val tick = change(4).unnamedItem()
@@ -136,6 +138,10 @@ class LogLinesTest :
             val dayBefore = change(7, at = NOON.minusSeconds(86_400))
             read(listOf(change(1), dayBefore), viewer = shared).shape() shouldBe
                 listOf("day $TODAY", "1", "only you $TODAY", "day ${TODAY.minusDays(1)}", "7")
+            // A change made at the moment of the share is not from before it.
+            val atShare = change(8, at = shared.historyFrom)
+            read(listOf(atShare, change(4)), viewer = shared).shape() shouldBe
+                listOf("day $TODAY", "8", "only you $TODAY", "4")
             // Not on a list that is not shared (any more), and not for another member.
             listOf(shared.copy(members = emptyMap()), shared.copy(me = "anna")).forEach {
                 read(changes, viewer = it).shape() shouldBe listOf("day $TODAY", "1", "2", "3", "4", "5", "6")
