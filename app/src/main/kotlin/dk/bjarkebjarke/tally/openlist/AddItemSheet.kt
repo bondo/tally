@@ -13,17 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -75,15 +71,11 @@ internal fun AddItemSheet(
     state: AddItemSheetState,
     actions: AddItemSheetActions,
 ) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        withFrameNanos {} // the sheet's window attaches its content first
-        focus.requestFocus()
-    }
+    val focus = rememberItemFocus()
     // Only an add made while the sheet is shown moves the cursor, not one already there when the screen is recreated
     var seenAdds by rememberSaveable { mutableIntStateOf(state.addedCount) }
     SideEffect(state.addedCount) {
-        if (state.addedCount > seenAdds) focus.requestFocus()
+        if (state.addedCount > seenAdds) focus.moveToName()
         seenAdds = state.addedCount
     }
     ItemSheet(stringResource(R.string.item_sheet_add_title), actions.onDone) {

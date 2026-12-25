@@ -14,13 +14,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,20 +61,20 @@ internal data class ItemFieldsActions(
 
 /**
  * The fields of the add and edit sheets (wireframes 07, 08, 23): the name and, on a collection, the two optional
- * years side by side, or stacked when an empty label does not fit half the width. [nameFocus] goes on the name; the
+ * years side by side, or stacked when an empty label does not fit half the width. [focus] holds the cursor; the
  * keyboard action of the last field is [ItemFieldsActions.onLast].
  */
 @Composable
 internal fun ItemFields(
     state: ItemFieldsState,
     actions: ItemFieldsActions,
-    nameFocus: FocusRequester,
+    focus: ItemFocus,
 ) {
     val hasYears = state.kind == ListKind.COLLECTION
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
-        NameField(state, actions, nameFocus, hasYears)
+        NameField(state, actions, focus, hasYears)
         if (hasYears) {
-            YearFields(state, actions)
+            YearFields(state, actions, focus)
         }
     }
 }
@@ -84,20 +83,19 @@ internal fun ItemFields(
 private fun NameField(
     state: ItemFieldsState,
     actions: ItemFieldsActions,
-    focus: FocusRequester,
+    focus: ItemFocus,
     hasYears: Boolean,
 ) {
     val error = state.errors?.name?.let { stringResource(it.text()) }
-    // The cursor starts at the end of a filled name, so the first key typed appends (the edit sheet, ITEM-02).
-    var value by remember { mutableStateOf(TextFieldValue(state.text.name, TextRange(state.text.name.length))) }
-    if (value.text != state.text.name) value = TextFieldValue(state.text.name, TextRange(state.text.name.length))
+    var value by rememberAtEnd(state.text.name)
+    focus.Place(ItemField.NAME)
     OutlinedTextField(
         value,
         {
             value = it
             actions.onName(it.text)
         },
-        Modifier.fillMaxWidth().focusRequester(focus).semantics { if (error != null) error(error) },
+        Modifier.fillMaxWidth().then(focus.modifier(ItemField.NAME)).semantics { if (error != null) error(error) },
         label = { Text(stringResource(R.string.item_sheet_name)) },
         isError = error != null,
         trailingIcon = error?.let { { ErrorIcon() } },
@@ -113,6 +111,17 @@ private fun NameField(
     )
 }
 
+/**
+ * The field's value for [text], with the cursor at the end of a filled field, so the next key typed appends: on the
+ * edit sheet (ITEM-02) and after the screen is recreated.
+ */
+@Composable
+private fun rememberAtEnd(text: String): MutableState<TextFieldValue> {
+    val value = remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    if (value.value.text != text) value.value = TextFieldValue(text, TextRange(text.length))
+    return value
+}
+
 /** The error, else the quiet hint (supporting colour, not the error colour), else nothing. */
 private fun nameSupport(
     error: String?,
@@ -124,6 +133,7 @@ private fun YearField(
     state: ItemFieldsState,
     actions: ItemFieldsActions,
     reRelease: Boolean,
+    focus: ItemFocus,
     modifier: Modifier = Modifier,
 ) {
     val error = if (reRelease) state.errors?.reReleaseYear else state.errors?.releaseYear
@@ -131,10 +141,16 @@ private fun YearField(
     val errorText = range.takeIf { error != null }
     val label = if (reRelease) R.string.item_sheet_re_release_year else R.string.item_sheet_release_year
     val ime = if (reRelease) ImeAction.Done else ImeAction.Next
+    val field = if (reRelease) ItemField.RE_RELEASE_YEAR else ItemField.RELEASE_YEAR
+    var value by rememberAtEnd(if (reRelease) state.text.reReleaseYear else state.text.releaseYear)
+    focus.Place(field)
     OutlinedTextField(
-        if (reRelease) state.text.reReleaseYear else state.text.releaseYear,
-        if (reRelease) actions.onReReleaseYear else actions.onReleaseYear,
-        modifier.semantics { if (errorText != null) error(errorText) },
+        value,
+        {
+            value = it
+            if (reRelease) actions.onReReleaseYear(it.text) else actions.onReleaseYear(it.text)
+        },
+        modifier.then(focus.modifier(field)).semantics { if (errorText != null) error(errorText) },
         label = { Text(stringResource(label)) },
         isError = errorText != null,
         trailingIcon = errorText?.let { { ErrorIcon() } },
@@ -165,6 +181,7 @@ private fun NameError.text(): Int =
 private fun YearFields(
     state: ItemFieldsState,
     actions: ItemFieldsActions,
+    focus: ItemFocus,
 ) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.bodyLarge
@@ -176,13 +193,13 @@ private fun YearFields(
         val widest = labels.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
         if (with(LocalDensity.current) { widest.toDp() } > half) {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s)) {
-                YearField(state, actions, reRelease = false, Modifier.fillMaxWidth())
-                YearField(state, actions, reRelease = true, Modifier.fillMaxWidth())
+                YearField(state, actions, reRelease = false, focus, Modifier.fillMaxWidth())
+                YearField(state, actions, reRelease = true, focus, Modifier.fillMaxWidth())
             }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.m)) {
-                YearField(state, actions, reRelease = false, Modifier.weight(1f))
-                YearField(state, actions, reRelease = true, Modifier.weight(1f))
+                YearField(state, actions, reRelease = false, focus, Modifier.weight(1f))
+                YearField(state, actions, reRelease = true, focus, Modifier.weight(1f))
             }
         }
     }
@@ -204,7 +221,7 @@ private fun ItemFieldsPreview() {
                     maxYear = 2076,
                 ),
                 ItemFieldsActions({}, {}, {}, {}),
-                remember { FocusRequester() },
+                rememberItemFocus(),
             )
         }
     }
