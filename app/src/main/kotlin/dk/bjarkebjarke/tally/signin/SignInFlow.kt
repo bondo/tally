@@ -23,7 +23,8 @@ import androidx.navigation3.ui.NavDisplay
  * (AUTH-05, AUTH-10, R3-01), [verifyEmail] is the only entry, so it covers all of them. After a password or a Google
  * account that was right for an account with two-step verification, [secondFactor] (AUTH-09.3) is pushed over the
  * screen that asked, until its back or the sign-in ends. When nothing waits for the code any more, [secondFactorEnded]
- * is told which screen asked, and the flow returns to it. The screens are slots, so the flow holds no view model.
+ * is told whether the email screen is open, and the flow returns to it, else to sign-in. The screens are slots, so the
+ * flow holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -93,11 +94,7 @@ fun SignInFlow(
                         }
 
                         SignInKey.SecondFactor -> {
-                            secondFactor({ backStack.close(key) }) {
-                                // The screen under the code step is the one that asked.
-                                secondFactorEnded(backStack.getOrNull(backStack.lastIndex - 1) == SignInKey.Email)
-                                backStack.close(key)
-                            }
+                            secondFactor({ backStack.close(key) }) { backStack.endCodeStep(secondFactorEnded) }
                         }
 
                         SignInKey.CheckYourEmail -> {
@@ -132,3 +129,15 @@ private val SignInBackStackSaver =
         save = { it.toList() },
         restore = { it.toMutableStateList() },
     )
+
+/**
+ * Leaves a code step that nothing waits for, once. The email screen may be under more than the code step: its links
+ * stay usable while the sign-in runs.
+ */
+private fun SnapshotStateList<SignInKey>.endCodeStep(ended: (askedByEmail: Boolean) -> Unit) {
+    if (last() != SignInKey.SecondFactor) return
+    val byEmail = SignInKey.Email in this
+    ended(byEmail)
+    val asked = if (byEmail) SignInKey.Email else SignInKey.SignIn
+    while (last() != asked) removeAt(lastIndex)
+}
