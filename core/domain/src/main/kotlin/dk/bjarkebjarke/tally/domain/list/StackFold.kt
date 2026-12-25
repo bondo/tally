@@ -23,6 +23,9 @@ internal class StackFold(
     private val shown = mine.filter { it.half == ConflictHalf.Other }.mapNotNull { it.undoes }.toSet()
     private val conflicts = mutableMapOf<String, Conflict>()
 
+    /** The last entry that removed the item, of each removal in conflict: the removal or its Redo. */
+    private val removals = mutableMapOf<String, HistoryEntry>()
+
     /** Each item as my entries left it; only the values that they wrote mean anything. */
     private val left = mutableMapOf<String, ItemValues>()
 
