@@ -47,6 +47,10 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.home_item_removed_from, notice.item, notice.list)
             }
 
+            OpenListNotice.Pinned, OpenListNotice.Unpinned, OpenListNotice.PinsFull -> {
+                null
+            }
+
             OpenListNotice.ListFull -> {
                 stringResource(R.string.item_sheet_full)
             }
