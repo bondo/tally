@@ -841,15 +841,6 @@ class PacingChainTests(unittest.TestCase):
     RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
     NOW = "2026-12-01T00:00:00Z"
 
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        ledger = Path(tmp.name, "cost-ledger.txt")  # the repo's own ledger is not part of these tests (M1-226)
-        ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
-        patcher = mock.patch.object(am, "LEDGER_FILE", ledger)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def issue(self, replaces, *comments):
         body = "State issue.\n" + (f"This issue replaces #{replaces}.\n" if replaces else "")
         return {"body": body, "comments": list(comments)}
@@ -1948,314 +1939,56 @@ class CalibrateTests(unittest.TestCase):
         self.assertIn("PC2", out.getvalue())
 
 
-class LedgerTests(unittest.TestCase):
-    """`agent_metrics.py ledger-add`: the cost ledger docs/ledger/cost-ledger.txt, append-only, never rotated (M1-226)."""
+class CostLedgerRetiredTests(unittest.TestCase):
+    """M2-298 (owner decision 8046639482 item 3): the empty cost ledger is gone; rows are read from the issues only."""
 
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.ledger = Path(self.tmp.name, "cost-ledger.txt")
-        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
+    PACE = ["pacing", "--resets-at", "2026-12-05T00:00:00Z", "--now", "2026-12-01T00:00:00Z", "--budget", "1910",
+            "--orchestrator-rate", "4"]
 
-    def save(self, name, comments):
-        path = Path(self.tmp.name, name)
-        path.write_text(comments if isinstance(comments, str) else json.dumps(comments), encoding="utf-8")
-        return str(path)
+    def test_the_file_and_its_code_are_gone(self):
+        self.assertFalse((ROOT / "docs/ledger/cost-ledger.txt").exists())
+        for name in ("LEDGER_FILE", "LEDGER_PREAMBLE", "parse_ledger", "ledger_sources", "ledger_add_main", "_csv_text"):
+            with self.subTest(name=name):
+                self.assertFalse(hasattr(am, name), name)
 
-    def add(self, *comment_lists):
-        paths = [self.save(f"c{n}.json", c) for n, c in enumerate(comment_lists)]
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            code = am.main(["ledger-add", "--ledger", str(self.ledger), *paths])
-        return code, out.getvalue(), err.getvalue()
-
-    def rows(self):
-        found, errors = am.build([self.ledger.read_text(encoding="utf-8")], only=("session",))
-        self.assertEqual(errors, [])
-        return {r["session_id"]: r["cost_usd"] for r in found}
-
-    def test_rows_of_a_comment_list_are_appended_with_the_comment_time(self):
-        code, out, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"), sess("b", "2.25"))])
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("2 added", out)
-        self.assertEqual(self.rows(), {"a": "1.50", "b": "2.25"})
-        self.assertIn("created_at=2026-12-01T10:00:00Z", self.ledger.read_text(encoding="utf-8"))
-
-    def test_a_row_appended_twice_is_stored_once(self):
-        comments = [metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"))]
-        self.assertEqual(self.add(comments)[0], 0)
-        once = self.ledger.read_bytes()
-        code, out, err = self.add(comments)
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("0 added", out)
-        self.assertIn("1 already in the ledger", out)
-        self.assertEqual(self.ledger.read_bytes(), once)
-
-    def test_the_same_row_in_two_comments_of_one_run_is_stored_once(self):
-        code, out, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50")),
-                                   metrics_comment(8, "2026-12-02T10:00:00Z", sess("a", "1.50"), sess("b", "2.00"))])
-        self.assertEqual((code, err), (0, ""))
-        self.assertEqual(self.rows(), {"a": "1.50", "b": "2.00"})
-
-    def test_a_lower_cost_fails_and_leaves_the_file_untouched(self):
-        self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"))])
-        before = self.ledger.read_bytes()
-        code, out, err = self.add([metrics_comment(8, "2026-12-02T10:00:00Z", sess("c", "9.00"), sess("a", "1.49"))])
-        self.assertEqual(code, 1)
-        self.assertIn("duplicate session_id 'a'", err)
-        self.assertIn("1.50", err)
-        self.assertIn("1.49", err)
-        self.assertEqual(self.ledger.read_bytes(), before)  # the good row 'c' of the same run is not written either
-
-    def test_a_lower_cost_inside_one_run_fails(self):
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "2.50")),
-                                 metrics_comment(8, "2026-12-02T10:00:00Z", sess("a", "1.50"))])
-        self.assertEqual(code, 1)
-        self.assertIn("duplicate session_id 'a'", err)
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_a_malformed_row_fails_with_its_line_number(self):
-        bad = comment(9, "2026-12-01T10:00:00Z", "Done.\n\n" + block("session", SESSION_HDR, S1, "too,few,fields"))
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([bad])
-        self.assertEqual(code, 1)
-        self.assertRegex(err, r"c0\.json#9:6: row has 3 fields")  # line 6 of the comment body
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_a_row_without_a_cost_fails_because_a_ledger_never_holds_a_guess(self):
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", ""))])
-        self.assertEqual(code, 1)
-        self.assertIn("no cost_usd", err)
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_a_comment_without_a_usable_created_at_fails(self):
-        code, _, err = self.add([comment(7, "yesterday", "Done.\n\n" + block("session", SESSION_HDR, S1))])
-        self.assertEqual(code, 1)
-        self.assertIn("created_at", err)
-
-    def test_comments_without_session_rows_are_ignored_and_other_kinds_are_not_ledgered(self):
-        text = "Round.\n\n" + block("round", ROUND_HDR, R1) + "\n" + block("incident", INCIDENT_HDR, I1)
-        code, out, err = self.add([comment(5, "2026-12-01T10:00:00Z", "no block at all"),
-                                   comment(6, "2026-12-01T11:00:00Z", text)])
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("0 added", out)
-        self.assertEqual(self.ledger.read_text(encoding="utf-8"), am.LEDGER_PREAMBLE)
-
-    def test_the_file_is_only_ever_appended_to(self):
-        previous = self.ledger.read_bytes()
-        for n, (cid, sid) in enumerate([(1, "a"), (2, "b"), (3, "c")]):
-            self.add([metrics_comment(cid, f"2026-12-0{n + 1}T10:00:00Z", sess(sid, f"{n + 1}.00"))])
-            now = self.ledger.read_bytes()
-            self.assertTrue(now.startswith(previous), "the old bytes must stay a prefix")
-            self.assertGreater(len(now), len(previous))
-            previous = now
-        self.assertEqual(self.rows(), {"a": "1.00", "b": "2.00", "c": "3.00"})
-
-    def test_a_file_without_a_final_newline_is_extended_not_rewritten(self):
-        self.ledger.write_bytes(am.LEDGER_PREAMBLE.rstrip("\n").encode())
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"))])
-        self.assertEqual((code, err), (0, ""))
-        self.assertTrue(self.ledger.read_bytes().startswith(before))
-        self.assertEqual(self.rows(), {"a": "1.50"})
-
-    def test_an_invalid_ledger_fails_with_its_line_number_and_is_not_touched(self):
-        self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"))])
-        with self.ledger.open("a", encoding="utf-8") as f:
-            f.write("# ledger-group: created_at=2026-12-02T00:00:00Z\n# metrics:session\n" + SESSION_HDR + "\nbroken\n")
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(8, "2026-12-03T10:00:00Z", sess("b", "2.00"))])
-        self.assertEqual(code, 1)
-        self.assertRegex(err, r"cost-ledger\.txt[^\n]*:\d+: row has 1 fields")
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_a_missing_ledger_is_an_error_not_a_new_file(self):
-        self.ledger.unlink()
-        code, _, err = self.add([metrics_comment(7, "2026-12-01T10:00:00Z", sess("a", "1.50"))])
-        self.assertEqual(code, 1)
-        self.assertIn("cost-ledger.txt", err)
-        self.assertFalse(self.ledger.exists())
-
-    def test_a_missing_or_bad_input_file_is_an_error(self):
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            code = am.main(["ledger-add", "--ledger", str(self.ledger), "/nonexistent/c.json"])
-        self.assertEqual(code, 1)
-        self.assertIn("c.json", err.getvalue())
-        code, _, err = self.add("not json")
-        self.assertEqual(code, 1)
-        self.assertIn("not JSON", err)
-
-    def test_the_ledger_does_not_change_the_csv_or_its_check(self):
+    def test_ledger_add_is_no_command_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            (root / "docs/metrics").mkdir(parents=True)
-            (root / "docs/ledger").mkdir(parents=True)
-            (root / "docs/metrics/m.txt").write_text(block("session", SESSION_HDR, S1), encoding="utf-8")
-            ledger = root / "docs/ledger/cost-ledger.txt"
-            ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
-            with mock.patch.object(am, "ROOT", root), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                self.assertEqual(am.main([]), 0)
-                csv_before = (root / "docs/agent-metrics.csv").read_bytes()
-                src = Path(d, "c.json")
-                src.write_text(json.dumps([metrics_comment(7, "2026-12-01T10:00:00Z", sess("ledger_only", "7.00"))]))
-                self.assertEqual(am.main(["ledger-add", "--ledger", str(ledger), str(src)]), 0)
-                self.assertIn("ledger_only", ledger.read_text(encoding="utf-8"))
-                self.assertEqual(am.main(["--check"]), 0)
-                self.assertEqual(am.main([]), 0)
-            self.assertEqual((root / "docs/agent-metrics.csv").read_bytes(), csv_before)
-            self.assertNotIn(b"ledger_only", csv_before)
+            ledger = Path(d, "ledger.txt")
+            ledger.write_text("kept\n", encoding="utf-8")
+            with self.assertRaises(SystemExit) as raised, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                am.main(["ledger-add", "--ledger", str(ledger)])
+            self.assertEqual((raised.exception.code, ledger.read_text(encoding="utf-8")), (2, "kept\n"))
 
-    def test_the_default_ledger_is_outside_the_generators_inputs(self):
-        self.assertEqual(am.LEDGER_FILE, ROOT / "docs/ledger/cost-ledger.txt")
-        self.assertNotIn(am.LEDGER_FILE, (ROOT / "docs/metrics").glob("*.txt"))
+    def test_pacing_takes_no_ledger_option(self):
+        err = io.StringIO()
+        with self.assertRaises(SystemExit) as raised, redirect_stdout(io.StringIO()), redirect_stderr(err):
+            am.main([*self.PACE, "--ledger", "x.txt"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--ledger", err.getvalue())
 
-    def test_a_block_of_another_kind_in_a_group_fails_ledger_add_and_pacing(self):
-        round_block = block("round", ROUND_HDR, R1)
-        self.ledger.write_text(am.LEDGER_PREAMBLE + "# ledger-group: created_at=2026-12-01T10:00:00Z\n" + round_block,
-                               encoding="utf-8")
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(8, "2026-12-03T10:00:00Z", sess("b", "2.00"))])
-        self.assertEqual(code, 1)
-        self.assertRegex(err, r"cost-ledger\.txt:8: only metrics:session blocks belong")
-        self.assertEqual(self.ledger.read_bytes(), before)
-        _, errors = am.ledger_sources(self.ledger)
-        self.assertEqual(len(errors), 1)
-        self.assertIn(":8: only metrics:session blocks belong", errors[0])
+    def test_the_review_run_ledger_command_stays(self):
+        with self.assertRaises(SystemExit) as raised, redirect_stdout(io.StringIO()):
+            am.main(["ledger", "--help"])
+        self.assertEqual(raised.exception.code, 0)
 
-    def test_an_impossible_calendar_time_in_a_group_line_fails_and_leaves_the_file_untouched(self):
-        self.ledger.write_text(am.LEDGER_PREAMBLE + "# ledger-group: created_at=2026-02-31T00:00:00Z\n", encoding="utf-8")
-        before = self.ledger.read_bytes()
-        code, _, err = self.add([metrics_comment(8, "2026-12-03T10:00:00Z", sess("b", "2.00"))])
-        self.assertEqual(code, 1)
-        self.assertRegex(err, r"cost-ledger\.txt:7: ledger group has no valid created_at")
-        self.assertEqual(self.ledger.read_bytes(), before)
+    def test_no_text_sends_a_reader_to_the_cost_ledger(self):
+        help_text = io.StringIO()
+        with self.assertRaises(SystemExit), redirect_stdout(help_text):
+            am.main(["pacing", "--help"])
+        texts = {"pacing --help": help_text.getvalue(), "agent_metrics.py": am.__doc__}
+        for path in ("docs/ORCHESTRATION.md", "agents/prompts/session-sweep.md"):
+            texts[path] = (ROOT / path).read_text(encoding="utf-8")
+        for name, text in texts.items():
+            for word in ("cost ledger", "cost-ledger", "ledger-add"):
+                with self.subTest(name=name, word=word):
+                    self.assertNotIn(word, text.lower())
 
-    def test_the_committed_ledger_is_valid(self):
-        text = am.LEDGER_FILE.read_text(encoding="utf-8")
-        groups, errors = am.parse_ledger(text, "ledger")
-        self.assertEqual(errors, [])
-        rows, errors = am.build([text], only=("session",))
-        self.assertEqual(errors, [])
-        self.assertTrue(all(r["cost_usd"] for r in rows))
-
-
-class LedgerPacingTests(unittest.TestCase):
-    """`pacing` reads the ledger first and the state-issue chain only for rows not in it (M1-226)."""
-
-    RESETS = "2026-12-05T00:00:00Z"  # week starts 2026-11-28T00:00:00Z
-    NOW = "2026-12-01T00:00:00Z"
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.ledger = Path(self.tmp.name, "cost-ledger.txt")
-        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
-
-    def put(self, *comments):
-        path = Path(self.tmp.name, "in.json")
-        path.write_text(json.dumps(list(comments)), encoding="utf-8")
-        out = io.StringIO()
-        with redirect_stdout(out), redirect_stderr(io.StringIO()):
-            self.assertEqual(am.main(["ledger-add", "--ledger", str(self.ledger), str(path)]), 0)
-
-    def pace(self, issues, extra=(), now=None):
-        def fetch(n):
-            if n not in issues:
-                raise ValueError(f"cannot read #{n}")
-            body, comments = issues[n]
-            return body, comments
-        argv = ["pacing", "--state-issue", "30", "--resets-at", self.RESETS, "--now", now or self.NOW, "--budget", "1910",
-                "--orchestrator-rate", "4", "--worker-rate", "2", *extra]
-        out, err = io.StringIO(), io.StringIO()
-        with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "LEDGER_FILE", self.ledger), \
-                redirect_stdout(out), redirect_stderr(err):
-            code = am.main(argv)
-        return code, dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line), err.getvalue()
-
-    def test_ledger_rows_count_with_the_time_they_were_posted(self):
-        self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")),
-                 metrics_comment(2, "2026-11-20T10:00:00Z", sess("old", "99.00")))  # before the week start: not counted
-        code, f, err = self.pace({30: ("State.\n", [])})
-        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "10.00", "1"), err)
-
-    def test_a_row_in_the_ledger_and_the_chain_counts_once(self):
-        self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))
-        issues = {30: ("State.\n", [metrics_comment(5, "2026-11-30T10:00:00Z", sess("a", "10.00"),
-                                                     sess("b", "5.00"))])}
-        code, f, err = self.pace(issues)
-        self.assertEqual((code, f["spent_usd"], f["sessions_counted"]), (0, "15.00", "2"), err)
-
-    def test_a_chain_row_with_a_lower_cost_than_the_ledger_fails(self):
-        self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))
-        code, f, err = self.pace({30: ("State.\n", [metrics_comment(5, "2026-11-30T11:00:00Z", sess("a", "9.00"))])})
-        self.assertEqual((code, f), (1, {}))
-        self.assertIn("duplicate session_id 'a'", err)
-
-    def test_a_ledger_row_older_than_24_hours_is_not_in_the_burn_but_a_recent_one_is(self):
-        self.put(metrics_comment(1, "2026-11-29T10:00:00Z", sess("old", "40.00", role="orchestrator")),
-                 metrics_comment(2, "2026-11-30T20:00:00Z", sess("new", "8.00", role="orchestrator")))
-        code, f, err = self.pace({30: ("State.\n", [])})
-        self.assertEqual((code, f["spent_usd"], f["orchestrator_24h_usd"]), (0, "48.00", "8.00"), err)
-
-    def test_an_explicit_ledger_file_is_read_and_a_missing_one_is_an_error(self):
-        self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))
-        code, f, err = self.pace({30: ("State.\n", [])}, extra=["--ledger", str(self.ledger)])
-        self.assertEqual((code, f["spent_usd"]), (0, "10.00"), err)
-        code, f, err = self.pace({30: ("State.\n", [])}, extra=["--ledger", str(Path(self.tmp.name, "nope.txt"))])
-        self.assertEqual((code, f), (1, {}))
-        self.assertIn("nope.txt", err)
-
-    def test_saved_comment_files_do_not_read_the_ledger_unless_asked(self):
-        self.put(metrics_comment(1, "2026-11-30T10:00:00Z", sess("a", "10.00")))
-        path = Path(self.tmp.name, "saved.json")
-        path.write_text(json.dumps([metrics_comment(2, "2026-11-30T10:00:00Z", sess("b", "3.00"))]), encoding="utf-8")
-        argv = ["pacing", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910", "--orchestrator-rate", "4",
-                "--worker-rate", "2", str(path)]
-        out = io.StringIO()
-        with mock.patch.object(am, "LEDGER_FILE", self.ledger), redirect_stdout(out), redirect_stderr(io.StringIO()):
-            self.assertEqual(am.main(argv), 0)
-        self.assertIn("spent_usd: 3.00", out.getvalue())
-        out = io.StringIO()
-        with redirect_stdout(out), redirect_stderr(io.StringIO()):
-            self.assertEqual(am.main([*argv, "--ledger", str(self.ledger)]), 0)
-        self.assertIn("spent_usd: 13.00", out.getvalue())
-
-    def test_a_ledger_group_without_a_valid_time_is_an_error_naming_its_line(self):
-        self.ledger.write_text(am.LEDGER_PREAMBLE + "# ledger-group: created_at=soon\n# metrics:session\n"
-                               + SESSION_HDR + "\n" + S1 + "\n", encoding="utf-8")
-        code, f, err = self.pace({30: ("State.\n", [])})
-        self.assertEqual((code, f), (1, {}))
-        self.assertRegex(err, r"cost-ledger\.txt:\d+: .*created_at")
-
-    def test_rows_outside_any_group_are_an_error(self):
-        self.ledger.write_text(am.LEDGER_PREAMBLE + "# metrics:session\n" + SESSION_HDR + "\n" + S1 + "\n", encoding="utf-8")
-        code, f, err = self.pace({30: ("State.\n", [])})
-        self.assertEqual((code, f), (1, {}))
-        self.assertIn("outside a ledger group", err)
-
-
-class LedgerDocsTests(unittest.TestCase):
-    def test_6_1_names_the_ledger_as_the_home_of_session_rows(self):
+    def test_6_still_says_how_pacing_reads_the_rows(self):
         text = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
-        s6 = text.split("## 6. Metrics and incidents", 1)[1].split("### 6.2", 1)[0]
-        self.assertIn("docs/ledger/cost-ledger.txt", s6)
-        self.assertIn("ledger-add", s6)
-        self.assertIn("never rotated", s6)
-        self.assertNotIn("Source of truth: the state-issue log comments", s6)
-        self.assertNotIn("only has to cover the days since", s6)  # pacing still walks the chain to the window start (R1-01)
-        self.assertIn("does not shorten the walk", s6)
-        # R4-01: the decision says only "one cost ledger that is never rotated"; pacing still walks rotated issues
-        self.assertNotIn("no reader has to walk rotated state issues", s6)
-        self.assertNotIn("not the state issues", s6)
-        # R4-02: no cadence or pre-rotation duty without an owner decision
-        self.assertNotIn("at least once a week", s6)
-        self.assertNotIn("before a state issue is rotated", s6)
-        # R4-03: the ledger holds what ledger-add brought in, not every row ever posted
-        self.assertNotIn("holds every `metrics:session` row", s6)
-        self.assertIn("brought in by `ledger-add`", s6)
+        s6 = " ".join(text.split("## 6. Metrics and incidents", 1)[1].split("### 6.2", 1)[0].split())
+        self.assertIn("state-issue chain", s6)
+        self.assertIn("unreadable state issue inside that window", s6)
+        self.assertIn("re-archived session", s6)
 
 
 def reply(sid, status="IDLE", role="implementer", cost="1.25", **extra):
@@ -2343,8 +2076,6 @@ class RearchivePacingTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.ledger = Path(self.tmp.name, "cost-ledger.txt")
-        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
 
     def pace(self, *comment_lists, extra=()):
         paths = []
@@ -2400,24 +2131,7 @@ class RearchivePacingTests(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         argv = ["pacing", "--state-issue", "30", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
                 "--orchestrator-rate", "4", "--worker-rate", "2"]
-        with mock.patch.object(am, "fetch_issue", lambda n: issues[n]), mock.patch.object(am, "LEDGER_FILE", self.ledger), \
-                redirect_stdout(out), redirect_stderr(err):
-            code = am.main(argv)
-        figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
-        self.assertEqual((code, figures["spent_usd"], figures["sessions_counted"]), (0, "1.58", "2"), err.getvalue())
-
-    def test_a_ledger_holding_both_rows_counts_the_later_one_and_the_chain_replay_changes_nothing(self):
-        paths = [str(Path(self.tmp.name, f"in{n}.json")) for n in range(2)]
-        for path, c in zip(paths, (self.early(), self.late()), strict=True):
-            Path(path).write_text(json.dumps([c]), encoding="utf-8")
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                self.assertEqual(am.main(["ledger-add", "--ledger", str(self.ledger), path]), 0)
-        issues = {30: ("State.\n", [self.early(), self.late()])}
-        out, err = io.StringIO(), io.StringIO()
-        argv = ["pacing", "--state-issue", "30", "--resets-at", self.RESETS, "--now", self.NOW, "--budget", "1910",
-                "--orchestrator-rate", "4", "--worker-rate", "2"]
-        with mock.patch.object(am, "fetch_issue", lambda n: issues[n]), mock.patch.object(am, "LEDGER_FILE", self.ledger), \
-                redirect_stdout(out), redirect_stderr(err):
+        with mock.patch.object(am, "fetch_issue", lambda n: issues[n]), redirect_stdout(out), redirect_stderr(err):
             code = am.main(argv)
         figures = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
         self.assertEqual((code, figures["spent_usd"], figures["sessions_counted"]), (0, "1.58", "2"), err.getvalue())
@@ -2443,10 +2157,7 @@ class RearchivePacingTests(unittest.TestCase):
         self.assertEqual(self.pace([self.early()], extra=self.live("0.10"))[1]["spent_usd"], "1.33")  # lower: the posted row stands
         self.assertEqual(self.pace([self.early()], extra=self.live("0.50", "new"))[1]["spent_usd"], "1.83")  # not posted: all of it
 
-    def test_the_ledger_preamble_and_the_csv_text_describe_the_re_archive_rule(self):  # R1-02
-        flat = " ".join(am.LEDGER_PREAMBLE.split())
-        self.assertNotIn("another cost is an error", flat)
-        self.assertIn("re-archive", flat)
+    def test_the_csv_text_describes_the_re_archive_rule(self):  # R1-02
         text = (ROOT / "docs/ORCHESTRATION.md").read_text(encoding="utf-8")
         self.assertNotIn("duplicate `session_id`s and duplicate", " ".join(text.split()))
 
@@ -2459,79 +2170,6 @@ class RearchivePacingTests(unittest.TestCase):
         with redirect_stdout(out), redirect_stderr(err):
             code = am.main(["calibrate", "--resets-at", WINDOW, "--budget", "1600", *paths])
         self.assertEqual((code, err.getvalue()), (0, ""))
-
-
-class RearchiveLedgerTests(unittest.TestCase):
-    """M1-268: `ledger-add` appends a cumulative re-archive and keeps the earlier row; the ledger stays append-only."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.ledger = Path(self.tmp.name, "cost-ledger.txt")
-        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
-
-    def add(self, *comments):
-        path = Path(self.tmp.name, "c.json")
-        path.write_text(json.dumps(list(comments)), encoding="utf-8")
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            code = am.main(["ledger-add", "--ledger", str(self.ledger), str(path)])
-        return code, out.getvalue(), err.getvalue()
-
-    def costs(self):
-        groups, errors = am.parse_ledger(self.ledger.read_text(encoding="utf-8"), "ledger")
-        self.assertEqual(errors, [])
-        return [r["cost_usd"] for _, _, body in groups for r in am.build([body], ["ledger"], only=("session",))[0]]
-
-    def first(self):
-        return metrics_comment(1, "2026-11-29T12:57:00Z", resess("s", "0.33"))
-
-    def second(self):
-        return metrics_comment(2, "2026-11-29T17:16:00Z", resess("s", "0.58", "11,21,31,41"))
-
-    def test_an_increasing_re_archive_is_appended_and_both_rows_are_kept(self):
-        self.assertEqual(self.add(self.first())[0], 0)
-        before = self.ledger.read_bytes()
-        code, out, err = self.add(self.second())
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("1 added", out)
-        self.assertEqual(self.costs(), ["0.33", "0.58"])
-        self.assertTrue(self.ledger.read_bytes().startswith(before))  # append-only: the old bytes stay as they are
-
-    def test_a_re_archive_in_the_same_run_is_appended_after_the_first_row(self):
-        code, _, err = self.add(self.second(), self.first())
-        self.assertEqual((code, err), (0, ""))
-        self.assertEqual(self.costs(), ["0.33", "0.58"])
-
-    def test_an_older_comment_arriving_after_the_later_row_is_skipped_as_superseded(self):
-        self.add(self.second())
-        before = self.ledger.read_bytes()
-        code, out, err = self.add(self.first())
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("0 added", out)
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_running_it_again_over_both_comments_adds_nothing(self):
-        self.add(self.first(), self.second())
-        before = self.ledger.read_bytes()
-        code, out, err = self.add(self.first(), self.second())
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("0 added", out)
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_a_lower_re_archive_fails_and_leaves_the_file_untouched(self):
-        self.add(self.second())
-        before = self.ledger.read_bytes()
-        code, _, err = self.add(metrics_comment(3, "2026-11-30T10:00:00Z", resess("s", "0.40", "12,22,32,42")))
-        self.assertEqual(code, 1)
-        self.assertIn("duplicate session_id 's'", err)
-        self.assertEqual(self.ledger.read_bytes(), before)
-
-    def test_a_higher_cost_with_a_lower_token_count_fails(self):
-        self.add(self.first())
-        code, _, err = self.add(metrics_comment(3, "2026-11-30T10:00:00Z", resess("s", "0.58", "10,20,30,39")))
-        self.assertEqual(code, 1)
-        self.assertIn("duplicate session_id 's'", err)
 
 
 class UnrowedTests(unittest.TestCase):
@@ -2594,7 +2232,7 @@ class UnrowedTests(unittest.TestCase):
                 text = json.dumps(reply("session_a", cost="__COST__")).replace('"__COST__"', raw)
                 self.assertEqual(self.run_unrowed([text], comments=[[]])[1], f"session_a | implementer | {shown}\n")
 
-    def test_a_session_with_a_row_in_the_ledger_is_not_listed(self):
+    def test_a_session_with_a_row_in_a_metrics_file_is_not_listed(self):
         self.assertEqual(self.run_unrowed([reply("session_a", "COMPLETED")], ledger=[self.ledger("session_a")], comments=[[]])[:2],
                          (0, ""))
 
@@ -2661,7 +2299,7 @@ class UnrowedTests(unittest.TestCase):
                 self.assertEqual((code, out), (1, ""))
                 self.assertIn(why, err)
 
-    def test_a_malformed_ledger_row_or_unreadable_file_fails(self):
+    def test_a_malformed_metrics_file_row_or_unreadable_file_fails(self):
         code, out, err = self.run_unrowed([reply("session_a")], ledger=["# metrics:session\nnot,a,header\n1,2,3\n"], comments=[[]])
         self.assertEqual((code, out), (1, ""))
         self.assertIn("l0.txt", err)
@@ -2714,8 +2352,6 @@ class MetricsIssueTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
-        self.ledger = self.dir / "cost-ledger.txt"
-        self.ledger.write_text(am.LEDGER_PREAMBLE, encoding="utf-8")
 
     def world(self, argv, issues=None, opened=(), numbers=None, list_fail=None):
         """Runs argv with `issues` as {number: comments}; `opened` and `numbers` are the metrics issues."""
@@ -2732,7 +2368,7 @@ class MetricsIssueTests(unittest.TestCase):
             return list(opened), sorted(opened if numbers is None else numbers)
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(am, "fetch_issue", fetch), mock.patch.object(am, "metrics_issues", listed), \
-                mock.patch.object(am, "LEDGER_FILE", self.ledger), redirect_stdout(out), redirect_stderr(err):
+                redirect_stdout(out), redirect_stderr(err):
             code = am.main(list(argv))
         return code, out.getvalue(), err.getvalue()
 
@@ -2782,30 +2418,19 @@ class MetricsIssueTests(unittest.TestCase):
         for sid in ("session_a", "session_b"):
             (path := self.dir / f"{sid}.json").write_text(json.dumps(reply(sid)), encoding="utf-8")
             replies.append(path)
-        argv = ["unrowed", "--state-issue", "30", "--now", self.AT, "--ledger", str(self.ledger), *map(str, replies)]
+        (no_files := self.dir / "none.txt").write_text("", encoding="utf-8")  # the repo's metrics files stay out
+        argv = ["unrowed", "--state-issue", "30", "--now", self.AT, "--ledger", str(no_files), *map(str, replies)]
         code, out, err = self.world(argv, issues, opened=[50])
         self.assertEqual((code, [line.split(" | ")[0] for line in out.splitlines()]), (0, ["session_b"]), err)
 
-    def test_ledger_add_without_files_reads_the_state_issues_and_the_metrics_issue(self):
-        issues = {30: [self.rows(1, ("a", "1.00"))], 20: [self.rows(2, ("b", "2.00"))],
-                  50: [self.rows(3, ("a", "1.00"), ("c", "3.00"))]}
-        with mock.patch.object(am.merge_ready, "find_state_issues", return_value=(30, 20)), \
+    def test_pacing_without_a_state_issue_that_can_be_told_names_the_way_out(self):
+        no_state = am.merge_ready.StateIssueError("no single open issue")
+        with mock.patch.object(am.merge_ready, "find_state_issues", side_effect=no_state), \
                 mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"):
-            code, out, err = self.world(["ledger-add", "--ledger", str(self.ledger)], issues, opened=[50])
-        self.assertEqual((code, "3 added, 1 already" in out), (0, True), out + err)
-
-    def test_ledger_add_without_files_names_an_unreadable_source_and_adds_nothing(self):
-        row, no_state = self.rows(1, ("a", "1.00")), am.merge_ready.StateIssueError("no single open issue")
-        for find, issues, kw, said in (({"return_value": (30,)}, {}, {}, "#30"),
-                                       ({"return_value": (30,)}, {30: [row]}, {"list_fail": "the list is down"}, "the list is down"),
-                                       ({"return_value": (30,)}, {30: [row]}, {"opened": [99]}, "#99"),
-                                       ({"side_effect": no_state}, {}, {}, "no single open issue")):
-            with self.subTest(said=said), mock.patch.object(am.merge_ready, "find_state_issues", **find), \
-                    mock.patch.object(am.repo_slug, "resolve", return_value="bondo/tally"):
-                code, out, err = self.world(["ledger-add", "--ledger", str(self.ledger)], issues, **kw)
-                self.assertEqual((code, out, said in err), (1, "", True), err)
-                self.assertNotIn("--state-issue", err)  # ledger-add has no such option
-                self.assertEqual(self.ledger.read_text(encoding="utf-8"), am.LEDGER_PREAMBLE)
+            code, out, err = self.world([a for a in self.PACE if a not in ("--state-issue", "30")])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("no single open issue", err)
+        self.assertIn("pass --state-issue", err)
 
     def test_metrics_issue_target_and_comments(self):
         target = ["metrics-issue", "target", "--state-issue", "30"]
