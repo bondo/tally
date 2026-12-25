@@ -1069,7 +1069,7 @@ const SCREENS = [
     f: s => openList(s, { l: SHOPPING, items: PLAIN, overlay: orderDialog(s, { small: s === S.da }) }) },
   { id: '87', t: 'Lists, with packing lists and trips', draft: true, refs: 'PACK-01.5, TRIP-02.1, M4. Both are among the other lists, in the chosen order. New for every row: the icon of its type comes first, so the names line up. A packing list has no progress, only how many items are on it. A trip says how much is packed. Both can be pinned, archived and shared like any list.',
     f: s => typedLists(s) },
-  { id: '88', t: 'Lists, show one type', draft: true, refs: 'LIST-07, M4. The menu of the sort and filter icon as it is today, with two more types: Packing lists and Trips. The chip and the message for a type without lists work as for the others ("No packing lists", "No trips").',
+  { id: '88', t: 'Lists, show one type', draft: true, refs: 'LIST-07.6, M4. The menu of the sort and filter icon as it is today, with two more types: Packing lists and Trips. The chip and the message for a type without lists work as for the others ("No packing lists", "No trips").',
     f: s => typedLists(s, { overlay: sortMenu(s) }) },
   { id: '89', t: 'New list, a packing list', draft: true, refs: 'PACK-01.1, LIST-02, M4. The dialog of today with two more types. Create makes a private, empty packing list and opens it (92).',
     f: s => typedLists(s, { overlay: newListDialog(s, 'packing', 'Camping') }) },
@@ -1113,11 +1113,11 @@ const SCREENS = [
     f: s => trip(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.undonePacked('Regntøj')) }) },
   { id: '109', t: 'Undo after a conflict about a number', draft: true, refs: 'SYNC-04.1, M4. Anna and I changed the number of "Kaffefiltre" without seeing each other\'s change: she wrote 6, I wrote 12 and mine won. Undo shows hers, Redo brings mine back. Built like 48. The same on a packing list, with the whole text: "“Kaffefiltre”, 2 per night".',
     f: s => trip(s, { items: TRIP.map(i => i.n === 'Kaffefiltre' ? { ...i, k: 6 } : i), fabOn: false, undo: { u: true, r: true }, overlay: snack(s.otherNumber('Anna', 'Kaffefiltre', 6), s.redo) }) },
-  { id: '110', t: 'A trip at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, M4. Font scale 200 %: names wrap before the number, the parts of the top line wrap between them, and Undo and Redo go on a line of their own.',
+  { id: '110', t: 'A trip at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, TRIP-02.1, M4. Font scale 200 %: names wrap before the number, the parts of the top line wrap between them, and Undo and Redo go on a line of their own.',
     f: s => trip(s, { name: 'Bornholm', wrap: true }) },
-  { id: '111', t: 'Add an item at 200 % font', draft: true, fontScale: 2, tall: 900, refs: 'LANG-01, M4. Screen 93 at font scale 200 %, drawn taller than a phone; on a phone the sheet scrolls and its buttons stay in view.',
+  { id: '111', t: 'Add an item at 200 % font', draft: true, fontScale: 2, tall: 900, refs: 'LANG-01, PACK-01.2, M4. Screen 93 at font scale 200 %, drawn taller than a phone; on a phone the sheet scrolls and its buttons stay in view.',
     f: s => packList(s, { fabOn: false, overlay: packSheet(s, { n: 'T-shirts', a: 1, p: 1, q: true }, { focus: 'n' }) }) },
-  { id: '112', t: 'Start a trip at 200 % font', draft: true, fontScale: 2, tall: 860, refs: 'LANG-01, M4. Screen 96 at font scale 200 %, drawn taller than a phone; on a phone it scrolls. Nights and People stand under each other when they do not fit side by side.',
+  { id: '112', t: 'Start a trip at 200 % font', draft: true, fontScale: 2, tall: 860, refs: 'LANG-01, TRIP-01.1, M4. Screen 96 at font scale 200 %, drawn taller than a phone; on a phone it scrolls. Nights and People stand under each other when they do not fit side by side.',
     f: s => startForm(s) },
 ];
 
