@@ -766,16 +766,37 @@ def _ci(runs, draft=False):
     return "pending" if len(done) < len(latest) or not draft and merge_ready.slow_unrun(latest) else "green"
 
 
-def _delta(api, repo, reviewed, head):
-    """{lines, files, merge} of reviewed..head from the compare; None when it is not a plain run of commits ahead of the reviewed head."""
-    c = api.get(f"repos/{repo}/compare/{reviewed}...{head}")
+def _only_main(follow, number, reviewed, head):
+    """Whether every commit after `reviewed` is an update-branch merge of main by merge_ready's rule (git's automatic merge, nothing added), the
+    rule `spawn_msg.py recheck` takes such a head by (M2-295). False without a merge_tree_for; an unreadable answer raises."""
+    api, repo = follow["api"], follow["repo"]
+    if not follow.get("merge_tree_for"):
+        return False
+    commits = api.pages(f"repos/{repo}/pulls/{number}/commits")
+    approved = [c["sha"] for c in commits if c["sha"].startswith(reviewed)]
+    if len(approved) != 1:
+        return False
+    merge_tree = follow["merge_tree_for"](number)
+    return not merge_ready.update_branch_problems(api, repo, merge_ready.BASE, head, approved[0], commits, merge_tree)
+
+
+def _delta(follow, number, reviewed, head):
+    """{lines, files, merge, only_main} of reviewed..head; None when it is not a run of commits ahead of the reviewed head that can be told:
+    a compare that is cut (main brought too much) still counts when the head only took main, and then its lines and files are not all of it."""
+    c = follow["api"].get(f"repos/{follow['repo']}/compare/{reviewed}...{head}")
     commits, files = c["commits"], c["files"]
-    if c["status"] not in ("ahead", "identical") or c["total_commits"] != len(commits) or len(files) >= 300:  # 300 files: the list is cut
+    if c["status"] not in ("ahead", "identical"):
+        return None
+    cut = c["total_commits"] != len(commits) or len(files) >= 300  # 300 files: the list is cut
+    merge = any(len(m.get("parents", [])) > 1 for m in commits)
+    only_main = (merge or cut) and bool(_try(lambda: _only_main(follow, number, reviewed, head)))  # a failed read is new work
+    if cut and not only_main:
         return None
     return {
         "lines": sum(f["additions"] + f["deletions"] for f in files),
         "files": [f["filename"] for f in files],
-        "merge": any(len(m.get("parents", [])) > 1 for m in commits),
+        "merge": merge or only_main,
+        "only_main": only_main,
     }
 
 
@@ -843,7 +864,7 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     ]
     api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
     files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
-    delta = _try(lambda: _delta(api, repo, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
+    delta = _try(lambda: _delta(follow, n, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
     labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
     return {
         **facts,

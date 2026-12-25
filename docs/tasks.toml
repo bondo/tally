@@ -9366,12 +9366,23 @@ notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 
 id = "M2-295.1"
 title = "Tooling: pr_next.py names the recheck for a head that only took main"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-295"]
 notes = "Found by M2-295. spawn_msg.py recheck now takes a head that only took main, but pr_next.py _delta_step still answers a full reviewer for any merge commit in reviewed..head, and ORCHESTRATION 7.2.3 item 2 and the recheck-reviewer session line of agents/roles.yaml name only a small fix-only or docs-only commit. Decide whether that head needs a round at all, then make the three agree; tests first in scripts/test_pr_next.py, with the negative case of a merge beside new work. Tooling env"
+
+[[task]]
+id = "M2-295.2"
+title = "Tooling: pr_next.py keeps a batch approval that stands after update-branch merges"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-295.1"]
+notes = "Found by M2-295.1. pr_next.py _approved takes only a batch approval record of the current head, but D2 (ORCHESTRATION 7.5) lets a record stand when only update-branch merges of main followed, as the refusal line of _behind says. So after the recheck of such a head next_step asks for a new approver or low-risk record. Tests first in scripts/test_pr_next.py, with the negative case of new work after the approved head. Tooling env"
 
 [[task]]
 id = "M3-25"

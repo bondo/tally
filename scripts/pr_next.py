@@ -3,8 +3,8 @@
 
 Encodes orchestrator-card.md steps 8 to 11, ORCHESTRATION 7.2.3 and 7.5, agents/roles.yaml (reviewer or recheck-reviewer) and
 docs/DECISIONS.md MG4 and MG7, so the orchestrator reads one line instead of re-deriving them. It only reports: no spawn, label or merge.
-It fails closed: whatever it cannot decide (no round, an unparsed comment, an unknown verdict, an unreadable compare, a merge commit in the
-range, unknown CI or files) is a full reviewer.
+It fails closed: whatever it cannot decide (no round, an unparsed comment, an unknown verdict, an unreadable compare, a merge commit beside
+new work, unknown CI or files) is a full reviewer.
 
 A merge_ready.py refusal is read the same way (`refusal`): one `NEXT:` line per action, and `NEXT: read the refusal` for a reason it does not know,
 one of another PR, or a mix with an unknown one (M1-263.2).
@@ -24,7 +24,7 @@ FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|nu
 round (null when the PR has no round comment: orch_wake.py reads all its comments when the inbox window has none, M2-292), verdicts
 (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
-needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
+needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
@@ -94,13 +94,20 @@ def _same(head: str, reviewed: str) -> bool:
     return len(reviewed) >= 7 and (head.startswith(reviewed) or reviewed.startswith(head))
 
 
+def _only_main(f: dict[str, Any]) -> bool:
+    """Every commit after the reviewed head is an update-branch merge of main: orch_wake.py judges it by merge_ready.py's rule (M2-295.1)."""
+    return isinstance(f["delta"], dict) and f["delta"].get("only_main") is True
+
+
 def _delta_step(f: dict[str, Any]) -> str:
-    """The review of a head that moved past the reviewed one: recheck-reviewer for a small fix, else a full reviewer."""
+    """The review of a head that moved past the reviewed one: recheck-reviewer for a small fix or only merges of main, else a full reviewer."""
     d = f["delta"]
     if not isinstance(d, dict) or not isinstance(d.get("lines"), int) or not isinstance(d.get("files"), list):
         return _full("the compare reviewed..head is unavailable, so the new commits cannot be sized")
+    if _only_main(f):  # nothing of the PR is new, so main's lines are not sized
+        return f"recheck-reviewer (only merges of main since the reviewed head): reviewed {f['reviewed'][:7]}..{f['head'][:7]}"
     if d.get("merge"):
-        return _full("a merge commit is in reviewed..head (a main merge or update-branch), so the change cannot be sized")
+        return _full("a merge commit that is more than an update-branch merge of main is in reviewed..head, so the change cannot be sized")
     limit = SMALL_TESTS_DOCS if d["files"] and all(_kind(n) != "code" for n in d["files"]) else SMALL_CODE
     if d["lines"] <= limit:
         return f"recheck-reviewer (delta of {d['lines']} lines, limit {limit}): reviewed {f['reviewed'][:7]}..{f['head'][:7]}"
@@ -174,9 +181,9 @@ def next_step(f: dict[str, Any]) -> str:
         return _full(f"unknown verdict {sorted(kinds)}")
     if not f["reviewed"]:
         return _full("the reviewed head is unknown")
-    if not _same(f["head"], f["reviewed"]):
-        return _delta_step(f)
     open_ = f["above_nit"] > 0 or f["goldens"] == "not_intended"
+    if not _same(f["head"], f["reviewed"]) and not (open_ and _only_main(f)):  # merging main fixes no finding: the reviewed head's step stands
+        return _delta_step(f)
     if open_:
         return _open_step(f)
     accepted = f["accepted"] and _same(f["reviewed"], f["accepted"])
