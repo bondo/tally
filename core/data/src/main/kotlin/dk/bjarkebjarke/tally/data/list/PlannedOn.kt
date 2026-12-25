@@ -1,0 +1,54 @@
+package dk.bjarkebjarke.tally.data.list
+
+import com.google.firebase.firestore.DocumentSnapshot
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.KeptLists
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.TallyList
+
+/** What an item change was planned on, and so what becomes of it (M2-128.4.2.2.5). */
+internal enum class Planned {
+    /** The phone's copy of its item, or none for an add: queued. */
+    Copy,
+
+    /** The item as it is kept ([keptItem]), the copy having none: held if something gives it back, else queued. */
+    Kept,
+}
+
+/**
+ * The open list as a change of its items is planned on it: [cachedList], or, when the copy has none, what is kept of
+ * one the server refused ([KeptLists]), which counts the items it shows for the cap of M2.md L8.
+ */
+internal suspend fun FirestoreSession.openList(listId: String): TallyList? {
+    val copy = cachedList(listId) // before the kept one: a denial is noted before the copy is without the list
+    return keptLists.kept.value[listId]
+        ?.list
+        ?.let { copy?.copy(itemCount = it.itemCount) ?: it } ?: copy
+}
+
+/** [itemId] as it is kept of a new list the server refused, with what the user changed; null when it is not. */
+internal fun FirestoreSession.keptItem(
+    listId: String,
+    itemId: String,
+): ListItem? =
+    keptLists.kept.value[listId]
+        ?.items
+        ?.find { it.id == itemId }
+
+/** The [item] a change is planned on: [doc], the phone's copy of it, or null, then as it is kept ([keptItem]). */
+internal class PlannedOn(
+    val item: ListItem,
+    val doc: DocumentSnapshot?,
+) {
+    val planned get() = if (doc == null) Planned.Kept else Planned.Copy
+}
+
+/** What a change of [itemId] is planned on; null when it is neither in the phone's copy nor kept. */
+internal suspend fun FirestoreSession.plannedOn(
+    listId: String,
+    itemId: String,
+): PlannedOn? {
+    val doc = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }
+    val copy = doc?.let(::item)
+    return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }) }
+}

@@ -29,7 +29,7 @@ import java.time.Instant
 
 /**
  * What a write does: [change] of [item], the phone's copy it was planned on (null: not there), which [undoes] or
- * [redoes] a step; [was]: as [Wanted.was], for an edit.
+ * [redoes] a step; [was]: as [Wanted.was], for an edit; [planned]: on what.
  */
 internal class Made(
     val item: ListItem?,
@@ -37,6 +37,7 @@ internal class Made(
     val was: Instant? = null,
     val undoes: String? = null,
     val redoes: String? = null,
+    val planned: Planned = Planned.Copy,
 )
 
 /**
@@ -79,11 +80,11 @@ internal class FirestoreItemSteps(
         made: Made,
     ) {
         val history = session.histories.of(uid, listId)
-        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was))
+        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was, made.planned))
         val itemId = batch.change.itemId
         val id = history.note(itemId, made.item, made.change, made.undoes, made.redoes)
         try {
-            commits.commit(listId, batch, fields, uid, Noted(made.was, history, id))
+            commits.commit(listId, batch, fields, uid, Noted(made.was, made.planned, history, id))
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
             // in the turn of the answer: one turn later, snapshots from after it may have been seen
             copy.addOnCompleteListener({ it.run() }) { history.settled(id) }

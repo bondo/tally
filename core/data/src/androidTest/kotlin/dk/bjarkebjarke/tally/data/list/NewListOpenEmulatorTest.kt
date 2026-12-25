@@ -2,12 +2,13 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
-import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
 import dk.bjarkebjarke.tally.domain.list.ItemTick
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -37,6 +39,7 @@ import org.junit.runner.RunWith
 class NewListOpenEmulatorTest {
     private val new = NewListItemsEmulatorTest()
     private val screen = OpenListAccessEmulatorTest()
+    private lateinit var milk: ListItem
 
     @Before
     fun setUp() = new.setUp()
@@ -83,35 +86,93 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Milk", "Another")
         }
 
-    // R1-02 of #1502: neither the list nor its item is in the phone's copy. A Save that changes nothing loses nothing.
+    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // Neither the list nor Milk is in the phone's copy. A Save that changes nothing sends nothing.
     @Test
-    fun aSaveOfAnItemOfARefusedListIsToldOfAsNotSaved() =
+    fun anAddAndASaveWhileTheListIsRefusedAreThereOnceItIsSentAgain() =
         openWhileRefused { id, shown, answer ->
-            val milk = (shown.value as OpenList.Open).items.single()
-            assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Milk"), false))
-            assertEquals(emptyList<ItemDenial>(), new.told)
-            assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Milk"), true))
-            new.assertToldOfAsNotSaved(id, milk.id)
+            saved(id, milk, "Milk", false)
+            val eggs = milk.copy(id = new.add(id, "Eggs"), name = "Eggs")
+            saved(id, milk, "Oat milk", true)
+            saved(id, eggs, "Brown eggs", false)
             answer.setResult(Unit)
-            new.settled()
-            new.assertThere(id, listOf("Milk"), have = 0)
+            sent(id, listOf("Oat milk", "Brown eggs"), have = 1)
+            shown.untilItems("Oat milk", "Brown eggs")
         }
 
-    @Test // offline before it is sent again: the copy has the list again, not yet its item
-    fun aSaveOfAnItemOfAListSentAgainIsToldOfAsNotSavedNotAsRemoved() =
-        openWhileRefused { id, shown, answer ->
-            val milk = (shown.value as OpenList.Open).items.single()
-            val db = new.on.session.firestore()
+    // trace: M2-128.4.2.2.5 SYNC-01.2
+    @Test // the copy has the list again, not yet Milk
+    fun aSaveWhileTheListIsSentAgainAndThePhoneIsOfflineIsThereInTheEnd() =
+        openWhileRefused { id, _, answer ->
             db.disableNetwork().await()
             answer.setResult(Unit)
-            withTimeout(WAIT_MS) { while (new.items.add(id, ItemFields("Eggs")) !is ItemAdd.Added) delay(POLL_MS) }
-            shown.untilItems("Eggs")
-            assertEquals(ItemSave.Failed, new.items.save(id, milk, ItemFields("Oat milk"), false))
-            new.assertToldOfAsNotSaved(id, milk.id)
+            until { new.on.session.cachedList(id) != null }
+            saved(id, milk, "Oat milk", true)
+            assertEquals(
+                0,
+                new.on.session
+                    .cachedList(id)
+                    ?.haveCount,
+            ) // as the home shows it, with no item
             db.enableNetwork().await()
-            new.settled()
-            new.assertThere(id, listOf("Milk", "Eggs"), have = 0) // and nothing more told of
-            shown.untilItems("Milk", "Eggs")
+            sent(id, listOf("Oat milk"), have = 1)
+        }
+
+    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // The held tick and rename alone: with no connection for the check they are sent as any change made offline.
+    @Test
+    fun aHeldSaveWhoseCheckIsOfflineIsSentAllTheSame() =
+        openWhileRefused { id, _, answer ->
+            saved(id, milk, "Oat milk", true)
+            new.read = TaskCompletionSource<Unit>().also { it.setException(NewListItemsEmulatorTest.OFFLINE) }
+            answer.setResult(Unit)
+            sent(id, listOf("Oat milk"), have = 1)
+        }
+
+    // trace: M2-128.4.2.2.5 SYNC-01.2
+    // #1518: the list landed, its answer was lost; found, its items wait for read-backs of their own.
+    @Test
+    fun aSaveWhileTheItemOfAListFoundOnTheServerIsReadBackIsThereInTheEnd() =
+        openWhileRefused(listens = true, landed = true) { id, _, answer ->
+            val read = TaskCompletionSource<Unit>().also { new.read = it }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            saved(id, milk, "Oat milk", true)
+            read.setResult(Unit)
+            sent(id, listOf("Oat milk"), have = 1)
+        }
+
+    // trace: M2-128.4.2.2.5 SYNC-02.6
+    @Test // one message, "3 changes could not be saved": the list, Milk and Eggs, not the Saves
+    fun ofAListRefusedForGoodAnAddMadeMeanwhileIsToldOfAndASaveIsNot() =
+        openWhileRefused(listens = true) { id, shown, answer ->
+            val eggs = new.add(id, "Eggs")
+            saved(id, milk, "Oat milk", true)
+            FirebaseEmulator.loadWritesDeniedRules()
+            try {
+                answer.setResult(Unit)
+                new.settled()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            with(screen) { shown.until("never saved") { it == OpenList.NeverSaved } }
+            assertEquals(listOf(null, milk.id, eggs).map { ItemDenial(id, it, DeniedWrite.Rejected) }, new.told)
+        }
+
+    // trace: M2-128.4.2.2.5 SYNC-02.3
+    @Test
+    fun aSaveOfAnItemSomeoneRemovedFromAListRefusedBeforeStillSaysSo() =
+        openWhileRefused { id, shown, answer ->
+            new.add(id, "Eggs")
+            answer.setResult(Unit)
+            sent(id, listOf("Milk", "Eggs"), have = 0)
+            EmulatorRest.commitAsAdmin(
+                JSONObject().put("delete", EmulatorRest.document("lists/$id/items/${milk.id}")),
+                update("lists/$id", "itemCount" to int(1)),
+            )
+            shown.untilItems("Eggs")
+            assertEquals(ItemSave.Removed, new.items.save(id, milk, ItemFields("Oat milk"), true))
+            assertEquals(listOf(ItemDenial.gone(id, milk)), new.told)
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
@@ -162,24 +223,43 @@ class NewListOpenEmulatorTest {
             coroutineScope { with(screen) { opened(id, new.items) { block(id, it) } } }
         }
 
-    /** A new list with the item Milk, open and refused, for [block]; its read-back waits for the answer. */
+    /**
+     * A new list with the item Milk, open and refused, for [block]; its read-back waits for the answer. When [landed]
+     * an earlier send of the list did, whose answer was lost.
+     */
     private fun openWhileRefused(
         listens: Boolean = false,
+        landed: Boolean = false,
         block: suspend (String, MutableStateFlow<OpenList>, TaskCompletionSource<Unit>) -> Unit,
     ) = new.refusedTillReadBack { id, answer ->
+        if (landed) {
+            val uid = checkNotNull(new.on.auth.currentUser).uid
+            ListCommits(new.on.session, new.on.auth, {}).commit(id, NewListItemsEmulatorTest.FILMS, uid)
+            db.waitForPendingWrites().await()
+        }
         coroutineScope {
             val shown = MutableStateFlow<OpenList>(OpenList.Loading)
             lateinit var opened: Job
             new.refused(id, listens = listens) {
                 opened = launch { new.items.open(id).collect { shown.value = it } }
                 shown.untilItems("Milk")
+                milk = (shown.value as OpenList.Open).items.single()
             }
             new.settled() // both denials reached the phone's code
-            shown.untilItems("Milk")
+            if (!landed) shown.untilItems("Milk") // else the copy has the list, and not Milk
             block(id, shown, answer)
             opened.cancel()
         }
     }
+
+    private val db get() = new.on.session.firestore()
+
+    private suspend fun saved(
+        id: String,
+        opened: ListItem,
+        name: String,
+        have: Boolean,
+    ) = assertEquals(ItemSave.Saved, new.items.save(id, opened, ItemFields(name), have))
 
     /**
      * Every change was sent, or found not needed: [names] are there, nothing is told of, and nothing is kept once the
