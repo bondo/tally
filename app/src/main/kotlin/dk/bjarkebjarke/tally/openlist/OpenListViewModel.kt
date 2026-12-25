@@ -333,7 +333,7 @@ class OpenListViewModel(
             // flowOn moves what is above it: the snapshots become items off the main thread, the rest stays on it.
             // No queue: a snapshot waits for the one before it to be taken, so the data layer can drop stale ones
             items.open(id).onEach(seenNames::see).flowOn(work.background).buffer(Channel.RENDEZVOUS).onEach {
-                if (it == OpenList.AccessLost) {
+                if (it == OpenList.AccessLost) { // not NeverSaved: its denials tell of it (SYNC-02.6)
                     info.value = OpenListNotice.ListGone
                     elsewhere.lost(id)
                 }
@@ -387,7 +387,7 @@ class OpenListViewModel(
                 OpenListUiState.NotOnPhone
             }
 
-            OpenList.AccessLost -> {
+            OpenList.AccessLost, OpenList.NeverSaved -> {
                 OpenListUiState.Gone
             }
 

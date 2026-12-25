@@ -13,9 +13,11 @@ a commit sha with a version tag comment.
 
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -930,7 +932,9 @@ TASKS_CHECKERS = {
 
 
 class RunnerList(unittest.TestCase):
-    """The `tasks` job may list its commands in one step, which the checks read as one `run:` step per command. trace: M2-224"""
+    """The `tasks` job lists its commands in one step, which the checks read as one `run:` step per command. trace: M2-224"""
+
+    setUp, edit, flagged = Rules.setUp, Rules.edit, Rules.flagged
 
     def test_the_runner_step_reads_as_one_step_per_command(self):
         text = runner_job("python3 -I scripts/a.py", "# a comment", "", "python3 -I scripts/b.py --check")
@@ -977,9 +981,7 @@ class RunnerList(unittest.TestCase):
                 self.assertEqual(ci_jobs.expand(text), text)
 
     def test_an_expression_where_expand_drops_text_is_still_reported(self):
-        Rules.setUp(self)
-        listed = fixture.listed((ROOT / CI).read_text())
-        self.assertEqual(fixture.listed(listed), listed)  # part 3 on, the repository's ci.yml has the list itself
+        listed = (ROOT / CI).read_text()
         line = "          python3 -I scripts/test_check_ci_hardening.py\n"
         name = re.search(r"- name: [^\n]*(?=\n        run: \|\n          " + re.escape(ci_jobs.RUNNER) + ")", listed)[0]
         for expression in ("${{ secrets.ANY_NAME }}", "${{ toJSON(secrets) }}"):
@@ -997,7 +999,7 @@ class RunnerList(unittest.TestCase):
                     shutil.copytree(entry, root / entry.name)
                 else:
                     (root / entry.name).symlink_to(entry)
-            listed = fixture.listed((ROOT / CI).read_text())
+            listed = (ROOT / CI).read_text()
             for checker, test in TASKS_CHECKERS.items():
                 line = f"          python3 -I scripts/{test}.py\n"
                 self.assertEqual(listed.count(line), 1, line)
@@ -1012,6 +1014,54 @@ class RunnerList(unittest.TestCase):
                             self.assertIn(f"scripts/{test}.py", out)
                         else:
                             self.assertEqual(done.returncode, 0, out)
+
+    def test_a_cancel_sent_to_the_steps_shell_reaches_the_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mark, child = Path(tmp) / "pid", Path(tmp) / "child.py"
+            child.write_text(f"import os, time\nopen({str(mark)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
+            script = Path(tmp) / "step.sh"
+            script.write_text(f"{ci_jobs.RUNNER}\npython3 -I {child}\nEOF\n")
+            shell = subprocess.Popen(["bash", "-e", str(script)], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.addCleanup(shell.kill)
+            end = time.time() + 20
+            while not (mark.exists() and mark.read_text()) and time.time() < end:
+                time.sleep(0.02)
+            shell.send_signal(signal.SIGINT)
+            out = shell.communicate(timeout=20)[0]
+        self.assertEqual(shell.returncode, 1, out)
+        self.assertIn("stopped by SIGINT", out)
+
+    def test_the_tasks_job_runs_its_commands_through_the_runner(self):
+        ci = (ROOT / CI).read_text()
+        self.assertEqual(ci.count(ci_jobs.RUNNER), 1)
+        commands = [r for r in runs(ci_jobs.expand(ci)) if r and r.startswith("python3 -I scripts/")]
+        self.assertGreater(len(commands), 80)
+        self.assertEqual(len(commands), len(set(commands)))
+        outside = [r for r in runs(ci) if r and r.startswith("python3 -I scripts/") and "\n" not in r]
+        self.assertEqual(outside, [ALONE], "a script test runs outside the list")
+
+    def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
+        # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
+        # `git fetch` in the same checkout rewrites that file.
+        steps = runs((ROOT / CI).read_text())
+        listed = next((i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER)), None)
+        self.assertIsNotNone(listed, "the tasks job has no runner step")
+        self.assertIn(ALONE, steps[:listed])
+        self.assertNotIn(ALONE, steps[listed].splitlines())
+
+    def test_a_command_taken_out_of_the_list_is_reported(self):
+        self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
+
+    def test_a_softened_runner_step_is_reported(self):
+        self.flagged(self.edit_raw("          EOF\n", "          EOF\n        continue-on-error: true\n"), "tasks job has no step running", c.CHECK_CMD)
+
+    def edit_raw(self, old, new):
+        """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
+        shutil.copy(ROOT / CI, self.root / CI)
+        return self.edit(CI, old, new)
+
+
+ALONE = "python3 -I scripts/tasks.py validate"
 
 
 class SlowWorkflow(unittest.TestCase):
