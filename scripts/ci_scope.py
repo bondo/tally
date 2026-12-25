@@ -82,7 +82,8 @@ RUN_FILES = {
 }
 # Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (see above).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
-SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
+# M2-207.4: also the root settings of the Python linters. No Gradle gate reads them; test_ci_scope.LintConfigGradleScope holds that.
+SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
 # M2-121 (review T-04 on #1207): the `ui-part` job boots the emulator unless every changed path is in one of these places, where no emulator
 # test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
