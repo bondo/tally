@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 397/452 (87%) | 55 |
+| M2 | Inventory lists | 398/452 (88%) | 54 |
 | M3 | Undo, redo and a log of changes | 18/60 (30%) | 42 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 397/452 done (87%), 55 open.
+**Progress:** 398/452 done (88%), 54 open.
 
 ### Tasks
 
@@ -789,7 +789,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-244 | M2-FU&#58; a merge conflict on a pin line no longer locks the session that merges (#1343) | done | none | implementer |  |
 | M2-194 | Tooling&#58; the check scripts and their tests read YAML with the C parser (CI speed review, proposa… | done | none | implementer |  |
 | M2-214 | One Firestore listener helper&#58; when a sign-out closes the connection the Lists overview no longer… | done | M2-128, M2-176.1 | implementer |  |
-| M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | in progress | M2-156.1, M2-214 | implementer | [#1520](https://github.com/bondo/tally/issues/1520) |
+| M2-214.1 | One paged unshare&#58; unshareListsOf and unshareRemovedMembersLists share their query and write (r… | done | M2-156.1, M2-214 | implementer |  |
 | M2-214.2 | The last-opened prune's listeners use the one helper too (the fifth copy, after review C-08) | done | M2-214 | implementer |  |
 | M2-164 | Tooling&#58; write into the process docs that ordinary full review rounds stay on Sonnet (the trial h… | done | none | implementer |  |
 | M2-164.1 | Tooling&#58; remove the unused Sonnet review trial code and lines | done | M2-161, M2-164 | implementer |  |
@@ -990,37 +990,36 @@ flowchart LR
     n27["M2-293 Tooling: one command shows which re… (parked)"]:::parked
     n28["M2-213 One general message at the next start … (in progress)"]:::progress
     n29["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n30["M2-214.1 One paged unshare: unshareListsOf and u… (in progress)"]:::progress
-    n31["M2-224.3 Tooling: a test of scripts/test_merge_… (ready)"]:::ready
-    n32["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
-    n33["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
-    n34["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
-    n35["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
-    n36["M2-207.3 Tooling: a PR that changes only mypy.i… (in progress)"]:::progress
-    n37["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
-    n38["M2-197.1.3 Data: the Lists screen's order from m… (in progress)"]:::progress
-    n39["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
-    n40["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n41["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n43["M2-288 Tooling: from review round 2 on, the … (parked)"]:::parked
-    n44["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n45["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
-    n46["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n47["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n48["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n49["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
-    n50["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n51["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n52["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n53["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n54["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n55["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n56["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n57["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
-    n58["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::ext
+    n30["M2-224.3 Tooling: a test of scripts/test_merge_… (ready)"]:::ready
+    n31["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
+    n32["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
+    n33["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
+    n34["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
+    n35["M2-207.3 Tooling: a PR that changes only mypy.i… (in progress)"]:::progress
+    n36["M2-197.1 Data: pin and unpin a list#59; pinned list… (blocked)"]:::blocked
+    n37["M2-197.1.3 Data: the Lists screen's order from m… (in progress)"]:::progress
+    n38["M2-197.3 UI: Pin and Unpin in the list's menu, … (blocked)"]:::blocked
+    n39["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n40["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n41["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n42["M2-288 Tooling: from review round 2 on, the … (parked)"]:::parked
+    n43["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n44["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
+    n45["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n46["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
+    n47["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
+    n48["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
+    n49["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n50["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n51["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n52["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n53["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n54["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n55["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n56["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n57["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::ext
+    n54 --> n1
     n55 --> n1
-    n56 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1048,26 +1047,25 @@ flowchart LR
     n26 --> n6
     n28 --> n6
     n30 --> n6
-    n31 --> n6
+    n35 --> n6
     n36 --> n6
     n37 --> n6
     n38 --> n6
     n39 --> n6
     n40 --> n6
     n41 --> n6
-    n42 --> n6
+    n43 --> n6
     n44 --> n6
     n45 --> n6
-    n46 --> n6
+    n47 --> n6
     n48 --> n6
     n49 --> n6
     n50 --> n6
     n51 --> n6
     n52 --> n6
     n53 --> n6
-    n54 --> n6
     n7 --> n8
-    n33 --> n12
+    n32 --> n12
     n12 --> n13
     n11 --> n14
     n12 --> n15
@@ -1079,19 +1077,19 @@ flowchart LR
     n15 --> n19
     n17 --> n20
     n19 --> n20
-    n57 --> n20
+    n56 --> n20
     n18 --> n21
     n20 --> n21
     n21 --> n22
-    n11 --> n33
-    n38 --> n37
-    n37 --> n39
-    n40 --> n42
+    n11 --> n32
+    n37 --> n36
+    n36 --> n38
+    n39 --> n41
+    n48 --> n49
+    n36 --> n49
     n49 --> n50
-    n37 --> n50
-    n50 --> n51
-    n39 --> n51
-    n58 --> n51
+    n38 --> n50
+    n57 --> n50
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1531,7 +1529,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.4 | mypy --strict, step 2o&#58; the next five modules, one per-module section each (issue 40; about 366 … | done | M6-05.1.3 | implementer |  |
 | M6-05.1.5 | mypy --strict, step 2p&#58; the next five modules, one per-module section each (issue 40; about 410 … | done | M6-05.1.4 | implementer |  |
 | M6-05.1.6 | mypy --strict, step 2q&#58; four modules, one per-module section each (issue 40; about 344 errors) | done | M6-05.1.5 | implementer |  |
-| M6-05.1.7 | mypy --strict, step 2r&#58; the next three modules, one per-module section each (issue 40; about 275… | ready | M6-05.1.6 | implementer |  |
+| M6-05.1.7 | mypy --strict, step 2r&#58; the next three modules, one per-module section each (issue 40; about 275… | in progress | M6-05.1.6 | implementer | [#1530](https://github.com/bondo/tally/issues/1530) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.19 | implementer |  |
 | M6-03 | Play internal workflow&#58; each merge to main uploads an upload-key-signed AAB (version code = run… | done | M6-01, M6-02, M6-05 | implementer |  |
@@ -1545,7 +1543,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n1["M6-05.1.7 mypy --strict, step 2r: the next three… (ready)"]:::ready
+    n1["M6-05.1.7 mypy --strict, step 2r: the next three… (in progress)"]:::progress
     n2["M6-05.20 ruff format, chunk 20: the smallest s… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n1 --> n3
@@ -1656,7 +1654,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 76 | 27 |
+| Class A | 76 | 28 |
 | Class B | 44 | 9 |
 | Class C | 71 | 98 |
 
@@ -1701,7 +1699,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +38
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +37
 - **task** M2-260.1: waits on M2-260
 - **task** M2-270.2: waits on M2-O5
 - **task** M2-270.3: waits on M2-270.2
