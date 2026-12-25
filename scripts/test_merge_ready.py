@@ -3120,8 +3120,8 @@ class TasksSyncContentTests(unittest.TestCase):
     def api(self, new, base=TASKS_BASE):
         return with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=base, head=new)
 
-    def refused(self, api, reason=r"tasks\.toml"):
-        code, text = go(api, kind="tasks-sync")
+    def refused(self, api, reason=r"tasks\.toml", **kwargs):
+        code, text = go(api, kind="tasks-sync", **kwargs)
         self.assertNotEqual(code, 0, text)
         self.assertEqual(api.merged, [], "a refused PR must not be merged")
         self.assertRegex(text, reason)
@@ -3173,7 +3173,7 @@ class TasksSyncContentTests(unittest.TestCase):
         head = old.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')
         api = self.moved_api(head)
         api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"]  # main has it too
-        self.refused(api, r"M1-O1 is an owner task")
+        self.refused(api, r"M1-O1 is an owner task", docs_merge=lambda h, t, d: [])  # the merge itself is clean: the content refuses
 
     def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
         class Broken(FakeApi):
