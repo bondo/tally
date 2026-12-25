@@ -113,11 +113,178 @@ data class LogText(
 
 /** The lines of the log of changes, from the changes a page shows (M3.md H17 to H21). */
 object LogLines {
+    /** The fewest changes that are one line. */
+    private const val RUN = 3
+
+    /**
+     * [historyPrivate]: the list had recorded changes when it was shared; [firstRecord]: the earliest `since` of the
+     * list's logs, null when there is none.
+     */
     fun of(
         page: ChangeLogPage,
         viewer: LogViewer,
         historyPrivate: Boolean,
         firstRecord: Instant?,
         zone: ZoneId,
-    ): LogText = error("not built yet: $page $viewer $historyPrivate $firstRecord $zone")
+    ): LogText =
+        LogText(
+            rows(page, viewer, zone),
+            end(page, viewer, historyPrivate, firstRecord, zone),
+        )
+
+    private fun rows(
+        page: ChangeLogPage,
+        viewer: LogViewer,
+        zone: ZoneId,
+    ): List<LogRow> {
+        // Where the creator's divider goes: the share of a list that is shared now.
+        val share = viewer.historyFrom.takeIf { viewer.me == viewer.creator && viewer.members.isNotEmpty() }
+        val placed =
+            page.shown.map { change ->
+                val at = change.entry.at
+                Placed(change, at?.atZone(zone)?.toLocalDate(), share != null && at != null && at < share)
+            }
+        val rows = mutableListOf<LogRow>()
+        var start = 0
+        while (start < placed.size) {
+            val first = placed[start]
+            val previous = placed.getOrNull(start - 1)
+            if (share != null && first.beforeShare && previous?.beforeShare != true) {
+                rows += LogRow.OnlyYou(share.atZone(zone).toLocalDate())
+            }
+            if (previous == null || previous.day != first.day) rows += LogRow.Day(first.day)
+            var end = start + 1
+            while (end < placed.size && placed[end].joins(first)) end++
+            rows += lines(placed.subList(start, end), complete = end < placed.size || !page.older)
+            start = end
+        }
+        return rows
+    }
+
+    /** The rows of [same], neighbours that may be one line: that line from [RUN] on, else one each. */
+    private fun lines(
+        same: List<Placed>,
+        complete: Boolean,
+    ): List<LogRow> {
+        val kind = same.first().kind
+        return if (kind != null && same.size >= RUN) {
+            listOf(LogRow.Run(same.first().change.who, kind, same.map { line(it.change) }, complete))
+        } else {
+            same.map { LogRow.Single(it.change.who, line(it.change)) }
+        }
+    }
+
+    private class Placed(
+        val change: LoggedChange,
+        val day: LocalDate?,
+        val beforeShare: Boolean,
+    ) {
+        val kind: RunKind? = runKind(change.entry)
+
+        fun joins(first: Placed) =
+            kind != null &&
+                kind == first.kind &&
+                change.who == first.change.who &&
+                day == first.day &&
+                beforeShare == first.beforeShare
+    }
+
+    /** The kind of run [entry] can be part of; an Undo or a Redo is in none. */
+    private fun runKind(entry: LogEntry): RunKind? {
+        if (entry.mark != null) return null
+        return when (val what = entry.what) {
+            is LoggedWhat.Add -> {
+                RunKind.Added
+            }
+
+            is LoggedWhat.Removal -> {
+                RunKind.Removed
+            }
+
+            is LoggedWhat.Check -> {
+                when {
+                    entry.itemName == null -> null
+                    what.have -> RunKind.Ticked
+                    else -> RunKind.Unticked
+                }
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private fun line(change: LoggedChange): LogLine {
+        val entry = change.entry
+        return LogLine(change.logId, entry.id, entry.at, entry.mark, words(entry))
+    }
+
+    private fun words(entry: LogEntry): LineWhat =
+        when (val what = entry.what) {
+            is LoggedWhat.Add -> {
+                if (entry.mark == null) LineWhat.Added(what.item) else LineWhat.PutBack(what.item)
+            }
+
+            is LoggedWhat.Removal -> {
+                LineWhat.Removed(what.item.fields.name)
+            }
+
+            is LoggedWhat.Check -> {
+                entry.itemName?.let { LineWhat.Checked(it, what.have) } ?: LineWhat.Changed(null, null, null)
+            }
+
+            is LoggedWhat.Edit -> {
+                edit(what, entry.itemName)
+            }
+
+            is LoggedWhat.ListRenamed -> {
+                LineWhat.ListRenamed(what.from, what.to)
+            }
+
+            // A move is not among the changes a page shows (H12).
+            LoggedWhat.Move, LoggedWhat.Unknown -> {
+                LineWhat.Changed(entry.itemName, null, null)
+            }
+        }
+
+    private fun edit(
+        what: LoggedWhat.Edit,
+        name: String?,
+    ): LineWhat {
+        val (before, after) = what
+        val release = years(before.releaseYear, after.releaseYear)
+        val reRelease = years(before.reReleaseYear, after.reReleaseYear)
+        return if (before.name != after.name) {
+            LineWhat.Renamed(before.name, after.name, release, reRelease)
+        } else {
+            LineWhat.Changed(name, release, reRelease)
+        }
+    }
+
+    private fun years(
+        from: Int?,
+        to: Int?,
+    ) = if (from == to) null else YearChange(from, to)
+
+    private fun end(
+        page: ChangeLogPage,
+        viewer: LogViewer,
+        historyPrivate: Boolean,
+        firstRecord: Instant?,
+        zone: ZoneId,
+    ): LogEnd {
+        val from = viewer.historyFrom
+        val date = { at: Instant -> at.atZone(zone).toLocalDate() }
+        return when {
+            page.older -> LogEnd.More(page.lookedTo)
+
+            historyPrivate && from != null && viewer.me != viewer.creator -> LogEnd.SinceShare(date(from))
+
+            // An empty log names no date.
+            page.shown.isEmpty() -> LogEnd.SinceStart(null)
+
+            else -> LogEnd.SinceStart(listOfNotNull(firstRecord, from).minOrNull()?.let(date))
+        }
+    }
 }

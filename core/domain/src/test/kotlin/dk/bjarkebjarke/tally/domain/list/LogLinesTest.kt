@@ -129,7 +129,8 @@ class LogLinesTest :
         }
 
         test("a move is never a line") {
-            read(listOf(change(1, what = LoggedWhat.Move))).rows shouldBe emptyList()
+            val log = ReadLog("a", "me", listOf(change(1, what = LoggedWhat.Move).entry, change(2).entry))
+            read(ChangeLog.merge(ME, listOf(log))).lines().map { it.entryId } shouldBe listOf("2")
         }
 
         test("a run starts at three, of each kind, and keeps who and kind") {
