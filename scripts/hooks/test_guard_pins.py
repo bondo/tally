@@ -77,7 +77,7 @@ def install() -> str:
         shutil.copy(os.path.join(ROOT, "scripts", rel.removeprefix("scripts/")), os.path.join(d, rel))
     sh(d, "git", "config", "user.name", "t")
     sh(d, "git", "config", "user.email", "t@t")
-    land(d)  # type: ignore[no-untyped-call]  # justified: test_guard_merge_ready is not typed until a later M6-05.1 step
+    land(d)
     return d
 
 
@@ -119,7 +119,7 @@ class PinFile(unittest.TestCase):
         for name, refused in zip(PINNED, (MARK, UPDATE, MERGE, MERGE), strict=True):
             d = install()
             write(d, PINS, pins_text({**good_entries(), name: "0" * 64}))
-            land(d)  # type: ignore[no-untyped-call]  # justified: test_guard_merge_ready is not typed until a later M6-05.1 step
+            land(d)
             for c in CALLS:
                 self.assertEqual(bash(d, c), 2 if c == refused else 0, (name, c))
 
@@ -201,7 +201,7 @@ class BrokenPinFile(unittest.TestCase):
             with self.subTest(state):
                 d = install()
                 write(d, PINS, content)
-                land(d)  # type: ignore[no-untyped-call]  # justified: test_guard_merge_ready is not typed until a later M6-05.1 step
+                land(d)
                 self.check(d, state)
 
     def test_a_missing_or_irregular_file_refuses_the_pinned_calls_only(self) -> None:
@@ -210,7 +210,7 @@ class BrokenPinFile(unittest.TestCase):
                 d = install()
                 replace_with(kind, d)
                 if kind != "fifo":  # git cannot add one; the pin check comes before the checkout check anyway
-                    land(d)  # type: ignore[no-untyped-call]  # justified: test_guard_merge_ready is not typed until a later M6-05.1 step
+                    land(d)
                 self.check(d, kind)
 
 
