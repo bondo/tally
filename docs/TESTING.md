@@ -48,7 +48,7 @@ offline and merge, Firestore rules, auth state, a new library or platform API, o
 screen or view-model logic and changes to a shared module; **low** for text, config, docs and changes inside one tested pure function.
 
 **Folded in, unchanged:** the protected areas `security-rules`, `sync-merge` and `release` are always class A. Class A is
-exactly `risk = "high"` (PLAN 9.1), so effort, reviewers and approvals stay as they are: a max-effort first reviewer for
+exactly `risk = "high"` (PLAN 9.1), so effort, reviewers and approvals stay as they are: a first reviewer at max effort in round 1 for
 security-rules and sync-merge, a second reviewer in the three protected areas, R7, and the same people approve the same PRs.
 
 | Class | Required levels (measured, section 8; see below) | Techniques (section 4) | Also required (reviewed) | Reviewers |
