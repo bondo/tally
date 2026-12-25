@@ -184,6 +184,21 @@ class Loop(unittest.TestCase):
             outcome = r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0)
             self.assertEqual((outcome.broken, outcome.problem is None), (False, False), text)
 
+    def test_an_adb_that_hangs_during_the_evidence_costs_minutes_and_keeps_the_failure(self) -> None:  # R1-02
+        waits: list[int] = []
+        fake = FakeAdb(output((FIRST, -2)))
+
+        def silent_after_the_run(args: list[str], timeout: int) -> tuple[int, bytes]:
+            if args[0] in ("exec-out", "shell", "logcat") and args[-1] != "-c" and args[:3] != ["shell", "am", "instrument"]:
+                waits.append(timeout)
+                raise subprocess.TimeoutExpired(args, timeout)
+            return fake(args, timeout)
+
+        outcome = r.loop(self.config, silent_after_the_run, self.out, clock=lambda: 0.0)
+        self.assertEqual((outcome.broken, outcome.problem is None), (False, False))
+        self.assertIn("STATUS_CODE: -2", (self.out / "instrument.txt").read_text())
+        self.assertEqual(waits, [60] * 4)
+
     def test_it_stops_cleanly_before_the_job_times_out(self) -> None:
         now = [0.0]
 
