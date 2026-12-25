@@ -11266,7 +11266,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-199.1.2.1"]
-notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
+notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. Label test:upgrade (the orchestrator sets it). M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
 
 [[task]]
 id = "M2-199.1.3"
@@ -11277,7 +11277,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.1.2.2"]
-notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
+notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. Unlike 412e1b7, the fake's unarchive takes off the pin too, as its archive does (LIST-06.4). M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
 
 [[task]]
 id = "M2-199.2"

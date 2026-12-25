@@ -51,9 +51,13 @@ internal object UserPayloads {
 
     fun unpin(listId: String) = mapOf("pinned" to Sentinel.ArrayRemove(listId))
 
-    fun archive(listId: String) = mapOf("archived" to Sentinel.ArrayUnion(listId))
+    /** Also takes the pin off, in the same write (M2.md N13). */
+    fun archive(listId: String) =
+        mapOf("archived" to Sentinel.ArrayUnion(listId), "pinned" to Sentinel.ArrayRemove(listId))
 
-    fun unarchive(listId: String) = mapOf("archived" to Sentinel.ArrayRemove(listId))
+    /** Also takes off a pin that a second phone left (LIST-06.4). */
+    fun unarchive(listId: String) =
+        mapOf("archived" to Sentinel.ArrayRemove(listId), "pinned" to Sentinel.ArrayRemove(listId))
 }
 
 /** Households, members, invites and the removed marker. */

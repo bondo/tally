@@ -252,9 +252,11 @@ test(
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
             "compat-2 user.pin as its actor",
             "compat-2 user.pin by someone without a household",
+            "compat-2 user.pin of someone with archived lists",
             "compat-2 user.pin onto 499 pins, the last the limit allows",
             "compat-2 user.unpin as its actor",
             "compat-2 user.unpin by someone without a household",
+            "compat-2 user.unpin of someone with archived lists",
         ]);
     },
     h.SETUP_TIMEOUT,
