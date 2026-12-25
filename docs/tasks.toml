@@ -9091,6 +9091,17 @@ depends_on = []
 notes = "Proposal 11 of the CI speed review (7973387338 on #1207), owner yes 7996694984 on #1088: every test kept; accepted that a failure no longer says which of the two git settings (GIT_DIR, hostile global config) caused it. The normal run stays. Tooling env"
 
 [[task]]
+id = "M2-323"
+title = "Sign-out waits for refused changes that are still being followed, and asks before it drops them"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.1", "M2-213"]
+notes = "area:sync-merge. Finding 2 of the second code review (comment 8075952607 on #1207). A refusal is an answer, so Firestore has nothing pending while the app checks a refused change and sends it again; sign-out then cleared the phone and the change was lost unseen. The session counts the steps after each write (its answer, a check, a resend), and sign-out waits for them in a wait of its own, within its 5 seconds, else it asks. Not awaitPendingWrites, which the open list uses too. A check that fails with no connection still gives the change up: finding 1, M2-322, whose wait for the connection has to count as such a step"
+
+[[task]]
 id = "M2-243"
 title = "Tests: the parts of the record of queued writes that nothing fails without (follow-up #1432)"
 milestone = "M2"
@@ -11447,17 +11458,6 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2.2.1"]
 notes = "area:sync-merge. About 130 counted lines, in FirestoreLists, so it can run beside .2. Both plan on the list in the phone's copy, which has none then. Delete: ignored from when the read-back finds the refused list (it had landed, its answer was lost) till the listener shows it, about a round trip; before that, while it is refused, it works since #1502. Rename: does nothing at all while the list is refused, and the dialog stays open without a message. Both go by the list that is kept (M2-128.4.2.2, on the session since .1) when the copy has none. A rename made before the list is sent again needs no more: ListChanges.again sends it under its last name; one made after is queued behind it. Emulator tests: a delete in that moment takes the list away on the server, brings no item back and tells of nothing but what LostElsewhere.deletedHere leaves out; a rename while the list is refused, and one while it is sent again, are its name on the server; a rename of a list someone else deleted still fails. Not here: a delete between the read-back's answer and the resend, which that resend can overtake (known since #1502). LIST-03.1, LIST-04.1. Its component level: this id on the case of M2-128.4.2.2 for the list that is kept, and on that of ListChanges for the last name"
-
-[[task]]
-id = "M2-323"
-title = "Sign-out waits for refused changes that are still being followed, and asks before it drops them"
-milestone = "M2"
-status = "done"
-assignee = "implementer"
-risk = "high"
-risk_class = "A"
-depends_on = ["M2-128.4.1", "M2-213"]
-notes = "area:sync-merge. Finding 2 of the second code review (comment 8075952607 on #1207). A refusal is an answer, so Firestore has nothing pending while the app checks a refused change and sends it again; sign-out then cleared the phone and the change was lost unseen. The session counts the steps after each write (its answer, a check, a resend), and sign-out waits for them in a wait of its own, within its 5 seconds, else it asks. Not awaitPendingWrites, which the open list uses too. A check that fails with no connection still gives the change up: finding 1, M2-322, whose wait for the connection has to count as such a step"
 
 [[task]]
 id = "M2-118"
