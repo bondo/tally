@@ -137,9 +137,9 @@ internal class FirestoreItemSteps(
                 when {
                     !same -> null
 
+                    // as [started] answers for the instance a sign-out terminated
                     (copy.exception as? FirebaseFirestoreException)?.code == Code.ABORTED -> ItemStep.Failed
 
-                    // [started]
                     else -> take(step, redo, list, doc, uid)
                 }
             }.await()
