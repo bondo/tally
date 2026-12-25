@@ -27,6 +27,7 @@ import merge_ready  # noqa: E402  # justified: must follow the sys.path insert a
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 
 PLAIN_NAME_RE = re.compile(r"[A-Za-z0-9_./@+=,-]+")
+AS_IT_IS = "as it is"  # what the merge order says of a PR that needs no update
 Changes = dict[str, str]  # file name -> git's status letter, renames split into the deleted and the added name
 Pairs = dict[frozenset[int], tuple[tuple[str, ...], bool]]  # the two PRs that overlap -> (shared files, conflict)
 
@@ -168,21 +169,22 @@ def listed(numbers: Iterable[int]) -> str:
 def merge_order(prs: list[Pr], pairs: Pairs) -> list[tuple[Pr, str]]:
     """(PR, what it needs) in merge order: the PRs that merge as they are, then one update for each of the others."""
     clean = independent({p.number for p in prs if not p.stale}, pairs)
-    order = [(p, "as it is") for p in prs if p.number in clean]
+    order = [(p, AS_IT_IS) for p in prs if p.number in clean]
     merged = set(clean)
     for pr in (p for p in prs if p.number not in clean):
         before = {n: conflict for edge, (_, conflict) in pairs.items() if pr.number in edge for n in edge - {pr.number} if n in merged}
         conflicts = [n for n, conflict in before.items() if conflict]
         if pr.squashed is None:
-            why = "conflicts with main"
-        elif conflicts:
-            why = f"conflicts with {listed(conflicts)}"
+            held = ["conflicts with main"]
         elif pr.shared:
-            why = "shares files with main"
+            held = ["shares files with main"]
         elif pr.many:
-            why = f"main changed {pr.many} files since its base"
+            held = [f"main changed {pr.many} files since its base"]
         else:
-            why = f"shares files with {listed(before)}"
+            held = []
+        if conflicts:
+            held.append(f"conflicts with {listed(conflicts)}")
+        why = ", ".join(held) or f"shares files with {listed(before)}"
         order.append((pr, f"update first: {why}"))
         merged.add(pr.number)
     return order
@@ -219,7 +221,7 @@ def report(git: Git, main_sha: str, ready: list[tuple[int, str]]) -> str:
     broken = {p.number for p in prs if p.squashed is None}
     lines = [f"## shared with main since the merge base ({' and '.join(merge_ready.DOCUMENTS)} left out if only mergeable edits)", *map(main_line, prs), ""]
     lines += ["## pairs", *([pair_line(sorted(edge), *pairs[edge], broken) for edge in sorted(pairs, key=sorted)] or ["none"]), ""]
-    lines += [f"## merge order (updates: {sum(what != 'as it is' for _, what in order)})"]
+    lines += [f"## merge order (updates: {sum(what != AS_IT_IS for _, what in order)})"]
     lines += [f"{i}. #{pr.number} @{pr.head[:7]}: {what}" for i, (pr, what) in enumerate(order, 1)]
     return head + "\n" + "\n".join(lines) + "\n"
 
