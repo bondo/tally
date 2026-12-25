@@ -142,7 +142,7 @@ internal class ItemCommits(
         sent.entry = session.queued?.queued(sent.listId, batch.change.itemId, Wanted.by(batch.change, sent.noted.was))
         sent.noted.queued(sent.sends)
         val gate = seams.gate?.invoke(batch)
-        session.follow(gate?.continueWithTask { commit } ?: commit) { done ->
+        session.awaitedAtSignOut(gate?.continueWithTask { commit } ?: commit) { done ->
             sent.noted.answered(done.isSuccessful)
             if (done.isSuccessful && batch.write == ItemWrite.Delete) session.followed(sent.entry)
             when {
@@ -230,7 +230,7 @@ internal class ItemCommits(
             return
         }
         val readBack = seams.readBack ?: session::serverView
-        session.follow(started { readBack(db, sent.listId, itemId) }) { read ->
+        session.awaitedAtSignOut(started { readBack(db, sent.listId, itemId) }) { read ->
             if (session.follows(read, auth, sent.uid, db)) {
                 val server = if (read.isSuccessful) read.result else ServerView.Unreadable
                 classified(answer(sent, server, db, quiet))
@@ -370,7 +370,7 @@ internal class ItemCommits(
                         .continueWith { !it.isSuccessful || ListSchema.editable(ListDocs.schemaVersion(it.result)) }
                 }
             }
-        session.follow(editable) {
+        session.awaitedAtSignOut(editable) {
             giveBack(by, db, now, editable = it.result)
             entries.forEach(session::followed) // each queued again has an entry of its own
         }

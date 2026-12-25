@@ -88,6 +88,8 @@ class SignOutRefusedEmulatorTest {
         new.refusedTillReadBack { id, answer ->
             new.refused(id)
             assertAsks()
+            // The open list waits on this one: it is over although the check is not.
+            assertEquals(true, withTimeout(WAIT_MS) { session.awaitPendingWrites() })
             answer.setResult(Unit)
             assertSignedOut()
             assertServerHas(id, "Milk")
@@ -183,18 +185,18 @@ class SignOutRefusedEmulatorTest {
     private fun itemsWith(seams: CommitSeams) =
         FirestoreItems(session, new.on.auth, { YEAR }, FirestoreFormerMembers(session, new.on.auth), seams) {}
 
-    private fun signOut() =
+    private fun signOut(timeoutMs: Long = WAIT_MS) =
         SignOut(
             connectivity = { true },
             userData = session,
             authentication = FirebaseAuthentication(new.on.auth),
             credentials = FakeGoogleCredentials(),
             externalScope = scope,
-            pendingWritesTimeoutMs = TIMEOUT_MS,
+            pendingWritesTimeoutMs = timeoutMs,
         )
 
     private suspend fun assertAsks() {
-        assertEquals(SignOutResult.ConfirmUnsentChanges(unsentChangesSeen = false), signOut()())
+        assertEquals(SignOutResult.ConfirmUnsentChanges(unsentChangesSeen = false), signOut(ASK_MS)())
         assertNotNull(new.on.auth.currentUser)
     }
 
@@ -229,7 +231,7 @@ class SignOutRefusedEmulatorTest {
     private companion object {
         const val YEAR = 2026
         const val CHECK_MS = 300L
-        const val TIMEOUT_MS = 3_000L
+        const val ASK_MS = 2_000L
         const val WAIT_MS = 10_000L
         const val LONG_CHECK_SECONDS = 30L // the held check is not given up while sign-out waits
         val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny

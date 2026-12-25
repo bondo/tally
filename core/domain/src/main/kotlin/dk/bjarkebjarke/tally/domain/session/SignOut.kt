@@ -37,7 +37,6 @@ class SignOut(
         val allSent =
             connectivity.isOnline() &&
                 withTimeoutOrNull(pendingWritesTimeoutMs) {
-                    // In this order: a change sent again has its own answer waited for by the second.
                     userData.awaitPendingWrites().also { if (it) userData.awaitRefusedChanges() }
                 } == true
         if (allSent) return discardingUnsentChanges()

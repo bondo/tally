@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
-// trace: M2-323 AUTH-03.1 AUTH-03.2
+// trace: M2-323
 
 /** Whether a wait on [open] started now is over at once. */
 @OptIn(ExperimentalCoroutinesApi::class)

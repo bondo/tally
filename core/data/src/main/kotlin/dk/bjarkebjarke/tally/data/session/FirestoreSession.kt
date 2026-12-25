@@ -94,7 +94,7 @@ class FirestoreSession(
      * [handle] gets the answer of [task]: a write's, or a check's after a refusal. A sign-out waits till it has
      * returned, and so for each step that it follows this way in turn (M2-323); [clear] forgets them all.
      */
-    internal fun <T> follow(
+    internal fun <T> awaitedAtSignOut(
         task: Task<T>,
         handle: (Task<T>) -> Unit,
     ) {
