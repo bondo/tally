@@ -249,4 +249,55 @@ class RemovalConflictsTest :
                 world.all(undo = false).last() shouldBe "(removed)"
             }
         }
+
+        test("H4: her name was shown, she renames it, offline I redo, undo and redo: the next tap still works") {
+            for (taps in 1..3) {
+                val world = World()
+                world.by(ANNA, MILK, rename(MILK, OAT))
+                val mine = world.offline(REMOVAL)
+                world.tap()
+                val (seen, oat) = world.clock to world.values(MILK)
+                world.by(ANNA, MILK, rename(OAT, "Soy milk"))
+                for (undo in listOf(false, true, false).take(taps)) {
+                    world.by(ME, MILK, if (undo) Add(oat) else Remove(oat, mine = false), seen) {
+                        it.copy(
+                            undoes = mine.takeIf { undo },
+                            redoes = mine.takeIf { !undo },
+                            half = ConflictHalf.Other,
+                        )
+                    }
+                }
+                world.all(undo = taps != 2) shouldBe listOf(if (taps == 2) "(removed)" else OAT)
+            }
+        }
+
+        test("H2: one phone redoes and undoes the removal, the other undoes and redoes her name: Redo removes it") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(REMOVAL)
+            world.offline(Add(SEEN), undoes = mine)
+            val seen = world.clock
+            world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
+            for (back in listOf(Add(SEEN.copy(fields = ItemFields(OAT))), rename(MILK, OAT))) {
+                world.by(ME, MILK, back, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+            }
+            world.by(ME, MILK, rename(OAT, MILK), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
+            world.all() shouldBe listOf(OAT)
+            world.all(undo = false).last() shouldBe "(removed)"
+        }
+
+        test(
+            "H4: a late Redo dropped her first name, an Undo that did not know shows it: Redo still removes the item",
+        ) {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(REMOVAL)
+            world.offline(Add(SEEN), undoes = mine)
+            val seen = world.clock
+            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
+            world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
+            val back = Add(SEEN.copy(fields = ItemFields(OAT)))
+            world.by(ME, MILK, back, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+            world.all(undo = false) shouldBe listOf("(removed)")
+        }
     })
