@@ -5658,7 +5658,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-24.4", "M3-O9"]
-notes = "As the approved wireframes 57 to 71 and flow.md 5.2, with its texts: the view model and the screen on the port of M3-24.4, not yet reachable in the app. Every line's text en and da with plurals, one whole string per case, with You, with a name and without one (H19); days and times in the app's language and the phone's time zone; folded and unfolded runs with their state for TalkBack; Show older; the end, the divider, offline, nothing on the phone, empty, loading; back online with the log open, one new read of the first page (H22; test: one, not one per change of the network); an unsent line that is sent gets its time and moves under its day, a refused one goes; a page that could not be read, never the empty state then: the full error with nothing on the screen, the notice above the lines after being offline (tests: the unsent lines stay, no Show older until it works), the message at Show older; the list lost while the log is open closes it as the open list does. LIST-08.1 to .12. Accessibility checks as on the other screens. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Split point, above 400 lines without goldens: first the view model and the texts"
+notes = "As the approved wireframes 57 to 71 and flow.md 5.2, with its texts: the view model and the screen on the port of M3-24.4, not yet reachable in the app. Every line's text en and da with plurals, one whole string per case, with You, with a name and without one (H19); days and times in the app's language and the phone's time zone; folded and unfolded runs with their state for TalkBack; Show older; the end, the divider, offline, nothing on the phone, empty, loading; back online with the log open, one new read of the first page (H22; test: one, not one per change of the network); an unsent line that is sent gets its time and moves under its day, a refused one goes; a page that could not be read, never the empty state then: the full error with nothing on the screen, the notice above the lines after being offline (tests: the unsent lines stay, no Show older until it works), the message at Show older; the list lost while the log is open closes it as the open list does. LIST-08.1 to .12. Accessibility checks as on the other screens. Goldens (light and dark, en and da, Danish at 200 %) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Split point, above 400 lines without goldens: first the view model and the texts. Also removes the draft marks of LIST-08 and screens 57 to 71 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 
 [[task]]
@@ -6317,12 +6317,23 @@ notes = "Done: hooks/test_run_parallel, test_check_nix_shell, status_visual (tes
 id = "M6-05.1.11"
 title = "mypy --strict, step 2v: the next three modules, one per-module section each (issue 40; about 300 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.10"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.10: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (check_ci_hardening 98, test_process_docs 98, test_play_upload 101); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: check_ci_hardening, test_process_docs, test_play_upload. Planned as: Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.10: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (check_ci_hardening 98, test_process_docs 98, test_play_upload 101); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.12"
+title = "mypy --strict, step 2w: the next three modules, one per-module section each (issue 40; about 330 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.11"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.11: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guards_rewrap 107, test_docs_check 110, hooks/test_guard_merge_ready 111); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -7039,12 +7050,23 @@ notes = "First part of M2-260 (owner decision 8031249234 on #1430); no job chang
 id = "M2-260.1"
 title = "Tooling: time each :core:data emulator test and shorten the slow ones without losing a check"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-260"]
 notes = "Second part of owner decision 8031249234 on #1430. The result XML of each half (core/data/build/outputs/androidTest-results) has the time of every test; scripts/ui_halves.py already reads those files. List the slowest, then shorten them (waits, repeated set-up) with every check kept. MT1: minutes of the two data parts of ui-part, before and after."
+
+[[task]]
+id = "M2-260.1.1"
+title = "Tooling: shorten the slow tests of the app part of the `ui` job without losing a check"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-260.1"]
+notes = "Found by M2-260.1: this part was the longest in 5 of 7 green runs of 2026-12-25 (14.1 to 22.3 minutes, median 18.2; data halves 12.7 to 19.3). Its slowest tests (a report of a failed run of 2026-12-24, :app and :processdeath): processdeath 162 s in 13 tests; HouseholdManagementTest 50 s, ItemCapListTest 58 s in 2, AccountFlowTest 54 s in 5, JourneyStepsTimeoutTest 51 s in 5 (waits it makes on purpose), ExportListsTest 35 s. MT1: minutes of the app part of ui-part, before and after."
 
 [[task]]
 id = "M2-290"
@@ -7458,11 +7480,11 @@ notes = "Owner request and answers 8038637539 on #1430, items 1, 2 and 4, and 80
 id = "M2-270.1"
 title = "Design: My order on the open list, with the handle, its menu and dragging (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = ["M2-270"]
-notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Wireframes, light and dark, en and da, 200 % font: the choice between today's order and My order (weigh the list's menu against an icon: the chip row already holds Missing, Have, Undo and Redo), a list in My order with handles (plain and collection, a long name), the handle's menu on the first, a middle and the last row, a row being dragged, a read-only list, the message when someone chooses My order on a shared list, the message that the first choice needs a connection (K8), the messages for a move undone, redone and not undone as the order has changed since (K16: it blames nobody). The Danish words for every text, the TalkBack names and what it says after a move (K24). Stories: ITEM-05.1, .2 and .6, OQ-8 and section 8 changed, ITEM-08 new, as 9.6, with the milestone tag M2 on .1 to .14 and M3 on .15 and .16; flow.md section 5; the Items row of PLAN 1; docs/privacy section 2, en and da (K21). Files of open PR #1454 (stories, wireframes) and of the change-log plan: the later one merges main. Design review, then M2-O5"
+notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Wireframes, light and dark, en and da, 200 % font: the choice between today's order and My order (weigh the list's menu against an icon: the chip row already holds Missing, Have, Undo and Redo), a list in My order with handles (plain and collection, a long name), the handle's menu on the first, a middle and the last row, a row being dragged, a read-only list, the message when someone chooses My order on a shared list, the message that the first choice needs a connection (K8), the messages for a move undone, redone and not undone as the order has changed since (K16: it blames nobody). The Danish words for every text, the TalkBack names and what it says after a move (K24). Done: wireframes 72 to 86, flow.md 5.3. Stories: ITEM-05.1, .2 and .6, OQ-8 and section 8 changed, ITEM-08 new, as 9.6, with the milestone tag M2 on .1 to .14 and M3 on .15 and .16; flow.md section 5; the Items row of PLAN 1; docs/privacy section 2, en and da (K21). Files of open PR #1454 (stories, wireframes) and of the change-log plan: the later one merges main. Design review, then M2-O5"
 
 [[task]]
 id = "M2-270.2"
@@ -7473,7 +7495,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-O5"]
-notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
+notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, a start with no ids (an empty list), sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
 
 [[task]]
 id = "M2-270.3"
@@ -7528,7 +7550,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-270.5", "M2-270.6"]
-notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K7 to K9, K13. The start as one batch, sort alone afterwards; queued, not awaited. start holds every item in today's order whatever filter is on, and needs the whole list: the server's answer, or as many items in the copy as itemCount; else a typed answer that it needs a connection, and nothing is written. Component tests for the plan of each write: with Missing on, the hidden items are in start; one item fewer in the copy than itemCount, offline: refused; the same count: written; sort alone needs no whole list. Emulator tests: the start with a filter on gives the second phone every item in the first one's order; offline on a phone that never read the whole list, then online; an offline start, then online; a new list made, filled and ordered offline; back to today's order and My order again as it was; a second start is refused without a message. A refusal must not reach ItemDenial. Tag ITEM-08.2, .3, .8; also M2-270.3 and M2-270.6. About 350 lines"
+notes = "area:sync-merge. Split from M2-270.6. M2.md section 9. K7 to K9, K13. The start as one batch, sort alone afterwards; queued, not awaited. start holds every item in today's order whatever filter is on, and needs the whole list: the server's answer, or as many items in the copy as itemCount; else a typed answer that it needs a connection, and nothing is written. Component tests for the plan of each write: with Missing on, the hidden items are in start; one item fewer in the copy than itemCount, offline: refused; the same count: written; sort alone needs no whole list. Emulator tests: the start with a filter on gives the second phone every item in the first one's order; offline on a phone that never read the whole list, then online; an offline start, then online; a new list made, filled and ordered offline; an empty list: My order chosen and accepted, then the first item added is shown; back to today's order and My order again as it was; a second start is refused without a message. A refusal must not reach ItemDenial. Tag ITEM-08.2, .3, .8; also M2-270.3 and M2-270.6. About 350 lines"
 
 [[task]]
 id = "M2-270.6.2"
@@ -7561,7 +7583,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.6.1", "M2-270.7", "M3-05", "M3-24.6"]
-notes = "M2.md section 9. K7, K13, K22 and the approved wireframes. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. The choice with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 [[task]]
 id = "M2-270.9"
@@ -7572,7 +7594,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.6.2", "M2-270.8"]
-notes = "M2.md section 9. K6, K22 to K24, K26. The handle, at least 48 dp, only in My order; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
+notes = "M2.md section 9. K6, K22 to K24, K26; wireframes 75 to 78 and 85, texts in flow.md 5.3. The handle, at least 48 dp, only in My order and not when only one row is shown, in the primary colour while its menu is open; its menu with Move to top, up, down and to bottom, the impossible ones left out; the same four as custom actions of the row; after a move the row stays in view, keeps the focus and its new number is announced; en and da. Tests at 200 % font in Danish, with a filter on, and with the first, last and only row. An androidTest step on the M2-57 harness: move up, seen by a second client. Tag ITEM-08.5, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines"
 
 [[task]]
 id = "M2-270.10"
@@ -7583,7 +7605,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.9"]
-notes = "M2.md section 9. K25. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write when the item is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
+notes = "M2.md section 9. K25; wireframe 79. Add item is hidden while a row is held. M3-25 changes the same view model: the later one merges main. Without a new library: a drag on the handle, the row follows the finger, the others make room, the list scrolls near an edge; one write at the drop and none when it lands where it was; changes of others wait until the drop, and the drag ends without a write, with the existing message that the item was removed, when it is gone. Works with animations turned off. Component tests of the drag state in the view model and on the screen; an androidTest step on the M2-57 harness: drag past the edge of the screen in a list of 30, the order is kept after a restart. Tag ITEM-08.4, .10. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 400 lines; split point: the edge scrolling"
 
 [[task]]
 id = "M2-300"
@@ -7598,6 +7620,17 @@ issue = 899
 notes = "Follow-up #899 (R4-01 of PR #894). Tooling env. low_risk_scope (merge_ready.py), the goldens fact (approve_facts.py) and the screenshot check of guards.sh read a rename's old name too"
 
 # slot 1
+
+[[task]]
+id = "M2-301"
+title = "Tooling: the Claude Docs connector stays switched off under its new name"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-287"]
+notes = "Owner decision 8062603075 on #1542. Owner merge (.claude/). Since 2026-12-25 the docs connector also comes up as `Claude_Docs`, which the id that M2-287 denied does not match, so `mcp__Claude_Docs__*` joins permissions.deny in .claude/settings.json; the old entry stays, as a session can still start with the id. Test first in scripts/hooks/test_settings_permissions.py. Tooling env"
 
 [[task]]
 id = "M2-291"
@@ -7946,7 +7979,7 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 id = "M2-292"
 title = "Tooling: the wake digest knows the last review round of every open PR"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -7979,12 +8012,12 @@ notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown
 id = "M2-242.1"
 title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = []
-notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui job). After M2-260, which splits that job: add it to depends_on once its row is on main"
+depends_on = ["M2-260"]
+notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui-part job). Done: each part's connected-test-reports artifact also holds androidTest-results of the three modules, and its name carries the run attempt, so a failed re-run keeps its own. Gate: check_ui_emulators.py"
 
 [[task]]
 id = "M2-222"
@@ -9293,7 +9326,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-270.9", "M3-04.2"]
-notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since, also when a neighbour's move gave the item a new place (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1. If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
+notes = "area:sync-merge. M2.md section 9. K16. Comes right after M2-270.9, before or beside dragging (M2-270.10). A move as a kind of HistoryChange with the item's place before and after (null: none); its plan writes the old place while the place is still the one I left, else the step is dropped with the message that the order has changed since, also when a neighbour's move gave the item a new place (K16); the step of an item that is gone is dropped with the message a removed item has today (K16); it is no part of what OpenHistory notes of an item's fields, and ends the redo like any change. Its messages, en and da, as designed in M2-270.1 (flow.md 5.1, wireframes 82 to 84). If M3-17 is in, the moves in memory take their turn among the steps of the log (K16; test: rename, move, tick, move, then four Undos and four Redos; a new move ends the redo); if not, M3-17 does this. Property tests: Undo gives the order from before the move, Undo then Redo the order after it; H4 cases with another phone. Emulator tests on one and two phones, offline too. Tag ITEM-08.15. About 350 lines"
 
 [[task]]
 id = "M3-25.1"
@@ -9707,11 +9740,11 @@ notes = "Owner decision 7985666043 on #1088 (proposal 9 of the CI speed review, 
 id = "M2-O5"
 title = "Approve My order: the wireframes, the texts in English and Danish, the stories and the privacy line"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-270.1"]
-notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built). The two choices about Undo and where items can be moved are answered: 8046638875"
+notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built): wireframes 72 to 86, flow.md 5.3 and the rows on a move in 5.1, story ITEM-08 and the changed ITEM-05, and the words on My order in docs/privacy section 2, en and da. The PR that records the approval dates the privacy words in the header and footer of both files; M2-270.8 takes the draft marks away. The two choices about Undo and where items can be moved are answered: 8046638875. Owner answer: comment 8062555976 on #1542, approved"
 
 # slot 6
 
@@ -10302,7 +10335,7 @@ notes = "M2.md 8, wireframe 03. ic_push_pin, the mark on the row of HomeScreen w
 id = "M2-197.5"
 title = "UI: Pin and Unpin in the open list's menu, with PinListTest"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -11104,6 +11137,17 @@ depends_on = ["M2-269", "MO-O26"]
 notes = "Step 1 of 2 (R3-02 of PR #1483). ListsOverview from OverviewReads: partial (a failed query stays marked until the server answers it), answered, householdFailed, and checking while RefusalCheckedLists' membership check runs (R3-03); FakeLists too. No UI: M2-269.1.1"
 
 [[task]]
+id = "M2-269.1.2"
+title = "UI state: when the notice that some lists could not be loaded shows, and how a retry ends (#1284)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-269.1", "M3-24.6", "M2-197.1.3"]
+notes = "Split from M2-269.1.1 (size). The state only, nothing drawn: ListsUiState.partialNotice (NoticeEpisode, LIST-01.9, .11 to .15), the retry's 1 to 10 s (LIST-01.10), HouseholdNotices.held and FakeLists.fromPhone. M2-269.1.1 draws it"
+
+[[task]]
 id = "M2-269.1.1"
 title = "UI: the notice that some lists could not be loaded, with Try again (#1284)"
 milestone = "M2"
@@ -11111,9 +11155,9 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-269.1", "M3-24.6", "M2-197.1.3"]
+depends_on = ["M2-269.1", "M3-24.6", "M2-197.1.3", "M2-269.1.2"]
 issue = 1284
-notes = "LIST-01.9 to .15, flow.md section 8, wireframes 54 to 56 (approved: comment 8046638565 on #1430; drop their draft marks in wireframes.html, its intro and the README, R3-01). From ListsOverview (M2-269.1): the notice appears when partial and not checking and no removed or household-deleted notice is pending, and it stays away after that dialog's OK until the household changes (the pending notice is dropped before the OK's writes land, LIST-01.15; test the OK); once shown it stays while partial, also while a later check runs. Retry is a new collection, which ends at the first answered value; the button is off 1 s at least and 10 s at most, without a network 1 s. FakeLists needs a switch for answers from the phone's copy. Card like TooManyAttemptsCard but shapes.large as the rows, icon ic_error centred on the first text line. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
+notes = "LIST-01.9 to .15, flow.md section 8, wireframes 54 to 56 (approved: comment 8046638565 on #1430; drop their draft marks in wireframes.html, its intro and the README, R3-01). Draws ListsUiState.partialNotice (M2-269.1.2). Card like TooManyAttemptsCard but shapes.large as the rows, icon ic_error centred on the first text line. String lists_partial (en, da), button household_retry. Compose tests with TalkBack semantics (live region not repeated on scroll), goldens light and dark, en and da, and da light at 200 %. Closes #1284"
 
 [[task]]
 id = "M2-279"

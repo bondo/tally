@@ -10,6 +10,7 @@ import os
 import re
 import sys
 import unittest
+from collections.abc import Callable
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,20 +27,20 @@ ORCHESTRATION = "docs/ORCHESTRATION.md"
 TASKS = "docs/tasks.toml"
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
 
 class Has(unittest.TestCase):
-    def has(self, text, *needles):
+    def has(self, text: str, *needles: str) -> None:
         low = " ".join(text.lower().split())  # line wrapping must not matter
         for n in needles:
             self.assertIn(n.lower(), low, n)
 
 
 class RoleRows(Has):
-    def test_the_process_docs_state_the_same_reviewer_rule(self):
+    def test_the_process_docs_state_the_same_reviewer_rule(self) -> None:
         for path in (ORCHESTRATION, PLAN):
             row = next(line for line in read(path).splitlines() if line.startswith("| **Reviewer**"))
             for needle in ("first reviewer", "area:security-rules", "area:sync-merge"):
@@ -47,11 +48,11 @@ class RoleRows(Has):
             self.assertNotIn("max for `risk:high`", row, f"{path}: the old max-for-risk:high rule")
 
     @staticmethod
-    def second_reviewer_row_is_high_in_three_areas(row):
+    def second_reviewer_row_is_high_in_three_areas(row: str) -> bool:
         """The PLAN role-table row of the second reviewer: high effort (no max) and only the security-rules, sync-merge and release areas."""
         return "max" not in row.split("|")[2] and all(area in row for area in ("security-rules", "sync-merge", "release")) and "risk:high" not in row
 
-    def test_the_plan_role_table_gives_the_second_reviewer_high_effort_in_three_areas(self):  # owner decision 7153510972 item 1
+    def test_the_plan_role_table_gives_the_second_reviewer_high_effort_in_three_areas(self) -> None:  # owner decision 7153510972 item 1
         row = next(line for line in read(PLAN).splitlines() if line.startswith("| **Second reviewer**"))
         self.assertTrue(self.second_reviewer_row_is_high_in_three_areas(row), row)
         for stale in (
@@ -61,7 +62,7 @@ class RoleRows(Has):
         ):
             self.assertFalse(self.second_reviewer_row_is_high_in_three_areas(stale), stale)
 
-    def test_the_process_docs_state_the_implementer_split_and_the_merge_agent(self):
+    def test_the_process_docs_state_the_implementer_split_and_the_merge_agent(self) -> None:
         for path in (ORCHESTRATION, PLAN):
             rows = [line for line in read(path).splitlines() if line.startswith("| **")]
             impl = " ".join(r for r in rows if r.startswith("| **Implementer"))
@@ -69,7 +70,7 @@ class RoleRows(Has):
                 self.assertIn(needle, impl, f"{path}: {needle}")
             self.assertTrue(any(r.startswith("| **Merge agent**") for r in rows), f"{path}: no merge agent row")
 
-    def test_the_merge_agent_rows_follow_7007421567(self):  # R1-03: D2 update-branch heads, D1 and D3 owner-approved owner-only PRs
+    def test_the_merge_agent_rows_follow_7007421567(self) -> None:  # R1-03: D2 update-branch heads, D1 and D3 owner-approved owner-only PRs
         orch = next(line for line in read(ORCHESTRATION).splitlines() if line.startswith("| **Merge agent**"))
         plan = next(line for line in read(PLAN).splitlines() if line.startswith("| **Merge agent**"))
         self.assertIn("except for update-branch merge commits of main", orch)
@@ -77,38 +78,39 @@ class RoleRows(Has):
 
 
 class PlanRules(Has):
-    def test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception(self):  # R1-06
+    def test_deescalation_allows_an_owner_decision_and_the_roles_header_names_the_exception(self) -> None:  # R1-06
         self.assertIn("only through the metrics retro (section 9.4) or an owner decision", " ".join(read(PLAN).split()))
         self.assertIn("7032210967", "\n".join(read("agents", "roles.yaml").splitlines()[:6]))
 
-    def test_plan_no_longer_says_the_owner_merges_every_pr(self):
+    def test_plan_no_longer_says_the_owner_merges_every_pr(self) -> None:
         plan = read(PLAN)
         for old in ("the owner squash-merges", "you squash-merge"):
             self.assertNotIn(old, plan)
 
-    def test_plan_agrees_with_review_md_on_deferred_findings(self):
+    def test_plan_agrees_with_review_md_on_deferred_findings(self) -> None:
         """R10-54, R12-53, R1-01 of #496: the merge condition agrees with the verdict rule (REVIEW.md's half stays a hook test)."""
         plan = read(PLAN)
         self.has(plan, "only nits or deferred findings remain", "deferred findings do not count", "deferred")
         self.assertNotIn("deferred minors", plan)
 
-    def test_plan_describes_the_pre_push_scope_skip(self):
+    def test_plan_describes_the_pre_push_scope_skip(self) -> None:
         """R10-58"""
         self.has(read(PLAN), "pre-push", "skips the gradle unit tests")
 
 
 class M011Status(Has):
-    def test_status_exception_no_longer_lists_m0_11(self):
+    def test_status_exception_no_longer_lists_m0_11(self) -> None:
         """R1-03: M0-11 is delivered by its own PR to main (the tasks ref), so 4.4's leave-it-todo exception must not name it."""
         rows = [ln for ln in read(ORCHESTRATION).splitlines() if "Exception: tasks whose PR branch is the tasks ref" in ln]
         self.assertEqual(len(rows), 1)
         self.assertNotIn("M0-11", rows[0])
         self.assertIn("M0-12", rows[0])
 
-    def test_delivered_m0_11_notes_say_so(self):
+    def test_delivered_m0_11_notes_say_so(self) -> None:
         """R1-04: a done task's notes do not start with 'Still open'."""
         m = re.search(r'id = "M0-11"\n.*?\nnotes = """(.*?)"""', read(TASKS), re.S)
         self.assertTrue(m)
+        assert m is not None
         self.assertTrue(m.group(1).startswith("Delivered by PR #80."), m.group(1)[:40])
         self.assertNotIn("Still open", m.group(1))
 
@@ -117,7 +119,7 @@ class M011Status(Has):
 class DeniedTools(unittest.TestCase):
     """The orchestrator's sections name no tool that .claude/settings.json denies (the role prompts: test_settings_permissions.py)."""
 
-    def test_sections_5_7_and_8_name_no_denied_tool(self):
+    def test_sections_5_7_and_8_name_no_denied_tool(self) -> None:
         sections = re.split(r"(?m)^(?=## )", read(ORCHESTRATION))
         for number in ("5", "7", "8"):
             text = "".join(s for s in sections if s.startswith(f"## {number}. "))
@@ -128,12 +130,13 @@ class DeniedTools(unittest.TestCase):
 class Permissions(Has):
     """What ORCHESTRATION says about the allow rules of .claude/settings.json (scripts/hooks/test_settings_permissions.py)."""
 
-    def bullet(self, title):
+    def bullet(self, title: str) -> str:
         m = re.search(r"\* \*\*" + title + r".*?(?=\n\* \*\*|\n\n)", read(ORCHESTRATION), re.S)
         self.assertIsNotNone(m, title)
+        assert m is not None
         return m.group(0)
 
-    def test_orchestration_documents_the_wrapper_and_who_merges(self):
+    def test_orchestration_documents_the_wrapper_and_who_merges(self) -> None:
         bullet = self.bullet(r"Marking a PR ready:\*\*")
         self.assertIn("scripts/mark-ready.sh", bullet)
         self.assertIn(WRAPPER_RULE, bullet)
@@ -146,7 +149,7 @@ class Permissions(Has):
             self.assertNotIn(stale, bullet, stale)
 
     # R1-03 of #237: the owner accepts the wrappers' residual risks by merging, so the list names them all.
-    def test_both_wrapper_bullets_name_the_planted_gh_and_the_injected_environment(self):
+    def test_both_wrapper_bullets_name_the_planted_gh_and_the_injected_environment(self) -> None:
         marking, updating = self.bullet("Marking a PR ready:"), self.bullet("Updating a branch")
         for needle in ("fixed directories", "root session", "LD_PRELOAD", "shell snapshot",
                        "function named `scripts/mark-ready.sh` or `scripts/update-branch.sh`"):
@@ -155,21 +158,22 @@ class Permissions(Has):
         self.assertIn("GH_HOST/GH_REPO cannot redirect the call", updating)
         self.assertNotIn("no environment redirect", updating)
 
-    def test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits(self):
+    def test_merge_call_bullet_names_the_merge_ready_rule_and_its_limits(self) -> None:
         bullet = self.bullet(r"Merge call \(issue 136\):")
         for needle in (MERGE_RULE, "whole command", "project root", "SHA-256", "`scripts/repo_slug.py`", "standard library", "`PATH`",
                        "`-I`", "classifier", "not a guarantee", "pin", "`refs/remotes/origin/main`", "`git status --porcelain`",
                        "7412178313 item 1"):
             self.assertIn(needle, bullet, needle)
 
-    def test_add_repo_bullet_names_the_rule_and_its_limits(self):
+    def test_add_repo_bullet_names_the_rule_and_its_limits(self) -> None:
         bullet = self.bullet(r"Attaching the repository")
         for needle in (ADD_REPO_RULE, "orchestrator", "bondo/tally", "push", "every session", "classifier", "not a guarantee", "argument"):
             self.assertIn(needle, bullet, needle)
 
-    def test_orchestration_names_the_rules_and_their_limits(self):
+    def test_orchestration_names_the_rules_and_their_limits(self) -> None:
         m = re.search(r"^\* \*\*Linter permission\b.*?(?=^\* \*\*|^### )", read(ORCHESTRATION), re.S | re.M)
         self.assertIsNotNone(m, "section 7.5 needs a 'Linter permission' bullet")
+        assert m is not None
         bullet = m.group(0).lower()
         for needle in ("shellcheck", "actionlint", "zizmor --offline", ".tools/bin", "install_linters.sh", "sha256", "compound",
                        "planted", "classifier", "owner-only", "`cd`", "-shellcheck", "-pyflakes", "pretooluse_guard", "--fix", "wrapper"):
@@ -178,9 +182,10 @@ class Permissions(Has):
 
 class GuardConflict(Has):
     # trace: M2-244
-    def test_orchestration_gives_the_way_out_of_a_merge_that_conflicts_in_the_guard(self):
+    def test_orchestration_gives_the_way_out_of_a_merge_that_conflicts_in_the_guard(self) -> None:
         m = re.search(r"^\* \*\*A merge that may conflict in the guard\b.*?(?=^\* \*\*|^### )", read(ORCHESTRATION), re.S | re.M)
         self.assertIsNotNone(m, "section 7.1 needs an 'A merge that may conflict in the guard' bullet")
+        assert m is not None
         bullet = m.group(0)
         self.assertIn(RECOVERY, bullet)  # the exact command scripts/hooks/test_guard_pins.py runs
         for needle in ("scripts/hooks/guard.pins", "`git merge --abort`", "one command", "sha256sum", "fresh session", "/tmp/pretooluse_guard.conflict"):
@@ -192,25 +197,26 @@ class GuardConflict(Has):
 
 class ProcessFileLists(Has):
     # trace: M2-144.1
-    def test_the_documented_lists_name_every_process_file(self):
+    def test_the_documented_lists_name_every_process_file(self) -> None:
         for doc in ("CLAUDE.md", ORCHESTRATION):
             m = re.search(r"\(the whole list: (.*?)\)", read(doc))
             self.assertIsNotNone(m, doc)
+            assert m is not None
             for entry in pretooluse_guard.PROTECTED:
                 self.assertIn(entry, m.group(1), f"{doc} does not list {entry}")
 
 
-def drop(needle):
+def drop(needle: str) -> Callable[[str], str]:
     """Removes every occurrence, ignoring case and line wrapping."""
     pattern = r"\s+".join(map(re.escape, needle.split()))
     return lambda text: re.sub(pattern, "", text, flags=re.I)
 
 
-def add(line):
+def add(line: str) -> Callable[[str], str]:
     return lambda text: f"{text}\n{line}\n"
 
 
-def in_lines(start, old, new):
+def in_lines(start: str, old: str, new: str) -> Callable[[str], str]:
     """Replaces `old` with `new` in the lines that start with `start`."""
     return lambda text: "".join(ln.replace(old, new) if ln.startswith(start) else ln for ln in text.splitlines(True))
 
@@ -244,16 +250,16 @@ BROKEN = {
 }
 
 
-def checks():
+def checks() -> dict[str, type[Has]]:
     """{test method name: its class} for every document check in this module."""
     return {n: c for c in Has.__subclasses__() for n in unittest.TestLoader().getTestCaseNames(c)}
 
 
-def run_check(name, texts=None):
+def run_check(name: str, texts: dict[str, str] | None = None) -> bool:
     """Runs one check, reading `texts` ({document: text}) in place of those files; True when it passed."""
     real = read
 
-    def fake(*parts):
+    def fake(*parts: str) -> str:
         path = "/".join(parts)
         return texts[path] if texts and path in texts else real(*parts)
 
@@ -263,7 +269,7 @@ def run_check(name, texts=None):
     return result.wasSuccessful() and not result.skipped
 
 
-def gate(suite):
+def gate(suite: unittest.TestSuite) -> int:
     """Exit code of a run: a failure, or a skipped or missing test, is 1."""
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=1).run(suite)
     problems = run_hook_tests.result_problems(result)
@@ -274,10 +280,10 @@ def gate(suite):
 
 # trace: M2-207
 class BrokenDocuments(unittest.TestCase):
-    def test_every_check_has_a_broken_case_and_every_case_a_check(self):
+    def test_every_check_has_a_broken_case_and_every_case_a_check(self) -> None:
         self.assertEqual(sorted(checks()), sorted(BROKEN))
 
-    def test_each_check_passes_on_the_documents_and_fails_on_each_broken_one(self):
+    def test_each_check_passes_on_the_documents_and_fails_on_each_broken_one(self) -> None:
         for name, breaks in BROKEN.items():
             with self.subTest(check=name):
                 self.assertIn(name, checks())
@@ -287,15 +293,15 @@ class BrokenDocuments(unittest.TestCase):
                     self.assertNotEqual(text, read(path), f"break {i} leaves {path} unchanged")
                     self.assertFalse(run_check(name, {path: text}), f"break {i} of {path} is not caught")
 
-    def test_each_check_that_reads_a_document_fails_on_an_empty_one(self):
+    def test_each_check_that_reads_a_document_fails_on_an_empty_one(self) -> None:
         absence_only = {"test_plan_no_longer_says_the_owner_merges_every_pr"}
         for name in BROKEN.keys() - absence_only:
             with self.subTest(check=name):
                 self.assertFalse(run_check(name, {PLAN: "", ORCHESTRATION: "", TASKS: ""}))
 
-    def test_the_gate_fails_on_a_skipped_check_and_on_no_checks(self):
+    def test_the_gate_fails_on_a_skipped_check_and_on_no_checks(self) -> None:
         class Skipped(unittest.TestCase):
-            def test_x(self):
+            def test_x(self) -> None:
                 self.skipTest("x")
 
         self.assertEqual(gate(unittest.TestSuite([Skipped("test_x")])), 1)

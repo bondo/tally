@@ -95,6 +95,10 @@
   .chip .ms { font-size: 18px; }
   .steps { display: inline-flex; margin-left: auto; margin-right: calc(-1 * var(--sp-m)); } .icon.off, .cbw.off { opacity: .38; }
   .chipwrap { height: var(--sz-minTouchTarget); display: inline-flex; align-items: center; }
+  .item .grip { margin: calc(-1 * var(--sp-s)) calc(-1 * var(--sp-m)) calc(-1 * var(--sp-s)) calc(-1 * var(--sp-s)); } .grip.held { color: var(--primary); }
+  .head.wrap .chipwrap { flex-wrap: wrap; height: auto; padding-top: var(--sp-s); } .head.wrap .chip { height: auto; min-height: 32px; }
+  .item.gap { visibility: hidden; } .item.lifted { position: absolute; left: 0; right: 0; z-index: 4; background: var(--surfaceContainerHigh); box-shadow: 0 4px 10px rgba(0,0,0,.28); }
+  .finger { position: absolute; right: 0; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--tertiary); background: var(--tertiary); background: color-mix(in srgb, var(--tertiary) 22%, transparent); z-index: 5; }
 
   .offline { display: flex; align-items: center; gap: var(--sp-s); min-height: var(--sz-offlineBar); padding: var(--sp-xs) var(--sp-l); background: var(--tertiaryContainer); color: var(--onTertiaryContainer); flex: none; }
   .offline .ms { font-size: 18px; } .offline .txt { flex: 1; }
@@ -134,7 +138,7 @@
   .menu { position: absolute; z-index: 7; background: var(--surfaceContainer); border-radius: 4px; padding: var(--sp-s) 0; box-shadow: 0 4px 12px rgba(0,0,0,.22); min-width: 200px; max-width: 290px; }
   .menu .mi { display: flex; gap: var(--sp-m); align-items: flex-start; padding: var(--sp-m) var(--sp-m); min-height: var(--sz-minTouchTarget); }
   .menu .mi .ms { color: var(--onSurfaceVariant); } .menu .dis { opacity: .38; }
-  .menu .mi.danger, .menu .mi.danger .ms { color: var(--error); } .menu .disnote { display: block; margin-top: 2px; color: var(--onSurface); }
+  .menu .mi.danger, .menu .mi.danger .ms { color: var(--error); } .menu .disnote { display: block; margin-top: 2px; color: var(--onSurface); } .menu .disnote.var { color: var(--onSurfaceVariant); }
 
   .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--sp-xl) var(--sp-xxl); gap: var(--sp-m); }
   .bubble { width: 96px; height: 96px; border-radius: 50%; background: var(--secondaryContainer); color: var(--onSecondaryContainer); display: flex; align-items: center; justify-content: center; margin-bottom: var(--sp-s); }
@@ -231,8 +235,14 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
     removed: n => `“${n}” removed`, undo: 'Undo',
+    // My order (M2-270.1): all texts are in flow.md section 5.3. moveItem is the accessible name of the handle.
+    sortOrder: 'Sort order', byName: 'By name', byYear: 'By release year', myOrder: 'My order', myOrderNote: 'Move items with the handle at the end of each row. New items go last.',
+    orderShared: 'The sort order is the same for everyone who can see this list.', myOrderForAll: '“My order” applies to everyone who can see this list',
+    moveItem: n => `Move ${n}`, moveTop: 'Move to top', moveUp: 'Move up', moveDown: 'Move down', moveBottom: 'Move to bottom',
+    orderNeedsConnection: 'This needs a connection: the whole list is not on this phone yet',
+    moveUndone: n => `Undone: “${n}” moved`, moveRedone: n => `Redone: “${n}” moved`, moveNotUndone: n => `Not undone: the order has changed since “${n}” was moved`,
     pinList: 'Pin list', archiveList: 'Archive list', archived: 'Archived', rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
-    deleteList: 'Delete list', deleteListQ: 'Delete list?',
+    stopSharing: 'Stop sharing', deleteList: 'Delete list', deleteListQ: 'Delete list?',
     // Prototype text, not a resource: "${c} items" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `“${n}” and its ${c} items will be deleted for everyone who can see it. This cannot be undone.`,
     delete: 'Delete', shareQ: h => `Share with ${h}?`,
@@ -348,8 +358,13 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Brug et år fra 1900 til 2076', done: 'Færdig', add: 'Tilføj', editItem: 'Rediger ting', remove: 'Fjern', save: 'Gem',
     removed: n => `»${n}« er fjernet`, undo: 'Fortryd',
+    sortOrder: 'Rækkefølge', byName: 'Efter navn', byYear: 'Efter udgivelsesår', myOrder: 'Min rækkefølge', myOrderNote: 'Flyt ting med håndtaget sidst i hver række. Nye ting kommer nederst.',
+    orderShared: 'Rækkefølgen er den samme for alle, der kan se listen.', myOrderForAll: '»Min rækkefølge« gælder for alle, der kan se listen',
+    moveItem: n => `Flyt ${n}`, moveTop: 'Flyt øverst', moveUp: 'Flyt op', moveDown: 'Flyt ned', moveBottom: 'Flyt nederst',
+    orderNeedsConnection: 'Det kræver internetforbindelse: hele listen er ikke hentet til denne telefon endnu',
+    moveUndone: n => `Fortrudt: »${n}« flyttet`, moveRedone: n => `Gentaget: »${n}« flyttet`, moveNotUndone: n => `Ikke fortrudt: rækkefølgen er ændret, siden »${n}« blev flyttet`,
     pinList: 'Fastgør liste', archiveList: 'Arkivér liste', archived: 'Arkiveret', rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
-    deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
+    stopSharing: 'Stop deling', deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
     // Prototype text, not a resource: "${c} ting" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `»${n}« og dens ${c} ting slettes for alle, der kan se den. Det kan ikke fortrydes.`,
     delete: 'Slet', shareQ: h => `Del med ${h}?`,
@@ -515,12 +530,32 @@ const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = ''
   return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filter, undo)}
   <div class="scroll">${items.map(it => itemRow(s, it)).join('')}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
 };
-const readOnlyList = s => {
-  const rows = ITEMS.map(it => itemRow(s, it)).join('').replaceAll('class="cbw"', 'class="cbw off"');
+const readOnlyList = (s, items = ITEMS) => {
+  const rows = items.map(it => itemRow(s, it)).join('').replaceAll('class="cbw"', 'class="cbw off"');
   return `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}
   <div style="padding:var(--sp-s) var(--sp-l);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-s)"><span class="t-bodyLarge var">${s.readOnly}</span><span class="btn outlined t-labelLarge">${s.updateBtn}</span></div>
   ${listHead(s, LISTS[0], null)}<div class="scroll">${rows}<div class="fade"></div></div>`;
 };
+/* ---------- My order (M2-270.1): the choice, the handles, their menu and dragging (flow.md section 5.3) ---------- */
+const byNames = (all, names) => names.map(n => all.find(i => i.n === n));
+const SHOPPING = { ...LISTS[1], total: PLAIN.length };
+const HAND_PLAIN = byNames(PLAIN, ['Rugbrød', 'Brød', 'Bananer', 'Mælk', 'Ost', 'Smør', 'Æg', 'Kaffe', 'Havregryn']);
+const HAND_ITEMS = byNames(ITEMS, ['Heart', 'Angel with trumpet and two small stars, gold-plated', 'Reindeer', 'Bell', 'Sleigh', 'Star', 'Dove', 'Candle', 'Snowflake', 'Christmas tree']);
+const handRow = (s, it, { row = '', grip = '', style = '' } = {}) => itemRow(s, it).replace('class="row item"', `class="row item ${row}" style="${style}"`)
+  .replace(/<\/div>$/, `<span class="icon grip ${grip}" role="img" aria-label="${s.moveItem(it.n)}">${ic('drag_indicator')}</span></div>`);
+// The open list in My order: every row has a handle at its end, unless only one row is shown. `more` is drawn inside the scrolling list.
+const handList = (s, { items = HAND_PLAIN, l = SHOPPING, undo = { u: true, r: false }, held = '', rows = null, more = '', bar = '', overlay = '', fabOn = true, wrap = false } = {}) => {
+  const head = listHead(s, l, null, undo);
+  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${bar}${wrap ? head.replace('class="head"', 'class="head wrap"') : head}
+  <div class="scroll">${(rows || items.map(it => handRow(s, it, { grip: it.n === held ? 'held' : '' }))).join('')}${more}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
+};
+const orderChoice = (on, label, note = '') => `<div class="row" style="padding:var(--sp-xs) 0;gap:var(--sp-xs);align-items:flex-start;min-height:var(--sz-minTouchTarget)"><span class="icon" style="height:calc(2 * var(--sp-m) + var(--bodyLarge-lh));color:var(--${on ? 'primary' : 'onSurfaceVariant'})">${ic(on ? 'radio_button_checked' : 'radio_button_unchecked', on ? 'fill' : '')}</span><div class="txt" style="padding-top:var(--sp-m)"><div class="t-bodyLarge">${label}</div>${note ? `<div class="t-bodySmall var">${note}</div>` : ''}</div></div>`;
+const orderDialog = (s, { hand = false, collection = false, shared = true, small = false } = {}) => dialog({ title: small ? `<span class="t-titleLarge">${s.sortOrder}</span>` : s.sortOrder,
+  extra: `${orderChoice(!hand, collection ? s.byYear : s.byName)}${orderChoice(hand, s.myOrder, s.myOrderNote)}${shared ? `<div class="t-bodySmall var" style="margin-top:var(--sp-m)">${s.orderShared}</div>` : ''}`,
+  acts: `<span class="btn text">${s.cancel}</span>` });
+const MOVES = [['moveTop', 'vertical_align_top'], ['moveUp', 'arrow_upward'], ['moveDown', 'arrow_downward'], ['moveBottom', 'vertical_align_bottom']];
+const moveMenu = (s, keys, pos) => `<div class="menu t-bodyLarge" style="right:8px;${pos}">${MOVES.filter(([k]) => keys.includes(k)).map(([k, i]) => `<div class="mi">${ic(i)}<span>${s[k]}</span></div>`).join('')}</div>`;
+
 const sheetItem = (s, { title, name, y, r, yErr = false, rErr = false, focus = '', kbd = false, edit = false, plain = false }) => `<div class="scrim"></div><div class="sheet">
   <div class="handle"></div><div class="t-titleLarge" style="margin-bottom:var(--sp-m)">${title}</div>
   ${field({ label: s.name, value: name, state: focus === 'n' ? 'focus' : '', caret: focus === 'n' })}
@@ -899,6 +934,42 @@ const SCREENS = [
     f: s => everyKind(s) },
   { id: '71', t: 'Changes, could not be read', draft: true, refs: 'LIST-08.12, M3. The phone is online, but the first page was refused, failed or had no answer in 10 seconds. Works like the full error of Lists, drawn as the empty states are. Only with nothing on the screen: lines that are there stay, under a notice like 54 ("Some changes could not be loaded", "Try again") when the read after being offline failed, or with a message ("Could not read older changes. Try again.") at "Show older".',
     f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'error', s.logFailed, [], s.tryAgain)}` },
+  { id: '72', t: 'List menu with Sort order', draft: true, refs: 'ITEM-08.2, ITEM-08.3. The way to the sort order, with the current one under it. It comes after what only I see (Pin, Archive) and first among what changes the list for everyone. Not on a read-only list (80). When the log of changes is there (M3), Changes (57) stands between Archive and Sort order.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, undo: { u: true, r: false }, overlay: `<div class="menu t-bodyLarge" style="top:56px;right:8px">
+      <div class="mi">${ic('keep')}<span>${s.pinList}</span></div><div class="mi">${ic('archive')}<span>${s.archiveList}</span></div>
+      <div class="mi">${ic('sort')}<span>${s.sortOrder}<span class="disnote t-bodySmall var">${s.byName}</span></span></div>
+      <div class="mi">${ic('edit')}<span>${s.rename}</span></div><div class="mi">${ic('lock')}<span>${s.stopSharing}</span></div>
+      <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` }) },
+  { id: '73', t: 'Sort order', draft: true, refs: 'ITEM-08.1 to ITEM-08.3. The current one is marked. A tap on the other one chooses it at once and closes the dialog; Cancel or a tap on the marked one changes nothing. A collection says "By release year". The last line is there only on a shared list.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, undo: { u: true, r: false }, overlay: orderDialog(s) }) },
+  { id: '74', t: 'My order, just chosen on a shared list', draft: true, refs: 'ITEM-08.2. The first time, My order looks just as the list did, so nothing jumps: only the handles are new. The message is shown only on a shared list, and goes by itself. The others see the new order without a message.',
+    f: s => handList(s, { items: PLAIN, fabOn: false, overlay: snack(s.myOrderForAll) }) },
+  { id: '75', t: 'My order in a collection', draft: true, refs: 'ITEM-08.1, ITEM-08.4, ITEM-05.4. Arranged by hand: the years are shown but do not sort. Every row has a handle at its end, 48 dp, also with Missing or Have on. A long name wraps before it. With only one row shown there is no handle, as there is nowhere to move it.',
+    f: s => handList(s, { items: HAND_ITEMS, l: LISTS[0] }) },
+  { id: '76', t: 'The menu of the handle', draft: true, refs: 'ITEM-08.5. A tap on the handle of "Mælk". The menu starts at the handle, which has the primary colour while it is open. The way to move without dragging, for everyone; TalkBack and switch users also get the four moves as actions of the row. The row stays in view after a move, and TalkBack says "Mælk, 3 of 9".',
+    f: s => handList(s, { held: 'Mælk', overlay: moveMenu(s, ['moveTop', 'moveUp', 'moveDown', 'moveBottom'], 'top:366px') }) },
+  { id: '77', t: 'The menu of the handle, first row', draft: true, refs: 'ITEM-08.5. "Rugbrød" is first, so it can only go down: a move that is not possible is left out.',
+    f: s => handList(s, { held: 'Rugbrød', overlay: moveMenu(s, ['moveDown', 'moveBottom'], 'top:198px') }) },
+  { id: '78', t: 'The menu of the handle, last row', draft: true, refs: 'ITEM-08.5. The list is scrolled to its end; "Havregryn" is last, so it can only go up. The room under the last row keeps its handle clear of Add item. The menu opens upwards when there is no room below.',
+    f: s => handList(s, { items: HAND_PLAIN.slice(3), held: 'Havregryn', overlay: moveMenu(s, ['moveTop', 'moveUp'], 'top:478px') }) },
+  { id: '79', t: 'Dragging an item', draft: true, refs: 'ITEM-08.4. "Kaffe" is held by its handle and follows the finger (the ring, not a part of the design); the others make room where it will land. Add item is hidden while a row is held. Near the top or the bottom edge the list scrolls. Only the handle starts a drag, so scrolling and tapping a row stay as they are. It is saved once, when it is dropped.',
+    f: s => { const kaffe = HAND_PLAIN.find(i => i.n === 'Kaffe'); const rest = HAND_PLAIN.filter(i => i !== kaffe);
+      return handList(s, { fabOn: false, rows: [...rest.slice(0, 3), kaffe, ...rest.slice(3)].map(it => handRow(s, it, it === kaffe ? { row: 'gap' } : {})),
+        more: `${handRow(s, kaffe, { row: 'lifted', grip: 'held', style: 'top:182px' })}<span class="finger" style="top:182px"></span>` }); } },
+  { id: '80', t: 'My order on a read-only list', draft: true, refs: 'ITEM-08.11, LIST-01.8. A list made by a newer app version is shown in My order, without handles, and its menu has no Sort order.',
+    f: s => readOnlyList(s, HAND_ITEMS) },
+  { id: '81', t: 'My order, the first time, needs a connection', draft: true, refs: 'ITEM-08.8. Rare: My order was never chosen on this list, the phone is offline and does not hold every item. Nothing changes and the message says why. Every other choice and every move works offline.',
+    f: s => openList(s, { l: LISTS[1], items: PLAIN.slice(0, 6), fabOn: false, undo: { u: true, r: false }, extraTop: offline(s, 1), overlay: snack(s.orderNeedsConnection) }) },
+  { id: '82', t: 'A move undone', draft: true, refs: 'ITEM-08.15, M3. Undo was tapped after "Kaffe" was moved to the top: it is back where it was, and Redo is on.',
+    f: s => handList(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.moveUndone('Kaffe')) }) },
+  { id: '83', t: 'A move redone', draft: true, refs: 'ITEM-08.15, M3. Redo was tapped after 82: "Kaffe" is at the top again.',
+    f: s => handList(s, { items: [...HAND_PLAIN].sort((a, b) => (b.n === 'Kaffe') - (a.n === 'Kaffe')), fabOn: false, overlay: snack(s.moveRedone('Kaffe')) }) },
+  { id: '84', t: 'A move not undone', draft: true, refs: 'ITEM-08.15, M3. The place of "Kaffe" has changed since I moved it, so nothing changes and that step is skipped: the next tap on Undo takes the change before it. The message blames nobody, as a place can also change when an item beside it is moved.',
+    f: s => handList(s, { fabOn: false, overlay: snack(s.moveNotUndone('Kaffe')) }) },
+  { id: '85', t: 'My order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-05.4, ITEM-08.5. Font scale 200 %: names wrap between the box and the handle, nothing is cut off, and the handle keeps its size. Undo and Redo go on a line of their own when the chips fill theirs.',
+    f: s => handList(s, { items: HAND_ITEMS, l: { ...LISTS[0], name: 'Mobiles' }, wrap: true }) },
+  { id: '86', t: 'Sort order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-08.2. Font scale 200 %: the texts wrap. "Rækkefølge" is one word and too wide here, so the title takes the next smaller style. On a smaller phone the middle of the dialog scrolls and Cancel stays in view.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, overlay: orderDialog(s, { small: s === S.da }) }) },
 ];
 
 /* ---------- Token plumbing ---------- */
@@ -971,7 +1042,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284) and 57 to 71 (the log of changes, for M3: M3-O9) are drafts that wait for the owner. Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284), 57 to 71 (the log of changes, for M3: M3-O9) and 72 to 86 (My order, M2-270.1: M2-O5) are drafts that wait for the owner. Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>

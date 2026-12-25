@@ -6,8 +6,10 @@ body check (state_body.py validate), the ready, review and drift lists (tasks.py
 (collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
 accident check (a) to (e) (accident_check.py), and a `## PR next` section: one `#N NEXT: <step>` line per open PR from pr_next.py
 (M1-263.1; files and the reviewed..head compare come from the `follow` api: unknown offline, so a ready PR is
-then a full reviewer). It calls those scripts and copies none of their logic. It only reports: no
-revert, no label or branch change. An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
+then a full reviewer).
+It calls those scripts and copies none of their logic. It only reports: no revert, no label or branch change.
+A NEXT line knows the last review round of its PR (M2-292): for an open PR with no round comment since `Inbox since:`, all of that PR's
+comments are read (`## PR results` stays with the comments since the cursor). An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
 
 The Drift section also lists, one line per issue, each open follow-up that a PR merged since `Inbox since:` names for closing (M1-271: `Closes #N` and the like,
 or `see #N` on a line of its own): merge_ready.py closes those at the merge, so a line means the close was skipped or failed.
@@ -32,7 +34,8 @@ author_association).
 Files in DIR: state.md, tasks.toml, issues.json, prs.json, followups.json (search results, `gh api --paginate --slurp`; prs.json past the
 search cap of 1000 results is read in `merged:A..B` date windows, each counted, #948),
 inbox-issues.json, inbox-comments.json, inbox-review-comments.json, inbox-reviews.json (lists of REST pages, read one page per call with
-gh_pages.fetch, #949), and the seven files
+gh_pages.fetch, #949), pr-history.json ({PR number: every comment of it} for each open PR with no round comment in inbox-comments.json; a PR
+it should cover and does not is a PROBLEM and its NEXT line `not read`, never round 1), and the seven files
 accident_check.py reads (its docstring; `_accident_files` says how each is fetched; merges and closes are those since `Inbox since:`; the agent
 branches of item 2(e) are the `branches` rows of state.md);
 state-issues.json (a PROBLEM without it: the digest cannot name the state issue);
@@ -85,7 +88,8 @@ ACCIDENT_FILES = (
     "pr-commits.json",
     "pr-branches.json",
 )
-JSON_FILES = SEARCH_FILES + INBOX_FILES + ACCIDENT_FILES
+HISTORY_FILE = "pr-history.json"  # M2-292: {PR number: all its comments}, for the open PRs with no round comment in the inbox window
+JSON_FILES = SEARCH_FILES + INBOX_FILES + ACCIDENT_FILES + (HISTORY_FILE,)
 REQUIRED = ("state.md", "tasks.toml") + JSON_FILES
 REF_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")
 PAGED = ["-X", "GET", "--paginate", "--slurp", "-f", "per_page=100"]  # flags of a paged read (gh api, REST only)
@@ -95,6 +99,10 @@ WORKERS = 8  # concurrent gh calls (#1018); the results keep the order of the in
 
 class FetchError(Exception):
     pass
+
+
+class HistoryError(ValueError):
+    """pr-history.json holds no comments for a PR whose rounds are not in the window."""
 
 
 def _each(fn, items):
@@ -256,6 +264,7 @@ def fetch(dest, run, slug):
     reviews = _each(lambda number: _listed(run, f"repos/{slug}/pulls/{number}/reviews"), numbers)
     (dest / "inbox-reviews.json").write_text(json.dumps(reviews), encoding="utf-8")
     _accident_files(dest, run, slug, since, numbers, paged, accident_check.listed_branches(block), issues)
+    _history_file(dest, run, slug)
     return _collaborators(dest, run, slug, paged)
 
 
@@ -429,6 +438,24 @@ def _accident_files(dest, run, slug, since, numbers, paged, agent_branches, issu
     save("pr-branches.json", branches)
 
 
+def _history_file(dest, run, slug):
+    """Write pr-history.json: every comment of each open PR with no round comment in the inbox window (M2-292), one list per PR number."""
+    got = _pr_inputs({n: (dest / n).read_text(encoding="utf-8") for n in ("open-prs.json", "inbox-comments.json")})
+    if got is None:
+        raise FetchError("the open PRs or the inbox comments just read are unusable: the older review rounds are not read")
+    prs, mine = got
+    old = [p for p in prs if results_parts(p, [c for c in mine if _issue_number(c) == p["number"]])[1]["round"] is None]
+
+    def comments_of(pr):
+        found = _listed(run, f"repos/{slug}/issues/{pr['number']}/comments")
+        if len(found) < (pr.get("comments") or 0):  # more is a comment posted since the PR was read; fewer is a truncated read
+            raise FetchError(f"PR {pr['number']} comments: read {len(found)} of {pr['comments']} (a truncated read is not used)")
+        return found
+
+    found = _each(comments_of, old)
+    (dest / HISTORY_FILE).write_text(json.dumps({str(p["number"]): c for p, c in zip(old, found, strict=True)}), encoding="utf-8")
+
+
 def _json_problem(name, text):
     """Why a saved API answer is unusable, or None."""
     try:
@@ -438,6 +465,8 @@ def _json_problem(name, text):
     for page in [data, *(data if isinstance(data, list) else [])]:
         if isinstance(page, dict) and "message" in page and "items" not in page:
             return f"{name} holds an API error body ({str(page['message'])[:100]}), not data"
+    if name == HISTORY_FILE and not isinstance(data, dict):
+        return f"{name} is not a map of PR number to comments"
     return None
 
 
@@ -626,6 +655,7 @@ def results_parts(pr, comments):
         "escalation": None,
         "accepted": accepted,
         "disputed": 0,
+        "held": {},
     }
     if not (results or rounds or progress or unparsed):
         return None, facts
@@ -701,9 +731,13 @@ def _pr_inputs(texts):
         return None
     if not isinstance(prs, list):
         return None
+    return [p for p in prs if isinstance(p, dict) and isinstance(p.get("number"), int)], _owner_comments(comments)
+
+
+def _owner_comments(comments):
+    """The OWNER comments of a list, oldest first; other authors' text is never read as a round."""
     mine = [c for c in comments if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("body"), str)]
-    mine.sort(key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
-    return [p for p in prs if isinstance(p, dict) and isinstance(p.get("number"), int)], mine
+    return sorted(mine, key=lambda c: (str(c.get("created_at", "")), c.get("id", 0) if isinstance(c.get("id"), int) else 0))
 
 
 def results_section(texts):
@@ -752,11 +786,50 @@ def _try(fn):
         return None
 
 
-def pr_facts(pr, comments, checks, state, state_comments, follow):
-    """The FACTS of pr_next.py for one open PR (M1-263.1): the comment-side ones from results_parts; ci from `checks` (pr-checks.json),
+def _with_history(pr, facts, history):
+    """The comment-side `facts` of a PR whose window has no round comment, read again over all its comments in `history` (pr-history.json,
+    M2-292). HistoryError, never no rounds, when the file holds no list for the PR.
+    A question for the owner posted before the newest round is over; one of that round or after it still holds. A ROUND IN PROGRESS or
+    unreadable comment can belong to the round after the last one finished before it, or to that last one (two reviewers): it is over only
+    when a later round than that is finished. Otherwise it holds the NEXT line, also when its reviewer died (fail closed); `held` then names
+    the ids of those a finished round comment followed, so the orchestrator can read them (R1-01 of #1561)."""
+    found = history.get(str(pr["number"]))
+    if not isinstance(found, list):
+        raise HistoryError(f"{HISTORY_FILE} does not hold the comments of PR {pr['number']}: its older review rounds are not known")
+    comments = _owner_comments(found)
+    read = [(c, results_parts(pr, [c])[1]) for c in comments]
+    top = max((f["round"] for _, f in read if f["round"] is not None), default=0)
+    live, done, start = [], 0, None  # done: the highest round finished so far; start: where the newest round's comments begin
+    markers, followed = [], 0  # the held comments with no round; followed: how many of them a finished round comment came after
+    for c, f in read:
+        if f["round"] is not None:
+            done = max(done, f["round"])
+            start = len(live) if start is None and f["round"] == top else start
+            followed = len(markers)
+        elif f["progress"] or f["unparsed"]:
+            if top > done + 1:
+                continue
+            markers.append((c.get("id", "?"), f))
+        live.append(c)
+    older = results_parts(pr, live)[1]
+    asked = results_parts(pr, live[start or 0 :])[1]["needs_owner"]
+    return {
+        **older,
+        "needs_owner": list(dict.fromkeys([*facts["needs_owner"], *asked])),
+        "progress": facts["progress"] or older["progress"],
+        "unparsed": facts["unparsed"] or older["unparsed"],
+        "held": {kind: [cid for cid, f in markers[:followed] if f[kind]] for kind in ("progress", "unparsed")},
+    }
+
+
+def pr_facts(pr, comments, checks, state, state_comments, follow, history):
+    """The FACTS of pr_next.py for one open PR (M1-263.1): the comment-side ones from results_parts of the window's `comments`, or of the
+    PR's `history` when the window has no round (_with_history); ci from `checks` (pr-checks.json),
     the holder (a running session of the branch row) and the row's reviewed_through from the state body `state`, the `batch approval:`
     records of the state comments, and from the `follow` api (null offline, so a full reviewer) the PR's files and the reviewed..head compare."""
     _, facts = results_parts(pr, comments)
+    if facts["round"] is None:
+        facts = _with_history(pr, facts, history)
     n, ref, head = pr["number"], (pr.get("head") or {}).get("ref"), str((pr.get("head") or {}).get("sha", ""))
     row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
     running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
@@ -792,7 +865,7 @@ def digest_facts(dest, number, follow=None):
     `next_section` reads; offline unless `follow` is given, so files and delta are unknown. ValueError for a PR that is not open or an input that is
     missing, unreadable or invalid (never a guess)."""
     texts, problems = read_inputs(Path(dest))
-    needed = ("open-prs.json", "inbox-comments.json", "pr-checks.json", "state-comments.json", "state.md")
+    needed = ("open-prs.json", "inbox-comments.json", "pr-checks.json", "state-comments.json", "state.md", HISTORY_FILE)
     bad = [x for x in needed if x not in texts]
     if bad:
         raise ValueError(f"digest {dest}: {', '.join(bad)} unusable ({'; '.join(problems)[:200] or 'not read'})")
@@ -800,6 +873,7 @@ def digest_facts(dest, number, follow=None):
         state = state_body.load(texts["state.md"])
         checks = json.loads(texts["pr-checks.json"])
         state_comments = _flat(json.loads(texts["state-comments.json"]))
+        history = json.loads(texts[HISTORY_FILE])
         got = _pr_inputs(texts)
     except (json.JSONDecodeError, FetchError, state_body.StateError, ValueError, KeyError, TypeError) as e:
         raise ValueError(f"digest {dest}: an input cannot be read ({type(e).__name__})") from None
@@ -810,14 +884,17 @@ def digest_facts(dest, number, follow=None):
     if pr is None:
         raise ValueError(f"digest {dest}: PR {number} is not open in open-prs.json")
     try:
-        return pr_facts(pr, [c for c in mine if _issue_number(c) == number], checks, state, state_comments, follow)
+        return pr_facts(pr, [c for c in mine if _issue_number(c) == number], checks, state, state_comments, follow, history)
+    except HistoryError as e:
+        raise ValueError(f"digest {dest}: {e}") from None
     except (KeyError, TypeError, AttributeError, IndexError) as e:
         raise ValueError(f"digest {dest}: the facts of PR {number} cannot be read ({type(e).__name__})") from None
 
 
-def next_section(texts, state, follow):
+def next_section(texts, state, follow, problems):
     """The `## PR next` section: one `#N NEXT: <step>` line per open PR (pr_next.next_step of pr_facts). A PR whose facts it cannot read is a
-    full reviewer, never a missing line; an unusable input is `not read` (never no items)."""
+    full reviewer, never a missing line; an unusable input is `not read` (never no items), and so is the line of a PR whose older rounds
+    pr-history.json lacks (a problem is added)."""
     unread = "## PR next\nnot read (an input is unusable, see the problems above)"
     got = _pr_inputs(texts)
     try:
@@ -825,13 +902,18 @@ def next_section(texts, state, follow):
         state_comments = _flat(json.loads(texts["state-comments.json"])) if "state-comments.json" in texts else None
     except (json.JSONDecodeError, FetchError):
         return unread
-    if got is None or state is None or not isinstance(checks, dict) or state_comments is None:
+    if got is None or state is None or not isinstance(checks, dict) or state_comments is None or HISTORY_FILE not in texts:
         return unread
+    history = json.loads(texts[HISTORY_FILE])  # read_inputs keeps the file only when it is a JSON map
     prs, mine = got
     lines = []
     for pr in sorted(prs, key=lambda p: p["number"]):
         try:
-            step = pr_next.next_step(pr_facts(pr, [c for c in mine if _issue_number(c) == pr["number"]], checks, state, state_comments, follow))
+            window = [c for c in mine if _issue_number(c) == pr["number"]]
+            step = pr_next.next_step(pr_facts(pr, window, checks, state, state_comments, follow, history))
+        except HistoryError as e:
+            problems.append(str(e))
+            step = "not read: the older review rounds of this PR are not known (see the problems above)"
         except (KeyError, TypeError, AttributeError, ValueError, IndexError) as e:
             step = f"reviewer (full): the facts could not be read ({type(e).__name__})"
         lines.append(f"#{pr['number']} NEXT: {step}")
@@ -1084,7 +1166,7 @@ def digest_parts(dest, fetch_notes=(), follow=None, me=None):
     results = results_section(texts)
     if results:
         sections.append(results)
-    sections.append(next_section(texts, data, follow))
+    sections.append(next_section(texts, data, follow, problems))
 
     ref = (data or {}).get("tasks_ref", "?")
     try:

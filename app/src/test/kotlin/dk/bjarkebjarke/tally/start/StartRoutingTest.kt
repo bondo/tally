@@ -44,6 +44,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
@@ -272,6 +273,8 @@ class StartRoutingTest {
             start(
                 notices =
                     object : HouseholdNotices {
+                        override val held: Flow<HouseholdNotice?> = emptyFlow()
+
                         override fun pending() = flowOf(HouseholdNotice.Removed(null))
 
                         override suspend fun acknowledge(notice: HouseholdNotice) = acknowledging.await()
@@ -417,6 +420,8 @@ class StartRoutingTest {
 
     private fun noticesOf(pending: Flow<HouseholdNotice?>) =
         object : HouseholdNotices {
+            override val held: Flow<HouseholdNotice?> = emptyFlow()
+
             override fun pending() = pending
 
             override suspend fun acknowledge(notice: HouseholdNotice) = Unit

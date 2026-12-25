@@ -39,6 +39,7 @@ import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +59,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
+// trace: M2-197.5 LIST-05.1
 // trace: M2-79 SYNC-02.6
 // trace: M2-79.2 SYNC-02.6
 // trace: M2-32 ITEM-01.1 ITEM-01.3 ITEM-01.8 ITEM-01.9 ITEM-02.1
@@ -88,7 +90,8 @@ class OpenListRouteTest {
     private val rechecks = UpdateRechecks()
     private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var told = 0
-    private val work = OpenListWork(rechecks, lost = lost) { told++ }
+    private val pins = FakePinnedLists()
+    private val work = OpenListWork(rechecks, lost = lost, pins = pins) { told++ }
     private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), work) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
@@ -119,6 +122,16 @@ class OpenListRouteTest {
         compose.onNodeWithText("Milk").assertIsDisplayed()
         opened.times shouldBe mapOf("l1" to 9_000L)
         backs shouldBe 0
+    }
+
+    @Test
+    fun pinInTheMenuPinsTheList() {
+        items.seed(list("l1"), emptyList())
+        show()
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Pin list").performClick()
+        compose.waitForIdle()
+        pins.ids shouldBe setOf("l1")
     }
 
     @Test
