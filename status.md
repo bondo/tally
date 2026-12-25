@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 425/463 (91%) | 38 |
+| M2 | Inventory lists | 426/463 (92%) | 37 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 425/463 done (91%), 38 open.
+**Progress:** 426/463 done (92%), 37 open.
 
 ### Tasks
 
@@ -739,7 +739,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-111 | Fix the flaky ExportListsTest add-item timeout (#1196) | done | none | implementer |  |
 | M2-171 | Tooling&#58; the guard no longer takes a Kotlin error argument in app code for a check setting (#1310) | done | none | implementer |  |
 | M2-191 | One state holder finishes an account deletion, on Account and at the start of the app (review C-09) | done | none | implementer |  |
-| M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | parked | none | implementer | [#1561](https://github.com/bondo/tally/issues/1561) |
+| M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
 | M2-252 | Flaky startup job&#58; every uiautomator dump fails at P-RTT's sign-in (#1204) | done | M2-124 | implementer |  |
 | M2-242 | Flaky ui crash in the sign-out cleanup&#58; find the cause; the flow harness joins the test's applicat… | done | none | implementer |  |
 | M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | done | M2-260 | implementer |  |
@@ -992,28 +992,27 @@ flowchart LR
     n18["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n19["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n20["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
-    n21["M2-292 Tooling: the wake digest knows the la… (parked)"]:::parked
-    n22["M2-293 Tooling: one command shows which re… (parked)"]:::parked
-    n23["M2-213 One general message at the next start … (in progress)"]:::progress
-    n24["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n25["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
-    n26["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
-    n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n28["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n30["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n31["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n32["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
-    n33["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n34["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n36["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n37["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
-    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n40["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n21["M2-293 Tooling: one command shows which re… (parked)"]:::parked
+    n22["M2-213 One general message at the next start … (in progress)"]:::progress
+    n23["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
+    n24["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
+    n25["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
+    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n27["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n29["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n30["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n31["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n32["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
+    n33["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n35["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n36["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n37["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n38["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n39["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n37 --> n1
     n38 --> n1
-    n39 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1036,7 +1035,8 @@ flowchart LR
     n18 --> n6
     n19 --> n6
     n20 --> n6
-    n23 --> n6
+    n22 --> n6
+    n26 --> n6
     n27 --> n6
     n28 --> n6
     n29 --> n6
@@ -1047,8 +1047,7 @@ flowchart LR
     n34 --> n6
     n35 --> n6
     n36 --> n6
-    n37 --> n6
-    n26 --> n9
+    n25 --> n9
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1059,12 +1058,12 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n40 --> n17
+    n39 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
-    n27 --> n29
-    n33 --> n34
+    n26 --> n28
+    n32 --> n33
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1628,7 +1627,7 @@ flowchart LR
 |---|---|---|
 | Class A | 87 | 26 |
 | Class B | 60 | 12 |
-| Class C | 74 | 106 |
+| Class C | 75 | 106 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
