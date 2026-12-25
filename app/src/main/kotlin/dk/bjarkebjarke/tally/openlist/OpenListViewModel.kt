@@ -23,6 +23,7 @@ import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
@@ -86,6 +87,8 @@ sealed interface OpenListUiState {
         val readOnly: Boolean = false,
         /** The user pinned the list: the menu offers Unpin (LIST-05.2). */
         val pinned: Boolean = false,
+        /** Whether Undo and Redo have a step to take (ITEM-06.4, ITEM-07.4). */
+        val steps: StepsOffered = StepsOffered(),
     ) : OpenListUiState
 }
 
