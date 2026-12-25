@@ -1,9 +1,9 @@
 # Privatliv i Tally
 
 > Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
-> igen 2026-12-23 og i afsnit 2 igen 2026-12-24), undtagen ordene om arkiverede lister i afsnit 2 (de gemte
-> id'er og eksporten), der afventer godkendelse (opgave MO-O35), og afsnit 10, et udkast der afventer
-> godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> igen 2026-12-23 og i afsnit 2 igen 2026-12-24, ordene om arkiverede lister i det (de gemte id'er og
+> eksporten; opgave MO-O35) godkendt 2026-12-24, og ordene om Min rækkefølge i det (opgave M2-O5) godkendt
+> 2026-12-25), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
@@ -41,6 +41,10 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
   ejer husstanden), og hvornår hver af dem blev oprettet (for lister også, hvornår de sidst blev ændret);
 - dine lister og tingene på dem: navne, "Jeg har den", årstallene på samlelister, og hvornår en ting blev tilføjet eller sidst
   ændret (og, med et tilfældigt konto-id der ikke er dit navn, af hvem; afsnit 7 siger, hvornår det fjernes);
+- hvis du eller en anden sorterer en liste i hånden ("Min rækkefølge"): rækkefølgen, som de tilfældige id'er på listens
+  ting, også på ting, der siden er fjernet, og hvornår Min rækkefølge først blev valgt. Den siger ikke, hvem der valgte
+  den, eller hvem der flyttede hvad. Alle, der kan se listen, kan læse den, og den slettes sammen med listen. Hvis en
+  ældre version af appen sletter listen, kan rækkefølgen blive liggende; så kan ingen brugere læse den;
 - hvilke lister du har fastgjort eller arkiveret: de listers tilfældige id'er. Ingen andre brugere kan læse dem, og de slettes sammen med din
   konto. Id'et på en liste, der er slettet, eller som du ikke længere kan se, kan blive stående indtil da.
 
@@ -184,4 +188,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24. Ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) og afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Afsnit 10 afventer godkendelse._

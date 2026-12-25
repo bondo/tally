@@ -125,7 +125,7 @@ class ListDeleteEmulatorTest {
         emulatorTest {
             val id = listWith(3)
             val shown = MutableStateFlow<List<TallyList>?>(null)
-            val overview = launch { lists.overview().collect { shown.value = it } }
+            val overview = launch { lists.overview().collect { shown.value = it?.lists } }
             try {
                 withTimeout(WAIT_MS) { shown.first { it?.any { list -> list.id == id } == true } }
                 db.disableNetwork().await()

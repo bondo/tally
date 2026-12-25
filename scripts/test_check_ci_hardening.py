@@ -255,7 +255,7 @@ class Rules(unittest.TestCase):
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("firebase", "firebase-tooling", "ui", "tasks"):
+        for job in ("firebase", "firebase-tooling", "ui-part", "tasks"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -414,14 +414,14 @@ class Rules(unittest.TestCase):
         """R1-03: :app:testDebugUnitTest is finalized by an Exec of python3 (checkUnitTestResults), so the screenshots job needs it."""
         self.flagged(self.edit_yaml(CI, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
 
-    def test_the_ui_job_runs_failing_tests_py_so_it_needs_setup_python(self):
-        """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
+    def test_the_ui_part_job_runs_failing_tests_py_so_it_needs_setup_python(self):
+        """M2-84: the ui-part job's failure fallback runs scripts/failing_tests.py."""
+        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui-part", "actions/setup-python@")), "ui-part", "setup-python")
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
+        for job in ("release-smoke", "ui-part", "ui", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
@@ -797,13 +797,15 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
 
-    def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
+    def test_only_the_unit_the_screenshots_and_the_ui_part_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        # M2-97: the ui job has its one failure-only report upload; a second one is flagged.
+        # The ui-part job has its failure-only report upload (M2-97) and the coverage of a half (M2-260); a third, and one on `ui`, is flagged.
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui-part"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
@@ -1036,16 +1038,14 @@ class RunnerList(unittest.TestCase):
         self.assertGreater(len(commands), 80)
         self.assertEqual(len(commands), len(set(commands)))
         outside = [r for r in runs(ci) if r and r.startswith("python3 -I scripts/") and "\n" not in r]
-        self.assertEqual(outside, [ALONE], "a script test runs outside the list")
+        self.assertEqual(outside, [], "a script test runs outside the list")
 
-    def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
-        # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
-        # `git fetch` in the same checkout rewrites that file.
-        steps = runs((ROOT / CI).read_text())
-        listed = next((i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER)), None)
-        self.assertIsNotNone(listed, "the tasks job has no runner step")
-        self.assertIn(ALONE, steps[:listed])
-        self.assertNotIn(ALONE, steps[listed].splitlines())
+    def test_tasks_validate_runs_in_the_list(self):  # trace: M2-224.3
+        # In CI's depth-1 checkout it fetches the base and then reads .git/FETCH_HEAD: no other command of the list may `git fetch`
+        # in the checkout. test_merge_ready.py fails a test of its own that does so through GitMergeTree.
+        (step,) = [r for r in runs((ROOT / CI).read_text()) if r and r.startswith(ci_jobs.RUNNER)]
+        self.assertIn("python3 -I scripts/tasks.py validate", step.splitlines())
+        self.assertIn("python3 -I scripts/test_merge_ready.py", step.splitlines())
 
     def test_a_command_taken_out_of_the_list_is_reported(self):
         self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
@@ -1057,9 +1057,6 @@ class RunnerList(unittest.TestCase):
         """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
         shutil.copy(ROOT / CI, self.root / CI)
         return self.edit(CI, old, new)
-
-
-ALONE = "python3 -I scripts/tasks.py validate"
 
 
 class SlowWorkflow(unittest.TestCase):
@@ -1149,6 +1146,10 @@ class SlowWorkflow(unittest.TestCase):
         for old, new in (("jobs:\n", extra), ("    name: pit\n", "    name: static\n")):  # a stand-in for a required check
             with self.subTest(new=new):
                 self.flagged(self.moved(old, new), words)
+        with self.subTest("no ui-part"):  # M2-260: `ui` waits for it
+            self.setUp()
+            fixture.move(self.root, *(j for j in fixture.SLOW_JOBS if j != "ui-part"))
+            self.flagged(c.problems(self.root), words)
 
 
 class Cli(unittest.TestCase):

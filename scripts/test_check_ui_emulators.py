@@ -1,4 +1,4 @@
-"""Tests for scripts/check_ui_emulators.py, the wiring of the Auth and Firestore emulators behind the `ui` job (M1-02, #254).
+"""Tests for scripts/check_ui_emulators.py, the wiring of the Auth and Firestore emulators behind the `ui` job (M1-02, #254, M2-260).
 
 Run: python3 -I scripts/test_check_ui_emulators.py
 
@@ -7,6 +7,7 @@ The check runs on the real files first, then on copies with one defect each, whi
 
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_ui_emulators as c  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+import coverage_impact  # noqa: E402  # justified: must follow the sys.path insert above
+import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ".github/workflows/ci.yml"
@@ -29,6 +33,7 @@ PD_BUILD = "processdeath/build.gradle.kts"
 PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/CreateAccountSurvivalTest.kt"
 SELF_INSTRUMENTING = 'experimentalProperties["android.experimental.self-instrumenting"] = true'
 PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
+ARG = "-Pandroid.testInstrumentationRunnerArguments."
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 
 
@@ -53,11 +58,12 @@ class Wiring(unittest.TestCase):
         self.assertEqual(c.problems(ROOT), [])
 
     def test_the_ui_job_may_be_in_ci_slow_yml_and_never_in_both(self) -> None:  # trace: M2-206
-        fixture.move(self.root, "ui")
+        fixture.move(self.root, "ui-part", "ui")
         self.assertEqual(c.problems(self.root), [])
-        self.assertEqual(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), [c.UI_PROBLEM])
-        fixture.copy_job(self.root, "ui")
-        self.assertIn("job ui is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
+        self.assertEqual(self.mutated(fixture.SLOW, "api-level: ", "api-level: 1"), [c.PART_PROBLEM])
+        for job in ("ui-part", "ui"):
+            fixture.copy_job(self.root, job)
+            self.assertIn(f"job {job} is in both ci.yml and ci-slow.yml: it must be in exactly one", c.problems(self.root))
 
     def test_firebase_json_must_start_the_auth_emulator(self) -> None:
         path = self.root / FIREBASE
@@ -85,39 +91,30 @@ class Wiring(unittest.TestCase):
         got = self.mutated(HELPER, 'PROJECT_ID = "demo-tally"', 'PROJECT_ID = "other-project"')
         self.assertEqual(got, ["EmulatorRest.kt PROJECT_ID must be demo-tally (a demo- project never reaches the real Firebase)"])
 
-    def test_the_ui_job_is_exactly_the_pinned_one(self) -> None:
-        # Fail closed (R1-01, R2-01, R2-02, R3-01): the parsed job must equal EXPECTED_UI, so no deny list can be bypassed.
+    def test_the_ui_part_job_is_exactly_the_pinned_one(self) -> None:
+        # Fail closed (R1-01, R2-01, R2-02, R3-01): the parsed job must equal EXPECTED_PART, so no deny list can be bypassed.
         tasks = ":core:data:connectedDebugAndroidTest"
+        gradle = "--console=plain ${{ matrix.tasks }}"
+        dirs = "${{ matrix.outputs }}"
         mutations = {
             "no emulators:exec": (EXEC, "echo"),
             "only firestore": ("--only auth,firestore", "--only firestore"),
             "another project": ("--project demo-tally", "--project other-project"),
-            "no data tests": (" " + tasks, ""),
+            "no tests of the part": (" ${{ matrix.tasks }}", ""),
             "no app tests": (":app:connectedDebugAndroidTest ", ""),
-            "dry run": ("--console=plain :app", "--dry-run --console=plain :app"),
-            "short dry run": ("--console=plain :app", "-m --console=plain :app"),
-            "excluded task": ("--console=plain :app", f"--console=plain -x {tasks} :app"),
+            "dry run": (gradle, "--dry-run " + gradle),
+            "short dry run": (gradle, "-m " + gradle),
+            "excluded task": (gradle, f"{gradle} -x {tasks}"),
             "extra task": (":app:connectedDebugAndroidTest", ":app:connectedDebugAndroidTest :app:assembleRelease"),
-            # M2-149.1: :core:data's coverage of both test kinds is collected in this run and checked against its floor after it.
-            "no coverage flag": (" -Ptally.deviceCoverage=true", ""),
-            "no merged report": (" :core:data:deviceCoverageReport", ""),
-            "fallback misses the JVM results": (" core/data/build/test-results", ""),
-            "no floor step": ("scripts/coverage_impact.py --device", "scripts/nothing.py"),
-            "floor step ignores its result": ("coverage_impact.py --device\n", "coverage_impact.py --device || true\n"),
-            "floor step never runs": (
-                "- name: :core:data coverage floor (M2-149.1)\n        if: steps.scope.outputs.emulator != 'skip'",
-                "- name: :core:data coverage floor (M2-149.1)\n        if: false",
-            ),
             "echo for gradle": ("./gradlew --console=plain", "echo --console=plain"),
             "semicolon for &&": ("&& ./gradlew", "; ./gradlew"),
             "fallback exits 0": ("; false)", ")"),
             "fallback exit 0 at the end": ("; false)", "; exit 0)"),
             "fallback exit 0 first": ("(python3 -I scripts/failing_tests.py", "(exit 0; python3 -I scripts/failing_tests.py"),
-            "fallback drops core/data": (" core/data/build/outputs", ""),
-            "fallback prints core/data only": (" app/build/outputs", ""),
+            "fallback reads no results": (" --summary $GITHUB_STEP_SUMMARY " + dirs, " --summary $GITHUB_STEP_SUMMARY"),
             "fallback prints no summary": (" --summary $GITHUB_STEP_SUMMARY", ""),
             "second fallback": ("; false)", "; false) || (true)"),
-            "|| true": (tasks, tasks + " || true"),
+            "|| true": (gradle, gradle + " || true"),
             "trailing true": ('; false)"', '; false)" ; true'),
             "trailing pipe": ('; false)"', '; false)" | tee /dev/null'),
             "block scalar": ("script: cd firebase", "script: |\n            cd firebase"),
@@ -127,41 +124,130 @@ class Wiring(unittest.TestCase):
             "quoted if on the runner": ("        with:\n          api-level", '        "if": false\n        with:\n          api-level'),
             "if on a step": ("      - name: enable KVM\n", "      - name: enable KVM\n        if: github.event_name == 'push'\n"),
             "continue-on-error": ("      - name: enable KVM\n", "      - name: enable KVM\n        continue-on-error: true\n"),
-            "needs a skipped job": ("  ui:\n    name: ui\n", "  ui:\n    name: ui\n    needs: [never]\n"),
+            "needs a skipped job": ("    name: ui-part\n", "    name: ui-part\n    needs: [never]\n"),
             "quoted if on the job": (
-                "    name: ui\n    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n",
-                "    name: ui\n    'if': false\n",
+                "    name: ui-part\n    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n",
+                "    name: ui-part\n    'if': false\n",
             ),
             "no npm ci": ("run: npm ci --ignore-scripts --silent\n      - name: enable KVM", "run: npm install --silent\n      - name: enable KVM"),
             "npm ci runs install scripts": (
                 "run: npm ci --ignore-scripts --silent\n      - name: enable KVM",
                 "run: npm ci --silent\n      - name: enable KVM",
             ),
-            # M2-97: the connected test report is uploaded when the ui job fails.
+            # M2-97: the connected test report is uploaded when the ui-part job fails.
             "no report upload": ("      - name: connected test reports\n", "      - name: other\n"),
             "report upload only on success": ("      - name: connected test reports\n        if: failure()\n", "      - name: connected test reports\n"),
             "report upload skips the app report": ("            app/build/reports/androidTests\n", ""),
             "report upload skips the data report": ("            core/data/build/reports/androidTests\n", ""),
             "report upload fails on a missing report": (
-                "            processdeath/build/reports/androidTests\n          if-no-files-found: ignore\n",
-                "            processdeath/build/reports/androidTests\n          if-no-files-found: error\n",
+                "            processdeath/build/outputs/androidTest-results\n          if-no-files-found: ignore\n",
+                "            processdeath/build/outputs/androidTest-results\n          if-no-files-found: error\n",
             ),
             # M2-64: the process-death module runs in the same emulators:exec, and its results are read on failure.
             "no process-death tests": (" " + PD_TASK, ""),
             "process-death tests before the app's": (":app:connectedDebugAndroidTest ", PD_TASK + " :app:connectedDebugAndroidTest "),
             "process-death task is the debug one": (PD_TASK, ":processdeath:connectedDebugAndroidTest"),
-            "fallback skips processdeath": (" processdeath/build/outputs", ""),
+            "the app part names no processdeath results": (" processdeath/build/outputs", ""),
             "report upload skips the process-death report": ("            processdeath/build/reports/androidTests\n", ""),
+            # M2-242.1 (#1466): the per-test logcat of every module, and one artifact per part and attempt.
+            "report upload skips the app logcat": ("            app/build/outputs/androidTest-results\n", ""),
+            "report upload skips the data logcat": ("            core/data/build/outputs/androidTest-results\n", ""),
+            "report upload skips the process-death logcat": ("            processdeath/build/outputs/androidTest-results\n", ""),
+            "a re-run cannot upload its logcat": ("${{ matrix.part }}-${{ github.run_attempt }}", "${{ matrix.part }}"),
             # M2-120.2: the connect retries are shown on every run, from all three modules.
             "no retry report": ("scripts/emulator_retries.py", "scripts/nothing.py"),
             "retry report only on failure": (
                 "a passing one)\n        if: always() && steps.scope.outputs.emulator != 'skip'\n",
                 "a passing one)\n        if: failure()\n",
             ),
-            "retry report skips processdeath": (
-                "core/data/build/outputs processdeath/build/outputs\n",
-                "core/data/build/outputs\n",
-            ),
+            "retry report reads nothing": ('"$GITHUB_STEP_SUMMARY" ' + dirs, '"$GITHUB_STEP_SUMMARY"'),
+            # M2-260: the parts, and the check of each half after its run.
+            "the first failed part cancels the others": ("fail-fast: false", "fail-fast: true"),
+            "an app part that is no part": ("[data-1, data-2, app]", "[data-1, data-2]"),
+            "a half in an exclude": ("        include:\n", "        exclude: [{ part: data-2 }]\n        include:\n"),
+            "one artifact name for all parts": ("connected-test-reports-${{ matrix.part }}", "connected-test-reports"),
+            "no check of the half": ("run: python3 -I scripts/ui_halves.py", "run: python3 -I scripts/nothing.py"),
+            "the check of the half is skipped": ("matrix.part != 'app'", "matrix.part == 'app'"),
+            "the check of the half reads other arguments": ("          TASKS: ${{ matrix.tasks }}\n", "          TASKS: x\n"),
+            # M2-149.1: each half collects its coverage and hands it to `ui`; one that is not there fails the half.
+            "no coverage flag": (" -Ptally.deviceCoverage=true", ""),
+            "one coverage name for both halves": ("name: device-coverage-${{ matrix.part }}", "name: device-coverage"),
+            "a half without coverage passes": ("          if-no-files-found: error\n", "          if-no-files-found: ignore\n"),
+            "the coverage of another module": ("path: core/data/build/outputs/code_coverage", "path: app/build/outputs/code_coverage"),
+            "a re-run cannot replace its coverage": ("          overwrite: true\n", ""),
+            "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
+        }
+        for name, (old, new) in mutations.items():
+            with self.subTest(name):
+                fixture.single(ROOT, self.root)
+                placed = ["job ui-part is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui-part job" else []
+                self.assertEqual(self.mutated(CI, old, new), [*placed, c.PART_PROBLEM])
+
+    # trace: M2-242.1
+    def test_a_failed_part_uploads_the_logcat_of_every_output_directory_it_runs(self) -> None:
+        # Read from the real workflow, not from EXPECTED_PART: a module added to a part must add its logcat too.
+        _name, text, _placed = ci_jobs.find(ci_jobs.read(ROOT), "ui-part")
+        job = yaml_load.safe_load(text)["jobs"]["ui-part"]
+        uploads = [s for s in job["steps"] if s.get("name") == "connected test reports"]
+        self.assertEqual([s.get("if") for s in uploads], ["failure()"])
+        paths = uploads[0]["with"]["path"].split()
+        outputs = [d for part in job["strategy"]["matrix"]["include"] for d in part["outputs"].split()]
+        self.assertTrue(outputs, "no part names an output directory")
+        for directory in outputs:
+            with self.subTest(directory):
+                self.assertIn(f"{directory}/androidTest-results", paths)
+        # An artifact name is used once per run: without the attempt a failed re-run of a part uploads nothing.
+        self.assertEqual(uploads[0]["with"]["name"], "connected-test-reports-${{ matrix.part }}-${{ github.run_attempt }}")
+
+    # trace: M2-260.3
+    def test_a_test_in_no_half_or_in_both_is_reported_by_name(self) -> None:
+        test = r"\w+\(dk\.bjarkebjarke\.tally\.data\.EmulatorSmokeTest\)"
+        mutations = {
+            "the same half twice": ("shardIndex=1", "shardIndex=0", rf"{test}.* in (no|more than one) half"),
+            "a third nobody runs": ("numShards=2", "numShards=3", "half"),
+            "every test in each part": (f" {ARG}numShards=2 {ARG}shardIndex=0", "", "part data-1: want"),
+            "a class left out": ("shardIndex=0", f"shardIndex=0 {ARG}notClass=x", "part data-1: want"),
+        }
+        for name, (old, new, word) in mutations.items():
+            with self.subTest(name):
+                fixture.single(ROOT, self.root)
+                got = self.mutated(CI, old, new, count=2 if name.startswith("a third") else 1)
+                self.assertIn(c.PART_PROBLEM, got)
+                if name != "a third nobody runs":  # the one copied class may have no test in that third; test_ui_halves.py has the case
+                    self.assertRegex("\n".join(got), word)
+
+    # trace: M2-260
+    def test_the_ui_job_is_exactly_the_pinned_one(self) -> None:
+        # GitHub counts a skipped required check as passed, so `ui` must run and fail when a part did not succeed.
+        condition = "always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true)"
+        success = 'test "$PARTS" = success'
+        download = "device-coverage-"
+        second = f"        with:\n          name: {download}data-2"
+        floor = "      - name: :core:data coverage floor (M2-149.1)\n        if: steps.scope.outputs.emulator "
+        mutations = {
+            "a part missing from needs": ("    needs: [ui-part]\n", "    needs: []\n"),
+            "no needs": ("    needs: [ui-part]\n", ""),
+            "another job in needs": ("    needs: [ui-part]\n", "    needs: [pit]\n"),
+            "skipped when a part fails": (condition, condition.removeprefix("always() && ")),
+            "skipped when the run is cancelled": (condition, condition.replace("always()", "(success() || failure())")),
+            "runs on a draft": (condition, "always()"),
+            "a skipped part passes": (success, 'test "$PARTS" != failure'),
+            "the answer is ignored": (success, success + " || true"),
+            "continue-on-error": ("        env:\n          PARTS: ", "        continue-on-error: true\n        env:\n          PARTS: "),
+            "a fixed answer": ("${{ needs.ui-part.result }}", "success"),
+            # M2-149.1: `ui` merges the coverage of both halves with the JVM tests' and checks the floor.
+            "a half is not merged": (f"{download}data-2\n", f"{download}data-1\n"),
+            "both halves in one folder": ("code_coverage/data-2\n", "code_coverage/data-1\n"),
+            "a missing half passes": (second, "        continue-on-error: true\n" + second),
+            "whatever artifact there is": (f"          name: {download}data-1\n", "          pattern: device-coverage-*\n"),
+            "no merged report": (" :core:data:deviceCoverageReport", ""),
+            "a report without the flag": (" -Ptally.deviceCoverage=true :core:data:deviceCoverageReport", " :core:data:deviceCoverageReport"),
+            "failed JVM tests pass": ("core/data/build/test-results ; false)", "core/data/build/test-results)"),
+            "failed JVM tests are not named": (" core/data/build/test-results", ""),
+            "no floor step": ("scripts/coverage_impact.py --device", "scripts/nothing.py"),
+            "floor step ignores its result": ("coverage_impact.py --device\n", "coverage_impact.py --device || true\n"),
+            "floor step never runs": (f"{floor}!= 'skip'", f"{floor}== 'never'"),
+            "floor step is skipped for a missing answer": (f"{floor}!= 'skip'", f"{floor}== 'run'"),
             "no ui job": ("  ui:\n    name: ui\n", "  ui2:\n    name: ui\n"),
         }
         for name, (old, new) in mutations.items():
@@ -169,6 +255,29 @@ class Wiring(unittest.TestCase):
                 fixture.single(ROOT, self.root)
                 placed = ["job ui is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui job" else []
                 self.assertEqual(self.mutated(CI, old, new), [*placed, c.UI_PROBLEM])
+
+    # trace: M2-260
+    def test_the_ui_step_passes_on_the_one_result_success(self) -> None:
+        jobs = yaml_load.safe_load(fixture.read_single(ROOT))["jobs"]
+        step = jobs["ui"]["steps"][0]  # the first one: after a failed part nothing else of the job runs
+        self.assertNotIn("if", step)
+        for result, code in (("success", 0), ("failure", 1), ("cancelled", 1), ("skipped", 1), ("", 1), ("success failure", 1)):
+            with self.subTest(result):
+                done = subprocess.run(["bash", "-e", "-c", step["run"]], env={"PARTS": result}, capture_output=True, check=False)
+                self.assertEqual(done.returncode, code)
+
+    # trace: M2-260.3
+    def test_ui_downloads_the_coverage_each_half_uploads_by_name(self) -> None:
+        # Into the folders where coverage_impact.py --device wants the data of each half.
+        jobs = yaml_load.safe_load(fixture.read_single(ROOT))["jobs"]
+        (upload,) = [s["with"] for s in jobs["ui-part"]["steps"] if s.get("with", {}).get("if-no-files-found") == "error"]
+        halves = [p["part"] for p in jobs["ui-part"]["strategy"]["matrix"]["include"] if ":core:data:" in p["tasks"]]
+        got = {s["with"]["name"]: s["with"]["path"] for s in jobs["ui"]["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")}
+        want = {upload["name"].replace("${{ matrix.part }}", h): f"{upload['path']}/{h}" for h in halves}
+        self.assertEqual(len(want), 2)
+        self.assertEqual(got, want)
+        wanted = {f"{coverage_impact.DEVICE_OUTPUTS}/{folder}" for _kind, folder, glob in coverage_impact.DEVICE_DATA if glob == "*.ec"}
+        self.assertEqual(set(got.values()), wanted)
 
     # trace: M2-190.1
     def test_the_emulator_step_alone_loads_the_keep_alive_preload_and_checks_it(self) -> None:
@@ -190,12 +299,12 @@ class Wiring(unittest.TestCase):
         for name, (old, new) in mutations.items():
             with self.subTest(name):
                 fixture.single(ROOT, self.root)
-                self.assertEqual(self.mutated(CI, old, new), [c.UI_PROBLEM])
+                self.assertEqual(self.mutated(CI, old, new), [c.PART_PROBLEM])
         with self.subTest("preload on the whole job"):
             fixture.single(ROOT, self.root)
             self.mutated(CI, env, "")
             job_env = "    env:\n      NODE_OPTIONS: --require=${{ github.workspace }}/firebase/emulator-keepalive.cjs\n"
-            self.assertEqual(self.mutated(CI, "  ui:\n    name: ui\n", "  ui:\n    name: ui\n" + job_env), [c.UI_PROBLEM])
+            self.assertEqual(self.mutated(CI, "    name: ui-part\n", "    name: ui-part\n" + job_env), [c.PART_PROBLEM])
 
     # trace: M2-121
     def test_the_emulator_is_skipped_only_on_the_scripts_own_skip(self) -> None:
@@ -216,12 +325,12 @@ class Wiring(unittest.TestCase):
                 "fetch-depth: 1\n          persist-credentials: false\n      - uses: actions/setup-java",
             ),
         }
-        ui = c._job(fixture.read_single(ROOT), "ui")
+        ui = c._job(fixture.read_single(ROOT), "ui-part")
         for name, (old, new) in mutations.items():
             with self.subTest(name):
-                self.assertIn(old, ui, f"the ui job no longer contains {old!r}: update the test")
+                self.assertIn(old, ui, f"the ui-part job no longer contains {old!r}: update the test")
                 (self.root / CI).write_text(fixture.read_single(ROOT).replace(ui, ui.replace(old, new, 1), 1))
-                self.assertEqual(c.problems(self.root), [c.UI_PROBLEM])
+                self.assertEqual(c.problems(self.root), [c.PART_PROBLEM])
 
     def test_verify_sh_must_run_the_check(self) -> None:
         got = self.mutated(VERIFY, "step ui-emulators python3 -I scripts/check_ui_emulators.py\n", "")
@@ -234,6 +343,13 @@ class Wiring(unittest.TestCase):
     def test_verify_sh_must_compile_the_data_tests(self) -> None:
         got = self.mutated(VERIFY, " :core:data:assembleDebugAndroidTest", "")
         self.assertEqual(got, ["verify.sh build step does not compile :core:data:assembleDebugAndroidTest"])
+
+    # trace: M2-260.3
+    def test_verify_sh_and_the_tasks_job_must_run_the_tests_of_the_halves(self) -> None:
+        cmd = "python3 -I scripts/test_ui_halves.py"
+        self.assertEqual(self.mutated(VERIFY, f"step ui-halves-tests {cmd}\n", ""), [f"verify.sh has no active step: step ui-halves-tests {cmd}"])
+        shutil.copy(ROOT / VERIFY, self.root / VERIFY)
+        self.assertEqual(self.mutated(CI, f"run: {cmd}", "run: true"), [f"ci.yml tasks job has no step running: {cmd}"])
 
     def test_the_tasks_job_must_run_the_check_and_its_tests(self) -> None:
         got = self.mutated(CI, "run: python3 -I scripts/check_ui_emulators.py", "run: true")

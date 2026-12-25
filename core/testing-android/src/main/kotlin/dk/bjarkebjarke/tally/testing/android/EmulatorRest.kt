@@ -42,20 +42,27 @@ object EmulatorRest {
         requireReachable(HOST, FIRESTORE_PORT, "Firestore")
     }
 
-    /** Replaces the Firestore emulator's rules with [rules] (the text of a `firestore.rules` file). */
+    private val rulesLoads = RulesLoads()
+
+    /**
+     * Replaces the Firestore emulator's rules with [rules] (the text of a `firestore.rules` file), unless this process
+     * sent that text last ([RulesLoads]).
+     */
     fun putRules(
         rules: String,
         port: Int = FIRESTORE_PORT,
-    ) = send(
-        "PUT",
-        URL("http://$HOST:$port/emulator/v1/projects/$PROJECT_ID:securityRules"),
-        JSONObject().put(
-            "rules",
-            JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
-        ),
-        "Loading rules",
-        Caller("Firestore"),
-    )
+    ) = rulesLoads.load(port, rules) {
+        send(
+            "PUT",
+            URL("http://$HOST:$port/emulator/v1/projects/$PROJECT_ID:securityRules"),
+            JSONObject().put(
+                "rules",
+                JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
+            ),
+            "Loading rules",
+            Caller("Firestore"),
+        )
+    }
 
     /**
      * Commits [writes] (REST `Write` objects, each naming its document by [document]) past the rules, as another
@@ -145,6 +152,10 @@ object EmulatorRest {
         internal companion object {
             /** The caller of [commitAsAdmin]: it retries a 499 only for [idempotent] writes. */
             fun commit(idempotent: Boolean = false) = Caller("Firestore", ADMIN, retryClientClosed = idempotent)
+
+            /** The caller of [EmulatorAdminReads]: a read changes nothing, so a 499 is retried. */
+            fun read(notFoundIsEmpty: Boolean = false) =
+                Caller("Firestore", ADMIN, notFoundIsEmpty, retryClientClosed = true)
 
             /** The caller of the seed helpers: a whole-document write, the same when repeated, so a 499 is retried. */
             val SEED = Caller("Firestore", ADMIN, retryClientClosed = true)

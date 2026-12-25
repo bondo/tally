@@ -13,16 +13,21 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
+import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreServerListIds
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.ServerListIds
+import dk.bjarkebjarke.tally.household.RefusalCheckedLists
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
@@ -39,11 +44,19 @@ import javax.inject.Singleton
 object ListModule {
     @Provides
     @Singleton
-    fun lists(session: FirestoreSession): Lists = FirestoreLists(session)
+    fun lists(
+        session: FirestoreSession,
+        notices: SelfHealNotices,
+        @ApplicationScope scope: CoroutineScope,
+    ): Lists = RefusalCheckedLists(FirestoreLists(session), notices, scope)
 
     @Provides
     @Singleton
     fun items(session: FirestoreSession): Items = FirestoreItems(session)
+
+    @Provides
+    @Singleton
+    fun pinnedLists(session: FirestoreSession): PinnedLists = FirestorePinnedLists(session)
 
     @Provides
     @Singleton

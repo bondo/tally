@@ -6,12 +6,12 @@ import kotlinx.coroutines.flow.Flow
 /** The lists of the signed-in user (M2.md L1 to L4, L19). Throws nothing but `CancellationException`. */
 interface Lists {
     /**
-     * The visible lists as [ListOverview.visible] makes them, from the user's own lists and, while in a household, the
+     * The visible lists as a [ListsOverview], from the user's own lists and, while in a household, the
      * lists shared with it; follows both queries and the household. Follows pending local writes too.
-     * Null when the lists could not be read, as [ListOverview.readable] says (M2-152); collecting again reads them
+     * Null when the lists could not be read, as [OverviewReads.overview] says (M2-152); collecting again reads them
      * again.
      */
-    fun overview(): Flow<List<TallyList>?>
+    fun overview(): Flow<ListsOverview?>
 
     /**
      * Creates a private list with counts 0 under a new auto-id, named as [ListValidation.normalizedListName] says. The
