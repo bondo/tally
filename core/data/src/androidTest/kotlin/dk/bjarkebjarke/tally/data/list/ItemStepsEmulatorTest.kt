@@ -7,6 +7,7 @@ import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
@@ -79,7 +80,7 @@ class ItemStepsEmulatorTest {
     private var onCheck: () -> Task<Unit> = { Tasks.forResult(Unit) }
     private val items by lazy {
         val readBack: ReadBack = { store, list, item ->
-            onCheck().continueWithTask { on.session.serverView(store, list, item) }
+            onCheck().onSuccessTask { _ -> on.session.serverView(store, list, item) }
         }
         val seams = CommitSeams(readBack, gate = { onCommit().let { null } })
         FirestoreItems(on.session, on.auth, { 2026 }, FirestoreFormerMembers(on.session, on.auth), seams)
@@ -133,10 +134,10 @@ class ItemStepsEmulatorTest {
             )
         }
 
-        /** "Dune" removed as another phone counts it. */
-        fun goneElsewhere() {
+        /** "Dune" removed as another phone counts it, with [left] items after it. */
+        fun goneElsewhere(left: Int = 0) {
             val gone = JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/$id"))
-            EmulatorRest.commitAsAdmin(gone, update("lists/$listId", "itemCount" to int(0)))
+            EmulatorRest.commitAsAdmin(gone, update("lists/$listId", "itemCount" to int(left)))
         }
 
         /** The denial of a write of this phone is answered: [count] steps are left to undo. */
@@ -353,31 +354,62 @@ class ItemStepsEmulatorTest {
         }
 
     // trace: M2-321 ITEM-06.3
-    @Test // finding 4 of the code review on #1207: the Undo took back the tick before the removal
-    fun anUndoWhileARefusedDeleteIsCheckedWaitsAndLeavesTheStepBeforeIt() =
-        withOpen {
-            val new = add("Alien")
-            assertEquals(ItemTick.Queued, items.setHave(listId, new, false))
-            db.waitForPendingWrites().await()
-            db.disableNetwork().await()
-            items.delete(listId, id) as ItemDelete.Deleted
-            elsewhere(have = true)
-            val checking = CompletableDeferred<Unit>()
-            val answer = TaskCompletionSource<Unit>()
-            onCheck = { answer.task.also { checking.complete(Unit) } }
-            db.enableNetwork().await()
-            withTimeout(WAIT_MS) { checking.await() } // denied, as it counted no tick
-            coroutineScope {
-                val tap = async(start = CoroutineStart.UNDISPATCHED) { undo() }
-                assertNull(withTimeoutOrNull(TAP_MS) { tap.await() })
-                answer.setResult(Unit)
-                assertEquals(ItemStep.ChangedSince("Dune"), withTimeout(WAIT_MS) { tap.await() }) // sent again
-            }
-            db.waitForPendingWrites().await()
+    @Test // finding 4 of the code review on #1207
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenThatIsSentAgain() =
+        undoWhileChecked({ elsewhere(have = true) }, { setResult(Unit) }) {
             assertFalse(stored().exists())
-            assertEquals(false, stored(new)["have"])
             on.assertCountsEqualARecount(listId, 1, 0)
         }
+
+    // trace: M2-321 ITEM-06.3
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheItemWasGone() =
+        undoWhileChecked({ goneElsewhere(left = 1) }, { setResult(Unit) }) {
+            assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    // trace: M2-321 ITEM-06.3
+    @Test
+    fun anUndoWhileARefusedRemovalIsCheckedLeavesTheStepBeforeItWhenTheCheckFails() {
+        val lost = FirebaseFirestoreException("no connection", FirebaseFirestoreException.Code.UNAVAILABLE)
+        undoWhileChecked({ elsewhere(have = true) }, { setException(lost) }) {
+            assertEquals(true, stored()["have"]) // the removal is given up
+            on.assertCountsEqualARecount(listId, 2, 1)
+        }
+    }
+
+    /**
+     * I untick "Alien", then remove "Dune" offline, which the server refuses after [theirs]. A tap on Undo waits till
+     * [answer] ends the check of that, and is not of my untick.
+     */
+    private fun undoWhileChecked(
+        theirs: Screen.() -> Unit,
+        answer: TaskCompletionSource<Unit>.() -> Unit,
+        after: suspend Screen.() -> Unit,
+    ) = withOpen {
+        val new = add("Alien")
+        assertEquals(ItemTick.Queued, items.setHave(listId, new, false))
+        db.waitForPendingWrites().await()
+        db.disableNetwork().await()
+        items.delete(listId, id) as ItemDelete.Deleted
+        theirs()
+        val checking = CompletableDeferred<Unit>()
+        val check = TaskCompletionSource<Unit>()
+        onCheck = { check.task.also { checking.complete(Unit) } }
+        db.enableNetwork().await()
+        withTimeout(WAIT_MS) { checking.await() }
+        coroutineScope {
+            val tap = async(start = CoroutineStart.UNDISPATCHED) { undo() }
+            assertNull(withTimeoutOrNull(TAP_MS) { tap.await() })
+            check.answer()
+            assertEquals(ItemStep.ChangedSince("Dune"), withTimeout(WAIT_MS) { tap.await() })
+        }
+        db.waitForPendingWrites().await()
+        assertEquals(false, stored(new)["have"])
+        after()
+    }
 
     // trace: M3-04.2 ITEM-06.8
     @Test

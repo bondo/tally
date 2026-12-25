@@ -7752,7 +7752,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-321"]
-notes = "area:sync-merge. Left out of M2-321, which covers the read of the server after a denial. A tick or edit that DeniedCreates holds, till its item's add is sent again and answered, and while ItemCommits.checkedBack reads the list, is no step either, so an Undo can go to an older change of another item. Rare: an add or an Undo of a removal refused, another item changed between it and the tick. Offline the add is not answered, so a wait there must not stop the Undo of newer changes. ITEM-06.3"
+notes = "area:sync-merge. Left out of M2-321, which covers the read of the server after a denial. A tick or edit that DeniedCreates holds, till its item's add is sent again and answered, and while ItemCommits.checkedBack reads the list, is no step either, so an Undo can go to an older change of another item. Rare: an add or an Undo of a removal refused, another item changed between it and the tick. So is what DeniedLists holds behind a new list's refused create: Undo answers Nothing, though it is sent later. Offline the add is not answered, so a wait there must not stop the Undo of newer changes. ITEM-06.3"
 
 [[task]]
 id = "M2-301"

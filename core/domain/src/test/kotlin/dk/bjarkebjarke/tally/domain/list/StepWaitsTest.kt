@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.core.spec.IsolationMode
@@ -67,6 +68,19 @@ class StepWaitsTest :
                 history.quiet.value shouldBe true
             }
             next() shouldBe tick
+        }
+
+        test("a Redo that a new change of mine ended is not offered to a tap that waited for that change") {
+            val undo = history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal)
+            history.settled(undo)
+            val change = noted(bread, SetHave(false))
+            history.denied(change)
+            history.waits.checking(change)
+            history.stacks().next(redo = true)?.id shouldBe removal // while the change is no step
+            history.quiet.value shouldBe false
+            history.resent(change)
+            history.waits.checked(change)
+            history.stacks().next(redo = true) shouldBe null
         }
 
         test("a tap that waits goes on when the list is closed or the user signs out, as no answer may come") {
