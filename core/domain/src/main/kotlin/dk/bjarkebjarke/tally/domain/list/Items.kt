@@ -223,6 +223,9 @@ interface Items {
      */
     val denials: Flow<ItemDenial>
 
+    /** Undo and Redo of what this user did here while a list is open. */
+    val steps: ItemSteps
+
     /**
      * [listId]'s list and items with pending local writes, till the collector stops or it ends with
      * [OpenList.AccessLost] or [OpenList.NeverSaved]; collect each call once. Its first

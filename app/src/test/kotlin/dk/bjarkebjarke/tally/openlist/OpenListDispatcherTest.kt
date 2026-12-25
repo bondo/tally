@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -214,13 +215,22 @@ class OpenListDispatcherTest {
     @Test
     fun theAppsModelWorksOnTheDefaultDispatcher() =
         runTest {
+            val pins = FakePinnedLists().apply { ids = setOf("l1") } // shows that the model got these pins
             val model =
-                OpenListViewModel(items, opened, me, details, UpdateRechecks(), AppDispatchers(default = background))
+                OpenListViewModel(
+                    items,
+                    opened,
+                    me,
+                    details,
+                    OpenListAsks(UpdateRechecks(), pins),
+                    AppDispatchers(default = background),
+                )
             val seen = states(model)
             model.open("l1")
             seen.last() shouldBe OpenListUiState.Loading
             background.run()
             seen.names() shouldBe listOf("Brød", "Smør")
+            (seen.last() as OpenListUiState.Loaded).pinned shouldBe true
         }
 
     private companion object {

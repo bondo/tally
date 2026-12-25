@@ -3,9 +3,9 @@ package dk.bjarkebjarke.tally.openlist
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -26,7 +26,7 @@ class DeleteListViewModelTest {
 
     private fun model() = DeleteListViewModel(lists, scope)
 
-    private suspend fun ids() = lists.overview().first()!!.map { it.id }
+    private suspend fun ids() = lists.shown().map { it.id }
 
     @Test
     fun theConfirmationIsClosedUntilOpened() {

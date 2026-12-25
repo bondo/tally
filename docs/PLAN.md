@@ -55,8 +55,8 @@ CLAUDE.md             Agent instructions: the only commands to run, and the rule
 ## 3. Data model (Firestore)
 
 ```
-users/{uid}                      { householdId, name?, pinned? }       // only the user; name: AUTH-12 (P9); pinned: my
-                                                                       // pinned lists, at most 500 list ids; missing = none
+users/{uid}                      { householdId, name?, pinned?,        // only the user; name: AUTH-12 (P9); pinned, archived: my
+                                   archived? }                         // pinned and archived lists, at most 500 list ids each; missing = none
 households/{hid}                 { name, createdBy|null, createdAt, ownerUid, deleted: bool, // null on a tombstone (M2-16)
                                    inviteWindow?, invitesInWindow?,    // invite cap, section 3.1; missing = no window
                                    countedInvite? }                    // upper-case hex SHA-256 of the counted invite's code
@@ -110,7 +110,7 @@ only the invites they created, the owner all: Query invites below, #280); the `r
 markers are owner-only (no recursive member read rule over the household).
 `users/{uid}` can be read and written only by that user, and holds nothing but
 `householdId`, which enforces one household per user (HH-01, HH-03), `name`, the user's own name (AUTH-12, P9), and
-`pinned`, the ids of the lists they pinned (LIST-05, M2-197). The
+`pinned` and `archived`, the ids of the lists they pinned (LIST-05, M2-197) and archived (LIST-06, M2-199). The
 `householdId` field is always present: the doc is
 created with `householdId: null` (first sign-in, or before the first household action), and no write may drop
 the field. Deleting the doc is allowed only when `householdId` is `null`, never while it holds a value, live or stale
@@ -130,6 +130,9 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   **One-way (N3):** once someone has pinned a list, also when nothing is pinned any more (the last unpin leaves an empty
   `pinned`), rules from before M2-197 refuse every update of that person's document (a new
   name, joining or leaving a household), so rules without `pinned` are never deployed again: a problem is fixed forward;
+* `archived` (M2-199) has the same check, limit, writes and tests as `pinned`, and the same one-way: rules from before M2-199 are
+  never deployed again. Archiving adds the id to `archived` and takes it from `pinned` in one `update()` (N13). The rules do not
+  refuse an id in both, which two phones can leave: the app then lets archived win;
 * set (`null` → `hid`) only together with `existsAfter(/households/hid/members/uid)` **and**
   `getAfter(/households/$(hid)).data.deleted == false` (the create-household and join batches; P5, #210 item 2: a user
   cannot point back at a tombstone whose cleanup still keeps their member doc); a direct change from one household to
@@ -138,7 +141,7 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   a removal, or under a tombstone once the user's own member doc is gone: P6 deletes it first or in the same batch,
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
-  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it.
+  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it. A removal also needs `users/{uid}`, read in a transaction, to still hold that household, as a `get()` can be answered by a listener that lags (M2-299).
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
@@ -223,8 +226,8 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
 * types, string lengths and allowed enum values. **Keys** (P4, #203): every create checks
   `request.resource.data.keys().hasOnly([...])` and `hasAll([...required])`; every update row checks
   `request.resource.data.diff(resource.data).affectedKeys().hasOnly([...])` with the keys its row names (users doc:
-  `householdId`, `name`, `pinned`; own member doc: `displayName`; transfer: `ownerUid` on the household, `role` on each member doc; soft delete: `deleted`, `name`, `createdBy` (→ `null`, M2-16);
-  marker overwrite: `removedAt`). Keys, all required unless marked: `users` `householdId`, `name` and `pinned` (optional);
+  `householdId`, `name`, `pinned`, `archived`; own member doc: `displayName`; transfer: `ownerUid` on the household, `role` on each member doc; soft delete: `deleted`, `name`, `createdBy` (→ `null`, M2-16);
+  marker overwrite: `removedAt`). Keys, all required unless marked: `users` `householdId`, and `name`, `pinned` and `archived` (each optional);
   `households` `name`, `createdBy`, `createdAt`, `ownerUid`, `deleted`; `members` `role`, `displayName`, `joinedAt`,
   `viaInvite` (Join only); `removed` `removedAt`; `invites` `householdId`, `householdName`, `createdBy`, `createdAt`,
   `expiresAt`, and on the household doc `inviteWindow`, `invitesInWindow`, `countedInvite` (optional, only by the invite cap update); `lists` `kind`, `name`, `createdBy`, `sharedWith`, `schemaVersion`, `createdAt`, `updatedAt`, `itemCount`, `haveCount`, and `countedItem`, `deleting` only on the update shapes of Update list; `items` `name`, `have`, `createdBy`, `createdAt`, `updatedAt`, `updatedBy`, and `releaseYear`, `reReleaseYear` (optional, `COLLECTION` only). **Lengths** in code points as the app counts them (in the
@@ -593,7 +596,9 @@ enforce the rules rather than goodwill.
      `:core:data` inside `firebase emulators:exec --only auth,firestore`; M1-02, #254) on an API 34 emulator against the Firebase emulator,
      with accessibility checks turned on (`enableAccessibilityChecks`: touch target
      size, contrast, content descriptions). On a PR that cannot affect these tests (every changed path on the safe list of
-     `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121)
+     `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121).
+     The tests run in three parallel parts (job `ui-part`): two halves of `:core:data`, and `:app` with `:processdeath`. `ui` only
+     passes when all three did (M2-260)
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
      `screenshot-diffs` artifact. It runs only the screenshot tests (M2-209): a class that compares a golden is named `*ScreenshotTest`
@@ -742,7 +747,7 @@ replaced: Undo takes back only my own changes (7960339699 item 3), all I ever ma
 | **Planner** | Opus / high | Fresh session, once per milestone | `PLAN.md`, the milestone, the relevant code | `docs/milestones/Mx.md`: PR breakdown, acceptance tests per PR; the PR-sized tasks with dependencies in `docs/tasks.toml` |
 | **Implementer (Opus)** | Opus / high | Fresh session per PR, across its review rounds until it hands off at about 30% (§9.3) | Its PR's section of `Mx.md`, `CLAUDE.md` | Branch + PR; tests written first; `verify.sh` green. For the cases in the split below |
 | **Implementer (Sonnet)** | Sonnet / medium (high for tooling) | Same | Same | Same. For every other task |
-| **Reviewer** | Opus / high (max for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`); an ordinary full round is Sonnet / high (`docs/ORCHESTRATION.md` §7.2.4, 7956655498) | Fresh session per review round | Diff, PR description, `REVIEW.md`, previous findings | Findings labeled `blocker / major / minor / nit`, with the file and line; never edits or pushes to the PR branch (`docs/ORCHESTRATION.md` §7.2) |
+| **Reviewer** | Opus / high (max in round 1 for the first reviewer of a PR labelled `area:security-rules` or `area:sync-merge`); an ordinary full round is Sonnet / high (`docs/ORCHESTRATION.md` §7.2.4, 7956655498) | Fresh session per review round | Diff, PR description, `REVIEW.md`, previous findings | Findings labeled `blocker / major / minor / nit`, with the file and line; never edits or pushes to the PR branch (`docs/ORCHESTRATION.md` §7.2) |
 | **Re-check reviewer** | Sonnet / medium | Fresh session for the re-check of a small fix-only or docs-only commit (the delta review) | The inputs of any delta review (whole PR diff, description, previous findings, `REVIEW.md`) | The same findings block, focused on the fixed findings (`docs/ORCHESTRATION.md` §7.2.3) |
 | **Second reviewer** | Opus / high | Fresh session in the same round, for the security-rules, sync-merge and release areas only | Diff, PR description, `REVIEW.md`; not the first reviewer's findings | Findings (`S<round>-<nn>`), merged with the reviewer's |
 | **Escalation reviewer** | Opus / max | Fresh session, once per PR after round 4 or on a dispute | The whole review thread | `fix`, `split` or `owner` (`REVIEW.md`, Loop and cap) |
@@ -760,7 +765,7 @@ Escalation rules (written down so agents don't decide on their own):
 * Model and effort come from `agents/roles.yaml`. An agent that needs more asks in its `WORKER-RESULT`, and the orchestrator decides within that file.
   An implementer that fails `verify.sh` 3 times on the same error runs a CI-triage pass first, then, if it does not explain the failure, stops and reports.
 * Security rules, sync and merge logic, and the release workflow are tagged `risk:high`
-  in `Mx.md`. Their implementers run at high effort, the first reviewer of a security-rules or sync-merge PR at max, and a second reviewer (at high) covers the same round in those areas and for release PRs (owner decision 7153510972).
+  in `Mx.md`. Their implementers run at high effort, the first reviewer of a security-rules or sync-merge PR at max in round 1 (high after, owner decision 8046639482), and a second reviewer (at high) covers the same round in those areas and for release PRs (owner decision 7153510972).
   A PR that changes `firestore.rules` or its rules tests also carries the label `area:security-rules`, and one that
   changes sync, conflict or merge behaviour carries `area:sync-merge` (the reviewer then checks the rules allow/deny
   matrix, `REVIEW.md` item 13). The M1 plan adds the auth flows that decide who is signed in (password, verification,

@@ -16,8 +16,10 @@ import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
+import dk.bjarkebjarke.tally.domain.list.pinnedFirst
 import dk.bjarkebjarke.tally.domain.list.shownBy
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,17 +71,25 @@ class ListsAccount
         val email: EmailVerification,
     )
 
+/** What picks and orders the Lists screen's rows: the phone's times and choices, and my pinned lists. */
+class ListViewSources
+    @Inject
+    constructor(
+        val lastOpened: LastOpenedStore,
+        val choices: ListSortStore,
+        val pins: PinnedLists,
+    )
+
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */
 @HiltViewModel
 class ListsViewModel
     @Inject
     constructor(
         lists: Lists,
-        lastOpened: LastOpenedStore,
+        private val viewSources: ListViewSources,
         account: ListsAccount,
         details: HouseholdDetails,
         banners: BannerUpdates,
-        private val sortStore: ListSortStore,
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 
@@ -129,7 +139,7 @@ class ListsViewModel
                 .flatMapLatest { verified ->
                     // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
                     if (verified) {
-                        val view = view(lastOpened, sortStore, chosen, chosenType)
+                        val view = view(viewSources, chosen, chosenType)
                         val sources = Sources(lists, details, showing)
                         listsState(sources, account.me.current(), ::readOf, banners.updates(), view)
                     } else {
@@ -155,19 +165,19 @@ class ListsViewModel
         /** The user chose [sort] (LIST-01.6): kept on the device. */
         fun sortBy(sort: ListSort) {
             chosen.value = sort // at once, also when it cannot be saved
-            viewModelScope.launch { sortStore.save(sort) }
+            viewModelScope.launch { viewSources.choices.save(sort) }
         }
 
         /** The user chose which type to show (LIST-07.1): kept on the device. */
         fun showType(filter: ListTypeFilter) {
             chosenType.value = filter // at once, also when it cannot be saved
-            viewModelScope.launch { sortStore.saveShownType(filter) }
+            viewModelScope.launch { viewSources.choices.saveShownType(filter) }
         }
 
         /** A list of [kind] was just created: a filter that hides it is turned off (LIST-07.5). */
         fun listCreated(kind: ListKind) {
             viewModelScope.launch {
-                val filter = chosenType.value ?: sortStore.shownType().first()
+                val filter = chosenType.value ?: viewSources.choices.shownType().first()
                 if (!filter.shows(kind)) showType(ListTypeFilter.ALL)
             }
         }
@@ -175,23 +185,32 @@ class ListsViewModel
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
-/** What picks and orders the rows: the last-opened times (epoch ms by list id), the [sort] and the [type] shown. */
+/**
+ * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] lists, the [sort] and the
+ * [type] shown.
+ */
 private data class View(
     val opened: Map<String, Long>,
+    val pinned: Set<String>,
     val sort: ListSort,
     val type: ListTypeFilter,
 )
 
 /** The stored choices, or those made on this screen since: they apply at once, also when they are not saved. */
 private fun view(
-    lastOpened: LastOpenedStore,
-    store: ListSortStore,
+    sources: ListViewSources,
     sort: Flow<ListSort?>,
     type: Flow<ListTypeFilter?>,
-): Flow<View> =
-    combine(lastOpened.times(), store.choice(), sort, store.shownType(), type) { opened, kept, now, keptType, nowType ->
-        View(opened, now ?: kept, nowType ?: keptType)
+): Flow<View> {
+    val store = sources.choices
+    val chosen =
+        combine(store.choice(), sort, store.shownType(), type) { kept, now, keptType, nowType ->
+            (now ?: kept) to (nowType ?: keptType)
+        }
+    return combine(sources.lastOpened.times(), sources.pins.pinned(), chosen) { opened, pinned, (order, shown) ->
+        View(opened, pinned, order, shown)
     }
+}
 
 /** The overview as last read, null lists when the read failed; [stale] once they are not listened to. */
 private data class Overview(
@@ -224,7 +243,7 @@ private class Sources(
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
             if (shown) {
-                lists.overview().map { read -> Overview(read).also { last.overview.value = it } }
+                lists.overview().map { read -> Overview(read?.lists).also { last.overview.value = it } }
             } else {
                 last.overview.map { it?.copy(stale = true) }
             }
@@ -242,7 +261,8 @@ private class Sources(
 }
 
 /**
- * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
+ * Nothing until the first values of the overview and the [view] (signed out: nothing); the view waits for the pins too,
+ * so pinned rows do not jump at every start. Then the rows of [ListRows], again at every change
  * of the lists, the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
  * While the lists are not listened to (M3-24.6), the rows of the last read, still ordered by the [view].
  */
@@ -266,18 +286,19 @@ private fun listsState(
                 sources.names(last),
                 view,
                 shown,
-            ) { read, byUid, (opened, sort, type), bar ->
+            ) { read, byUid, picked, bar ->
                 if (read == null) {
                     ListsUiState.Loading
                 } else {
                     val all = read.lists.orEmpty()
+                    val listed = ListRows.of(all.shownBy(picked.type), picked.opened, user.uid, byUid, picked.sort)
                     ListsUiState.Loaded(
-                        ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort),
+                        pinnedFirst(listed, picked.pinned),
                         bar,
-                        sort,
+                        picked.sort,
                         failed = read.lists == null,
-                        type = type,
-                        allHidden = hidesEveryList(all, type),
+                        type = picked.type,
+                        allHidden = hidesEveryList(all, picked.type),
                         stale = read.stale,
                     )
                 }

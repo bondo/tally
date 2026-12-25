@@ -628,6 +628,12 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHE
             with self.subTest(line=line):
                 self.fails([FLOW_TEST, changed(BUILD, INTENTS), changed(CATALOG, ALIAS, line)])
 
+    # trace: M2-219.2
+    def test_a_catalog_alias_that_takes_over_an_existing_one_is_not_test_only(self):  # R4-01 of #1527: zxing-core, which the app ships
+        build = changed(BUILD, "+    testImplementation(libs.zxing.core)")
+        self.fails([UNIT_TEST, build, changed(CATALOG, '+zxing_core = { module = "a:b", version = "9" }')])
+        self.passes([UNIT_TEST, build, changed(CATALOG, '+zxing-core = { module = "a:b", version = "9" }')])
+
     def test_verification_metadata_beyond_added_checksums_is_not_test_only(self):
         for line in (
             '+         <trust group=".*" regex="true"/>',
@@ -693,6 +699,12 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHE
             with self.subTest(end=end):
                 hidden = changed(METADATA, "+      </component>" + end + '<trust group=".*" regex="true"/>')
                 self.fails([FLOW_TEST, changed(BUILD, INTENTS), hidden])
+
+    # trace: M2-219.2
+    def test_a_comment_mark_in_an_added_build_line_is_no_test_only_dependency(self):  # inside a block comment it would end or open one
+        for line in ("+    // */", "+    // /*", "+    testImplementation(libs.a) // */"):
+            with self.subTest(line=line):
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS, line)])
 
     def test_a_deleted_test_a_resource_or_another_source_set_is_no_test_of_the_dependency(self):
         line = changed(BUILD, "+    testImplementation(libs.turbine)")

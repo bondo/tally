@@ -57,11 +57,12 @@ internal class LinkedPhone(
     }
 }
 
-/** [block] with a [LinkedPhone] signed in as [name], whom the fixture signed in before. */
+/** [block] with a [LinkedPhone] signed in as [name], whom the fixture signed in before; [framed] as [SlowLink]'s. */
 internal suspend fun HouseholdsEmulatorFixture.withLinkedPhone(
     name: String,
+    framed: Boolean = false,
     block: suspend (LinkedPhone) -> Unit,
-) = SlowLink(FirebaseEmulator.HOST, FirebaseEmulator.FIRESTORE_PORT, delayMs = 0).use { link ->
+) = SlowLink(FirebaseEmulator.HOST, FirebaseEmulator.FIRESTORE_PORT, delayMs = 0, framed).use { link ->
     val app = FirebaseEmulator.slowApp(InstrumentationRegistry.getInstrumentation().targetContext, link.localPort)
     val auth = FirebaseAuth.getInstance(app)
     auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken(name), null)).await()
