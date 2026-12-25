@@ -86,7 +86,7 @@ internal class LostElsewhere(
     /** [notice] waits its turn, or joins the one that says it already; [onShown] once that was shown to its end. */
     fun tell(
         notice: OpenListNotice,
-        onShown: () -> Unit = {},
+        onShown: () -> Unit,
     ) {
         // Equal ones say the same, also two items of one name; the dropped changes are one, counted
         val same =

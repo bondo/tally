@@ -16,4 +16,4 @@ Delete this file in the PR's final commit.
 
 ## Facts that save time
 - Two Gradle runs at once in a fresh container break the Android SDK install; a verify run killed midway breaks KSP's cache
-  (delete `app/build`).
+  (delete the build folder of the app module).
