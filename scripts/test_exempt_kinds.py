@@ -718,6 +718,9 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             catalog = file(CATALOG, "+" + alias, before=TOML, after=TOML.replace("[libraries]\n", f"[libraries]\n{alias}\n"))
             with self.subTest(alias):
                 self.assertIn("already has", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
+        old = TOML.replace("[libraries]\n", '[libraries]\na_b = { module = "d:e", version = "1" }\n')  # Gradle reads a_b and a-b as one alias
+        catalog = {**LIBRARY[1], "_before": old, "_after": old.replace("a_b", 'a-b = { module = "a:b", version = "9" }\na_b')}
+        self.assertIn("already has", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
         self.fails([file(BUILD, "+    implementation(platform(libs.a.b))"), *LIBRARY[1:], stub()], NEXT)
         old = [file(BUILD, "+    implementation(libs.a.b)", "+    implementation(libs.zx)"), *LIBRARY[1:]]
         self.fails([*old, stub()], NEXT)
@@ -744,15 +747,17 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
                 commit = [*LIBRARY, stub(), extra] if name != HOME + "Hold.java" else [*LIBRARY, stub(name=name)]
                 self.assertIn("by hand", self.fails(commit, NEXT))
 
-    def test_a_folder_named_test_in_a_production_source_set_holds_no_tests(self):  # the same gap as R3-01 in the rule for every commit
-        for name in ("app/src/main/kotlin/x/test/A.kt", "app/src/release/kotlin/src/test/A.kt", "src/main/kotlin/tests/A.kt"):
+    def test_a_production_source_set_holds_no_tests_or_documents(self):  # the same gap as R3-01 in the rule for every commit
+        nested = ("app/src/main/kotlin/x/test/A.kt", "app/src/release/kotlin/src/test/A.kt", "src/main/kotlin/tests/A.kt")
+        for name in (*nested, MAIN + "SpeedTest.kt", "app/src/release/kotlin/test_a.kt", "app/src/main/assets/a.md", "x/src/testing/ATest.kt"):
             with self.subTest(name):
                 self.assertEqual(approve_facts.kind_of(name), "code")
                 hidden = [file(name, "+val ran = go()", status="added")]
                 self.fails(hidden)
                 self.fails(BUMP, hidden)
         death = "processdeath/src/main/kotlin/x/ItemSurvivalTest.kt"  # a test module keeps its tests in src/main, told by their names
-        for name in (UNIT + "Fake.kt", "src/test/kotlin/x/Fake.kt", UNIT + "src/main/Fake.kt", "firebase/test/a.js", "scripts/src/test_x.py", death):
+        debug = "app/src/testDebug/kotlin/x/ATest.kt"
+        for name in (debug, UNIT + "Fake.kt", "src/test/kotlin/x/Fake.kt", UNIT + "src/main/Fake.kt", "firebase/test/a.js", "scripts/src/test_x.py", death):
             with self.subTest(name):
                 self.assertEqual(approve_facts.kind_of(name), "test")
         self.passes([*LIBRARY, stub(), file(UNIT + "src/main/Fake.kt", "+class Fake", status="added")], NEXT, kind=2)
