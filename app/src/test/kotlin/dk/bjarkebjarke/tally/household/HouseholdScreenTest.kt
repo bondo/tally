@@ -77,7 +77,7 @@ class HouseholdScreenTest {
                     HouseholdActions({}, { names += it }, { created++ }, { invited++ }, {
                         revoked +=
                             it
-                    }, { shared += it }, { retried++ }, NoOpManageActions),
+                    }, { shared += it }, { retried++ }, NoOpManageActions, {}),
                 )
             }
         }
@@ -441,7 +441,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live,
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked += it }, {}, {})),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked += it }, {}, {}), {}),
                 )
             }
         }
@@ -481,7 +481,17 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     state,
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, { confirmed++ }, { cancelled++ })),
+                    HouseholdActions(
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                        ManageActions({}, { confirmed++ }, { cancelled++ }),
+                        {},
+                    ),
                 )
             }
         }
@@ -512,7 +522,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live,
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {})),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {}), {}),
                 )
             }
         }
@@ -529,7 +539,7 @@ class HouseholdScreenTest {
             TallyTheme(false) {
                 HouseholdScreen(
                     live.copy(myUid = "anna"),
-                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {})),
+                    HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({ asked = it }, {}, {}), {}),
                 )
             }
         }

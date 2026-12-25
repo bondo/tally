@@ -97,7 +97,7 @@ data class HouseholdActions(
     val onRetryInvites: () -> Unit,
     val manage: ManageActions,
     /** The snackbar with [HouseholdUiState.message] is gone. */
-    val onMessageShown: () -> Unit = {},
+    val onMessageShown: () -> Unit,
 )
 
 /** Wireframe 14 (no household yet, HH-01) or wireframe 15 (members, invites, HH-02 and HH-04). */
@@ -437,6 +437,6 @@ private fun HouseholdScreenPreview(
     @PreviewParameter(HouseholdStates::class) state: HouseholdUiState,
 ) {
     TallyTheme {
-        HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {})))
+        HouseholdScreen(state, HouseholdActions({}, {}, {}, {}, {}, {}, {}, ManageActions({}, {}, {}), {}))
     }
 }
