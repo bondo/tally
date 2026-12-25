@@ -438,150 +438,152 @@ def old_test(*members, head="", header="class OldTest {", top=()):
     return [*DELETION, gone(UNIT + "OldTest.kt", f"package x\n\n{body}")]
 
 
-KEPT = "@Test fun other() { Kept().go() }"
-HELPER = "private fun drive() = Old().go()"
-SUBJECT = "private val old = Old()"
+def other(body):
+    """A second test, with this body."""
+    return f"@Test fun other() {{ {body} }}"
 
 
 class DeletedTests(Case):  # kind 3, M2-219.1.2
     # trace: M2-219.1.2
+    def refused(self, why, cases):
+        for what, commit in cases:
+            with self.subTest(what):
+                self.assertIn(why, self.fails(commit))
+
     def test_a_test_that_goes_with_its_code_passes(self):
         self.assertIn("kind 3 (unused code deleted with its tests)", self.passes([*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]))
-        android = gone("app/src/androidTest/kotlin/x/OldTests.kt", OLD_TEST.replace("OldTest", "OldTests"))
-        self.passes([*DELETION, android])
+        self.passes([*DELETION, gone("app/src/androidTest/kotlin/x/OldTests.kt", OLD_TEST.replace("OldTest", "OldTests"))])
 
-    def test_helpers_of_the_deleted_code_count(self):
+    def test_the_usual_shapes_of_a_test_pass(self):
         members = (
             "private val old by lazy { Old() }",
             "private lateinit var subject: Old",
-            "private val typed: Old = make()",
             "@get:Rule val rule = createComposeRule()",
             "@Before fun setUp() { subject = Old() }",
-            "private fun plain() = old.go()",
-            "@Test fun a() = plain()",
-            "@Test fun b() { val x = subject; assertEquals(typed, x) }",
-            "@Test @Config(sdk = [34]) fun c() = runTest(timeout = 1) { this.subject.go() }",
-            "@org.junit.Test fun d() { Old().go() }",
-            "private fun arrange() {",
-            "    val n = 1",
-            "    if (n > 0) { old.go() } else { old.go() }",
-            "}",
-            "@Test fun e() { assertFailsWith<Failure> { arrange() } }",
-            "@Test fun f() { listOf(1).map(::fromTop) }",
-            "@Test fun `two words`() {",
-            "    rule.setContent { Screen(old) }",
-            "}",
-            "@Test(expected = Old.Failure::class) fun g() { make() }",
+            "private class Fake : Port {\n    override fun send() = Unit\n}",
+            "private data class Row(val n: Int)",
             "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
-            "companion object Makers {\n fun fromCompanion() = Old()\n }",
-            "@Test fun h() { fromCompanion() }",
-            "@Test fun i() { when (n) {\n 1 -> { old.go() }\n else -> Unit\n } }",
-            "@Test fun j() { listOf(1).forEach { if (it > 0) return@forEach else old.go() } }",
-            "private class Fake : Port {",
-            "    override fun send() = Unit",
-            "}",
+            "val port = object : Port {}",
+            "@Test fun a() = runTest { Old().go() }",
+            "@Test fun b() = runTest(timeout = 1) { assertEquals(Old.N, 1) }",
+            "@Test fun c(): Unit = rule.runTest { check(it is Old) }",
+            "@Test @Config(sdk = [34]) fun d() { assertFailsWith<Old> { fail() } }",
+            "@org.junit.Test fun `two words`() { val x: Old = make() }",
+            "@Test fun e() { listOf(1).forEach { if (it > 0) return@forEach else use(Old::class) } }",
+            "@ParameterizedTest @Test fun f() { x.Old\n Old { 1 } }",
         )
         head = "@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"
-        self.passes(old_test(*members, head=head, top=("private fun fromTop(x: Int) = Old()",)))
+        self.passes(old_test(*members, head=head, top=("private fun list() = 1", "private const val N = 2")))
         parameterized = "@RunWith(ParameterizedRobolectricTestRunner::class)"
-        self.passes(old_test(head=parameterized, header="class OldTest(private val size: Int) {"))
-
-    def test_a_test_of_kept_code_is_not_taken_for_one_of_deleted_code(self):
-        for what, members in (
-            ("a member of something else", ("private val size = Old().size", "@Test fun other() { Kept().size }")),
-            ("a safe call", ("private val size = Old().size", "@Test fun other() { Kept()?.size }")),
-            ("a named argument", ("private val size = Old().size", "@Test fun other() { Kept(size = 1) }")),
-            ("a reference on a kept type", (HELPER, "@Test fun other() { listOf(Kept()).map(Kept::drive) }")),
-            ("inside apply", (HELPER, "@Test fun other() { Kept().apply { drive() } }")),
-            ("an expression body with apply", (HELPER, "@Test fun other() = Kept().apply { drive() }")),
-            ("inside with", (HELPER, "@Test fun other() { with(Kept()) { drive() } }")),
-            ("inside run", (HELPER, "@Test fun other() { Kept().run { if (x) { drive() } } }")),
-            ("an unknown builder", (HELPER, "@Test fun other() { kept { drive() } }")),
-            ("an annotation after a property", ("private val kept = Kept()", "@Test(expected = Old.Failure::class) fun a() { Old() }", KEPT)),
-            ("a class after a property", ("private val kept = Kept()", "private class Fake : Old()", "@Test fun other() { kept.go() }")),
-            ("a lambda parameter", (SUBJECT, "@Test fun other() { Kept().let { old -> old.go() } }")),
-            ("one of two lambda parameters", (SUBJECT, "@Test fun other() { Kept().let { old, b -> old.go() } }")),
-            ("a trailing comma", (SUBJECT, "@Test fun other() { Kept().let { old, -> old.go() } }")),
-            ("a typed lambda parameter", (SUBJECT, "@Test fun other() { each { old: Kept -> old.go() } }")),
-            ("a destructured lambda parameter", (SUBJECT, "@Test fun other() { Kept().let { (old, b) -> old.go() } }")),
-            ("a local val", (SUBJECT, "@Test fun other() { val old = Kept(); old.go() }")),
-            ("a destructured local", (SUBJECT, "@Test fun other() { val (old, b) = Kept().pair(); old.go() }")),
-            ("a loop variable", (SUBJECT, "@Test fun other() { for (old in Kept().all) old.go() }")),
-            ("a function parameter", (SUBJECT, "@Test fun other(old: Kept) { old.go() }")),
-            ("an anonymous function", (SUBJECT, "@Test fun other() { each(fun(old) { old.go() }) }")),
-            ("a local over a function helper", (HELPER, "@Test fun other() { val drive = Kept()::go; drive() }")),
-            ("a lambda parameter over a function helper", (HELPER, "@Test fun other() { Kept().let { drive -> drive() } }")),
-        ):
-            with self.subTest(what):
-                self.assertIn("not every test", self.fails(old_test(*members)))
-
-    def test_a_helper_of_another_class_does_not_count(self):
-        other = ("class OtherTest {", "    @Test fun other() { drive() }", "}")
-        self.assertIn("not every test", self.fails(old_test(HELPER, top=other)))
-
-    def test_a_helper_name_that_is_imported_too_does_not_count(self):
-        commit = old_test("@Test fun other() { drive() }", head="import y.drive", top=("private fun drive() = Old()",))
-        self.assertIn("not every test", self.fails(commit))
-
-    def test_what_the_test_declares_is_no_deleted_name(self):
-        for what, members, top in (
-            ("a fake of the same name", ("private class Old",), ()),
-            ("a local", ("@Test fun other() { val Old = Kept(); Old.go() }",), ()),
-            ("a type alias of a kept one", (), ("private fun Old() = Kept()",)),
-            ("a parameter", ("@Test fun other(Old: Kept) { Old.go() }",), ()),
-        ):
-            with self.subTest(what):
-                self.assertIn("declares a deleted name", self.fails(old_test(*members, top=top)))
-
-    def test_the_stem_of_the_test_is_no_deleted_name(self):
-        code = gone(MAIN + "Old.kt", "package x\n\nfun go() = 1")
-        test = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    @Test fun other() { Old.kept() }\n}")
-        self.assertIn("not every test", self.fails([code, test]))
-
-    def test_an_import_that_gives_a_deleted_name_to_something_else_fails(self):
-        for why, line in (("import alias", "import y.Kept as Old"), ("import alias", "import y.Test as Check"), ("another package", "import y.Old")):
-            with self.subTest(line):
-                self.assertIn(why, self.fails(old_test(head=line)))
+        self.passes(old_test(head=parameterized, header="internal class OldTest(private val size: Int) {"))
         self.passes(old_test(head="import x.Old\nimport org.junit.Test"))
 
-    def test_a_test_it_cannot_tell_fails(self):
-        for what, why, kw, members in (
-            ("a base class", "base class", {"header": "class OldTest : Contract() {"}, ()),
-            ("an interface", "base class", {"header": "class OldTest : Contract {"}, ()),
-            ("a class-level test", "no function of a test class", {"head": "@Test"}, ()),
-            ("a test in a nested class", "no function of a test class", {}, ("class Inner { @Test fun other() { Kept() } }",)),
-            ("a test in an anonymous object", "no function of a test class", {}, ("val o = object : Run { @Test override fun run() {} }",)),
-            ("a test annotation on a property", "no function of a test class", {}, ("@Test val other = Kept()",)),
-            ("a top-level test", "no function of a test class", {"top": ("@Test fun other() { Old() }",)}, ()),
-            ("an unknown annotation", "@Stress", {}, ("@Stress fun other() { Kept().go() }",)),
-            ("a module that replaces another", "@TestInstallIn", {"top": ("@TestInstallIn", "object Fake")}, ()),
-            ("an annotation list", "annotation", {}, ("@[Test Ignore] fun other() { Kept().go() }",)),
-            ("another runner", "runner", {"head": "@RunWith(KeptRunner::class)"}, ()),
-            ("a context", "cannot read", {}, ("context(Kept)", "private fun drive() = Old()")),
-            ("a context after a value", "cannot read", {}, ("private val n = 1", "context(Kept)", "private fun drive() = Old()")),
-            ("an enum", "cannot read", {}, ("enum class K { A }",)),
-            ("a statement", "cannot read", {}, ("Kept().go()",)),
-            ("an unclosed bracket", "brackets", {}, ("fun a() {",)),
-            ("a crossed bracket", "brackets", {}, ("val a = listOf(1]",)),
-            ("an interface of one function", "cannot read", {}, ("fun interface Port { fun send() }",)),
-            ("more after a body", "cannot read", {}, ("private fun a() {} Kept()",)),
-            ("a public class with a base beside it", "base class", {"top": ("class Inherits : Contract()",)}, ()),
-        ):
-            with self.subTest(what):
-                self.assertIn(why, self.fails(old_test(*members, **kw)))
-        empty = gone(UNIT + "OldTest.kt", 'package x\n\nclass OldTest {\n    fun helper() = Old()\n}')
-        self.assertIn("no test", self.fails([*DELETION, empty]))
+    def test_a_test_must_name_the_deleted_code_in_its_own_braces(self):
+        helper, value = "private fun drive() = Old().go()", "private val old = Old()"
+        cases = (
+            ("kept code", (other("Kept().go()"),)),
+            ("a function helper", (helper, other("drive()"))),
+            ("a value helper", (value, other("old.go()"))),
+            ("a helper inside apply", (helper, other("Kept().apply { drive() }"))),
+            ("a reference to a helper name", (helper, other("Kept::drive"))),
+            ("a member of something else", (other("Kept().Old()"),)),
+            ("a reference on a kept type", (other("map(Kept::Old)"),)),
+            ("an annotation argument", ("@Test(expected = Old.Failure::class) fun other() { Kept() }",)),
+            ("a context after the test", (other("Kept()"), "context(Kept)", "private fun drive() = Old()")),
+            ("after the braces", ("@Test fun other() = runTest { Kept() }.also { Old() }",)),
+        )
+        self.refused("not every test", [(what, old_test(*members)) for what, members in cases])
+        code = gone(MAIN + "Old.kt", "package x\n\nfun go() = 1")
+        stem = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    @Test fun other() { Old.kept() }\n}")
+        self.assertIn("not every test", self.fails([code, stem]))
 
-    def test_the_top_level_names_of_the_test_are_searched(self):
-        top = ("fun sharedFake() = 1", "class SharedPort", "private fun own() = 2", "internal val Int.twice get() = 2")
+    def test_a_deleted_name_used_in_any_other_way_is_refused(self):
+        bodies = (
+            "val Old = Kept(); Old.go()",
+            "Kept().let { Old -> Old.go() }",
+            "Kept().let { Old, -> Old.go() }",
+            "Kept().let { Old: Kept -> Old.go() }",
+            "Kept().let { (Old, b) -> Old.go() }",
+            'Kept().let { @OptIn(X::class) Old -> Old.go() }',
+            "val (Old, b) = Kept().pair()",
+            "val (a: Kept, Old: Kept) = Kept().pair()",
+            "for (Old in Kept().all) Old.go()",
+            "each(fun(Old) { Old.go() })",
+            "Old@ for (i in all) Old.go()",
+            "Kept() Old 1",
+            "take(Old)",
+        )
+        cases = [(body, old_test(other(body))) for body in bodies]
+        declared = ("private class Old", "private fun Old() = Kept()", "fun a(Old: Kept) {}", "private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
+        cases += [(member, old_test(member)) for member in declared]
+        self.refused("a way the script cannot read", cases)
+
+    def test_an_import_that_gives_a_deleted_name_to_something_else_fails(self):
+        self.refused("import alias", [(x, old_test(head=x)) for x in ("import y.Kept as Old", "import y.Test as Check")])
+        self.refused("another package", [("another package", old_test(head="import y.Old"))])
+
+    def test_what_could_bring_a_test_that_is_not_seen_is_refused(self):
+        base = "private val n = 1"
+        self.refused(
+            "one test class",
+            (
+                ("a base class", old_test(header="class OldTest : Contract() {")),
+                ("a private class with a base", old_test(header="private class OldTest : Contract() {")),
+                ("an interface", old_test(header="class OldTest : Contract {")),
+                ("a second class", old_test(top=("private class Other : Contract()",))),
+                ("a top-level object", old_test(top=("private object Other",))),
+                ("a public top-level function", old_test(top=("fun shared() = 1",))),
+                ("a typealias", old_test(top=("private typealias Check = Test",))),
+            ),
+        )
+        nested = (
+            "class Inner : Contract()",
+            "class Inner",
+            "companion object : Fixtures()",
+            "private object P { class Inner : Contract() }",
+            "enum class Step { A }",
+            "interface Port",
+        )
+        self.refused("a nested type", [(x, old_test(base, x)) for x in nested])
+
+    def test_an_annotation_it_does_not_know_is_refused(self):
+        self.refused(
+            "no function of the test class",
+            (
+                ("a class-level test", old_test(head="@Test")),
+                ("a test in a nested class", old_test("private class Inner { @Test fun x() { Old() } }")),
+                ("a test in an anonymous object", old_test("val o = object : Run { @Test override fun run() { Old() } }")),
+                ("a test on a property", old_test("@Test val x = Old()")),
+                ("a top-level test", old_test(top=("@Test private fun x() { Old() }",))),
+            ),
+        )
+        self.refused(
+            "cannot judge",
+            (
+                ("an unknown annotation", old_test("@Stress fun x() { Kept() }")),
+                ("glued to another", old_test("@Rule@Stress fun x() { Kept() }")),
+                ("a module that replaces another", old_test("@TestInstallIn private val x = 1")),
+            ),
+        )
+        self.refused("annotation the script cannot read", [("a list", old_test("@[Test Ignore] fun x() { Kept() }"))])
+        self.refused("runner", [(x, old_test(head=x)) for x in ("@RunWith(KeptRunner::class)", "@RunWith(value = Parameterized::class)")])
+
+    def test_a_test_it_cannot_tell_fails(self):
+        bodies = ("@Test fun x() = Kept().apply { Old() }", "@Test fun x() = Old()", "@Test fun Kept.x() { Old() }", "context(Kept) @Test\n fun x()")
+        self.refused("cannot read", [(x, old_test(x)) for x in (*bodies[:3], "@Test context(Kept) fun x() { Old() }")])
+        self.refused("brackets", [(x, old_test(x)) for x in ("fun a() {", "val a = listOf(1]")])
+        empty = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    fun helper() = Old()\n}")
+        self.refused("no test", [("no test", [*DELETION, empty])])
+
+    def test_the_names_of_the_test_are_searched(self):
         seen = []
-        self.passes(old_test(top=top), search=lambda sha, names: seen.extend(names) or [])
-        self.assertEqual(sorted(set(seen)), ["Old", "OldKt", "OldTest", "OldTestKt", "SharedPort", "sharedFake", "twice"])
+        self.passes(old_test(header="class OldSpec {"), search=lambda sha, names: seen.extend(names) or [])
+        self.assertEqual(sorted(set(seen)), ["Old", "OldKt", "OldSpec", "OldTest"])
 
         def used(sha, names):
-            return ["app/src/test/kotlin/x/KeptTest.kt"] if "sharedFake" in names else []
+            return ["app/src/test/kotlin/x/KeptTest.kt"] if "OldTest" in names else []
 
-        self.assertIn("still mentions", self.fails(old_test(top=top), search=used))
+        self.assertIn("still mentions", self.fails(old_test(), search=used))
 
 
 class DeletionGuards(Case):  # kind 3: each guard has an input that only it refuses
