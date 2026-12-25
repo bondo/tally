@@ -1,0 +1,197 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** An open list in the phone's copy: its [items] also while it has no list; [synced]: read from the server. */
+data class ListCopy(
+    val state: OpenList,
+    val items: List<ListItem>,
+    val synced: Boolean = false,
+)
+
+/**
+ * M2-128.4.2.2: what is shown of a new list the server refused, and what a change of it is planned on, till all of it
+ * was sent again. Its items leave the phone's copy one by one meanwhile. One shown before stays while the list's create
+ * is denied ([DeniedLists.creates]) or its own is ([DeniedCreates.waiting]), and then till the copy has it or the
+ * server's items were read since; not one removed here or [lost]. One in the copy is shown as it is there, but for what
+ * an open change made here set: its add may be sent again behind that change, or before it.
+ *
+ * It is told of each state of the copy ([seen]); of each change made here, before it is queued or held ([changed]); and
+ * once that is open no more, also after it was sent again: it landed or is not needed ([settled]), or is [lost]. Only
+ * while the process lives.
+ */
+class KeptLists {
+    private val lists = HashMap<String, Kept>()
+    private val shown = MutableStateFlow<Map<String, OpenList.Open>>(emptyMap())
+
+    /** The refused lists, each counting the items it shows (for the cap of M2.md L8): what a change is planned on. */
+    val kept: StateFlow<Map<String, OpenList.Open>> = shown.asStateFlow()
+
+    /** An item as shown, and the numbers of its last create here and of the last change of each field (null: have). */
+    private data class Entry(
+        val item: ListItem,
+        val created: Long = 0,
+        val made: Map<ItemField?, Long> = emptyMap(),
+    )
+
+    /** The copy last read, what is shown, the changes [open], and the last removal or loss of each item. */
+    private class Kept {
+        var copy = ListCopy(OpenList.Loading, emptyList())
+        var list: TallyList? = null
+        var refused = false
+        var entries: Map<String, Entry> = emptyMap()
+        val open = HashMap<Long, ItemChange>()
+        val removed = HashMap<String, Long>()
+
+        /**
+         * Shows the items of [copy] with what the open changes set, and those not in it that [stays] says. While an add
+         * of an item is open, all that was changed here: that add may be sent again behind an Undo that landed.
+         */
+        fun show(stays: (String) -> Boolean) {
+            entries = copy.items.associate { it.id to Entry(it) }.filterKeys(stays)
+        }
+
+        /** Whether [copy], read from the server, is all there is to show, with nothing open nor [waiting]. */
+        fun isCopied(waiting: (String) -> Boolean): Boolean {
+            val adds = open.values.any { it is ItemChange.Create } || entries.keys.any(waiting)
+            val last = entries.values.flatMap { it.made.values } + removed.values
+            return copy.synced && !adds && last.none { it in open } && entries.values.map { it.item } == copy.items
+        }
+    }
+
+    /**
+     * The copy of [listId] is [copy], its create stands as [create] ([DeniedLists.creates]), and [waiting] says which
+     * items wait for theirs. Once the server let it in and its items are the copy's, or it is lost, nothing is kept.
+     */
+    @Synchronized
+    fun seen(
+        listId: String,
+        copy: ListCopy,
+        create: ListDenial?,
+        waiting: (String) -> Boolean,
+    ) {
+        val refused = create == ListDenial.Held
+        if (!refused && (create != null || copy.state == OpenList.AccessLost)) return gone(listId)
+        val list = lists.getOrPut(listId, ::Kept)
+        val unread = !copy.synced || copy == list.copy // the server's items were not read since
+        list.refused = list.refused || refused
+        list.list = (copy.state as? OpenList.Open)?.list ?: list.list
+        list.copy = copy
+        val waits = { id: String -> refused || unread || waiting(id) }
+        list.show { list.refused && it !in list.removed && waits(it) }
+        if (!refused && list.isCopied(waiting)) lists -= listId
+        publish(listId)
+    }
+
+    /**
+     * What the screen shows of [listId], whose copy is [state] and whose create stands as [create]: one refused for
+     * good was never saved, one refused before it was seen is loading.
+     */
+    fun shown(
+        listId: String,
+        create: ListDenial?,
+        state: OpenList,
+    ): OpenList =
+        when {
+            create == ListDenial.Lost -> OpenList.NeverSaved
+            create != ListDenial.Held && state == OpenList.AccessLost -> state
+            else -> kept.value[listId] ?: state.takeUnless { it == OpenList.AccessLost } ?: OpenList.Loading
+        }
+
+    /** The user made [change], numbered [number] ([ChangeRecord.note]), on [listId]; [now]: its item with it. */
+    @Synchronized
+    fun changed(
+        listId: String,
+        number: Long,
+        change: ItemChange,
+        now: ListItem,
+    ) {
+        val list = lists[listId] ?: return
+        val id = change.itemId
+        val set =
+            when (change) {
+                is ItemChange.Create -> ItemField.entries.toSet() + null
+                is ItemChange.SetHave -> setOf(null)
+                is ItemChange.Edit -> change.fields
+                is ItemChange.Delete -> emptySet()
+            }
+        val entry = if (change is ItemChange.Create) Entry(now, number) else list.entries[id]
+        list.open[number] = change
+        if (change is ItemChange.Create) list.removed -= id
+        if (change is ItemChange.Delete) {
+            list.removed[id] = number
+            list.entries -= id
+        } else if (entry != null) {
+            val made = entry.made + set.associateWith { number }
+            list.entries += id to entry.copy(item = entry.item.with(now, set), made = made)
+        }
+        publish(listId)
+    }
+
+    /** The change numbered [number] on [listId] landed, or is not needed: the server has it, or a later one says it. */
+    @Synchronized
+    fun settled(
+        listId: String,
+        number: Long,
+    ) {
+        lists[listId]?.open?.remove(number)
+    }
+
+    /**
+     * [change], numbered [number], on [listId] is not sent again: an item added by it leaves, unless created again
+     * since; what another one changed is as in the copy again, unless changed since.
+     */
+    @Synchronized
+    fun lost(
+        listId: String,
+        number: Long,
+        change: ItemChange,
+    ) {
+        val list = lists[listId] ?: return
+        val entry = list.entries[change.itemId]
+        list.open -= number
+        if (change is ItemChange.Create) {
+            if (entry == null || entry.created > number) return
+            list.removed[change.itemId] = number
+            list.entries -= change.itemId
+        } else if (entry != null) {
+            list.entries += change.itemId to entry.copy(made = entry.made.filterValues { it != number })
+        } else if (list.removed[change.itemId] == number) {
+            list.removed -= change.itemId
+        }
+        list.show { true }
+        publish(listId)
+    }
+
+    /** [listId] was refused for good or is deleted here: nothing of it is kept. */
+    @Synchronized
+    fun gone(listId: String) {
+        lists -= listId
+        publish(listId)
+    }
+
+    private fun publish(listId: String) {
+        val list = lists[listId]?.takeIf { it.refused }
+        val items =
+            list
+                ?.entries
+                ?.values
+                ?.map { it.item }
+                .orEmpty()
+        val open = list?.list?.copy(itemCount = items.size, haveCount = items.count { it.have })
+        if (open == null) shown.value -= listId else shown.value += listId to OpenList.Open(open, items)
+    }
+}
+
+/** This item with what [set] names (null: have) as [now] has it. */
+private fun ListItem.with(
+    now: ListItem,
+    set: Set<ItemField?>,
+) = copy(
+    have = if (null in set) now.have else have,
+    name = if (ItemField.Name in set) now.name else name,
+    releaseYear = if (ItemField.ReleaseYear in set) now.releaseYear else releaseYear,
+    reReleaseYear = if (ItemField.ReReleaseYear in set) now.reReleaseYear else reReleaseYear,
+)
