@@ -246,17 +246,17 @@ tests):
 
 ### 4.1 Starting a trip
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90 and 96 to 101, 106; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
+For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90, 96 to 101, 106, 113 and 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
 
 ```mermaid
 flowchart TD
     dialog["New list, type Trip, Next<br>TRIP-01.1, wireframe 90"] --> any{"Any packing list<br>I can see?"}
     any -- "no" --> none["No packing list yet: what one is, and Create packing list<br>TRIP-01.8, wireframe 99"] -- "Create packing list" --> make["New list, type Packing list<br>PACK-01.1, wireframe 89"]
-    any -- "yes" --> form["Start a trip: packing list, name, nights, people<br>TRIP-01.1, wireframes 96, 97"]
+    any -- "yes" --> form["Start a trip: packing list, name, nights, people<br>TRIP-01.1, wireframes 96, 97, 113"]
     button["Start a trip, on an open packing list<br>TRIP-01.1, wireframe 91"] -- "that list is filled in" --> form
     form -- "Start trip" --> valid{"List chosen, a name, nights 1 to 365,<br>people 1 to 50?"}
     valid -- "no" --> err["An error at each wrong field, no trip<br>TRIP-01.5, wireframe 98"] --> form
-    valid -- "yes" --> server{"Does the server give<br>the packing list?"}
+    valid -- "yes" --> server{"Does the server give<br>the packing list?<br>wireframe 114"}
     server -- "yes" --> trip["The trip opens: private, every line with its number, nothing packed<br>TRIP-01.1 to TRIP-01.3"]
     server -- "no: offline, or no answer in 10 seconds" --> whole{"Whole list on<br>this phone?"}
     whole -- "yes" --> copy["The trip opens, with the message that newer changes by others are not in it<br>TRIP-01.6, wireframe 101"]
@@ -268,11 +268,12 @@ flowchart TD
 * **Two ways in:** the type "Trip" when I create a list, and the button on an open packing list. In the dialog the button says "Next" while Trip is chosen, as a trip needs more than a name; the name typed there comes along, also when it is empty.
 * **The packing list** is filled in when I come from one or have only one; otherwise I choose. The choice is a dialog like the sort order's: every packing list I can see, by name, the archived ones last and marked "Archived". One made by a newer app version (LIST-01.8) is not
   offered, and has no "Start a trip". An empty one gives an empty trip.
-* **After "Start trip"** the button is off until the trip opens or a message shows, so a second tap makes no second trip. Back before that makes no trip. Back from the new trip goes to where I started: the packing list or Lists.
+* **At first** (113) Trip name holds what I typed in New list, and is empty when I come from a packing list: a trip named like its list would look the same on Lists. Nights and People are empty, as they cannot be changed later and a guess is easy to miss. With no packing list chosen the line under that field says "Choose a packing list"; once one is, how many items it has and who can see it.
+* **After "Start trip"** (114) the button and all fields are off until the trip opens or a message shows, so a second tap makes no second trip and what I typed is what the trip gets. While the server is asked, 10 seconds at most, a line above the button says "Reading the packing list…"; there is no spinner. After a message everything can be changed again, and what I typed is still there. Back before the trip opens stops it and makes no trip. Back from the new trip goes to where I started: the packing list or Lists.
 * **The message about the phone's copy** always shows when it was used, also for a private packing list. It goes by itself.
-* **An unfinished trip:** the message is on the Lists screen, or on the first screen after the start, and stays until I act or dismiss it. "Start again" opens an empty form.
-* **On the Lists screen** every row now starts with the icon of its type, so a trip and its packing list are told apart at a glance and the names line up. A packing list shows how many items are on it, a trip how many are packed. The type filter has both types (LIST-07.6).
-* **TalkBack:** the title is a heading. The packing list field is read as a button with its name and the chosen list. When "Start trip" finds errors, the focus goes to the first wrong field. The line about the connection is a polite live region.
+* **An unfinished trip:** the message is on the Lists screen, or on the first screen after the start, and stays until I act or dismiss it. "Start again" opens the form as at first, without a name.
+* **On the Lists screen, and in Archived,** every row now starts with the icon of its type, and the pin stays before the arrow (03), so a trip and its packing list are told apart at a glance and the names line up. A packing list shows how many items are on it, a trip how many are packed. The type filter has both types (LIST-07.6).
+* **TalkBack:** the title is a heading. The packing list field is read as a button with its name and the chosen list, or "Choose a packing list". When "Start trip" finds errors, the focus goes to the first wrong field. The line above the button, about reading or the connection, is a polite live region.
 * **At a large font** the form scrolls, and Nights and People stand under each other when they do not fit side by side.
 
 | Where | English | Danish |
@@ -286,11 +287,12 @@ flowchart TD
 | trip | 5 of 12 packed | 5 af 12 pakket |
 | Title, and the button on a packing list | Start a trip | Start en tur |
 | Fields | Packing list, Trip name, Nights, People | Pakkeliste, Turens navn, Nætter, Personer |
-| under Nights | For a day trip: 1 | På en dagstur: 1 |
+| under Nights, also below an error there | For a day trip: 1 | På en dagstur: 1 |
 | under the fields | Nights and people cannot be changed later. Only you can see the trip until you share it. | Nætter og personer kan ikke ændres senere. Kun du kan se turen, indtil du deler den. |
 | Button | Start trip | Start turen |
-| Errors: no list chosen | Choose a packing list | Vælg en pakkeliste |
-| no name (the existing string) | Enter a name | Skriv et navn |
+| While the server is asked | Reading the packing list… | Henter pakkelisten… |
+| No list chosen: a hint at first, an error after "Start trip" | Choose a packing list | Vælg en pakkeliste |
+| Errors: no name (the existing string) | Enter a name | Skriv et navn |
 | nights, people | Use a number from 1 to 365; … to 50 | Brug et tal fra 1 til 365; … til 50 |
 | The chosen list is gone meanwhile (the existing string) | This list is no longer available | Listen er ikke længere tilgængelig |
 | No packing list, title | No packing list yet | Ingen pakkeliste endnu |
@@ -584,7 +586,7 @@ flowchart TD
     pl["Open packing list: no boxes, no filter; under each name how it is counted<br>PACK-01.1, wireframes 91, 92"] -- "Add item, or tap a row" --> line["Name, number, Per night, Per person<br>PACK-01.2 to PACK-01.4, wireframes 93, 94"]
     line -- "number not 1 to 999, or nights not 1 to 365" --> lerr["Field error, nothing saved<br>PACK-01.2, PACK-01.3, wireframe 95"] --> line
     line -- "Add or Save" --> pl
-    pl -- "Start a trip" --> start["Section 4.1<br>TRIP-01, wireframe 96"] --> tr["Open trip: nights and people at the top, each number at the end of its row<br>TRIP-02.1, wireframe 102"]
+    pl -- "Start a trip" --> start["Section 4.1<br>TRIP-01, wireframe 96"] --> tr["Open trip: nights and people at the top, each number in front of its name<br>TRIP-02.1, wireframe 102"]
     tr -- "tap the box" --> tick["Packed: all of that line; stays in place, everyone sees it<br>TRIP-02.2"] --> tr
     tr -- "Not packed or Packed" --> only["Only those; Everything is packed when none is left<br>TRIP-02.1, wireframes 103, 104"] -- "tap the active one" --> tr
     tr -- "Add item, or tap a row" --> tline["Name, number 1 to 9,999, Packed; only this trip changes<br>TRIP-02.3, wireframe 105"] --> tr
@@ -594,8 +596,9 @@ flowchart TD
 * **How a line is counted** stands under its name on a packing list, with nothing there when it is just 1. A number that is the same for every trip is "8 in all", so it is not read as per person.
 * **The sheet of a packing list** has the number 1 and neither box ticked at first. "Lasts how many nights" is there only while Per night is ticked, and says 1. Under the boxes a line works out one example, always with 10 nights and 4 people, once a box is ticked and the numbers are right:
   it shows what the boxes do, and that a part of a period counts as a whole one. After Add everything is back as at first. The quiet hint "Already in this list" is as today.
+  When the sheet does not fit, with the keyboard open or at a large font, it scrolls and its buttons stay in view.
 * **"Start a trip"** stands where the filter is on other lists, as a packing list has none. "Add item" stays the main button.
-* **On a trip** the number is at the end of the row, only when it is more than 1. In My order the handle comes after it. A new trip is sorted by name, also when its packing list is in My order. Two lines under the name of the trip: the type, the nights and the people; then the progress and who can see it.
+* **On a trip** the number is in front of the name, only when it is more than 1. It is not at the end of the row, where "Add item" would cover it on some rows and make them look like 1. The numbers have a column of their own, as wide as the widest one on the trip, also while a filter is on, so the names line up; without any number there is no column. A long name wraps beside its number (110). A new trip is sorted by name, also when its packing list is in My order. Two lines under the name of the trip: the type, the nights and the people; then the progress and who can see it.
 * **Undo on a new trip is off:** a trip that was started by mistake is deleted. The log of changes (section 5.2) does not hold the start either: it says "No changes recorded yet" until the first change.
 * **Packed never conflicts,** as a tick never does (M3 H3), so only a number, per night and per person have a conflict message. It gives the whole text as it is on the row, and the number alone on a trip.
 * **TalkBack:** a row of a packing list is read as one: the name, then how it is counted. The box of a trip is "Packed: Socks, 20", and the row's own number is then silent.

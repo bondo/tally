@@ -4794,7 +4794,7 @@ status = "done"
 assignee = "planner"
 risk = "normal"
 depends_on = ["M4-O1"]
-notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick one list, name, nights, people; no packing list yet; a list that needs a connection); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copy (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Before the gate M4-02 by 8069065022. Done: wireframes 87 to 112, flow.md 4.1 and 5.4. Design review, then M4-O2"
+notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick one list, name, nights, people; no packing list yet; a list that needs a connection); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copy (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Before the gate M4-02 by 8069065022. Done: wireframes 87 to 114, flow.md 4.1 and 5.4. Design review, then M4-O2"
 
 [[task]]
 id = "M4-O2"
@@ -4804,7 +4804,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M4-03", "M4-04"]
-notes = "Design sign-off: wireframes 87 to 112 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then"
+notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then"
 
 [[task]]
 id = "M4-04"

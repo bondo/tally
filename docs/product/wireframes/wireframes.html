@@ -158,7 +158,8 @@
   .note { display: flex; gap: var(--sp-l); padding: var(--sp-m) var(--sp-l); color: var(--onSurfaceVariant); } .note > .ms { flex: none; height: var(--bodyMedium-lh); display: flex; align-items: center; }
   .note.line { border-top: 1px solid var(--outlineVariant); margin-top: var(--sp-s); } .note p { margin: 0 0 var(--sp-xs); }
   .older { display: flex; justify-content: center; padding: var(--sp-xs) var(--sp-l); } .older .btn { height: auto; min-height: var(--sz-minTouchTarget); }
-  .nums > div { flex: 1; min-width: 0; }
+  .nums > div { flex: 1; min-width: 0; } .nums.off, .field.off, .field.off + .support { opacity: .38; }
+  .txt.num { display: flex; align-items: baseline; gap: var(--sp-m); } .txt.num > .t-titleMedium { flex: none; text-align: right; } .txt.num > .t-bodyLarge { min-width: 0; }
   .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, var(--surface)); }
 
   /* Tokens sheet */
@@ -332,7 +333,7 @@ const S = {
     rule: (a, nights, person) => { const by = nights ? (nights === 1 ? 'per night' : `per ${nights} nights`) : ''; return !by && !person ? (a > 1 ? `${a} in all` : '') : `${a} ${by}${by && person ? ', ' : ''}${person ? 'per person' : ''}`; },
     number: 'Number', numberRange: m => `Use a number from 1 to ${m}`, perNight: 'Per night', perPerson: 'Per person', enoughFor: 'Lasts how many nights', example: n => `For example 10 nights and 4 people: ${n}`,
     emptyPackBody: 'Add what you always bring. Each item can count per night and per person.',
-    startTrip: 'Start a trip', startBtn: 'Start trip', tripName: 'Trip name', nights: 'Nights', people: 'People', dayTrip: 'For a day trip: 1',
+    startTrip: 'Start a trip', startBtn: 'Start trip', tripName: 'Trip name', nights: 'Nights', people: 'People', dayTrip: 'For a day trip: 1', choosePacking: 'Choose a packing list', readingPacking: 'Reading the packing list…',
     tripFixed: 'Nights and people cannot be changed later. Only you can see the trip until you share it.',
     noPacking: 'No packing list yet', noPackingBody: 'A packing list is what you always bring, for example to the summer house. You write it once, and each trip starts from it.', createPacking: 'Create packing list',
     packingNotHere: 'This needs a connection: the whole packing list is not on this phone yet', fromCopy: 'Made from the packing list on this phone. Newer changes by others are not in the trip.',
@@ -464,7 +465,7 @@ const S = {
     rule: (a, nights, person) => { const by = nights ? (nights === 1 ? 'pr. nat' : `pr. ${nights} nætter`) : ''; return !by && !person ? (a > 1 ? `${a} i alt` : '') : `${a} ${person ? 'pr. person' : ''}${by && person ? ' ' : ''}${by}`; },
     number: 'Antal', numberRange: m => `Brug et tal fra 1 til ${m}`, perNight: 'Pr. nat', perPerson: 'Pr. person', enoughFor: 'Nok til hvor mange nætter', example: n => `For eksempel 10 nætter og 4 personer: ${n}`,
     emptyPackBody: 'Tilføj det, du altid har med. Hver ting kan tælles pr. nat og pr. person.',
-    startTrip: 'Start en tur', startBtn: 'Start turen', tripName: 'Turens navn', nights: 'Nætter', people: 'Personer', dayTrip: 'På en dagstur: 1',
+    startTrip: 'Start en tur', startBtn: 'Start turen', tripName: 'Turens navn', nights: 'Nætter', people: 'Personer', dayTrip: 'På en dagstur: 1', choosePacking: 'Vælg en pakkeliste', readingPacking: 'Henter pakkelisten…',
     tripFixed: 'Nætter og personer kan ikke ændres senere. Kun du kan se turen, indtil du deler den.',
     noPacking: 'Ingen pakkeliste endnu', noPackingBody: 'En pakkeliste er det, du altid har med, for eksempel i sommerhus. Du skriver den én gang, og hver tur starter med den.', createPacking: 'Opret pakkeliste',
     packingNotHere: 'Det kræver internetforbindelse: hele pakkelisten er ikke hentet til denne telefon endnu', fromCopy: 'Lavet ud fra pakkelisten på denne telefon. Nyere ændringer fra andre er ikke med på turen.',
@@ -709,18 +710,18 @@ const newListDialog = (s, chosen, name = '') => dialog({ title: s.newList, extra
   acts: `<span class="btn text">${s.cancel}</span><span class="btn text">${chosen === 'trip' ? s.next : s.create}</span>` });
 // An open packing list: no box and no filter; "Start a trip" stands where the filter is on other lists.
 const packRow = (s, i) => { const r = s.rule(i.a, i.p, i.q); return `<div class="row item"><div class="txt"><div class="t-bodyLarge">${i.n}</div>${r ? `<div class="t-bodyMedium var">${r}</div>` : ''}</div></div>`; };
-const packList = (s, { items = PACK, undo = { u: true, r: false }, fabOn = true, overlay = '' } = {}) => `${topbar('Camping', { back: true, actions: iconBtn('more_vert') })}
-  <div class="head wrap">${headLine([part(TYPE_ICON.packing, s.packingList), `<span>${items.length ? s.things(items.length) : s.noItems}</span>`, part('group', s.shared)])}
+const packList = (s, { items = PACK, undo = { u: true, r: false }, fabOn = true, overlay = '', shared = true } = {}) => `${topbar('Camping', { back: true, actions: iconBtn('more_vert') })}
+  <div class="head wrap">${headLine([part(TYPE_ICON.packing, s.packingList), `<span>${items.length ? s.things(items.length) : s.noItems}</span>`, shared ? part('group', s.shared) : part('lock', s.private)])}
   <div class="chipwrap" style="display:flex;gap:var(--sp-s)"><span class="btn tonal t-labelLarge">${ic(TYPE_ICON.trip)}${s.startTrip}</span>${undoRedo(s, undo)}</div></div>
   ${items.length ? `<div class="scroll">${items.map(i => packRow(s, i)).join('')}<div class="fade"></div></div>` : `<div class="center"><div class="bubble">${ic('playlist_add')}</div><div class="t-titleLarge">${s.emptyListTitle}</div><div class="t-bodyMedium var">${s.emptyPackBody}</div></div>`}${fabOn ? fab(s.addItem) : ''}${overlay}`;
-// A trip: the number at the end of the row, only when it is more than 1. Two lines under the name: the trip, then how far the packing is.
-const tripRow = i => `<div class="row item">${cb(i.c)}<div class="txt t-bodyLarge">${i.n}</div>${i.k > 1 ? `<span class="t-titleMedium">${i.k}</span>` : ''}</div>`;
+// A trip: the number in front of the name, where Add item never covers it, only when it is more than 1. Its column is as wide as the widest number on the trip (`digits`), so the names line up. Two lines under the name: the trip, then how far the packing is.
+const tripRow = (i, digits) => `<div class="row item">${cb(i.c)}<div class="txt num">${digits ? `<span class="t-titleMedium" style="width:${digits}ch">${i.k > 1 ? i.k : ''}</span>` : ''}<span class="t-bodyLarge">${i.n}</span></div></div>`;
 const trip = (s, { name = TRIP_NAME, items = TRIP, only = null, undo = { u: true, r: false }, top = '', fabOn = true, overlay = '', wrap = false } = {}) => {
-  const shown = items.filter(i => only === null || i.c === only);
+  const shown = items.filter(i => only === null || i.c === only), most = Math.max(...items.map(i => i.k)), digits = most > 1 ? String(most).length : 0;
   return `${topbar(name, { back: true, actions: iconBtn('more_vert') })}${top}<div class="head ${wrap ? 'wrap' : ''}">${
     headLine([part(TYPE_ICON.trip, s.trip), `<span>${s.nightsN(5)}</span>`, `<span>${s.peopleN(4)}</span>`])}${headLine([`<span>${s.ofPacked(items.filter(i => i.c).length, items.length)}</span>`, part('lock', s.private)])}
   <div class="chipwrap" style="display:flex;gap:var(--sp-s)">${chip(s.notPacked, only === false)}${chip(s.packed, only === true)}${undoRedo(s, undo)}</div></div>
-  ${shown.length ? `<div class="scroll">${shown.map(tripRow).join('')}<div class="fade"></div></div>` : `<div class="center t-bodyLarge var">${s.allPacked}</div>`}${fabOn ? fab(s.addItem) : ''}${overlay}`;
+  ${shown.length ? `<div class="scroll">${shown.map(i => tripRow(i, digits)).join('')}<div class="fade"></div></div>` : `<div class="center t-bodyLarge var">${s.allPacked}</div>`}${fabOn ? fab(s.addItem) : ''}${overlay}`;
 };
 const tick = (on, label) => `<div class="row" style="padding:var(--sp-xs) 0;gap:var(--sp-m);min-height:var(--sz-minTouchTarget)"><span style="margin-left:var(--sp-m)">${cb(on)}</span><span class="t-bodyLarge">${label}</span></div>`;
 const half = f => `<div class="two" style="margin-top:var(--sp-s)"><div>${f}</div><div></div></div>`;
@@ -734,13 +735,14 @@ const packSheet = (s, i, { edit = false, bad = '', focus = '' } = {}) => sheetFr
 const tripSheet = (s, i) => sheetFrame(s, s.editItem, `${field({ label: s.name, value: i.n })}${half(field({ label: s.number, value: String(i.k), state: 'focus', caret: true }))}
   <div style="margin-top:var(--sp-s)">${tick(i.c, s.packed)}</div>`, true);
 // Start a trip: a screen of its own.
-const startForm = (s, { list = 'Camping', name = TRIP_NAME, nights = '5', people = '4', bad = false, line = '', top = '', overlay = '' } = {}) => {
-  const num = (label, value, max, help) => `<div>${field({ label, value, state: bad ? 'err' : '', trail: bad ? 'error' : '' })}${bad ? support(s.numberRange(max), true) : help ? support(help) : ''}</div>`;
-  return `${topbar(s.startTrip, { back: true })}${top}<div class="scroll" style="padding:${top ? 'var(--sp-l)' : 0} var(--sp-l) 0">${field({ label: s.packingList, value: list, icon: 'arrow_drop_down' })}${support([s.things(12), s.shared].join(' · '))}
-    <div style="margin-top:var(--sp-l)">${field({ label: s.tripName, value: name, state: bad ? 'err' : '', trail: bad ? 'error' : '' })}${bad ? support(s.enterName, true) : ''}</div>
-    <div style="display:flex;gap:var(--sp-l);margin-top:var(--sp-l)" class="nums">${num(s.nights, nights, 365, s.dayTrip)}${num(s.people, people, 50, '')}</div>
-    <div class="t-bodySmall var" style="margin:var(--sp-l) 0">${s.tripFixed}</div>${line ? `<div class="t-bodyMedium" style="margin-bottom:var(--sp-l);color:var(--error)">${line}</div>` : ''}
-    <span class="btn filled wide t-labelLarge">${s.startBtn}</span></div>${overlay}`;
+const startForm = (s, { list = 'Camping', name = TRIP_NAME, nights = '5', people = '4', bad = false, busy = false, line = '', top = '', overlay = '' } = {}) => {
+  const off = busy ? 'off' : '';
+  const num = (label, value, max, help) => `<div>${field({ label, value, state: bad ? 'err' : '', trail: bad ? 'error' : '' })}${bad ? support(s.numberRange(max), true) : ''}${help ? support(help) : ''}</div>`;
+  return `${topbar(s.startTrip, { back: true })}${top}<div class="scroll" style="padding:${top ? 'var(--sp-l)' : 0} var(--sp-l) 0">${field({ label: s.packingList, value: list, icon: 'arrow_drop_down', state: off })}${support(list ? [s.things(12), s.shared].join(' · ') : s.choosePacking)}
+    <div style="margin-top:var(--sp-l)">${field({ label: s.tripName, value: name, state: bad ? 'err' : off, trail: bad ? 'error' : '' })}${bad ? support(s.enterName, true) : ''}</div>
+    <div style="display:flex;gap:var(--sp-l);margin-top:var(--sp-l)" class="nums ${off}">${num(s.nights, nights, 365, s.dayTrip)}${num(s.people, people, 50, '')}</div>
+    <div class="t-bodySmall var" style="margin:var(--sp-l) 0">${s.tripFixed}</div>${line ? `<div class="t-bodyMedium ${busy ? 'var' : ''}" style="margin-bottom:var(--sp-l)${busy ? '' : ';color:var(--error)'}">${line}</div>` : ''}
+    <span class="btn filled wide t-labelLarge"${busy ? ' style="opacity:.38"' : ''}>${s.startBtn}</span></div>${overlay}`;
 };
 const pickDialog = s => dialog({ title: s.packingList, extra: MY_LISTS.filter(l => l.type === 'packing').map(l => radio(l.name === 'Camping', l.name, [s.things(l.total), l.shared ? s.shared : s.private].join(' · '))).join(''), acts: `<span class="btn text">${s.cancel}</span>` });
 const sortMenu = s => { const mi = (label, on) => `<div class="mi"><span style="width:24px;flex:none">${on ? ic('check') : ''}</span><span>${label}</span></div>`;
@@ -1077,19 +1079,19 @@ const SCREENS = [
     f: s => typedLists(s, { overlay: newListDialog(s, 'trip', TRIP_NAME) }) },
   { id: '91', t: 'A packing list', draft: true, refs: 'PACK-01.1 to PACK-01.5, M4. No boxes, as it is never packed itself, and so no filter: "Start a trip" stands in its place. Under a name: how it is counted. "8 in all" is the same for every trip; nothing under the name means 1. Tap a row to edit it. Undo, Redo and the menu are as on every list.',
     f: s => packList(s) },
-  { id: '92', t: 'A packing list, empty', draft: true, refs: 'PACK-01.1, M4. As the empty list of today (13), with a text that says what can be written here.',
-    f: s => packList(s, { items: [], undo: { u: false, r: false } }) },
+  { id: '92', t: 'A packing list, empty', draft: true, refs: 'PACK-01.1, M4. As the empty list of today (13), with a text that says what can be written here. Private, as every new list.',
+    f: s => packList(s, { items: [], undo: { u: false, r: false }, shared: false }) },
   { id: '93', t: 'Add an item, per night and per person', draft: true, refs: 'PACK-01.2 to PACK-01.4, M4. The number is 1 until it is changed. Per night and Per person are both off at first. The last line shows what the choices mean, always with 10 nights and 4 people. The sheet stays open for the next item, with everything back as at first.',
     f: s => packList(s, { fabOn: false, overlay: packSheet(s, { n: 'T-shirts', a: 1, p: 1, q: true }, { focus: 'n' }) }) },
   { id: '94', t: 'Edit an item, one for several nights', draft: true, refs: 'PACK-01.3, M4. One shampoo is enough for 7 nights, so 10 nights need 2: always rounded up. The field is there only while Per night is ticked, and says 1 at first. From 1 to 365.',
     f: s => packList(s, { fabOn: false, overlay: packSheet(s, { n: 'Shampoo', a: 1, p: 7 }, { edit: true, focus: 'p' }) }) },
   { id: '95', t: 'Edit an item, wrong number', draft: true, refs: 'PACK-01.2, M4. From 1 to 999; anything else is an error at the field and nothing is saved.',
     f: s => packList(s, { fabOn: false, overlay: packSheet(s, { n: 'Batterier', a: 8 }, { edit: true, bad: '0' }) }) },
-  { id: '96', t: 'Start a trip', draft: true, refs: 'TRIP-01.1, TRIP-01.2, M4. The packing list is filled in when I come from one, or have only one. Nights from 1 to 365, people from 1 to 50. The trip is private, also when the packing list is shared.',
+  { id: '96', t: 'Start a trip', draft: true, refs: 'TRIP-01.1, TRIP-01.2, M4. The packing list is filled in when I come from one, or have only one; the other fields are as in 113 at first. Nights from 1 to 365, people from 1 to 50. The trip is private, also when the packing list is shared.',
     f: s => startForm(s) },
   { id: '97', t: 'Start a trip, choose the packing list', draft: true, refs: 'TRIP-01.1, M4. A trip uses one packing list. A tap chooses it and closes the dialog. All I can see are here, by name; archived ones last, marked "Archived".',
     f: s => startForm(s, { overlay: pickDialog(s) }) },
-  { id: '98', t: 'Start a trip, something is wrong', draft: true, refs: 'TRIP-01.5, M4. Every wrong field has its own error, and no trip is made. No packing list chosen: "Choose a packing list" under that field.',
+  { id: '98', t: 'Start a trip, something is wrong', draft: true, refs: 'TRIP-01.5, M4. Every wrong field has its own error, and no trip is made. The hint about a day trip stays, as 0 nights is what someone would type for one. No packing list chosen: "Choose a packing list" under that field, as an error.',
     f: s => startForm(s, { name: '', nights: '0', people: '51', bad: true }) },
   { id: '99', t: 'Start a trip, no packing list yet', draft: true, refs: 'TRIP-01.8, M4. In place of the form. The button opens New list with Packing list chosen (89).',
     f: s => `${topbar(s.startTrip, { back: true })}<div class="center"><div class="bubble">${ic(TYPE_ICON.packing)}</div><div class="t-titleLarge">${s.noPacking}</div><div class="t-bodyMedium var">${s.noPackingBody}</div><span class="btn filled t-labelLarge" style="margin-top:var(--sp-s)">${s.createPacking}</span></div>` },
@@ -1097,7 +1099,7 @@ const SCREENS = [
     f: s => startForm(s, { line: s.packingNotHere, top: offline(s, 1) }) },
   { id: '101', t: 'A trip just started, offline', draft: true, refs: 'TRIP-01.1, TRIP-01.6, M4. Offline, or without an answer from the server, the trip is made from what the phone holds, and the message always says so. It goes by itself. Nothing is packed. Undo is off: it never takes away what the start put in (TRIP-02.4); a trip started by mistake is deleted.',
     f: s => trip(s, { items: tripOf([]), undo: { u: false, r: false }, fabOn: false, top: offline(s, 13), overlay: snack(s.fromCopy) }) },
-  { id: '102', t: 'A trip, packing', draft: true, refs: 'TRIP-02.1 to TRIP-02.3, M4. With 5 nights and 4 people, "Sokker", 1 per night and per person, are 20, and "Shampoo", 1 per 7 nights, is 1. The number is at the end of the row, only when it is more than 1. One tick when all of them are packed. Packed ones stay in their place.',
+  { id: '102', t: 'A trip, packing', draft: true, refs: 'TRIP-02.1 to TRIP-02.3, M4. With 5 nights and 4 people, "Sokker", 1 per night and per person, are 20, and "Shampoo", 1 per 7 nights, is 1. The number is in front of the name, only when it is more than 1, so Add item never covers it. One tick when all of them are packed. Packed ones stay in their place.',
     f: s => trip(s) },
   { id: '103', t: 'A trip, only what is not packed', draft: true, refs: 'TRIP-02.1, ITEM-05.6, M4. The two buttons of every list, with the words of a trip in place of Missing and Have. The top still counts the whole trip.',
     f: s => trip(s, { only: false }) },
@@ -1105,7 +1107,7 @@ const SCREENS = [
     f: s => trip(s, { items: tripOf(PACK.map(i => i.n)), only: false }) },
   { id: '105', t: 'Edit an item on a trip', draft: true, refs: 'TRIP-02.3, M4. The number can be changed by hand, from 1 to 9,999, and only on this trip: the packing list stays as it is. Add item has the same fields, with the number 1.',
     f: s => trip(s, { fabOn: false, overlay: tripSheet(s, TRIP.find(i => i.n === 'Kaffefiltre')) }) },
-  { id: '106', t: 'A trip that was not finished', draft: true, refs: 'TRIP-01.7, M4. Rare: the phone stopped Tally in the second it took to make the trip. At the next start the unfinished trip is removed, and the message says so. It stays until I act or dismiss it. Start again opens Start a trip (96), empty.',
+  { id: '106', t: 'A trip that was not finished', draft: true, refs: 'TRIP-01.7, M4. Rare: the phone stopped Tally in the second it took to make the trip. At the next start the unfinished trip is removed, and the message says so. It stays until I act or dismiss it. Start again opens Start a trip as it is at first (113).',
     f: s => { const l = MY_LISTS.filter(x => x.type !== 'trip'); return `${listsBar(s, iconBtn('sort'))}<div class="scroll" style="padding-top:var(--sp-s)">${l.map(x => typedRow(s, x)).join('')}</div>${snack(s.unfinished(TRIP_NAME), s.startAgain)}`; } },
   { id: '107', t: 'Undone on a packing list', draft: true, refs: 'PACK-01.5, ITEM-06.1, M4. I had changed "Håndklæder" to 3 per person and tapped Undo. The message says what I had changed it to, as for a new name. A changed number, Per night and Per person all read this way.',
     f: s => packList(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.undoneTo('Håndklæder', s.rule(3, null, true))) }) },
@@ -1113,12 +1115,16 @@ const SCREENS = [
     f: s => trip(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.undonePacked('Regntøj')) }) },
   { id: '109', t: 'Undo after a conflict about a number', draft: true, refs: 'SYNC-04.1, M4. Anna and I changed the number of "Kaffefiltre" without seeing each other\'s change: she wrote 6, I wrote 12 and mine won. Undo shows hers, Redo brings mine back. Built like 48. The same on a packing list, with the whole text: "“Kaffefiltre”, 2 per night".',
     f: s => trip(s, { items: TRIP.map(i => i.n === 'Kaffefiltre' ? { ...i, k: 6 } : i), fabOn: false, undo: { u: true, r: true }, overlay: snack(s.otherNumber('Anna', 'Kaffefiltre', 6), s.redo) }) },
-  { id: '110', t: 'A trip at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, TRIP-02.1, M4. Font scale 200 %: names wrap before the number, the parts of the top line wrap between them, and Undo and Redo go on a line of their own.',
-    f: s => trip(s, { name: 'Bornholm', wrap: true }) },
-  { id: '111', t: 'Add an item at 200 % font', draft: true, fontScale: 2, tall: 900, refs: 'LANG-01, PACK-01.2, M4. Screen 93 at font scale 200 %, drawn taller than a phone; on a phone the sheet scrolls and its buttons stay in view.',
+  { id: '110', t: 'A trip at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, TRIP-02.1, M4. Font scale 200 %: a long name wraps beside its number, the parts of the top line wrap between them, and Undo and Redo go on a line of their own.',
+    f: s => trip(s, { name: 'Bornholm', wrap: true, items: [{ n: 'Appelsiner og andre små frugter', k: 120 }, ...TRIP] }) },
+  { id: '111', t: 'Add an item at 200 % font', draft: true, fontScale: 2, tall: 900, refs: 'LANG-01, PACK-01.2, M4. Screen 93 at font scale 200 %, drawn taller than a phone; on a phone the sheet scrolls (flow.md 5.4).',
     f: s => packList(s, { fabOn: false, overlay: packSheet(s, { n: 'T-shirts', a: 1, p: 1, q: true }, { focus: 'n' }) }) },
   { id: '112', t: 'Start a trip at 200 % font', draft: true, fontScale: 2, tall: 860, refs: 'LANG-01, TRIP-01.1, M4. Screen 96 at font scale 200 %, drawn taller than a phone; on a phone it scrolls. Nights and People stand under each other when they do not fit side by side.',
     f: s => startForm(s) },
+  { id: '113', t: 'Start a trip, as it opens', draft: true, refs: 'TRIP-01.1, M4. With more than one packing list, and not from an open one: nothing is chosen, and the line under the field says what to do. Trip name has what I typed in New list (90), here nothing. Nights and People are empty: they cannot be changed later, so Tally does not guess them.',
+    f: s => startForm(s, { list: '', name: '', nights: '', people: '' }) },
+  { id: '114', t: 'Start a trip, reading the packing list', draft: true, refs: 'TRIP-01.1, TRIP-01.6, M4. After Start trip, until the server has answered, 10 seconds at most: the fields and the button are off, and a line says what Tally is doing. Then the trip opens (102, or 101 from the phone\'s copy), or the line of 100 takes its place. Back stops it, and no trip is made.',
+    f: s => startForm(s, { busy: true, line: s.readingPacking }) },
 ];
 
 /* ---------- Token plumbing ---------- */
@@ -1191,7 +1197,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284), 57 to 71 (the log of changes, for M3: M3-O9), 72 to 86 (My order, M2-270.1: M2-O5) and 87 to 112 (packing lists and trips, for M4, M4-03: M4-O2) are drafts that wait for the owner. Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284), 57 to 71 (the log of changes, for M3: M3-O9), 72 to 86 (My order, M2-270.1: M2-O5) and 87 to 114 (packing lists and trips, for M4, M4-03: M4-O2) are drafts that wait for the owner. Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>
