@@ -18,7 +18,9 @@ OTHER_ANNOTATIONS = WORDS(
     "TempDir UninstallModules Volatile"
 )
 RUNNERS = ("AndroidJUnit4", "RobolectricTestRunner", "ParameterizedRobolectricTestRunner", "Parameterized")  # they run annotated tests only
-MODIFIERS = WORDS("private internal public protected override open final abstract sealed data value inline suspend const lateinit companion inner")
+MODIFIERS = WORDS(
+    "private internal public protected override open final abstract sealed data value inline suspend const lateinit companion inner enum annotation"
+)
 DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
 LABELLED = ("return", "break", "continue", "this", "super")
 CLOSERS = {"(": ")", "[": "]", "{": "}", "${": "}"}
@@ -116,12 +118,31 @@ class Source:
                 return j, self.pair[j]
         raise Refused(f"has a test whose body the script cannot read: {code[fun + 1]}")
 
+    def after_generics(self, i: int) -> int:
+        """The token after the `<...>` that may start at `i`."""
+        depth = 0
+        while i < self.end and (depth or self.code[i] == "<"):
+            depth += (self.code[i] == "<") - (self.code[i] == ">" and self.code[i - 1] != "-")
+            i += 1
+        return i
+
+    def declared_name(self, i: int) -> int:
+        """The token of the name that the fun, val or var at `i` declares, after its receiver: `Old` of fun <T> Kept<T>?.Old()."""
+        code, name = self.code, self.after_generics(i + 1)
+        while is_name(code[name]) or code[name] == "(":  # "(": a receiver in parentheses, or the names of val (a, b)
+            after = self.after_generics(self.pair[name] + 1 if code[name] == "(" else name + 1)
+            while code[after] == "?":
+                after += 1
+            if code[after] != ".":
+                return name
+            name = after + 1
+        raise Refused(f"has a declaration the script cannot read: {code[i]} {code[name]}")
+
     def use(self, i: int) -> bool:
         """The name at `i` is used as a type, a call or a qualifier there, which declares nothing."""
         code = self.code
         before, after = code[i - 1], code[i + 1]
-        declared = before in DECLARING or before == ">" and code[i - 2] != "-"  # fun <T> Old(
-        if declared and after != ".":  # fun Old.state() declares no Old
+        if before in DECLARING and after != ".":  # fun Old.state() declares no Old
             return False
         generic = before == "<" and is_name(code[i - 2]) and code[i - 2] not in DECLARING and code[i - 3] not in DECLARING
         return generic or before in (":", "is", "as") or after in ("(", ".", "{", "<") or code[i + 1 : i + 3] == [":", ":"]
@@ -161,11 +182,12 @@ def test_names(path: str, tokens: Sequence[str], deleted: Collection[str], packa
     if not functions:
         raise Refused("has no test the script can read")
 
+    declared = {src.declared_name(j) for j in range(src.end) if code[j] in ("fun", "val", "var")}
     used: set[int] = set()
     for j in (j for j in range(src.end) if is_name(code[j]) and code[j].strip("`") in deleted):
-        if code[j - 1] == "." or code[j - 2 : j] == [":", ":"]:  # a member of something, which the search of its file covers
+        if j not in declared and (code[j - 1] == "." or code[j - 2 : j] == [":", ":"]):  # a member of something, which the search of its file covers
             continue
-        if not src.use(j):
+        if j in declared or not src.use(j):
             raise Refused(f"names a deleted declaration in a way the script cannot read: {code[j]}")
         used.add(j)
     for fun in sorted(functions):
