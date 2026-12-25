@@ -300,4 +300,27 @@ class RemovalConflictsTest :
             world.by(ME, MILK, back, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
             world.all(undo = false) shouldBe listOf("(removed)")
         }
+
+        test(
+            "H5: a late Redo dropped her first name, my other phone undoes and redoes that: the item still comes back",
+        ) {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(REMOVAL)
+            world.offline(Add(SEEN), undoes = mine)
+            val seen = world.clock
+            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
+            val removed = { world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) } }
+            removed()
+            for (back in listOf(Add(SEEN.copy(fields = ItemFields(OAT))), rename(MILK, OAT))) {
+                world.by(ME, MILK, back, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+            }
+            world.by(ME, MILK, rename(OAT, MILK), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
+            removed()
+            world.stacks().undo.map { it.half to it.by } shouldBe listOf(null to emptySet()) // nothing of hers to show
+            repeat(2) {
+                world.all() shouldBe listOf(MILK)
+                world.all(undo = false) shouldBe listOf("(removed)")
+            }
+        }
     })
