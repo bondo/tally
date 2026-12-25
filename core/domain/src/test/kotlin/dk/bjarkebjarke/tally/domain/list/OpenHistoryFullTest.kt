@@ -47,7 +47,9 @@ class OpenHistoryFullTest :
         test("what others did to the item before it still counts") {
             val step = removed()
             listOf(hers, null).forEach(seen)
+            history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince // dropped
             refused(noted("milk", null, back, step.id)) {} // the snackbar's, which does not ask
+            history.stacks().undo shouldBe emptyList()
             history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
         }
 
