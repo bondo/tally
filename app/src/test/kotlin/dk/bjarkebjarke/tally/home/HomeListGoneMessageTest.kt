@@ -85,6 +85,22 @@ class HomeListGoneMessageTest {
         compose.onNodeWithText("2 ændringer kunne ikke gemmes").assertIsDisplayed()
     }
 
+    // trace: M2-213 SYNC-02.7
+    @Test
+    @Config(qualifiers = "en")
+    fun changesLostOverARestartAreToldInOneGeneralMessageInEnglish() {
+        show(OpenListNotice.ChangesLost)
+        compose.onNodeWithText("Some changes could not be saved").assertIsDisplayed()
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun changesLostOverARestartAreToldInOneGeneralMessageInDanish() {
+        show(OpenListNotice.ChangesLost)
+        compose.onNodeWithText("Nogle ændringer kunne ikke gemmes").assertIsDisplayed()
+    }
+
     /** The message is on screen and TalkBack is told of it: it sits in a live region. */
     private fun said(text: String) {
         compose.onNodeWithText(text).assertIsDisplayed()
