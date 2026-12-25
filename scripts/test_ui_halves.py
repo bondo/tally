@@ -121,7 +121,7 @@ class Split(Tree):
                 for line, word in zip(got, words, strict=True):
                     self.assertRegex(line, rf"\w+\(dk\.bjarkebjarke\.tally\.data\.[\w.]+\) .*{word}")
 
-    # trace: M2-260
+    # trace: M2-260.3
     def test_the_coverage_flag_is_the_one_other_argument(self) -> None:
         covered = [{**p, "tasks": p["tasks"].replace(h.TASK, f"{h.TASK} -Ptally.deviceCoverage=true")} for p in HALVES]
         self.assertIn("-Ptally.deviceCoverage=true", covered[0]["tasks"])

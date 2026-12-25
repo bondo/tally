@@ -177,7 +177,7 @@ class Wiring(unittest.TestCase):
                 placed = ["job ui-part is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui-part job" else []
                 self.assertEqual(self.mutated(CI, old, new), [*placed, c.PART_PROBLEM])
 
-    # trace: M2-260
+    # trace: M2-260.3
     def test_a_test_in_no_half_or_in_both_is_reported_by_name(self) -> None:
         test = r"\w+\(dk\.bjarkebjarke\.tally\.data\.EmulatorSmokeTest\)"
         mutations = {
@@ -244,7 +244,7 @@ class Wiring(unittest.TestCase):
                 done = subprocess.run(["bash", "-e", "-c", step["run"]], env={"PARTS": result}, capture_output=True, check=False)
                 self.assertEqual(done.returncode, code)
 
-    # trace: M2-260
+    # trace: M2-260.3
     def test_ui_downloads_the_coverage_each_half_uploads_by_name(self) -> None:
         # Into the folders where coverage_impact.py --device wants the data of each half.
         jobs = yaml_load.safe_load(fixture.read_single(ROOT))["jobs"]
@@ -322,7 +322,8 @@ class Wiring(unittest.TestCase):
         got = self.mutated(VERIFY, " :core:data:assembleDebugAndroidTest", "")
         self.assertEqual(got, ["verify.sh build step does not compile :core:data:assembleDebugAndroidTest"])
 
-    def test_verify_sh_and_the_tasks_job_must_run_the_tests_of_the_halves(self) -> None:  # trace: M2-260
+    # trace: M2-260.3
+    def test_verify_sh_and_the_tasks_job_must_run_the_tests_of_the_halves(self) -> None:
         cmd = "python3 -I scripts/test_ui_halves.py"
         self.assertEqual(self.mutated(VERIFY, f"step ui-halves-tests {cmd}\n", ""), [f"verify.sh has no active step: step ui-halves-tests {cmd}"])
         shutil.copy(ROOT / VERIFY, self.root / VERIFY)
