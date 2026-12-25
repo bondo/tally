@@ -49,6 +49,7 @@ def facts(**kw):
         "escalation": None,
         "accepted": None,
         "disputed": 0,
+        "held": {},
     }
     return {**base, **kw}
 

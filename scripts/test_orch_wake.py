@@ -2147,6 +2147,24 @@ class PrHistoryTests(unittest.TestCase):
                     out = self.older(*history)
                     self.assertTrue(out.startswith(want), out)
 
+    def test_a_held_marker_that_a_finished_comment_followed_is_named(self):  # R1-01: a replaced reviewer's comment (ids from 1)
+        for marker, want in ((self.RUNNING, self.IN_PROGRESS), (self.UNREAD, self.CANNOT_READ)):
+            for history, cid in (((self.clean(rnd=1), marker, self.clean(rnd=2)), 2), ((marker, self.clean(rnd=1)), 1)):
+                with self.subTest(marker=marker, cid=cid):
+                    out = self.older(*history)
+                    self.assertTrue(out.startswith(want), out)
+                    self.assertTrue(out.endswith(f" (comment {cid}, a finished round comment followed it: read it)"), out)
+
+    def test_every_followed_marker_of_the_lines_kind_is_named(self):
+        out = self.older(self.RUNNING, self.UNREAD, self.RUNNING, self.clean(rnd=1), self.RUNNING)
+        self.assertEqual(out, f"{self.IN_PROGRESS} (comment 1, 3, a finished round comment followed it: read it)")
+
+    def test_a_marker_no_finished_comment_followed_is_not_named(self):
+        for marker in (self.RUNNING, self.UNREAD):
+            for history in ((marker,), (self.clean(rnd=2), marker)):
+                with self.subTest(marker=marker, comments=len(history)):
+                    self.assertNotIn("followed it", self.older(*history))
+
     def test_a_question_for_the_owner_after_the_last_round_stays(self):
         out = self.older(self.clean(rnd=1), self.clean(rnd=2), result_text(needs="buy a domain"))
         self.assertEqual(out, "owner: buy a domain")
