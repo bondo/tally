@@ -7,6 +7,7 @@ Usage:
   scripts/tasks.py [--file PATH | --ref GITREF] [--issues JSON] [--prs JSON] [--claimed IDS]
                    [--in-review IDS | --state BODY] [--assignee owner|agent|ROLE] [--json]
                    {validate,ready,review,status,drift}
+  scripts/tasks.py [--file PATH] [--max-lines N] archive
 
   validate  schema, ids, dependencies and cycles; exit 1 on any error. Without --file and --ref also: a new top-level row
             above the slot lines is an error unless the change edits its docs/milestones/<M>.md (M2-159; base_commit)
@@ -16,6 +17,9 @@ Usage:
   drift     places where the file disagrees with GitHub (closed issue / merged PR vs. status);
             needs --issues and/or --prs (or --followups for the follow-up rules), otherwise exit 2
   followups open follow-up issues (docs/FOLLOW-UPS.md), counted by severity; needs --followups
+  archive   move finished rows out of the task file into docs/tasks-done/<milestone>.toml (M2-303.1.1): whole families
+            only (a row and its derived rows, all done or dropped), the most bytes per line first. --max-lines N moves only
+            what keeps the change within N counted lines (removed plus added, as scripts/pr_size.py counts them)
   next-id X  X a task id: the next id derived from it (M1-184 -> M1-184.1), for an extra agent row its branch adds.
             X a milestone M1, or M1-O for an owner id (needs --state; M needs docs/milestones/M.md): a new top-level id for
             the orchestrator, above every id of its kind on the tasks ref and in the state block, in a slot no new row in
@@ -57,10 +61,11 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 DEFAULT_FILE = "docs/tasks.toml"
 DONE_DIR = "docs/tasks-done"  # M2-303.1.1: finished rows, one file per milestone, beside the task file
+DONE_HEADER = "# Finished rows, moved out of docs/tasks.toml by `scripts/tasks.py archive` and read together with it. Do not edit.\n"
 FINISHED = ("done", "dropped")  # the statuses a moved row may have
 STATUSES = ("todo", "done", "dropped", "parked")  # parked: deferred by an owner decision, never ready (M1-194)
 UNFINISHED = ("todo", "parked")  # what a done task must not depend on
@@ -916,6 +921,99 @@ def read_done(file: str | None, ref: str | None, root: Path | None = None) -> di
     return {f"{DONE_DIR}/{p.name}": p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.toml"))}
 
 
+def row_spans(lines: list[str]) -> list[tuple[int, int]]:
+    """(first, past the last) line of each row of a task file parse accepted, without the blank and comment lines after it."""
+    starts = [i for i, line in enumerate(lines) if line.strip() == "[[task]]"]
+    spans = []
+    for start, stop in zip(starts, [*starts[1:], len(lines)], strict=False):
+        while not lines[stop - 1].strip() or lines[stop - 1].lstrip().startswith("#"):
+            stop -= 1
+        spans.append((start, stop))
+    return spans
+
+
+class Block(NamedTuple):
+    """A row of the task file and its lines: start to stop is the row, stop to after the blank lines behind it."""
+
+    row: dict[str, Any]
+    start: int
+    stop: int
+    after: int
+
+
+def plan_archive(text: str, done: dict[str, str], max_lines: int | None) -> tuple[str, dict[str, str], int, int]:
+    """(new task file, the moved files that change, rows moved, counted lines) for `archive`; reads and writes nothing.
+
+    A family (a top-level row and its derived rows) moves whole, when every one of its rows in the task file is finished.
+    Families that free the most bytes per line go first; with max_lines, one that no longer fits is passed over.
+    """
+    lines = text.splitlines(keepends=True)
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    families: dict[str, list[Block]] = {}
+    for row, (start, stop) in zip(tomllib.loads(text).get("task", []), row_spans(lines), strict=True):
+        after = stop
+        while after < len(lines) and not lines[after].strip():
+            after += 1
+        prefix, number = row["id"].rsplit("-", 1)
+        families.setdefault(f"{prefix}-{number.split('.')[0]}", []).append(Block(row, start, stop, after))
+
+    def density(family: list[Block]) -> float:
+        return sum(len("".join(lines[b.start : b.stop]).encode("utf-8")) for b in family) / sum(b.stop - b.start for b in family)
+
+    movable = [f for f in families.values() if all(b.row["status"] in FINISHED for b in f)]
+    chosen: list[Block] = []
+    targets: set[str] = set()
+    counted = 0
+    for family in sorted(movable, key=lambda f: (-density(f), f[0].row["id"])):
+        new = {f"{DONE_DIR}/{b.row['milestone']}.toml" for b in family} - targets
+        # removed (the row and the blank lines after it) plus added (the row and a blank line; a new file also its header)
+        cost = sum((b.after - b.start) + (b.stop - b.start + 1) for b in family) + sum(1 for n in new if n not in done)
+        if max_lines is None or counted + cost <= max_lines:
+            chosen += family
+            targets |= new
+            counted += cost
+    chosen.sort(key=lambda b: b.start)
+    gone = {i for b in chosen for i in range(b.start, b.after)}
+    live = "".join(line for i, line in enumerate(lines) if i not in gone)
+    changed: dict[str, str] = {}
+    for b in chosen:
+        name = f"{DONE_DIR}/{b.row['milestone']}.toml"
+        old = changed.get(name, done.get(name, DONE_HEADER))
+        changed[name] = old.rstrip("\n") + "\n\n" + "".join(lines[b.start : b.stop])
+    added = sum(len(body.splitlines()) - len(done.get(name, "").splitlines()) for name, body in changed.items())
+    return live, changed, len(chosen), len(gone) + added
+
+
+def every_row(text: str, done: dict[str, str]) -> list[dict[str, Any]]:
+    return sorted((row for body in (text, *done.values()) for row in tomllib.loads(body).get("task", [])), key=lambda row: str(row["id"]))
+
+
+def archive(file: str | None, text: str, done: dict[str, str], max_lines: int | None) -> str:
+    """Move finished rows (plan_archive) and say what moved. Writes nothing unless the result reads back as the same rows."""
+    live, changed, count, counted = plan_archive(text, done, max_lines)
+    if not count:
+        return "moved 0 rows"
+    refused = "archive: the result does not read back as the same rows; nothing written"
+    after = {**done, **changed}
+    try:
+        parse(live, done=after)
+        same = every_row(live, after) == every_row(text, done)
+    except TaskFileError as e:
+        raise TaskFileError([refused, *e.errors]) from None
+    except tomllib.TOMLDecodeError as e:
+        raise TaskFileError([refused, str(e)]) from None
+    if not same:
+        raise TaskFileError([refused])
+    path = Path(file or Path(__file__).resolve().parent.parent / DEFAULT_FILE)
+    folder = path.parent / Path(DONE_DIR).name
+    folder.mkdir(exist_ok=True)
+    for name, body in changed.items():  # first: a stop in between leaves rows in two places, which validate reports
+        (folder / Path(name).name).write_text(body, encoding="utf-8")
+    path.write_text(live, encoding="utf-8")
+    return f"moved {count} rows to {', '.join(sorted(changed))} ({counted} counted lines)"
+
+
 class InputError(Exception):
     pass
 
@@ -987,12 +1085,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--state", help="state issue body: read the claimed and in-review ids from its JSON block")
     ap.add_argument("--assignee", help="filter: owner, agent, or one role")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
-    ap.add_argument("command", choices=("validate", "ready", "review", "status", "drift", "followups", "next-id"))
+    ap.add_argument("--max-lines", type=int, help="archive only: the most counted lines (removed plus added) the move may change")
+    ap.add_argument("command", choices=("validate", "ready", "review", "status", "drift", "followups", "next-id", "archive"))
     ap.add_argument("id", nargs="?", help="next-id only: a task id (M1-184) or, with --state, a milestone (M1)")
     a = ap.parse_args(argv)
     if (a.command == "next-id") != (a.id is not None):
         print("error: " + ("next-id needs one task id" if a.id is None else "only next-id takes a task id"), file=sys.stderr)
         return 1
+    if a.max_lines is not None and (a.command != "archive" or a.max_lines <= 0):
+        print("error: " + ("only archive takes --max-lines" if a.command != "archive" else "--max-lines must be a positive number"), file=sys.stderr)
+        return 1
+    if a.command == "archive" and (a.ref or a.file == "-"):
+        print("error: archive writes files: it takes --file or the checkout's own file, not --ref or standard input", file=sys.stderr)
+        return 1
+
     try:
         text = read_text(a.file, a.ref)
         done = read_done(a.file, a.ref)
@@ -1044,6 +1150,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.command == "validate":
         print(f"ok: {len(graph.tasks)} tasks in {len(graph.milestones)} milestones")
+        return 0
+    if a.command == "archive":
+        try:
+            print(archive(a.file, text, done, a.max_lines))
+        except TaskFileError as e:
+            for msg in e.errors:
+                print(f"error: {msg}", file=sys.stderr)
+            return 1
         return 0
     if a.command == "next-id":
         owner = a.id.endswith("-O") and a.id[:-2] in graph.milestones
