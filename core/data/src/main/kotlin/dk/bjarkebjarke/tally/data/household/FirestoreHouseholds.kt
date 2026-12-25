@@ -69,7 +69,7 @@ class FirestoreHouseholds(
      * check), as [membershipRefusal] allows. What the phone has queued is sent first
      * ([FirestoreSession.queuedSent]): the name of the name step can still be on its way (M2-228). A create that is not
      * made logs why (M2-228, #1453): the screen says only that it failed. One whose answer was lost is run again by
-     * Firestore and finds the user in this very household: it is made (M2-315).
+     * Firestore (up to 5 times, about 8 s) and finds the user in this very household: it is made (M2-315).
      */
     override suspend fun create(name: String): Membership {
         val uid = auth.currentUser?.uid
@@ -163,7 +163,7 @@ class FirestoreHouseholds(
      * never-made invite, one whose creator left, and under a tombstone: then nothing was written. What the phone has
      * queued is sent first, as before a [create]. A user already in the invite's household, with a member doc there,
      * has joined, and nothing is written: Firestore runs a join whose answer was lost again (M2-315). Without that doc
-     * the `householdId` is one a removal left.
+     * the `householdId` is one a removal or a deletion left.
      */
     override suspend fun join(code: String): Membership {
         val uid = auth.currentUser?.uid

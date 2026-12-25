@@ -1,10 +1,12 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dk.bjarkebjarke.tally.domain.household.InviteLookup
 import dk.bjarkebjarke.tally.domain.household.Membership
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -52,6 +54,20 @@ class LostAnswerEmulatorTest {
         }
 
     @Test
+    fun aMemberWhoJoinsWithAnotherInviteStaysAndTheInviteIsNotUsedUp() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            val code = checkNotNull(on.households.inviteCode(home))
+            val second = checkNotNull(on.households.inviteCode(home))
+            on.signIn("Bob")
+            assertEquals(Membership.Member(home), on.households.join(code))
+            assertEquals(Membership.Member(home), on.households.join(second))
+            on.signIn("Cat")
+            assertEquals(InviteLookup.Open("Home"), on.households.invite(second))
+        }
+
+    @Test
     fun aRemovedMemberWhoseHouseholdIdIsLeftHasNotJoined() =
         on.emulatorTest {
             on.signIn("Ann")
@@ -79,7 +95,7 @@ class LostAnswerEmulatorTest {
             val sent = asItSends("members/$uid") { link.delayMs = LATE_MS }
             val written = async { write() }
             sent.await()
-            while (on.householdOf(uid) == null) delay(POLL_MS)
+            withTimeout(LATE_MS) { while (on.householdOf(uid) == null) delay(POLL_MS) } // later, it could have arrived
             link.cut()
             link.delayMs = 0
             delay(DOWN_MS)
@@ -90,8 +106,8 @@ class LostAnswerEmulatorTest {
     private suspend fun HouseholdsEmulatorFixture.householdOf(uid: String) = read("users/$uid").getString("householdId")
 
     private companion object {
-        /** Well over what the poll needs to see the write. */
-        const val LATE_MS = 5_000L
+        /** Well over what the poll needs to see the write; nothing waits for it, as the cut drops the late answer. */
+        const val LATE_MS = 30_000L
         const val DOWN_MS = 300L
         const val POLL_MS = 50L
     }
