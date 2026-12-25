@@ -60,6 +60,9 @@ data class LogLine(
     val what: LineWhat,
 )
 
+/** The kinds of change of which many in a row are one line (H21). */
+enum class RunKind { Ticked, Unticked, Added, Removed }
+
 /** A row of the log, top to bottom. */
 sealed interface LogRow {
     /** The heading of the day in the phone's time zone; null: not sent yet. */
@@ -75,6 +78,14 @@ sealed interface LogRow {
     data class Single(
         val who: Who,
         val line: LogLine,
+    ) : LogRow
+
+    /** Three or more in a row, newest first; [complete] false: older ones may still belong to it. */
+    data class Run(
+        val who: Who,
+        val kind: RunKind,
+        val lines: List<LogLine>,
+        val complete: Boolean,
     ) : LogRow
 }
 
