@@ -8292,7 +8292,6 @@ id = "M2-293"
 title = "Tooling: one command shows which ready PRs share files with main and with each other"
 milestone = "M2"
 status = "done"
-pr = 1560
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
