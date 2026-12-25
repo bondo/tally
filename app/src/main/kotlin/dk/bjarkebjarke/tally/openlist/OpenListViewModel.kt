@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
+import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.filterItems
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -95,14 +98,17 @@ sealed interface OpenListNotice {
     /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
     data object ItemRemoved : OpenListNotice
 
+    /** What came of a pin or an unpin (LIST-05): said on the open list only, never on the home. */
+    sealed interface OfPin : OpenListNotice
+
     /** The list shown was pinned (LIST-05.1). */
-    data object Pinned : OpenListNotice
+    data object Pinned : OfPin
 
     /** The list shown was unpinned (LIST-05.2). */
-    data object Unpinned : OpenListNotice
+    data object Unpinned : OfPin
 
     /** No more lists can be pinned (LIST-05.7). */
-    data object PinsFull : OpenListNotice
+    data object PinsFull : OfPin
 
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
@@ -130,12 +136,32 @@ sealed interface OpenListNotice {
     ) : OpenListNotice
 }
 
-/** What the open list's state asks of others: [rechecks] of the update gate, and [background] to run its work on. */
+/** What the open list asks besides its list: the update gate's [rechecks] and my [pins]. */
+class OpenListAsks
+    @Inject
+    constructor(
+        val rechecks: UpdateRechecks,
+        val pins: PinnedLists,
+    )
+
+/**
+ * What the open list's state asks of others: [rechecks] of the update gate, [background] to run its work on, and my
+ * [pins].
+ */
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
-    val pins: PinnedLists? = null,
+    val pins: PinnedLists = NoPins,
 )
+
+/** For the tests of what pins nothing; the app's model always gets the real ones. */
+private object NoPins : PinnedLists {
+    override fun pinned() = flowOf(emptySet<String>())
+
+    override suspend fun pin(listId: String) = Pinning.Failed
+
+    override suspend fun unpin(listId: String) = Pinning.Failed
+}
 
 /**
  * The open list's state (M2-31): the list and its items in order (ITEM-05), the "Missing" and "Have" filters (OQ-8,
@@ -159,14 +185,14 @@ class OpenListViewModel(
         lastOpened: LastOpenedStore,
         me: CurrentMembership,
         details: HouseholdDetails,
-        rechecks: UpdateRechecks,
+        asks: OpenListAsks,
         dispatchers: AppDispatchers,
     ) : this(
         items,
         lastOpened,
         me,
         details,
-        OpenListWork(rechecks, dispatchers.default),
+        OpenListWork(asks.rechecks, dispatchers.default, asks.pins),
         System::currentTimeMillis,
     )
 
@@ -288,7 +314,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
-            forHome.of(it).forEach(elsewhere::tell)
+            if (it !is OpenListNotice.OfPin) forHome.of(it).forEach(elsewhere::tell)
         }
     }
 
@@ -302,9 +328,16 @@ class OpenListViewModel(
         viewModelScope.launch { lastOpened.saveFilter(id, filter) }
     }
 
-    /** Pins or unpins the list shown (LIST-05). */
+    /** Pins or unpins the list shown (LIST-05), also a read-only one: nothing is written to the list. */
     fun setPinned(pinned: Boolean) {
-        pinned.hashCode()
+        val asked = request.value ?: return
+        viewModelScope.launch {
+            val result = if (pinned) work.pins.pin(asked.id) else work.pins.unpin(asked.id)
+            val said = result.notice(pinned)
+            if (said == null || request.value != asked) return@launch
+            // A message of something lost is not replaced by it (SYNC-02).
+            info.update { if (it == null || it is OpenListNotice.OfPin) said else it }
+        }
     }
 
     /** Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place. */
@@ -380,14 +413,21 @@ class OpenListViewModel(
                             .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
                             .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
                     } ?: flowOf(emptyMap())
+                // Rows at once: the pin only picks the menu's entry
+                val pinned =
+                    work.pins
+                        .pinned()
+                        .map { id in it }
+                        .onStart { emit(false) }
+                        .distinctUntilChanged()
                 // Waits for the stored filter, so the whole list is not drawn before it is read
                 val filter = flow { emit(lastOpened.filter(id)) }.combine(chosen) { stored, now -> now ?: stored }
-                combine(open, names, filter, householdName, ::Inputs)
+                combine(open, names, filter, householdName, pinned, ::Inputs)
                     .conflate() // while a sort runs, only the newest of what arrives is sorted next
                     .map {
                         withContext(work.background) {
                             state(it.read, user.uid, it.names, it.filter)
-                                .withHousehold(it.read, user.uid, it.household)
+                                .withOwn(it, user.uid)
                         }
                     }
             }
@@ -426,15 +466,22 @@ private fun state(
         }
     }
 
-private fun OpenListUiState.withHousehold(
-    read: OpenList,
+/** What is the user's own about the list: that they made it, their household and their pin. */
+private fun OpenListUiState.withOwn(
+    inputs: Inputs,
     myUid: String,
-    household: String?,
 ): OpenListUiState =
-    if (this is OpenListUiState.Loaded && read is OpenList.Open) {
-        copy(mine = read.list.createdBy == myUid, household = household)
+    if (this is OpenListUiState.Loaded && inputs.read is OpenList.Open) {
+        copy(mine = inputs.read.list.createdBy == myUid, household = inputs.household, pinned = inputs.pinned)
     } else {
         this
+    }
+
+private fun Pinning.notice(pinned: Boolean): OpenListNotice.OfPin? =
+    when (this) {
+        Pinning.Sent -> if (pinned) OpenListNotice.Pinned else OpenListNotice.Unpinned
+        Pinning.Full -> OpenListNotice.PinsFull
+        Pinning.Failed -> null
     }
 
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -445,6 +492,7 @@ private data class Inputs(
     val names: Map<String, String>,
     val filter: ItemFilter,
     val household: String?,
+    val pinned: Boolean,
 )
 
 /** One [OpenListViewModel.open]: [n] tells two opens of the same list apart. */
