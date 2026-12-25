@@ -2,7 +2,7 @@
 """Which ready PRs (open, non-draft, base main) share files with main and with each other, and which conflict (M2-293).
 Run it before an approver starts and before a merge: python3 -I scripts/pr_overlap.py (read only: it fetches, no branch or file changes).
 A file counts as for merge_ready.py: a rename under both names, its DOCUMENTS not while both sides only edit them in place and git can merge
-them. A pair is CONFLICT when, in either order, git cannot merge one onto main plus the other. Not checked: merge_ready.py's checks on a document.
+them. A pair is CONFLICT if at least one of its two merge orders conflicts. Not checked: merge_ready.py's checks on a merged document.
 Exit status: 0 printed, 1 `PROBLEM: ...` (no partial report), 2 bad usage.
 """
 
@@ -163,7 +163,7 @@ def report(git: Git, main_sha: str, ready: list[tuple[int, str]]) -> str:
     prs = [read_pr(git, main_sha, n, sha) for n, sha in ready]
     pairs = overlapping(git, main_sha, prs)
     broken = {p.number for p in prs if p.squashed is None}
-    lines = [f"## shared with main since the merge base ({' and '.join(merge_ready.DOCUMENTS)} left out while git can merge them)", *map(main_line, prs), ""]
+    lines = [f"## shared with main since the merge base ({' and '.join(merge_ready.DOCUMENTS)} left out if only mergeable edits)", *map(main_line, prs), ""]
     lines += ["## pairs", *([pair_line(sorted(edge), *pairs[edge], broken) for edge in sorted(pairs, key=sorted)] or ["none"]), ""]
     return head + "\n" + "\n".join(lines) + "\n"
 

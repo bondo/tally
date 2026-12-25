@@ -165,7 +165,7 @@ class Overlap(Base):
         git(self.work, "merge", "--quiet", "--no-edit", "main")
         git(self.work, "push", "--quiet", "origin", "pr1:refs/pull/1/head")
         new = self.pulls[0]["head"]["sha"] = git(self.work, "rev-parse", "HEAD")
-        self.assertIn(f"left out while git can merge them)\n#1 @{new[:7]}: none\n", self.run_script()[1])
+        self.assertIn(f"left out if only mergeable edits)\n#1 @{new[:7]}: none\n", self.run_script()[1])
 
     def test_main_with_as_many_files_as_the_compare_api_lists(self) -> None:
         self.main({f"old/{i}.txt": f"{i}\n" for i in range(merge_ready.COMPARE_FILES_CAP // 2)})
