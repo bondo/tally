@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
@@ -22,6 +23,7 @@ import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.pinnedFirst
 import dk.bjarkebjarke.tally.domain.list.shownBy
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +62,8 @@ sealed interface ListsUiState {
         val allHidden: Boolean = false,
         /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
         val stale: Boolean = false,
+        /** Some lists could not be loaded (LIST-01.9): the notice above the rows, if it is to show. */
+        val partialNotice: PartialNotice? = null,
     ) : ListsUiState
 }
 
@@ -80,6 +84,14 @@ class ListViewSources
         val pins: PinnedLists,
     )
 
+/** What the partial-read notice needs beside the lists: a pending household notice and the network (LIST-01.10). */
+class PartialNoticeSources
+    @Inject
+    constructor(
+        val notices: HouseholdNotices,
+        val connectivity: Connectivity,
+    )
+
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */
 @HiltViewModel
 class ListsViewModel
@@ -90,6 +102,7 @@ class ListsViewModel
         account: ListsAccount,
         details: HouseholdDetails,
         banners: BannerUpdates,
+        val noticeSources: PartialNoticeSources,
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 

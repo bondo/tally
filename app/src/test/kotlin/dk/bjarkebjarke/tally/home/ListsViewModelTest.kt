@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
 import dk.bjarkebjarke.tally.testing.FakeLists
@@ -86,6 +87,7 @@ class ListsViewModelTest {
         ListsAccount(me, verification),
         details,
         banners,
+        PartialNoticeSources(FakeHouseholdNotices(), connectivity),
     ).also { if (shown) it.shown(true) }
 
     private fun TestScope.states(model: ListsViewModel): MutableList<ListsUiState> {

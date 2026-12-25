@@ -69,6 +69,8 @@ class FakeHouseholdNotices : HouseholdNotices {
 
     override fun pending(): Flow<HouseholdNotice?> = state
 
+    override val held: Flow<HouseholdNotice?> = state
+
     override suspend fun acknowledge(notice: HouseholdNotice) {
         if (state.value == notice) state.value = next.also { next = null }
     }
