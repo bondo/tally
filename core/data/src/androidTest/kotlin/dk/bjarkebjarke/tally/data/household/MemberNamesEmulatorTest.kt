@@ -6,11 +6,17 @@ import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Duration
+import java.time.Instant
 
-// trace: M1-48.2 AUTH-12.5
+// trace: M1-48.2 AUTH-12.5 M3-24.4 LIST-08.8
+
+private val CLOCK_SLACK = Duration.ofMinutes(5)
 
 /**
  * M1-48.2 against the Auth and Firestore emulators (`ui` job) with the project's rules: [FirestoreHouseholdDetails]
@@ -47,7 +53,31 @@ class MemberNamesEmulatorTest {
             )
 
             val shown = details.members(home).first { it?.size == 2 }
-            assertEquals(setOf(HouseholdMember(ann, "Ann"), HouseholdMember("named", "Nina")), shown?.toSet())
+            assertEquals(
+                setOf(HouseholdMember(ann, "Ann"), HouseholdMember("named", "Nina")),
+                shown?.map { it.copy(joinedAt = null) }?.toSet(),
+            )
             assertEquals(false, shown?.any { "@" in it.displayName })
+        }
+
+    /** M3.md H19: the log of changes names a member only from their join on. A doc without the time gives none. */
+    @Test
+    fun aMemberShowsWithTheServersTimeOfTheirJoin() =
+        fixture {
+            val ann = signIn("Ann")
+            val before = Instant.now().minus(CLOCK_SLACK)
+            val home = member(households.create("Home"))
+            EmulatorRest.seedDocument(
+                "households/$home/members/named",
+                mapOf(
+                    "role" to "member",
+                    "displayName" to "Nina",
+                ),
+            )
+
+            val shown = FirestoreHouseholdDetails(session, auth, names).members(home).first { it?.size == 2 }
+            val joined = checkNotNull(checkNotNull(shown).single { it.uid == ann }.joinedAt)
+            assertTrue("joined at $joined", joined > before && joined < Instant.now().plus(CLOCK_SLACK))
+            assertNull(checkNotNull(shown).single { it.uid == "named" }.joinedAt)
         }
 }
