@@ -70,12 +70,12 @@ def _escape(text: str, table: dict[str, str]) -> str:
 
 def cell(text: object, n: int = MAX_PAGE_TITLE) -> str:
     """Text safe inside a Markdown table cell or list item: one line, clipped, no markup characters."""
-    return WWW.sub(r"\1&#46;", _escape(status_visual.clip(text, n), CELL_ESCAPES))  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
+    return WWW.sub(r"\1&#46;", _escape(status_visual.clip(text, n), CELL_ESCAPES))
 
 
 def mermaid_label(text: object) -> str:
     """Text safe inside a double-quoted Mermaid label: every special character becomes an entity (#quot; #35; ...)."""
-    return _escape(status_visual.clip(text, 200), LABEL_ESCAPES)  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
+    return _escape(status_visual.clip(text, 200), LABEL_ESCAPES)
 
 
 def _ref(number: int | str, repo: str | None) -> str:
@@ -119,7 +119,7 @@ def _graph(m: dict[str, Any], by_id: dict[str, dict[str, Any]], home: dict[str, 
         return nodes[key]
 
     def task_node(t: dict[str, Any], cls: str | None = None) -> str:
-        label = f"{mermaid_label(t['id'])} {mermaid_label(status_visual.clip(t['title'], MAX_GRAPH_TITLE))} ({WORDS[t['state']]})"  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
+        label = f"{mermaid_label(t['id'])} {mermaid_label(status_visual.clip(t['title'], MAX_GRAPH_TITLE))} ({WORDS[t['state']]})"
         return node(t["id"], label, cls or NODE_CLASS[t["state"]])
 
     for t in open_tasks:

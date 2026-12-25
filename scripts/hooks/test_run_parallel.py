@@ -15,6 +15,8 @@ import tempfile
 import threading
 import time
 import unittest
+from collections.abc import Callable, Sequence
+from typing import Any, NoReturn
 from unittest import mock
 
 import gitenv  # noqa: F401  # justified: imported for its side effect, drops GIT_DIR and friends (see gitenv.py)
@@ -40,40 +42,40 @@ def say(text, stream=None):
 
 
 class Fixture(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory(prefix="run-parallel-test-")
         self.addCleanup(tmp.cleanup)
         self.dir = tmp.name
 
-    def command(self, name, body):
+    def command(self, name: str, body: str) -> str:
         path = os.path.join(self.dir, name + ".py")
         with open(path, "w", encoding="utf-8") as f:
             f.write(PRELUDE + body)
         return shlex.join([sys.executable, "-I", path])
 
-    def has(self, name):
+    def has(self, name: str) -> bool:
         return os.path.exists(os.path.join(self.dir, name))
 
-    def run_list(self, lines, *options):
+    def run_list(self, lines: Sequence[str], *options: str) -> tuple[int, str]:
         r = subprocess.run([sys.executable, "-I", RUNNER, *options], input="".join(f"{ln}\n" for ln in lines), capture_output=True, text=True,
                            cwd=self.dir, timeout=60)
         return r.returncode, r.stdout + r.stderr
 
-    def block(self, out, command):
+    def block(self, out: str, command: str) -> list[str]:
         """The lines between the head line of `command` and its end line."""
         lines = out.splitlines()
         head = next(i for i, ln in enumerate(lines) if command in ln and ("::group::" in ln or ln.startswith("FAIL")))
         end = next(i for i in range(head + 1, len(lines)) if lines[i] in ("::endgroup::", run_parallel.END + command))
         return lines[head + 1 : end]
 
-    def alive(self, pid):
+    def alive(self, pid: int) -> bool:
         try:
             with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
                 return f.read().rsplit(")", 1)[1].split()[0] != "Z"
         except FileNotFoundError:
             return False
 
-    def assert_dies(self, pid):
+    def assert_dies(self, pid: int) -> None:
         end = time.time() + 5
         while self.alive(pid) and time.time() < end:
             time.sleep(0.02)
@@ -81,7 +83,7 @@ class Fixture(unittest.TestCase):
 
 
 class Passing(Fixture):
-    def test_every_command_runs_and_a_clean_list_passes(self):
+    def test_every_command_runs_and_a_clean_list_passes(self) -> None:
         commands = [self.command(f"c{i}", f"mark('ran{i}')\nsay('out{i}')\n") for i in range(6)]
         rc, out = self.run_list(commands, "--jobs", "4")
         self.assertEqual(rc, 0, out)
@@ -90,12 +92,12 @@ class Passing(Fixture):
             self.assertEqual(self.block(out, command), [f"out{i}"])
         self.assertIn("6 commands, all passed", out)
 
-    def test_comments_and_blank_lines_are_not_commands(self):
+    def test_comments_and_blank_lines_are_not_commands(self) -> None:
         rc, out = self.run_list(["# a comment", "", "   ", "  " + self.command("a", "mark('a')\n")])
         self.assertEqual(rc, 0, out)
         self.assertIn("1 commands, all passed", out)
 
-    def test_no_more_than_the_given_number_run_at_once_and_that_many_do(self):
+    def test_no_more_than_the_given_number_run_at_once_and_that_many_do(self) -> None:
         body = (
             "d = os.path.join(D, 'running'); os.makedirs(d, exist_ok=True)\n"
             "me = os.path.join(d, str(os.getpid())); open(me, 'w').close()\n"
@@ -108,13 +110,13 @@ class Passing(Fixture):
         seen = [int(ln.split()[1]) for ln in out.splitlines() if ln.startswith("saw ")]
         self.assertEqual((len(seen), max(seen)), (6, 3), out)
 
-    def test_a_command_reads_nothing_from_the_list(self):
+    def test_a_command_reads_nothing_from_the_list(self) -> None:
         rc, out = self.run_list([self.command("a", "say(repr(sys.stdin.read()))\n"), self.command("b", "mark('b')\n")], "--jobs", "1")
         self.assertEqual(rc, 0, out)
         self.assertIn("''", out.splitlines())
         self.assertTrue(self.has("b"), out)
 
-    def test_a_child_that_keeps_the_output_open_does_not_hold_up_the_run(self):
+    def test_a_child_that_keeps_the_output_open_does_not_hold_up_the_run(self) -> None:
         body = "import subprocess\np = subprocess.Popen(['sleep', '30']); say(str(p.pid))\n"
         command = self.command("a", body)
         start = time.time()
@@ -125,7 +127,7 @@ class Passing(Fixture):
 
 
 class Failing(Fixture):
-    def test_a_failing_command_fails_the_run_is_named_and_the_others_still_run(self):
+    def test_a_failing_command_fails_the_run_is_named_and_the_others_still_run(self) -> None:
         bad = self.command("bad", "say('why it failed', sys.stderr)\nsys.exit(3)\n")
         rc, out = self.run_list([self.command("a", "mark('a')\n"), bad, self.command("b", "mark('b')\n")], "--jobs", "1")
         self.assertEqual(rc, 1, out)
@@ -134,13 +136,13 @@ class Failing(Fixture):
         self.assertIn(f"exit 3: {bad}", out)
         self.assertIn("3 commands, 1 failed", out)
 
-    def test_a_failed_command_is_not_folded_away(self):
+    def test_a_failed_command_is_not_folded_away(self) -> None:
         bad = self.command("bad", "sys.exit(1)\n")
         rc, out = self.run_list([bad])
         self.assertEqual(rc, 1, out)
         self.assertNotIn("::group::", out)
 
-    def test_outputs_of_commands_side_by_side_are_not_mixed(self):
+    def test_outputs_of_commands_side_by_side_are_not_mixed(self) -> None:
         a = self.command("a", "say('a1'); mark('A1'); wait('B1'); say('a2', sys.stderr); mark('A2'); wait('B2'); say('a3')\n")
         b = self.command("b", "wait('A1'); say('b1'); mark('B1'); wait('A2'); say('b2', sys.stderr); mark('B2'); sys.stdout.write('b3')\nsys.exit(1)\n")
         rc, out = self.run_list([a, b], "--jobs", "2")
@@ -148,25 +150,25 @@ class Failing(Fixture):
         self.assertEqual(self.block(out, a), ["a1", "a2", "a3"], out)
         self.assertEqual(self.block(out, b), ["b1", "b2", "b3"], out)
 
-    def test_output_that_is_not_utf_8_is_shown(self):
+    def test_output_that_is_not_utf_8_is_shown(self) -> None:
         rc, out = self.run_list([self.command("a", "sys.stdout.buffer.write(b'x\\xff\\n')\nsys.exit(1)\n")])
         self.assertEqual(rc, 1, out)
         self.assertIn("x�", out)
 
-    def test_a_killed_command_fails(self):
+    def test_a_killed_command_fails(self) -> None:
         killed = self.command("killed", "say('before'); os.kill(os.getpid(), 9)\n")
         rc, out = self.run_list([killed])
         self.assertEqual(rc, 1, out)
         self.assertIn(f"killed by SIGKILL: {killed}", out)
         self.assertEqual(self.block(out, killed), ["before"])
 
-    def test_a_command_is_named_as_it_starts(self):
+    def test_a_command_is_named_as_it_starts(self) -> None:
         # A job that hits its own time limit kills the runner: the log must still say which commands had started.
         command = self.command("a", "say('x')\n")
         out = self.run_list([command])[1]
         self.assertLess(out.index(f"start {command}"), out.index("::group::"), out)
 
-    def test_a_signal_without_a_name_is_reported_with_its_number_and_the_output(self):
+    def test_a_signal_without_a_name_is_reported_with_its_number_and_the_output(self) -> None:
         number = signal.SIGRTMIN + 1
         killed = self.command("killed", f"say('before'); os.kill(os.getpid(), {number})\n")
         rc, out = self.run_list([killed])
@@ -174,7 +176,7 @@ class Failing(Fixture):
         self.assertIn(f"killed by signal {number}: {killed}", out)
         self.assertEqual(self.block(out, killed), ["before"])
 
-    def test_a_hung_command_fails_and_its_whole_process_group_is_killed(self):
+    def test_a_hung_command_fails_and_its_whole_process_group_is_killed(self) -> None:
         body = "import subprocess\np = subprocess.Popen(['sleep', '60']); say(str(p.pid)); time.sleep(60)\n"
         hung = self.command("hung", body)
         rc, out = self.run_list([hung, self.command("after", "mark('after')\n")], "--jobs", "1", "--timeout", "5")
@@ -183,7 +185,7 @@ class Failing(Fixture):
         self.assertTrue(self.has("after"), out)
         self.assert_dies(int(self.block(out, hung)[0]))
 
-    def test_a_command_that_cannot_start_fails_and_the_others_still_run(self):
+    def test_a_command_that_cannot_start_fails_and_the_others_still_run(self) -> None:
         for line in ("./no-such-program --flag", "python3 'unbalanced", "true && false", "true | false", "true; false"):
             with self.subTest(line=line):
                 rc, out = self.run_list([line, self.command("a", "mark('a')\n")], "--jobs", "1")
@@ -191,14 +193,14 @@ class Failing(Fixture):
                 self.assertIn(f"cannot start: {line}", out)
                 self.assertTrue(self.has("a"), out)
 
-    def test_an_empty_list_fails(self):
+    def test_an_empty_list_fails(self) -> None:
         for lines in ([], ["", "# only a comment"]):
             with self.subTest(lines=lines):
                 rc, out = self.run_list(lines)
                 self.assertEqual(rc, 1, out)
                 self.assertIn("no commands", out)
 
-    def test_bad_options_are_refused(self):
+    def test_bad_options_are_refused(self) -> None:
         for options in (("--jobs", "0"), ("--timeout", "0"), ("--jobs", "x")):
             with self.subTest(options=options):
                 rc, out = self.run_list([self.command("a", "mark('a')\n")], *options)
@@ -209,7 +211,7 @@ class Failing(Fixture):
 class InProcess(unittest.TestCase):
     """What only a fault or an unlucky moment reaches: run_one is replaced and main runs in this process."""
 
-    def run_main(self, run_one):
+    def run_main(self, run_one: Callable[[str, int, run_parallel.Running], run_parallel.Result | None]) -> tuple[int, str]:
         handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         out = io.StringIO()
         try:
@@ -221,8 +223,8 @@ class InProcess(unittest.TestCase):
                 signal.signal(sig, handler)
         return rc, out.getvalue()
 
-    def test_a_fault_of_the_runner_fails_the_command(self):
-        def broken(command, timeout, running):
+    def test_a_fault_of_the_runner_fails_the_command(self) -> None:
+        def broken(command: str, timeout: int, running: run_parallel.Running) -> NoReturn:
             raise RuntimeError("boom")
 
         rc, out = self.run_main(broken)
@@ -230,8 +232,8 @@ class InProcess(unittest.TestCase):
         self.assertIn("runner error: one", out)
         self.assertIn("boom", out)
 
-    def test_a_cancel_after_every_command_passed_still_fails_the_run(self):
-        def cancelled_late(command, timeout, running):
+    def test_a_cancel_after_every_command_passed_still_fails_the_run(self) -> None:
+        def cancelled_late(command: str, timeout: int, running: run_parallel.Running) -> run_parallel.Result:
             running.cancel("SIGTERM")
             return run_parallel.Result(None, 0.0, b"")
 
@@ -241,29 +243,35 @@ class InProcess(unittest.TestCase):
 
 
 class NeverStarted(Fixture):
-    def test_a_command_without_a_result_fails_the_run(self):
+    def test_a_command_without_a_result_fails_the_run(self) -> None:
         results = [run_parallel.Result(None, 0.1, b""), None]
         self.assertEqual(run_parallel.problems(["one", "two"], results), ["never started: two"])
         self.assertEqual(run_parallel.problems(["one"], [results[0]]), [])
 
-    def test_a_command_started_while_the_run_is_cancelled_is_killed_too(self):
+    def test_a_command_started_while_the_run_is_cancelled_is_killed_too(self) -> None:
         real, entered, running = subprocess.Popen, threading.Event(), run_parallel.Running()
-        canceller = threading.Thread(target=lambda: (entered.wait(10), running.cancel("SIGTERM")))
 
-        def popen(*args, **kwargs):
+        def cancel_once_started() -> None:
+            entered.wait(10)
+            running.cancel("SIGTERM")
+
+        canceller = threading.Thread(target=cancel_once_started)
+
+        def popen(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:
             p = real(*args, **kwargs)
             entered.set()
             canceller.join(0.5)  # the cancel arrives between the start and the runner noting the process
             return p
 
         canceller.start()
-        with tempfile.TemporaryFile() as out, mock.patch.object(run_parallel.subprocess, "Popen", popen):
+        with tempfile.TemporaryFile() as out, mock.patch.object(subprocess, "Popen", popen):
             p = running.start(["sleep", "30"], out.fileno())
         canceller.join(10)
+        assert p is not None
         self.addCleanup(p.kill)
         self.assertEqual(p.wait(timeout=5), -signal.SIGKILL)
 
-    def test_a_cancelled_run_stops_its_commands_and_names_those_never_started(self):
+    def test_a_cancelled_run_stops_its_commands_and_names_those_never_started(self) -> None:
         for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             with self.subTest(sig=sig.name):
                 pid_file = os.path.join(self.dir, "pid")
@@ -274,6 +282,7 @@ class NeverStarted(Fixture):
                         os.remove(os.path.join(self.dir, name))
                 p = subprocess.Popen([sys.executable, "-I", RUNNER, "--jobs", "1"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, cwd=self.dir)
+                assert p.stdin is not None and p.stdout is not None
                 p.stdin.write(f"{first}\n{second}\n")
                 p.stdin.close()
                 end = time.time() + 10
