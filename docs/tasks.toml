@@ -12054,4 +12054,4 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "The one pit job ran 989 to 1742 s of PIT on main and was cancelled at 30 minutes (#1594, main run 51830300412). Its restored history reused no result in the runs read (the test classes differ on almost every run that reaches PIT). PIT now runs as two parts (job pit-part), each mutating half of the classes with the threshold on its half; the required check pit waits for both. Tooling env"
+notes = "The one pit job ran 989 to 1742 s of PIT on main and was cancelled at 30 minutes (#1594, main run 51830300412). Its restored history reused no result in the runs read (the test classes differ on almost every run that reaches PIT). PIT now runs as three parts (job pit-part), each mutating a third of the classes, by name, with the threshold on it; the required check pit waits for all. Tooling env"
