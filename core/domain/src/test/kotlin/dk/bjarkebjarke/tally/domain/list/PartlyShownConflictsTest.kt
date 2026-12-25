@@ -4,8 +4,15 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.long
+import io.kotest.property.checkAll
+import kotlin.random.Random
 
 // trace: M3-11.1.1.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.5 SYNC-04.6
 
@@ -40,6 +47,25 @@ private fun World.show(
 private fun World.annaTwice(then: ItemFields): Int {
     by(ANNA, MILK, rename(MILK, OAT))
     return clock.also { by(ANNA, MILK, Edit(ItemFields(OAT), then)) }
+}
+
+/** A tap on a phone of mine that knows all that I wrote, but only the first [known] entries of hers. */
+private fun World.staleTap(
+    undo: Boolean,
+    known: Int,
+) {
+    val step = History.stacks(mine, others = mapOf(ANNA to annas.take(known))).next(redo = !undo) ?: return
+    val back =
+        when (val change = step.change) {
+            is Add -> Remove(change.item, mine = false)
+            is Remove -> Add(change.item)
+            is Edit -> Edit(change.after, change.before)
+            is SetHave -> SetHave(!change.have)
+        }
+    val seen = if (known == 0) START else annas[known - 1].at!!.toEpochMilli().toInt()
+    by(ME, MILK, back, seen) {
+        it.copy(undoes = step.id.takeIf { undo }, redoes = step.id.takeIf { !undo }, half = step.half)
+    }
 }
 
 /** What an Undo of an edit or a removal has not shown yet; whole removals are in [RemovalConflictsTest]. */
@@ -217,5 +243,42 @@ class PartlyShownConflictsTest :
                 world.all()
                 world.name() shouldBe later
             }
+        }
+
+        // She writes first, then nobody but me: no later tap may say "changed since".
+        test("random: taps by phones that knew only a part of hers: Undo all shows it and takes mine back, Redo mine") {
+            var partly = 0
+            checkAll(1000, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val world = World()
+                repeat(rnd.nextInt(1, 4)) {
+                    val now = world.values(MILK).fields
+                    val next = ItemFields(listOf(OAT, SOY, MILK).random(rnd), listOf(null, 1979, 1985).random(rnd))
+                    if (next != now) world.by(ANNA, MILK, Edit(now, next))
+                    // That she takes her tick back is for M3-11.1.3.
+                    if (!world.values(MILK).have && rnd.nextInt(3) == 0) world.by(ANNA, MILK, SetHave(true))
+                }
+                val hers = world.values(MILK)
+                val removed = rnd.nextBoolean()
+                world.offline(if (removed) REMOVAL else SAVE)
+                repeat(rnd.nextInt(5)) {
+                    world.staleTap(
+                        undo = rnd.nextInt(3) > 0,
+                        known =
+                            rnd.nextInt(world.annas.size + 1),
+                    )
+                }
+                if (world.mine.any { it.half == ConflictHalf.Other }) partly++
+                withClue("${world.mine} ${world.annas}") {
+                    repeat(2) {
+                        world.all() shouldNotContain "${StepPlan.ChangedSince}"
+                        val before = hers.copy(fields = ItemFields(MILK))
+                        world.items[MILK]?.values shouldBe if (removed) hers else before
+                        world.all(undo = false) shouldNotContain "${StepPlan.ChangedSince}"
+                        world.items[MILK]?.values shouldBe hers.copy(fields = SAVE.after).takeIf { !removed }
+                    }
+                }
+            }
+            partly shouldBeGreaterThan 100
         }
     })

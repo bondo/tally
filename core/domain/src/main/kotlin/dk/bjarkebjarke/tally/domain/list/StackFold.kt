@@ -212,7 +212,8 @@ private class Conflict(
         gone = false
         if (redoable.none { it.step.id == write.id }) start = old
         if (step.half == ConflictHalf.Other) {
-            shows -= shows.filter { undo.showed(it) }.toSet()
+            shownBy(undo)
+            shows -= shows.filter { undo.passed(it) }.toSet()
             there += undo.change.written().filterNotNull()
         } else {
             there = emptySet()
@@ -221,16 +222,19 @@ private class Conflict(
         if (old.gone || now != old.was) redoable += old
     }
 
+    /** Of what [entry] wrote, the other version is shown now where that is on the list, and not where it is not. */
+    private fun shownBy(entry: HistoryEntry) {
+        val wrote = entry.change.written()
+        shows = shows - wrote + side.theirs.filter { it in wrote && now[it] != side.item[it] }
+    }
+
     /**
-     * This Undo, which was to show the other version, wrote [field] of it, or my phone had seen the last of it and left
-     * it alone, as someone had written the field since (H4). Not when it knew only an older one.
+     * My phone had seen their last write of [field] and yet this Undo left it alone, as someone had written it since:
+     * it is done (H4). Not when my phone knew only an older one, nor the check, which has its own step.
      */
-    private fun HistoryEntry.showed(field: ItemField?) =
-        when (field) {
-            in change.written() -> now[field] == side.item[field]
-            null -> false
-            else -> change is HistoryChange.Edit && before.all { (_, it) -> field !in it.change.written() || saw(it) }
-        }
+    private fun HistoryEntry.passed(field: ItemField?) =
+        field != null && change is HistoryChange.Edit && field !in change.written() &&
+            before.all { (_, it) -> field !in it.change.written() || saw(it) }
 
     /**
      * [entry], a Redo of this change, takes its Undo off [redoable]; false when it is the same once more (H2).
@@ -253,11 +257,7 @@ private class Conflict(
             shows = side.theirs
             redoable.removeAll { it.step.id == write.id }
         } else {
-            if (entry.half !=
-                null
-            ) {
-                shows = shows - wrote + side.theirs.filter { it in wrote && now[it] != side.item[it] }
-            }
+            if (entry.half != null) shownBy(entry)
             takeOff(entry, redoable)
         }
         return true
