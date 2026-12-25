@@ -8402,14 +8402,25 @@ notes = "Early warning: tasks.py validate, above 950,000 bytes (comment 80690650
 
 [[task]]
 id = "M2-303.1.1"
-title = "Tooling: tasks.py reads finished rows from docs/tasks-done/ too, and `tasks.py archive` moves them there (moves nothing yet)"
+title = "Tooling: tasks.py reads finished rows from docs/tasks-done/ too (moves nothing)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-303.1"]
+notes = "Way 1, part 1: tasks.py (also with --ref) reads docs/tasks-done/<milestone>.toml with docs/tasks.toml. `archive` was split off as M2-303.1.1.1."
+
+[[task]]
+id = "M2-303.1.1.1"
+title = "Tooling: `tasks.py archive` moves finished rows to docs/tasks-done/ (moves nothing yet)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-303.1"]
-notes = "Way 1, part 1. tasks.py (also with --ref) reads docs/tasks.toml and docs/tasks-done/<milestone>.toml. validate rejects a row in two places and an open row among the finished ones, and warns about each file near the size guard. `archive --max-lines N` moves whole families (a row and its derived rows, all done or dropped), most bytes per line first. Feature PRs still only flip status in docs/tasks.toml. Test: next-id never reuses a moved id."
+depends_on = ["M2-303.1.1"]
+notes = "Way 1, split from M2-303.1.1 for size. `archive --max-lines N` moves whole families (a row and its derived rows, all done or dropped), most bytes per line first, and writes nothing unless the rows read back the same. The count is exact for moves up to the guard's 1,500; above that git's diff counts more."
 
 [[task]]
 id = "M2-303.1.2"
@@ -8420,7 +8431,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-303.1.1"]
-notes = "Way 1, part 2. Environment: tooling. One test per reader that fails when it does not see a moved row: trace_check.py, coverage_model.py, orch_wake.py, spawn_msg.py (also a diff GitHub gives no patch for), defer.py, status_visual.py, approve_facts.py, merge_ready.py (row checks and the clean-merge rule), ci_scope.py (its document paths), and the tests that read real rows: test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks."
+notes = "Way 1, part 2. Environment: tooling. One test per reader that fails when it does not see a moved row: trace_check.py, coverage_model.py, orch_wake.py, spawn_msg.py (also a diff GitHub gives no patch for), defer.py, status_visual.py, approve_facts.py, merge_ready.py (row checks and the clean-merge rule), ci_scope.py (its document paths), and the tests that read real rows: test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks (its real-file tests read docs/tasks.toml alone). Before the first move also: /docs/tasks-done/ in .github/CODEOWNERS, and ORCHESTRATION 4.2 and 4.4 say where rows are."
 
 [[task]]
 id = "M2-303.1.3"
@@ -8430,7 +8441,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-303.1.2"]
+depends_on = ["M2-303.1.2", "M2-303.1.1.1"]
 notes = "Way 1, part 3, data only, made with `tasks.py archive`. Counted in full: scripts/pr_size.py adds deleted and added lines and sees no move inside a changed file. On main 35cec8b0 the 829 movable rows are 8,824 lines, 17,648 counted, far above 1,500 with big-pr, and M1 or M2 alone is above it too. So move in parts of at most 1,500 counted lines (12 parts, each labelled big-pr by the orchestrator), most bytes per line first: part 1 frees about 100 KB, parts 1 to 3 about 250 KB. Do not weaken the guard. Fallback if this is late: shorten notes of done rows to one line, as M2-303 did; the 206 above 800 bytes are 412 counted lines (no big-pr) and free about 170 KB; keep what tests assert on."
 
 [[task]]
