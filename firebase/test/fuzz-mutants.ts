@@ -54,6 +54,7 @@ export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); 
 // seed 1 an empty text for a list 2678, an id with a _ 951, ids of 19 and 21 characters 510, two
 // ids in one entry 240, 501 ids 1.
 // M2-199's archived lists (three more variants): its mutant 254 on seed 1; of the older ones only M1-90's moved, 133 to 679.
+// M3-08's history templates take three of the values that every case draws last, each from a row template.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
@@ -391,6 +392,48 @@ export const MUTANTS: [string, string, string][] = [
         "Anonymise: a former member's uid set to another (Q1 A)",
         "(after == null && formerUid(before, list))",
         "formerUid(before, list)",
+    ],
+    ["History: started a second time (H7)", "!('historyFrom' in before) && ", ""],
+    [
+        "History: started at another time (H10)",
+        "after.historyFrom == request.time",
+        "after.historyFrom is timestamp",
+    ],
+    [
+        "History: started on a deleting list (H13)",
+        "(!deleting(before) && changed.hasOnly(['historyFrom'",
+        "(changed.hasOnly(['historyFrom'",
+    ],
+    [
+        "History: started with a rename (P4)",
+        "['historyFrom', 'updatedAt']",
+        "['historyFrom', 'updatedAt', 'name']",
+    ],
+    [
+        "History: started by anyone",
+        "after.historyFrom == request.time\n            && followsList(before)",
+        "after.historyFrom == request.time",
+    ],
+    [
+        "Log: an id of 21 characters (H8)",
+        "log.matches('^[A-Za-z0-9]{20}",
+        "log.matches('^[A-Za-z0-9]{20,21}",
+    ],
+    ["Log: another's uid, or none (H8)", "doc.uid == request.auth.uid && ", ""],
+    ["Log: a since of the phone's own (H9)", " && doc.since == request.time", ""],
+    ["Log: with an until (H9)", "doc.keys().hasOnly(['uid', 'since'])", "true"],
+    ["Log: on a list without a history (H13)", "'historyFrom' in list && ", ""],
+    ["Log: on a deleting list (H11)", "in list && !deleting(list) && ", "in list && "],
+    [
+        "Log: made by anyone",
+        "in list && !deleting(list) && followsList(list);",
+        "in list && !deleting(list);",
+    ],
+    ["Logs: found without a start (H10)", "resource.data.since >= list.createdAt && ", ""],
+    [
+        "Logs: found by anyone (H10)",
+        "resource.data.since >= list.createdAt && followsList(list);",
+        "resource.data.since >= list.createdAt;",
     ],
 ];
 

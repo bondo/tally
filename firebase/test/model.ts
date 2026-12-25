@@ -490,7 +490,7 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
-    // (M2-11): by the same people, only while it is deleting. The start of its history (shape 5, M3-08):
+    // (M2-11): by the same people, only while it is deleting. The start of its history (shape 6, M3-08):
     // historyFrom now, once, and updatedAt, by the people of shape 1, never while it is deleting.
     "lists/{lid}": {
         get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
@@ -521,10 +521,10 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 countsChange(x, lid);
             const shape4 = only(x.old, x.doc, ["deleting", "updatedAt"]) && x.doc.deleting === true;
             const first = !!x.old && !("historyFrom" in x.old) && x.doc.historyFrom === NOW;
-            const shape5 =
+            const shape6 =
                 only(x.old, x.doc, ["historyFrom", "updatedAt"]) && first && !deleting(x.old);
             const people = own || shares(x, x.old?.sharedWith);
-            const shapes = rename || shape3 || shape4 || shape5;
+            const shapes = rename || shape3 || shape4 || shape6;
             return x.signedIn && now && ((shapes && people) || shape2);
         },
         delete: (x) =>

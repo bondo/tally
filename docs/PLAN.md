@@ -66,9 +66,11 @@ invites/{code}                   { householdId, householdName, createdBy, create
 lists/{lid}                      { kind: PLAIN|COLLECTION, name, createdBy, sharedWith: hid|null,
                                    schemaVersion, createdAt, updatedAt,   // lid: Firestore auto-id; no updatedBy (M2 plan L3)
                                    itemCount, haveCount,                  // stored counters (section 3.3)
-                                   countedItem?, deleting? }              // counter rule, two-phase delete (section 3.1)
+                                   countedItem?, deleting?,               // counter rule, two-phase delete (section 3.1)
+                                   historyFrom? }                         // the start of the history (M3); missing = none
 lists/{lid}/items/{iid}          { name, have: bool, releaseYear?, reReleaseYear?,   // years: COLLECTION only
                                    createdBy|null, createdAt, updatedAt, updatedBy|null }  // null = anonymised (proposal, OQ-18)
+lists/{lid}/history/{log}        { uid|null, since, until? }           // a person's log (M3); closed: uid null, until set
 config/app                       { minVersionCode }                    // anyone reads, even signed out; owner edits in the console
 ```
 
@@ -86,8 +88,8 @@ opened on this device follow `updatedAt`. The overview progress counts (OQ-9) ar
 change, a rename and every counted item write, not with an item's name or year edit (but when that edit is the first change of a list's history, M3, the list update that starts the history moves it once).
 
 **The history of a list (M3; not built yet).** Undo, Redo and the log of changes read a history in Firestore: one log per person in
-each list ([M3](milestones/M3.md) H1 to H22, [ADR 0006](adr/0006-history-logs.md)). M3-08 and M3-08.1 add its two paths to the block above together with their rules, because the
-default-deny tests read that block; until then they are here only:
+each list ([M3](milestones/M3.md) H1 to H22, [ADR 0006](adr/0006-history-logs.md)). M3-08 added the path of a log to the block above with its rules, because the
+default-deny tests read that block; M3-08.1 adds that of an entry, which until then is here only:
 * **A log,** `lists/{lid}/history/{log}`: `{ uid, since, until? }`. `{log}` is 20 random letters or digits, never made from the account id, which is
   in `uid` and nowhere else in the history (H7, H8). `since` is when it was made. A *closed* log has `uid: null` and `until`, and stays that way (H9). One person can have two open logs, when two phones each made one offline: both are read, and new entries go to the older.
 * **An entry,** `changes/{cid}` in a log: `{ item, before, after, at, base, name?, undoes? | redoes?, step?, mine? }`, written in the batch of its change and never edited. `before` is

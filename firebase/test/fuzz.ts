@@ -646,7 +646,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         ][v];
         return draft(uid, v === 2 ? ITEMED : flagged(lid), ...(writes ?? []));
     },
-    // M3-08, the start of a list's history (Update list shape 5): by writer(n); by (n >> 2) % 6: the start
+    // M3-08, the start of a list's history (Update list shape 6): by writer(n); by (n >> 2) % 6: the start
     // (0); a second one (1); at another time (2); with a rename (3); without updatedAt (4); deleting (5).
     "list: history": (n) => {
         const [uid, lid] = writer(n);
