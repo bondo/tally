@@ -142,7 +142,8 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   `pinned`), rules from before M2-197 refuse every update of that person's document (a new
   name, joining or leaving a household), so rules without `pinned` are never deployed again: a problem is fixed forward;
 * `archived` (M2-199) has the same check, limit, writes and tests as `pinned`, and the same one-way: rules from before M2-199 are
-  never deployed again. Archiving adds the id to `archived` and takes it from `pinned` in one `update()` (N13). The rules do not
+  never deployed again. Archiving adds the id to `archived` and takes it from `pinned` in one `update()` (N13). Bring back takes
+  the id from `archived` and from `pinned` in one `update()`, so the list comes back not pinned (LIST-06.4). The rules do not
   refuse an id in both, which two phones can leave: the app then lets archived win;
 * set (`null` → `hid`) only together with `existsAfter(/households/hid/members/uid)` **and**
   `getAfter(/households/$(hid)).data.deleted == false` (the create-household and join batches; P5, #210 item 2: a user
