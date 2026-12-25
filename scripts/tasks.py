@@ -20,7 +20,8 @@ Usage:
   followups open follow-up issues (docs/FOLLOW-UPS.md), counted by severity; needs --followups
   archive   move finished rows out of the task file into docs/tasks-done/<milestone>.toml (M2-303.1.1): whole families
             only (a row and its derived rows, all done or dropped), the most bytes per line first. --max-lines N moves only
-            what keeps the change within N counted lines (removed plus added, as scripts/pr_size.py counts them)
+            what keeps the change within N counted lines (removed plus added, as scripts/pr_size.py counts them; exact up to the
+            guard's 1,500, above that git's diff can count more)
   next-id X  X a task id: the next id derived from it (M1-184 -> M1-184.1), for an extra agent row its branch adds.
             X a milestone M1, or M1-O for an owner id (needs --state; M needs docs/milestones/M.md): a new top-level id for
             the orchestrator, above every id of its kind on the tasks ref and in the state block, in a slot no new row in
