@@ -4790,11 +4790,11 @@ notes = "No M4 work but M4-03, M4-04, M4-05 and M4-05.1 (8069065022) starts befo
 id = "M4-03"
 title = "Wireframes and flow for packing lists and trips (docs)"
 milestone = "M4"
-status = "todo"
+status = "done"
 assignee = "planner"
 risk = "normal"
-depends_on = ["M4-O1", "M4-02"]
-notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick one list, name, nights, people; no packing list yet; a list that needs a connection); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copy (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Design review, then M4-O2"
+depends_on = ["M4-O1"]
+notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog with the new type; a packing list with its line sheet (number, per night or per so many nights, per person); Start a trip (pick one list, name, nights, people; no packing list yet; a list that needs a connection); a trip (number, nights and people at the top, Packed, not packed only, progress); the Lists screen with both types; the message about an unfinished trip and the one about a trip started from the phone's copy (K10); the Undo and Redo messages, and the conflict message, for a number, per night, per person and packed. The Danish words for packing list, trip and packed. docs/product/flow.md sections 1, 4, 5 and 8. Builds on the open list as M3 leaves it (Undo and Redo) and on the two filter buttons of 7960339699 item 2. Before the gate M4-02 by 8069065022. Done: wireframes 87 to 114, flow.md 4.1 and 5.4. Design review, then M4-O2"
 
 [[task]]
 id = "M4-O2"
@@ -4804,7 +4804,7 @@ status = "todo"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M4-03", "M4-04"]
-notes = "Design sign-off; the stories are drafts until then"
+notes = "Design sign-off: wireframes 87 to 114 and flow.md 4.1 and 5.4 (M4-03), and the stories, which are drafts until then"
 
 [[task]]
 id = "M4-04"
@@ -4962,14 +4962,14 @@ notes = "As the approved wireframe: the number, nights and people at the top, Pa
 
 [[task]]
 id = "M4-13"
-title = "UI: start a trip, and offer the packing list type"
+title = "UI: start a trip, and offer both types"
 milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-10", "M4-12", "M4-14", "M4-15"]
-notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list, and the type filter both types. It opens from the Lists screen, as the approved wireframe. PACK-01.1, TRIP-01.1, .5 to .8, LIST-07.6. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
+notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog and the type filter offer both types. The screen opens from Trip in the create dialog and from the button on an open packing list, as the approved wireframes 90 and 91 (8073670572). PACK-01.1, TRIP-01.1, .5 to .8, LIST-07.6. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
 
 [[task]]
 id = "M4-14"
