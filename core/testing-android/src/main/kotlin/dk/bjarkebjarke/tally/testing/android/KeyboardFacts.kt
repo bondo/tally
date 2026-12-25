@@ -4,7 +4,7 @@ package dk.bjarkebjarke.tally.testing.android
 private const val LINE_CHARS = 280
 
 /** The most of the keyboard's log that goes into the report, its newest kept. */
-private const val LOG_CHARS = 4_000
+private const val LOG_CHARS = 3_800
 
 // What says whether a show was asked for and reached the screen, before the rest, so that the cut keeps it. Android
 // versions name the request differently (mShowRequested, mShowExplicitlyRequested, mRequestedShowExplicitly).
