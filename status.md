@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 429/465 (92%) | 36 |
-| M3 | Undo, redo and a log of changes | 28/64 (43%) | 36 |
+| M3 | Undo, redo and a log of changes | 29/64 (45%) | 35 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 60/65 (92%) | 5 |
@@ -1077,7 +1077,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 28/64 done (43%), 36 open.
+**Progress:** 29/64 done (45%), 35 open.
 
 ### Tasks
 
@@ -1105,7 +1105,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | ready | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
-| M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | ready | M3-O3, M3-O8 | implementer |  |
+| M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | in progress | M3-O3, M3-O8 | implementer | [#1573](https://github.com/bondo/tally/issues/1573) |
 | M3-08 | Rules 1&#58; a person's log, write and read entries | blocked | M3-07 | implementer |  |
 | M3-09 | Rules 2&#58; the logs when a list is shared, when someone goes and when it is deleted | blocked | M3-08 | implementer |  |
 | M3-10 | Rules 3&#58; the fuzz model covers the history, and compat-1 runs on a list with history | blocked | M3-09 | implementer |  |
@@ -1134,8 +1134,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | done | M3-24.8 | planner |  |
 | M3-24.2 | Domain&#58; a logged change, and what a viewer reads and names in the log | done | M3-24.8 | implementer |  |
 | M3-24.2.1 | Domain&#58; the changes of several people in one order | done | M3-24.2 | implementer |  |
-| M3-24.2.2 | Domain&#58; the log of changes a page at a time | in progress | M3-24.2.1 | implementer | [#1563](https://github.com/bondo/tally/issues/1563) |
-| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | blocked | M3-24.2.2, M3-O9 | implementer |  |
+| M3-24.2.2 | Domain&#58; the log of changes a page at a time | done | M3-24.2.1 | implementer |  |
+| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | ready | M3-24.2.2, M3-O9 | implementer |  |
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
@@ -1159,7 +1159,7 @@ flowchart LR
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-04.2.1 Emulator tests, step 1: undo and redo … (in progress)"]:::progress
     n4["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ready
-    n5["M3-07 PLAN amendments from the M3 plan: h… (ready)"]:::ready
+    n5["M3-07 PLAN amendments from the M3 plan: h… (in progress)"]:::progress
     n6["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n7["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
     n8["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
@@ -1180,24 +1180,23 @@ flowchart LR
     n23["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
     n24["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n25["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n26["M3-24.2.2 Domain: the log of changes a page at a… (in progress)"]:::progress
-    n27["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
-    n28["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
-    n29["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n30["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
-    n31["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n32["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n33["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n34["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n35["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n36["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n37["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n26["M3-24.3 Domain: the lines of the log: kinds, d… (ready)"]:::ready
+    n27["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
+    n28["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n29["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
+    n30["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n31["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n32["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n33["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n34["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n35["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n36["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n6 --> n0
     n11 --> n1
     n12 --> n1
     n19 --> n2
     n21 --> n2
-    n31 --> n2
+    n30 --> n2
     n5 --> n6
     n6 --> n7
     n7 --> n8
@@ -1224,62 +1223,60 @@ flowchart LR
     n19 --> n22
     n4 --> n23
     n19 --> n23
-    n31 --> n23
+    n30 --> n23
     n13 --> n24
     n21 --> n24
     n22 --> n24
     n23 --> n24
     n25 --> n24
-    n31 --> n24
-    n36 --> n24
+    n30 --> n24
     n35 --> n24
+    n34 --> n24
     n15 --> n25
     n26 --> n27
+    n16 --> n28
     n27 --> n28
-    n16 --> n29
-    n28 --> n29
+    n27 --> n29
+    n18 --> n30
+    n21 --> n30
     n28 --> n30
+    n29 --> n30
+    n3 --> n31
+    n4 --> n31
+    n5 --> n31
+    n6 --> n31
+    n7 --> n31
+    n8 --> n31
+    n9 --> n31
+    n10 --> n31
+    n11 --> n31
+    n12 --> n31
+    n13 --> n31
+    n14 --> n31
+    n15 --> n31
+    n16 --> n31
+    n17 --> n31
     n18 --> n31
+    n19 --> n31
+    n20 --> n31
     n21 --> n31
+    n22 --> n31
+    n23 --> n31
+    n24 --> n31
+    n25 --> n31
+    n26 --> n31
+    n27 --> n31
+    n28 --> n31
     n29 --> n31
     n30 --> n31
-    n3 --> n32
-    n4 --> n32
-    n5 --> n32
-    n6 --> n32
-    n7 --> n32
-    n8 --> n32
-    n9 --> n32
-    n10 --> n32
-    n11 --> n32
-    n12 --> n32
-    n13 --> n32
-    n14 --> n32
-    n15 --> n32
-    n16 --> n32
-    n17 --> n32
-    n18 --> n32
-    n19 --> n32
-    n20 --> n32
-    n21 --> n32
-    n22 --> n32
-    n23 --> n32
-    n24 --> n32
-    n25 --> n32
-    n26 --> n32
-    n27 --> n32
-    n28 --> n32
-    n29 --> n32
-    n30 --> n32
-    n31 --> n32
-    n33 --> n32
-    n34 --> n32
-    n35 --> n32
-    n37 --> n33
+    n32 --> n31
+    n33 --> n31
+    n34 --> n31
+    n36 --> n32
+    n32 --> n33
+    n20 --> n33
     n33 --> n34
-    n20 --> n34
-    n34 --> n35
-    n18 --> n35
+    n18 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1617,14 +1614,14 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 88 | 1 | 31 | Inventory lists |
-| M3 | 19 | 0 | 18 | Undo, redo and a log of changes |
+| M3 | 20 | 0 | 17 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 90 | 24 |
-| Class B | 60 | 12 |
+| Class B | 61 | 12 |
 | Class C | 77 | 107 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
