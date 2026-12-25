@@ -10,7 +10,7 @@ Pin and Unpin in the open list's menu, a message for each and for the limit, the
 
 ## Done
 - 119db069 failing tests with compile stubs; ba335d7e implementation.
-- `:app:testDebugUnitTest` passed on the implementation; spotless and detekt passed (pre-commit); lint and the other
+- `testDebugUnitTest :core:domain:test` passed (the pre-push hook's run); spotless and detekt passed (pre-commit); lint and the other
   `verify.sh --fast` steps passed in a run of 1257 s whose only failure was detekt, fixed since. Not rerun as a whole.
 - Not done: `PinListTest` (androidTest) compiled but never run on an emulator; goldens; self-review; status in tasks.toml.
 
