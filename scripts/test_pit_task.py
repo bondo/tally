@@ -424,7 +424,7 @@ class PitPartTest(unittest.TestCase):
 
     def test_a_part_that_is_not_one_of_the_parts_or_holds_no_class_fails(self) -> None:
         for value, why in (("0/2", "tally.pitest.part"), ("3/2", "tally.pitest.part"), ("1", "tally.pitest.part"), ("a/b", "tally.pitest.part"),
-                           ("1/0", "tally.pitest.part"), ("", "tally.pitest.part"), ("1/2/3", "tally.pitest.part"), ("1/1000", "no class")):
+                           ("1/0", "tally.pitest.part"), ("", "tally.pitest.part"), ("1/2/3", "tally.pitest.part"), ("1/999", "no class")):
             with self.subTest(value=value):
                 rc, out, mutants = self.part(value)
                 self.assertNotEqual(rc, 0, out)
