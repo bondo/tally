@@ -2729,10 +2729,10 @@ class StandingApprovalNextTests(unittest.TestCase):
     clean = PrNextSectionTests.clean
     MERGE = f"merge: python3 -I scripts/merge_ready.py --wait --approval 77 12 {HEAD12} owner-batch"
 
-    def approved_at(self, api, sha="1111111"):
+    def approved_at(self, api, sha="1111111", note="approver session session_x"):
         """The line of a head that was reviewed again (the recheck), with a batch approval of the commit `sha`."""
         api.files = [{"filename": "scripts/foo.py"}]
-        record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{sha} (approver session session_x)", issue=CURRENT)
+        record = api_comment(77, "bondo", 1, "OWNER", f"batch approval: #12@{sha} ({note})", issue=CURRENT)
         return self.one([self.clean(rng=f"aaaaaaa..{HEAD12[:7]}")], api=api, state_comments=[record])
 
     def test_a_record_of_the_commit_before_a_merge_of_main_is_the_merge_line(self):
@@ -2754,6 +2754,16 @@ class StandingApprovalNextTests(unittest.TestCase):
 
     def test_a_record_of_a_commit_that_is_not_in_the_pr_does_not_stand(self):
         self.assertTrue(self.approved_at(TookMainApi(), sha="2222222").startswith("approver"))
+
+    def test_the_orchestrators_low_risk_record_does_not_stand(self):  # merge_ready.py runs its facts at the approved commit, before the recheck
+        note = "orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS"
+        self.assertTrue(orch_wake.merge_ready.LOW_RISK_NOTE_RE.fullmatch(note))
+        api = TookMainApi()
+        self.assertFalse(self.approved_at(api, note=note).startswith("merge:"))
+
+    def test_a_dependabot_bump_record_runs_no_facts_so_it_stands(self):
+        note = "orchestrator session session_x, low-risk approval, 7412178313 item 2"
+        self.assertEqual(self.approved_at(TookMainApi(), note=note), self.MERGE)
 
     def test_without_a_merge_tree_an_older_record_does_not_stand(self):
         api = TookMainApi()

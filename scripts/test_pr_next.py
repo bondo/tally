@@ -464,7 +464,8 @@ class StandingApprovalTests(unittest.TestCase):
     def test_the_record_of_the_head_beats_a_standing_one_and_the_newest_standing_one_counts(self):
         older = {"id": 3, "head": "c" * 7, "stands": True}
         self.assertEqual(self.step([older, *self.STANDS]), self.MERGE)
-        self.assertEqual(self.step([{"id": 5, "head": HEAD[:7]}, older]), self.MERGE)
+        self.assertEqual(self.step([*self.STANDS, older]), self.MERGE)  # the comment id tells the age: the previous state issue is read second
+        self.assertEqual(self.step([{"id": 5, "head": HEAD[:7]}, {**older, "id": 9}]), self.MERGE)
 
     def test_a_standing_record_skips_no_review_step(self):
         took_main = delta(900, ["scripts/foo.py"], merge=True, only_main=True)
