@@ -12,6 +12,7 @@ import io.kotest.property.arbitrary.Codepoint
 import io.kotest.property.arbitrary.bind
 import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.filter
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.map
@@ -24,7 +25,8 @@ import java.math.BigInteger
 
 // Few names, so that the same thing is often on two lines.
 private val names = Arb.element("Tent", "T-shirt", "Håndklæde", "🧴")
-private val anyName = Arb.string(0..8, Arb.int(0x20..0xD7FF).map { Codepoint(it) })
+private val anyName =
+    Arb.string(0..8, Arb.int(0x20..0x1F64F).filter { it !in 0xD800..0xDFFF }.map { Codepoint(it) })
 
 private fun packingLines(name: Arb<String>) =
     Arb.list(
@@ -162,10 +164,18 @@ class TripNumbersTest :
             }
         }
 
-        test("more nights or people never give less") {
-            checkAll(lines, nightCounts, nightCounts, peopleCounts, peopleCounts) { list, n1, n2, p1, p2 ->
-                val fewer = TripNumbers.of(list, minOf(n1, n2), minOf(p1, p2))
-                val more = TripNumbers.of(list, maxOf(n1, n2), maxOf(p1, p2))
+        test("more nights never give less") {
+            checkAll(lines, nightCounts, nightCounts, peopleCounts) { list, n1, n2, people ->
+                val fewer = TripNumbers.of(list, minOf(n1, n2), people)
+                val more = TripNumbers.of(list, maxOf(n1, n2), people)
+                fewer.zip(more).forEach { (less, most) -> most.number shouldBeGreaterThanOrEqual less.number }
+            }
+        }
+
+        test("more people never give less") {
+            checkAll(lines, nightCounts, peopleCounts, peopleCounts) { list, nights, p1, p2 ->
+                val fewer = TripNumbers.of(list, nights, minOf(p1, p2))
+                val more = TripNumbers.of(list, nights, maxOf(p1, p2))
                 fewer.zip(more).forEach { (less, most) -> most.number shouldBeGreaterThanOrEqual less.number }
             }
         }
