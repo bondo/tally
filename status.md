@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 429/465 (92%) | 36 |
+| M2 | Inventory lists | 430/470 (91%) | 40 |
 | M3 | Undo, redo and a log of changes | 29/64 (45%) | 35 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 429/465 done (92%), 36 open.
+**Progress:** 430/470 done (91%), 40 open.
 
 ### Tasks
 
@@ -942,7 +942,12 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | done | M2-197, M2-199.2 | implementer |  |
-| M2-199.1 | Data&#58; archive a list and bring it back | ready | M2-199, M2-197.1 | implementer |  |
+| M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1, M2-199.1.1, M2-199.1.2, M2-199.1.2.1, M2-199.1.2.2, M2-199.1.3 | implementer |  |
+| M2-199.1.1 | Domain&#58; archived lists are a part of their own | done | M2-199 | implementer |  |
+| M2-199.1.2 | Data&#58; the archive marks in my users doc, read and written | blocked | M2-199.1.1, M2-199.1.2.1, M2-199.1.2.2 | implementer |  |
+| M2-199.1.2.1 | Data&#58; the write shapes for archive and bring back | ready | M2-199.1.1 | implementer |  |
+| M2-199.1.2.2 | Data&#58; the archive repository over my users doc | blocked | M2-199.1.2.1 | implementer |  |
+| M2-199.1.3 | Data&#58; the Lists screen's rows leave out my archived lists | blocked | M2-199.1.2.2 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
 | M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.5, MO-O35 | implementer |  |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
@@ -1004,16 +1009,20 @@ flowchart LR
     n28["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
     n29["M2-128.4.2.2 Data: the items of a refused new list… (in progress)"]:::progress
     n30["M2-269.1.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n31["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n32["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n34["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n35["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
-    n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n38["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
-    n36 --> n1
-    n37 --> n1
+    n31["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n32["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
+    n33["M2-199.1.2.1 Data: the write shapes for archive and… (ready)"]:::ready
+    n34["M2-199.1.2.2 Data: the archive repository over my u… (blocked)"]:::blocked
+    n35["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
+    n36["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n38["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n39["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n42["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n40 --> n1
+    n41 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1049,6 +1058,10 @@ flowchart LR
     n33 --> n6
     n34 --> n6
     n35 --> n6
+    n36 --> n6
+    n37 --> n6
+    n38 --> n6
+    n39 --> n6
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1059,12 +1072,20 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n38 --> n17
+    n42 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
     n25 --> n27
-    n31 --> n32
+    n32 --> n31
+    n33 --> n31
+    n34 --> n31
+    n35 --> n31
+    n33 --> n32
+    n34 --> n32
+    n33 --> n34
+    n34 --> n35
+    n31 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1613,7 +1634,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 88 | 1 | 31 | Inventory lists |
+| M2 | 89 | 1 | 30 | Inventory lists |
 | M3 | 20 | 0 | 17 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
@@ -1621,7 +1642,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 90 | 24 |
-| Class B | 61 | 12 |
+| Class B | 62 | 12 |
 | Class C | 77 | 107 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1660,12 +1681,11 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1534](https://github.com/bondo/tally/issues/1534): M3-11.1.1&#58; a removal through a conflict
-- **PR to merge** [#1565](https://github.com/bondo/tally/issues/1565): M2-199.1.1&#58; domain for archived lists, their limit and the split by the archive mark
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +32
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
@@ -1676,4 +1696,8 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-127.4: waits on M2-127.1
+- **task** M2-199.1: waits on M2-199.1.2, M2-199.1.2.1, M2-199.1.2.2 +1
+- **task** M2-199.1.2: waits on M2-199.1.2.1, M2-199.1.2.2
+- **task** M2-199.1.2.2: waits on M2-199.1.2.1
+- **task** M2-199.1.3: waits on M2-199.1.2.2
 - **task** M2-199.3: waits on M2-199.1
