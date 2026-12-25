@@ -48,12 +48,30 @@ object ChangeLog {
         logs: List<ReadLog>,
         before: Int = 0,
         reads: Map<String, Int> = emptyMap(),
-    ): ChangeLogPage = error("M3-24.2.2 is not written: $viewer $logs $before $reads")
+    ): ChangeLogPage {
+        // The log that holds the lines back: of those with entries unread, the one that can have the newest.
+        val holder =
+            logs
+                .mapNotNull { log -> unreadBelow(viewer, log)?.let { log to it } }
+                .maxByOrNull { it.second }
+        val visible =
+            merge(viewer, logs).takeWhile { holder == null || Place(it.logId, it.entry) >= holder.second }
+        val target = before + PAGE
+        val shown = visible.take(target)
+        val next = holder?.first?.id?.takeIf { visible.size < target && (reads[it] ?: 0) < READS }
+        return ChangeLogPage(
+            shown = shown,
+            next = next,
+            older = holder != null || visible.size > shown.size,
+            lookedTo = holder?.second?.at?.takeIf { it != Instant.MAX },
+        )
+    }
 
     /**
      * The changes of [logs] that [viewer] is shown (H19), newest first: by time, then log id, then entry id, an entry
      * not yet confirmed before all times. Moves are left out (H12). A closed log keeps its place, only its names go.
-     * [logs] are those that [LogViewer.range] lets [viewer] read: it is not asked again here.
+     * [logs] are those that [LogViewer.range] lets [viewer] read: it is not asked again here. Of logs read in part
+     * ([page]) it is the merge of what is read.
      */
     fun merge(
         viewer: LogViewer,
@@ -64,11 +82,38 @@ object ChangeLog {
                 log.entries
                     .filter { it.what != LoggedWhat.Move && viewer.sees(it.at) }
                     .map { LoggedChange(viewer.who(log.uid, it.at), log.id, it) }
-            }.sortedWith(newestFirst)
+            }.sortedByDescending { Place(it.logId, it.entry) }
 
-    private val newestFirst =
-        compareBy<LoggedChange, Instant?>(nullsLast()) { it.entry.at }
-            .thenBy { it.logId }
-            .thenBy { it.entry.id }
-            .reversed()
+    /**
+     * The newest place an entry of [log] that [viewer] may still read can have: its unread ones are all older than the
+     * oldest read, or than `until` in a closed log. Null when there is nothing more to read.
+     */
+    private fun unreadBelow(
+        viewer: LogViewer,
+        log: ReadLog,
+    ): Place? {
+        if (!log.more || viewer.range(log.uid, log.until) == LogRange.None) return null
+        val oldest = log.entries.minOfOrNull { Place(log.id, it) }
+        return when {
+            oldest == null -> Place(log.until?.takeIf { log.uid == null } ?: Instant.MAX, AFTER_EVERY_ID, "")
+
+            // My own log is read whole, but the rest of it is from before the share: none of it is shown.
+            viewer.sees(oldest.at.takeIf { it != Instant.MAX }) -> oldest
+
+            else -> null
+        }
+    }
+
+    private const val AFTER_EVERY_ID = "\uffff"
+}
+
+/** Where an entry stands in the merged log: by time, then log id, then entry id; an unconfirmed one after all times. */
+private data class Place(
+    val at: Instant,
+    val logId: String,
+    val entryId: String,
+) : Comparable<Place> {
+    constructor(logId: String, entry: LogEntry) : this(entry.at ?: Instant.MAX, logId, entry.id)
+
+    override fun compareTo(other: Place): Int = compareValuesBy(this, other, Place::at, Place::logId, Place::entryId)
 }
