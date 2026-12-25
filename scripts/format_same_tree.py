@@ -5,7 +5,8 @@ comments at its merge base with BASE and at HEAD. A formatting PR runs it instea
 Usage: python3 -I scripts/format_same_tree.py [--base origin/main] [--head HEAD]
 
 It judges commits, so commit first. Beside the Python files only docs/tasks.toml, scripts/hooks/guard.pins and handoff/ may differ.
-A comment may move to another line (a linter's line comment that the reformat left behind), and `#text` may become `# text`, as ruff writes it.
+A comment may move to another line of its statement (a linter's line comment that the reformat left behind), and `#text` may become `# text`.
+A rewrite with the same value (`0o755` as `493`) passes: the reviewer also compares with ruff format of the base files.
 Exit status: 0 nothing differs, 1 a difference (or no Python file at all), 2 the two sides cannot be read.
 """
 
@@ -40,10 +41,21 @@ def comment(text: str) -> str:
     return re.sub(r"\A#(?=[^ !:#'])", "# ", text.rstrip())
 
 
-def read(source: bytes) -> tuple[str, list[str]]:
-    """The syntax tree without positions, and the comments in their order."""
-    tree = ast.dump(ast.parse(source))
-    return tree, [comment(t.string) for t in tokenize.tokenize(io.BytesIO(source).readline) if t.type == tokenize.COMMENT]
+def shebang(source: bytes) -> bytes:
+    first = source.split(b"\n", 1)[0]
+    return first if first.startswith(b"#!") else b""
+
+
+def read(source: bytes) -> tuple[str, list[tuple[int, str]]]:
+    """The syntax tree without positions, and each comment in order with the number of the innermost statement around it."""
+    tree = ast.parse(source)
+    spans = [(n.lineno, n.end_lineno or n.lineno) for n in ast.walk(tree) if isinstance(n, ast.stmt)]
+
+    def statement(line: int) -> int:
+        return max(((first, number) for number, (first, last) in enumerate(spans) if first <= line <= last), default=(0, -1))[1]
+
+    tokens = tokenize.tokenize(io.BytesIO(source).readline)
+    return ast.dump(tree), [(statement(t.start[0]), comment(t.string)) for t in tokens if t.type == tokenize.COMMENT]
 
 
 def difference(path: str, before: bytes, after: bytes) -> str | None:
@@ -53,8 +65,10 @@ def difference(path: str, before: bytes, after: bytes) -> str | None:
         return f"{path} cannot be parsed ({type(e).__name__})"
     if old_tree != new_tree:
         return f"{path} has another syntax tree: the code or a docstring changed"
+    if shebang(before) != shebang(after):
+        return f"{path} has another shebang line"
     if old_comments != new_comments:
-        return f"{path} has other comments: one was added, removed, reworded or reordered"
+        return f"{path} has other comments: one was added, removed, reworded, reordered or moved to another statement"
     return None
 
 
@@ -67,7 +81,8 @@ def compare(base: str, head: str, cwd: str | Path | None = None) -> tuple[list[s
     for meta, name in zip(fields[0::2], fields[1::2], strict=True):
         old_mode, new_mode, old_blob, new_blob, status = meta.decode().lstrip(":").split()
         path = name.decode(errors="surrogateescape")
-        if path.startswith("handoff/") or (path in PINNED_OR_STATUS and status == "M"):
+        if (path.startswith("handoff/") and not path.endswith(".py")) or (path in PINNED_OR_STATUS and status == "M"):
+            print(f"not compared: {path}")
             continue
         if not path.endswith(".py"):
             problems.append(f"{path} is no Python file: a formatting PR does not change it")
