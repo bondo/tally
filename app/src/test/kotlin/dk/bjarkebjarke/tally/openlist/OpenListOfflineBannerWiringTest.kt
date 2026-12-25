@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -299,6 +300,23 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         compose.onNodeWithText(GONE).assertIsDisplayed()
+    }
+
+    // trace: M2-213 SYNC-02.7
+    @Test
+    fun whatARestartLostWaitsWhileADialogIsOverTheOpenList() {
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        val model = ViewModelProvider(compose.activity)[OpenListViewModel::class.java]
+        listOf("Rename list", "Share with household", "Delete list").forEach { entry ->
+            compose.onNodeWithContentDescription("List menu").performClick()
+            compose.onNodeWithText(entry).performClick()
+            compose.runOnIdle { model.elsewhere.lostAfterRestart {} } // one message, however often it is found
+            compose.mainClock.advanceTimeBy(SHOWN_MS)
+            compose.onNodeWithText("Cancel").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Some changes could not be saved").assertIsDisplayed()
+        }
     }
 
     // trace: M3-24.6 LIST-01.1

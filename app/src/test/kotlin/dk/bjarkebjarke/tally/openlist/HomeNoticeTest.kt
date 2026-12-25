@@ -164,6 +164,16 @@ class HomeNoticeTest {
         }
 
     @Test
+    fun aMessageThatIsOverLeavesTheNewerOne() =
+        runTest {
+            openList()
+            denied(DeniedWrite.ItemRemoved, "l1")
+            denied(DeniedWrite.Rejected, "l1")
+            model.dismissNotice(OpenListNotice.ItemRemoved)
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+        }
+
+    @Test
     fun aDenialWithNoMessageShowsNothing() =
         runTest {
             listOf(DeniedWrite.Benign, DeniedWrite.Stale, DeniedWrite.Superseded).forEach { denied(it) }
