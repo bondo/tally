@@ -20,7 +20,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val NAME = "Anna Margrethe Jensen Mikkelsen"
+private const val NAME = "Anna Margrethe Elisabeth Jensen-Mikkelsen Sørensen"
+private const val MIN_BODY_PX = 96f
 private const val FAR = 100_000f
 
 /**
@@ -53,6 +54,8 @@ class HouseholdManageDialogOverflowTest {
 
         fun scroll() = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         (scroll().maxValue() > 0f) shouldBe true
+        // A long name must not leave the title so tall that there is nothing to scroll in.
+        (body.fetchSemanticsNode().boundsInRoot.height >= MIN_BODY_PX) shouldBe true
         body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
         compose.waitForIdle()
         scroll().value() shouldBe scroll().maxValue()
