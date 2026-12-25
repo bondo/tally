@@ -19,7 +19,8 @@ import kotlin.concurrent.thread
  * in order: a link with a slow answer (M2-166). Bytes to the server are held only by [stall]. Between [cut] and
  * [restore] it is a lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through
  * to the server (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
- * With [framed], for a server that speaks HTTP/2 without TLS, [loseFromServer] makes a listener lag (M2-299).
+ * With [framed], for a server that speaks HTTP/2 without TLS, [loseFromServer] makes a listener lag (M2-299) and
+ * [holdToServer] keeps one request stream back while the others pass (M2-228).
  */
 class SlowLink(
     private val host: String,
@@ -36,12 +37,16 @@ class SlowLink(
 
     private val awaited = AtomicReference<Awaited?>(null)
     private val frames = ServerFrames()
+    private val toServer = AtomicReference<HeldStream?>(null)
 
     /**
      * From now on the server's gRPC messages that hold [text] (ASCII) on a stream it has used before never reach the
      * client: a listener that hears no more of a change, while calls opened from here on are answered.
      */
     fun loseFromServer(text: String) = frames.lose(text)
+
+    /** The client's stream that next sends [text] (ASCII) waits from then till [HeldStream.release]; needs [framed]. */
+    internal fun holdToServer(text: String) = HeldStream(text).also(toServer::set)
 
     private class Awaited(
         val text: String,
@@ -109,6 +114,7 @@ class SlowLink(
     ) {
         val buffer = ByteArray(BUFFER_BYTES)
         var seen = ""
+        val out = upstream.getOutputStream().let { if (framed) ClientFrames(it, toServer) else it }
         while (true) {
             val count = client.getInputStream().read(buffer)
             if (count < 0) break
@@ -118,7 +124,7 @@ class SlowLink(
             if (found != null && awaited.compareAndSet(found, null)) found.run()
             seen = seen.takeLast(KEPT_CHARS)
             while (stalled) Thread.sleep(STALL_POLL_MS)
-            upstream.getOutputStream().write(buffer, 0, count)
+            out.write(buffer, 0, count)
         }
     }
 

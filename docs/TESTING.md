@@ -163,7 +163,7 @@ Format: *explore* a target *with* resources *to discover* information. 30 to 60 
 milestone's R10 issue (M2-O2 for M1 and M2), findings as `feedback` issues as today. No new owner task: the owner picks the
 charters for each R10 run, at most three; a charter that names acceptance lines counts for E1 and E3 once run. The Lines
 column holds line ids (`trace_check.py` reads it) and only lines no automated test can reach: a real mail, a real Google
-account, the share sheet, felt scrolling. A line a test traces counts as traced; a charter with no such line (C5, C8) has an empty cell.
+account, the share sheet, felt scrolling. A line a test traces counts as traced; a charter with no such line (C5, C8, C9) has an empty cell.
 
 | # | Explore | With | To discover | Lines |
 |---|---|---|---|---|
@@ -175,6 +175,7 @@ account, the share sheet, felt scrolling. A line a test traces counts as traced;
 | C6 | Danish at 200 % with TalkBack, dark theme | system font size, TalkBack | cut-off text, reading order, missing labels | LANG-01.2, LANG-02.1 |
 | C7 | a 300-item collection list | a list filled from a file, a mid-range phone | scrolling, check speed, progress, sorting | ITEM-05.4 |
 | C8 | leaving, removal and ownership handover | three accounts in one household | which lists go and stay, what each member sees | |
+| C9 | starting and packing a trip (M4-O3) | two phones, a shared trip of about 60 lines, then one started in airplane mode | how long until the other phone shows all of it, missing or doubled lines, both phones ticking at once | |
 
 ## 8. Coverage on the status page
 
