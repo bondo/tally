@@ -286,6 +286,7 @@
     <string name="lists_private">Private</string>
     <string name="lists_shared">Shared</string>
     <string name="lists_read_only">Read-only</string>
+    <string name="lists_pinned">Pinned</string>
     <!-- Under a list's name; %1$s is the member who shared it. -->
     <string name="lists_shared_by">Shared by <xliff:g id="member_name" example="Anna">%1$s</xliff:g></string>
     <string name="new_list_title">New list</string>
