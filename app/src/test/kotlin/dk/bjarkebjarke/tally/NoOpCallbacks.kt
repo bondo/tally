@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.home.Heard
 import dk.bjarkebjarke.tally.home.HomeScreen
 import dk.bjarkebjarke.tally.home.ListsActions
 import dk.bjarkebjarke.tally.home.ListsUiState
@@ -41,8 +42,9 @@ fun HomeScreenNoOps(
     notice: HomeNotice? = null,
     onRetry: () -> Unit = {},
     onShowType: (ListTypeFilter) -> Unit = {},
+    heard: Heard = Heard(),
 ) = HomeScreen(
-    ListsActions(onCreateList, onSort, onRetry, onShowType, {}),
+    ListsActions(onCreateList, onSort, onRetry, onShowType, {}, heard),
     onOpenList,
     onHousehold,
     modifier,

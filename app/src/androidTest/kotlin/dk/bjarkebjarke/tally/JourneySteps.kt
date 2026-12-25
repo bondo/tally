@@ -343,7 +343,10 @@ class JourneySteps(
             has(res)
         }
 
-    fun awaitTag(tag: String) = await("the tag \"$tag\"") { hasTag(tag) }
+    fun awaitTag(
+        tag: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ) = await("the tag \"$tag\"", timeoutMs) { hasTag(tag) }
 
     fun text(res: Int): SemanticsNodeInteraction = compose.onNodeWithText(context.getString(res))
 
