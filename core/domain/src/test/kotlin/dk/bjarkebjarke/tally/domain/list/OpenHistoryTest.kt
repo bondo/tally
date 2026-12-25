@@ -611,6 +611,7 @@ class OpenHistoryTest :
             val milk = phone.items.getValue(MILK)
             val add = phone.history.note(MILK, null, Add(milk.values))
             phone.history.denied(add)
+            phone.seen(null) // her removal from before it
             phone.history.settled(add)
             phone.history.resent(add)
             phone.history.plan(phone.undo().last(), milk, null, 1) shouldBe StepPlan.ChangedSince
@@ -629,6 +630,26 @@ class OpenHistoryTest :
             phone.seen(ticked)
             history.settled(add)
             phone.undo().map { history.plan(it, ticked, null, 1) }.first() shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("an item that went and came back twice before my removal: what I did after that is still a step") {
+            val phone = OpenPhone()
+            val history = phone.history
+            val ticked = phone.ticked()
+            val remove = Remove(ticked.values, mine = false)
+            val ids = listOf(remove, Add(ticked.values), remove).map { history.note(MILK, ticked, it) }
+            phone.seen(null, ticked, null, ticked)
+            listOf(null, ticked, null).zip(ids).forEach { (now, id) ->
+                phone.seen(now)
+                history.settled(id)
+            }
+            for (now in listOf(null, ticked, null)) {
+                val step = phone.undo().last()
+                val undo = history.plan(step, now, null, 0).shouldBeInstanceOf<StepPlan.Write>()
+                history.settled(history.note(MILK, now, undo.change, undoes = step.id))
+            }
+            history.plan(phone.undo().single(), ticked, null, 1) shouldBe StepPlan.ChangedSince
         }
 
         // trace: M3-04.1.1 ITEM-06.3
@@ -662,6 +683,19 @@ class OpenHistoryTest :
             }
             both(Remove(ticked.values, mine = false), Add(ticked.values), listOf(null, null, ticked, ticked))
             both(SetHave(false), SetHave(true), listOf(ticked.copy(have = false), ticked))
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("my older steps stay when I remove an item once more and a snapshot from before that comes late") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val remove = Remove(ticked.values, mine = false)
+            phone.mine(MILK, remove)
+            phone.mine(MILK, Add(ticked.values))
+            phone.deliver()
+            phone.mine(MILK, remove)
+            phone.seen(ticked)
+            repeat(4) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
         }
 
         // trace: M3-04.1.1 ITEM-06.3
