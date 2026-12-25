@@ -5660,14 +5660,26 @@ notes = "Not in the security-rules, sync-merge or release area: it only reads. M
 
 [[task]]
 id = "M3-24.3"
-title = "Domain: the lines of the log: kinds, days, many checks in a row, where it starts"
+title = "Domain: the lines of the log: kinds, days, where it starts"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.2.2", "M3-O9"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. LogLines in core/domain: from M3-24.2.2's changes, the typed lines a screen words, each under its day in the phone's time zone, what is not sent first, the end of the log and the creator's divider. LIST-08.1, .2, .4, .6 to .8, .10. Many in a row are M3-24.3.1"
+
+
+[[task]]
+id = "M3-24.3.1"
+title = "Domain: the lines of the log: many checks in a row"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.2.2", "M3-O9"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind (never a move, H12); days in a given time zone, with the unconfirmed changes as a day of their own, first and without a time (H21); an add that is an Undo or Redo as put back, an add with its years and check, also inside a run (flow.md 5.2); runs of three or more of one kind by one person, all changes without a name counting as one person's (H21); the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change, a run without a name out of two logs, a run cut by someone else's change, by an Undo and by the end of what is loaded"
+depends_on = ["M3-24.3"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H21, flow.md 5.2. Source: commit 3630ba63d07d863a4c85e20de2cc53985e801597 (branch m3/change-log-24-3, also in the history of M3-24.3's PR) has LogLines.kt and LogLinesTest.kt with the runs: take RunKind, LogRow.Run and the grouping in rows, with their tests, onto M3-24.3's files. Runs of three or more of one kind by one person on one day, all changes without a name counting as one person's; an Undo or Redo is in none; the divider cuts a run; open at the end of what is loaded. An add keeps its years and check inside a run. LIST-08.5, .8. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change (a run across 01:00 UTC on 28 March, not only the midnight cuts), a run without a name out of two logs, a run cut by someone else's change, by an Undo, by a tick without an item's name and by the end of what is loaded. From the self-review of M3-24.3: also assert what replaces the changed tail in the reading-more property, with a shared viewer"
 
 
 [[task]]
@@ -5678,8 +5690,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.3"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. A port in core/domain: open and older, with the lines of M3-24.3 and typed answers (offline with gaps, offline with nothing on the phone, the list lost, a first or an older page that could not be read, H20, which never takes away the lines given before); its fake in core/testing, which holds several members' logs, a share, a stop, a new share and someone who leaves and comes back (H19), a log whose read fails, and an unsent change that is then sent or refused: its line, and no other, follows it while the log is open (H22); and the contract tests that M3-24.4.1 runs against Firestore too. HouseholdMember gets joinedAt, with an emulator test beside FirestoreHouseholdDetails' (the integration level). LIST-08.1 to .3, .6 to .12. M3-24.5 can start on the fake. About 200 lines"
+depends_on = ["M3-24.3.1"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H19, H20, H22. A port in core/domain: open and older, with the lines of M3-24.3 and M3-24.3.1 and typed answers (offline with gaps, offline with nothing on the phone, the list lost, a first or an older page that could not be read, H20, which never takes away the lines given before); its fake in core/testing, which holds several members' logs, a share, a stop, a new share and someone who leaves and comes back (H19), a log whose read fails, and an unsent change that is then sent or refused: its line, and no other, follows it while the log is open (H22); and the contract tests that M3-24.4.1 runs against Firestore too. HouseholdMember gets joinedAt, with an emulator test beside FirestoreHouseholdDetails' (the integration level). LIST-08.1 to .3, .6 to .12. M3-24.5 can start on the fake. About 200 lines"
 
 
 [[task]]
