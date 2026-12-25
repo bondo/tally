@@ -690,6 +690,7 @@ class CiWiring(unittest.TestCase):
         moved = body.replace(block, "", 1).rstrip("\n") + "\n" + block
         self.assertIn("pit-part: cache step is not before the Gradle step that runs PIT", wiring_problems(text.replace(body, moved, 1)))
 
+    # trace: M2-309
     def test_pit_runs_in_its_own_job_and_the_unit_job_leaves_it_out(self):
         # M1-213.5: PIT moved from the unit job (koverVerify depends on it) to the pit job; every way of putting it back or losing it is flagged.
         text = ci_text()

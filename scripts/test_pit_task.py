@@ -381,6 +381,7 @@ class BoxTest {
 """
 
 
+# trace: M2-309
 class PitPartTest(unittest.TestCase):
     """M2-309: `-Ptally.pitest.part=i/n` mutates part i of n of the classes, so CI runs the parts side by side. A class belongs to the
     part its outer class's name hashes to, so the parts share no mutant and together they are the whole run's."""

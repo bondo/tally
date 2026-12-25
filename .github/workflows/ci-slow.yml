@@ -21,13 +21,14 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false
 
 jobs:
-  # M1-213.5: PIT (415 to 812 s, most of what the unit job took) has its own jobs, so it runs beside the unit tests, not after them. The unit
-  # job leaves it out of koverVerify with -x; these run only that task, with the same threshold, mutators and targets. The check reports on
-  # every ready PR (scripts/test_ci_scope.py). The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
+  # M1-213.5: PIT (415 to 812 s, most of what the unit job took) has its own job, so it runs beside the unit tests, not after them. The unit job
+  # leaves it out of koverVerify with -x; this job runs only that task, with the same threshold, mutators and targets. No `if:` or `needs:`
+  # (scripts/test_ci_scope.py), so the check reports on every PR. The history is M1-213.4's (see PitestPlugin.kt): a pull request reads the
   # latest of its own ref or of main and reuses the results of classes and tests that did not change; main reads none and runs every mutant.
   # The key is new on every run (an entry is never overwritten) and GitHub scopes caches by ref, so a pull request's entry is never read by main.
   # 7956734919: the draft `if:` below is the exception to the no-`if:` rule above.
   # M2-207.1: so is the Gradle step's, which a PR that changes no PIT input skips.
+  # M2-309: "this job" above is now the `pit-part` jobs, and `pit` needs them.
   # M2-309: three parts side by side, one job near its 30 minutes before. Each mutates a third of the classes, by name (PitestPlugin.kt), with all their
   # tests and the threshold on that third, and keeps its own history. `pit` below is the required check.
   pit-part:
