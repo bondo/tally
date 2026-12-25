@@ -116,6 +116,32 @@ class HandOrderTest :
             HandOrder(listOf("a", "b", "c", "d"), back).ids(items, new) shouldBe listOf("a", "b", "c", "d", "n", "m")
         }
 
+        test("an unconfirmed add moved up writes itself and the unconfirmed adds it passes, no other row") {
+            val items = abc + handItem("n", 10) + handItem("m", 11)
+            val new = setOf("n", "m")
+            val move = started.move(items, "m", Drop.Above("a"), new)!!
+            move.places.keys shouldBe setOf("m", "n")
+            val after = HandOrder(listOf("a", "b", "c", "d"), move.places)
+            after.ids(items, new) shouldBe listOf("m", "a", "b", "c", "d", "n")
+            val back = move.places + ("m" to move.before!!)
+            HandOrder(listOf("a", "b", "c", "d"), back).ids(items, new) shouldBe listOf("a", "b", "c", "d", "n", "m")
+        }
+
+        test("Undo of a move that wrote no other unconfirmed add takes the entry out, so no clock guess is stored") {
+            val items = abc + handItem("n", 10)
+            val move = started.move(items, "n", Drop.Above("a"), setOf("n"))!!
+            move.places.keys shouldBe setOf("n")
+            move.before shouldBe null
+        }
+
+        test("an item removed and brought back keeps its place, also after another move") {
+            val placed = started.move(abc, "d", Drop.Below("a"))!!.places
+            val order = HandOrder(listOf("a", "b", "c", "d"), placed)
+            val without = abc.filter { it.id != "d" }
+            val later = applied(placed, order.move(without, "c", Drop.Above("a"))!!)
+            HandOrder(listOf("a", "b", "c", "d"), later).ids(abc) shouldBe listOf("c", "a", "d", "b")
+        }
+
         test("more than 500 entries without an item are taken out, 500 are kept") {
             fun orphans(n: Int) = (1..n).associate { "gone$it" to "1" }
             HandOrder(emptyList(), orphans(500)).move(abc, "d", Drop.Above("a"))!!.takeOut.shouldBeEmpty()

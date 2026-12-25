@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.list
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -82,14 +83,18 @@ class HandOrderPropertyTest :
             several shouldBeGreaterThan 0
         }
 
-        test("one place is written when no two places are tied or full and every add is confirmed") {
+        test("with no tie or full gap a move writes the moved item and unconfirmed adds only") {
             checkAll(RUNS, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val items = (0 until rnd.nextInt(2, 9)).map { handItem("i$it", it.toLong()) }
-                val order = HandOrder(items.map { it.id }.shuffled(rnd), emptyMap())
+                val start = items.map { it.id }.filter { rnd.nextInt(4) > 0 }.shuffled(rnd)
+                val unconfirmed = items.map { it.id }.filter { it !in start && rnd.nextBoolean() }.toSet()
                 val (id, anchor) = items.map { it.id }.shuffled(rnd)
-                val move = order.move(items, id, Drop.Above(anchor))
-                (move?.places?.size ?: 1) shouldBe 1
+                val move = HandOrder(start, emptyMap()).move(items, id, Drop.Above(anchor), unconfirmed)
+                if (move != null) {
+                    (move.places.keys - id - unconfirmed) shouldBe emptySet()
+                    move.places.keys shouldContain id
+                }
             }
         }
 
@@ -106,7 +111,8 @@ class HandOrderPropertyTest :
                 val merged = case.placed + one + two
                 val written = one.keys + two.keys
                 case.ids(merged) - written shouldBe case.ids() - written
-                case.ids(merged) shouldBe case.ids(case.placed + one + merged.filterKeys { it in two })
+                val other = HandOrder(case.start, merged)
+                other.sort(case.items.shuffled(rnd), case.unconfirmed).map { it.id } shouldBe case.ids(merged)
             }
         }
     })
