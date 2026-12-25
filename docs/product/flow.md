@@ -246,7 +246,7 @@ tests):
 
 ### 4.1 Starting a trip
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90, 96 to 101, 106, 113 and 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
+For M4, **a draft until the owner approves it** (M4-O2). Wireframes 87 to 90, 96 to 101, 106 and 112 to 114; the rules behind it are K1 to K17 in [M4](../milestones/M4.md).
 
 ```mermaid
 flowchart TD
@@ -268,11 +268,11 @@ flowchart TD
 * **Two ways in:** the type "Trip" when I create a list, and the button on an open packing list. In the dialog the button says "Next" while Trip is chosen, as a trip needs more than a name; the name typed there comes along, also when it is empty.
 * **The packing list** is filled in when I come from one or have only one; otherwise I choose. The choice is a dialog like the sort order's: every packing list I can see, by name, the archived ones last and marked "Archived". One made by a newer app version (LIST-01.8) is not
   offered, and has no "Start a trip". An empty one gives an empty trip.
-* **At first** (113) Trip name holds what I typed in New list, and is empty when I come from a packing list: a trip named like its list would look the same on Lists. Nights and People are empty, as they cannot be changed later and a guess is easy to miss. With no packing list chosen the line under that field says "Choose a packing list"; once one is, how many items it has and who can see it.
+* **At first** (113) Trip name holds what I typed in New list, and is empty when I come from a packing list: two rows with the same name are easy to mix up on Lists. Nights and People are empty, as they cannot be changed later and a guess is easy to miss. With no packing list chosen the line under that field says "Choose a packing list"; once one is, how many items it has and who can see it.
 * **After "Start trip"** (114) the button and all fields are off until the trip opens or a message shows, so a second tap makes no second trip and what I typed is what the trip gets. While the server is asked, 10 seconds at most, a line above the button says "Reading the packing list…"; there is no spinner. After a message everything can be changed again, and what I typed is still there. Back before the trip opens stops it and makes no trip. Back from the new trip goes to where I started: the packing list or Lists.
 * **The message about the phone's copy** always shows when it was used, also for a private packing list. It goes by itself.
 * **An unfinished trip:** the message is on the Lists screen, or on the first screen after the start, and stays until I act or dismiss it. "Start again" opens the form as at first, without a name.
-* **On the Lists screen, and in Archived,** every row now starts with the icon of its type, and the pin stays before the arrow (03), so a trip and its packing list are told apart at a glance and the names line up. A packing list shows how many items are on it, a trip how many are packed. The type filter has both types (LIST-07.6).
+* **On the Lists screen, and in Archived,** every row now starts with the icon of its type, so a trip and its packing list are told apart at a glance and the names line up. On Lists the pin stays before the arrow (03). A packing list shows how many items are on it, a trip how many are packed. The type filter has both types (LIST-07.6).
 * **TalkBack:** the title is a heading. The packing list field is read as a button with its name and the chosen list, or "Choose a packing list". When "Start trip" finds errors, the focus goes to the first wrong field. The line above the button, about reading or the connection, is a polite live region.
 * **At a large font** the form scrolls, and Nights and People stand under each other when they do not fit side by side.
 
@@ -579,7 +579,7 @@ Every text is one whole string per language. The messages for Undo and Redo of a
 
 ### 5.4 Packing lists and trips
 
-For M4, **a draft until the owner approves it** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 112. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
+For M4, **a draft until the owner approves it** (M4-O2). Wireframes 91 to 95, 102 to 105 and 107 to 111. Both are lists: what sections 4 to 6 say holds for them too, except for what is here.
 
 ```mermaid
 flowchart TD

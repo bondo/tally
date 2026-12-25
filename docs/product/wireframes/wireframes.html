@@ -1075,7 +1075,7 @@ const SCREENS = [
     f: s => typedLists(s, { overlay: sortMenu(s) }) },
   { id: '89', t: 'New list, a packing list', draft: true, refs: 'PACK-01.1, LIST-02, M4. The dialog of today with two more types. Create makes a private, empty packing list and opens it (92).',
     f: s => typedLists(s, { overlay: newListDialog(s, 'packing', 'Camping') }) },
-  { id: '90', t: 'New list, a trip', draft: true, refs: 'TRIP-01.1, M4. One of the two ways to a trip; the other is the button on a packing list (91). A trip needs more than a name, so the button says Next and opens Start a trip (96) with the name typed here. Nothing is made yet.',
+  { id: '90', t: 'New list, a trip', draft: true, refs: 'TRIP-01.1, M4. One of the two ways to a trip; the other is the button on a packing list (91). A trip needs more than a name, so the button says Next and opens Start a trip (113) with the name typed here. Nothing is made yet.',
     f: s => typedLists(s, { overlay: newListDialog(s, 'trip', TRIP_NAME) }) },
   { id: '91', t: 'A packing list', draft: true, refs: 'PACK-01.1 to PACK-01.5, M4. No boxes, as it is never packed itself, and so no filter: "Start a trip" stands in its place. Under a name: how it is counted. "8 in all" is the same for every trip; nothing under the name means 1. Tap a row to edit it. Undo, Redo and the menu are as on every list.',
     f: s => packList(s) },
