@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import kotlin.random.Random
@@ -57,6 +56,8 @@ class HandOrderScaleTest :
             run.move(wanted[0], Drop.Above(run.order().first()))
             wanted.zipWithNext().forEach { (above, id) -> run.move(id, Drop.Below(above)) }
             run.order() shouldBe wanted
+            // K4: the second place is first needed at move 260.
+            run.sizes.indexOfFirst { it > 1 } shouldBe 259
             run.sizes.max() shouldBe 2
         }
 
@@ -72,7 +73,8 @@ class HandOrderScaleTest :
                 val now = run.order()
                 now.indexOf(below) shouldBe now.indexOf(above) + 1
             }
-            run.sizes.indexOfFirst { it > 1 } shouldBeGreaterThan 200
-            run.sizes.max() shouldBeLessThanOrEqual 600
+            // K4: the gap runs out at move 277.
+            run.sizes.indexOfFirst { it > 1 } shouldBe 276
+            run.sizes.max() shouldBe 15
         }
     })
