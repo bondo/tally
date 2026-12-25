@@ -4754,7 +4754,7 @@ risk_class = "C"
 depends_on = []
 notes = "docs/FOLLOW-UPS.md section 8"
 
-# ---------------------------------------------------------------- M4 packing lists and trips (docs/milestones/M4.md; waits for M3 through M4-02)
+# ---------------------------------------------------------------- M4 packing lists and trips (docs/milestones/M4.md; waits for M3 through M4-02, but for M4-03, M4-04, M4-05 and M4-05.1: 8069065022)
 
 [[task]]
 id = "M4-01"

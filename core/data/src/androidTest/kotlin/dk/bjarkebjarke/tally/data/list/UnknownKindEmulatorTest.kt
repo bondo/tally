@@ -166,8 +166,12 @@ class UnknownKindEmulatorTest {
             }
             assertEquals(before, written(shared) + written(private))
 
-            // Only the type hid it: Bob sees the same list, with its items, once it is one the app knows.
+            // Only the type hid them: the same lists show, with their items, once they are of one the app knows.
             makeKnown(shared)
+            makeKnown(private)
+            on.signIn("Ann")
+            assertEquals(setOf(known, shared, private), overview(known, shared, private))
+            assertEquals(2, (opened(private) as OpenList.Open).items.size)
             on.signIn("Bob")
             assertEquals(setOf(known, shared), overview(known, shared))
             assertEquals(setOf(known, shared), exported())
@@ -265,6 +269,7 @@ class UnknownKindEmulatorTest {
             assertEquals(mapOf("Ann 0" to both("Ann"), "Bob 1" to both("Bob")), authors(anns))
 
             makeKnown(anns)
+            on.signIn("Ann") // the phone's copy still holds the old type, and an open list shows the copy first
             val gone = mapOf("Ann 0" to both("Ann"), "Bob 1" to listOf(null, null))
             coroutineScope {
                 val screen = launch { items.open(anns).collect {} }
