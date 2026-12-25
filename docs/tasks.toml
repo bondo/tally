@@ -6383,12 +6383,12 @@ notes = "Same recipe as M6-05.20: re-rank the whole tree first, leave out the fi
 id = "M6-05.22"
 title = "ruff format, chunk 22: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.21"]
-notes = "Same recipe as M6-05.21: re-rank the whole tree first, leave out the files of M6-05.1.1.5 and M6-05.1.1.6, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. Run the pre-push guard on the committed reformat before pushing (M6-05.21 found a file it refuses). If every remaining eligible file would put the PR above 500 counted lines or is in an open PR, stop and report instead. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+notes = "Dropped: M2-294 replaces the chunk chain (owner decision 8065516845 on #1542)."
 
 [[task]]
 id = "M6-03"
@@ -8877,18 +8877,139 @@ risk_class = "A"
 depends_on = ["M2-213.2"]
 notes = "Follow-up #1432 (finding R1-03 of #1428, with part (b) of its second review's S1-02). area:sync-merge. Tests only: the code is right in every case. In LostAfterRestartEmulatorTest, and one component case in LostAfterRestartTest"
 
+[[task]]
+id = "M2-303"
+title = "Shrink docs/tasks.toml before it reaches the guard's 1 MB limit"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Found in M2-294: main was at 1,033,716 of 1,048,576 bytes on 2026-12-25; above it guards.sh refuses every push that changes the file. For example, move the notes of done rows out of the file; scripts/tasks.py and the tooling still read every id and status. Test first. Tooling env"
+
 # slot 4
 
 [[task]]
 id = "M2-294"
 title = "Tooling: format the remaining Python files in about ten mechanical PRs, then check it in CI (issue 40)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T9 of docs/reviews/tooling-review-1.md. Replaces the chain of about 400 lines per PR: when this row starts, its first PR sets the open chunk row (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1) dropped, so the two never run side by side. 46 files, 12,657 changed lines; the guard allows 1,500 per PR with big-pr, so about three PRs for the 11 files that are not process files (4,323 lines) and seven for the 35 process files (8,334; owner merge), one derived row each, with nothing but the output of ruff format and, for scripts/merge_ready.py, its line in scripts/hooks/guard.pins. scripts/hooks/test_guards_sh.py alone is 1,645 lines: format it in two PRs with ruff format --range. Test first: a script compares the syntax trees before and after and fails on any difference (tried on 2026-12-24: no difference in 46 files). The last PR wires ruff format --check. M6-05.1.1.5 (one file that guards.sh refuses) stays parked and is left out unless the owner decides it. Start when few PRs that change scripts/ are open. Tooling env"
+notes = "First PR done (owner decision 8065516845 on #1542): scripts/format_same_tree.py and rows .1 to .10. Recipe for .1 to .9: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to .10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: merge, take its file, format again. Tooling env"
+
+[[task]]
+id = "M2-294.1"
+title = "ruff format, PR 1 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1375 lines: scripts/{test_ci_scope,test_approve_facts,test_agent_definitions,test_ui_halves}.py. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.2"
+title = "ruff format, PR 2 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1298 lines: scripts/{test_agent_metrics,test_orch_wake,test_process_docs}.py. test_orch_wake: one noqa E731 comment moves; move it back. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.3"
+title = "ruff format, PR 3 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1375 lines: scripts/hooks/{test_guards_cli_flags,test_guards_runner_options}.py. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.4"
+title = "ruff format, PR 4 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1399 lines: scripts/test_merge_ready.py, scripts/hooks/test_settings_permissions.py. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.5"
+title = "ruff format, PR 5 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-294"]
+notes = "About 1389 lines: scripts/merge_ready.py, scripts/hooks/{pretooluse_guard,test_guard_pathname,test_guard_unevaluated,test_context_guard}.py. Also set the merge_ready.py line of scripts/hooks/guard.pins to the new hash (the reviewer recomputes it). Merge main as ORCHESTRATION 7.1 says for the guard. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.6"
+title = "ruff format, PR 6 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1338 lines: scripts/hooks/{test_prepush_scope,test_guard_mark_ready,test_guards_yaml_fold,test_guard_round2,test_stop_verify_guard,test_guard_runners}.py. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.7"
+title = "ruff format, PR 7 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 817 lines: first half of scripts/hooks/test_guards_sh.py (1645, above the limit). Use ruff format --range=1-2650 (moved so the halves stay about equal); no --check on this half. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.8"
+title = "ruff format, PR 8 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294.7"]
+notes = "About 828 lines: the rest of scripts/hooks/test_guards_sh.py. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.9"
+title = "ruff format, PR 9 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1354 lines: scripts/hooks/{test_guard_merge_ready,test_guard_pins,test_guards_annotations,test_guard_forms,test_pretooluse_guard,test_guard_actionlint,test_guard_hardening,test_golden_label,test_guard_round1,test_guard_update_branch,test_guard_hardening2,test_guard_hardening4,test_settings_hooks,test_guard_hardening6,test_gitenv_isolation,test_run_parallel,test_prepush_hook}.py. Start after PR 1569 (mypy, three of these files) has merged. Recipe: notes of M2-294."
+
+[[task]]
+id = "M2-294.10"
+title = "Check ruff format on the whole tree in CI (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294.1", "M2-294.2", "M2-294.3", "M2-294.4", "M2-294.5", "M2-294.6", "M2-294.7", "M2-294.8", "M2-294.9"]
+notes = "Test first: verify.sh and ci.yml python-lint run ruff format --check on every tracked .py file except scripts/test_check_pit_config.py (M6-05.1.1.5) and scripts/test_check_build_guards.py (M6-05.1.1.6), named in the check and not in ruff.toml; an unformatted file or a third exception fails. It replaces scripts/test_ruff_format_chunk6.py (also its mypy.ini section and test_lint_python.py entry). Format what drifted, in its own commit. Tooling env"
 
 [[task]]
 id = "M2-244"
@@ -11565,4 +11686,3 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.2"]
 notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of PR #1527 (git fetch origin pull/1527/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
-
