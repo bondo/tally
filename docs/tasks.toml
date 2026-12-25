@@ -9343,12 +9343,13 @@ notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made 
 id = "M2-304"
 title = "Lists rows: no dot left at the end of a wrapped line at 200 % font (#769)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
 issue = 769
+pr = 1598
 notes = "Follow-up from #749 (R1-03). The separator wraps with the part that follows it. The Lists goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label."
 
 # slot 5
