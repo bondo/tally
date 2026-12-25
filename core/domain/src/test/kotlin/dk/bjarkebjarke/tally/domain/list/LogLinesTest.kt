@@ -98,7 +98,16 @@ private fun world(rnd: Random): List<LoggedChange> {
                 n,
                 if (n < 3 && rnd.nextInt(4) == 0) null else at,
                 what,
-                listOf(Who.Me, Who.Me, Who.Me, Who.Me, Who.Me, Who.Me, Who.Nobody, Who.Member("anna")).random(rnd),
+                listOf(
+                    Who.Me,
+                    Who.Me,
+                    Who.Me,
+                    Who.Me,
+                    Who.Me,
+                    Who.Nobody,
+                    Who.Member("anna"),
+                    Who.Member("bo"),
+                ).random(rnd),
                 if (rnd.nextInt(12) == 0) listOf(StepMark.Undo, StepMark.Redo).random(rnd) else null,
             ).copy(logId = if (rnd.nextBoolean()) "a" else "b")
         if (rnd.nextInt(15) == 0) made.unnamedItem() else made
@@ -205,6 +214,11 @@ class LogLinesTest :
                 val text = read(listOf(change(1), change(2), cut, change(4), change(5)))
                 text.shape() shouldBe listOf("day $TODAY", "1", "2", "3", "4", "5")
             }
+        }
+
+        test("two members' changes are never one run") {
+            val people = listOf("anna", "anna", "bo").mapIndexed { i, uid -> change(i, who = Who.Member(uid)) }
+            read(people).shape() shouldBe listOf("day $TODAY", "0", "1", "2")
         }
 
         test("a move, which is not shown, does not cut a run") {
