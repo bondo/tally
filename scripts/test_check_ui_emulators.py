@@ -148,6 +148,11 @@ class Wiring(unittest.TestCase):
             "process-death task is the debug one": (PD_TASK, ":processdeath:connectedDebugAndroidTest"),
             "the app part names no processdeath results": (" processdeath/build/outputs", ""),
             "report upload skips the process-death report": ("            processdeath/build/reports/androidTests\n", ""),
+            # M2-242.1 (#1466): the per-test logcat of every module, and one artifact per part and attempt.
+            "report upload skips the app logcat": ("            app/build/outputs/androidTest-results\n", ""),
+            "report upload skips the data logcat": ("            core/data/build/outputs/androidTest-results\n", ""),
+            "report upload skips the process-death logcat": ("            processdeath/build/outputs/androidTest-results\n", ""),
+            "a re-run cannot upload its logcat": ("-${{ github.run_attempt }}", ""),
             # M2-120.2: the connect retries are shown on every run, from all three modules.
             "no retry report": ("scripts/emulator_retries.py", "scripts/nothing.py"),
             "retry report only on failure": (
@@ -176,6 +181,22 @@ class Wiring(unittest.TestCase):
                 fixture.single(ROOT, self.root)
                 placed = ["job ui-part is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui-part job" else []
                 self.assertEqual(self.mutated(CI, old, new), [*placed, c.PART_PROBLEM])
+
+    # trace: M2-242.1
+    def test_a_failed_part_uploads_the_logcat_of_every_output_directory_it_runs(self) -> None:
+        # Read from the real workflow, not from EXPECTED_PART: a module added to a part must add its logcat too.
+        _name, text, _placed = c.ci_jobs.find(c.ci_jobs.read(ROOT), "ui-part")
+        job = yaml_load.safe_load(text)["jobs"]["ui-part"]
+        uploads = [s for s in job["steps"] if s.get("name") == "connected test reports"]
+        self.assertEqual([s.get("if") for s in uploads], ["failure()"])
+        paths = uploads[0]["with"]["path"].split()
+        outputs = [d for part in job["strategy"]["matrix"]["include"] for d in part["outputs"].split()]
+        self.assertTrue(outputs, "no part names an output directory")
+        for directory in outputs:
+            with self.subTest(directory):
+                self.assertIn(f"{directory}/androidTest-results", paths)
+        # An artifact name is used once per run: without the attempt a failed re-run of a part uploads nothing.
+        self.assertEqual(uploads[0]["with"]["name"], "connected-test-reports-${{ matrix.part }}-${{ github.run_attempt }}")
 
     # trace: M2-260.3
     def test_a_test_in_no_half_or_in_both_is_reported_by_name(self) -> None:
