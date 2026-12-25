@@ -421,7 +421,7 @@ class Rules(unittest.TestCase):
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("release-smoke", "ui-part", "unit", "static", "pit", "screenshots"):
+        for job in ("release-smoke", "ui-part", "ui", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
@@ -803,7 +803,7 @@ class Rules(unittest.TestCase):
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        # M2-97: the ui-part job has its one failure-only report upload; a second one, and one on the ui job behind it (M2-260), is flagged.
+        # The ui-part job has its failure-only report upload (M2-97) and the coverage of a half (M2-260); a third, and one on `ui`, is flagged.
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui-part"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
