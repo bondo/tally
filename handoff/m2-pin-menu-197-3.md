@@ -31,3 +31,13 @@ Pin and Unpin in the open list's menu, a message for each and for the limit, the
 - `ksp...Kotlin` failing with "Number of loaded files in snapshots differs": `./gradlew --stop`, delete
   `app/build/kspCaches` and `app/build/generated/ksp`.
 - main moved after the branch point (agents/, scripts/, firebase/test); merge it with a merge commit.
+
+## Split accepted by orchestrator #224 (its message, 2026-12-25; no stacking)
+1. View model and messages: branch `m2/pin-messages-197-3` from origin/main. Also in that PR: docs/tasks.toml and M2.md 8:
+   M2-197.3 becomes this part and is set done; two new rows (`scripts/tasks.py next-id`) for the row mark and for the menu
+   with PinListTest; the menu row depends on both others; M2-199.3 depends on the menu row. A string or function unused in
+   this part (lint) moves to the part that uses it.
+2. Row mark: own branch from origin/main, draft PR; goldens recorded and committed last and alone, no label added.
+3. Menu part: after 1 and 2 are merged. Keep `m2/pin-menu-197-3` as its source (no delete, no rewrite) and name its
+   commits in the new row's notes: 119db069 (tests), ba335d7e (implementation), plus the `xliff:g` fix after it.
+Not started here: the implementer of this branch is assigned this branch only.
