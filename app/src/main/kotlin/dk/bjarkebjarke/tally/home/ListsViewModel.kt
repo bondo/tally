@@ -120,6 +120,8 @@ class ListsViewModel
 
         private var told = 0 // across households, so that no notice passes for one already read out
 
+        val heard = Heard()
+
         // Counted: the screen behind a notice and the home itself overlap while one replaces the other.
         private val screens = MutableStateFlow(0)
 

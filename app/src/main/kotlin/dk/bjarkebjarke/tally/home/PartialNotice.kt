@@ -1,5 +1,9 @@
 package dk.bjarkebjarke.tally.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+
 /** The partial-read notice (LIST-01.9): TalkBack reads it again when [told] changes; [retrying], its button is off. */
 data class PartialNotice(
     val told: Int,
@@ -42,4 +46,12 @@ internal class NoticeEpisode(
     fun retryEnded() {
         told = told?.let { next() }
     }
+}
+
+/**
+ * The [PartialNotice] TalkBack has had: [told] is the last whose card left the screen. The view model holds it, as it
+ * numbers the notices: it lasts over a rotation and a visit to a list, and starts again with the numbers.
+ */
+class Heard {
+    var told by mutableIntStateOf(0)
 }
