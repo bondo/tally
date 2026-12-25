@@ -15,6 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,7 +62,7 @@ internal fun PasswordTextField(
         }
     OutlinedSecureTextField(
         state,
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().onPreviewKeyEvent { it.isUndoOrRedo() },
         label = label?.let { { it() } },
         trailingIcon = trailingIcon,
         supportingText = supportingText,
@@ -68,6 +73,12 @@ internal fun PasswordTextField(
         onKeyboardAction = onKeyboardAction,
     )
 }
+
+/**
+ * The chords a text field takes for undo and redo. A password field swallows them: they change its text without running
+ * the InputTransformation, which would leave the view model with a password the field no longer shows.
+ */
+private fun KeyEvent.isUndoOrRedo() = isCtrlPressed && (key == Key.Z || key == Key.Y)
 
 /** [submitOnDone] for a password field, which takes a [KeyboardActionHandler]. */
 internal fun passwordSubmitOnDone(
