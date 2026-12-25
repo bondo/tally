@@ -1107,6 +1107,15 @@ class DependencyGaps(Case):  # kind 1, M2-219.2
         ):
             self.changes("scripts/requirements-lint.txt", before, after)
 
+    def test_a_literal_placeholder_stands_for_no_version_or_checksum(self):
+        wrapper = "gradle/wrapper/gradle-wrapper.properties"
+        bumped = WRAPPER.replace("9.9.4", "9.10.0").replace("a" * 64, "b" * 64)
+        self.changes(wrapper, WRAPPER, bumped.replace("distributionSha256Sum=" + "b" * 64, "SUM"), bumped.replace("9.10.0", "VERSION"))
+        self.changes("scripts/requirements-lint.txt", PINS, PINS_BUMP.split("ruff")[0] + "ruff==VERSION HASHES\n    # via -r x.in\n")
+        self.changes(wrapper, WRAPPER, bumped + "\0")
+        self.changes("firebase/package.json", PACKAGE, PACKAGE.replace('"10.15.0"', '"VERSION"'))
+        self.changes(CATALOG, TOML, TOML.replace('"35.2.0"', '"VERSION"'))
+
     def test_a_merge_commit_swaps_no_checksum_of_a_lock_a_pin_or_the_wrapper(self):
         bumped = {**ROOT, "": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"b": "1"})}
         lock_texts = [json.dumps({"lockfileVersion": 3, "packages": x}, indent=2) for x in (ROOT, bumped)]
