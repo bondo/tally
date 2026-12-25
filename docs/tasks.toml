@@ -9619,6 +9619,17 @@ notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made 
 # slot 5
 
 [[task]]
+id = "M2-305"
+title = "Tooling: startup_measure.py taps Sign in only when the button has stopped moving"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1204, study in its last comment: tap only once the bounds are the same in two dumps in a row and read a typed field back; no second tap, no longer wait. #1204 stays open for its other sightings."
+
+[[task]]
 id = "M2-285"
 title = "Tooling review 1: fewer tokens, more reliability (docs)"
 milestone = "M2"
@@ -11998,4 +12009,3 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.2"]
 notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of PR #1527 (git fetch origin pull/1527/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
-
