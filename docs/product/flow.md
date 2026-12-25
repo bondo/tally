@@ -477,12 +477,13 @@ flowchart TD
 * **Where the choice is:** "Sort order" in the list's menu, with the current one under it, first among what changes the list for everyone. Not an icon in the top bar, which would take room from the list's name for something chosen
   once or twice per list, and not in the chip row, which is full with Missing, Have, Undo and Redo. It is there on an empty list too.
 * **The choice** opens a dialog like the list type's. A tap chooses at once and closes it; "Cancel" or the marked one changes nothing. On a shared list it says that the order is the same for everyone.
+  Its title is one word in Danish: when it is too wide for the dialog (large font, narrow phone), it takes the next smaller title style that fits, and never breaks inside the word (86).
 * **Messages:** choosing My order on a shared list says who it applies to. On a private list, and on going back, there is none, as the list itself shows it. The others' screens follow without a message.
 * **The handle** is at the end of the row, at least 48 dp at every font size, and the name wraps before it. Tapping the rest of the row still edits. No handle: a read-only list (80), only one row shown, or My order chosen
   but its order not yet on this phone (offline): the list then shows as sorted by name or year, My order is marked in the dialog, and the order comes by itself when online.
 * **Missing or Have on:** the handles are there, and a move goes past the hidden items, so each tap shows a change.
-* **The menu of the handle** closes after a move, and the row stays in view.
-* **Dragging:** only the handle starts it. Near an edge the list scrolls. The changes of others wait until the drop. When someone else removes the item meanwhile, the drag ends with "This item was removed" (the existing text).
+* **The menu of the handle** starts at the handle's lower edge, or ends at its upper edge when there is no room below, and the handle has the primary colour while it is open, so it is clear which item it moves. It closes after a move, and the row stays in view.
+* **Dragging:** only the handle starts it. Add item is hidden while a row is held, as it stands where a drag to the bottom ends. Near an edge the list scrolls. The changes of others wait until the drop. When someone else removes the item meanwhile, the drag ends with "This item was removed" (the existing text).
   It works with animations turned off.
 * **Undo of a move** whose item is gone since: "Not undone: someone else changed …", as for any change (section 5.1). Choosing the sort order is not undone.
 * **TalkBack:** the handle is a button named for its item. The four moves are actions of the row too, only the possible ones. After a move it says the name and the new number among the rows shown, and stays on the row. In the dialog

@@ -138,7 +138,7 @@
   .menu { position: absolute; z-index: 7; background: var(--surfaceContainer); border-radius: 4px; padding: var(--sp-s) 0; box-shadow: 0 4px 12px rgba(0,0,0,.22); min-width: 200px; max-width: 290px; }
   .menu .mi { display: flex; gap: var(--sp-m); align-items: flex-start; padding: var(--sp-m) var(--sp-m); min-height: var(--sz-minTouchTarget); }
   .menu .mi .ms { color: var(--onSurfaceVariant); } .menu .dis { opacity: .38; }
-  .menu .mi.danger, .menu .mi.danger .ms { color: var(--error); } .menu .disnote { display: block; margin-top: 2px; color: var(--onSurface); }
+  .menu .mi.danger, .menu .mi.danger .ms { color: var(--error); } .menu .disnote { display: block; margin-top: 2px; color: var(--onSurface); } .menu .disnote.var { color: var(--onSurfaceVariant); }
 
   .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--sp-xl) var(--sp-xxl); gap: var(--sp-m); }
   .bubble { width: 96px; height: 96px; border-radius: 50%; background: var(--secondaryContainer); color: var(--onSecondaryContainer); display: flex; align-items: center; justify-content: center; margin-bottom: var(--sp-s); }
@@ -544,13 +544,13 @@ const HAND_ITEMS = byNames(ITEMS, ['Heart', 'Angel with trumpet and two small st
 const handRow = (s, it, { row = '', grip = '', style = '' } = {}) => itemRow(s, it).replace('class="row item"', `class="row item ${row}" style="${style}"`)
   .replace(/<\/div>$/, `<span class="icon grip ${grip}" role="img" aria-label="${s.moveItem(it.n)}">${ic('drag_indicator')}</span></div>`);
 // The open list in My order: every row has a handle at its end, unless only one row is shown. `more` is drawn inside the scrolling list.
-const handList = (s, { items = HAND_PLAIN, l = SHOPPING, undo = { u: true, r: false }, rows = null, more = '', bar = '', overlay = '', fabOn = true, wrap = false } = {}) => {
+const handList = (s, { items = HAND_PLAIN, l = SHOPPING, undo = { u: true, r: false }, held = '', rows = null, more = '', bar = '', overlay = '', fabOn = true, wrap = false } = {}) => {
   const head = listHead(s, l, null, undo);
   return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${bar}${wrap ? head.replace('class="head"', 'class="head wrap"') : head}
-  <div class="scroll">${(rows || items.map(it => handRow(s, it))).join('')}${more}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
+  <div class="scroll">${(rows || items.map(it => handRow(s, it, { grip: it.n === held ? 'held' : '' }))).join('')}${more}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
 };
 const orderChoice = (on, label, note = '') => `<div class="row" style="padding:var(--sp-xs) 0;gap:var(--sp-xs);align-items:flex-start;min-height:var(--sz-minTouchTarget)"><span class="icon" style="height:calc(2 * var(--sp-m) + var(--bodyLarge-lh));color:var(--${on ? 'primary' : 'onSurfaceVariant'})">${ic(on ? 'radio_button_checked' : 'radio_button_unchecked', on ? 'fill' : '')}</span><div class="txt" style="padding-top:var(--sp-m)"><div class="t-bodyLarge">${label}</div>${note ? `<div class="t-bodySmall var">${note}</div>` : ''}</div></div>`;
-const orderDialog = (s, { hand = false, collection = false, shared = true } = {}) => dialog({ title: s.sortOrder,
+const orderDialog = (s, { hand = false, collection = false, shared = true, small = false } = {}) => dialog({ title: small ? `<span class="t-titleLarge">${s.sortOrder}</span>` : s.sortOrder,
   extra: `${orderChoice(!hand, collection ? s.byYear : s.byName)}${orderChoice(hand, s.myOrder, s.myOrderNote)}${shared ? `<div class="t-bodySmall var" style="margin-top:var(--sp-m)">${s.orderShared}</div>` : ''}`,
   acts: `<span class="btn text">${s.cancel}</span>` });
 const MOVES = [['moveTop', 'vertical_align_top'], ['moveUp', 'arrow_upward'], ['moveDown', 'arrow_downward'], ['moveBottom', 'vertical_align_bottom']];
@@ -946,15 +946,15 @@ const SCREENS = [
     f: s => handList(s, { items: PLAIN, fabOn: false, overlay: snack(s.myOrderForAll) }) },
   { id: '75', t: 'My order in a collection', draft: true, refs: 'ITEM-08.1, ITEM-08.4, ITEM-05.4. Arranged by hand: the years are shown but do not sort. Every row has a handle at its end, 48 dp, also with Missing or Have on. A long name wraps before it. With only one row shown there is no handle, as there is nowhere to move it.',
     f: s => handList(s, { items: HAND_ITEMS, l: LISTS[0] }) },
-  { id: '76', t: 'The menu of the handle', draft: true, refs: 'ITEM-08.5. A tap on the handle of "Mælk". The way to move without dragging, for everyone; TalkBack and switch users also get the four moves as actions of the row. The row stays in view after a move, and TalkBack says "Mælk, 3 of 9".',
-    f: s => handList(s, { overlay: moveMenu(s, ['moveTop', 'moveUp', 'moveDown', 'moveBottom'], 'top:386px') }) },
+  { id: '76', t: 'The menu of the handle', draft: true, refs: 'ITEM-08.5. A tap on the handle of "Mælk". The menu starts at the handle, which has the primary colour while it is open. The way to move without dragging, for everyone; TalkBack and switch users also get the four moves as actions of the row. The row stays in view after a move, and TalkBack says "Mælk, 3 of 9".',
+    f: s => handList(s, { held: 'Mælk', overlay: moveMenu(s, ['moveTop', 'moveUp', 'moveDown', 'moveBottom'], 'top:366px') }) },
   { id: '77', t: 'The menu of the handle, first row', draft: true, refs: 'ITEM-08.5. "Rugbrød" is first, so it can only go down: a move that is not possible is left out.',
-    f: s => handList(s, { overlay: moveMenu(s, ['moveDown', 'moveBottom'], 'top:218px') }) },
+    f: s => handList(s, { held: 'Rugbrød', overlay: moveMenu(s, ['moveDown', 'moveBottom'], 'top:198px') }) },
   { id: '78', t: 'The menu of the handle, last row', draft: true, refs: 'ITEM-08.5. The list is scrolled to its end; "Havregryn" is last, so it can only go up. The room under the last row keeps its handle clear of Add item. The menu opens upwards when there is no room below.',
-    f: s => handList(s, { items: HAND_PLAIN.slice(3), overlay: moveMenu(s, ['moveTop', 'moveUp'], 'top:478px') }) },
-  { id: '79', t: 'Dragging an item', draft: true, refs: 'ITEM-08.4. "Kaffe" is held by its handle and follows the finger (the ring, not a part of the design); the others make room where it will land. Near the top or the bottom edge the list scrolls. Only the handle starts a drag, so scrolling and tapping a row stay as they are. It is saved once, when it is dropped.',
+    f: s => handList(s, { items: HAND_PLAIN.slice(3), held: 'Havregryn', overlay: moveMenu(s, ['moveTop', 'moveUp'], 'top:478px') }) },
+  { id: '79', t: 'Dragging an item', draft: true, refs: 'ITEM-08.4. "Kaffe" is held by its handle and follows the finger (the ring, not a part of the design); the others make room where it will land. Add item is hidden while a row is held. Near the top or the bottom edge the list scrolls. Only the handle starts a drag, so scrolling and tapping a row stay as they are. It is saved once, when it is dropped.',
     f: s => { const kaffe = HAND_PLAIN.find(i => i.n === 'Kaffe'); const rest = HAND_PLAIN.filter(i => i !== kaffe);
-      return handList(s, { rows: [...rest.slice(0, 3), kaffe, ...rest.slice(3)].map(it => handRow(s, it, it === kaffe ? { row: 'gap' } : {})),
+      return handList(s, { fabOn: false, rows: [...rest.slice(0, 3), kaffe, ...rest.slice(3)].map(it => handRow(s, it, it === kaffe ? { row: 'gap' } : {})),
         more: `${handRow(s, kaffe, { row: 'lifted', grip: 'held', style: 'top:182px' })}<span class="finger" style="top:182px"></span>` }); } },
   { id: '80', t: 'My order on a read-only list', draft: true, refs: 'ITEM-08.11, LIST-01.8. A list made by a newer app version is shown in My order, without handles, and its menu has no Sort order.',
     f: s => readOnlyList(s, HAND_ITEMS) },
@@ -968,8 +968,8 @@ const SCREENS = [
     f: s => handList(s, { fabOn: false, overlay: snack(s.moveNotUndone('Kaffe')) }) },
   { id: '85', t: 'My order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-05.4, ITEM-08.5. Font scale 200 %: names wrap between the box and the handle, nothing is cut off, and the handle keeps its size. Undo and Redo go on a line of their own when the chips fill theirs.',
     f: s => handList(s, { items: HAND_ITEMS, l: { ...LISTS[0], name: 'Mobiles' }, wrap: true }) },
-  { id: '86', t: 'Sort order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-08.2. Font scale 200 %: every text wraps. On a smaller phone the middle of the dialog scrolls and Cancel stays in view.',
-    f: s => openList(s, { l: SHOPPING, items: PLAIN, overlay: orderDialog(s) }) },
+  { id: '86', t: 'Sort order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-08.2. Font scale 200 %: the texts wrap. "Rækkefølge" is one word and too wide here, so the title takes the next smaller style. On a smaller phone the middle of the dialog scrolls and Cancel stays in view.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, overlay: orderDialog(s, { small: s === S.da }) }) },
 ];
 
 /* ---------- Token plumbing ---------- */
