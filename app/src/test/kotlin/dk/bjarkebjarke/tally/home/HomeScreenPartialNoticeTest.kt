@@ -12,9 +12,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
@@ -22,11 +24,13 @@ import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 // trace: M2-269.1.1 LIST-01.9 LIST-01.10 LIST-01.14
@@ -43,6 +47,14 @@ class HomeScreenPartialNoticeTest {
     private var retried = 0
     private val rows = List(30) { ListRow("$it", "List $it", Progress(0, 0), Sharing.Private) }
     private var state by mutableStateOf(ListsUiState.Loaded(rows, partialNotice = PartialNotice(1)))
+
+    private val hidden =
+        ListsUiState.Loaded(
+            emptyList(),
+            type = ListTypeFilter.PLAIN,
+            allHidden = true,
+            partialNotice = PartialNotice(1),
+        )
 
     private fun show() =
         compose.setContent { TallyTheme(false) { HomeScreenNoOps(state = state, onRetry = { retried++ }) } }
@@ -101,15 +113,48 @@ class HomeScreenPartialNoticeTest {
 
     @Test
     fun withNoListOfTheChosenTypeItStandsAboveThatMessage() {
-        state =
-            ListsUiState.Loaded(
-                emptyList(),
-                type = ListTypeFilter.PLAIN,
-                allHidden = true,
-                partialNotice = PartialNotice(1),
-            )
+        state = hidden
         show()
-        compose.onNodeWithText(TEXT).assertIsDisplayed()
+        val message = compose.onNodeWithText("No plain lists").fetchSemanticsNode().boundsInRoot
+        compose
+            .onNodeWithText(TEXT)
+            .fetchSemanticsNode()
+            .boundsInRoot.bottom shouldBeLessThan message.top
+    }
+
+    @Test
+    @Config(qualifiers = "en-w640dp-h360dp")
+    fun onALowScreenItScrollsAwayWithThatMessage() {
+        RuntimeEnvironment.setFontScale(2f)
+        state = hidden
+        show()
+        compose.onNodeWithText(TEXT).performScrollTo()
+        compose.onNodeWithText("Show all").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenBuiltAgainInTheSameRunIsNotToldAgain() {
+        val heard = Heard()
+        var on by mutableStateOf(true)
+        compose.setContent { TallyTheme(false) { if (on) HomeScreenNoOps(state = state, heard = heard) } }
+        compose.onNodeWithText(TEXT).assert(polite)
+        on = false
+        compose.waitForIdle()
+        on = true
+        compose.onNodeWithText(TEXT).assert(notLive)
+    }
+
+    @Test
+    fun afterTheAppWasKilledANewNoticeWithAnOldNumberIsReadOut() {
+        var heard = Heard()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { TallyTheme(false) { HomeScreenNoOps(state = state, heard = heard) } }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(rows.size)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNodeWithText(TEXT).assert(notLive)
+        heard = Heard()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(TEXT).assert(polite)
     }
 
     @Test

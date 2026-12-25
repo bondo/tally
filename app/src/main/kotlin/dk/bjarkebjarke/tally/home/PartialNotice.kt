@@ -45,6 +45,9 @@ internal class NoticeEpisode(
 }
 
 /** The [PartialNotice] TalkBack has had: [told] is the last whose card left the screen; [leaves] records it. */
+/** The notices TalkBack has had on this run of the app. */
+class Heard
+
 internal class Told(
     val told: Int,
     val leaves: (Int) -> Unit,

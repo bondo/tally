@@ -13,6 +13,7 @@ data class ListsActions(
     val onRetry: () -> Unit,
     val onShowType: (ListTypeFilter) -> Unit,
     val onShown: (Boolean) -> Unit,
+    val heard: Heard = Heard(),
 )
 
 internal fun listsActions(
