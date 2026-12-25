@@ -319,7 +319,7 @@ def check_approver_batch(a, dests):
 def check_only_main(dest, number, history, latest, head):
     """A recheck with no open finding (T8): every commit after the head the last primary reviewer's round reviewed must be an update-branch merge of
     main by merge_ready's own rule (git's automatic merge, nothing added), and no finding may be disputed, so nothing else reaches the cheaper
-    reviewer. Else a Problem. Asks GitHub and git, with --offline too."""
+    reviewer. Returns that head, where the message's focus starts; else a Problem. Asks GitHub and git, with --offline too."""
 
     def refuse(what):
         why = "recheck: no finding is open, so the head may only have taken main since the last round"
@@ -351,6 +351,7 @@ def check_only_main(dest, number, history, latest, head):
         raise refuse(e) from None
     if problems:
         raise refuse(problems[0])
+    return reviewed
 
 
 def build(role, dest, a):
@@ -388,11 +389,12 @@ def build(role, dest, a):
         if history and history[-1].head is None:
             raise Problem(f"comments.json: round {history[-1].round} has no readable reviewed_range head (never fall back to an older round)")
         still_open = "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none"
+        since = history[-1].head if history else base
         if role == "recheck":
             if not history:
                 raise Problem("recheck: needs an earlier round (use `reviewer` for a full round)")
             if still_open == "none":
-                check_only_main(dest, number, history, latest, head)
+                since = check_only_main(dest, number, history, latest, head)  # not a later second reviewer's head: that range would be empty
                 still_open = "none (the commits since the reviewed head are only merges of main)"
         values = {
             "role line": role_line(a.doc, role),
@@ -402,7 +404,7 @@ def build(role, dest, a):
             "base_sha": base,
             "round": str((history[-1].round if history else 0) + 1),
             "batch round": str(batch_round(a, history, comments)),
-            "reviewed_through": history[-1].head if history else base,
+            "reviewed_through": since,
             "ids with one line each": still_open,
             "task ids": ", ".join(done) or "none",
         }

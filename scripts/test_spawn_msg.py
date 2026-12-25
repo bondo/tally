@@ -2004,6 +2004,7 @@ class RecheckTest(Base):
         self.assertIn("role line", err)
 
 
+# trace: M2-295
 class LongTaskIdTest(Base):
     """M2-295 (T8): derived task ids grow past 30 characters; the longest live ones have over 40."""
 
@@ -2022,6 +2023,7 @@ class LongTaskIdTest(Base):
         self.assertIn("not a task id", err)
 
 
+# trace: M2-295
 class MainOnlyRecheckTest(Base):
     """M2-295 (T8): a head that only took main since the last round gets a recheck also when no finding is open. The fixture is a real repository,
     so `git merge-tree` judges the merges as in merge_ready.py."""
@@ -2245,6 +2247,7 @@ class MainOnlyRecheckTest(Base):
             self.assertEqual(calls, [])
 
 
+# trace: M2-295
 class ApproverBatchTest(Base):
     """M2-295 (T8): one approver message for several PRs (7368963250 item 2: a security-rules, sync-merge or release PR keeps one approver each)."""
 
