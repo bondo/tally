@@ -197,7 +197,7 @@ class FakeApi:
     def get(self, path):
         if "/compare/" in path and "..." in path and path.rsplit("...", 1)[0].endswith("main"):
             return {"status": self.status}
-        return {"files": [{"filename": f} for f in self.files]}
+        return {"files": [f if isinstance(f, dict) else {"filename": f} for f in self.files]}
 
 
 def merge_tree_of(table):
@@ -249,6 +249,12 @@ class GoldenFollowTests(unittest.TestCase):
 
     def test_a_merge_that_changes_a_golden_hits(self):
         hits, problems = self.run_check(self.chain(), files=[GOLDEN])
+        self.assertEqual(problems, [])
+        self.assertEqual(len(hits), 1, hits)
+
+    def test_a_merge_that_renames_a_golden_away_hits(self):  # trace: M2-300 (#899)
+        moved = {"filename": "docs/screens/home.png", "status": "renamed", "previous_filename": GOLDEN}
+        hits, problems = self.run_check(self.chain(), files=[moved])
         self.assertEqual(problems, [])
         self.assertEqual(len(hits), 1, hits)
 

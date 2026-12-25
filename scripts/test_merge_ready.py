@@ -1336,6 +1336,7 @@ class OwnerBatchTests(unittest.TestCase):
         other = file_entry("docs/screens/new.png", status="renamed", patch="", previous="docs/screens/old.png")
         self.assertNotIn(why, merge_ready.low_risk_scope([other], set()))
         self.refused(self.with_pr(self.LR_OK, [self.FAKE, away]), r"low-risk record: .*golden-update")
+        self.merged(self.with_pr(self.LR_OK, [self.FAKE, away], ("golden-update",)))
 
     def test_a_rename_is_checked_by_both_names(self):  # R3-01 of #894: a process file renamed away is a delete of it
         for old in ("REVIEW.md", "docs/ORCHESTRATION.md", "scripts/guards.sh"):
