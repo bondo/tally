@@ -223,6 +223,9 @@ STRICT_MODULES = [
     "check_ci_hardening",
     "test_process_docs",
     "test_play_upload",
+    "test_guards_rewrap",
+    "test_docs_check",
+    "test_guard_merge_ready",
     "format_same_tree",
     "test_format_same_tree",
 ]

@@ -190,25 +190,19 @@ class SameTree(unittest.TestCase):
         self.assertEqual(repo.run()[0], 1)
 
     def test_an_unreadable_base_fails_closed(self) -> None:
-        repo = self.repo({"scripts/a.py": "x = 1\n"})
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = format_same_tree.main(["--base", "origin/nowhere"], cwd=repo.path)
-        self.assertEqual(code, 2)
-        self.assertEqual(out.getvalue(), "")
-        self.assertIn("PROBLEM", err.getvalue())
+        code, output = self.repo({"scripts/a.py": "x = 1\n"}).run("--base", "origin/nowhere")
+        self.assertEqual(code, 2, output)
+        self.assertTrue(output.startswith("PROBLEM"), output)
 
 
 class Wiring(unittest.TestCase):
     """These tests run in verify.sh and in CI."""
 
-    def test_verify_sh_runs_them(self) -> None:
-        lines = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8").splitlines()
-        self.assertIn(f"step format-same-tree-tests {COMMAND}", lines)
-
-    def test_ci_runs_them(self) -> None:
-        lines = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8").splitlines()
-        self.assertIn(COMMAND, [line.strip() for line in lines])
+    def test_verify_sh_and_ci_run_them(self) -> None:
+        verify = (ROOT / "scripts" / "verify.sh").read_text(encoding="utf-8").splitlines()
+        self.assertIn(f"step format-same-tree-tests {COMMAND}", verify)
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8").splitlines()
+        self.assertIn(COMMAND, [line.strip() for line in ci])
 
 
 if __name__ == "__main__":

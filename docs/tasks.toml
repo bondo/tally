@@ -5146,8 +5146,9 @@ notes = "As M2-O2. Suggested charter: two phones, airplane mode, both rename one
 id = "M3-O8"
 title = "A throwaway Firebase project to try the history query for real"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
+issue = 1468
 risk = "normal"
 depends_on = ["M3-06.1", "M3-24.9"]
 notes = "M3.md section 2 (not shown: production). About 10 minutes in the Firebase console, free plan, no payment and no real data: create a project, turn on Firestore and email sign-in, paste firebase/test/history-try.rules (as M3-24.9 leaves it, so after that has merged; every other step can be done before) into the Rules tab, and post the project id and its web API key (both public values) on the issue. The orchestrator writes the steps there. Delete the project when M3-07 has merged"
@@ -5616,7 +5617,7 @@ notes = "Not in the security-rules, sync-merge or release area: it only reads. M
 id = "M3-24.2.2"
 title = "Domain: the log of changes a page at a time"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -5790,7 +5791,6 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Tooling env (scripts/hooks is a process path), owner merge. Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/hooks/{test_tasks_wiring,stop_verify_guard,test_run_hook_tests,prepush_scope,test_guard_hardening3,context_guard,test_gitenv_isolation,gitenv,golden_label,test_wiring,run_hook_tests,test_prepush_hook,test_guard_linter_dir,test_install_linters,test_guard_wrapper_forms,test_mark_ready}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still about 383 changed lines and the hook tests still pass. This PR adds the next chunk's row as M6-05.1.1.1 (tasks.py next-id M6-05.1.1), sized at about 400 changed lines or less. Six files are above 400 changed lines alone and cannot be split by file: scripts/prompt_rules.py (2505), test_prompt_rules.py (1817), hooks/test_guards_sh.py (1306), hooks/test_guards_cli_flags.py (796), hooks/test_guards_runner_options.py (747), test_merge_ready.py (734); they wait for an owner decision on a format-only exception (needs_owner on PR 644). test_guards_mentions.py was left out of this chunk: formatted, its fixture lines are read by scripts/guards.sh as removed check settings (M6-05.1.1.2)"
 
 [[task]]
 id = "M6-05.1.1.1"
@@ -5800,7 +5800,6 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_check_play_internal,check_java_api_level,test_coverage_impact,test_check_release_smoke,test_check_gradle_wrapper,test_check_test_results,wireframes_safety,check_ui_emulators,docs_check,test_lint_python,test_warnings_gate,check_ci_hardening,check_nix_shell,status_publish,test_check_ci_hardening,test_docs_check,test_issue_forms,check_pages_deploy,check_rules_deploy,test_collab_inbox,test_dependency_floors,test_check_ui_emulators,test_java_api_level_gate,coverage_impact,test_status_workflow,test_wireframes_safety,check_debug_apk,test_release_build_gate,test_orchestrator_skill,test_owner_drift_check,test_check_debug_apk,test_check_nix_shell,accident_check}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 415 changed lines and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1 (tasks.py next-id M6-05.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/play_upload.py is left out (M6-05.1.1.3: formatting changes its sha256, which scripts/check_rules_deploy.py pins as PLAY_SCRIPT_SHA256)."
 
 [[task]]
 id = "M6-05.1.1.1.1"
@@ -5810,7 +5809,6 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{test_rules_readback,orch_wake,collab_inbox,test_lint_workflows,status_fetch,test_status_publish,check_gradle_repos,test_check_pit_config,test_design_tokens,test_session_sweep}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 363 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass. This PR adds the next chunk's row as M6-05.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. hooks/test_guards_mentions.py is left out (M6-05.1.1.2); scripts/design_tokens.py (61 changed lines) was dropped to stay under 400 and goes to the following chunk; scripts/repo_slug.py is left out (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256). Found while pushing: the pre-push guard (scripts/guards.sh) reads two reflowed shapes in scripts/test_check_pit_config.py as removed check settings (a list split one element per line, and a line joined into a concatenation), so that file is left out of this chunk (62 changed lines, M6-05.1.1.5); the 9 others are 318 changed lines at the current main (380 with it, against the 363 recorded when the row was written)."
 
 [[task]]
 id = "M6-05.1.1.1.1.1"
@@ -5820,7 +5818,6 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M6-05.1.1.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160) on scripts/{check_ci_hardening,test_shard_tests,check_pit_config,shard_tests,test_check_ci_hardening,design_tokens,spawn_msg,status_page,ci_scope,test_status_page}.py, nothing else. Check first that `ruff format --diff` on exactly these files is still 365 changed lines (measured with `git diff --no-index --numstat` on formatted copies, as the PR diff counts) and the tests still pass; the figure drifts when other PRs touch these files (chunk 3 measured 380 against a recorded 363), so re-measure and re-pick the smallest files if it passes about 400. This PR adds the next chunk's row as M6-05.1.1.1.1.1.1 (tasks.py next-id M6-05.1.1.1.1.1), sized at about 400 changed lines or less; the PR that formats the last file adds the row that wires `ruff format --check`. Files formatted in earlier chunks can drift again (check_ci_hardening, test_shard_tests, check_pit_config, shard_tests, test_check_ci_hardening came back with 1 to 8 changed lines after chunk 2: included here); the wiring row must run the check on the whole tree. Left out: scripts/test_check_pit_config.py (M6-05.1.1.5), scripts/hooks/*.py (process path; guards.sh reads some reflowed lines as removed check settings, see M6-05.1.1.2), scripts/play_upload.py (M6-05.1.1.3), scripts/repo_slug.py (M6-05.1.1.4: a protected process file pinned as REPO_SLUG_SHA256), scripts/test_repo_slug.py (a process file too: PROTECTED in scripts/hooks/pretooluse_guard.py, tooling env, with or after M6-05.1.1.4)."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1"
@@ -5853,7 +5850,6 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1"]
-notes = "Mechanical, no behaviour change: `ruff format --config ruff.toml` (the pinned 0.17.6, line-length 160). Formatted files drift back until `ruff format --check` is wired (chunk 6 added scripts/test_ruff_format_chunk6.py to verify.sh; its CI wiring is M6-05.1.1.1.1.1.1.1.1.1), so do not carry an earlier ranking forward: re-rank the whole tree first (`git ls-files '*.py'`, `git diff --no-index --numstat` on formatted copies, as the PR diff counts). Leave out the files of M6-05.1.1.5, M6-05.1.1.2, M6-05.1.1.3 and M6-05.1.1.4, and every process file, which a PreToolUse hook blocks for a non-tooling session: scripts/hooks/*.py (so scripts/hooks/test_prepush_hook.py, test_guard_hardening6.py and test_settings_hooks.py, which drifted, wait for a tooling-env chunk that must land before the whole-tree check row) and scripts/test_repo_slug.py (PROTECTED, with or after M6-05.1.1.4). Take the smallest remaining files up to about 320 changed lines, so the PR stays near 400 counted lines with the check: do not add a test file per chunk, extend the file list of scripts/test_ruff_format_chunk6.py and keep its file name, because the CI row M6-05.1.1.1.1.1.1.1.1.1 wires that name and can land first. Commit the extended check first, failing, then the format commit. Check the tests still pass. This PR adds the next chunk's row (tasks.py next-id); the PR that formats the last file adds the row that wires `ruff format --check`, which must run on the whole tree."
 
 [[task]]
 id = "M6-05.1.1.1.1.1.1.1.1.2"
@@ -6339,12 +6335,23 @@ notes = "Done: check_ci_hardening, test_process_docs, test_play_upload. Planned 
 id = "M6-05.1.12"
 title = "mypy --strict, step 2w: the next three modules, one per-module section each (issue 40; about 330 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.11"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.11: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guards_rewrap 107, test_docs_check 110, hooks/test_guard_merge_ready 111); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: hooks/test_guards_rewrap, test_docs_check, hooks/test_guard_merge_ready. Planned as: Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.11: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_guards_rewrap 107, test_docs_check 110, hooks/test_guard_merge_ready 111); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.13"
+title = "mypy --strict, step 2x: the next three modules, one per-module section each (issue 40; about 340 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.12"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.12: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (test_check_release_smoke 112, test_verify_steps 115, check_gradle_repos 116); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions, hooks/test_guards_yaml_fold and hooks/test_guards_rewrap are strict already; the errors the global --strict run still shows there (6, 4 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -8886,7 +8893,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Found in M2-294: main was at 1,033,716 of 1,048,576 bytes on 2026-12-25; above it guards.sh refuses every push that changes the file. For example, move the notes of done rows out of the file; scripts/tasks.py and the tooling still read every id and status. Test first. Tooling env"
+notes = "Found in M2-294: main was at 1,047,453 of 1,048,576 bytes on 2026-12-25; above it guards.sh refuses every push that changes the file. For example, move the notes of done rows out of the file; scripts/tasks.py and the tooling still read every id and status. Test first. Tooling env"
 
 # slot 4
 
@@ -8997,8 +9004,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M2-294", "M6-05.1.12"]
-notes = "About 1354 lines: scripts/hooks/{test_guard_merge_ready,test_guard_pins,test_guards_annotations,test_guard_forms,test_pretooluse_guard,test_guard_actionlint,test_guard_hardening,test_golden_label,test_guard_round1,test_guard_update_branch,test_guard_hardening2,test_guard_hardening4,test_settings_hooks,test_guard_hardening6,test_gitenv_isolation,test_run_parallel,test_prepush_hook}.py. M6-05.1.12 (PR 1569) changes three of these files. Recipe: notes of M2-294. Tooling env"
+depends_on = ["M2-294"]
+notes = "About 1354 lines: scripts/hooks/{test_guard_merge_ready,test_guard_pins,test_guards_annotations,test_guard_forms,test_pretooluse_guard,test_guard_actionlint,test_guard_hardening,test_golden_label,test_guard_round1,test_guard_update_branch,test_guard_hardening2,test_guard_hardening4,test_settings_hooks,test_guard_hardening6,test_gitenv_isolation,test_run_parallel,test_prepush_hook}.py. Recipe: notes of M2-294. Tooling env"
 
 [[task]]
 id = "M2-294.10"
@@ -9441,12 +9448,23 @@ notes = "Plan: comment 7865240221 on #1088. Report: docs/reviews/tooling-review-
 id = "M2-295"
 title = "Tooling: spawn_msg.py prints the three messages the orchestrator still writes by hand"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. Three refusals: a task id longer than 30 characters (TASK_ID_RE; the live ruff chunk row has 41), a re-check of a head that only took main when no finding is open, and one approver message for several PRs (today only with --profile). Tests first in scripts/test_spawn_msg.py, one failing case per refusal; negative cases: an id with a space or a quote, a re-check whose delta holds more than a merge of main, a security-rules, sync-merge or release PR inside an approver batch (7368963250 item 2). Tooling env"
+
+[[task]]
+id = "M2-295.1"
+title = "Tooling: pr_next.py names the recheck for a head that only took main"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-295"]
+notes = "Found by M2-295. spawn_msg.py recheck now takes a head that only took main, but pr_next.py _delta_step still answers a full reviewer for any merge commit in reviewed..head, and ORCHESTRATION 7.2.3 item 2 and the recheck-reviewer session line of agents/roles.yaml name only a small fix-only or docs-only commit. Decide whether that head needs a round at all, then make the three agree; tests first in scripts/test_pr_next.py, with the negative case of a merge beside new work. Tooling env"
 
 [[task]]
 id = "M3-25"
@@ -11125,14 +11143,47 @@ notes = "area:sync-merge. Split from M2-128.4.2 for its size. The system-level h
 
 [[task]]
 id = "M2-128.4.2.2"
-title = "Data: the items of a refused new list stay on the open list, and can be changed, while the list is sent again (part 5 of the follow-up of M2-128.2)"
+title = "Domain: what an open list shows of a refused new list and its items, with the user's changes, till they are sent again (part 5 of the follow-up of M2-128.2)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.2"]
-notes = "area:sync-merge. Split from M2-128.4.2 for its size, and from its self-review. While the create of an open new list is denied and not answered, the list stays open but shows what the phone's copy has: the items refused with the list go one by one, and once it is sent again it shows none of them till it lands. About two round trips for each refused change, or as long as the phone is offline if the connection goes just then, so the user may add them twice. ShownList in commit b891ad4 of the PR of M2-128.4.2 (fetch refs/pull/1502/head) keeps them on the screen, tests included. But every change is planned on the copy: an add fails till the list is sent again (ItemAdd.Failed: the sheet keeps its text and shows no message), a tick and a remove of such an item do nothing, and a Save closes the sheet and is lost, told of only as a change that could not be saved (ItemSave.Failed, as it is today for a sheet opened before). Two moments are left when the read-back finds the refused list on the server (it had landed, its answer was lost). Till the listener shows the list, a delete of it is ignored. And its items wait for read-backs of their own, so a Save of one says that it was removed, though it comes back (R1-03 of #1502): the fix is written and tested in commits d7fdc2a and 0a53658 of that PR, taken out for its size. So with it, queue such a change behind the held add in ItemCommits, or show the item as not editable till then; and keep what was last shown on the FirestoreSession, cleared with its instance, for a list opened again meanwhile"
+notes = "area:sync-merge. Split before it started, as all of it is about 1,200 counted lines: this row the rules, .1 Add and Save, .2 the screen, tick, remove and Undo, .3 the delete and rename of the list. About 340 lines. The gap: while the server refuses a new list and it is sent again, its items leave the phone's copy one by one, for about two round trips each or for as long as the phone is offline then. The open list loses them, and a change of one is planned on the copy, so it does nothing or is lost. Decided: such an item stays on the screen as it was, with no mark, and can be changed; making it read-only would need a new state and new texts for a moment that is mostly short. (1) DeniedCreates.waiting (whether an item's last create is denied and not answered, or found and waiting), with its example and property test, as in commits d7fdc2a and 0a53658 (git fetch origin refs/pull/1502/head), only their core/domain files. (2) A class for what is kept of each list, one for the session, telling of each change of it (a StateFlow), as a tick of a kept item brings no snapshot. It starts from ShownList and ShownListTest in commit b891ad4 of the same PR, which keep what the last snapshot before the refusal had. Beyond that: an item shown stays while it is not in the copy and its list is Held in DeniedLists.creates, or waiting says so, unless it was removed here (ShownList brings back an item removed while the list is refused); one found on the server stays till the copy has it or the server's items were read after; when both have an item it shows once, and the kept have, name and years win while a change of it is still held: the add is sent again before that change, so the copy has the item without it, for as long as the phone is offline then, and till ItemCommits.checkedBack has queued or dropped it (up to 3 s after the add landed; the class has to be told). Else the copy's item wins (R1-01 of #1568); a tick, Save, remove and Undo of a kept item change what is kept, held or queued; an item lost on its own leaves; a list lost, deleted here or never refused keeps nothing. It takes the list and the items of the copy apart: an item added while the copy has no list is in the copy and has to show. It also answers what .1 and .2 plan a change on: the list with as many items as are shown (the cap of L8) and the item. Property test: over random refusals, resends, finds, losses and changes, the items shown are those the user made, as last changed here, less the removed and the lost, each once. Nothing calls it yet: its integration level is the emulator tests of .1 and .2, which carry this row's trace tag too"
+
+[[task]]
+id = "M2-128.4.2.2.1"
+title = "Data: an item added to a refused new list, or a Save of one of its items, is kept and sent once the list is there (part 6 of the follow-up of M2-128.2, #1518)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2", "M3-04.2"]
+notes = "area:sync-merge. About 360 counted lines. First of the data parts, as these two can be reached today: the add sheet, and an edit sheet opened before the refusal. FirestoreSession holds the class of M2-128.4.2.2, cleared with the instance as deniedLists is, and FirestoreItems.open tells it of each state; what the screen shows does not change yet. Add, when the copy has no list but one is kept: planned on that and queued as ever; it is denied, held by DeniedLists and sent again with the rest. Save: its edit and its flip each go by one rule, which .2's tick and remove follow too (R2-01 of #1568). (1) The copy has the item: planned on the copy and queued as today, which needs no connection and outlives a restart. Its number is what drops an older held change of the same field, in DeniedCreates.back before the add has landed and in ItemCommits.giveBack after. A flip or tick that changes nothing on the copy while a change is still held, as an untick over a held tick, gets its number the same way (record, updateSent, answered) and is neither sent nor in the open list's history; if nothing is held any more by then, it is planned again. (2) The copy does not have it, but it is kept: planned on the kept item, numbered as in commit, and offered as ItemCommits.denied does, to DeniedLists.changeDenied and then, not a remove, to DeniedCreates.updateDenied. If one answers Held it is not queued: the server would refuse it, and it would change the counts of a list sent again and still empty in the copy, which the home shows. It is then noted in the session's record and the history as a refused one, and answered in DeniedCreates. Else it is queued: the item is on the server, or a remove finds it gone, which nobody is told of. So a change is held only where one of the two gives it back, and is never read back before it was sent: offline that read fails and the change is lost unseen. The answer is Saved; toldAsRefused goes, and with it the message that the change was not saved, so two tests of NewListOpenEmulatorTest change what they expect. This closes #1518: once the refused list was found on the server its items wait for read-backs of their own, and a Save then said that the item was removed though it came back. Its emulator test is in d7fdc2a, now with the Save there in the end; write see #1518 on a line of its own in the PR text. Emulator tests, each with nothing told of and the server's items, fields and counts read: an add and a Save while the list is refused; a Save while it is sent again and the phone is offline; offline between the landing of the add and the give-back (CommitSeams can hold its check), a second rename, whose name is there in the end, and a Save that takes a held flip back; the Save of #1518; a list refused for good, whose message counts the list and its items, an added one too, not the Save (SYNC-02.6); a Save of an item someone removed still says so (SYNC-02.3). Correct the KDoc of ItemAdd.Failed and ItemSave.Failed. FirestoreItems and ItemCommits have 11 functions each and pass detekt; add none without taking one away. SYNC-01.2, SYNC-02.6. Trace tag M2-128.4.2.2 too; as its own component level, tag that row's cases of an add and a Save with this id"
+
+[[task]]
+id = "M2-128.4.2.2.2"
+title = "Data: the items of a refused new list stay on the open list, and can be ticked, removed and brought back, while it is sent again (part 7 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.1"]
+notes = "area:sync-merge. About 380 counted lines. FirestoreItems.open shows what the class of M2-128.4.2.2 keeps, in place of shownState, and again when that changes without a snapshot. A tick and a remove go by the rule of .1; what a remove answers, so what its Undo brings back, is the kept item, as the copy's may lack a held tick or name. In the same PR, as an item that shows but does not react is worse than one that is gone. A removed one has only this phone's estimate of createdAt, so note it in FirestoreItems.estimated: its Undo asks for the server's time. The snackbar's Undo is not held but queued, a create as the Add of .1: its item is then in the copy with its count. A list opened again meanwhile (its screen stops listening after 5 s in the background) shows what is kept at once: its new listeners tell nothing while the copy has no list. Emulator tests in NewListOpenEmulatorTest: no item leaves the screen from the refusal till the list has landed and one ticked and renamed before shows so all along (check the names and ticks of every state shown, not only the last); the same when the phone goes offline as soon as the list has landed, and an untick then; a tick, a remove, and a remove with its Undo, also of an item whose tick is still held, each on the screen at once and on the server in the end, counts recounted; a removed item not counted when the list is refused for good; an item refused on its own leaves the screen with its message; opened again meanwhile; nothing kept after a sign-out. Split point above 500: opened again. Known limit, to say in the PR and not to fix here: Undo and Redo of M3-04.4 (Items.steps) fail while the copy has no list, and may say changed since for an item that came back. SYNC-01.2, SYNC-02.6, ITEM-03.1, ITEM-04.1. Trace tag M2-128.4.2.2 too, and this id on that row's cases of a tick, a remove and an Undo"
+
+[[task]]
+id = "M2-128.4.2.2.3"
+title = "Data: a refused new list can be renamed, and also deleted once it was found on the server (part 8 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.1"]
+notes = "area:sync-merge. About 130 counted lines, in FirestoreLists, so it can run beside .2. Both plan on the list in the phone's copy, which has none then. Delete: ignored from when the read-back finds the refused list (it had landed, its answer was lost) till the listener shows it, about a round trip; before that, while it is refused, it works since #1502. Rename: does nothing at all while the list is refused, and the dialog stays open without a message. Both go by the list that is kept (M2-128.4.2.2, on the session since .1) when the copy has none. A rename made before the list is sent again needs no more: ListChanges.again sends it under its last name; one made after is queued behind it. Emulator tests: a delete in that moment takes the list away on the server, brings no item back and tells of nothing but what LostElsewhere.deletedHere leaves out; a rename while the list is refused, and one while it is sent again, are its name on the server; a rename of a list someone else deleted still fails. Not here: a delete between the read-back's answer and the resend, which that resend can overtake (known since #1502). LIST-03.1, LIST-04.1. Its component level: this id on the case of M2-128.4.2.2 for the list that is kept, and on that of ListChanges for the last name"
 
 [[task]]
 id = "M2-118"
@@ -11331,8 +11382,63 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199", "M2-197.1"]
-notes = "Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones. About 300 changed lines"
+depends_on = ["M2-199", "M2-197.1", "M2-199.1.1", "M2-199.1.2", "M2-199.1.2.1", "M2-199.1.2.2", "M2-199.1.3"]
+notes = "Split into M2-199.1.1 (domain), M2-199.1.2 (data, itself M2-199.1.2.1 and M2-199.1.2.2) and M2-199.1.3 (view model); done when M2-199.1.3 merges. Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back removes the archive mark and, in the same write, any pin (LIST-06.4). A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones"
+
+[[task]]
+id = "M2-199.1.1"
+title = "Domain: archived lists are a part of their own"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199"]
+notes = "Split of M2-199.1 (its row has the details): the ArchivedLists interface, canArchive and the limit of 500, archivedIds and byArchive, with property tests. No behaviour change: nothing calls it yet. About 125 changed lines"
+
+[[task]]
+id = "M2-199.1.2"
+title = "Data: the archive marks in my users doc, read and written"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-199.1.1", "M2-199.1.2.1", "M2-199.1.2.2"]
+notes = "Split into M2-199.1.2.1 (write shapes) and M2-199.1.2.2 (repository); done when M2-199.1.2.2 merges. The data part of M2-199.1 (its row has the details), from m2/archive-data-199-1 at 412e1b7 (its handoff describes it; never push there). Merge after the owner approved the deploy of M2-199"
+
+[[task]]
+id = "M2-199.1.2.1"
+title = "Data: the write shapes for archive and bring back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-199.1.1"]
+notes = "First part of M2-199.1.2, from 412e1b7: the payloads, WriteShapes, compat-3, compat.ts, compat-run.test.ts and their tests. Merge after the owner approved the deploy of M2-199. Unlike 412e1b7, user.unarchive takes the id from archived and from pinned in one update (LIST-06.4): change the payload and its tests first and generate compat-3 from that, do not copy the file; PLAN 3.1 says so too. The fixture is about 600 generated lines, so the PR needs the big-pr label (orchestrator) as well as test:upgrade. About 130 changed lines by hand"
+
+[[task]]
+id = "M2-199.1.2.2"
+title = "Data: the archive repository over my users doc"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-199.1.2.1"]
+notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
+
+[[task]]
+id = "M2-199.1.3"
+title = "Data: the Lists screen's rows leave out my archived lists"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-199.1.2.2"]
+notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
 
 [[task]]
 id = "M2-199.2"
