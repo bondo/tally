@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 401/452 (88%) | 51 |
+| M2 | Inventory lists | 402/452 (88%) | 50 |
 | M3 | Undo, redo and a log of changes | 20/61 (32%) | 41 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 401/452 done (88%), 51 open.
+**Progress:** 402/452 done (88%), 50 open.
 
 ### Tasks
 
@@ -714,7 +714,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.8 | UI&#58; choose My order, and the open list shown in it | blocked | M2-270.6.1, M2-270.7, M3-05, M3-24.6 | implementer |  |
 | M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | blocked | M2-270.6.2, M2-270.8 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9 | implementer |  |
-| M2-291 | Tooling&#58; merge_ready.py waits out mergeable_state unknown | parked | none | implementer | [#1533](https://github.com/bondo/tally/issues/1533) |
+| M2-291 | Tooling&#58; merge_ready.py waits out mergeable_state unknown | done | none | implementer |  |
 | M2-251 | Flaky test&#58; the app journey tests wait for a new list to reach the server before sharing it (#143… | done | none | implementer |  |
 | M2-281 | Fix the cause of the flaky release-smoke launch check&#58; the app process died, with no crash in log… | ready | none | implementer |  |
 | M2-221 | M2-FU batch&#58; the crash-report switch stores its choice off the main thread (#867) | done | none | implementer |  |
@@ -983,39 +983,38 @@ flowchart LR
     n20["M2-270.8 UI: choose My order, and the open list… (blocked)"]:::blocked
     n21["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n22["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
-    n23["M2-291 Tooling: merge_ready.py waits out me… (parked)"]:::parked
-    n24["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
-    n25["M2-292 Tooling: the wake digest knows the la… (parked)"]:::parked
-    n26["M2-242.1 Tooling: the ui job uploads the per-tes… (ready)"]:::ready
-    n27["M2-293 Tooling: one command shows which re… (parked)"]:::parked
-    n28["M2-213 One general message at the next start … (in progress)"]:::progress
-    n29["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n30["M2-224.3 Tooling: a test of scripts/test_merge_… (ready)"]:::ready
-    n31["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
-    n32["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
-    n33["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
-    n34["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
-    n35["M2-207.3 Tooling: a PR that changes only mypy.i… (in progress)"]:::progress
-    n36["M2-197.3 UI: Pin and Unpin in the list's menu, … (ready)"]:::ready
-    n37["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n38["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n39["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n40["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n41["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
-    n42["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n43["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n44["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n45["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
-    n46["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n47["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n48["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n49["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n50["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n51["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n52["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n53["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n23["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
+    n24["M2-292 Tooling: the wake digest knows the la… (parked)"]:::parked
+    n25["M2-242.1 Tooling: the ui job uploads the per-tes… (ready)"]:::ready
+    n26["M2-293 Tooling: one command shows which re… (parked)"]:::parked
+    n27["M2-213 One general message at the next start … (in progress)"]:::progress
+    n28["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
+    n29["M2-224.3 Tooling: a test of scripts/test_merge_… (ready)"]:::ready
+    n30["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
+    n31["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
+    n32["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
+    n33["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
+    n34["M2-207.3 Tooling: a PR that changes only mypy.i… (in progress)"]:::progress
+    n35["M2-197.3 UI: Pin and Unpin in the list's menu, … (ready)"]:::ready
+    n36["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n37["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n38["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n39["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n40["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
+    n41["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n42["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
+    n43["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
+    n44["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
+    n45["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n46["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n47["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n48["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n49["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n50["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n51["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n52["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n50 --> n1
     n51 --> n1
-    n52 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1039,10 +1038,11 @@ flowchart LR
     n20 --> n6
     n21 --> n6
     n22 --> n6
-    n24 --> n6
-    n26 --> n6
-    n28 --> n6
-    n30 --> n6
+    n23 --> n6
+    n25 --> n6
+    n27 --> n6
+    n29 --> n6
+    n34 --> n6
     n35 --> n6
     n36 --> n6
     n37 --> n6
@@ -1050,16 +1050,15 @@ flowchart LR
     n39 --> n6
     n40 --> n6
     n41 --> n6
-    n42 --> n6
+    n43 --> n6
     n44 --> n6
     n45 --> n6
     n46 --> n6
     n47 --> n6
     n48 --> n6
     n49 --> n6
-    n50 --> n6
     n7 --> n8
-    n32 --> n12
+    n31 --> n12
     n12 --> n13
     n11 --> n14
     n12 --> n15
@@ -1071,15 +1070,15 @@ flowchart LR
     n15 --> n19
     n17 --> n20
     n19 --> n20
-    n53 --> n20
+    n52 --> n20
     n18 --> n21
     n20 --> n21
     n21 --> n22
-    n11 --> n32
-    n37 --> n39
+    n11 --> n31
+    n36 --> n38
+    n44 --> n45
     n45 --> n46
-    n46 --> n47
-    n36 --> n47
+    n35 --> n46
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1643,7 +1642,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 77 | 29 |
-| Class B | 45 | 11 |
+| Class B | 46 | 11 |
 | Class C | 71 | 99 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1682,7 +1681,10 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1507](https://github.com/bondo/tally/issues/1507): M2-260 step 1&#58; the ui job runs as two parallel parts behind a final ui job
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
+- **PR to merge** [#1517](https://github.com/bondo/tally/issues/1517): M2-289&#58; the orchestrator helpers get agent definitions with only the tools they need
+- **PR to merge** [#1526](https://github.com/bondo/tally/issues/1526): M2-199&#58; my archived lists, as list ids in my own users doc (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
