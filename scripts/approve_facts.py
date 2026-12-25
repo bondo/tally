@@ -37,6 +37,7 @@ import os
 import re
 import sys
 import tomllib
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -325,8 +326,20 @@ def harmless(f: File) -> bool:
     return not any(n.startswith(exempt_kinds.WIRING) for n in names) and (kinds == {"doc"} or kinds == {"test"} and f.get("status") != "removed")
 
 
-def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequence[File], covered: set[str], merged: bool, search: exempt_kinds.Search) -> str:
-    """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only."""
+def beyond_the_commits(
+    api: Api,
+    repo: str,
+    base: str,
+    head: str,
+    files: Sequence[File],
+    exempt: Sequence[File],
+    brought: Sequence[File],
+    merged: bool,
+    search: exempt_kinds.Search,
+) -> str:
+    """What the PR changes beyond its proven commits ("" when nothing): a merge commit's own change shows in the PR's files only.
+    `exempt` are the files of the commits proven exempt, `brought` the dependency files of the test-only dependencies the commits add."""
+    covered = {f["filename"] for f in [*exempt, *brought]}
     try:
         merge_base = api.get(f"repos/{repo}/compare/{base}...{head}")["merge_base_commit"]["sha"] if merged else ""
         rest = [x for x in files if not harmless(x)]
@@ -338,11 +351,34 @@ def beyond_the_commits(api: Api, repo: str, base: str, head: str, files: Sequenc
             def read(path: str, after: bool) -> str:
                 return text_at(api, repo, path, head if after else merge_base)
 
+            def with_after(text: str, path: str, after: bool) -> str:
+                return text if after else read(path, False)
+
+            # A checksum swapped by the merge commit keeps the shape the proof of the whole file reads: in a file that holds checksums every
+            # changed line must be one a proven commit changed. changed_lines: a patch the API left out is not an empty one.
+            for f in (x for x in rest if x["filename"] in exempt_kinds.CHECKSUM_FILES):
+                for sign, lines in zip("-+", exempt_kinds.changed_lines(f), strict=True):
+                    seen = Counter(x.strip() for g in [*exempt, *brought] if g["filename"] == f["filename"] for x in diff_lines(g, sign))
+                    if Counter(x.strip() for x in lines) - seen:
+                        raise exempt_kinds.Unproven(f"{f['filename']} has a changed line that no commit changes")
             # The deletions of the whole PR are proven together, against the head; every other file by itself.
             if deleted := [f for f in rest if f.get("status") == "removed"]:
                 exempt_kinds.unused_deletion(deleted, kind_of, read, search)
             for f in (x for x in rest if x.get("status") != "removed"):
-                exempt_kinds.prove_file(f, read)
+                # What a test-only commit brought is proven there: the rest of a file that is read is proven without it (M2-219 R1-06).
+                name = f["filename"]
+                added = Counter(x for g in brought if g["filename"] == name for x in diff_lines(g, "+"))
+                if not added or name == METADATA:  # proven from its patch, where those lines pass too: it may be too large to read
+                    exempt_kinds.prove_file(f, read)
+                    continue
+                kept = []
+                for x in read(name, True).split("\n"):
+                    if added[x]:
+                        added[x] -= 1
+                    else:
+                        kept.append(x)
+                if (text := "\n".join(kept)) != read(name, False):
+                    exempt_kinds.prove_file(f, partial(with_after, text))
     except (exempt_kinds.Unproven, merge_ready.ApiError, KeyError, TypeError) as e:
         return f"the PR's whole change is not proven, with a merge commit in it ({e})"
     return ""
@@ -418,8 +454,9 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
             cut = ["a file list that may be cut off"] * (len(changes[i]) >= exempt_kinds.FILE_LIMIT)
             if other := cut + [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
                 return "FAIL", f"commit {own[i]['sha'][:7]} also changes {other[0]}, which is no document or test; {', '.join(taken)}"
-        covered = {f["filename"] for i in exempt for f in changes[i]}.union(*test_only)
-        if problem := beyond_the_commits(api, repo, base, head, rest, covered, len(own) < len(commits), lambda names: search(head, names)):
+        proven = [f for i in exempt for f in changes[i]]
+        brought = [f for fs, t in zip(changes, test_only, strict=True) for f in fs if f["filename"] in t]
+        if problem := beyond_the_commits(api, repo, base, head, rest, proven, brought, len(own) < len(commits), lambda names: search(head, names)):
             return "FAIL", f"{problem}; {', '.join(taken)}"
         return "PASS", f"no commit needs an earlier test (ORCHESTRATION §2.0): {', '.join(taken)}"
     if any(test_only):

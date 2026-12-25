@@ -1,6 +1,6 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
-Kind 1: only version, lock, checksum and licence-list values differ.
+Kind 1: only version, lock, checksum and licence-list values differ (a Gradle wrapper jar or script, or a new pip package, stays by hand).
 Kind 3: whole Kotlin or Python code files are deleted and no file left mentions a name they declared. A deleted Kotlin test goes with the code
 file it is named after (deleted_tests.py reads it); a deleted Python test stays by hand.
 Kind 4: Kotlin and Python files with the same code, and the same comments that a tool may read, before and after.
@@ -36,10 +36,21 @@ CHECKSUM_RE = re.compile(
     r'\s*(?:<component [^<>]*[^/<>]>|<artifact name="[^"<>]*">|<sha(?:256|512) value="[0-9a-f]+" origin="[^"<>]*"/>|</(?:artifact|component)>)?\s*'
 )
 LICENCE_RE = re.compile(r"\s*(?:[\w.-]+:[\w.-]+:[\w.+-]+\s*)?(?:#.*)?")
-VERSION_RE = re.compile(r"(?!.*\.[xX]\b)\d[\w.-]*(?:\+[\w.-]+)?")  # one version: no `1.+`, no `1.x`
-NPM_VERSION_RE = re.compile(r"[\^~]?" + VERSION_RE.pattern)
+VERSION_RE = re.compile(r"(?!.*\.[xX]\b)(?!.*(?i:snapshot))\d[\w.-]*(?:\+[\w.-]+)?")  # one version: no `1.+`, `1.x` or `-SNAPSHOT`
+NPM_VERSION_RE = re.compile(r"[\^~]?(?!.*(?i:snapshot))\d+\.\d+\.\d+(?:[-+][\w.+-]+)?")  # "10" or "10.1" is a range to npm
+PIP_FILES = tuple(f"scripts/requirements-{name}.{suffix}" for name in ("ci", "lint") for suffix in ("in", "txt"))
+PIP_PIN = re.compile(  # a pin and its hashes, as pip-compile writes them: a hash anywhere else stays in the text that must not change
+    r"^([A-Za-z0-9][\w.-]*==)(\d+(?:\.\d+)*(?:(?:a|b|rc|\.post)\d+)?)((?: \\\n    --hash=sha256:[0-9a-f]{64})*)$", re.M | re.A
+)
+WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
+WRAPPER_URL = re.compile(
+    r"^(distributionUrl=https\\://services\.gradle\.org/distributions/gradle-)(\d+(?:\.\d+)*(?:-(?:rc|milestone)-\d+)?)(-(?:bin|all)\.zip)$", re.M
+)
+WRAPPER_SUM = re.compile(r"^distributionSha256Sum=[0-9a-f]{64}$", re.M)
+FLAGS = ("dev", "peer", "optional", "devOptional")  # an npm lock entry's place in the tree, which may change at the same version
 NPM_SECTIONS = ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "overrides")
-DEPENDENCY_FILES = (CATALOG, METADATA, LICENCES, NPM_MANIFEST, NPM_LOCK)
+DEPENDENCY_FILES = (CATALOG, METADATA, LICENCES, NPM_MANIFEST, NPM_LOCK, WRAPPER, *PIP_FILES)
+CHECKSUM_FILES = (METADATA, NPM_LOCK, WRAPPER, *PIP_FILES)
 TEXT_SUFFIXES = (".kt", ".kts", ".py")  # the files whose comments the script can tell from code
 # A comment a tool may read is no descriptive text: `word:` at its start (trace:, type:, justified:, ledger-group:), a TAG-, or a switch.
 DIRECTIVE_RE = re.compile(
@@ -90,7 +101,7 @@ def without_versions(path: str, text: str) -> Any:
     """The version catalog or package.json with every version replaced, so that two that differ only in versions compare equal."""
 
     def blank(value: Any, pattern: re.Pattern[str]) -> Any:
-        return "VERSION" if isinstance(value, str) and pattern.fullmatch(value) else value
+        return "\0" if isinstance(value, str) and pattern.fullmatch(value) else value
 
     if path == CATALOG:
         data: dict[str, Any] = tomllib.loads(text)
@@ -108,16 +119,54 @@ def without_versions(path: str, text: str) -> Any:
     return data
 
 
+def installed(packages: Mapping[str, Any], key: str, name: str) -> bool:
+    """Whether the lock holds a `name` that the package at `key` would load: in its own node_modules or a parent's."""
+    while True:
+        if (f"{key}/node_modules/{name}" if key else f"node_modules/{name}") in packages:
+            return True
+        if not key:
+            return False
+        key = key.rpartition("/node_modules/")[0]
+
+
 def from_registry(before: str, after: str) -> None:
-    """Every package an npm lock gains or changes comes from the registry, under the name it is installed as, with its checksum, one per version."""
-    old = json.loads(before)["packages"]
-    for key, entry in json.loads(after)["packages"].items():
-        name = old.get(key, {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
-        swapped = key in old and old[key].get("version") == entry.get("version") and old[key].get("integrity") != entry.get("integrity")
-        version = "" if swapped else str(entry.get("version"))  # checked, or it could be a path to another package's tarball
+    """An npm lock keeps its root but for versions and every dependency it had installed; every package it gains or changes comes from the
+    registry, under the name it is installed as, with its checksum, and differs at the same version only in FLAGS."""
+    a, b = json.loads(before), json.loads(after)
+    old, new = a["packages"], b["packages"]
+    roots = [without_versions(NPM_MANIFEST, json.dumps(x.get("", {}))) for x in (old, new)]
+    if roots[0] != roots[1] or {**a, "packages": 0} != {**b, "packages": 0}:
+        raise Unproven(f"{NPM_LOCK} changes more than versions at its root")
+    for key, entry in new.items():
+        for name in {n for section in NPM_SECTIONS[:4] for n in entry.get(section, {})}:  # all but "overrides", which names no install
+            if installed(old, key, name) and not installed(new, key, name):
+                raise Unproven(f"{NPM_LOCK}: {name}, which {key or 'the root'} needs, is gone")
+        prior = old.get(key)
+        if not key or entry == prior:
+            continue
+        if prior and prior.get("version") == entry.get("version") and any(prior.get(k) != entry.get(k) for k in {*prior, *entry} - {*FLAGS}):
+            raise Unproven(f"{NPM_LOCK}: {key} changes at the same version")
+        name = (prior or {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
+        version = str(entry.get("version"))  # checked, or it could be a path to another package's tarball
         url = re.escape(f"https://registry.npmjs.org/{name}/-/{name.rsplit('/', 1)[-1]}-{version}.tgz") if VERSION_RE.fullmatch(version) else "(?!)"
-        if key and entry != old.get(key) and not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):
+        if not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):
             raise Unproven(f"{NPM_LOCK}: {key} is not the registry's own package")
+
+
+def pinned_bump(path: str, before: str, after: str) -> None:
+    """A pip requirements file or the wrapper's properties: the same text but for versions and their checksums, which change only together.
+    A version or checksum becomes "\\0" in the compared text, which neither side may hold itself."""
+    if before == after or "\0" in before + after:
+        raise Unproven(f"{path} has no change of text, or a NUL character")
+    if path == WRAPPER:
+        shapes = [WRAPPER_SUM.sub("\0", WRAPPER_URL.sub("\\1\0\\3", x)) for x in (before, after)]
+        if shapes[0] != shapes[1] or WRAPPER_URL.findall(before) == WRAPPER_URL.findall(after):
+            raise Unproven(f"{path} changes more than the Gradle version and its checksum")
+        return
+    old, new = (PIP_PIN.sub(lambda m: m[1] + ("\0\0" if m[3] else "\0"), x) for x in (before, after))
+    pins = (PIP_PIN.findall(x) for x in (before, after))
+    if old != new or any(was[1] == now[1] and set(was[2].split()) != set(now[2].split()) for was, now in zip(*pins, strict=True)):
+        raise Unproven(f"{path} changes more than versions and their hashes")
 
 
 def prove_file(f: File, read: Read) -> None:
@@ -129,6 +178,8 @@ def prove_file(f: File, read: Read) -> None:
         if not path.endswith(TEXT_SUFFIXES):
             raise Unproven(f"{path} is no version, lock, checksum or licence-list file, and no Kotlin or Python file")
         return text_only(path, read(path, False), read(path, True))
+    if path == WRAPPER or path in PIP_FILES:
+        return pinned_bump(path, read(path, False), read(path, True))
     if path in (CATALOG, NPM_MANIFEST, NPM_LOCK):
         try:
             if path == NPM_LOCK:
