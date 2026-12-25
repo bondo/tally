@@ -479,6 +479,15 @@ def dialog(title):
     )
 
 
+class Decoding(unittest.TestCase):
+    def test_output_cut_inside_a_character_is_read_not_raised(self):
+        # logcat can cut a long line in the middle of a character: a strict decode would lose the whole failure message
+        run = rl.subprocess_runner(sys.executable)
+        rc, out = run(["-I", "-c", "import sys; sys.stdout.buffer.write(b'ANR in x \\xe2\\x82')"])
+        self.assertEqual(rc, 0)
+        self.assertTrue(out.startswith("ANR in x "), out)
+
+
 class NotResponding(unittest.TestCase):
     def message(self, **kwargs):
         with self.assertRaises(rl.LaunchError) as raised:  # it must still fail
@@ -496,6 +505,16 @@ class NotResponding(unittest.TestCase):
         message = self.message(screens=[dialog("Tally keeps stopping"), None])
         self.assertIn('dialog title: "Tally keeps stopping"', message)
 
+    def test_a_dialog_gone_from_the_last_readable_screen_is_not_named(self):
+        self.assertNotIn("dialog title", self.message(screens=[dialog("Tally keeps stopping"), screen("splash")]))
+
+    def test_the_title_is_put_on_one_line(self):
+        message = self.message(screens=[dialog("Pixel Launcher&#10;   isn&apos;t responding")])
+        self.assertIn('dialog title: "Pixel Launcher isn\'t responding"', message)
+
+    def test_an_empty_title_names_nothing(self):
+        self.assertNotIn("dialog title", self.message(screens=[dialog("")]))
+
     def test_dumps_that_never_read_still_give_the_anr_line(self):
         message = self.message(screens=[None], log=ANR_LOG)
         self.assertIn("unreadable", message)
@@ -504,7 +523,7 @@ class NotResponding(unittest.TestCase):
     def test_no_dialog_and_no_anr_say_no_more_than_that(self):
         message = self.message(screens=[screen("splash")])
         self.assertNotIn("dialog title", message)
-        self.assertIn("ANR lines: none", message)
+        self.assertIn("ANR lines: none since the log was cleared, just before the start", message)
 
     def test_a_log_that_cannot_be_read_is_said_not_taken_for_no_anr(self):
         message = self.message(screens=[screen("splash")], logcat_rc=1)
