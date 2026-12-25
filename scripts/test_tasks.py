@@ -5,6 +5,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1917,6 +1918,27 @@ class DoneFilesTest(TwoPlaces):
                 self.assertEqual(code, 1)
                 self.assertIn("docs/tasks-done/M0.toml", err)
 
+    def test_anything_else_in_the_folder_is_an_error_not_skipped(self):
+        # trace: M2-303.1.1
+        # A row the reading passed over would give its id away again.
+        for name in ("M0.TOML", "M0.toml.bak", "sub/M0.toml"):
+            with self.subTest(name):
+                self.write(task("M0-01"), M0=done_row("M0-02"))
+                other = self.dir / "tasks-done" / name
+                other.parent.mkdir(exist_ok=True)
+                other.write_text(done_row("M0-05"), encoding="utf-8")
+                code, _, err = self.run_cli("validate")
+                self.assertEqual(code, 1)
+                self.assertIn(f"docs/tasks-done/{name.partition('/')[0]}: only <milestone>.toml files belong in docs/tasks-done", err)
+                shutil.rmtree(self.dir / "tasks-done")
+
+    def test_a_moved_row_is_in_the_file_of_its_milestone(self):
+        # trace: M2-303.1.1
+        self.write("", M1=done_row("M0-01"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("docs/tasks-done/M1.toml: M0-01: a row of M0 belongs in docs/tasks-done/M0.toml", err)
+
     def test_next_id_never_reuses_the_id_of_a_moved_row(self):
         # trace: M2-303.1.1
         (self.dir / "milestones").mkdir()
@@ -1942,6 +1964,20 @@ class DoneFilesTest(TwoPlaces):
         self.write(task("M0-01") + task("M0-02") + task("M0-01.1"), M0=done_row("M0-03"))
         self.assertIn("M0-01.1: a derived row goes directly below M0-01", self.run_cli("validate")[2])
 
+    def test_a_moved_row_is_not_what_a_derived_row_stands_below(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-01.2") + task("M0-01"), M0=done_row("M0-01.1"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-01.2: a derived row goes directly below M0-01", err)
+
+    def test_a_derived_row_of_a_moved_parent_is_not_above_the_slot_lines(self):
+        # trace: M2-303.1.1
+        self.write(task("M0-02") + task("M0-01.1") + task("M0-FU") + slots(), fu=False, M0=done_row("M0-01"))
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 1)
+        self.assertIn("M0-01.1: derived from M0-01, which is in docs/tasks-done/M0.toml: it goes below '# slot 1'", err)
+
     def test_stdin_is_one_file_alone(self):
         # trace: M2-303.1.1
         self.write(task("M0-02", deps=["M0-01"]), M0=done_row("M0-01"))
@@ -1954,6 +1990,42 @@ class DoneFilesTest(TwoPlaces):
         )
         self.assertEqual(res.returncode, 1)
         self.assertIn("unknown task 'M0-01'", res.stderr)
+
+
+class DoneFilesSizeTest(TwoPlaces):
+    """M2-303.1.1: each file is warned about on its own when it is near the size guard, with the notes that are in it."""
+
+    def pad(self, size, text):
+        """`text` with a comment in front that makes it exactly `size` bytes."""
+        padded = f"# {'x' * (size - len(text.encode()) - len('# ') - 1)}\n{text}"
+        self.assertEqual(len(padded.encode()), size)
+        return padded
+
+    def warnings(self):
+        code, _, err = self.run_cli("validate")
+        self.assertEqual(code, 0, err)
+        return err.splitlines()
+
+    def test_a_moved_file_over_the_warning_size_is_warned_about_by_name(self):
+        # trace: M2-303.1.1
+        rows = done_row("M0-01", notes="n" * 30)
+        self.write(done_row("M0-02", notes="n" * 90), M0=self.pad(tasks.WARN_BYTES + 1, rows))
+        lines = self.warnings()
+        self.assertEqual(len(lines), 2, lines)
+        self.assertIn(f"warning: docs/tasks-done/M0.toml is {tasks.WARN_BYTES + 1} bytes", lines[0])
+        self.assertEqual(lines[1], "warning: longest notes of done rows in docs/tasks-done/M0.toml: M0-01 (30 bytes)")
+        self.write(done_row("M0-02"), M0=self.pad(tasks.WARN_BYTES, rows))
+        self.assertEqual(self.warnings(), [])
+
+    def test_the_task_file_warning_names_only_the_notes_in_the_task_file(self):
+        # trace: M2-303.1.1
+        self.write(done_row("M0-02", notes="n" * 20), M0=done_row("M0-01", notes="n" * 900))
+        live = self.file.read_text(encoding="utf-8")
+        self.file.write_text(self.pad(tasks.WARN_BYTES + 1, live), encoding="utf-8")
+        lines = self.warnings()
+        self.assertEqual(len(lines), 2, lines)
+        self.assertIn("warning: docs/tasks.toml is ", lines[0])
+        self.assertEqual(lines[1], "warning: longest notes of done rows: M0-02 (20 bytes)")
 
 
 class DoneFilesInGitTest(unittest.TestCase):
