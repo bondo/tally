@@ -7,7 +7,8 @@ import {
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
 
-// trace: M2-197 M2-199 LIST-05.3 LIST-05.7 LIST-06.6
+// trace: M2-197 LIST-05.3 LIST-05.7
+// trace: M2-199 LIST-06.6
 // M2-197, my pinned lists, and M2-199, my archived ones (PLAN 3.1, M2.md N1 to N3, N13): `pinned` and
 // `archived` in the caller's own users doc, each optional, a list of at most 500 auto-ids. The app sends one
 // id by arrayUnion or arrayRemove; the rules see the whole list after it. The own users doc needs no
