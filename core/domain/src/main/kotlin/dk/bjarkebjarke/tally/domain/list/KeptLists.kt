@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * An open list in the phone's copy: its [items] also while it has no list; [synced]: list and items were read from the
- * server, with no write of the list pending. An item found there may leave for a moment when the list is read first.
+ * server, with no write of the list pending. An item found there may leave for a moment when the list is read first,
+ * but not while a change made here to it is open.
  */
 data class ListCopy(
     val state: OpenList,
@@ -21,9 +22,10 @@ data class ListCopy(
  * server's items were read since; not one removed here or [lost]. One in the copy is shown as it is there, but for what
  * an open change made here set: its add may be sent again behind that change, or before it.
  *
- * It is told of each state of the copy ([seen]); of each change made here, before it is queued or held ([changed]); and
- * once that is open no more, also after it was sent again: it landed or is not needed ([settled]), or is [lost], also
- * when no read-back could tell; not of a tick or edit [DeniedCreates.back] left out. Only while the process lives.
+ * It is told of each state of the copy ([seen]); of each refusal of a list, also when no screen listens ([refused]); of
+ * each change made here, before it is queued or held ([changed]); and once that is open no more, also after it was sent
+ * again: it landed or is not needed ([settled]), or is [lost], also when no read-back could tell; not of a tick or edit
+ * [DeniedCreates.back] left out. Only while the process lives.
  */
 class KeptLists {
     private val lists = HashMap<String, Kept>()
@@ -39,7 +41,10 @@ class KeptLists {
         val made: Map<ItemField?, Long> = emptyMap(),
     )
 
-    /** The copy last read, what is shown, the changes [open], and the last removal or loss of each item. */
+    /**
+     * The copy last read, what is shown, the changes [open], the last removal or loss of each item, and those that the
+     * copy lacks as they are [away] from the server: only an open change keeps one of them.
+     */
     private class Kept {
         var copy = ListCopy(OpenList.Loading, emptyList())
         var list: TallyList? = null
@@ -47,13 +52,14 @@ class KeptLists {
         var entries: Map<String, Entry> = emptyMap()
         val open = HashMap<Long, ItemChange>()
         val removed = HashMap<String, Long>()
+        val away = HashSet<String>()
 
         /**
-         * Shows the items of [copy] with what the open changes set, and those not in it that [stays] says. While an add
+         * Shows the items of [copy] with what the open changes set, and those not in it but for [away]. While an add
          * of an item is open it stays, as the copy may be older, with all that was changed here: that add may be sent
          * again behind an Undo that landed.
          */
-        fun show(stays: (String) -> Boolean) {
+        fun show() {
             val adding = open.values.filterIsInstance<ItemChange.Create>().mapTo(HashSet()) { it.itemId }
             val there =
                 copy.items.filter { removed[it.id] !in open }.associate { item ->
@@ -61,7 +67,10 @@ class KeptLists {
                     val set = entry.made.filterValues { item.id in adding || it in open }.keys
                     item.id to entry.copy(item = item.with(entry.item, set))
                 }
-            entries = there + entries.filterKeys { it !in there && (it in adding || stays(it)) }
+            entries = there +
+                entries.filter { (id, entry) ->
+                    id !in there && (id in adding || id !in away || entry.made.values.any { it in open })
+                }
         }
 
         /** Whether [copy], read from the server, is all there is to show, with nothing open nor [waiting]. */
@@ -91,14 +100,19 @@ class KeptLists {
         list.list = (copy.state as? OpenList.Open)?.list ?: list.list
         list.copy = copy
         val waits = { id: String -> refused || unread || waiting(id) }
-        list.show { list.refused && it !in list.removed && waits(it) }
+        list.away.clear()
+        list.entries.keys.filterNotTo(list.away) { list.refused && it !in list.removed && waits(it) }
+        list.show()
         if (!refused && list.isCopied(waiting)) lists -= listId
         publish(listId)
     }
 
-    /** The server refused [listId] ([DeniedLists.createDenied]). */
+    /** The server refused [listId] ([DeniedLists.createDenied]): what was shown of it last is kept from now on. */
     @Synchronized
-    fun refused(listId: String) = publish(listId)
+    fun refused(listId: String) {
+        lists[listId]?.refused = true
+        publish(listId)
+    }
 
     /**
      * What the screen shows of [listId], whose copy is [state] and whose create stands as [create]: one refused for
@@ -145,14 +159,22 @@ class KeptLists {
         publish(listId)
     }
 
-    /** The change numbered [number] on [listId] landed, or is not needed: the server has it, or a later one says it. */
+    /**
+     * The change numbered [number] on [listId] [landed], and shows till the copy is read again, which may be older; or
+     * it is not needed, as the server has it or a later one says it: then what the copy has shows, as it may be newer.
+     */
     @Synchronized
     fun settled(
         listId: String,
         number: Long,
         landed: Boolean,
     ) {
-        if (landed) lists[listId]?.open?.remove(number)
+        val list = lists[listId]
+        val change = list?.open?.remove(number) ?: return
+        list.away -= change.itemId
+        if (landed || change is ItemChange.Delete) return
+        list.show()
+        publish(listId)
     }
 
     /**
@@ -177,7 +199,7 @@ class KeptLists {
         } else if (list.removed[change.itemId] == number) {
             list.removed -= change.itemId
         }
-        list.show { true }
+        list.show()
         publish(listId)
     }
 
