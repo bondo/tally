@@ -223,6 +223,8 @@ STRICT_MODULES = [
     "check_ci_hardening",
     "test_process_docs",
     "test_play_upload",
+    "format_same_tree",
+    "test_format_same_tree",
 ]
 
 

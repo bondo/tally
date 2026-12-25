@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -55,7 +56,7 @@ class Repo:
         identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
         return subprocess.run(["git", *identity, *args], cwd=self.path, capture_output=True, text=True, check=True).stdout
 
-    def commit(self, files: dict[str, str | None], message: str = "change") -> None:
+    def commit(self, files: Mapping[str, str | None], message: str = "change") -> None:
         for name, text in files.items():
             target = Path(self.path) / name
             if text is None:
