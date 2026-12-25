@@ -2,7 +2,7 @@
 """Which ready PRs (open, non-draft, base main) share files with main and with each other, and which conflict (M2-293).
 Run it before an approver starts and before a merge: python3 -I scripts/pr_overlap.py (read only: it fetches, no branch or file changes).
 A file counts as for merge_ready.py: a rename under both names, its DOCUMENTS not while both sides only edit them in place and git can merge
-them. A pair is CONFLICT when git cannot merge the second onto main plus the first. Not checked: merge_ready.py's checks on a merged document.
+them. A pair is CONFLICT when, in either order, git cannot merge one onto main plus the other. Not checked: merge_ready.py's checks on a document.
 Exit status: 0 printed, 1 `PROBLEM: ...` (no partial report), 2 bad usage.
 """
 
@@ -78,7 +78,7 @@ class Pr:
     changes: Changes  # its own, since its merge base with main
     shared: tuple[str, ...]  # with main's changes since that merge base
     many: int  # main's files since then (a rename is one, as for the compare API) when merge_ready.py refuses for their number, else 0
-    tree: str | None  # main with this PR merged, None on a conflict
+    squashed: str | None  # a commit no ref points to: main plus this PR, main its only parent (as merge_ready.py merges it); None on a conflict
 
 
 def counted(mine: Changes, theirs: Changes, conflict: bool) -> tuple[str, ...]:
@@ -114,18 +114,17 @@ def read_pr(git: Git, main_sha: str, number: int, head: str) -> Pr:
     tree = git.merged(main_sha, head)
     files = git.run("diff", "--name-only", "-z", "-M", base, main_sha).count("\0")
     many = files if files >= merge_ready.COMPARE_FILES_CAP else 0
-    return Pr(number, head, changes, counted(changes, since, tree is None), many, tree)
+    who = {f"GIT_{role}_{what}": "pr_overlap" for role in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
+    squashed = tree and git.run("commit-tree", tree, "-p", main_sha, "-m", "pr_overlap", env=who).strip()
+    return Pr(number, head, changes, counted(changes, since, tree is None), many, squashed)
 
 
 def overlapping(git: Git, main_sha: str, prs: list[Pr]) -> Pairs:
     pairs: Pairs = {}
     for a, b in itertools.combinations(prs, 2):
-        conflict, unchecked = False, a.tree is None or b.tree is None  # a conflict with main would show up as one of the pair
-        if a.tree is not None and b.tree is not None:
-            # a commit no ref points to: main plus the first PR, squashed as merge_ready.py merges it, so main is its only parent
-            who = {f"GIT_{role}_{what}": "pr_overlap" for role in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
-            after = git.run("commit-tree", a.tree, "-p", main_sha, "-m", "pr_overlap", env=who).strip()
-            conflict = git.merged(after, b.head) is None
+        conflict, unchecked = False, a.squashed is None or b.squashed is None  # a conflict with main would show up as one of the pair
+        if a.squashed is not None and b.squashed is not None:  # either may be merged first, and one order can conflict while the other is clean
+            conflict = git.merged(a.squashed, b.head) is None or git.merged(b.squashed, a.head) is None
         shared = counted(a.changes, b.changes, conflict or unchecked)  # unchecked: nothing says git can merge the documents
         if shared or conflict:
             pairs[frozenset((a.number, b.number))] = (shared, conflict)
@@ -144,7 +143,7 @@ def shown(files: tuple[str, ...]) -> str:
 
 
 def main_line(pr: Pr) -> str:
-    parts = (["CONFLICT"] if pr.tree is None else []) + ([shown(pr.shared)] if pr.shared else [])
+    parts = (["CONFLICT"] if pr.squashed is None else []) + ([shown(pr.shared)] if pr.shared else [])
     many = f"; main changed {pr.many} files since its base, merge_ready.py takes under {merge_ready.COMPARE_FILES_CAP}" if pr.many else ""
     return f"#{pr.number} @{pr.head[:7]}: {', '.join(parts) or 'none'}{many}"
 
@@ -163,8 +162,8 @@ def report(git: Git, main_sha: str, ready: list[tuple[int, str]]) -> str:
     git.fetch(n for n, _ in ready)
     prs = [read_pr(git, main_sha, n, sha) for n, sha in ready]
     pairs = overlapping(git, main_sha, prs)
-    broken = {p.number for p in prs if p.tree is None}
-    lines = [f"## shared with main since the merge base ({' and '.join(merge_ready.DOCUMENTS)} left out)", *map(main_line, prs), ""]
+    broken = {p.number for p in prs if p.squashed is None}
+    lines = [f"## shared with main since the merge base ({' and '.join(merge_ready.DOCUMENTS)} left out while git can merge them)", *map(main_line, prs), ""]
     lines += ["## pairs", *([pair_line(sorted(edge), *pairs[edge], broken) for edge in sorted(pairs, key=sorted)] or ["none"]), ""]
     return head + "\n" + "\n".join(lines) + "\n"
 
