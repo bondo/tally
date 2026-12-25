@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.testing.android.PollClock
 import dk.bjarkebjarke.tally.testing.android.firestoreLogSince
@@ -59,6 +60,19 @@ class CreateReportEmulatorTest {
             val since = System.currentTimeMillis()
             assertEquals(Membership.Failed, on.households.create("Home"))
             assertLogged(since, "create household: nobody is signed in")
+        }
+
+    @Test
+    fun aCreateThatCannotSendWhatIsQueuedLogsThat() =
+        on.emulatorTest {
+            on.signIn("Dan", nameSaved = false)
+            on.withLinkedPhone("Dan") { phone ->
+                phone.link.cut()
+                FirestoreProfileRepository(phone.session, phone.auth).saveName("Dan")
+                val since = System.currentTimeMillis()
+                assertEquals(Membership.Failed, phone.households.create("Home"))
+                assertLogged(since, "create household: queued writes not sent")
+            }
         }
 
     @Test
