@@ -260,6 +260,7 @@ class MainActivity : ComponentActivity() {
             transitionRunning = isTransitioning(),
             onShare = { kind, household -> shareListModel.open(id, kind, household) },
             snackbar = snackbar,
+            covered = renameListModel.uiState.collectAsStateWithLifecycle().value != null,
         )
         RenameListRoute(renameListModel, id)
         DeleteListRoute(deleteListModel, id) {

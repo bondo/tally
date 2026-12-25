@@ -95,6 +95,7 @@ class OpenListRouteTest {
 
     private var backs = 0
     private var id by mutableStateOf("l1")
+    private var covered by mutableStateOf(false)
 
     private fun show() =
         compose.setContent {
@@ -103,7 +104,7 @@ class OpenListRouteTest {
                     _,
                     _,
                     ->
-                }, onShare = { _, _ -> })
+                }, onShare = { _, _ -> }, covered = covered)
             }
         }
 
@@ -534,7 +535,7 @@ class OpenListRouteTest {
 
     // trace: M2-213 SYNC-02.7
     @Test
-    fun whatARestartLostWaitsUntilNoSheetIsOverTheList() {
+    fun whatARestartLostWaitsUntilNoSheetOrDialogIsOverTheList() {
         items.seed(list("l1"), listOf(item("1", "Milk")))
         show()
         compose.waitForIdle()
@@ -542,7 +543,13 @@ class OpenListRouteTest {
         lost.tryEmit(Unit)
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 0
+        covered = true
         sheet.close()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(20_000)
+        told shouldBe 0
+        covered = false
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 1
     }

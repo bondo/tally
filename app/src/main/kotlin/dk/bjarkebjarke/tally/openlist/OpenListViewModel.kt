@@ -307,13 +307,12 @@ class OpenListViewModel(
         }
     }
 
-    /** Clears the message shown: a message over an Undo brings the Undo back. */
-    fun dismissNotice() {
-        val lost = overRestart.value
-        when {
-            info.value != null -> info.value = null
-            lost != null -> lost.onOver()
-            else -> undoable.value = null
+    /** Clears [over], the message that was shown, and no newer one: a message over an Undo brings the Undo back. */
+    fun dismissNotice(over: OpenListNotice? = notice.value) {
+        when (over) {
+            OpenListNotice.ChangesLost -> overRestart.value?.onOver?.invoke()
+            is OpenListNotice.Removed -> undoable.compareAndSet(over.item, null)
+            else -> info.compareAndSet(over, null)
         }
     }
 
