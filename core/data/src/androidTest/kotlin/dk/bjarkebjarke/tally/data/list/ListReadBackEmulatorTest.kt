@@ -75,37 +75,30 @@ class ListReadBackEmulatorTest {
         }
 
     @Test // M2-322: the connection dropped while the list was read, and is back
-    fun aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands() =
-        signedIn { uid ->
-            val id = newId()
-            val commits = ListCommits(on.session, on.auth, { kinds.trySend(it) }, held)
-            commits.commit(id, FILMS, uid)
-            db.waitForPendingWrites().await()
-            deniedAndAsked { commits.commit(id, ListChange("Movies"), uid) }
-            answer.setException(OFFLINE)
-            assertEquals(DeniedWrite.Rejected, next()) // and sent again
-            db.waitForPendingWrites().await()
-            assertEquals("Movies", on.read("lists/$id").getString("name"))
-            assertEquals(emptyList<ItemDenial>(), told)
-        }
+    fun aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands() = readBackOffline(held, "Movies", emptyList())
 
     @Test // M2-322: not saved, and not a lost list, of which nothing is known
     fun aRenameWhoseReadBacksAllFailWithoutADenialIsToldOfAsNotSaved() =
-        signedIn { uid ->
-            val id = newId()
-            val commits =
-                ListCommits(on.session, on.auth, { kinds.trySend(it) }) { _, _ ->
-                    answer.task.also { asked.complete(Unit) }
-                }
-            commits.commit(id, FILMS, uid)
-            db.waitForPendingWrites().await()
-            deniedAndAsked { commits.commit(id, ListChange("Movies"), uid) }
-            answer.setException(OFFLINE)
-            assertEquals(DeniedWrite.Rejected, next())
-            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
-            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
-            assertEquals("Films", on.read("lists/$id").getString("name"))
-        }
+        readBackOffline({ _, _ -> answer.task.also { asked.complete(Unit) } }, "Films", listOf(DeniedWrite.Rejected))
+
+    /** Ann's denied rename of Films to Movies, its [readBack] failing: the list is then [named], the rename [lost]. */
+    private fun readBackOffline(
+        readBack: ListReadBack,
+        named: String,
+        lost: List<DeniedWrite>,
+    ) = signedIn { uid ->
+        val id = newId()
+        val commits = ListCommits(on.session, on.auth, { kinds.trySend(it) }, readBack)
+        commits.commit(id, FILMS, uid)
+        db.waitForPendingWrites().await()
+        deniedAndAsked { commits.commit(id, ListChange("Movies"), uid) }
+        answer.setException(FirebaseFirestoreException("offline", Code.UNAVAILABLE))
+        assertEquals(DeniedWrite.Rejected, next()) // and sent again, if it was answered
+        db.waitForPendingWrites().await()
+        assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+        assertEquals(named, on.read("lists/$id").getString("name"))
+        assertEquals(lost.map { ItemDenial(id, null, it) }, told)
+    }
 
     // The new list landed, its answer was lost and the SDK sent it again: denied, but found by the read-back.
     @Test
@@ -211,6 +204,5 @@ class ListReadBackEmulatorTest {
         const val WAIT_MS = 10_000L
         const val QUIET_MS = 3_000L
         val FILMS = ListChange("Films", ListKind.PLAIN)
-        val OFFLINE = FirebaseFirestoreException("offline", Code.UNAVAILABLE)
     }
 }

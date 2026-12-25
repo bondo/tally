@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.Source
@@ -188,7 +189,8 @@ class NewListItemsEmulatorTest {
     // M2-322, finding 1 of the second code review (#1207): the connection drops while the server is read.
     @Test
     fun aNewListWhoseReadBackLosesTheConnectionLandsWithItsItemsOnceItIsBack() =
-        refusedTillReadBack(back = true) { id, answer ->
+        refusedTillReadBack { id, answer ->
+            back = true
             refused(id) { listOf("Eggs", "Bread").forEach { add(id, it) } }
             answer.setException(OFFLINE)
             assertEquals(DeniedWrite.Rejected, withTimeout(WAIT_MS) { kinds.receive() }) // and sent again
@@ -251,22 +253,20 @@ class NewListItemsEmulatorTest {
 
     internal lateinit var refusing: ListCommits
 
-    /**
-     * [block] with a new list's id; the read-back of [refusing] waits for the answer it is given. After a failure those
-     * that follow fail too, unless the connection is [back] then.
-     */
-    internal fun refusedTillReadBack(
-        back: Boolean = false,
-        block: suspend (String, TaskCompletionSource<Unit>) -> Unit,
-    ) = signedIn {
-        val answer = TaskCompletionSource<Unit>()
-        refusing =
-            ListCommits(on.session, on.auth, { kinds.trySend(it) }) { db, id ->
-                val read = { on.session.serverList(db, id) }
-                if (back && answer.task.isComplete) read() else answer.task.onSuccessTask { read() }
-            }
-        block(newId(), answer)
-    }
+    /** The connection is back once the first read-back failed: those that follow read the server. */
+    private var back = false
+
+    /** [block] with a new list's id; the read-back of [refusing] waits for the answer it is given. */
+    internal fun refusedTillReadBack(block: suspend (String, TaskCompletionSource<Unit>) -> Unit) =
+        signedIn {
+            val answer = TaskCompletionSource<Unit>()
+            refusing =
+                ListCommits(on.session, on.auth, { kinds.trySend(it) }) { db, id ->
+                    val first = answer.task.takeUnless { back && it.isComplete } ?: Tasks.forResult(Unit)
+                    first.onSuccessTask { on.session.serverList(db, id) }
+                }
+            block(newId(), answer)
+        }
 
     /**
      * The new list [id] and its item Milk, whose id it is, both denied once [queued], the list [deleted] before. With

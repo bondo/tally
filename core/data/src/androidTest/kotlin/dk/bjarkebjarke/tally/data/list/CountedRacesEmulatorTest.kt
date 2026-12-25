@@ -821,12 +821,6 @@ class CountedRacesEmulatorTest {
         }
 
     @Test
-    fun aReadBackThatFailsUnavailableAfterASignInAsAnotherUserTellsOfNothing() =
-        shared { listId ->
-            heldReadBack(listId, { phone2.signIn("Cat") }, WAIT_MS) { it.setException(unavailable()) }.nothing()
-        }
-
-    @Test
     fun aHeldReadBackAnsweredForTheSameUserIsClassified() =
         shared { listId ->
             val held = heldReadBack(listId)

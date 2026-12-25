@@ -6,10 +6,8 @@ import com.google.android.gms.tasks.Tasks
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -28,7 +26,6 @@ import java.io.IOException
 class ReadAgainTest {
     private val offline = failed(IOException())
     private var follows = true
-    private var reachable = true
     private var reads = 0
 
     private fun failed(why: Exception): Task<String> = Tasks.forException(why)
@@ -36,7 +33,7 @@ class ReadAgainTest {
     private fun answered(read: Task<String>) = read.isSuccessful || read.exception is SecurityException
 
     private suspend fun again(
-        reached: suspend () -> Boolean = { reachable },
+        reached: suspend () -> Boolean = { true },
         read: (Int) -> Task<String>,
     ) = readAgain(offline, { follows }, ::answered, reached) { read(++reads) }
 
@@ -60,24 +57,16 @@ class ReadAgainTest {
         }
 
     @Test
-    fun `nothing is read while the server is out of reach, for however long`() =
+    fun `nothing is read while the server is out of reach, and a read under way is waited for, however long`() =
         runTest {
             val back = CompletableDeferred<Boolean>()
-            val read = async { again({ back.await() }) { Tasks.forResult("server") } }
+            val answer = TaskCompletionSource<String>()
+            val read = async { again({ back.await() }) { answer.task } }
             advanceTimeBy(HOUR_MS)
             assertEquals(0, reads)
             back.complete(true)
-            assertEquals("server", read.await()?.result)
-        }
-
-    @Test
-    fun `a read under way is waited for`() =
-        runTest {
-            val answer = TaskCompletionSource<String>()
-            val read = async { again { answer.task } }
             advanceTimeBy(HOUR_MS)
-            assertEquals(1, reads)
-            assertFalse(read.isCompleted)
+            assertEquals(1 to false, reads to read.isCompleted)
             answer.setResult("server")
             assertEquals("server", read.await()?.result)
         }
@@ -92,24 +81,11 @@ class ReadAgainTest {
     @Test
     fun `nothing is read once another user signed in or the instance was terminated`() =
         runTest {
-            reachable = false
-            assertNull(again { Tasks.forResult("server") })
-            reachable = true
-            assertNull(signedOutWhileWaiting())
-            follows = false
-            assertNull(again { Tasks.forResult("server") })
+            assertNull(again({ false }) { Tasks.forResult("server") })
+            val signedOutWhileWaiting = suspend { true.also { follows = false } }
+            assertNull(again(signedOutWhileWaiting) { Tasks.forResult("server") })
             assertEquals(0, reads)
         }
-
-    private suspend fun TestScope.signedOutWhileWaiting(): Task<String>? {
-        val back = CompletableDeferred<Boolean>()
-        val read = async { again({ back.await() }) { Tasks.forResult("server") } }
-        advanceTimeBy(HOUR_MS)
-        runCurrent()
-        follows = false
-        back.complete(true)
-        return read.await().also { follows = true }
-    }
 
     private companion object {
         const val HOUR_MS = 3_600_000L
