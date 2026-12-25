@@ -7544,14 +7544,25 @@ notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Wireframes, light and dark, en and
 
 [[task]]
 id = "M2-270.2"
-title = "Rules: the order document of a list and the list's sort"
+title = "Rules: the start of a list's order document, and the list's sort"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-O5"]
+notes = "area:security-rules. M2.md section 9. K8, K14, K15, K19, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt; the start, once, with no places and only with sort HAND after the batch; the get; the delete while the list is deleting. The moves are M2-270.2.1 (split for size). PLAN: the data model, 3.1, 3.3 (9.5 but the move), ADR 0002 (e). fuzz.test.ts asks for a model row and a template of each new path, so a small one is in; M2-270.3 widens it. Tag ITEM-08.2, .3, .12"
+
+[[task]]
+id = "M2-270.2.1"
+title = "Rules: moves in a list's order document"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-O5"]
-notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, a start with no ids (an empty list), sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
+depends_on = ["M2-270.2"]
+notes = "area:security-rules. Split from M2-270.2 for size. M2.md section 9. K1, K7, K10, K12, K14. Written and mutation-tested at commit 9aa655e9 (branch m2/order-rules-270-2, also in the history of M2-270.2's PR): start from main and take movesItems, validPlaces and allow update from its firestore.rules, validPlaces and the update row from model.ts, the two moves of the fuzz template 'list: order', and 'Move an item' and the move of REQUESTS from order.test.ts. The update of placed alone, by the people of Update list, not while deleting, whichever order the list shows. Allow: one place, two in one write, one taken out, an id that starts with a digit, a place of 50 characters, the 4,000th. Deny: start or startedAt changed, another key, a place that is empty, of 51 characters, ends in 0 or has another character, a key that is no item id, places that are an empty text or an empty list (9aa655e9 has no test of these), the 4,001st, a list deleting or gone, a stranger, a former member, a tombstone member, an unverified token. PLAN 3.1 (Order of a list), 3.3 (the move of 9.5), ADR 0002 (e): 3 of 10. Not between M3-08 and M3-10. Tag ITEM-08.4, .9, .12. About 150 lines"
 
 [[task]]
 id = "M2-270.3"
@@ -7561,8 +7572,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-270.2"]
-notes = "area:security-rules. M2.md section 9. K14, K15. model.ts and fuzz.ts: the order document and sort in random batches beside items, shares and deletes; the model and the rules agree; fuzz cases renewed. compat-run: every supported fixture passes on a list with sort and an order document, its list delete too, as only the order document stays behind. Same files as M3-10. Tag ITEM-08.6, .12. About 250 lines"
+depends_on = ["M2-270.2.1"]
+notes = "area:security-rules. M2.md section 9. K14, K15. model.ts and fuzz.ts: the order document and sort in random batches beside items, shares and deletes; the model and the rules agree; a fuzz mutant for each new condition; sort in fuzz.ts KEYS and STORED; fuzz cases renewed. compat-run: every supported fixture passes on a list with sort and an order document, its list delete too, as only the order document stays behind. Same files as M3-10. Tag ITEM-08.6, .12. About 250 lines"
 
 [[task]]
 id = "M2-270.4"
@@ -7583,8 +7594,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.2", "M2-270.4"]
-notes = "Merge after the owner approved the deploy of M2-270.2. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
+depends_on = ["M2-270.2.1", "M2-270.4"]
+notes = "Merge after the owner approved the deploys of M2-270.2 and M2-270.2.1. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
 
 [[task]]
 id = "M2-270.6"
