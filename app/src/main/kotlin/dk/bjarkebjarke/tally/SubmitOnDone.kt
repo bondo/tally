@@ -1,7 +1,6 @@
 package dk.bjarkebjarke.tally
 
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.ui.text.input.ImeAction
 
 /**
@@ -19,14 +18,3 @@ internal fun submitOnDone(
         }
     },
 )
-
-/** [submitOnDone] for a password field, which takes a [KeyboardActionHandler]. */
-internal fun passwordSubmitOnDone(
-    enabled: Boolean,
-    submit: () -> Unit,
-) = KeyboardActionHandler { performDefaultAction ->
-    performDefaultAction()
-    if (enabled) {
-        submit()
-    }
-}

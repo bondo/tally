@@ -64,6 +64,17 @@ internal fun PasswordTextField(
     )
 }
 
+/** [submitOnDone] for a password field, which takes a [KeyboardActionHandler]. */
+internal fun passwordSubmitOnDone(
+    enabled: Boolean,
+    submit: () -> Unit,
+) = KeyboardActionHandler { performDefaultAction ->
+    performDefaultAction()
+    if (enabled) {
+        submit()
+    }
+}
+
 @Preview(locale = "da")
 @PreviewLightDark
 @PreviewFontScale
