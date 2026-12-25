@@ -196,7 +196,13 @@ class DeleteAccountDialogsScreenshotTest {
             DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", passwordWrong = true)
 
         /** The deletion runs, from the password prompt. */
-        val RUNNING = DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", busy = true)
+        val RUNNING =
+            DeleteAccountUiState(
+                step = DeleteAccountStep.Password,
+                password = "hunter2",
+                busy = true,
+                deleting = true,
+            )
 
         /** The prompt after a failed run, with the deletion finishing at the next start. */
         val FAILED =

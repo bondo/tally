@@ -56,7 +56,7 @@ class DeleteAccountDialogsTest {
     @Test
     @Config(qualifiers = "en")
     fun aRunningDeletionSaysSoAtTheConfirmInPlaceOfTheWarning() {
-        show(DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true))
+        show(DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true, deleting = true))
         compose.onNodeWithText(running).assert(announced)
         compose.onNodeWithText("This cannot be undone.", substring = true).assertDoesNotExist()
     }
@@ -65,17 +65,21 @@ class DeleteAccountDialogsTest {
     @Test
     @Config(qualifiers = "da")
     fun aRunningDeletionSaysSoAtThePasswordPromptInPlaceOfTheNote() {
-        show(DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", busy = true))
+        show(
+            DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", busy = true, deleting = true),
+        )
         compose.onNodeWithText("Din konto slettes. Det kan tage nogle få minutter.").assert(announced)
-        compose.onNodeWithText("Log først ind igen", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("først logge ind igen", substring = true).assertDoesNotExist()
     }
 
     // trace: M2-316 AUTH-04.4
     @Test
     @Config(qualifiers = "en")
     fun theStartsRetryOfADeletionSaysItRuns() {
-        show(DeleteAccountUiState(error = DeleteAccountError.Failed, required = true, busy = true))
+        val error = DeleteAccountError.Failed
+        show(DeleteAccountUiState(error = error, required = true, busy = true, deleting = true))
         compose.onNodeWithText(running).assert(announced)
+        compose.onNodeWithText("Could not delete your account. Try again.").assertDoesNotExist()
     }
 
     // trace: M2-316 AUTH-04.1
@@ -84,6 +88,15 @@ class DeleteAccountDialogsTest {
     fun nothingSaysADeletionRunsBeforeItIsStarted() {
         show(DeleteAccountUiState(step = DeleteAccountStep.Password))
         compose.onNodeWithText(running).assertDoesNotExist()
+    }
+
+    // trace: M2-316 AUTH-04.4
+    @Test
+    @Config(qualifiers = "en")
+    fun whileTheSignInIsStillAskedForNothingSaysADeletionRuns() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true))
+        compose.onNodeWithText(running).assertDoesNotExist()
+        compose.onNodeWithText("This cannot be undone.", substring = true).assertExists()
     }
 
     @Test

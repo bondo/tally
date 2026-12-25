@@ -88,7 +88,10 @@ class DeleteAccount(
         }
 
     /** The deletion after [signIn], then the marker's save; also how to go on after a run that did not end Deleted. */
-    suspend operator fun invoke(signIn: RecentSignIn): DeleteAccountRun {
+    suspend operator fun invoke(
+        signIn: RecentSignIn,
+        deleting: () -> Unit = {},
+    ): DeleteAccountRun {
         val uid = start.signedInUid()
         val before =
             when {

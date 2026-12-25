@@ -21,9 +21,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * M1-20.3 goldens of the join screen (HH-03, wireframes 16 and 17), rendered through TallyApp over the home as the app
  * hosts it: six states (the invite, the invite with the failed-join message, the unusable invite, already in a
- * household, no connection and, M2-316, the link of one's own
- * household), each in light and dark in English and Danish, in Danish light and English dark at
- * 200 % font scale (owner decision Q3 A, M2-75).
+ * household, no connection and, M2-316, the link of one's own household), each in light and dark in English and
+ * Danish, in Danish light and English dark at 200 % font scale (owner decision Q3 A, M2-75).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
