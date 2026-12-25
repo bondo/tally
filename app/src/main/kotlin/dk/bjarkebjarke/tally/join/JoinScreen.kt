@@ -104,6 +104,8 @@ fun JoinScreen(
                     ToLists(actions.onClose)
                 }
 
+                JoinUiState.OwnHousehold -> {}
+
                 JoinUiState.NeedsConnection -> {
                     Stop(R.drawable.ic_cloud_off, R.string.join_needs_connection)
                     Retry(actions)

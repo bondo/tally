@@ -40,6 +40,9 @@ sealed interface JoinUiState {
     /** One household per user: leave the current one first. */
     data object AlreadyInHousehold : JoinUiState
 
+    /** The link is of the household the user is in already. */
+    data object OwnHousehold : JoinUiState
+
     /** The invite could not be read offline; [JoinViewModel.retry] reads it again. */
     data object NeedsConnection : JoinUiState
 
