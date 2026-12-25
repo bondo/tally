@@ -2074,6 +2074,19 @@ class DoneFilesInGitTest(unittest.TestCase):
             with self.subTest(cwd=cwd):
                 self.assertEqual(self.run_tasks("--ref", "HEAD", "validate", cwd=cwd), (0, "ok: 3 tasks in 2 milestones\n", ""))
 
+    def test_ref_refuses_anything_else_in_the_folder(self):
+        # trace: M2-303.1.1
+        # The last case is a folder with the name of a milestone file.
+        for added, named in (("README.md", "README.md"), ("sub/M1.toml", "sub"), ("M1.toml/notes", "M1.toml")):
+            with self.subTest(added):
+                self.write(f"docs/tasks-done/{added}", "# only a comment\n")
+                self.git("add", "-A")
+                self.git("commit", "-q", "-m", added)
+                code, _, err = self.run_tasks("--ref", "HEAD", "validate")
+                self.assertEqual(code, 1)
+                self.assertEqual(err, f"error: docs/tasks-done/{named}: only <milestone>.toml files belong in docs/tasks-done\n")
+                self.git("reset", "-q", "--hard", "HEAD~1")  # the temporary repository of setUp
+
     def test_a_row_moved_back_is_not_a_new_row_but_a_new_one_still_needs_its_slot(self):
         # trace: M2-303.1.1
         (self.repo / "docs" / "tasks-done" / "M0.toml").unlink()
