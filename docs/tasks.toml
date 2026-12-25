@@ -9649,7 +9649,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-15"]
-notes = "Found in the second review of #1610 (8076574443). area:security-rules. affectedKeys() takes an int resent as a double of the same value for no change, so an ownership transfer could store invitesInWindow as a double, and every later +1 of that window was denied. The soft delete had the same gap, without effect, as nothing counts under a tombstone. It is the household's only whole number. A double already stored may stay, so it blocks no transfer and no deletion. Tests send the doubles over REST, as the JS SDK cannot"
+notes = "Found in the second review of #1610 (8076574443). area:security-rules. affectedKeys() takes an int resent as a double of the same value for no change, so an ownership transfer could store invitesInWindow as a double, and the app's every later +1 (increment) of that window was denied. The soft delete had the same gap, without effect, as nothing counts under a tombstone. It is the household's only whole number. A double already stored may stay, so it blocks no transfer and no deletion. Tests send the doubles over REST, as the JS SDK cannot"
 
 [[task]]
 id = "M2-305"

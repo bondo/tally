@@ -283,8 +283,9 @@ service cloud.firestore {
     }
 
     // The invite count in the owner's two updates (M2-325): affectedKeys() takes an int resent as a double
-    // of the same value for no change (as listInts), and a double count denies every later +1 of its
-    // window. A double stored before this check may stay, so it blocks no transfer or deletion. Makes no call.
+    // of the same value for no change (as listInts), and a double count denies the app's every later +1
+    // (increment) of its window. A double stored before this check may stay, so it blocks no transfer or
+    // deletion. Makes no call.
     function inviteCountStaysWhole(before, after) {
       return after.get('invitesInWindow', 0) is int || !(before.invitesInWindow is int);
     }

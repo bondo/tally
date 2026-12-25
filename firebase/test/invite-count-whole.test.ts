@@ -5,8 +5,8 @@ import { countedInvite } from "./model";
 
 // M2-325 (PLAN 3.1 Whole after every update): invitesInWindow, the household's one whole number, stays
 // whole in the owner's two updates, the transfer and the soft delete. affectedKeys() takes an int resent
-// as a double of the same value for no change, and a count stored as a double denies every later +1 of
-// its window. The JS SDK sends 5.0 as an int, so these writes go over REST, with the token of
+// as a double of the same value for no change, and a count stored as a double denies the app's every
+// later +1 (increment) of its window. The JS SDK sends 5.0 as an int, so these writes go over REST, with the token of
 // rules-unit-testing's mock users; what the app sends goes through h.verifiedOnly.
 // trace: M2-325
 type Fields = Record<string, unknown>;
