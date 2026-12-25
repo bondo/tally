@@ -140,10 +140,14 @@ internal class StackFold(
         }
     }
 
+    /** For a removal that is no conflict (any more), nothing before [entry] counts: it may have been redone since. */
     private fun step(
         id: String,
         entry: HistoryEntry,
-    ) = HistoryStep(id, entry, entry.half, first = (removals[id] ?: byId[id]).takeIf { entry.half != null })
+    ): HistoryStep {
+        val first = removals[id] ?: byId[id]?.takeIf { it.change is HistoryChange.Edit }
+        return HistoryStep(id, entry, entry.half, first = first.takeIf { entry.half != null })
+    }
 
     /** The step of [id] that [entry] is about. */
     private fun key(
