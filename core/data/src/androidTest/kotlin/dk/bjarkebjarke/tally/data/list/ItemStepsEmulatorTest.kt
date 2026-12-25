@@ -120,6 +120,12 @@ class ItemStepsEmulatorTest {
             )
         }
 
+        /** "Dune" removed as another phone counts it. */
+        fun goneElsewhere() {
+            val gone = JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/$id"))
+            EmulatorRest.commitAsAdmin(gone, update("lists/$listId", "itemCount" to int(0)))
+        }
+
         /** The denial of a write of this phone is answered: [count] steps are left to undo. */
         suspend fun steps(count: Int) {
             val history = checkNotNull(on.session.histories.of(uid, listId))
@@ -273,12 +279,30 @@ class ItemStepsEmulatorTest {
             assertTrue(redo() is ItemStep.Done) // removed again
             assertTrue(undo() is ItemStep.Done)
             db.waitForPendingWrites().await()
-            val gone = JSONObject().put("delete", EmulatorRest.document("lists/$listId/items/$id"))
-            EmulatorRest.commitAsAdmin(gone, update("lists/$listId", "itemCount" to int(0)))
+            goneElsewhere()
             until { it.items.isEmpty() }
             assertEquals(ItemUndo.Queued, items.undo(listId, deleted)) // taken back already: nothing is sent
             db.waitForPendingWrites().await()
             on.assertCountsEqualARecount(listId, 0, 0)
+        }
+
+    // trace: M3-04.2 ITEM-03.1
+    @Test // the first removal, taken back already, is not the one this Undo is of
+    fun theSnackbarsUndoBringsTheItemBackAfterASecondRemovalWasRefused() =
+        withOpen {
+            items.delete(listId, id) as ItemDelete.Deleted
+            assertTrue(undo() is ItemStep.Done)
+            db.waitForPendingWrites().await()
+            db.disableNetwork().await()
+            val deleted = (items.delete(listId, id) as ItemDelete.Deleted).item
+            goneElsewhere()
+            online() // denied: the item is gone
+            steps(1)
+            until { it.items.isEmpty() }
+            assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
+            item()
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
         }
 
     // trace: M3-04.2 ITEM-06.3

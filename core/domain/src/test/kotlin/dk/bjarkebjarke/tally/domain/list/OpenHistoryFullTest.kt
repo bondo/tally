@@ -22,23 +22,21 @@ class OpenHistoryFullTest :
             history.note(id, item, change, undoes).also(history::settled)
         }
         val removed = { noted("milk", milk, removal, null).let { history.stacks().undo.last() } }
-        val refused = { undo: String ->
+        val seen = { now: ListItem? -> history.seen { listOfNotNull(now) } }
+        val refused = { undo: String, meanwhile: () -> Unit ->
             history.denied(undo)
-            history.seen { emptyList() } // the copy is without it again
+            seen(null) // the copy is without it again
+            meanwhile()
             history.denied(undo, full = true)
         }
+        val hers = milk.copy(updatedBy = "anna")
 
         test("its Undo can be taken once there is room, and the step before it after that") {
             noted("milk", milk.copy(have = false), SetHave(true), null)
             val step = removed()
             val undo = noted("milk", null, back, step.id)
             noted("bread", milk.copy(id = "bread"), SetHave(false), null) // another item, meanwhile
-            refused(undo)
-            history
-                .stacks()
-                .undo
-                .map { it.id }
-                .contains(undo) shouldBe false
+            refused(undo) {}
             history.plan(step, null, null, CountedWrites.MAX_ITEMS) shouldBe StepPlan.ListFull
             history.plan(step, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
             noted("milk", null, back, step.id)
@@ -48,16 +46,58 @@ class OpenHistoryFullTest :
 
         test("what others did to the item before it still counts") {
             val step = removed()
-            listOf(listOf(milk.copy(updatedBy = "anna")), emptyList()).forEach { now -> history.seen { now } }
-            refused(noted("milk", null, back, step.id)) // the snackbar's, which does not ask
+            listOf(hers, null).forEach(seen)
+            refused(noted("milk", null, back, step.id)) {} // the snackbar's, which does not ask
             history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+        }
+
+        test("what others did to the item after the refusal counts too") {
+            val step = removed()
+            refused(noted("milk", null, back, step.id)) { listOf(hers, null).forEach(seen) }
+            history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+        }
+
+        test("a tick refused before it still keeps an older one from taking off theirs") {
+            noted("milk", milk.copy(have = false), SetHave(true), null)
+            noted("milk", milk, SetHave(false), null)
+            val ticked = history.stacks().undo.first()
+            val refusedTick = noted("milk", milk.copy(have = false), SetHave(true), null)
+            val step = removed()
+            val undo = noted("milk", null, back, step.id)
+            history.denied(refusedTick)
+            refused(undo) {}
+            noted("milk", null, back, step.id) // there is room again
+            history.plan(ticked, milk, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        test("an older write of the item refused after it ends that") {
+            val step = removed()
+            refused(noted("milk", null, back, step.id)) {
+                history.denied(step.id)
+                history.resent(step.id)
+            }
+            history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+        }
+
+        test("its Undo can be taken also when no snapshot came, and when it was tapped before the answer") {
+            val step = removed()
+            val undo = noted("milk", null, back, step.id)
+            history.denied(undo)
+            history.denied(undo, full = true) // the list was not read meanwhile
+            history.plan(step, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
+            refused(noted("milk", null, back, step.id)) {
+                history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
+                history.stacks().undo shouldBe emptyList()
+            }
+            history.stacks().undo shouldBe listOf(step)
+            history.plan(step, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
         }
 
         test("a write of mine on the item that came back ends that") {
             val step = removed()
             val undo = noted("milk", null, back, step.id)
             history.denied(noted("milk", milk, SetHave(false), null))
-            refused(undo)
+            refused(undo) {}
             history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
         }
     }) {

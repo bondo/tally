@@ -493,7 +493,7 @@ class OpenHistoryTest :
             phone.mine(MILK, SetHave(false)) // ends the redo, but it is still taken back
             removal()?.last?.undoes shouldBe step.id
             phone.history.denied(phone.history.note(MILK, null, Remove(milk, mine = false)))
-            removal()?.id shouldBe step.id
+            removal() shouldBe null // refused: not the one before, which is taken back already
             phone.mine(MILK, Remove(milk, mine = false))
             phone.anna(MILK, Add(milk))
             phone.tap() shouldBe StepPlan.ChangedSince
