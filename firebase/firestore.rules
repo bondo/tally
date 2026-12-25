@@ -17,6 +17,7 @@ rules_version = '2';
 // Undo create's adders and the own-uid anonymise. M2-14: the owner's unshare in Remove member.
 // M2-13: the anonymise of former members' uids (Q1 A). M1-35.2: a creator's list and delete of
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
+// M2-270.2: a list's sort and its order document (My order).
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -61,6 +62,10 @@ service cloud.firestore {
 
     function itemDoc(lid, iid) {
       return /databases/$(database)/documents/lists/$(lid)/items/$(iid);
+    }
+
+    function orderDoc(lid) {
+      return /databases/$(database)/documents/lists/$(lid)/order/hand;
     }
 
     // A name (PLAN 3.1 field validation, P4): 1-50 code points, not blank. The first regex counts
@@ -437,6 +442,9 @@ service cloud.firestore {
     // (countsChange), never while the list is deleting. Shape (4), the flag (M2-11, L4): deleting
     // set true and updatedAt, by the people of shape (1); it never goes back to false or away. The
     // owner's unshare (M2-14) comes after the creator's path, which fails with no call for the owner.
+    // Shape (5), the order (M2-270.2, M2.md K7, K8): sort, HAND or KIND, and updatedAt, by the people of
+    // shape (1), never while the list is deleting. A list without sort gets it only with its order
+    // document there after the batch (the start, startsOrder); one that has it has the document too.
     function updatesList(lid) {
       let before = resource.data;
       let after = request.resource.data;
@@ -453,6 +461,9 @@ service cloud.firestore {
             && after.countedItem is string && !deleting(before) && followsList(before)
             && countsChange(itemDoc(lid, after.countedItem), before, after))
           || (changed.hasOnly(['deleting', 'updatedAt']) && after.deleting == true
+            && followsList(before))
+          || (changed.hasOnly(['sort', 'updatedAt']) && after.sort in ['HAND', 'KIND']
+            && !deleting(before) && ('sort' in before || existsAfter(orderDoc(lid)))
             && followsList(before)));
     }
 
@@ -635,6 +646,50 @@ service cloud.firestore {
         && followsList(list);
     }
 
+    // The order document of a list (M2-270.2, M2.md 9.2, K14): start, the ids of all items on the day My
+    // order was first chosen, 20 characters each in one text, at most 2,000 and none for an empty
+    // list; placed, the places of the items moved since, by item id, at most 4,000, as items that were
+    // removed keep theirs (K12). A place is 1-50 letters or digits and never ends in 0 (K1). Ids and
+    // places are checked over their joined text, as in validListIds, so a value that is no text but
+    // reads as a place (true), or two places with a comma in one entry, passes; only a modified app
+    // writes one, and the app reads it as no place. Makes no call.
+    function validOrder(order) {
+      return order.start is string && order.start.size() <= 40000
+        && order.start.matches('([A-Za-z0-9]{20})*')
+        && order.placed is map && order.placed.size() <= 4000
+        && (order.placed.size() == 0
+          || (order.placed.keys().join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*')
+            && order.placed.values().join(',')
+              .matches('[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*')));
+    }
+
+    // Start My order (M2.md K8), once: a second start is an update that changes startedAt. `list` is the
+    // list after the batch and must be in My order: a document beside a list without sort would refuse
+    // every later start. Shape (5) keeps its people as before the batch. One call, two more for a member.
+    function startsOrder(order, list) {
+      return order.keys().hasAll(['start', 'startedAt', 'placed'])
+        && order.keys().hasOnly(['start', 'startedAt', 'placed'])
+        && validOrder(order) && order.startedAt == request.time
+        && list.sort == 'HAND' && !deleting(list) && followsList(list);
+    }
+
+    // Move items (M2.md K10): only places change, one or several, set or taken out, whichever order the
+    // list shows (K7); never while the list is deleting. One call, two more for a member.
+    function movesItems(before, after, lid) {
+      return after.diff(before).affectedKeys().hasOnly(['placed']) && validOrder(after)
+        && movesIn(get(listDoc(lid)).data);
+    }
+
+    function movesIn(list) {
+      return !deleting(list) && followsList(list);
+    }
+
+    // Delete the order (M2.md K19): only while the list is deleting, as the list itself, so in its batch;
+    // also when there is none. One call, two more for a member.
+    function deletesOrder(list) {
+      return deleting(list) && followsList(list);
+    }
+
     match /users/{uid} {
       allow get: if isCaller(uid);
       allow create: if isCaller(uid) && validUser(request.resource.data)
@@ -709,6 +764,16 @@ service cloud.firestore {
         allow create: if signedIn() && createsItem(lid, iid);
         allow update: if signedIn() && updatesItem(lid, iid);
         allow delete: if signedIn() && deletesItem(lid, iid, get(listDoc(lid)).data);
+      }
+
+      // The list's order (M2-270.2): this one document, never a recursive match (the #199 trap). Whoever
+      // reads the list gets it; no query.
+      match /order/hand {
+        allow get: if signedIn() && followsList(get(listDoc(lid)).data);
+        allow create: if signedIn()
+          && startsOrder(request.resource.data, getAfter(listDoc(lid)).data);
+        allow update: if signedIn() && movesItems(resource.data, request.resource.data, lid);
+        allow delete: if signedIn() && deletesOrder(get(listDoc(lid)).data);
       }
     }
 
