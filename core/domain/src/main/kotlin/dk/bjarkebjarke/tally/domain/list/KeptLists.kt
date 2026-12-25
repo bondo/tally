@@ -96,6 +96,10 @@ class KeptLists {
         publish(listId)
     }
 
+    /** The server refused [listId] ([DeniedLists.createDenied]). */
+    @Synchronized
+    fun refused(listId: String) = publish(listId)
+
     /**
      * What the screen shows of [listId], whose copy is [state] and whose create stands as [create]: one refused for
      * good was never saved, one refused before it was seen is loading.
@@ -146,8 +150,9 @@ class KeptLists {
     fun settled(
         listId: String,
         number: Long,
+        landed: Boolean,
     ) {
-        lists[listId]?.open?.remove(number)
+        if (landed) lists[listId]?.open?.remove(number)
     }
 
     /**

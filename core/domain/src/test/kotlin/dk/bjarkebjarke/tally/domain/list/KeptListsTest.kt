@@ -143,10 +143,53 @@ class KeptListsTest :
             screen.create = null
             screen.copy(OAT, synced = true) // renamed elsewhere; its add was sent again behind the tick
             screen.shown shouldBe listOf(OAT.copy(have = true))
-            screen.lists.settled("l", 2)
+            screen.lists.settled("l", 2, landed = true)
             screen.shown shouldBe listOf(OAT.copy(have = true))
             screen.copy(MILK, synced = true) shouldBe keptOpen(listOf(MILK)) // unticked elsewhere since
             screen.lists.kept.value shouldBe emptyMap()
+        }
+
+        test("a change the server has already shows what the copy has, as others may have changed the item since") {
+            val screen = KeptScreen()
+            val theirs = OAT.copy(have = true)
+            screen.copy()
+            screen.lists.changed("l", 1, Create("milk", false), MILK) // it lands, unseen
+            screen.create = Held
+            screen.copy(list = false)
+            screen.copy(theirs, synced = true)
+            screen.create = null // found
+            screen.copy(theirs, synced = true) shouldBe keptOpen(listOf(MILK))
+            screen.lists.settled("l", 1, landed = false)
+            screen.shown shouldBe listOf(theirs)
+            screen.lists.changed("l", 2, Delete("milk"), theirs)
+            screen.lists.settled("l", 2, landed = false) // gone there, and the copy is older
+            screen.shown shouldBe emptyList()
+        }
+
+        test("an item with an open change stays when the list is read before its items, but not once that is lost") {
+            val screen = KeptScreen()
+            val eggs = EGGS.copy(have = true)
+            screen.copy(MILK, EGGS)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED)
+            screen.lists.changed("l", 3, SetHave("eggs", true), eggs)
+            screen.refused(TICKED, eggs)
+            screen.create = null
+            screen.copy(synced = true) shouldBe keptOpen(listOf(TICKED, eggs))
+            screen.copy(MILK, EGGS, synced = true) shouldBe keptOpen(listOf(TICKED, eggs))
+            screen.copy(synced = true)
+            screen.lists.settled("l", 3, landed = true) // so it is on the server
+            screen.lists.lost("l", 2, SetHave("milk", true)) // removed there
+            screen.shown shouldBe listOf(eggs)
+        }
+
+        test("a list refused while its screen does not listen is kept, and shown at once") {
+            val screen = KeptScreen()
+            screen.copy(MILK, EGGS)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED)
+            listOf("l", "m").forEach(screen.lists::refused)
+            screen.lists.kept.value shouldBe mapOf("l" to keptOpen(listOf(TICKED, EGGS)))
+            screen.waiting = setOf("eggs") // let in, and milk is found
+            screen.copy(MILK, synced = true) shouldBe keptOpen(listOf(TICKED, EGGS))
         }
 
         test("a lost change is undone on the screen, unless changed since; one of an item not there is none") {
@@ -185,7 +228,7 @@ class KeptListsTest :
             screen.shown shouldBe listOf(MILK, EGGS)
             lists.changed("l", 6, Delete("milk"), MILK)
             screen.copy(EGGS)
-            lists.settled("l", 6)
+            lists.settled("l", 6, landed = true)
             screen.copy(EGGS, MILK) shouldBe keptOpen(listOf(EGGS, MILK)) // restored elsewhere
             screen.copy(EGGS) shouldBe keptOpen(listOf(EGGS))
         }
@@ -203,7 +246,7 @@ class KeptListsTest :
             lists.changed("l", 4, Create("milk", true), TICKED)
             screen.shown shouldBe listOf(TICKED)
             screen.create = null
-            listOf(2L, 3L, 4L).forEach { lists.settled("l", it) }
+            listOf(2L, 3L, 4L).forEach { lists.settled("l", it, landed = true) }
             screen.copy(MILK, synced = true) shouldBe keptOpen(listOf(TICKED))
             lists.lost("l", 1, Create("milk", false)) // created again since
             screen.copy(synced = false) shouldBe keptOpen(listOf(TICKED))
