@@ -101,7 +101,10 @@ internal class FirestoreItemSteps(
         }
     }
 
-    /** One step, planned again when a write of mine, or the denial of one, came while the copy was read. */
+    /**
+     * One step, once no write of mine waits, nor the check of a denied one ([OpenHistory.quiet]); planned again when a
+     * write of mine, or the denial of one, came while the copy was read.
+     */
     private suspend fun tap(
         listId: String,
         redo: Boolean,

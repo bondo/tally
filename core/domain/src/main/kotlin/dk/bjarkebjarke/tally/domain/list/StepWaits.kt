@@ -15,6 +15,7 @@ class StepWaits internal constructor(
 ) {
     private val unsettled = mutableSetOf<String>()
     private val checks = mutableSetOf<String>()
+    private var ended = false
     private val none = MutableStateFlow(true)
 
     /** Whether there is nothing to wait for. */
@@ -30,9 +31,12 @@ class StepWaits internal constructor(
     /** What follows that denial is done: the write was sent again ([OpenHistory.resent]), or will not be. */
     fun checked(id: String) = update { checks -= id }
 
+    /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
+    internal fun end() = update { ended = true }
+
     private fun update(change: () -> Unit) =
         synchronized(history) {
             change()
-            none.value = unsettled.isEmpty()
+            none.value = ended || (unsettled.isEmpty() && checks.isEmpty())
         }
 }

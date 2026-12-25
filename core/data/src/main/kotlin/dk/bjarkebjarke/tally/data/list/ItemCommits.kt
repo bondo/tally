@@ -52,7 +52,8 @@ internal class CommitSeams(
 
 /**
  * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
- * told when the write failed, also when it is then sent again, and of that (M3-04.2).
+ * told when the write failed, also when it is then sent again, and of that (M3-04.2), and while the server is read to
+ * tell which, as an Undo waits for that (M2-321).
  */
 internal class Noted(
     val was: Instant?,
@@ -66,6 +67,15 @@ internal class Noted(
 
     fun answered(landed: Boolean) {
         if (!landed) history?.denied(id)
+    }
+
+    /** The server is read to tell what follows its denial, till [checked]. */
+    fun checking() {
+        history?.waits?.checking(id)
+    }
+
+    fun checked() {
+        history?.waits?.checked(id)
     }
 
     fun refused(kind: DeniedWrite) {
@@ -230,6 +240,7 @@ internal class ItemCommits(
             return
         }
         val readBack = seams.readBack ?: session::serverView
+        sent.noted.checking()
         started { readBack(db, sent.listId, itemId) }.addOnCompleteListener { read ->
             if (session.follows(read, auth, sent.uid, db)) {
                 val server = if (read.isSuccessful) read.result else ServerView.Unreadable
@@ -237,6 +248,7 @@ internal class ItemCommits(
             } else {
                 lost(sent)
             }
+            sent.noted.checked() // last: a tap that waits may go on in place
         }
     }
 
