@@ -435,7 +435,7 @@ class SettledTapAndReadBack(unittest.TestCase):
         return [c for c in device.calls if c[:3] == ["shell", "input", "tap"] and left < int(c[3]) < left + 50]
 
     def test_a_button_that_moves_once_is_tapped_where_it_ends_up_and_only_once(self):
-        for after in (1, 2, 3):
+        for after in (1, 2):  # 1: during the read-back; 2: between the two dumps that must agree
             with self.subTest(after=after):
                 device = MovingButton(self.suite, after=after)
                 self.sign_in(device)

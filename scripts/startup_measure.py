@@ -339,15 +339,25 @@ class Screen:
         return f"{shown} (this is the last dump that worked; {self.failed} of {self.dumps} dumps failed, the last, {self.error})"
 
 
-def find_in(xml, tag):
-    """The centre of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None."""
+def _tagged(xml, tag):
+    """The attributes and bounds of the node whose resource id is `tag` (M2-42 sets testTagsAsResourceId), or None."""
     for attrs in _nodes(xml):
         rid = attrs.get("resource-id", "")
         bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
         if (rid == tag or rid.endswith("/" + tag)) and bounds:
-            x1, y1, x2, y2 = (int(g) for g in bounds.groups())
-            return (x1 + x2) // 2, (y1 + y2) // 2
+            return attrs, tuple(int(g) for g in bounds.groups())
     return None
+
+
+def _centre(bounds):
+    x1, y1, x2, y2 = bounds
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def find_in(xml, tag):
+    """The centre of the node tagged `tag`, or None."""
+    node = _tagged(xml, tag)
+    return _centre(node[1]) if node else None
 
 
 def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
@@ -363,11 +373,57 @@ def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
         sleep(1)
 
 
+def wait_until_still(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
+    """The centre of `tag` once its bounds are the same in two dumps in a row: the keyboard moves the form, and a tap at bounds read
+    before the move lands nowhere (#1204)."""
+    deadline = clock() + seconds
+    screen = Screen(adb)
+    last = None
+    seen = False
+    while True:
+        xml = screen.dump()
+        node = None if xml is None else _tagged(xml, tag)
+        bounds = node[1] if node else None
+        if bounds is not None and bounds == last:
+            return _centre(bounds)
+        seen = seen or bounds is not None
+        last = bounds
+        if clock() >= deadline:
+            why = f"{tag!r} was not in the same place in two dumps in a row" if seen else f"no node tagged {tag!r}"
+            raise MeasureError(f"{why} within {seconds} s; {screen.seen()}")
+        sleep(1)
+
+
+def _holds(shown, typed, masked):
+    """A password field's dump shows one mask character per typed one, so there only the length can be read back."""
+    if masked:
+        return len(shown) == len(typed) and (shown == typed or len(set(shown)) == 1)
+    return shown == typed
+
+
+def _read_back(adb, tag, text, sleep, clock):
+    """Goes on only once the field's own text is what was typed. No text is put in the failure: one of the two is the password."""
+    deadline = clock() + SCREEN_WAIT_S
+    screen = Screen(adb)
+    while True:
+        xml = screen.dump()
+        node = None if xml is None else _tagged(xml, tag)
+        shown = None if node is None else html.unescape(node[0].get("text", ""))
+        if shown is not None and _holds(shown, text, tag == PASSWORD_FIELD_TAG):
+            return
+        if clock() >= deadline:
+            held = "it was not on screen" if shown is None else f"it shows {len(shown)} characters, {len(text)} were typed"
+            why = f"the field tagged {tag!r} does not hold the typed text {SCREEN_WAIT_S} s after typing it ({held})"
+            raise MeasureError(f"{why}; {screen.seen()}")
+        sleep(1)
+
+
 def _tap_and_type(adb, tag, text, sleep, clock):
-    x, y = wait_for(adb, tag, sleep, clock)
+    x, y = wait_until_still(adb, tag, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
     if text is not None:
         adb.shell("input", "text", input_text_arg(text))
+        _read_back(adb, tag, text, sleep, clock)
 
 
 def sign_in(adb, seed, package, sleep, clock):
