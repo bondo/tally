@@ -728,6 +728,10 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             ("app/src/release/kotlin/x/SpeedTest.kt", "modified"),
             ("app/src/release/assets/x.md", "added"),
             ("app/src/main/kotlin/x/test/A.kt", "modified"),
+            ("app/src/release/kotlin/src/test/Main.kt", "added"),  # R3-01 of #1527: only a module's own `src/` names the source set
+            ("app/src/main/kotlin/src/androidTest/Main.kt", "modified"),
+            ("app/src/release/kotlin/" + HOME[4:] + "A.kt", "added"),
+            ("app/src/main/kotlin/" + HOME[4:] + "A.kt", "added"),
             (HOME + "FooTest.kt", "modified"),
             (HOME + "Hold.java", "added"),
             (UNIT + "MovedTest.kt", "renamed"),
@@ -739,6 +743,19 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
                     extra["previous_filename"] = UNIT + "OldTest.kt"
                 commit = [*LIBRARY, stub(), extra] if name != HOME + "Hold.java" else [*LIBRARY, stub(name=name)]
                 self.assertIn("by hand", self.fails(commit, NEXT))
+
+    def test_a_folder_named_test_in_a_production_source_set_holds_no_tests(self):  # the same gap as R3-01 in the rule for every commit
+        for name in ("app/src/main/kotlin/x/test/A.kt", "app/src/release/kotlin/src/test/A.kt", "src/main/kotlin/tests/A.kt"):
+            with self.subTest(name):
+                self.assertEqual(approve_facts.kind_of(name), "code")
+                hidden = [file(name, "+val ran = go()", status="added")]
+                self.fails(hidden)
+                self.fails(BUMP, hidden)
+        death = "processdeath/src/main/kotlin/x/ItemSurvivalTest.kt"  # a test module keeps its tests in src/main, told by their names
+        for name in (UNIT + "Fake.kt", "src/test/kotlin/x/Fake.kt", UNIT + "src/main/Fake.kt", "firebase/test/a.js", "scripts/src/test_x.py", death):
+            with self.subTest(name):
+                self.assertEqual(approve_facts.kind_of(name), "test")
+        self.passes([*LIBRARY, stub(), file(UNIT + "src/main/Fake.kt", "+class Fake", status="added")], NEXT, kind=2)
 
     def test_anything_beside_the_library_its_tests_and_new_stubs_fails(self):
         for what, extra in (
