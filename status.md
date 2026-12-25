@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 419/460 (91%) | 41 |
+| M2 | Inventory lists | 420/460 (91%) | 40 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 419/460 done (91%), 41 open.
+**Progress:** 420/460 done (91%), 40 open.
 
 ### Tasks
 
@@ -740,7 +740,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | parked | none | implementer |  |
 | M2-252 | Flaky startup job&#58; every uiautomator dump fails at P-RTT's sign-in (#1204) | done | M2-124 | implementer |  |
 | M2-242 | Flaky ui crash in the sign-out cleanup&#58; find the cause; the flow harness joins the test's applicat… | done | none | implementer |  |
-| M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | in progress | none | implementer | [#1553](https://github.com/bondo/tally/issues/1553) |
+| M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | done | M2-260 | implementer |  |
 | M2-222 | M2-FU batch&#58; the lowered-threshold check compares every number of a line, not the first one onl… | done | none | implementer |  |
 | M2-192 | A give-back sends nothing to a list that became read-only (#1326, #1327) | done | M2-177 | implementer |  |
 | M2-202 | CI&#58; CodeQL runs on a PR only when it changes a script, web or workflow file | done | none | implementer |  |
@@ -958,7 +958,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
 | M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 for deleted code files | done | M2-219.1 | implementer |  |
-| M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | ready | M2-219.1.1 | implementer |  |
+| M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | in progress | M2-219.1.1 | implementer | [#1556](https://github.com/bondo/tally/issues/1556) |
 | M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 | done | M2-219.1.1 | implementer |  |
 | M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | ready | M2-219.2 | implementer |  |
 
@@ -991,29 +991,28 @@ flowchart LR
     n20["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n21["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
     n22["M2-292 Tooling: the wake digest knows the la… (parked)"]:::parked
-    n23["M2-242.1 Tooling: the ui job uploads the per-tes… (in progress)"]:::progress
-    n24["M2-293 Tooling: one command shows which re… (parked)"]:::parked
-    n25["M2-213 One general message at the next start … (in progress)"]:::progress
-    n26["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n27["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
-    n28["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
-    n29["M2-197.5 UI: Pin and Unpin in the open list's m… (in progress)"]:::progress
-    n30["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n31["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n32["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n33["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n34["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n35["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
-    n36["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n37["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n38["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n39["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n40["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
-    n41["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n42["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n43["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n23["M2-293 Tooling: one command shows which re… (parked)"]:::parked
+    n24["M2-213 One general message at the next start … (in progress)"]:::progress
+    n25["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
+    n26["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
+    n27["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
+    n28["M2-197.5 UI: Pin and Unpin in the open list's m… (in progress)"]:::progress
+    n29["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n30["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n31["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n32["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n33["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n34["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n35["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
+    n36["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n38["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n39["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n42["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n40 --> n1
     n41 --> n1
-    n42 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1037,8 +1036,8 @@ flowchart LR
     n19 --> n6
     n20 --> n6
     n21 --> n6
-    n23 --> n6
-    n25 --> n6
+    n24 --> n6
+    n28 --> n6
     n29 --> n6
     n30 --> n6
     n31 --> n6
@@ -1050,8 +1049,7 @@ flowchart LR
     n37 --> n6
     n38 --> n6
     n39 --> n6
-    n40 --> n6
-    n28 --> n10
+    n27 --> n10
     n10 --> n11
     n9 --> n12
     n10 --> n13
@@ -1063,14 +1061,14 @@ flowchart LR
     n13 --> n17
     n15 --> n18
     n17 --> n18
-    n43 --> n18
+    n42 --> n18
     n16 --> n19
     n18 --> n19
     n19 --> n20
-    n9 --> n28
-    n30 --> n32
-    n36 --> n37
-    n29 --> n37
+    n9 --> n27
+    n29 --> n31
+    n35 --> n36
+    n28 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1106,7 +1104,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-04.1.1 | Domain, step 1&#58; another person's removal that a later snapshot hides, and the random test that … | done | M3-04.1 | implementer |  |
 | M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | done | M3-04.1 | implementer |  |
 | M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | done | M3-04.3 | implementer |  |
-| M3-04.2 | Data, step 1&#58; refused writes and the snackbar's Undo in the undo history, a second phone, and a sh… | ready | M3-04.4, M3-04.1.1 | implementer |  |
+| M3-04.2 | Data, step 1&#58; refused writes and the snackbar's Undo in the undo history, a second phone, and a sh… | in progress | M3-04.4, M3-04.1.1 | implementer | [#1557](https://github.com/bondo/tally/issues/1557) |
 | M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
@@ -1163,7 +1161,7 @@ flowchart LR
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-O8 A throwaway Firebase project to try t… (owner to-do)"]:::owner
-    n4["M3-04.2 Data, step 1: refused writes and the s… (ready)"]:::ready
+    n4["M3-04.2 Data, step 1: refused writes and the s… (in progress)"]:::progress
     n5["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
     n6["M3-07 PLAN amendments from the M3 plan: h… (blocked)"]:::blocked
     n7["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
@@ -1633,7 +1631,7 @@ flowchart LR
 |---|---|---|
 | Class A | 87 | 26 |
 | Class B | 56 | 12 |
-| Class C | 73 | 105 |
+| Class C | 74 | 105 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
@@ -1675,7 +1673,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +30
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +29
 - **task** M2-270.2: waits on M2-O5
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.4: waits on M2-270.1
