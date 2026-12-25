@@ -131,7 +131,7 @@ internal class ItemCommits(
         when (noted.planned) {
             Planned.Copy -> return queue(sent)
             Planned.Kept -> if (!hold(sent, db)) return queue(sent)
-            Planned.Copied -> session.keptLists.settled(listId, number, landed = false)
+            Planned.Copied -> if (!hold(sent, db)) session.keptLists.settled(listId, number, landed = false)
         }
         checkedBack(sent, db, creates.answered(listId, batch.change.itemId, number))
     }
@@ -139,6 +139,8 @@ internal class ItemCommits(
     /**
      * Whether [sent] is held as if [denied], not queued: the server would refuse it, and it would change the counts of
      * a list sent again that is still empty in the copy, which the home shows. Else its item is on the server, or gone.
+     * So is one that is only numbered ([Planned.Copied]): its entry in the session's record takes the place of that of
+     * the change it takes back, which is given back no more, and is forgotten once it is itself.
      */
     private fun hold(
         sent: Sent,
@@ -350,7 +352,8 @@ internal class ItemCommits(
                 creates.back(listId, itemId, create.number)
             }
         val backs = listOf(GivenBack(have, held))
-        if (editable == null) return checkedBack(create, db, backs, create.entry)
+        val unsent = editable == true && held.any { (sent, _) -> sent.unsent } // the item may be read too early for it
+        if (editable == null || unsent) return checkedBack(create, db, backs, create.entry)
         giveBack(create, db, backs, editable)
         held.forEach { (sent, _) -> session.followed(sent.entry) }
     }

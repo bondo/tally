@@ -352,11 +352,10 @@ class FirestoreItems internal constructor(
         on: PlannedOn,
         uid: String,
     ): Planned? {
-        val shown = session.keptItem(listId, flip.itemId) ?: on.item
         val planned =
             when {
                 on.item.have != flip.have -> on.planned
-                shown.have == flip.have -> return null
+                on.shown.have == flip.have -> return null
                 on.doc?.metadata?.hasPendingWrites() == true -> Planned.Copy
                 else -> Planned.Copied
             }
