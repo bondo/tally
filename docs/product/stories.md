@@ -324,7 +324,7 @@ ownership or delete the household, so that the household stays under control.
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
 * Given I enter a name and confirm, then the list exists, is **private** (Q3), is a plain list unless I chose
-  "Collection" (from M4 on also "Packing list", PACK-01.1; the fourth type, a trip, is started from a packing list, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
+  "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, a trip, is started from a packing list, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
 * Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error. <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
@@ -381,7 +381,7 @@ nothing is lost.
 * Given no list of the chosen type, then a message says so and offers "Show all". <!-- ac: LIST-07.4 M2 -->
 * Given a filter is on, when I create a list of another type, then the filter is off and the new list is on the Lists
   screen. <!-- ac: LIST-07.5 M2 -->
-* Given the sort menu, then "Packing lists" and "Trips" are among the types to choose *(draft for M4, not owner-approved: M4-O2)*. <!-- ac: LIST-07.6 M4 -->
+* Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose *(draft for M4, not owner-approved: M4-O2)*. <!-- ac: LIST-07.6 M4 -->
 
 **LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
 so that I know why something is there, gone or checked (owner, 8038637539).
@@ -659,8 +659,8 @@ Decided as not in v1 (Q1, Q2, Q4); the ones marked *later* are planned for a lat
 * More than one household per user (PLAN section 3: a user record holds one household id).
 * Sign-in with an email link ("magic link", OQ-27); reconsidered only if the project moves to the paid Blaze plan.
 * Choosing an app theme (THEME-01, parked until after v1); v1 has one palette, Petrol (T1).
-* Notes and tags on items, barcode scanning and title lookup: in [the plan](../PLAN.md) (sections 1 and 7, M5), but not in the v1
-  item of Q2 (OQ-15). Packing lists and trips come in M4 (section 4.1). Search is
+* Notes and tags on items: in no milestone of [the plan](../PLAN.md). Barcode scanning and title lookup: M5 (its sections 1 and 7). None is in
+  the v1 item of Q2 (OQ-15). Packing lists and trips come in M4 (section 4.1). Search is
   not in v1; sorting, My order (ITEM-08) and the "Missing" and "Have" filters are (OQ-8).
 
 **THEME-01 Choose an app theme** (parked until after v1, like the barcode items of OQ-36; not built, not tested

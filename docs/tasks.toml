@@ -4826,7 +4826,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-02", "M4-04"]
-notes = "area:security-rules. From M4-04, which came before M3 was built (8069065022). Compare docs/milestones/M4.md, the parts of docs/PLAN.md marked 'rests on M3's plan' and stories section 4.1 with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed: K8) and correct them. The reads of a change as M3-22 measured them go into the table of M4.md section 2 and PLAN 3.3: if four trips a day do not fit, a planner adds a row for M3's next cut before M4-13. Two things newer than the plan (M4.md section 7): the log of changes (LIST-08) with a number, a packed line and a trip's start, and My order (ITEM-08) on a packing list and the trip started from it. A new acceptance line needs the owner's approval, as in M4-O2"
+notes = "area:security-rules. From M4-04, which came before M3 was built (8069065022). Compare docs/milestones/M4.md, the parts of docs/PLAN.md marked 'rests on M3's plan' and stories section 4.1 with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed: K8) and correct them. The reads of a change as M3-22 measured them go into the table of M4.md section 2 and PLAN 3.3: if four trips a day do not fit, a planner adds a row for M3's next cut before M4-13. Newer than the plan (M4.md section 7): the log of changes (LIST-08) with a number, a packed line and a trip's start; My order (ITEM-08) follows M2.md K19. A new acceptance line needs the owner's approval, as in M4-O2"
 
 [[task]]
 id = "M4-05"
@@ -4836,7 +4836,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-02"]
+depends_on = []
 notes = "area:sync-merge. K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items and a history. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal and a deleted household unshare it; stopSharing answers Failed and writes nothing (K12, accepted: no screen offers it); a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's ids stay, on items and on their log, as K12 accepts, and go when the list is opened as a type the app knows (the test changes the kind). If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
 
 [[task]]
@@ -4859,7 +4859,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-04.1", "M4-05"]
-notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the three fields go into the data-model block of PLAN 3. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the three fields go into the data-model block of PLAN 3. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types: allow the 2,000th; deny the 2,001st, and a create, a delete and a trip's tick without its counter write. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
 
 [[task]]
 id = "M4-06.1"
@@ -4881,7 +4881,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06.1"]
-notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
+notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, a key of before that after lacks and the item still has, a numbers-only edit without name (M3 H18), and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
 
 [[task]]
 id = "M4-08"
