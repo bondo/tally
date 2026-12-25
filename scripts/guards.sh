@@ -1559,7 +1559,7 @@ if [ "$STAGED" = 0 ]; then
     linecheck "$MB"
     # Screenshot references.
     # The list is read first: under pipefail `grep | grep -q` dies of SIGPIPE when more than one pipe buffer of paths matches (#251).
-    gnames=$(git -c core.quotePath=false diff --name-only "$MB" HEAD)
+    gnames=$(git -c core.quotePath=false diff --name-only --no-renames "$MB" HEAD)  # --no-renames: the old name of a golden moved away
     if [ "${GOLDEN_UPDATE:-0}" != 1 ] && grep -qE '(screenshots|golden|snapshots|roborazzi)/.*\.png$|src/[A-Za-z]*[Tt]est[A-Za-z]*/.*\.png$' <<<"$gnames"; then
       # On pre-push only, the label of the pushed branch's open PR counts too (M1-126); anything unclear refuses.
       lbl=""

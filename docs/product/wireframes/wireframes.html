@@ -95,6 +95,10 @@
   .chip .ms { font-size: 18px; }
   .steps { display: inline-flex; margin-left: auto; margin-right: calc(-1 * var(--sp-m)); } .icon.off, .cbw.off { opacity: .38; }
   .chipwrap { height: var(--sz-minTouchTarget); display: inline-flex; align-items: center; }
+  .item .grip { margin: calc(-1 * var(--sp-s)) calc(-1 * var(--sp-m)) calc(-1 * var(--sp-s)) calc(-1 * var(--sp-s)); } .grip.held { color: var(--primary); }
+  .head.wrap .chipwrap { flex-wrap: wrap; height: auto; padding-top: var(--sp-s); } .head.wrap .chip { height: auto; min-height: 32px; }
+  .item.gap { visibility: hidden; } .item.lifted { position: absolute; left: 0; right: 0; z-index: 4; background: var(--surfaceContainerHigh); box-shadow: 0 4px 10px rgba(0,0,0,.28); }
+  .finger { position: absolute; right: 0; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--tertiary); background: var(--tertiary); background: color-mix(in srgb, var(--tertiary) 22%, transparent); z-index: 5; }
 
   .offline { display: flex; align-items: center; gap: var(--sp-s); min-height: var(--sz-offlineBar); padding: var(--sp-xs) var(--sp-l); background: var(--tertiaryContainer); color: var(--onTertiaryContainer); flex: none; }
   .offline .ms { font-size: 18px; } .offline .txt { flex: 1; }
@@ -134,7 +138,7 @@
   .menu { position: absolute; z-index: 7; background: var(--surfaceContainer); border-radius: 4px; padding: var(--sp-s) 0; box-shadow: 0 4px 12px rgba(0,0,0,.22); min-width: 200px; max-width: 290px; }
   .menu .mi { display: flex; gap: var(--sp-m); align-items: flex-start; padding: var(--sp-m) var(--sp-m); min-height: var(--sz-minTouchTarget); }
   .menu .mi .ms { color: var(--onSurfaceVariant); } .menu .dis { opacity: .38; }
-  .menu .mi.danger, .menu .mi.danger .ms { color: var(--error); } .menu .disnote { display: block; margin-top: 2px; color: var(--onSurface); }
+  .menu .mi.danger, .menu .mi.danger .ms { color: var(--error); } .menu .disnote { display: block; margin-top: 2px; color: var(--onSurface); } .menu .disnote.var { color: var(--onSurfaceVariant); }
 
   .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: var(--sp-xl) var(--sp-xxl); gap: var(--sp-m); }
   .bubble { width: 96px; height: 96px; border-radius: 50%; background: var(--secondaryContainer); color: var(--onSecondaryContainer); display: flex; align-items: center; justify-content: center; margin-bottom: var(--sp-s); }
@@ -149,6 +153,11 @@
   .partial .msg { display: flex; gap: var(--sp-m); align-items: flex-start; } .partial .msg .ms { flex: none; height: var(--bodyMedium-lh); display: flex; align-items: center; }
   .partial .acts { display: flex; justify-content: flex-end; }
   .partial .btn { color: var(--onErrorContainer); height: auto; min-height: var(--sz-minTouchTarget); } .partial .btn.off { opacity: .38; }
+  .row.log { align-items: flex-start; min-height: var(--sz-minTouchTarget); } .row.log > .ms { flex: none; height: var(--bodyLarge-lh); display: flex; align-items: center; color: var(--onSurfaceVariant); }
+  .sub { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-l); justify-content: space-between; padding-top: var(--sp-s); }
+  .note { display: flex; gap: var(--sp-l); padding: var(--sp-m) var(--sp-l); color: var(--onSurfaceVariant); } .note > .ms { flex: none; height: var(--bodyMedium-lh); display: flex; align-items: center; }
+  .note.line { border-top: 1px solid var(--outlineVariant); margin-top: var(--sp-s); } .note p { margin: 0 0 var(--sp-xs); }
+  .older { display: flex; justify-content: center; padding: var(--sp-xs) var(--sp-l); } .older .btn { height: auto; min-height: var(--sz-minTouchTarget); }
   .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, var(--surface)); }
 
   /* Tokens sheet */
@@ -226,8 +235,14 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
     removed: n => `“${n}” removed`, undo: 'Undo',
+    // My order (M2-270.1): all texts are in flow.md section 5.3. moveItem is the accessible name of the handle.
+    sortOrder: 'Sort order', byName: 'By name', byYear: 'By release year', myOrder: 'My order', myOrderNote: 'Move items with the handle at the end of each row. New items go last.',
+    orderShared: 'The sort order is the same for everyone who can see this list.', myOrderForAll: '“My order” applies to everyone who can see this list',
+    moveItem: n => `Move ${n}`, moveTop: 'Move to top', moveUp: 'Move up', moveDown: 'Move down', moveBottom: 'Move to bottom',
+    orderNeedsConnection: 'This needs a connection: the whole list is not on this phone yet',
+    moveUndone: n => `Undone: “${n}” moved`, moveRedone: n => `Redone: “${n}” moved`, moveNotUndone: n => `Not undone: the order has changed since “${n}” was moved`,
     pinList: 'Pin list', archiveList: 'Archive list', archived: 'Archived', rename: 'Rename list', share: 'Share with household', needHousehold: 'You need a household to share',
-    deleteList: 'Delete list', deleteListQ: 'Delete list?',
+    stopSharing: 'Stop sharing', deleteList: 'Delete list', deleteListQ: 'Delete list?',
     // Prototype text, not a resource: "${c} items" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `“${n}” and its ${c} items will be deleted for everyone who can see it. This cannot be undone.`,
     delete: 'Delete', shareQ: h => `Share with ${h}?`,
@@ -285,6 +300,30 @@ const S = {
     readOnly: 'Update the app to edit this list',
     deletingTitle: 'Your account is being deleted', closeApp: 'Close Tally',
     deletingBody: 'Your lists are already gone for everyone. Deleting their history takes more than one day. Open Tally once a day, and it goes on by itself. On the last day you sign in once more, and then your account is deleted.',
+    // The log of changes (M3-24.1). Prototype texts: in the app each is one whole string per case, a count is a <plurals> string,
+    // and days and times come from the phone's formats. All texts: flow.md section 5.2.
+    changes: 'Changes', today: 'Today', yesterday: 'Yesterday', notSent: 'Not sent yet', day10: 'Thursday 10 December', day2: 'Wednesday 2 December', day28: 'Saturday 28 November', day20: 'Friday 20 November',
+    time: x => x, withUndo: 'With Undo', withRedo: 'With Redo', alsoTicked: 'Ticked', showOlder: 'Show older',
+    log: {
+      add: (w, n) => w ? `${w} added “${n}”` : `“${n}” was added`, back: (w, n) => w ? `${w} put “${n}” back` : `“${n}” was put back`,
+      remove: (w, n) => w ? `${w} removed “${n}”` : `“${n}” was removed`,
+      tick: (w, n) => w ? `${w} ticked “${n}”` : `“${n}” was ticked`, untick: (w, n) => w ? `${w} unticked “${n}”` : `“${n}” was unticked`,
+      rename: (w, n, m) => w ? `${w} renamed “${n}” to “${m}”` : `“${n}” was renamed to “${m}”`,
+      edit: (w, n) => w ? `${w} changed “${n}”` : `“${n}” was changed`,
+      list: (w, n, m) => w ? `${w} renamed the list from “${n}” to “${m}”` : `The list was renamed from “${n}” to “${m}”`,
+      ticks: (w, c) => w ? `${w} ticked ${c} items` : `${c} items were ticked`, adds: (w, c) => w ? `${w} added ${c} items` : `${c} items were added`,
+      someTicks: w => w ? `${w} ticked several items` : 'Several items were ticked',
+    },
+    three: (a, b, c) => `“${a}”, “${b}”, “${c}”`, threeMore: (a, b, c, n) => `“${a}”, “${b}”, “${c}” and ${n} more`, threeSome: (a, b, c) => `“${a}”, “${b}”, “${c}” and more`,
+    yearChanged: (a, b) => `Release year changed from ${a} to ${b}`, yearGone: a => `Release year ${a} removed`, reYearSet: b => `Re-release year set to ${b}`,
+    dec1: '1 December 2026', nov20: '20 November 2026',
+    endShared: d => `The list was shared on ${d}. You see only changes made since then.`,
+    endFirst: d => `The log starts on ${d}. Nothing older was recorded.`,
+    endGaps: 'Changes made in an older version of Tally can be missing.',
+    onlyYou: d => `Only you can see the changes below. They were made before the list was shared on ${d}.`,
+    lookedBack: 'No changes to show back to 3 December, 14:05.',
+    logOffline: 'Offline: some changes may be missing', logNotOnPhone: 'The changes of this list are not on this phone yet. Loading them needs a connection.', logFailed: 'Could not read the changes', year: y => `Release year ${y}`,
+    noChanges: 'No changes recorded yet', noChangesBody: 'Here you will see what is added, renamed, ticked or removed, who did it and when.',
   },
   da: {
     appTag: 'Samlinger og lister, delt med din husstand',
@@ -319,8 +358,13 @@ const S = {
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Brug et år fra 1900 til 2076', done: 'Færdig', add: 'Tilføj', editItem: 'Rediger ting', remove: 'Fjern', save: 'Gem',
     removed: n => `»${n}« er fjernet`, undo: 'Fortryd',
+    sortOrder: 'Rækkefølge', byName: 'Efter navn', byYear: 'Efter udgivelsesår', myOrder: 'Min rækkefølge', myOrderNote: 'Flyt ting med håndtaget sidst i hver række. Nye ting kommer nederst.',
+    orderShared: 'Rækkefølgen er den samme for alle, der kan se listen.', myOrderForAll: '»Min rækkefølge« gælder for alle, der kan se listen',
+    moveItem: n => `Flyt ${n}`, moveTop: 'Flyt øverst', moveUp: 'Flyt op', moveDown: 'Flyt ned', moveBottom: 'Flyt nederst',
+    orderNeedsConnection: 'Det kræver internetforbindelse: hele listen er ikke hentet til denne telefon endnu',
+    moveUndone: n => `Fortrudt: »${n}« flyttet`, moveRedone: n => `Gentaget: »${n}« flyttet`, moveNotUndone: n => `Ikke fortrudt: rækkefølgen er ændret, siden »${n}« blev flyttet`,
     pinList: 'Fastgør liste', archiveList: 'Arkivér liste', archived: 'Arkiveret', rename: 'Omdøb liste', share: 'Del med husstanden', needHousehold: 'Du skal være i en husstand for at dele',
-    deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
+    stopSharing: 'Stop deling', deleteList: 'Slet liste', deleteListQ: 'Slet liste?',
     // Prototype text, not a resource: "${c} ting" is a <plurals> string in the app (M2.md L15, #198 item 4).
     deleteListBody: (n, c) => `»${n}« og dens ${c} ting slettes for alle, der kan se den. Det kan ikke fortrydes.`,
     delete: 'Slet', shareQ: h => `Del med ${h}?`,
@@ -377,6 +421,28 @@ const S = {
     readOnly: 'Opdater appen for at redigere denne liste',
     deletingTitle: 'Din konto bliver slettet', closeApp: 'Luk Tally',
     deletingBody: 'Dine lister er allerede væk for alle. Det tager mere end én dag at slette deres historik. Åbn Tally en gang om dagen, så fortsætter sletningen af sig selv. Den sidste dag logger du ind én gang til, og så slettes din konto.',
+    changes: 'Ændringer', today: 'I dag', yesterday: 'I går', notSent: 'Ikke sendt endnu', day10: 'Torsdag 10. december', day2: 'Onsdag 2. december', day28: 'Lørdag 28. november', day20: 'Fredag 20. november',
+    time: x => x.replace(/:/g, '.'), withUndo: 'Med Fortryd', withRedo: 'Med Gentag', alsoTicked: 'Flueben sat', showOlder: 'Vis ældre',
+    log: {
+      add: (w, n) => w ? `${w} tilføjede »${n}«` : `»${n}« blev tilføjet`, back: (w, n) => w ? `${w} lagde »${n}« tilbage` : `»${n}« blev lagt tilbage`,
+      remove: (w, n) => w ? `${w} fjernede »${n}«` : `»${n}« blev fjernet`,
+      tick: (w, n) => w ? `${w} satte flueben ved »${n}«` : `Der blev sat flueben ved »${n}«`, untick: (w, n) => w ? `${w} fjernede fluebenet ved »${n}«` : `Fluebenet ved »${n}« blev fjernet`,
+      rename: (w, n, m) => w ? `${w} omdøbte »${n}« til »${m}«` : `»${n}« blev omdøbt til »${m}«`,
+      edit: (w, n) => w ? `${w} ændrede »${n}«` : `»${n}« blev ændret`,
+      list: (w, n, m) => w ? `${w} omdøbte listen fra »${n}« til »${m}«` : `Listen blev omdøbt fra »${n}« til »${m}«`,
+      ticks: (w, c) => w ? `${w} satte flueben ved ${c} ting` : `Der blev sat flueben ved ${c} ting`, adds: (w, c) => w ? `${w} tilføjede ${c} ting` : `${c} ting blev tilføjet`,
+      someTicks: w => w ? `${w} satte flueben ved flere ting` : 'Der blev sat flueben ved flere ting',
+    },
+    three: (a, b, c) => `»${a}«, »${b}«, »${c}«`, threeMore: (a, b, c, n) => `»${a}«, »${b}«, »${c}« og ${n} til`, threeSome: (a, b, c) => `»${a}«, »${b}«, »${c}« og flere`,
+    yearChanged: (a, b) => `Udgivelsesår ændret fra ${a} til ${b}`, yearGone: a => `Udgivelsesår ${a} fjernet`, reYearSet: b => `Genudgivelsesår sat til ${b}`,
+    dec1: '1. december 2026', nov20: '20. november 2026',
+    endShared: d => `Listen blev delt ${d}. Du ser kun ændringer, der er lavet siden.`,
+    endFirst: d => `Loggen begynder ${d}. Der er ikke registreret noget ældre.`,
+    endGaps: 'Ændringer, der er lavet i en ældre version af Tally, kan mangle.',
+    onlyYou: d => `Kun du kan se ændringerne herunder. De er lavet, før listen blev delt ${d}.`,
+    lookedBack: 'Ingen ændringer at vise tilbage til 3. december kl. 14.05.',
+    logOffline: 'Offline: nogle ændringer kan mangle', logNotOnPhone: 'Listens ændringer er ikke hentet til denne telefon endnu. Det kræver internetforbindelse.', logFailed: 'Kunne ikke hente ændringerne', year: y => `Udgivelsesår ${y}`,
+    noChanges: 'Ingen ændringer registreret endnu', noChangesBody: 'Her kan du se, hvad der bliver tilføjet, omdøbt, får flueben eller bliver fjernet, hvem der gjorde det og hvornår.',
   },
 };
 
@@ -464,12 +530,32 @@ const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = ''
   return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filter, undo)}
   <div class="scroll">${items.map(it => itemRow(s, it)).join('')}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
 };
-const readOnlyList = s => {
-  const rows = ITEMS.map(it => itemRow(s, it)).join('').replaceAll('class="cbw"', 'class="cbw off"');
+const readOnlyList = (s, items = ITEMS) => {
+  const rows = items.map(it => itemRow(s, it)).join('').replaceAll('class="cbw"', 'class="cbw off"');
   return `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}
   <div style="padding:var(--sp-s) var(--sp-l);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-s)"><span class="t-bodyLarge var">${s.readOnly}</span><span class="btn outlined t-labelLarge">${s.updateBtn}</span></div>
   ${listHead(s, LISTS[0], null)}<div class="scroll">${rows}<div class="fade"></div></div>`;
 };
+/* ---------- My order (M2-270.1): the choice, the handles, their menu and dragging (flow.md section 5.3) ---------- */
+const byNames = (all, names) => names.map(n => all.find(i => i.n === n));
+const SHOPPING = { ...LISTS[1], total: PLAIN.length };
+const HAND_PLAIN = byNames(PLAIN, ['Rugbrød', 'Brød', 'Bananer', 'Mælk', 'Ost', 'Smør', 'Æg', 'Kaffe', 'Havregryn']);
+const HAND_ITEMS = byNames(ITEMS, ['Heart', 'Angel with trumpet and two small stars, gold-plated', 'Reindeer', 'Bell', 'Sleigh', 'Star', 'Dove', 'Candle', 'Snowflake', 'Christmas tree']);
+const handRow = (s, it, { row = '', grip = '', style = '' } = {}) => itemRow(s, it).replace('class="row item"', `class="row item ${row}" style="${style}"`)
+  .replace(/<\/div>$/, `<span class="icon grip ${grip}" role="img" aria-label="${s.moveItem(it.n)}">${ic('drag_indicator')}</span></div>`);
+// The open list in My order: every row has a handle at its end, unless only one row is shown. `more` is drawn inside the scrolling list.
+const handList = (s, { items = HAND_PLAIN, l = SHOPPING, undo = { u: true, r: false }, held = '', rows = null, more = '', bar = '', overlay = '', fabOn = true, wrap = false } = {}) => {
+  const head = listHead(s, l, null, undo);
+  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${bar}${wrap ? head.replace('class="head"', 'class="head wrap"') : head}
+  <div class="scroll">${(rows || items.map(it => handRow(s, it, { grip: it.n === held ? 'held' : '' }))).join('')}${more}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
+};
+const orderChoice = (on, label, note = '') => `<div class="row" style="padding:var(--sp-xs) 0;gap:var(--sp-xs);align-items:flex-start;min-height:var(--sz-minTouchTarget)"><span class="icon" style="height:calc(2 * var(--sp-m) + var(--bodyLarge-lh));color:var(--${on ? 'primary' : 'onSurfaceVariant'})">${ic(on ? 'radio_button_checked' : 'radio_button_unchecked', on ? 'fill' : '')}</span><div class="txt" style="padding-top:var(--sp-m)"><div class="t-bodyLarge">${label}</div>${note ? `<div class="t-bodySmall var">${note}</div>` : ''}</div></div>`;
+const orderDialog = (s, { hand = false, collection = false, shared = true, small = false } = {}) => dialog({ title: small ? `<span class="t-titleLarge">${s.sortOrder}</span>` : s.sortOrder,
+  extra: `${orderChoice(!hand, collection ? s.byYear : s.byName)}${orderChoice(hand, s.myOrder, s.myOrderNote)}${shared ? `<div class="t-bodySmall var" style="margin-top:var(--sp-m)">${s.orderShared}</div>` : ''}`,
+  acts: `<span class="btn text">${s.cancel}</span>` });
+const MOVES = [['moveTop', 'vertical_align_top'], ['moveUp', 'arrow_upward'], ['moveDown', 'arrow_downward'], ['moveBottom', 'vertical_align_bottom']];
+const moveMenu = (s, keys, pos) => `<div class="menu t-bodyLarge" style="right:8px;${pos}">${MOVES.filter(([k]) => keys.includes(k)).map(([k, i]) => `<div class="mi">${ic(i)}<span>${s[k]}</span></div>`).join('')}</div>`;
+
 const sheetItem = (s, { title, name, y, r, yErr = false, rErr = false, focus = '', kbd = false, edit = false, plain = false }) => `<div class="scrim"></div><div class="sheet">
   <div class="handle"></div><div class="t-titleLarge" style="margin-bottom:var(--sp-m)">${title}</div>
   ${field({ label: s.name, value: name, state: focus === 'n' ? 'focus' : '', caret: focus === 'n' })}
@@ -526,6 +612,44 @@ const accountScreen = s => `${topbar(s.account, { back: true })}<div class="row"
   <div class="row" style="color:var(--error)">${ic('delete_forever')}<div class="txt t-bodyLarge">${s.deleteAccount}</div></div>
   <div class="t-bodySmall var" style="margin-top:auto;padding:var(--sp-l);text-align:center">Tally 1.0</div>`;
 
+/* ---------- The log of changes (M3-24.1). A person is 'you', a name, or null: no name (M3.md H19). ---------- */
+const who = (s, w) => w === 'you' ? (s === S.da ? 'Du' : 'You') : w;
+const LOG_ICON = { add: 'add', back: 'add', remove: 'delete', tick: 'check_box', untick: 'check_box_outline_blank', rename: 'edit', edit: 'edit', list: 'edit', ticks: 'check_box', someTicks: 'check_box', adds: 'add' };
+// One change: what was done, then what else it says (years), then the time, with "With Undo" or "With Redo". No time: not sent yet.
+const logRow = (s, kind, w, names, at, { mark = '', detail = '', end = '', sub = '' } = {}) => {
+  const last = [at ? s.time(at) : '', mark ? s[mark] : ''].filter(Boolean).join(' · ');
+  return `<div class="row log">${ic(mark === 'withUndo' ? 'undo' : mark === 'withRedo' ? 'redo' : LOG_ICON[kind])}<div class="txt"><div class="t-bodyLarge">${s.log[kind](who(s, w), ...names)}</div>${
+    detail ? `<div class="t-bodyMedium var">${detail}</div>` : ''}${last ? `<div class="t-bodyMedium var">${last}</div>` : ''}${sub}</div>${end ? ic(end) : ''}</div>`;
+};
+// Three or more of one kind in a row (H21): one line that a tap unfolds.
+const runRow = (s, kind, w, count, detail, at, items = null) => logRow(s, kind, w, [count], at, { detail, end: items ? 'expand_less' : 'expand_more',
+  sub: items ? items.map(([n, x, d]) => `<div class="sub"><span class="t-bodyLarge">${n}</span><span class="t-bodyMedium var">${s.time(x)}</span></div>${d ? `<div class="t-bodyMedium var">${d}</div>` : ''}`).join('') : '' });
+// Facts side by side: a line breaks between two of them, never inside one.
+const facts = (...all) => all.map(x => `<span style="display:inline-block">${x}</span>`).join(' · ');
+const dayHead = text => `<div class="section t-titleMedium">${text}</div>`;
+const note = (icon, texts, line = false) => `<div class="note t-bodyMedium${line ? ' line' : ''}">${ic(icon)}<div>${texts.map(x => `<p>${x}</p>`).join('')}</div></div>`;
+const older = (s, text = '') => `${text ? note('history', [text]) : ''}<div class="older"><span class="btn text t-labelLarge">${s.showOlder}</span></div>`;
+const changesLog = (s, list, rows, { top = '', overlay = '' } = {}) => `${topbar(s.changes, { back: true })}${top}<div class="scroll">
+  <div class="t-bodyMedium var" style="padding:${top ? 'var(--sp-s)' : 0} var(--sp-l) 0">${list}</div>${rows.join('')}</div>${overlay}`;
+const logEmpty = (s, icon, title, texts, act = '') => `<div class="t-bodyMedium var" style="padding:0 var(--sp-l)">Indkøb</div><div class="center"><div class="bubble">${ic(icon)}</div>${title ? `<div class="t-titleLarge">${title}</div>` : ''}${texts.map(x => `<div class="t-bodyMedium var">${x}</div>`).join('')}${act ? `<span class="btn tonal t-labelLarge">${act}</span>` : ''}</div>`;
+const everyKind = s => changesLog(s, 'Indkøb', [
+  dayHead(s.today),
+  logRow(s, 'tick', 'you', ['Kaffe'], '09:31'),
+  runRow(s, 'ticks', 'Anna', 5, s.threeMore('Ost', 'Brød', 'Bananer', 2), '08:40–08:52'),
+  logRow(s, 'back', 'you', ['Smør'], '08:12', { mark: 'withUndo' }),
+  logRow(s, 'remove', 'you', ['Smør'], '08:11'),
+  dayHead(s.yesterday),
+  logRow(s, 'rename', 'Mikkel', ['Mælk', 'Havremælk'], '19:20'),
+  logRow(s, 'tick', 'Mikkel', ['Rugbrød'], '16:31', { mark: 'withRedo' }),
+  logRow(s, 'untick', 'Mikkel', ['Rugbrød'], '16:30', { mark: 'withUndo' }),
+  logRow(s, 'tick', 'Mikkel', ['Rugbrød'], '16:29'),
+  dayHead(s.day10),
+  logRow(s, 'list', 'Anna', ['Mad', 'Indkøb'], '17:02'),
+  logRow(s, 'edit', 'Anna', ['Æg'], '17:01'),
+  logRow(s, 'add', 'Anna', ['Æg'], '17:00'),
+  older(s),
+]);
+
 /* ---------- Screens: id, title, story and decision refs, content(strings) ---------- */
 const SCREENS = [
   { id: '01', t: 'Sign-in', refs: 'AUTH-01, AUTH-02, SYNC-03, OQ-22, OQ-23. Google is the main button ("Continue with Google"); "Use email and password" leads to sign in, create account and reset (24 to 28). Shown only when signed out. No connection: the line "This needs a connection" above the buttons, not a snackbar (owner decision 2026-12-23, flow.md section 8); nothing else happens. Cancelling the account picker shows nothing.',
@@ -549,7 +673,7 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, overlay: sheetItem(s, { title: s.editItem, name: 'Star', y: '1985', r: '2015', edit: true }) }) },
   { id: '09', t: 'Item removed, undo', refs: 'ITEM-03, OQ-10: no confirmation, undo in the snackbar, which stays until the user acts, dismisses it or leaves the list (OQ-39). The same snackbar style carries the SYNC-02 messages.',
     f: s => openList(s, { items: ITEMS.filter(i => i.n !== 'Heart'), fabOn: false, overlay: snack(s.removed('Heart'), s.undo) }) },
-  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, LIST-06, VIS-02, OQ-20: Pin (Unpin on a pinned list) and Archive are there for every list; on a read-only list they are the only entries. An archived list has Bring back (Danish "Hent tilbage") instead of Archive, and no Pin. Archive goes back to Lists with a message that says where the list is. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
+  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, LIST-06, VIS-02, OQ-20: Pin (Unpin on a pinned list) and Archive are there for every list; on a read-only list they are the only entries, until M3 adds Changes (57, a draft). An archived list has Bring back (Danish "Hent tilbage") instead of Archive, and no Pin. Archive goes back to Lists with a message that says where the list is. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
     f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="center"><div class="bubble">${ic('playlist_add')}</div>
       <div class="t-titleLarge">${s.emptyListTitle}</div></div><div class="menu t-bodyLarge" style="top:56px;right:8px">
       <div class="mi">${ic('keep')}<span>${s.pinList}</span></div>
@@ -680,7 +804,7 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, undo: { u: true, r: false }, overlay: snack(s.changedSince('Dove')) }) },
   { id: '50', t: 'Undo, offline, needs a connection', refs: 'ITEM-06.5. Undo and Redo work offline (47). Only when the phone cannot tell whether someone else changed the same thing, nothing changes and the message says why. The step stays: Undo works again when the phone is online.',
     f: s => openList(s, { fabOn: false, extraTop: offline(s, 2), undo: { u: true, r: false }, overlay: snack(s.undoNeedsConnection('Dove')) }) },
-  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin and Archive (10).',
+  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin and Archive (10), and in M3 Changes (57, a draft).',
     f: s => readOnlyList(s) },
   { id: '52', t: 'Delete account, takes more than one day', refs: 'AUTH-04.5. After "Delete account" (19), when the history is too long for one day. The lists are gone for everyone at once. Each start of Tally goes on with the deletion and shows this again until only the account is left. Then it asks for a new sign-in (AUTH-04.4), deletes the account and shows the sign-in screen. The one button closes the app, so nobody makes a list that is then deleted.',
     f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
@@ -692,6 +816,160 @@ const SCREENS = [
     f: s => partialLists(s, true) },
   { id: '56', t: 'Lists, the notice at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, LIST-01.9. Font scale 200 %: the text wraps, the button stays under it and at least 48 dp high, and the notice scrolls away with the lists.',
     f: s => partialLists(s) },
+  { id: '57', t: 'List menu with Changes', draft: true, refs: 'LIST-08.1, LIST-08.11, M3. "Changes" opens the log of changes. It is in the menu of every list I can see: private, shared, archived and read-only, where Pin, Archive and Changes are the only entries. After what only I see (Pin, Archive), before what changes the list for everyone. Not an icon in the top bar: it is not needed every day, and the list name needs the room. Shown: a list Anna shares.',
+    f: s => openList(s, { undo: { u: true, r: false }, overlay: `<div class="menu t-bodyLarge" style="top:56px;right:8px">
+      <div class="mi">${ic('keep')}<span>${s.pinList}</span></div>
+      <div class="mi">${ic('archive')}<span>${s.archiveList}</span></div>
+      <div class="mi">${ic('history')}<span>${s.changes}</span></div>
+      <div class="mi">${ic('edit')}<span>${s.rename}</span></div>
+      <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` }) },
+  { id: '58', t: 'Changes, every kind of line', draft: true, tall: 1100, refs: 'LIST-08.1 to LIST-08.5, M3. Drawn taller than a phone, to show every kind. A shared list, newest first, under a heading for each day. Each line: what was done and by whom, then the time. An Undo or Redo has a line of its own, with its icon and "With Undo" or "With Redo"; the change it took back stays. "Anna changed Æg" without more is a change of a kind this version does not know. The lines cannot be tapped, only the folded one (59). The list name is under the title.',
+    f: s => everyKind(s) },
+  { id: '59', t: 'Changes, many in a row', draft: true, tall: 900, refs: 'LIST-08.5, M3. Three or more of one kind by one person on one day, with nothing between them, are one line with the first three names. A tap unfolds it (the second line) and folds it again. The last line has not been read to its end, so it gives no number: "several" and "and more".',
+    f: s => changesLog(s, 'Indkøb', [
+      dayHead(s.today),
+      runRow(s, 'ticks', 'Anna', 12, s.threeMore('Ost', 'Brød', 'Bananer', 9), '08:40–08:52'),
+      runRow(s, 'adds', 'you', 4, '', '07:55–07:58', [['Æg', '07:58'], ['Smør', '07:57'], ['Havregryn', '07:57'], ['Kaffe', '07:55']]),
+      dayHead(s.yesterday),
+      logRow(s, 'tick', 'you', ['Rugbrød'], '18:15'),
+      logRow(s, 'tick', 'you', ['Mælk'], '18:14'),
+      logRow(s, 'remove', 'Mikkel', ['Juice'], '17:40'),
+      runRow(s, 'someTicks', 'Mikkel', null, s.threeSome('Pasta', 'Ris', 'Løg'), '17:20–17:31'),
+      older(s),
+    ]) },
+  { id: '60', t: 'Changes, the end: since the list was shared', draft: true, refs: 'LIST-08.6, LIST-08.7, M3. What a member who did not create the list sees below the last line, when it had recorded changes before the share. Shared before anything was recorded: the end of 61, for everyone.',
+    f: s => changesLog(s, 'Christmas mobiles', [
+      dayHead(s.yesterday),
+      logRow(s, 'tick', 'you', ['Dove'], '20:14'),
+      logRow(s, 'add', 'Anna', ['Dove'], '20:02', { detail: s.year(1991) }),
+      dayHead(s.day2),
+      logRow(s, 'untick', 'Anna', ['Heart'], '18:45'),
+      logRow(s, 'tick', 'Anna', ['Star'], '18:44'),
+      note('history', [s.endShared(s.dec1), s.endGaps], true),
+    ]) },
+  { id: '61', t: 'Changes, the end: since the first record', draft: true, refs: 'LIST-08.6, M3. A list that was never shared, or its creator at the end of 62. Recording starts with the first change in a version that has the log, so an older list has nothing from before.',
+    f: s => changesLog(s, 'Christmas plates 1970–1999', [
+      dayHead(s.yesterday),
+      logRow(s, 'tick', 'you', ['Skaters 1974'], '20:14'),
+      logRow(s, 'untick', 'you', ['Sleigh ride 1973'], '20:13'),
+      dayHead(s.day20),
+      logRow(s, 'remove', 'you', ['Snowman 1969'], '19:32'),
+      logRow(s, 'add', 'you', ['Skaters 1974'], '19:30'),
+      note('history', [s.endFirst(s.nov20), s.endGaps], true),
+    ]) },
+  { id: '62', t: 'Changes, what only the creator sees', draft: true, tall: 900, refs: 'LIST-08.7, LIST-08.8, M3. The creator also sees what is older than the share, below a line that says so. Here the list was shared once before: their own changes say "You", those the others made in that earlier sharing have no name.',
+    f: s => changesLog(s, 'Indkøb', [
+      dayHead(s.day2),
+      logRow(s, 'tick', 'Anna', ['Mælk'], '18:44'),
+      logRow(s, 'add', 'you', ['Mælk'], '17:10'),
+      note('lock', [s.onlyYou(s.dec1)], true),
+      dayHead(s.day28),
+      logRow(s, 'remove', 'you', ['Juice'], '19:32'),
+      runRow(s, 'ticks', null, 4, s.threeMore('Ost', 'Brød', 'Kaffe', 1), '16:20–16:28'),
+      dayHead(s.day20),
+      logRow(s, 'add', null, ['Juice'], '12:06'),
+      logRow(s, 'add', 'you', ['Ost'], '12:01'),
+      note('history', [s.endFirst(s.nov20), s.endGaps], true),
+    ]) },
+  { id: '63', t: 'Changes, after someone has left', draft: true, refs: 'LIST-08.8, M3. Mikkel left the household, was removed or deleted the account: the changes stay, without a name, and the line does not say why. Many in a row are one line here too. The others keep their names.',
+    f: s => changesLog(s, 'Indkøb', [
+      dayHead(s.today),
+      logRow(s, 'tick', 'Anna', ['Kaffe'], '09:12'),
+      dayHead(s.yesterday),
+      logRow(s, 'rename', null, ['Mælk', 'Havremælk'], '19:20'),
+      logRow(s, 'tick', 'you', ['Rugbrød'], '18:15'),
+      runRow(s, 'ticks', null, 12, s.threeMore('Pasta', 'Ris', 'Løg', 9), '17:20–17:41'),
+      logRow(s, 'remove', null, ['Juice'], '17:02'),
+      logRow(s, 'add', 'Anna', ['Pasta'], '16:48'),
+      older(s),
+    ]) },
+  { id: '64', t: 'Changes, after the list stopped being shared', draft: true, refs: 'LIST-08.8, M3. The list is private to its creator again. Everyone else\'s changes have no name, also of people who are still in the household, and also when the list is shared again. An Undo keeps its mark.',
+    f: s => changesLog(s, 'Indkøb', [
+      dayHead(s.today),
+      logRow(s, 'add', 'you', ['Kaffe'], '09:12'),
+      dayHead(s.yesterday),
+      logRow(s, 'back', null, ['Juice'], '19:21', { mark: 'withUndo' }),
+      logRow(s, 'remove', null, ['Juice'], '19:20'),
+      logRow(s, 'untick', null, ['Rugbrød'], '18:15'),
+      logRow(s, 'tick', 'you', ['Rugbrød'], '18:02'),
+      logRow(s, 'list', null, ['Mad', 'Indkøb'], '17:02'),
+      older(s),
+    ]) },
+  { id: '65', t: 'Changes, Show older found nothing to show', draft: true, refs: 'LIST-08.6, M3. A tap on "Show older" adds 20 changes. Moves in "My order" are not in the log, so after very many of them a tap can add no line: the log then says how far back it has looked, and "Show older" goes on from there.',
+    f: s => changesLog(s, 'Indkøb', [
+      dayHead(s.yesterday),
+      logRow(s, 'tick', 'you', ['Rugbrød'], '18:15'),
+      logRow(s, 'tick', 'Anna', ['Kaffe'], '17:58'),
+      dayHead(s.day10),
+      logRow(s, 'remove', 'Mikkel', ['Juice'], '17:40'),
+      older(s, s.lookedBack),
+    ]) },
+  { id: '66', t: 'Changes, offline', draft: true, refs: 'LIST-08.9, M3. The log shows what the phone holds and says at the top that some may be missing. My own changes that are not sent come first, under their own heading and without a time, as they get it when they are sent. "Show older" was tapped: it needs a connection, and nothing changes.',
+    f: s => changesLog(s, 'Indkøb', [
+      dayHead(s.notSent),
+      logRow(s, 'tick', 'you', ['Smør'], ''),
+      logRow(s, 'add', 'you', ['Smør'], ''),
+      dayHead(s.today),
+      logRow(s, 'tick', 'Anna', ['Kaffe'], '08:12'),
+      dayHead(s.yesterday),
+      logRow(s, 'rename', 'Mikkel', ['Mælk', 'Havremælk'], '19:20'),
+      logRow(s, 'tick', 'you', ['Rugbrød'], '18:15'),
+      older(s),
+    ], { top: `<div class="offline t-bodySmall">${ic('cloud_off')}<span class="txt">${s.logOffline}</span></div>`, overlay: snack(s.needsConnection) }) },
+  { id: '67', t: 'Changes, offline, nothing on this phone', draft: true, refs: 'LIST-08.9, M3. The phone has never read this log. When it is online again the log loads by itself.',
+    f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'cloud_off', '', [s.logNotOnPhone])}` },
+  { id: '68', t: 'Changes, none yet', draft: true, refs: 'LIST-08.10, M3. Nothing was recorded so far. Whoever would see the sentence about the share at the end (60) sees it here too, before the last one. Never shown when a read failed (71).',
+    f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'history', s.noChanges, [s.noChangesBody, s.endGaps])}` },
+  { id: '69', t: 'Changes in a collection, with years', draft: true, tall: 900, refs: 'LIST-08.1, M3. A changed year is said in full under the line; a year that was not there is "set", one that was cleared is "removed". A new name and a year saved together are one line. An added item shows its years, and "Ticked" when "I have it" was ticked on the sheet, also in an unfolded line.',
+    f: s => changesLog(s, 'Christmas mobiles', [
+      dayHead(s.yesterday),
+      logRow(s, 'edit', 'Anna', ['Heart'], '19:20', { detail: s.yearChanged(1968, 1986) }),
+      logRow(s, 'rename', 'you', ['Dove', 'White dove'], '18:02', { detail: s.reYearSet(2021) }),
+      logRow(s, 'edit', 'Mikkel', ['Sleigh'], '17:44', { detail: s.yearGone(1991) }),
+      runRow(s, 'adds', 'you', 3, '', '17:38–17:40', [['Candle', '17:40', s.year(1992)], ['Star', '17:39', facts(s.year(1985), `${s.reReleased} 2015`)], ['Bell', '17:38', facts(s.year(1984), s.alsoTicked)]]),
+      logRow(s, 'add', 'Anna', ['Angel with trumpet and two small stars, gold-plated'], '17:31', { detail: s.year(1989) }),
+      older(s),
+    ]) },
+  { id: '70', t: 'Changes, every kind of line at 200 % font', draft: true, fontScale: 2, tall: 2540, refs: 'LANG-01, LIST-08.1, M3. Screen 58 at font scale 200 %, drawn taller than a phone: every line wraps and nothing is cut off, "Show older" stays at least 48 dp high.',
+    f: s => everyKind(s) },
+  { id: '71', t: 'Changes, could not be read', draft: true, refs: 'LIST-08.12, M3. The phone is online, but the first page was refused, failed or had no answer in 10 seconds. Works like the full error of Lists, drawn as the empty states are. Only with nothing on the screen: lines that are there stay, under a notice like 54 ("Some changes could not be loaded", "Try again") when the read after being offline failed, or with a message ("Could not read older changes. Try again.") at "Show older".',
+    f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'error', s.logFailed, [], s.tryAgain)}` },
+  { id: '72', t: 'List menu with Sort order', draft: true, refs: 'ITEM-08.2, ITEM-08.3. The way to the sort order, with the current one under it. It comes after what only I see (Pin, Archive) and first among what changes the list for everyone. Not on a read-only list (80). When the log of changes is there (M3), Changes (57) stands between Archive and Sort order.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, undo: { u: true, r: false }, overlay: `<div class="menu t-bodyLarge" style="top:56px;right:8px">
+      <div class="mi">${ic('keep')}<span>${s.pinList}</span></div><div class="mi">${ic('archive')}<span>${s.archiveList}</span></div>
+      <div class="mi">${ic('sort')}<span>${s.sortOrder}<span class="disnote t-bodySmall var">${s.byName}</span></span></div>
+      <div class="mi">${ic('edit')}<span>${s.rename}</span></div><div class="mi">${ic('lock')}<span>${s.stopSharing}</span></div>
+      <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` }) },
+  { id: '73', t: 'Sort order', draft: true, refs: 'ITEM-08.1 to ITEM-08.3. The current one is marked. A tap on the other one chooses it at once and closes the dialog; Cancel or a tap on the marked one changes nothing. A collection says "By release year". The last line is there only on a shared list.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, undo: { u: true, r: false }, overlay: orderDialog(s) }) },
+  { id: '74', t: 'My order, just chosen on a shared list', draft: true, refs: 'ITEM-08.2. The first time, My order looks just as the list did, so nothing jumps: only the handles are new. The message is shown only on a shared list, and goes by itself. The others see the new order without a message.',
+    f: s => handList(s, { items: PLAIN, fabOn: false, overlay: snack(s.myOrderForAll) }) },
+  { id: '75', t: 'My order in a collection', draft: true, refs: 'ITEM-08.1, ITEM-08.4, ITEM-05.4. Arranged by hand: the years are shown but do not sort. Every row has a handle at its end, 48 dp, also with Missing or Have on. A long name wraps before it. With only one row shown there is no handle, as there is nowhere to move it.',
+    f: s => handList(s, { items: HAND_ITEMS, l: LISTS[0] }) },
+  { id: '76', t: 'The menu of the handle', draft: true, refs: 'ITEM-08.5. A tap on the handle of "Mælk". The menu starts at the handle, which has the primary colour while it is open. The way to move without dragging, for everyone; TalkBack and switch users also get the four moves as actions of the row. The row stays in view after a move, and TalkBack says "Mælk, 3 of 9".',
+    f: s => handList(s, { held: 'Mælk', overlay: moveMenu(s, ['moveTop', 'moveUp', 'moveDown', 'moveBottom'], 'top:366px') }) },
+  { id: '77', t: 'The menu of the handle, first row', draft: true, refs: 'ITEM-08.5. "Rugbrød" is first, so it can only go down: a move that is not possible is left out.',
+    f: s => handList(s, { held: 'Rugbrød', overlay: moveMenu(s, ['moveDown', 'moveBottom'], 'top:198px') }) },
+  { id: '78', t: 'The menu of the handle, last row', draft: true, refs: 'ITEM-08.5. The list is scrolled to its end; "Havregryn" is last, so it can only go up. The room under the last row keeps its handle clear of Add item. The menu opens upwards when there is no room below.',
+    f: s => handList(s, { items: HAND_PLAIN.slice(3), held: 'Havregryn', overlay: moveMenu(s, ['moveTop', 'moveUp'], 'top:478px') }) },
+  { id: '79', t: 'Dragging an item', draft: true, refs: 'ITEM-08.4. "Kaffe" is held by its handle and follows the finger (the ring, not a part of the design); the others make room where it will land. Add item is hidden while a row is held. Near the top or the bottom edge the list scrolls. Only the handle starts a drag, so scrolling and tapping a row stay as they are. It is saved once, when it is dropped.',
+    f: s => { const kaffe = HAND_PLAIN.find(i => i.n === 'Kaffe'); const rest = HAND_PLAIN.filter(i => i !== kaffe);
+      return handList(s, { fabOn: false, rows: [...rest.slice(0, 3), kaffe, ...rest.slice(3)].map(it => handRow(s, it, it === kaffe ? { row: 'gap' } : {})),
+        more: `${handRow(s, kaffe, { row: 'lifted', grip: 'held', style: 'top:182px' })}<span class="finger" style="top:182px"></span>` }); } },
+  { id: '80', t: 'My order on a read-only list', draft: true, refs: 'ITEM-08.11, LIST-01.8. A list made by a newer app version is shown in My order, without handles, and its menu has no Sort order.',
+    f: s => readOnlyList(s, HAND_ITEMS) },
+  { id: '81', t: 'My order, the first time, needs a connection', draft: true, refs: 'ITEM-08.8. Rare: My order was never chosen on this list, the phone is offline and does not hold every item. Nothing changes and the message says why. Every other choice and every move works offline.',
+    f: s => openList(s, { l: LISTS[1], items: PLAIN.slice(0, 6), fabOn: false, undo: { u: true, r: false }, extraTop: offline(s, 1), overlay: snack(s.orderNeedsConnection) }) },
+  { id: '82', t: 'A move undone', draft: true, refs: 'ITEM-08.15, M3. Undo was tapped after "Kaffe" was moved to the top: it is back where it was, and Redo is on.',
+    f: s => handList(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.moveUndone('Kaffe')) }) },
+  { id: '83', t: 'A move redone', draft: true, refs: 'ITEM-08.15, M3. Redo was tapped after 82: "Kaffe" is at the top again.',
+    f: s => handList(s, { items: [...HAND_PLAIN].sort((a, b) => (b.n === 'Kaffe') - (a.n === 'Kaffe')), fabOn: false, overlay: snack(s.moveRedone('Kaffe')) }) },
+  { id: '84', t: 'A move not undone', draft: true, refs: 'ITEM-08.15, M3. The place of "Kaffe" has changed since I moved it, so nothing changes and that step is skipped: the next tap on Undo takes the change before it. The message blames nobody, as a place can also change when an item beside it is moved.',
+    f: s => handList(s, { fabOn: false, overlay: snack(s.moveNotUndone('Kaffe')) }) },
+  { id: '85', t: 'My order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-05.4, ITEM-08.5. Font scale 200 %: names wrap between the box and the handle, nothing is cut off, and the handle keeps its size. Undo and Redo go on a line of their own when the chips fill theirs.',
+    f: s => handList(s, { items: HAND_ITEMS, l: { ...LISTS[0], name: 'Mobiles' }, wrap: true }) },
+  { id: '86', t: 'Sort order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-08.2. Font scale 200 %: the texts wrap. "Rækkefølge" is one word and too wide here, so the title takes the next smaller style. On a smaller phone the middle of the dialog scrolls and Cancel stays in view.',
+    f: s => openList(s, { l: SHOPPING, items: PLAIN, overlay: orderDialog(s, { small: s === S.da }) }) },
 ];
 
 /* ---------- Token plumbing ---------- */
@@ -704,7 +982,7 @@ function themeVars(T, theme, fontScale = 1) {
   for (const [k, n] of Object.entries(T.size)) v.push(`--sz-${k}:${n}px`);
   return v.join(';');
 }
-const phone = (T, theme, lang, sc) => `<div class="phone ${theme}" lang="${lang}" style="${themeVars(T, theme, sc.fontScale)}">
+const phone = (T, theme, lang, sc) => `<div class="phone ${theme}" lang="${lang}" style="${themeVars(T, theme, sc.fontScale)}${sc.tall ? `;height:${sc.tall}px` : ''}">
   <div class="status"><span>9:41</span><span>${ic('signal_cellular_alt')} ${ic('wifi')} ${ic('battery_full')}</span></div>
   <div class="body">${sc.f(S[lang])}</div><div class="gesture"></div></div>`;
 const shot = (T, sc, theme) => `<section class="shot" id="s${sc.id}-${theme}"><div class="cap"><span class="num">${sc.id}</span><span class="ttl">${sc.t}</span>
@@ -764,7 +1042,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284) are a draft that waits for the owner. Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430). 54 to 56 (M2-269, issue #1284), 57 to 71 (the log of changes, for M3: M3-O9) and 72 to 86 (My order, M2-270.1: M2-O5) are drafts that wait for the owner. Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>

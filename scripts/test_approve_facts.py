@@ -863,6 +863,16 @@ class LowRisk(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
 
+    def test_a_golden_renamed_away_needs_the_label_and_the_note(self):  # trace: M2-300 (#899)
+        moved = [dict(entry("docs/screens/home.png"), status="renamed", previous_filename="app/src/test/screenshots/Home_light.png")]
+        note = {"id": 5, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
+        for name, labels, state, want in (("neither", (), [], "FAIL"), ("no label", (), [note], "FAIL"), ("no note", ("golden-update",), [], "FAIL"),
+                                          ("label and note", ("golden-update",), [note], "PASS")):
+            with self.subTest(name):
+                found = fact(lr(lr_world(moved, labels=labels, state=state)), "2", "goldens")
+                self.assertEqual(found[0], want)
+                self.assertNotIn("no golden changed", found[1])
+
     def test_a_golden_note_on_the_pr_counts(self):  # trace: M1-291 (#1027)
         golden = [entry("app/src/test/screenshots/A_en_light.png")]
         note = {"id": 6, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}

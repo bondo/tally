@@ -217,6 +217,12 @@ STRICT_MODULES = [
     "test_tasks_wiring",
     "test_failing_tests",
     "test_pages_deploy",
+    "test_run_parallel",
+    "test_check_nix_shell",
+    "status_visual",
+    "check_ci_hardening",
+    "test_process_docs",
+    "test_play_upload",
 ]
 
 

@@ -82,7 +82,8 @@ RUN_FILES = {
 }
 # Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (see above).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
-SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
+# M2-207.4: also the root settings of the Python linters. No Gradle gate reads them; test_ci_scope.LintConfigGradleScope holds that.
+SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
 # M2-121 (review T-04 on #1207): the `ui-part` job boots the emulator unless every changed path is in one of these places, where no emulator
 # test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
@@ -95,7 +96,8 @@ EMULATOR_READS = {
     "scripts/requirements-ci.txt",  # the job installs it
     "scripts/failing_tests.py",  # the job reads a failed run with it
     "scripts/emulator_retries.py",  # the job reports the connect retries with it
-    "scripts/coverage_impact.py",  # the job checks the :core:data coverage floor with it
+    "scripts/coverage_impact.py",  # the `ui` job checks the :core:data coverage floor with it
+    "scripts/ui_halves.py",  # the job checks with it that a half ran its tests (M2-260)
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }

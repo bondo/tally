@@ -47,6 +47,9 @@ class FakeLists(
     var ownUnreadable = false // as [unreadable], for the query of the own lists alone
     var householdUnreadable = false // and for the query of the household's lists alone
 
+    /** A new [overview] collector's answers are the phone's copy, not the server's (LIST-01.10). */
+    var fromPhone = false
+
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
         stored.value = stored.value + list
@@ -72,6 +75,7 @@ class FakeLists(
     override fun overview(): Flow<ListsOverview?> =
         flow {
             if (silent) awaitCancellation()
+            val fromServer = !fromPhone
             val ownFailed = unreadable || ownUnreadable
             val householdFailed = unreadable || householdUnreadable
 
@@ -79,10 +83,10 @@ class FakeLists(
                 all: List<TallyList>,
                 hid: String?,
             ) = reads.overview(
-                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer = true),
+                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer),
                 hid?.let { id ->
                     val shared = all.filter { it.sharedWith == id }.takeUnless { householdFailed }
-                    QueryRead("shared/$id", shared, fromServer = true)
+                    QueryRead("shared/$id", shared, fromServer)
                 },
             )
 
