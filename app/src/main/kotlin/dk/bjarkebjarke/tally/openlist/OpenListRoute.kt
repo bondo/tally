@@ -67,7 +67,7 @@ fun OpenListRoute(
         heldOpenItems(state, transitionRunning),
         notice = notice,
         onUndo = model::undo,
-        onStep = {},
+        onStep = model::step,
         onDismissNotice = model::dismissNotice,
         onBack = onBack,
         onSetHave = model::setHave,

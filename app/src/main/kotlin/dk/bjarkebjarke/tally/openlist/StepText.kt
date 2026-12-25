@@ -26,7 +26,7 @@ internal fun stepText(stepped: OpenListNotice.Stepped): String? =
             stringResource(R.string.item_sheet_full)
         }
 
-        // nothing to say
+        // no message (ItemStep.said)
         ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> {
             null
         }
