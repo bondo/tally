@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-324 SYNC-02.5 SYNC-02.6 LIST-04.1 LIST-01.8
+// trace: M2-324 SYNC-02.6 LIST-04.1 LIST-01.8
 
 /**
  * Finding 7 of the review of refused changes, on the emulators: Ann deletes a list offline, rules that refuse it are
@@ -116,7 +117,8 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
-    private suspend fun deleted(id: String) = withTimeout(WAIT_MS) { lists.delete(id) }
+    /** How the delete of [id] ended, once [told] has what was told of it: the collector is next on this event loop. */
+    private suspend fun deleted(id: String) = withTimeout(WAIT_MS) { lists.delete(id) }.also { yield() }
 
     /** [block] with Ann offline and her empty list, which the server holds; back online under rules without writes. */
     private fun offline(block: suspend (id: String) -> Unit) =

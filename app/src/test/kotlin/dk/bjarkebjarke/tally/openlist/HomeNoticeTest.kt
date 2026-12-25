@@ -225,6 +225,19 @@ class HomeNoticeTest {
             next() shouldBe null
         }
 
+    // Online both refusals can come while the list the user deleted is still leaving the screen.
+    @Test
+    fun aRefusedDeleteToldOfBeforeItsListHasLeftTheScreenIsSaidOnTheHome() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            items.seed(list().copy(deleting = true))
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+        }
+
     @Test
     fun aLostListIsToldOnceHoweverLateItsOtherChangesAreDeniedUntilItIsOpenAgain() =
         runTest {
