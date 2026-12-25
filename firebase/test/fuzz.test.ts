@@ -98,11 +98,12 @@ test.each<[string, number, "allowed" | "denied"]>([
     expect(m.decide(world, caller, request)).toBe(want);
 });
 
-// M2-197's pins, each variant of carol's users doc pinned (fuzz.ts), as the random cases draw each rarely.
-// trace: M2-197
+// M2-197's pins and M2-199's archived lists (13 to 15), each variant of carol's users doc pinned
+// (fuzz.ts), as the random cases draw each rarely.
+// trace: M2-197 M2-199
 test.each<["allowed" | "denied", number[]]>([
-    ["allowed", [0, 1, 2, 3, 5, 12]],
-    ["denied", [4, 6, 7, 8, 9, 10, 11]],
+    ["allowed", [0, 1, 2, 3, 5, 12, 13]],
+    ["denied", [4, 6, 7, 8, 9, 10, 11, 14, 15]],
 ])("the model on pins: %s, users doc: name %j", (want, variants) => {
     for (const n of variants) {
         const { world, caller, request } = build({
