@@ -5494,6 +5494,17 @@ depends_on = ["M3-07"]
 notes = "docs/privacy sections 2, 3 and 7: each change is stored in a log that holds the account id of who made it; removed items and old names stay in it until the list is deleted; every household member, also one who joins later, can read who changed what since the list was shared, and the app shows it to them in the list's log of changes with the person's name, the date and the time (H17; also that it shows a name in a conflict): what someone added, renamed with the old name, checked, unchecked and removed, so also when they did it; it cannot be turned off, and a single line cannot be deleted; nobody but the creator can read what is older than the share (H10); when someone leaves, is removed, deletes their account or a list stops being shared, those changes stay until the list is deleted, without a name: the name is gone from the log at once, the account id at the latest when someone next opens the list, so on a list nobody opens it stays (H9, H19; owner, 8046639211), and for someone who is back, until they open it themselves; said plainly: also after deleting your account; the changes of one former person stay tied to each other under a random number, and when only one person has gone, the others know whose they were; a long history on your own lists takes days to delete (H16); the export leaves it out. The text for the log is in from the start, as the changes can be read from the first build that stores them. Approver; merged before M3-15.1"
 
 [[task]]
+id = "M3-14.1"
+title = "Privacy text: once the history words are approved, date header and footer and remove the awaiting-approval mark (en and da)"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M3-14"]
+notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once it is recorded by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The orchestrator asks for the approval. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only"
+
+[[task]]
 id = "M3-15"
 title = "Data: the write shapes of the history entries"
 milestone = "M3"
@@ -5512,7 +5523,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-15", "M3-O6"]
+depends_on = ["M3-04.2", "M3-13", "M3-14", "M3-14.1", "M3-15", "M3-O6"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H7, H8, H13. The first build that writes a history, so after the minimum version is raised (M3-O6). historyFrom, the log document and the first entry with its item change are three separate writes in that order, and a refusal of the first because it is already there is harmless and silent (H7); the log is the oldest of mine that counts, found by uid without a range on since (PLAN 3.1, as one made offline is not in a query with one), a new one with a random id only when the phone knows of none (H7, H9); base and before as in H3 (tests: her rename arrives while my edit sheet is open; a tick of mine is confirmed while the list is closed); name is the one on the screen at the tap (H18; test: I tick offline an item that someone else has renamed meanwhile, and the tick and its entry both arrive, with the old name); ItemCommits puts the entry in the change batch, also in a resend. An Undo or Redo of the open list and the snackbar's Undo are item changes too: until M3-17 and M3-17.1 they write a plain entry, with no undoes or redoes (test: remove, then the snackbar's Undo, gives two entries). Emulator tests on the Android SDK: 20 offline changes arrive in order; on a shared list without a history two members, one offline, both make their first change, and so do two phones of one person, which may end with two logs: every change and its entry arrive, and the next ones go to the older log; a tick made offline while I was removed, my log was closed and I was added again is refused once, then arrives with its entry in a new log (H9), the same when the old log was not closed yet; an entry's id starts with one more than the highest number in my logs that count, else 1, and the rest is random (H7; tests: the first entry after a return has number 1, also one sent again; two lists do not share a count); a benign denial leaves no entry; after a process death the queued entry is still sent. The entries are not read yet. ITEM-06.2"
 
 [[task]]

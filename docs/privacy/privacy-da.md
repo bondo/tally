@@ -101,8 +101,9 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
   personens navn, dato og klokkeslæt. Den viser også et navn, når din ændring og en andens ændring af det samme støder
   sammen. Det, andre gjorde, før listen sidst blev delt, kan kun den, der har lavet listen, læse, tilbage til da listen
   blev lavet. Medlemmer kan også læse, hvornår hver persons log blev startet og lukket, også før delingen, og
-  konto-id'et i den, indtil det fjernes; appen viser det ikke. Mens en liste ikke er delt, er det kun den, der har lavet
-  den, der kan se den; andre kan da højst læse deres egne ændringer, og kun indtil deres konto-id er fjernet fra dem.
+  konto-id'et i den, indtil det fjernes, og hver ændring har et løbenummer, der viser cirka, hvor mange personen havde
+  lavet på listen før; appen viser dem ikke. Mens en liste ikke er delt, er det kun den, der har lavet den, der kan se
+  den; andre kan da højst læse deres egne ændringer, og kun indtil deres konto-id er fjernet fra dem.
 - **Google** driver tjenesterne ovenfor på vegne af Tally (som "databehandler"): Google gemmer og behandler
   e-mailadresser, adgangskoder og listedata, så appen kan fungere. Appen sender ikke dine data til andre tjenester.
 - **GitHub Pages**, der hoster `tally.bjarkebjarke.dk`: invitationslinks, siden til sletning og denne
@@ -158,8 +159,9 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - Er du det sidste medlem, bliver husstanden også slettet.
 - Historikken for de lister, du har oprettet, slettes sammen med dem. En lang historik tager flere dage at slette på
   grund af grænserne i den tjeneste, der gemmer den. Imens er listerne skjult for alle. Sletningen fortsætter kun, når
-  du åbner Tally igen en senere dag; indtil den er færdig, er resten af historikken og din konto stadig gemt. Den sidste
-  dag logger du ind én gang til, og så slettes din konto.
+  du åbner Tally igen på den samme telefon en senere dag (efter en geninstallation eller på en anden telefon skal du
+  vælge **Slet konto** igen); indtil den er færdig, er resten af historikken og din konto stadig gemt. Den sidste dag
+  logger du ind én gang til, og så slettes din konto.
 - Det, du har gjort på andres lister, **bliver i deres historik, uden dit navn, også efter at du har slettet din
   konto**, indtil listen slettes. Det samme sker, når du forlader husstanden, bliver fjernet, eller en liste ikke
   længere er delt med dig. Dit navn forsvinder fra loggen med det samme. Når du sletter din konto i appen, fjerner appen

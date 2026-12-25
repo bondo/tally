@@ -98,8 +98,9 @@ crash reports on, Google is also told when you use the app (section 5).
   It also shows a name when your change and another person's change to the same thing collide. What other people did
   before the list was last shared, only the person who made the list can read, back to when the list was made. Members
   can also read when each person's log was started and closed, also before the share, and the account id in it until it
-  is removed; the app does not show these. While a list is not shared, only the person who made it can see it; others
-  can then read no more than their own changes, and only until their account id is removed from them.
+  is removed, and each change has a running number, which shows about how many that person had made on the list before;
+  the app does not show these. While a list is not shared, only the person who made it can see it; others can then read
+  no more than their own changes, and only until their account id is removed from them.
 - **Google** runs the services above on behalf of Tally (as a "processor"): it stores and processes email
   addresses, passwords and list data so the app can work. The app sends your data to no other service.
 - **GitHub Pages**, the web host of `tally.bjarkebjarke.dk`: invite links, the deletion page and this privacy text
@@ -156,8 +157,9 @@ Firebase. Tally uses the result only for this check.
 - If you are the last member, the household is deleted too.
 - The history of the lists you created is deleted with them. A long history takes days to delete, because of the limits
   of the service that stores it. Meanwhile the lists are hidden from everyone. The deletion only goes on when you open
-  Tally again on a later day; until it is finished, the rest of the history and your account are still stored. On the
-  last day you sign in once more, and then your account is deleted.
+  Tally again on the same phone on a later day (after a reinstall or on another phone you must choose **Delete account**
+  again); until it is finished, the rest of the history and your account are still stored. On the last day you sign in
+  once more, and then your account is deleted.
 - What you did on other people's lists **stays in their history, without your name, also after you delete your
   account**, until the list is deleted. The same happens when you leave the household, are removed, or a list stops
   being shared with you. Your name is gone from the log at once. When you delete your account in the app, the app
