@@ -5,10 +5,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -28,6 +35,7 @@ private val ROWS =
 private fun state(
     rows: List<ListItem> = ROWS,
     filter: ItemFilter = ItemFilter.ALL,
+    readOnly: Boolean = false,
 ) = OpenListUiState.Loaded(
     "Indkøb",
     ListKind.PLAIN,
@@ -37,16 +45,20 @@ private fun state(
     filter = filter,
     empty = false,
     mine = true,
+    readOnly = readOnly,
 )
 
-/** M2-313 (issue #1207, A-09): what TalkBack is told on the open list. */
+/** M2-313 (issue #1207, A-09 and A-10): what TalkBack is told, and the room a read-only list has for its items. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class OpenListAccessibilityTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(state: OpenListUiState) = compose.setContent { TallyTheme(false) { OpenListScreenNoOps(state) } }
+    private fun show(
+        state: OpenListUiState,
+        banner: BannerState = BannerState.None,
+    ) = compose.setContent { TallyTheme(false) { OpenListScreenNoOps(state, banner = banner) } }
 
     private fun announced(text: String) =
         compose
@@ -67,5 +79,46 @@ class OpenListAccessibilityTest {
     fun nothingHadIsReadOut() {
         show(state(emptyList(), ItemFilter.HAVE))
         announced("You don't have any of these yet")
+    }
+
+    // trace: M2-313 LIST-01.8
+    @Test
+    @Config(qualifiers = "da-w640dp-h360dp-land-xhdpi", fontScale = 2.0f)
+    fun aReadOnlyListSidewaysAtLargeTextGivesItsItemsRoom() = roomForItems()
+
+    @Test
+    @Config(qualifiers = "da-w320dp-h568dp-xhdpi", fontScale = 2.0f)
+    fun aReadOnlyListOnASmallPhoneAtLargeTextGivesItsItemsRoom() = roomForItems()
+
+    /** The update prompt scrolls away with the items; the summary and the chips stay. */
+    private fun roomForItems() {
+        show(state(readOnly = true), BannerState.Offline)
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText("Ting 20"))
+        compose.onNodeWithText("Opdater appen for at redigere denne liste").assertIsNotDisplayed()
+        val chips = compose.onNodeWithText("Mangler").assertIsDisplayed().getBoundsInRoot()
+        val list = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot()
+        val room = list.bottom - chips.bottom
+        assert(room >= MIN_ROOM) { "room for the items: $room" }
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aReadOnlyListShowsThePromptBeforeAnyScroll() {
+        show(state(readOnly = true))
+        compose.onNodeWithText("Opdater appen for at redigere denne liste").assertIsDisplayed()
+        compose.onNodeWithText("Ting 1").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aReadOnlyListWithEveryItemFilteredAwayStillShowsThePrompt() {
+        show(state(emptyList(), ItemFilter.MISSING, readOnly = true))
+        compose.onNodeWithText("Opdater appen for at redigere denne liste").assertIsDisplayed()
+        announced("Du har dem alle")
+    }
+
+    private companion object {
+        // a row is about 96 dp at 200 % text (issue #1207)
+        val MIN_ROOM = 96.dp
     }
 }
