@@ -10720,12 +10720,34 @@ notes = "area:sync-merge. One DeniedLists shared by ListCommits and ItemCommits 
 id = "M2-128.4.2"
 title = "Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the follow-up of M2-128.2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.1"]
-notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked"
+notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked. The check on the app's own screens is M2-128.4.2.1; what an item still refused can do meanwhile is M2-128.4.2.2"
+
+[[task]]
+id = "M2-128.4.2.1"
+title = "Tests: the app's own screens leave a new list refused for good with one message that counts it and its items (part 4 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2"]
+notes = "area:sync-merge. Split from M2-128.4.2 for its size. The system-level half of that row's emulator test: a flow test on FlowHarnessRule makes a list with 3 items offline, another user's list then has its id on the server, so the create is refused each time, and once online the open list is left for the home with 4 changes could not be saved, never that the list is no longer available. Written but not run: NewListRefusedTest.kt in commit 4aafdbe, the first one of the PR of M2-128.4.2 (fetch refs/pull/1502/head); it needs the ui job. The count whichever comes first is tested in HomeNoticeTest, the text in HomeListGoneMessageTest, the end of the open list and its 4 denials in NewListOpenEmulatorTest. Its tag names M2-128.4.2 too"
+
+[[task]]
+id = "M2-128.4.2.2"
+title = "Data: the items of a refused new list stay on the open list, and can be changed, while the list is sent again (part 5 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2"]
+notes = "area:sync-merge. Split from M2-128.4.2 for its size, and from its self-review. While the create of an open new list is denied and not answered, the list stays open but shows what the phone's copy has: the items refused with the list go one by one, and once it is sent again it shows none of them till it lands. About two round trips for each refused change, or as long as the phone is offline if the connection goes just then, so the user may add them twice. ShownList in commit b891ad4 of the PR of M2-128.4.2 (fetch refs/pull/1502/head) keeps them on the screen, tests included. But every change is planned on the copy: an add fails till the list is sent again (ItemAdd.Failed: the sheet keeps its text and shows no message), a tick and a remove of such an item do nothing, and a Save closes the sheet and is lost, told of only as a change that could not be saved (ItemSave.Failed, as it is today for a sheet opened before). Two moments are left when the read-back finds the refused list on the server (it had landed, its answer was lost). Till the listener shows the list, a delete of it is ignored. And its items wait for read-backs of their own, so a Save of one says that it was removed, though it comes back (R1-03 of #1502): the fix is written and tested in commits d7fdc2a and 0a53658 of that PR, taken out for its size. So with it, queue such a change behind the held add in ItemCommits, or show the item as not editable till then; and keep what was last shown on the FirestoreSession, cleared with its instance, for a list opened again meanwhile"
 
 [[task]]
 id = "M2-118"
