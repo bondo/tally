@@ -7979,12 +7979,12 @@ notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown
 id = "M2-242.1"
 title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = []
-notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui job). After M2-260, which splits that job: add it to depends_on once its row is on main"
+depends_on = ["M2-260"]
+notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui-part job). Done: each part's connected-test-reports artifact also holds androidTest-results of the three modules, and its name carries the run attempt, so a failed re-run keeps its own. Gate: check_ui_emulators.py"
 
 [[task]]
 id = "M2-222"
