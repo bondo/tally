@@ -6,7 +6,9 @@ import copy
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import yaml
 
@@ -21,17 +23,18 @@ SHA = "0" * 40
 DROP = object()
 
 
-def step(w, job, kind):
+def step(w: dict[Any, Any], job: str, kind: str) -> dict[str, Any]:
     """The step of `job` whose `uses` starts with kind or whose `run` is kind."""
-    return next(s for s in w["jobs"][job]["steps"] if (s.get("uses") or "").startswith(kind) or s.get("run") == kind)
+    steps: list[dict[str, Any]] = w["jobs"][job]["steps"]
+    return next(s for s in steps if (s.get("uses") or "").startswith(kind) or s.get("run") == kind)
 
 
-def put(path, value=DROP, at=None):
+def put(path: str, value: object = DROP, at: tuple[str, str] | None = None) -> Callable[[dict[Any, Any]], None]:
     """A change that sets the dotted `path` (from the workflow, or the step `at` = (job, kind)) to value, or drops it; `on` is True."""
     *parents, last = [True if k == "on" else k for k in path.split(".")]
 
-    def change(w):
-        node = step(w, *at) if at else w
+    def change(w: dict[Any, Any]) -> None:
+        node: Any = step(w, *at) if at else w
         for k in parents:
             node = node[k]
         if value is DROP:
@@ -43,10 +46,10 @@ def put(path, value=DROP, at=None):
 
 
 class Workflow(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.wf = yaml_load.safe_load((ROOT / c.WORKFLOW).read_text())
 
-    def flagged(self, word, *changes):
+    def flagged(self, word: str, *changes: Callable[[dict[Any, Any]], None]) -> None:
         for i, change in enumerate(changes):
             with self.subTest(word=word, case=i):
                 w = copy.deepcopy(self.wf)
@@ -55,10 +58,10 @@ class Workflow(unittest.TestCase):
                 found = c.workflow_problems(w)
                 self.assertTrue(any(word in p for p in found), f"no problem mentions {word!r}: {found}")
 
-    def test_the_repository_is_clean(self):
+    def test_the_repository_is_clean(self) -> None:
         self.assertEqual(c.problems(ROOT), [])
 
-    def test_only_a_push_to_main_triggers_it_never_a_pull_request(self):
+    def test_only_a_push_to_main_triggers_it_never_a_pull_request(self) -> None:
         others = ("pull_request", "pull_request_target", "workflow_dispatch", "workflow_run", "schedule", "release", "issues")
         self.flagged("trigger", *(put("on." + t, None) for t in others))
         self.flagged(
@@ -70,7 +73,7 @@ class Workflow(unittest.TestCase):
             put("on.push.paths", ["site/**"]),
         )  # a paths filter would skip a privacy-only change
 
-    def test_every_job_is_guarded_to_a_push_on_main_outside_forks(self):
+    def test_every_job_is_guarded_to_a_push_on_main_outside_forks(self) -> None:
         self.assertEqual(c.IF, IF)
         for job in ("build", "deploy"):
             key = f"jobs.{job}.if"
@@ -78,7 +81,7 @@ class Workflow(unittest.TestCase):
                 "if", put(key), put(key, "github.ref == 'refs/heads/main'"), put(key, IF + " || true"), put(key, "github.event_name == 'pull_request'")
             )
 
-    def test_permissions_are_least_privilege_and_only_deploy_holds_pages_and_id_token(self):
+    def test_permissions_are_least_privilege_and_only_deploy_holds_pages_and_id_token(self) -> None:
         self.flagged("workflow-level permissions", put("permissions", {"contents": "read"}), put("permissions"))
         b, d = "jobs.build.permissions", "jobs.deploy.permissions"
         self.flagged(
@@ -95,7 +98,7 @@ class Workflow(unittest.TestCase):
             put(d),
         )
 
-    def test_deploy_runs_in_the_pages_environment_after_the_build(self):
+    def test_deploy_runs_in_the_pages_environment_after_the_build(self) -> None:
         envs = (
             None,
             "github-pages-2",
@@ -107,9 +110,9 @@ class Workflow(unittest.TestCase):
         self.flagged("needs", put("jobs.deploy.needs"))
         self.flagged("keys", put("jobs.build.environment", "github-pages"))
 
-    def test_the_build_job_builds_with_the_script_and_uploads_hidden_files_too(self):
+    def test_the_build_job_builds_with_the_script_and_uploads_hidden_files_too(self) -> None:
         # include-hidden-files keeps /.well-known/ (assetlinks.json, M1-20) in the artifact; without it the action drops every dotfile.
-        self.assertIs(c.WITH[c.UPLOAD]["include-hidden-files"], True)
+        self.assertIs(cast("dict[str, object]", c.WITH[c.UPLOAD])["include-hidden-files"], True)
         up, build = ("build", c.UPLOAD), ("build", c.BUILD)
         self.flagged(
             "with",
@@ -132,7 +135,7 @@ class Workflow(unittest.TestCase):
             lambda w: w["jobs"]["build"]["steps"].remove(step(w, *up)),
         )
 
-    def test_the_deploy_job_runs_only_the_deploy_action_with_no_options(self):
+    def test_the_deploy_job_runs_only_the_deploy_action_with_no_options(self) -> None:
         dep = ("deploy", c.DEPLOY)
         self.flagged("with", put("with", {"token": "${{ github.token }}"}, at=dep), put("with", {"artifact_name": "x"}, at=dep))
         self.flagged("id", put("id", "d", at=dep), put("id", at=dep))
@@ -144,7 +147,7 @@ class Workflow(unittest.TestCase):
             put("uses", "actions/deploy-pages@v5", at=dep),
         )  # v5: not a sha pin
 
-    def test_checkout_and_setup_options_are_frozen(self):
+    def test_checkout_and_setup_options_are_frozen(self) -> None:
         co, py = ("build", "actions/checkout@"), ("build", "actions/setup-python@")
         self.flagged(
             "with",
@@ -155,7 +158,7 @@ class Workflow(unittest.TestCase):
             put("with.cache", "pip", at=py),
         )
 
-    def test_no_secret_token_or_env_is_read_and_no_step_option_weakens_it(self):
+    def test_no_secret_token_or_env_is_read_and_no_step_option_weakens_it(self) -> None:
         run = ("build", c.BUILD)
         self.flagged(
             "keys",
@@ -176,21 +179,21 @@ class Workflow(unittest.TestCase):
             lambda w: w["jobs"]["build"]["steps"].insert(1, {"run": "echo ${{ secrets.X }}"}),
         )
 
-    def test_timeouts_concurrency_and_the_hosted_runner(self):
+    def test_timeouts_concurrency_and_the_hosted_runner(self) -> None:
         self.flagged("timeout", *(put(f"jobs.{j}.timeout-minutes", v) for j in ("build", "deploy") for v in (None, 0, 61, "30")))
         self.flagged("concurrency", put("concurrency.cancel-in-progress", True), put("concurrency.group", "${{ github.ref }}"), put("concurrency"))
         self.flagged("runs-on", put("jobs.build.runs-on", "self-hosted"), put("jobs.deploy.runs-on", ["self-hosted"]))
 
 
 class Repository(unittest.TestCase):
-    def copy_root(self, tmp):
+    def copy_root(self, tmp: str) -> Path:
         root = Path(tmp)
         for name in (c.WORKFLOW, "scripts/verify.sh", ".github/workflows/ci.yml", *c.SITE_FILES):
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text((ROOT / name).read_text())
         return root
 
-    def test_the_site_folder_keeps_an_index_and_no_jekyll(self):
+    def test_the_site_folder_keeps_an_index_and_no_jekyll(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = self.copy_root(tmp)
             self.assertEqual(c.problems(root), [])
@@ -201,7 +204,7 @@ class Repository(unittest.TestCase):
                     self.assertTrue(any(name in p for p in c.problems(root)), c.problems(root))
                     (root / name).write_text(saved)
 
-    def test_a_missing_or_unreadable_workflow_fails(self):
+    def test_a_missing_or_unreadable_workflow_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = self.copy_root(tmp)
             (root / c.WORKFLOW).write_text("jobs: [\n")
@@ -209,7 +212,7 @@ class Repository(unittest.TestCase):
             (root / c.WORKFLOW).unlink()
             self.assertTrue(any("unreadable" in p for p in c.problems(root)), c.problems(root))
 
-    def test_no_other_workflow_publishes_the_site(self):
+    def test_no_other_workflow_publishes_the_site(self) -> None:
         uses = "jobs:\n  x:\n    steps:\n      - uses: "
         refused = (
             uses + "actions/deploy-pages@" + SHA + " # v5.0.1\n",
@@ -242,7 +245,7 @@ class Repository(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    def test_tests_and_check_run_in_verify_and_ci(self):
+    def test_tests_and_check_run_in_verify_and_ci(self) -> None:
         verify, ci = (ROOT / "scripts/verify.sh").read_text(), ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text())
         self.assertEqual(c.wiring_problems(verify, ci), [])
         for cmd in c.COMMANDS:
