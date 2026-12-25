@@ -43,7 +43,7 @@ class WriteShapesTest {
             )
     }
 
-    // trace: M2-199.1.2.1 LIST-06.4
+    // trace: M2-199.1.2.1
     @Test
     fun `compat-3 adds the archive and the bring back to compat-2 and changes nothing else`() {
         fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes

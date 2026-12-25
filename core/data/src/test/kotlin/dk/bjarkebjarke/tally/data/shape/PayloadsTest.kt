@@ -34,7 +34,7 @@ class PayloadsTest {
         UserPayloads.unpin("l") shouldBe mapOf("pinned" to Sentinel.ArrayRemove("l"))
     }
 
-    // trace: M2-199.1.2.1 LIST-06.4
+    // trace: M2-199.1.2.1
     @Test
     fun `an archive and a bring back each take the pin off in the same write`() {
         UserPayloads.archive("l") shouldBe
