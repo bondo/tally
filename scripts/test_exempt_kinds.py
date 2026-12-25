@@ -1014,6 +1014,7 @@ WRAPPER = "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.
 
 
 class DependencyGaps(Case):  # kind 1, M2-219.2.1
+    # trace: M2-219.2.1
     def changes(self, name, before, *afters):
         for after in afters:
             with self.subTest(name=name, after=after[-90:]):
@@ -1137,6 +1138,20 @@ class DependencyGaps(Case):  # kind 1, M2-219.2.1
         self.passes([lock_of(before, {**needs, "": bumped})], kind=1)
         self.fails([lock_of(before, {**needs, "": bumped, "node_modules/zz": entry(name="zz", bin={"zz": "x"})})])
 
+    def test_a_new_lock_entry_is_one_the_root_reaches(self):
+        before = {"": ROOT[""], "node_modules/a": entry()}
+        bumped = {"": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"c": "1"}), "node_modules/c": entry(name="c")}
+        zz, yy, copy = "node_modules/zz", "node_modules/yy", "node_modules/zz/node_modules/c"
+        for what, more in (
+            ("it needs itself", {zz: entry(name="zz", hasInstallScript=True, dependencies={"zz": "1"})}),
+            ("two that need each other", {zz: entry(name="zz", dependencies={"yy": "1"}), yy: entry(name="yy", dependencies={"zz": "1"})}),
+            ("a needed name at a path nothing loads", {copy: entry("2.0.0", "c")}),
+        ):
+            with self.subTest(what):
+                self.assertIn("nothing needs", self.fails([lock_of(before, {**bumped, **more})]))
+        deep = {**bumped, "node_modules/c": entry(name="c", dependencies={"d": "1"}), "node_modules/c/node_modules/d": entry(name="d")}
+        self.passes([lock_of(before, deep)], kind=1)  # reached through another new entry, at a path of its own
+
     def test_a_dependency_is_needed_from_where_it_loads_and_only_if_it_was_installed(self):
         a, b, c = "node_modules/a", "node_modules/a/node_modules/b", "node_modules/a/node_modules/c"
         old = {"": ROOT[""], a: entry(), b: entry(name="b"), c: entry(name="c", dependencies={"b": "1"})}
@@ -1177,6 +1192,18 @@ class DependencyGaps(Case):  # kind 1, M2-219.2.1
         pr = [bump[0], test[0], twice]
         text = self.fails(bump, test, merged={"app/build.gradle.kts": twice["_after"]}, pr_files=pr)
         self.assertIn("app/build.gradle.kts changes more than", text)
+
+    def test_a_pinned_file_with_no_change_of_text_is_not_proven(self):
+        self.changes("scripts/requirements-lint.txt", PINS, PINS)  # what did change, such as its mode, is not seen
+
+    def test_a_checksum_line_of_one_file_excuses_none_in_another(self):
+        lint, ci = "scripts/requirements-lint.txt", "scripts/requirements-ci.txt"
+        before, after = (x.replace("ruff", "pyyaml") for x in (PINS, PINS_BUMP.replace("c" * 64, "e" * 64)))
+        commit = [patched(lint, PINS, PINS_BUMP), patched(ci, before, after)]
+        self.passes(commit, merged={}, kind=1)
+        evil = after.replace("e" * 64, "c" * 64)  # the line the commit adds to the other file
+        text = self.fails(commit, merged={ci: evil}, pr_files=[commit[0], patched(ci, before, evil)])
+        self.assertIn(f"{ci} has a changed line that no commit changes", text)
 
     def test_a_merge_commit_swaps_no_checksum_of_a_lock_a_pin_or_the_wrapper(self):
         bumped = {**ROOT, "": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"b": "1"})}
