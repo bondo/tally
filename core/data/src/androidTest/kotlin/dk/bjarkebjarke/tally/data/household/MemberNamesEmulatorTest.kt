@@ -15,7 +15,7 @@ import java.time.Duration
 import java.time.Instant
 
 // trace: M1-48.2 AUTH-12.5
-// trace: M3-24.4
+// trace: M3-24.4.2
 
 private val CLOCK_SLACK = Duration.ofMinutes(5)
 
