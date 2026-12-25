@@ -430,6 +430,8 @@ class SignedOutStartTest {
         compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
     }
 
+    // trace: M2-314 AUTH-09.3
+
     /** M2-314: the same after Google, on the sign-in screen, until the email screen is opened. */
     @Test
     fun aCodeStepWithNothingWaitingSendsAGoogleSignInBackWithAMessage() {
@@ -447,6 +449,8 @@ class SignedOutStartTest {
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.account_back)).performClick()
         compose.onNodeWithText(CODE_STEP_ENDED).assertDoesNotExist()
     }
+
+    // trace: M2-314 AUTH-09.3
 
     /** M2-314: leaving the code step with Back is the user's own choice: no message. */
     @Test
