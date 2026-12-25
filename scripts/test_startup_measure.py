@@ -155,7 +155,8 @@ class FakeDevice:
                 self.fail_next_dump = False
                 return 1, "ERROR: null root node returned by UiTestAutomationBridge."
             tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
-            xml = "".join(node(t, self.TAGS[t], self.shown(t)) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
+            xml = "".join(node(t, self.TAGS[t], self.shown(t)) for t in tags.get(self.screen, []))
+            xml = node("home", 810) if self.screen == "home" and self.owner_path else xml
             xml += node("", 900, "Wrong email or password") if self.refused and self.screen == "email" else ""
             return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
         if "input tap" in joined:
