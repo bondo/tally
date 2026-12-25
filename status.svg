@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3278" viewBox="0 0 880 3278" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 409/458; M3 Undo, redo and a log of changes 22/63; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 56/61; MO Owner backlog 21/35), 6 PRs waiting, 39 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3278" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3278" viewBox="0 0 880 3278" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 410/458; M3 Undo, redo and a log of changes 22/63; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 56/61; MO Owner backlog 21/35), 6 PRs waiting, 39 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3278" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 05:59 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 06:46 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 10. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,13 +38,13 @@
 <text x="262" y="458" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="482" width="832" height="456" rx="6" class="card"/>
 <text x="40" y="506" class="fg h">M2 Inventory lists</text>
-<text x="840" y="506" class="fg" text-anchor="end">89%  409/458</text>
+<text x="840" y="506" class="fg" text-anchor="end">89%  410/458</text>
 <text x="840" y="524" class="info s" text-anchor="end">current</text>
 <text x="40" y="524" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="536" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="536" width="571" height="8" rx="3" class="bar"/>
+<rect x="40" y="536" width="572" height="8" rx="3" class="bar"/>
 <polyline points="40,564 43,567 48,560" class="tick mk-done"/>
-<text x="60" y="568" class="ok">409 done</text>
+<text x="60" y="568" class="ok">410 done</text>
 <polygon points="39,584 44,579 49,584 44,589" class="bad mk-owner"/>
 <text x="60" y="588" class="bad">owner to-do</text>
 <text x="180" y="588" class="fg h">M2-O2</text>
@@ -77,7 +77,7 @@
 <text x="60" y="764" class="warn">blocked</text>
 <text x="180" y="764" class="fg h">M2-FU</text>
 <text x="262" y="764" class="fg">Follow-up burn-down for M2</text>
-<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +35</text>
+<text x="262" y="778" class="muted s">waits on M2-78.1, M2-49, M2-38 +34</text>
 <rect x="40" y="790" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="798" class="warn">blocked</text>
 <text x="180" y="798" class="fg h">M2-260</text>
@@ -100,7 +100,7 @@
 <text x="60" y="906" class="ok">ready</text>
 <text x="180" y="906" class="fg h">M2-270.1</text>
 <text x="262" y="906" class="fg">Design: My order on the open list, with the handle, its menu and dragging (d…</text>
-<text x="60" y="926" class="muted">+37 more open tasks</text>
+<text x="60" y="926" class="muted">+36 more open tasks</text>
 <rect x="24" y="950" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="974" class="fg h">M3 Undo, redo and a log of changes</text>
 <text x="840" y="974" class="fg" text-anchor="end">34%  22/63</text>
@@ -256,8 +256,8 @@
 <text x="60" y="2188" class="muted">parked</text>
 <text x="180" y="2188" class="fg h">M6-05.1.…</text>
 <text x="262" y="2188" class="fg">ruff format scripts/test_check_build_guards.py once the pre-push guard accepts…</text>
-<circle cx="44" cy="2204" r="4.5" class="ok mk-ready"/>
-<text x="60" y="2208" class="ok">ready</text>
+<polygon points="39,2208 49,2208 44,2199" class="info mk-progress"/>
+<text x="60" y="2208" class="info">in progress #1545</text>
 <text x="180" y="2208" class="fg h">M6-05.1.9</text>
 <text x="262" y="2208" class="fg">mypy --strict, step 2t: the next three modules, one per-module section each …</text>
 <circle cx="44" cy="2224" r="4.5" class="ok mk-ready"/>
