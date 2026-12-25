@@ -32,6 +32,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemSavePlan
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -97,7 +98,7 @@ class FirestoreItems internal constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun open(listId: String): Flow<OpenList> {
-        val local = UnsentSince() // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
+        val local = UnsentSince(listId) // of the list doc's snapshots, which had a write of this phone's (R1-01, S3-01)
         val list =
             followed(listKey(listId), DocumentSnapshot::getMetadata, local, local::seen) { source, listener ->
                 listenTo(session.list(listId), source, listener)
@@ -120,7 +121,10 @@ class FirestoreItems internal constructor(
         // list's own listeners may be on their way then, so those stay till denied ([UnansweredListens.suspect]). A
         // denial is caught in here: past the channel, one that comes while the collector takes a state would reach
         // the collector.
+        // A list the server refused when it was made stays open till that create is answered for good (M2-128.4.2),
+        // though its listens are denied and it is gone from the phone's copy ([shownState], [emitTillCreated]).
         return channelFlow {
+            val creates = session.deniedLists.creates
             val uid = auth.currentUser?.uid.orEmpty()
             val household = MutableStateFlow<String?>(null)
             launch {
@@ -132,7 +136,7 @@ class FirestoreItems internal constructor(
                     }
             }
             try {
-                combine(list, items, ::Pair).collect { (doc, snap) ->
+                combine(list, items, creates, ::Triple).collect { (doc, snap) ->
                     val state = openState(doc, snap)
                     val read = (state as? OpenList.Open)?.list.takeUnless { doc.metadata.isFromCache }
                     household.value = read?.readThrough(uid)
@@ -142,21 +146,23 @@ class FirestoreItems internal constructor(
                         // it catches every Firestore failure; anything else is a bug and fails the screen's flow
                         launch { formerMembers.anonymise(state.list, serverItems(snap)) }
                     }
-                    send(state)
+                    // the create as it stands now: a denial is noted before the snapshots without the list come
+                    shownState(creates.value[listId], state)?.let { send(it) }
                 }
             } catch (expected: FirebaseFirestoreException) {
-                send(OpenList.AccessLost)
+                send(shownState(creates.value[listId], OpenList.AccessLost) ?: OpenList.AccessLost)
             }
         }.buffer(Channel.RENDEZVOUS)
             .transformWhile {
                 emit(it)
-                it != OpenList.AccessLost
+                it != OpenList.AccessLost && it != OpenList.NeverSaved
             }
     }
 
     /**
      * [register]'s listener on the server, again after a denial while [local] had a write unsent since it began; until
-     * the queued writes are sent it shows the phone's own copy (#790 R2-04). [report] gets each `hasPendingWrites`.
+     * the queued writes are sent it shows the phone's own copy (#790 R2-04), and so till a denied create of the list is
+     * answered for good (M2-128.4.2). [report] gets each `hasPendingWrites`.
      *
      * The open list's other listener stays registered meanwhile (M2-176, #1264): the Firestore client (27.2.0) does not
      * count the denial of a listen removed before it came as its answer, takes the server's snapshot for that answer
@@ -189,7 +195,8 @@ class FirestoreItems internal constructor(
                     when {
                         cause !is FirebaseFirestoreException -> false
                         joined && cause.code == Code.PERMISSION_DENIED -> true
-                        else -> local.since(mark) && emitUntil(copy, session::awaitPendingWrites)
+                        local.since(mark) -> emitUntil(copy, session::awaitPendingWrites)
+                        else -> emitTillCreated(local.listId, session.deniedLists.creates, copy)
                     }
                 },
             )
@@ -260,27 +267,47 @@ class FirestoreItems internal constructor(
         val ok = name == null && years == null && list != null
         val doc = if (ok) cached { session.items(listId).document(opened.id.ifBlank { UNKNOWN }) } else null
         val item = doc?.let(::item)
+        val plan = ItemSavePlan.of(opened, fields, have)
         return when {
             name != null -> ItemSave.InvalidName(name)
-            uid == null || list == null -> ItemSave.Failed
+            uid == null -> ItemSave.Failed
+            list == null -> ItemSave.Failed.also { toldAsRefused(listId, opened, plan) }
             !list.editable -> ItemSave.ReadOnly
             years != null -> ItemSave.InvalidYears(years)
-            item == null -> removed(listId, opened)
-            else -> send(listId, ItemSavePlan.of(opened, fields, have), doc, fields, uid)
+            item == null -> removed(listId, opened, plan)
+            else -> send(listId, plan, doc, fields, uid)
         }
     }
 
     /**
      * The Save of [opened], which the copy did not answer: [ItemSave.Removed], told of on [denials], while the copy
      * still answers the list; else a sign-out terminated the instance between the two reads, which removed no item.
+     * Nor is an item the server refused removed ([toldAsRefused]).
      */
     private suspend fun removed(
         listId: String,
         opened: ListItem,
+        plan: ItemSavePlan,
     ): ItemSave {
-        if (session.cachedList(listId) == null) return ItemSave.Failed
+        if (toldAsRefused(listId, opened, plan) || session.cachedList(listId) == null) return ItemSave.Failed
         session.told.tryEmit(ItemDenial.gone(listId, opened))
         return ItemSave.Removed
+    }
+
+    /**
+     * Whether [opened] is not in the copy as the server refused its new list, which is sent again, the item after it
+     * (M2-128.4.2): its Save is lost, and what [plan] changes is told of as not saved (R1-02 of #1502).
+     */
+    private fun toldAsRefused(
+        listId: String,
+        opened: ListItem,
+        plan: ItemSavePlan,
+    ): Boolean {
+        val refused = session.deniedLists.creates.value[listId] == ListDenial.Held
+        if (refused && (plan.changed.isNotEmpty() || plan.flip != null)) {
+            session.told.tryEmit(ItemDenial(listId, opened.id, DeniedWrite.Rejected))
+        }
+        return refused
     }
 
     /**
