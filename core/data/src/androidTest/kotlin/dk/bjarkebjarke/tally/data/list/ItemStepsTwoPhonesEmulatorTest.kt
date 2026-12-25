@@ -42,8 +42,8 @@ import org.junit.runner.RunWith
  * Undo and Redo beside a second phone, against the Auth and Firestore emulators (`ui` job) with the project's rules
  * (M3-04.2.1): Ann on the test's app and Bob on a [SecondPhone], both in one household, with Ann's list open on both.
  * Ann undoes only what Bob did not change since (M3.md H4), also what she did before she shared the list (H10), and
- * after each test both phones show the same and the list's counts equal a recount (#207). Not tested, as step 1 does
- * not see it: a change of Bob's that Ann's phone never showed before a later write of hers.
+ * after each test both phones show the same and the list's counts equal a recount (#207). Not tested, a limit of step
+ * 1: the Undo of an older step of Ann's on what Bob changed, when she wrote the item again before she saw that.
  */
 @RunWith(AndroidJUnit4::class)
 class ItemStepsTwoPhonesEmulatorTest {
@@ -170,6 +170,7 @@ class ItemStepsTwoPhonesEmulatorTest {
         onTwoPhones {
             ann.edit("Dune", ItemFields("Arrakis", 1984))
             bob.sees(film("Arrakis"))
+            ann.sent()
             if (offline) ann.offline()
             bob.tick("Arrakis")
             bob.sent()
@@ -239,7 +240,7 @@ class ItemStepsTwoPhonesEmulatorTest {
             both(film("Dune"), film("Alien"))
         }
 
-    @Test // M3.md H10: Undo sends it at once, and only Ann can
+    @Test // M3.md H10: Undo sends it at once, with no question first
     fun whatIDidBeforeTheShareIsMineToUndoAndComesBackForHimToo() =
         onAnnsList {
             ann.edit("Dune", ItemFields("Arrakis", 1984))
@@ -247,7 +248,7 @@ class ItemStepsTwoPhonesEmulatorTest {
             ann.remove("Arrakis")
             share()
             bob.sees()
-            assertEquals(ItemStep.Nothing, bob.undo())
+            assertEquals(ItemStep.Nothing, bob.undo()) // none of it is his
             assertEquals("Arrakis", (ann.undo() as ItemStep.Done).name)
             both(film("Arrakis", have = true))
             bob.edit("Arrakis", ItemFields("Dune: Part One", 1984))
