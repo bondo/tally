@@ -5579,14 +5579,38 @@ notes = "Needs neither M3-O8 nor any rule. Files of open PRs #1447 and #1454 (wi
 
 [[task]]
 id = "M3-24.2"
-title = "Domain: the changes of several people in one order, a page at a time"
+title = "Domain: a logged change, and what a viewer reads and names in the log"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.8"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H10, H19. Pure Kotlin in core/domain: a type of its own for a logged change, not HistoryEntry, which the Undo code matches kind by kind and which has no place for a list's rename: whose it is (me, a member, nobody), log id, entry id, at, the kind (add, removal, edit, check, list renamed, move, unknown), the item's name, undoes or redoes; what a viewer may read of each log (H10) and which changes have a name (H19: the creator's, and a current member's from their joinedAt and historyFrom on). LIST-08.3, .7, .8"
+
+
+[[task]]
+id = "M3-24.2.1"
+title = "Domain: the changes of several people in one order"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.8"]
-notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H19, H20. Pure Kotlin in core/domain, a new file: a type of its own for a logged change, not HistoryEntry, which the Undo code matches kind by kind and which has no place for a list's rename: whose it is (me, a member, nobody), log id, entry id, at, the kind (add, removal, edit, check, list renamed, move, unknown), the item's name, undoes or redoes; the merge by at, log id, entry id, unconfirmed first, moves left out; from what is read of each log and whether it has more, the changes that may be shown and the log to read next; a closed log only once the page is down to its until; what this viewer may read of each log (H10) and which changes have a name (H19: the creator's, and a current member's from their joinedAt and historyFrom on). LIST-08.3, .6, .7, .8. Property tests: for random logs and page sizes what is shown is always the newest of a plain sort of everything but the moves, 20 more a page unless a log was read five times for it (H20), whatever the split; without moves always 20; no line ever moves or appears above one already shown when more is read; closing any logs, at any time, changes no line but takes its name, and no change of someone who is no member has a name, closed or not; the entries read are at most those shown and left out plus one page a log. Boundaries: 0, 19, 20 and 21 changes, a log of moves only, 50 and 51 moves in a row, equal times in two logs, an empty log, one log only, two logs of mine, someone who left and is back (old changes without a name, new ones with), a list shared again, as its creator and as a member. Can start at once: it needs no screen, rule or stored entry"
+depends_on = ["M3-24.2"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H19, H20. First half of the merge, from logs read whole; written in ChangeLog.kt and ChangeLogTest.kt at commit 7316c525 (branch m3/log-merge-domain-24-2, also in the history of M3-24.2's PR): start from main, keep LoggedChange.kt's types and take the merge and LogViewer.sees from there, without the partial reads. Pure Kotlin in core/domain: the merge by at, log id, entry id, unconfirmed first, moves left out, names by LogViewer.who; a member is not shown changes from before historyFrom (H19). LIST-08.3, .7, .8. Property tests: for random logs the lines are a plain sort of everything but the moves; closing any logs changes no line but takes its name, and no change of someone who is no member has a name. Boundaries: equal times in two logs, an empty log, one log only, two logs of mine, someone who left and is back (old changes without a name, new ones with), a list shared again, as its creator and as a member. Can start once M3-24.2 is in"
+
+
+[[task]]
+id = "M3-24.2.2"
+title = "Domain: the log of changes a page at a time"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-24.2.1"]
+notes = "Not in the security-rules, sync-merge or release area: it only reads. M3.md H20. Second half, partial reads; written in ChangeLog.kt and ChangeLogTest.kt at commit 7316c525 (branch m3/log-merge-domain-24-2, also in the history of M3-24.2's PR): take ChangeLog.page from there onto M3-24.2.1's merge. Pure Kotlin in core/domain: from what is read of each log and whether it has more, the changes that may be shown, whether there are older ones, down to when the logs were looked through, and the log to read next; a closed log only once the page is down to its until; 20 more a page, a log read at most five times a page. LIST-08.6. Property tests: for random logs and page sizes what is shown is always the newest of a plain sort of everything but the moves, 20 more a page unless a log was read five times for it, whatever the split; without moves always 20; no line ever moves or appears above one already shown when more is read; closing any logs, at any time, changes no line but takes its name; the entries read are at most those shown and left out plus one page a log. Boundaries: 0, 19, 20 and 21 changes, a log of moves only, 50 and 51 moves in a row, an unread closed log whose until is the time of another log's entry"
 
 
 [[task]]
@@ -5597,8 +5621,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-24.2", "M3-O9"]
-notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind (never a move, H12); days in a given time zone; runs of three or more of one kind by one person, all changes without a name counting as one person's (H21); the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change, a run without a name out of two logs, a run cut by someone else's change, by an Undo and by the end of what is loaded"
+depends_on = ["M3-24.2.2", "M3-O9"]
+notes = "Not in the security-rules, sync-merge or release area. M3.md H17 to H19, H21. Pure Kotlin in core/domain: from M3-24.2.2's changes, the typed lines a screen words: the kind with its names, years and check, a list's rename, an Undo or Redo mark, an unknown kind (never a move, H12); days in a given time zone; runs of three or more of one kind by one person, all changes without a name counting as one person's (H21); the end of the log (since the share, since the first record, more to read) and the creator's divider. LIST-08.1, .2, .4 to .8, .10. Property tests: unfolding every run gives back the changes in their order; reading more changes only the run at the end of what was loaded, up to two single lines or one folded line. Boundaries: runs of 2 and 3, a run of 2 at that end that a third joins, a run over midnight and over the summer time change, a run without a name out of two logs, a run cut by someone else's change, by an Undo and by the end of what is loaded"
 
 
 [[task]]
