@@ -239,6 +239,15 @@ internal fun ListRowCard(
                     }
                 }
             }
+            if (row.pinned) {
+                Icon(
+                    painterResource(R.drawable.ic_push_pin),
+                    stringResource(R.string.lists_pinned),
+                    // 16 dp to the chevron (wireframe 03): the Row's spacing and this, so other rows do not move
+                    Modifier.padding(end = Spacing.s).size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
             Icon(painterResource(R.drawable.ic_chevron_right), null)
         }
     }
@@ -371,7 +380,7 @@ private fun HomeScreenPreview() {
 private fun HomeScreenListsPreview() {
     val rows =
         listOf(
-            ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna")),
+            ListRow("a", "Christmas mobiles", Progress(12, 30), Sharing.Shared("Anna"), pinned = true),
             ListRow("b", "Indk\u00F8b", Progress(2, 11), Sharing.Shared(null)),
             ListRow("c", "Board games", Progress(0, 0), Sharing.Private),
         )

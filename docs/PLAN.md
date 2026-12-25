@@ -17,7 +17,7 @@ time between members. After v1 (M1, M2 and M6) come undo and redo (M3), then pac
 | Data location | Firestore database in **`eur3`** (EU multi-region, Belgium and the Netherlands; cannot be changed after creation[^loc]). Firebase Authentication processes data only in the US[^authus]. The privacy text (OQ-30) names both |
 | Sync | Firestore snapshot listeners; offline cache on; one document per item; updates write only the changed fields; same-field conflicts resolve last write wins |
 | Lists | Private to their creator by default (Q3, VIS-01); the creator may share a list with their household (VIS-02) and stop sharing it (VIS-04). A household is needed only to share (OQ-1). Type `kind` is `PLAIN` or `COLLECTION`, chosen at creation and fixed (OQ-32). Access: the creator does everything; household members of a list shared with their household do everything except stop the share or change its creator or household (OQ-2, OQ-3, OQ-4). A member who joins later sees every list already shared (OQ-16, confirmed 2026-11-18) |
-| Items (v1) | Name + "I have it"; collection lists add an optional release year and re-release year (1900 to the current year + 50, OQ-6, OQ-19). Sorted per type (OQ-8, OQ-33), "Missing" and "Have" filters (one at a time, remembered per list on the phone), progress "12 of 30" (OQ-9). Equal names are allowed, with a quiet "Already in this list" hint while typing (OQ-11). An item belongs to its list (OQ-18). No notes, tags, quantity, barcode or search in v1 (stories section 8) |
+| Items (v1) | Name + "I have it"; collection lists add an optional release year and re-release year (1900 to the current year + 50, OQ-6, OQ-19). Sorted per type (OQ-8, OQ-33), or in "My order", arranged by hand and the same for everyone in the list (ITEM-08), "Missing" and "Have" filters (one at a time, remembered per list on the phone), progress "12 of 30" (OQ-9). Equal names are allowed, with a quiet "Already in this list" hint while typing (OQ-11). An item belongs to its list (OQ-18). No notes, tags, quantity, barcode or search in v1 (stories section 8) |
 | Backup | No Firestore backups (they need Blaze). An in-app export of every list I can see (my own lists and lists shared with me) to a JSON or CSV file through the system file picker, in M2, before the first external tester; it also covers data portability (OQ-38, scope decided) |
 | Sharing | Households: one per user; members join through a **single-use invite link** (code `<householdId>_<secret>`, a random 22-character secret of 132 bits bound to its household, M1 plan P3, #243; expires after 7 days, can be revoked). Household, invite and sharing actions need a connection (OQ-22) |
 | After v1 (M3 to M5 and later) | First, M3: infinite global undo/redo internally for each list, with conflict handling (owner requirement, 2026-11-18, quoted in section 7; plan: `docs/milestones/M3.md`). Then packing templates, scaling, merging and trips (section 4); barcode scanning (ML Kit + CameraX) and title lookup (UPCitemdb). Not in M1 or M2 (OQ-36 2026-11-17, OQ-15 2026-11-18, section 7) |
@@ -141,7 +141,7 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   a removal, or under a tombstone once the user's own member doc is gone: P6 deletes it first or in the same batch,
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
-  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it.
+  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it. A removal also needs `users/{uid}`, read in a transaction, to still hold that household, as a `get()` can be answered by a listener that lags (M2-299).
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
@@ -597,8 +597,8 @@ enforce the rules rather than goodwill.
      with accessibility checks turned on (`enableAccessibilityChecks`: touch target
      size, contrast, content descriptions). On a PR that cannot affect these tests (every changed path on the safe list of
      `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121).
-     The tests run in two parallel parts (job `ui-part`): `data` (`:core:data`), and `app` (`:app` with `:processdeath`). `ui` only
-     passes when both did (M2-260)
+     The tests run in three parallel parts (job `ui-part`): two halves of `:core:data`, and `:app` with `:processdeath`. `ui` only
+     passes when all three did (M2-260)
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
      `screenshot-diffs` artifact. It runs only the screenshot tests (M2-209): a class that compares a golden is named `*ScreenshotTest`
@@ -774,8 +774,8 @@ Escalation rules (written down so agents don't decide on their own):
   metrics retro (section 9.4) or an owner decision, never ad hoc.
 
 Role definitions are checked in, so they get reviewed and versioned like code:
-* `.claude/agents/explorer.md` and `.claude/agents/ci-triage.md`: subagent definitions,
-  with model and effort in their frontmatter.
+* `.claude/agents/`: subagent definitions, with model, effort and the only tools each may call in their frontmatter (`explorer`, `ci-triage`, and the
+  orchestrator's helpers `session-sweep`, `session-archive`, `section-lookup`, `rules-check` and `ci-red-check`).
 * `agents/prompts/{orchestrator,planner,implementer,reviewer,design-reviewer}.md`, plus `second-reviewer.md`, `escalation-reviewer.md` and `verifier.md`: opening prompts for the sessions.
 * `agents/roles.yaml`: the single source of truth for each role's model and effort.
 

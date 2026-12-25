@@ -26,7 +26,10 @@ interface HouseholdStart {
     /** The signed-in user's uid, or null while signed out. Asks no server. */
     fun signedInUid(): String?
 
-    /** [uid]'s household as the server lets [uid] read it; null when [uid] is not signed in or a read failed. */
+    /**
+     * [uid]'s household as the server lets [uid] read it; null when [uid] is not signed in, a read failed, or
+     * `users/{uid}` names another household by the end ([pastTheListener]).
+     */
     suspend fun read(uid: String): HouseholdFacts?
 
     /** Sets [uid]'s `householdId` to null; false when [uid] is not signed in, the rules refused it or it failed. */
@@ -278,11 +281,11 @@ class SelfHealNotices(
     }
 
     /**
-     * Never before the start's own check. To the front also only once that check finished (a failed one is [pending]'s
-     * to run again) and not lately: a read costs up to three server reads. A notice needs two reads that both give
-     * it, as a change between a read's docs, this phone's own too, can look like a removal, and its OK unshares lists
-     * first. Under the user's own tombstone it ends their deletion as the start does ([cleanedUp]), to the front only:
-     * a refusal can come from that deletion, still running.
+     * Never before the start's own check. To the front also only once that check finished (a failed one is
+     * [pending]'s to run again) and not lately: a read costs up to four server reads. A notice needs two reads that
+     * both give it, as a change between a read's docs, a rejoin of the same household say, can look like a removal,
+     * and its OK unshares lists first. Under the user's own tombstone it ends their deletion as the start does
+     * ([cleanedUp]), to the front only: a refusal can come from that deletion, still running.
      */
     override suspend fun recheck(householdRefused: Boolean) {
         val uid = start.signedInUid() ?: return
@@ -337,7 +340,8 @@ class SelfHealNotices(
         val step = selfHealStep(seen.uid, facts, copy)
         val notice = step.notice
         val same = notice != null && notice::class == seen.notice::class && step.unshareIn == seen.householdId
-        // After a deletion (for good) it is the other device's clear, which an open listener can hide from both reads.
+        // After a deletion (for good) it is the other device's clear: a second guard, as [HouseholdStart.read] confirms
+        // a removal past an open listener (M2-299).
         val clearing = notice is HouseholdNotice.Removed && step.unshareIn == seen.householdId
         if (notice != null && !same && !clearing) {
             val again = read(seen.uid)?.let { selfHealStep(seen.uid, it, copy) }
@@ -368,8 +372,8 @@ class SelfHealNotices(
 
     /**
      * The home is in use while this reads (M2-46), so, as at [recheck], a notice needs a second read that gives it too:
-     * this phone's own Leave between a read's docs looks like a removal. Reads that disagree raise nothing and run
-     * again at the next collection.
+     * a rejoin of the same household between a read's docs can look like a removal. Reads that disagree raise nothing
+     * and run again at the next collection.
      */
     private suspend fun heal(uid: String) {
         checked.uid = uid

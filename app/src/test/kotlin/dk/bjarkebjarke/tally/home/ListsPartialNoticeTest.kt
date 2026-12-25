@@ -3,8 +3,10 @@ package dk.bjarkebjarke.tally.home
 import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
+import dk.bjarkebjarke.tally.household.RefusalCheckedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
@@ -17,8 +19,11 @@ import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,9 +37,8 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-269.1.1 LIST-01.9 LIST-01.10 LIST-01.11 LIST-01.12 LIST-01.13 LIST-01.14 LIST-01.15
+// trace: M2-269.1.2 LIST-01.9 LIST-01.10 LIST-01.11 LIST-01.12 LIST-01.13 LIST-01.14 LIST-01.15
 
-/** M2-269.1.1: when the view model shows the notice that some lists could not be loaded, and how a retry ends. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListsPartialNoticeTest {
     private val lists = FakeLists("sam", "h1")
@@ -42,6 +46,18 @@ class ListsPartialNoticeTest {
     private val connectivity = FakeConnectivity()
     private val notices = FakeHouseholdNotices()
     private val main = UnconfinedTestDispatcher()
+    private val seen = mutableListOf<ListsUiState>()
+    private var gate: CompletableDeferred<Unit>? = null // while set, a new read waits for it
+    private val slow =
+        object : Lists by lists {
+            override fun overview() =
+                flow {
+                    gate?.await()
+                    emitAll(lists.overview())
+                }
+        }
+
+    private fun notices() = seen.mapNotNull { (it as? ListsUiState.Loaded)?.partialNotice }
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(main)
@@ -55,10 +71,10 @@ class ListsPartialNoticeTest {
         shared: String? = null,
     ) = lists.seed(TallyList(id, ListKind.PLAIN, "n$id", by, shared, Instant.EPOCH, Instant.EPOCH, 0, 0))
 
-    private fun TestScope.model(): Pair<ListsViewModel, () -> ListsUiState.Loaded> {
+    private fun TestScope.model(source: Lists = slow): Pair<ListsViewModel, () -> ListsUiState.Loaded> {
         val model =
             ListsViewModel(
-                lists,
+                source,
                 ListViewSources(FakeLastOpenedStore(), FakeListSortStore(), FakePinnedLists()),
                 ListsAccount(me, FakeEmailVerification()),
                 FakeHouseholdDetails(),
@@ -66,7 +82,7 @@ class ListsPartialNoticeTest {
                 PartialNoticeSources(notices, connectivity),
             )
         model.shown(true)
-        backgroundScope.launch { model.uiState.collect {} }
+        backgroundScope.launch { model.uiState.collect { seen += it } }
         return model to {
             runCurrent()
             model.uiState.value as ListsUiState.Loaded
@@ -79,78 +95,57 @@ class ListsPartialNoticeTest {
     }
 
     @Test
-    fun oneFailedReadWithListsFromTheOtherShowsTheNotice() =
-        runTest(main) {
-            halfRead()
-            val state = model().second()
-            state.partialNotice.shouldNotBeNull().retrying shouldBe false
-            state.rows.map { it.id } shouldBe listOf("a")
-        }
-
-    @Test
-    fun noFailedReadShowsNoNoticeAlsoOfflineFromThePhonesCopy() =
-        runTest(main) {
-            seed("a")
-            lists.fromPhone = true
-            connectivity.online = false
-            model().second().partialNotice shouldBe null
-        }
-
-    @Test
-    fun noListFromEitherReadIsTheFullErrorNotTheNotice() =
-        runTest(main) {
-            lists.householdUnreadable = true
-            val state = model().second()
-            state.failed shouldBe true
-            state.partialNotice shouldBe null
-        }
-
-    @Test
-    fun aPendingHouseholdNoticeHidesItAndItStaysAwayAfterOk() =
-        runTest(main) {
-            notices.notice = HouseholdNotice.Removed(null)
-            halfRead()
-            val state = model().second
-            state().partialNotice shouldBe null
-            notices.acknowledge(HouseholdNotice.Removed(null))
-            state().partialNotice shouldBe null
-        }
-
-    @Test
-    fun aNewHouseholdMayShowItAgain() =
-        runTest(main) {
-            notices.notice = HouseholdNotice.Removed(null)
-            halfRead()
-            val state = model().second
-            state()
-            notices.notice = null
-            lists.householdId = "h2"
-            me.user = CurrentUser("sam", "h2")
-            state().partialNotice.shouldNotBeNull()
-        }
-
-    @Test
-    fun aHouseholdNoticeThatArrivesTakesTheShownNoticeAway() =
-        runTest(main) {
-            halfRead()
-            val state = model().second
-            state().partialNotice.shouldNotBeNull()
-            notices.notice = HouseholdNotice.HouseholdDeleted(null)
-            state().partialNotice shouldBe null
-        }
-
-    @Test
-    fun aRetryThatReadsBothTakesTheNoticeAway() =
+    fun oneFailedReadShowsTheNoticeUntilALaterReadAnswersWithoutATap() =
         runTest(main) {
             halfRead()
             val (model, state) = model()
-            state()
+            state().partialNotice.shouldNotBeNull().retrying shouldBe false
+            state().rows.map { it.id } shouldBe listOf("a")
             lists.householdUnreadable = false
-            seed("b", by = "anna", shared = "h1")
+            model.shown(false)
+            advanceTimeBy(6_000)
+            model.deletedHere("a") // half read with nothing left is the full error (LIST-01.13)
+            state().run { failed to partialNotice } shouldBe (true to null)
+            model.shown(true)
+            state().run { failed to partialNotice } shouldBe (false to null)
+        }
+
+    @Test
+    fun noNoticeWithoutAFailedReadOrWithoutAnyList() =
+        runTest(main) {
+            seed("a")
+            lists.fromPhone = true
+            connectivity.online = false // offline, from the phone's copy: nothing has failed
+            val (model, state) = model()
+            state().partialNotice shouldBe null
+            lists.ownUnreadable = true
+            lists.householdUnreadable = true
             model.retry()
-            val after = state()
-            after.partialNotice shouldBe null
-            after.rows.map { it.id }.toSet() shouldBe setOf("a", "b")
+            state().failed shouldBe true
+            state().partialNotice shouldBe null
+            val answer = CompletableDeferred<Unit>().also { gate = it }
+            lists.ownUnreadable = false
+            model.retry()
+            seed("b") // only this read sees it: the notice it brings up is new, read out once
+            answer.complete(Unit)
+            val told = state().partialNotice.shouldNotBeNull().told
+            advanceTimeBy(1_000)
+            state().partialNotice?.told shouldBe told
+        }
+
+    @Test
+    fun aHouseholdNoticeHidesItUntilTheHouseholdChanges() =
+        runTest(main) {
+            halfRead()
+            val state = model().second
+            val first = state().partialNotice.shouldNotBeNull().told
+            notices.notice = HouseholdNotice.HouseholdDeleted(null)
+            state().partialNotice shouldBe null
+            notices.acknowledge(HouseholdNotice.HouseholdDeleted(null))
+            state().partialNotice shouldBe null
+            lists.householdId = "h2"
+            me.user = CurrentUser("sam", "h2")
+            state().partialNotice.shouldNotBeNull().told shouldNotBe first
         }
 
     @Test
@@ -170,57 +165,81 @@ class ListsPartialNoticeTest {
         }
 
     @Test
-    fun aRetryWithNoAnswerEndsAfterTenSeconds() =
+    fun aRetryThatGetsNoServerAnswerEndsAfterTenSecondsOrOneWithoutANetwork() =
         runTest(main) {
-            halfRead()
-            val (model, state) = model()
-            state()
-            lists.silent = true
-            model.retry()
-            advanceTimeBy(9_999)
-            state().partialNotice?.retrying shouldBe true
-            advanceTimeBy(1)
-            state().partialNotice?.retrying shouldBe false
-        }
-
-    @Test
-    fun aRetryAnsweredByThePhonesCopyOnlyWaitsForTheServer() =
-        runTest(main) {
-            seed("a")
             lists.ownUnreadable = true
             seed("b", by = "anna", shared = "h1")
             val (model, state) = model()
             state()
             lists.ownUnreadable = false
-            lists.fromPhone = true
+            lists.fromPhone = true // the phone's copy is no answer
             model.retry()
-            advanceTimeBy(5_000)
+            advanceTimeBy(500)
+            model.retry() // a second tap waits its own 10 s
+            advanceTimeBy(9_999)
             state().partialNotice?.retrying shouldBe true
-        }
-
-    @Test
-    fun withoutANetworkARetryEndsAfterOneSecond() =
-        runTest(main) {
-            halfRead()
-            val (model, state) = model()
-            state()
+            advanceTimeBy(1)
+            state().partialNotice?.retrying shouldBe false
             connectivity.online = false
-            lists.silent = true
             model.retry()
             advanceTimeBy(1_000)
             state().partialNotice?.retrying shouldBe false
         }
 
     @Test
-    fun aLaterAnsweredReadTakesTheNoticeAwayWithoutATap() =
+    fun theNoticeWaitsForTheMembershipCheckAndStaysDuringALaterOne() =
+        runTest(main) {
+            halfRead()
+            val check = CompletableDeferred<Unit>().also { notices.check = it }
+            val (model, state) = model(RefusalCheckedLists(lists, notices, backgroundScope))
+            state().partialNotice shouldBe null
+            check.complete(Unit)
+            val told = state().partialNotice.shouldNotBeNull().told
+            notices.check = CompletableDeferred()
+            model.retry()
+            state().partialNotice?.told shouldBe told
+        }
+
+    @Test
+    fun aCheckThatEndsInAHouseholdNoticeNeverShowsIt() =
+        runTest(main) {
+            halfRead()
+            val check = CompletableDeferred<Unit>().also { notices.check = it }
+            notices.heldQuiet = true // the overview that ends the check arrives before the check's notice
+            val state = model(RefusalCheckedLists(lists, notices, backgroundScope)).second
+            state()
+            notices.notice = HouseholdNotice.Removed(null)
+            check.complete(Unit)
+            state()
+            notices() shouldBe emptyList()
+        }
+
+    @Test
+    fun aRetryThatSucceedsLateIsNeverReadOutAsAFailure() =
+        runTest(main) {
+            halfRead()
+            val (model, state) = model()
+            val told = state().partialNotice.shouldNotBeNull().told
+            lists.householdUnreadable = false
+            seed("b", by = "anna", shared = "h1")
+            val answer = CompletableDeferred<Unit>().also { gate = it }
+            model.retry()
+            advanceTimeBy(2_000)
+            answer.complete(Unit)
+            state().partialNotice shouldBe null
+            state().rows.map { it.id }.toSet() shouldBe setOf("a", "b")
+            notices().map { it.told }.distinct() shouldBe listOf(told)
+        }
+
+    @Test
+    fun rowsKeptWhileNotShownCarryNoFalseNotice() =
         runTest(main) {
             halfRead()
             val (model, state) = model()
             state()
-            lists.householdUnreadable = false
             model.shown(false)
             advanceTimeBy(6_000)
-            model.shown(true)
+            me.user = CurrentUser("sam", "h2") // another household's failed read says nothing here
             state().partialNotice shouldBe null
         }
 }

@@ -168,6 +168,15 @@ class EmulatorRestTimeoutTest {
         assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(EmulatorRest.Caller.HOLD))
     }
 
+    // trace: M2-260.1
+    @Test
+    fun theAdministratorReadsRetryA499() {
+        assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(EmulatorRest.Caller.read()))
+        val optional = EmulatorRest.Caller.read(notFoundIsEmpty = true)
+        assertTrue(optional.notFoundIsEmpty)
+        assertEquals(EmulatorRest.CLIENT_CLOSED_ATTEMPTS, callsOn499(optional))
+    }
+
     private companion object {
         const val CLIENT_CLOSED = 499
     }

@@ -421,7 +421,7 @@ class Rules(unittest.TestCase):
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("release-smoke", "ui-part", "unit", "static", "pit", "screenshots"):
+        for job in ("release-smoke", "ui-part", "ui", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
@@ -803,7 +803,7 @@ class Rules(unittest.TestCase):
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        # M2-97: the ui-part job has its one failure-only report upload; a second one, and one on the ui job behind it (M2-260), is flagged.
+        # The ui-part job has its failure-only report upload (M2-97) and the coverage of a half (M2-260); a third, and one on `ui`, is flagged.
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui-part"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
@@ -1038,16 +1038,14 @@ class RunnerList(unittest.TestCase):
         self.assertGreater(len(commands), 80)
         self.assertEqual(len(commands), len(set(commands)))
         outside = [r for r in runs(ci) if r and r.startswith("python3 -I scripts/") and "\n" not in r]
-        self.assertEqual(outside, [ALONE], "a script test runs outside the list")
+        self.assertEqual(outside, [], "a script test runs outside the list")
 
-    def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
-        # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
-        # `git fetch` in the same checkout rewrites that file.
-        steps = runs((ROOT / CI).read_text())
-        listed = next((i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER)), None)
-        self.assertIsNotNone(listed, "the tasks job has no runner step")
-        self.assertIn(ALONE, steps[:listed])
-        self.assertNotIn(ALONE, steps[listed].splitlines())
+    def test_tasks_validate_runs_in_the_list(self):  # trace: M2-224.3
+        # In CI's depth-1 checkout it fetches the base and then reads .git/FETCH_HEAD: no other command of the list may `git fetch`
+        # in the checkout. test_merge_ready.py fails a test of its own that does so through GitMergeTree.
+        (step,) = [r for r in runs((ROOT / CI).read_text()) if r and r.startswith(ci_jobs.RUNNER)]
+        self.assertIn("python3 -I scripts/tasks.py validate", step.splitlines())
+        self.assertIn("python3 -I scripts/test_merge_ready.py", step.splitlines())
 
     def test_a_command_taken_out_of_the_list_is_reported(self):
         self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
@@ -1059,9 +1057,6 @@ class RunnerList(unittest.TestCase):
         """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
         shutil.copy(ROOT / CI, self.root / CI)
         return self.edit(CI, old, new)
-
-
-ALONE = "python3 -I scripts/tasks.py validate"
 
 
 class SlowWorkflow(unittest.TestCase):

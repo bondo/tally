@@ -424,6 +424,72 @@ class FlagsTests(Case):
         ss.load_spec(str(self.dir / "spec.json"))  # raises SweepError when post would refuse it
 
 
+# trace: M2-296
+class ApproverOfSeveralPrsTests(Case):
+    """Finding T8 of docs/reviews/tooling-review-1.md: a batch approver has one pr: tag per PR, and that refused the whole archive run."""
+
+    def approver(self, *prs, sid="session_a", role="approver", **kw):
+        return row(sid, role=role, tags=["batch:approver", f"role:{role}", *(f"pr:{n}" for n in prs)], **kw)
+
+    def test_two_pr_tags_give_an_empty_pr_column_and_the_prs_in_tasks(self):
+        code, out, err = self.plan(state_text(self.approver(8, 7)))
+        self.assertEqual((code, err), (0, ""), err)
+        s = self.spec()["sessions"][0]
+        self.assertNotIn("pr", s)
+        self.assertEqual((s["batch"], s["tasks"]), ("approver", ["pr:7", "pr:8"]))
+        self.assertNotIn("--pr", out)
+        self.assertIn("--tasks pr:7 pr:8", out)
+        self.assertEqual(self.fake.calls, [])
+
+    def test_the_task_ids_of_the_row_and_its_tags_stay_before_the_prs(self):
+        r = self.approver(7, 8, tasks=["M1-90"])
+        r["tags"].append("task:M1-91")
+        self.plan(state_text(r))
+        self.assertEqual(self.spec()["sessions"][0]["tasks"], ["M1-90", "M1-91", "pr:7", "pr:8"])
+
+    def test_the_pr_of_the_row_may_be_one_of_the_tagged_prs_but_no_other(self):
+        self.assertEqual(self.plan(state_text(self.approver(7, 8, pr=8)))[0], 0)
+        self.assertNotIn("pr", self.spec()["sessions"][0])
+        self.refused(state_text(self.approver(7, 8, pr=9)), "session_a", "pr 9")
+
+    def test_one_pr_tag_stays_in_the_pr_column(self):
+        self.plan(state_text(self.approver(7)))
+        s = self.spec()["sessions"][0]
+        self.assertEqual((s["pr"], "tasks" in s), ("7", False))
+
+    def test_a_pr_tag_that_is_not_a_number_is_refused_in_a_batch(self):
+        for bad in ("x", "07", "-8", "#8"):
+            with self.subTest(bad=bad):
+                self.refused(state_text(self.approver(7, bad)), "session_a", "pr:", "not a PR number")
+
+    def test_two_pr_tags_on_another_role_are_still_refused(self):
+        for role in ("reviewer", "recheck-reviewer", "second-reviewer", "implementer", "approver-sonnet"):
+            with self.subTest(role=role):
+                self.refused(state_text(self.approver(7, 8, role=role)), "session_a", "2 different pr: tags")
+
+    def test_a_role_tag_alone_does_not_make_a_row_an_approver(self):
+        r = self.approver(7, 8, role="implementer")
+        r["tags"] = [t.replace("role:implementer", "role:approver") for t in r["tags"]]
+        self.refused(state_text(r), "session_a", "2 different pr: tags", "role")
+
+    def test_a_row_with_a_problem_names_only_itself(self):
+        text = state_text(self.approver(7, 8), self.approver(7, 8, sid="session_b", role="reviewer"))
+        code, out, err = self.plan(text)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("session_b", err)
+        self.assertNotIn("session_a", err)
+
+    def test_the_planned_row_is_one_agent_metrics_accepts(self):
+        self.plan(state_text(self.approver(7, 8)))
+        s = ss.load_spec(str(self.dir / "spec.json"))["sessions"][0]
+        reply = {"id": "session_a", "external_metadata": {"usage": {"cost_usd": 1, "input_tokens": 1, "output_tokens": 1}}}
+        reply["external_metadata"]["usage"].update(cache_read_tokens=1, cache_write_tokens=1)
+        meta = {k: " ".join(v) if isinstance(v, list) else v for k, v in s.items()}
+        text, _, errors = agent_metrics.session_row(reply, meta)
+        self.assertEqual(errors, [])
+        self.assertIn(f"{DATE},approver,,pr:7 pr:8,approver,session_a,", text)
+
+
 class RoundTests(Case):
     def test_the_primary_reviewers_round_comes_from_round_rows_for_its_pr(self):
         text = state_text(row("session_r", role="reviewer", pr=7))

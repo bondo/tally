@@ -414,7 +414,7 @@ def render_graph_svg(model: dict[str, Any]) -> str:
     graph = open_graph(model)
     nodes, edges = graph["nodes"], graph["edges"]
     layer = layers([n["id"] for n in nodes], edges)
-    width_of = max((status_visual.text_width(n["id"]) for n in nodes), default=0) * CHAR + NODE_PAD  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+    width_of = max((status_visual.text_width(n["id"]) for n in nodes), default=0) * CHAR + NODE_PAD
     width = MIN_WIDTH
     out = []
 
@@ -432,7 +432,7 @@ def render_graph_svg(model: dict[str, Any]) -> str:
     if graph["planned"]:
         lines.append("Not planned yet: " + ", ".join(graph["planned"]))
     for ln in lines:
-        text(PAD, y, escape(status_visual.clip(ln, 140)), "muted s")  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+        text(PAD, y, escape(status_visual.clip(ln, 140)), "muted s")
         y += 20
     y += 6
     if not nodes:
@@ -449,7 +449,7 @@ def render_graph_svg(model: dict[str, Any]) -> str:
         for b in graph["bands"]:
             bid = b["id"]
             opened = sum(n["milestone"] == bid for n in nodes)
-            name = status_visual.clip(bid + " " + b["title"], 40)  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+            name = status_visual.clip(bid + " " + b["title"], 40)
             label = f"{name}: {b['done']}/{b['total']} done, {opened} open"
             bands_svg.append(f'<rect x="{PAD}" y="{geo["band_top"][bid]}" width="{width - 2 * PAD}" height="{geo["band_h"][bid]}" rx="6" class="card"/>')
             node_svg.append(f'<text x="{PAD + 10}" y="{geo["band_top"][bid] + 18}" class="fg h">{escape(label)}</text>')
@@ -466,10 +466,10 @@ def render_graph_svg(model: dict[str, Any]) -> str:
             mid = ny + nh // 2
             node_svg.append(
                 f'<g data-id="{attr(n["id"])}" data-state="{n["state"]}">'
-                f"<title>{escape(n['id'] + ': ' + status_visual.clip(n['title'], 100) + ' (' + WORDS[n['state']] + ')')}</title>"  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+                f"<title>{escape(n['id'] + ': ' + status_visual.clip(n['title'], 100) + ' (' + WORDS[n['state']] + ')')}</title>"
                 f'<rect x="{x}" y="{ny}" width="{width_of}" height="{nh}" rx="4" class="nd-{n["state"]}"/>'
                 f"{_marker(n['state'], x + 10, mid, *MARK[n['state']])}"
-                f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>'  # type: ignore[no-untyped-call]  # justified: status_visual is not strict yet (RA2)
+                f'<text x="{x + 20}" y="{mid + 5}" class="fg n">{escape(status_visual.clip(n["id"], 12))}</text></g>'
             )
         y = geo["end"]
     y += 4

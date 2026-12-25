@@ -192,7 +192,11 @@ class ListsViewModel
 
         /** The list [id] was deleted on this phone, on its own screen: the kept rows drop it at once. */
         fun deletedHere(id: String) {
-            lastRead?.overview?.update { it?.copy(lists = it.lists?.filterNot { list -> list.id == id }) }
+            lastRead?.overview?.update { read ->
+                val left = read?.lists?.filterNot { list -> list.id == id }
+                // half read with nothing left is not "no lists" (LIST-01.13)
+                read?.copy(lists = left?.takeUnless { read.partial && it.isEmpty() })
+            }
         }
 
         /**
@@ -201,6 +205,8 @@ class ListsViewModel
          */
         fun retry() {
             retry?.cancel()
+            // only a notice already up is read out again: one this read brings up is new
+            val showing = lastRead?.episode?.takeIf { it.told != null }
             retrying.value = true
             val attempt = retries.value + 1
             retries.value = attempt
@@ -211,7 +217,7 @@ class ListsViewModel
                         delay(RETRY_MIN_MS)
                         if (online) answered.first { it >= attempt }
                     }
-                    lastRead?.episode?.retryEnded()
+                    showing?.retryEnded()
                     retrying.value = false
                 }
         }
@@ -274,6 +280,8 @@ private data class Overview(
     val stale: Boolean = false,
     val partial: Boolean = false,
     val checking: Boolean = false,
+    /** A live read's answer, not the phone's copy of a read still under way (LIST-01.10). */
+    val answered: Boolean = false,
 )
 
 /** The last read, member names and notice [episode] for [user]. */
@@ -300,8 +308,13 @@ private class Sources(
     private val answered: () -> Unit,
     private val notices: HouseholdNotices,
 ) {
-    /** Whether a household notice is pending, again at each change; read as it stands, not as last collected. */
-    fun pending(): Flow<Boolean> = notices.held.map { notices.held.first() != null }
+    /** Whether a household notice is pending, at each change; one that comes and goes blocks [last]'s episode too. */
+    fun pending(last: LastRead): Flow<Unit> = notices.held.map { if (it != null) last.episode.block() }
+
+    /** Read as it stands: the overview that ends the check can arrive before [pending] has the check's notice. */
+    suspend fun isPending(): Boolean = notices.held.first() != null
+
+    fun answer() = answered()
 
     /** While not shown: what [last] holds, or null when there is nothing. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -309,12 +322,15 @@ private class Sources(
         showing.flatMapLatest { shown ->
             if (shown) {
                 lists.overview().map { read ->
-                    if (read?.answered != false) answered()
-                    Overview(read?.lists, partial = read?.partial == true, checking = read?.checking == true)
-                        .also { last.overview.value = it }
+                    Overview(
+                        read?.lists,
+                        partial = read?.partial == true,
+                        checking = read?.checking == true,
+                        answered = read?.answered != false,
+                    ).also { last.overview.value = it }
                 }
             } else {
-                last.overview.map { it?.copy(stale = true) }
+                last.overview.map { it?.copy(stale = true, answered = false) }
             }
         }
 
@@ -351,8 +367,11 @@ private fun listsState(
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
             val noticed =
-                combine(sources.overview(last), sources.pending()) { read, pending ->
-                    read to read?.let { last.episode.update(it.partial, it.checking, pending) }?.let(::PartialNotice)
+                combine(sources.overview(last), sources.pending(last)) { read, _ ->
+                    val told = read?.let { last.episode.update(it.partial, it.checking, sources.isPending()) }
+                    // after the episode has the answer, so that a retry's end never renumbers a notice it took away
+                    if (read?.answered == true) sources.answer()
+                    read to told?.let(::PartialNotice)
                 }
             combine(noticed, sources.names(last), view, shown) { (read, notice), byUid, picked, bar ->
                 if (read == null) {

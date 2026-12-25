@@ -350,7 +350,7 @@ class SelfHealTest :
             }
         }
 
-        // trace: M2-269.1.1 LIST-01.15
+        // trace: M2-269.1.2 LIST-01.15
         test("held says what is pending, to the signed-in user alone, and runs no check") {
             runTest {
                 val start = FakeStart(removed())

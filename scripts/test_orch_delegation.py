@@ -96,8 +96,8 @@ def role_problems(name: str, block: str | None) -> list[str]:
         out.append("prompt line")
     if not re.search(r"session: subagent, started by the orchestrator", block):
         out.append("session line")
-    if ".claude/" in block:
-        out.append("a .claude definition")
+    if f"definition: .claude/agents/{name}.md\n" not in block:  # M2-289: each runs as its own agent type, not general-purpose
+        out.append("definition line")
     return out
 
 
@@ -115,7 +115,7 @@ class RoleTests(unittest.TestCase):
         self.assertIn("effort is not low or medium", role_problems("rules-check", good.replace("effort: medium", "effort: high")))
         self.assertIn("prompt line", role_problems("rules-check", good.replace("rules-check.md", "other.md")))
         self.assertIn("session line", role_problems("rules-check", good.replace("started by the orchestrator", "fresh")))
-        self.assertIn("a .claude definition", role_problems("rules-check", good + "    definition: .claude/agents/x.md\n"))
+        self.assertIn("definition line", role_problems("rules-check", good.replace("agents/rules-check.md\n", "agents/x.md\n")))
 
 
 class PromptTests(unittest.TestCase):
