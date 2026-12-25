@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 418/460 (90%) | 42 |
-| M3 | Undo, redo and a log of changes | 24/63 (38%) | 39 |
+| M3 | Undo, redo and a log of changes | 25/63 (39%) | 38 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 58/63 (92%) | 5 |
@@ -740,7 +740,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | parked | none | implementer |  |
 | M2-252 | Flaky startup job&#58; every uiautomator dump fails at P-RTT's sign-in (#1204) | done | M2-124 | implementer |  |
 | M2-242 | Flaky ui crash in the sign-out cleanup&#58; find the cause; the flow harness joins the test's applicat… | done | none | implementer |  |
-| M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | ready | none | implementer |  |
+| M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | in progress | none | implementer | [#1553](https://github.com/bondo/tally/issues/1553) |
 | M2-222 | M2-FU batch&#58; the lowered-threshold check compares every number of a line, not the first one onl… | done | none | implementer |  |
 | M2-192 | A give-back sends nothing to a list that became read-only (#1326, #1327) | done | M2-177 | implementer |  |
 | M2-202 | CI&#58; CodeQL runs on a PR only when it changes a script, web or workflow file | done | none | implementer |  |
@@ -991,7 +991,7 @@ flowchart LR
     n20["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n21["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
     n22["M2-292 Tooling: the wake digest knows the la… (parked)"]:::parked
-    n23["M2-242.1 Tooling: the ui job uploads the per-tes… (ready)"]:::ready
+    n23["M2-242.1 Tooling: the ui job uploads the per-tes… (in progress)"]:::progress
     n24["M2-293 Tooling: one command shows which re… (parked)"]:::parked
     n25["M2-213 One general message at the next start … (in progress)"]:::progress
     n26["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
@@ -1084,7 +1084,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 24/63 done (38%), 39 open.
+**Progress:** 25/63 done (39%), 38 open.
 
 ### Tasks
 
@@ -1139,8 +1139,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24 | Plan&#58; a screen with the log of changes of a list (docs) | done | M3-01 | planner |  |
 | M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | done | M3-24.8 | planner |  |
 | M3-24.2 | Domain&#58; a logged change, and what a viewer reads and names in the log | done | M3-24.8 | implementer |  |
-| M3-24.2.1 | Domain&#58; the changes of several people in one order | in progress | M3-24.2 | implementer | [#1544](https://github.com/bondo/tally/issues/1544) |
-| M3-24.2.2 | Domain&#58; the log of changes a page at a time | blocked | M3-24.2.1 | implementer |  |
+| M3-24.2.1 | Domain&#58; the changes of several people in one order | done | M3-24.2 | implementer |  |
+| M3-24.2.2 | Domain&#58; the log of changes a page at a time | ready | M3-24.2.1 | implementer |  |
 | M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | blocked | M3-24.2.2, M3-O9 | implementer |  |
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
@@ -1188,25 +1188,24 @@ flowchart LR
     n25["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n26["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n27["M3-O9 Approve the wireframes and texts of t… (owner to-do)"]:::owner
-    n28["M3-24.2.1 Domain: the changes of several people … (in progress)"]:::progress
-    n29["M3-24.2.2 Domain: the log of changes a page at a… (blocked)"]:::blocked
-    n30["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
-    n31["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
-    n32["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n33["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
-    n34["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n35["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n36["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n37["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n38["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n39["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n40["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n28["M3-24.2.2 Domain: the log of changes a page at a… (ready)"]:::ready
+    n29["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
+    n30["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
+    n31["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n32["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
+    n33["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n34["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n35["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n36["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n37["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n38["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n39["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n7 --> n0
     n12 --> n1
     n13 --> n1
     n20 --> n2
     n22 --> n2
-    n34 --> n2
+    n33 --> n2
     n4 --> n5
     n3 --> n6
     n6 --> n7
@@ -1236,67 +1235,65 @@ flowchart LR
     n20 --> n23
     n5 --> n24
     n20 --> n24
-    n34 --> n24
+    n33 --> n24
     n14 --> n25
     n22 --> n25
     n23 --> n25
     n24 --> n25
     n26 --> n25
-    n34 --> n25
-    n39 --> n25
+    n33 --> n25
     n38 --> n25
+    n37 --> n25
     n16 --> n26
     n28 --> n29
+    n27 --> n29
     n29 --> n30
-    n27 --> n30
+    n17 --> n31
     n30 --> n31
-    n17 --> n32
-    n31 --> n32
+    n30 --> n32
+    n27 --> n32
+    n19 --> n33
+    n22 --> n33
     n31 --> n33
-    n27 --> n33
+    n32 --> n33
+    n4 --> n34
+    n5 --> n34
+    n6 --> n34
+    n7 --> n34
+    n8 --> n34
+    n9 --> n34
+    n10 --> n34
+    n11 --> n34
+    n12 --> n34
+    n13 --> n34
+    n14 --> n34
+    n15 --> n34
+    n16 --> n34
+    n17 --> n34
+    n18 --> n34
     n19 --> n34
+    n20 --> n34
+    n21 --> n34
     n22 --> n34
+    n23 --> n34
+    n24 --> n34
+    n25 --> n34
+    n26 --> n34
+    n28 --> n34
+    n29 --> n34
+    n30 --> n34
+    n31 --> n34
     n32 --> n34
     n33 --> n34
+    n35 --> n34
+    n36 --> n34
+    n37 --> n34
+    n39 --> n35
     n4 --> n35
-    n5 --> n35
-    n6 --> n35
-    n7 --> n35
-    n8 --> n35
-    n9 --> n35
-    n10 --> n35
-    n11 --> n35
-    n12 --> n35
-    n13 --> n35
-    n14 --> n35
-    n15 --> n35
-    n16 --> n35
-    n17 --> n35
-    n18 --> n35
-    n19 --> n35
-    n20 --> n35
-    n21 --> n35
-    n22 --> n35
-    n23 --> n35
-    n24 --> n35
-    n25 --> n35
-    n26 --> n35
-    n28 --> n35
-    n29 --> n35
-    n30 --> n35
-    n31 --> n35
-    n32 --> n35
-    n33 --> n35
-    n34 --> n35
-    n36 --> n35
-    n37 --> n35
-    n38 --> n35
-    n40 --> n36
-    n4 --> n36
+    n35 --> n36
+    n21 --> n36
     n36 --> n37
-    n21 --> n37
-    n37 --> n38
-    n19 --> n38
+    n19 --> n37
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1639,7 +1636,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 87 | 26 |
-| Class B | 55 | 12 |
+| Class B | 56 | 12 |
 | Class C | 72 | 105 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
