@@ -54,8 +54,8 @@ def facts(**kw):
     return {**base, **kw}
 
 
-def delta(lines, files=("docs/PLAN.md",), merge=False):
-    return {"lines": lines, "files": list(files), "merge": merge}
+def delta(lines, files=("docs/PLAN.md",), merge=False, only_main=False):
+    return {"lines": lines, "files": list(files), "merge": merge, "only_main": only_main}
 
 
 class FullReviewerFallbackTests(unittest.TestCase):
@@ -272,6 +272,44 @@ class DeltaReviewTests(unittest.TestCase):
     def test_a_short_reviewed_sha_matches_its_head(self):
         self.assertTrue(pr_next.next_step(facts(draft=True, reviewed=HEAD[:9])).startswith("mark ready"))
         self.assertTrue(pr_next.next_step(facts(draft=True, reviewed=OLD[:9], delta=delta(3))).startswith("recheck-reviewer"))
+
+
+class MainOnlyHeadTests(unittest.TestCase):
+    """M2-295.1: every commit since the reviewed head is an update-branch merge of main (`delta.only_main`, ORCHESTRATION 7.2.3 item 2)."""
+
+    # trace: M2-295.1
+    TOOK_MAIN = delta(900, ["scripts/foo.py"], merge=True, only_main=True)  # main's lines, far above any recheck limit
+
+    def step(self, **kw):
+        return pr_next.next_step(facts(reviewed=OLD, delta=self.TOOK_MAIN, **kw))
+
+    def test_a_clean_head_that_only_took_main_gets_the_recheck_whatever_main_brought(self):
+        for kw in ({}, {"draft": True}, {"ci": "pending"}, {"goldens": "intended", "labels": ["golden-update"]}):
+            with self.subTest(kw=kw):
+                self.assertEqual(self.step(**kw), f"recheck-reviewer (only merges of main since the reviewed head): reviewed {OLD[:7]}..{HEAD[:7]}")
+
+    def test_a_merge_beside_new_work_is_a_full_reviewer(self):
+        for above in (0, 1):
+            with self.subTest(above_nit=above):
+                out = pr_next.next_step(facts(reviewed=OLD, above_nit=above, delta=delta(3, merge=True)))
+                self.assertTrue(out.startswith("reviewer (full): a merge commit"), out)
+
+    def test_open_findings_stay_a_fix_round_because_main_fixes_nothing(self):
+        for kw in ({"above_nit": 1, "verdicts": ["R:changes_requested"]}, {"goldens": "not_intended"}):
+            with self.subTest(kw=kw):
+                out = self.step(**kw)
+                self.assertTrue(out.startswith("fix round"), out)
+
+    def test_a_fix_round_on_a_head_that_only_took_main_names_the_recheck_for_when_main_was_the_fix(self):
+        hint = "; the head only took main since the review: if that was the fix, spawn_msg.py recheck"
+        self.assertEqual(self.step(above_nit=1, verdicts=["R:changes_requested"]), f"fix round (1 finding(s) above nit open): session_W{hint}")
+        self.assertNotIn("recheck", pr_next.next_step(facts(above_nit=1, verdicts=["R:changes_requested"])))  # the head is the reviewed one
+        self.assertNotIn("recheck", self.step(above_nit=1, verdicts=["R:changes_requested"], batch_round=4))  # escalation, not a fix round
+
+    def test_open_findings_that_are_all_disputed_stay_a_full_reviewer(self):
+        out = self.step(above_nit=1, disputed=1, verdicts=["R:changes_requested"])
+        self.assertIn("disputed", out)
+        self.assertTrue(out.startswith("reviewer (full)"), out)
 
 
 class ReadyTests(unittest.TestCase):
