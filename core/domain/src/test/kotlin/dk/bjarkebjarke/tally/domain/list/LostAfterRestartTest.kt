@@ -138,6 +138,18 @@ class LostAfterRestartTest :
             phone.store.changes.map { it.itemId } shouldBe listOf("j")
         }
 
+        // trace: M2-243
+        phoneTest("a change sent again stays noted once what followed its first denial is done") { phone ->
+            val first = phone.queued(tick)
+            val again = phone.queued(tick)
+            phone.record.answered(first)
+            runCurrent()
+            phone.store.changes.map { it.id } shouldBe listOf(again)
+            phone.record.answered(again)
+            runCurrent()
+            phone.store.changes shouldBe emptyList()
+        }
+
         phoneTest("this process's own changes are left to the denials") { phone ->
             phone.queued(tick)
             phone.check() shouldBe 0

@@ -5,7 +5,11 @@ case: a mutated copy of the real workflow must be flagged. Run: python3 -I scrip
 
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 IMAGE_URL = "https://raw.githubusercontent.com/bondo/tally/status/status.svg"
@@ -22,21 +26,21 @@ JOB_PERMISSIONS = ["checks: read", "contents: write", "issues: read", "pull-requ
 USES = re.compile(r"^\s*-?\s*uses:\s*([\w./-]+)@(\S+)(?:\s+#\s*(\S.*))?$")
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
 
-def active_lines(text):
+def active_lines(text: str) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def runs(text, command):
+def runs(text: str, command: str) -> bool:
     pattern = re.compile(rf"^(?:step\s+[\w-]+\s+|(?:-\s+)?run:\s+){re.escape(command)}$")
     return any(pattern.match(ln) for ln in active_lines(text))
 
 
-def block(text, key, indent):
+def block(text: str, key: str, indent: int) -> list[str] | None:
     """Lines of the mapping under `<indent spaces><key>:` (more deeply indented), or None."""
     lines = text.splitlines()
     for i, ln in enumerate(lines):
@@ -50,7 +54,7 @@ def block(text, key, indent):
     return None
 
 
-def run_scripts(text):
+def run_scripts(text: str) -> list[str]:
     """The text of every `run:` step (one-liners and block scalars)."""
     lines, out = text.splitlines(), []
     for i, ln in enumerate(lines):
@@ -70,7 +74,7 @@ def run_scripts(text):
     return out
 
 
-def step_after(text, marker):
+def step_after(text: str, marker: str) -> list[str]:
     """The stripped lines of the step that starts at the line containing marker (up to the next `- ` step)."""
     lines = text.splitlines()
     start = next((i for i, ln in enumerate(lines) if marker in ln), None)
@@ -82,7 +86,7 @@ def step_after(text, marker):
     return out
 
 
-def publish_step(text):
+def publish_step(text: str) -> list[str]:
     """The lines of the step that runs scripts/status_publish.py (from its `- ` line up to the next step), or []."""
     lines = text.splitlines()
     starts = [i for i, ln in enumerate(lines) if re.match(r"^      - ", ln)]
@@ -93,7 +97,7 @@ def publish_step(text):
     return []
 
 
-def problems(text):
+def problems(text: str) -> list[str]:
     found = []
     top = block(text, "permissions", 0)
     if top is None or [x.strip() for x in top if x.strip()] != ["contents: read"]:
@@ -114,9 +118,9 @@ def problems(text):
     for script in run_scripts(text):
         if "${{" in script:
             found.append("a run step interpolates an expression: pass it through env")
-    for m in re.finditer(r"secrets\.(\w+)", text):
-        if m.group(1) != "GITHUB_TOKEN":
-            found.append(f"secret {m.group(1)}: only GITHUB_TOKEN is allowed")
+    for secret in re.finditer(r"secrets\.(\w+)", text):
+        if secret.group(1) != "GITHUB_TOKEN":
+            found.append(f"secret {secret.group(1)}: only GITHUB_TOKEN is allowed")
     if "github.actor != 'dependabot[bot]'" not in text:
         found.append("the job must skip Dependabot (read-only token)")
     conc = block(text, "concurrency", 0) or []
@@ -144,123 +148,124 @@ def problems(text):
 
 
 class StatusWorkflow(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.text = read(".github", "workflows", "status.yml")
 
-    def test_real_workflow_has_no_problems(self):
+    def test_real_workflow_has_no_problems(self) -> None:
         self.assertEqual(problems(self.text), [])
 
-    def flagged(self, mutated, keyword):
+    def flagged(self, mutated: str, keyword: str) -> None:
         self.assertNotEqual(mutated, self.text, "mutation did not apply")
         self.assertTrue(any(keyword in p for p in problems(mutated)), problems(mutated))
 
-    def test_extra_job_permission_is_flagged(self):
+    def test_extra_job_permission_is_flagged(self) -> None:
         self.flagged(self.text.replace("contents: write", "contents: write\n      actions: write"), "job's permissions")
 
-    def test_write_at_workflow_level_is_flagged(self):
+    def test_write_at_workflow_level_is_flagged(self) -> None:
         self.flagged(self.text.replace("permissions:\n  contents: read", "permissions:\n  contents: write", 1), "workflow-level")
 
-    def test_pull_request_triggers_are_flagged(self):
+    def test_pull_request_triggers_are_flagged(self) -> None:
         for trigger in ("pull_request", "pull_request_target"):
             with self.subTest(trigger):
                 self.flagged(self.text.replace("  issues:", f"  {trigger}:\n  issues:", 1), "not allowed")
 
-    def test_write_on_another_scope_is_flagged(self):
+    def test_write_on_another_scope_is_flagged(self) -> None:
         self.flagged(self.text.replace("issues: read", "issues: write"), "job's permissions")
 
-    def test_dropping_a_read_scope_is_flagged(self):
+    def test_dropping_a_read_scope_is_flagged(self) -> None:
         self.flagged(self.text.replace("      checks: read\n", ""), "job's permissions")
 
-    def test_event_text_in_a_shell_step_is_flagged(self):
+    def test_event_text_in_a_shell_step_is_flagged(self) -> None:
         injected = "echo ${{ github.event.issue.title }}\n          python3 -I scripts/status_fetch.py"
         self.flagged(self.text.replace("python3 -I scripts/status_fetch.py", injected, 1), "interpolates")
 
-    def test_other_secrets_are_flagged(self):
+    def test_other_secrets_are_flagged(self) -> None:
         self.flagged(self.text.replace("secrets.GITHUB_TOKEN", "secrets.MY_PAT", 1), "only GITHUB_TOKEN")
 
-    def test_force_push_is_flagged(self):
+    def test_force_push_is_flagged(self) -> None:
         self.flagged(self.text + "\n      - run: git push --force origin status\n", "force-push")
 
-    def test_unpinned_action_is_flagged(self):
+    def test_unpinned_action_is_flagged(self) -> None:
         for ref in ("v4", "main"):
             with self.subTest(ref):
                 self.flagged(re.sub(r"(actions/checkout)@\w+ # \S+", rf"\1@{ref}", self.text, count=1), "pin to a commit SHA")
 
-    def test_pin_without_a_version_comment_is_flagged(self):
+    def test_pin_without_a_version_comment_is_flagged(self) -> None:
         self.flagged(re.sub(r"(actions/checkout@[0-9a-f]{40}) # \S+", r"\1", self.text, count=1), "pin to a commit SHA")
 
-    def test_persisted_checkout_credentials_are_flagged(self):
+    def test_persisted_checkout_credentials_are_flagged(self) -> None:
         self.flagged(self.text.replace("          persist-credentials: false\n", "", 1), "persist-credentials")
         self.flagged(self.text.replace("persist-credentials: false", "persist-credentials: true", 1), "persist-credentials")
 
-    def test_publish_without_the_token_header_is_flagged(self):
+    def test_publish_without_the_token_header_is_flagged(self) -> None:
         self.flagged(self.text.replace("http.https://github.com/.extraheader", "http.extraheader"), "token header")
 
     PUBLISH_MARKER = "      - name: push to the status branch"
     PUBLISH_ENV = "        env:\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n"
 
-    def split_publish(self):
+    def split_publish(self) -> tuple[str, str]:
         head, sep, tail = self.text.partition(self.PUBLISH_MARKER)
         self.assertTrue(sep, "publish step not found")
         self.assertIn(self.PUBLISH_ENV, tail, "publish step env not found")
         return head, sep + tail
 
-    def test_publish_step_without_its_env_is_flagged(self):
+    def test_publish_step_without_its_env_is_flagged(self) -> None:
         head, publish = self.split_publish()
         self.flagged(head + publish.replace(self.PUBLISH_ENV, "", 1), "token header")
 
-    def test_token_moved_to_job_level_env_is_flagged(self):
+    def test_token_moved_to_job_level_env_is_flagged(self) -> None:
         head, publish = self.split_publish()
         job_env = "    permissions:\n"
         self.assertIn(job_env, head)
         moved = head.replace(job_env, "    env:\n      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n" + job_env, 1)
         self.flagged(moved + publish.replace(self.PUBLISH_ENV, "", 1), "token header")
 
-    def test_token_only_in_the_fetch_step_is_flagged(self):
+    def test_token_only_in_the_fetch_step_is_flagged(self) -> None:
         head, publish = self.split_publish()
         self.assertIn("GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}", head)
         self.flagged(head + publish.replace(self.PUBLISH_ENV, "        env:\n          REPO: ${{ github.repository }}\n", 1), "token header")
 
-    def test_checkout_of_the_event_ref_is_flagged(self):
+    def test_checkout_of_the_event_ref_is_flagged(self) -> None:
         self.flagged(self.text.replace("ref: main", "ref: ${{ github.ref }}", 1), "ref: main")
 
-    def test_cancelling_runs_is_flagged(self):
+    def test_cancelling_runs_is_flagged(self) -> None:
         self.flagged(self.text.replace("cancel-in-progress: false", "cancel-in-progress: true"), "concurrency")
 
-    def test_the_publisher_never_force_pushes(self):
+    def test_the_publisher_never_force_pushes(self) -> None:
         src = read("scripts", "status_publish.py")
         self.assertFalse(re.search(r"--force|force-with-lease|\"\+|'\+", src), "status_publish.py must push plainly")
 
 
 class Wiring(unittest.TestCase):
-    def test_tests_run_in_verify_and_ci(self):
-        verify, ci = read("scripts", "verify.sh"), read(".github", "workflows", "ci.yml")
+    def test_tests_run_in_verify_and_ci(self) -> None:
+        verify, ci = read("scripts", "verify.sh"), ci_jobs.expand(read(".github", "workflows", "ci.yml"))
         for cmd in TESTS:
             self.assertTrue(runs(verify, cmd), f"verify.sh must run {cmd}")
             self.assertTrue(runs(ci, cmd), f"ci.yml must run {cmd}")
 
-    def test_runs_helper_rejects_commented_and_suffixed_commands(self):
+    def test_runs_helper_rejects_commented_and_suffixed_commands(self) -> None:
         self.assertFalse(runs("# step x python3 -I a.py", "python3 -I a.py"))
         self.assertFalse(runs("step x python3 -I a.py || true", "python3 -I a.py"))
         self.assertTrue(runs("step x python3 -I a.py", "python3 -I a.py"))
 
-    def test_readme_embeds_the_image_from_the_status_branch(self):
+    def test_readme_embeds_the_image_from_the_status_branch(self) -> None:
         self.assertIn(f"]({IMAGE_URL})", read("README.md"))
 
-    def test_readme_links_the_detail_page_on_the_status_branch(self):
+    def test_readme_links_the_detail_page_on_the_status_branch(self) -> None:
         self.assertIn(f"]({PAGE_URL})", read("README.md"))
 
-    def test_readme_embeds_the_graph_below_the_status_picture_with_alt_text(self):
+    def test_readme_embeds_the_graph_below_the_status_picture_with_alt_text(self) -> None:
         readme = read("README.md")
         m = re.search(rf"!\[([^\]]{{20,}})\]\({re.escape(GRAPH_URL)}\)", readme)
         self.assertIsNotNone(m, "README must embed status-graph.svg with alt text")
+        assert m is not None
         self.assertIn("dependenc", m.group(1))
         self.assertLess(readme.index(f"]({IMAGE_URL})"), m.start(), "the graph goes below the status picture")
 
-    def test_the_workflow_needs_no_change_for_the_graph(self):
+    def test_the_workflow_needs_no_change_for_the_graph(self) -> None:
         self.assertNotIn("status-graph", read(".github", "workflows", "status.yml"))  # render writes it next to the svg, publish picks it up
 
-    def test_the_workflow_needs_no_change_for_the_page(self):
+    def test_the_workflow_needs_no_change_for_the_page(self) -> None:
         text = read(".github", "workflows", "status.yml")
         self.assertNotIn("status.md", text)  # render writes it next to the svg and publish picks it up from there
 

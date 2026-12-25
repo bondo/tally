@@ -116,7 +116,7 @@ gradle() { ./gradlew -q --console=plain "$@"; }
 
 # M1-173 (owner decision 7337055374): the slow hook-tests and firebase-rules steps run only when the change since the
 # merge base with origin/main touches one of their inputs (scripts/ci_scope.py local-steps prints `skip <steps>` or `run`); anything but a
-# clean `skip` runs both. CI never goes through verify.sh: every PR and main run runs every step. No command substitution (R2-01).
+# clean `skip` runs both. CI never goes through verify.sh: main runs every step, and a PR skips the hook tests by the same list (M2-207.1).
 slow_scope=
 verify_run python3 -I scripts/ci_scope.py local-steps >"$LOG_DIR/ci-steps.out" 2>/dev/null && read -r slow_scope <"$LOG_DIR/ci-steps.out"
 slow_names=
@@ -201,6 +201,7 @@ step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py
 step session-sweep-post-tests python3 -I scripts/test_session_sweep_post.py
 step session-sweep-plan-tests python3 -I scripts/test_session_sweep_plan.py
+step session-sweep-collect-tests python3 -I scripts/test_session_sweep_collect.py
 step orch-delegation-tests python3 -I scripts/test_orch_delegation.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
@@ -249,6 +250,7 @@ step screenshots-tests python3 -I scripts/test_screenshots.py
 step screenshots-wiring python3 -I scripts/check_screenshots.py
 step ui-emulators-tests python3 -I scripts/test_check_ui_emulators.py
 step ui-emulators python3 -I scripts/check_ui_emulators.py
+step ui-halves-tests python3 -I scripts/test_ui_halves.py
 step startup-measure-tests python3 -I scripts/test_startup_measure.py
 step startup-measure-sets-tests python3 -I scripts/test_startup_measure_sets.py
 step startup-measure-prtt-tests python3 -I scripts/test_startup_measure_prtt.py

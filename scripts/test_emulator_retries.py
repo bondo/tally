@@ -1,6 +1,6 @@
 """Tests for scripts/emulator_retries.py and its wiring (M2-120.2, review T-03): the ui job shows the connect retries of every run.
 
-The wiring of the ui step itself is frozen in check_ui_emulators.py (EXPECTED_UI).
+The wiring of the ui-part step itself is frozen in check_ui_emulators.py (EXPECTED_PART).
 Run: python3 -I scripts/test_emulator_retries.py"""
 
 import subprocess
@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,7 +122,7 @@ class Cli(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_tasks_job_and_verify_run_these_tests(self) -> None:
         cmd = "python3 -I scripts/test_emulator_retries.py"
-        jobs = yaml_load.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+        jobs = yaml_load.safe_load(ci_jobs.expand((ROOT / ".github/workflows/ci.yml").read_text()))["jobs"]
         self.assertTrue(any(s.get("run") == cmd for s in jobs["tasks"]["steps"]))
         self.assertRegex((ROOT / "scripts/verify.sh").read_text(), r"(?m)^step \S+ python3 -I scripts/test_emulator_retries\.py$")
 

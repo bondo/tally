@@ -46,6 +46,7 @@ import org.junit.runner.RunWith
 // trace: M2-213.1
 // trace: M2-213.2 SYNC-02.5
 // trace: M2-213 SYNC-02.7
+// trace: M2-243
 
 /**
  * M2-213 (D-03): Ann changes her list offline and the app ends: its Firestore is terminated with the queue still on the
@@ -79,10 +80,7 @@ class LostAfterRestartEmulatorTest {
     fun aDeleteOfAnItemAnotherMemberTickedMeanwhileIsToldOf() =
         restarted(lost = true) { listId, milk ->
             assertEquals(milk.id, (items.delete(listId, milk.id) as ItemDelete.Deleted).item.id)
-            EmulatorRest.commitAsAdmin(
-                update("lists/$listId/items/${milk.id}", "have" to JSONObject().put("booleanValue", true)),
-                update("lists/$listId", "haveCount" to int(1)),
-            )
+            tickedElsewhere(listId, milk)
         }
 
     @Test // it stays, as its read-back fails: neither the refused Undo nor the add and rename told of take it along
@@ -103,6 +101,14 @@ class LostAfterRestartEmulatorTest {
             items.add(listId, ItemFields("Eggs")) as ItemAdd.Added
             deletedElsewhere(listId)
         }
+
+    private fun tickedElsewhere(
+        listId: String,
+        item: ListItem,
+    ) = EmulatorRest.commitAsAdmin(
+        update("lists/$listId/items/${item.id}", "have" to JSONObject().put("booleanValue", true)),
+        update("lists/$listId", "haveCount" to int(1)),
+    )
 
     private fun deletedElsewhere(listId: String) =
         EmulatorRest.commitAsAdmin(update("lists/$listId", "deleting" to JSONObject().put("booleanValue", true)))
@@ -143,6 +149,88 @@ class LostAfterRestartEmulatorTest {
             addTicked(listId, LONG)
             online(FirebaseEmulator::loadShortItemNameRules)
             forgotten()
+        }
+
+    @Test // #1432: the add sent again waits for the network when the app ends, and is refused at the next start
+    fun anAddSentAgainWhenTheAppEndedIsToldOf() =
+        restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, _ ->
+            items.add(listId, ItemFields(LONG)) as ItemAdd.Added
+            online(FirebaseEmulator::loadShortItemNameRules, after = { db.disableNetwork() })
+            withTimeout(WAIT_MS) { kinds.receive() }
+        }
+
+    @Test // #1432: and so does a new list sent again
+    fun aNewListSentAgainWhenTheAppEndedIsToldOf() =
+        restarted(lost = true, FirebaseEmulator::loadShortListNameRules) { _, _ ->
+            val stopped = TaskCompletionSource<Unit>()
+            val commits =
+                listCommits { number ->
+                    stopped.task.continueWithTask { session.serverList(db, "new") }.takeIf { number == 1 }
+                }
+            commits.queue(ListChange(LONG, ListKind.PLAIN))
+            online(FirebaseEmulator::loadShortListNameRules, after = {
+                db.disableNetwork()
+                stopped.setResult(Unit)
+            })
+            withTimeout(WAIT_MS) { kinds.receive() }
+        }
+
+    @Test // #1432: told of, not sent again, as a newer app wrote the list meanwhile
+    fun aTickHeldForItsAddOnAListReadOnlySinceLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, _ ->
+            val written = TaskCompletionSource<Unit>()
+            answer = { number, read -> if (number == 2) written.task.continueWithTask { read() } else read() }
+            addTicked(listId, "Eggs")
+            online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+            withTimeout(WAIT_MS) { repeat(2) { reads.receive() } } // the check of the list began
+            newerAppWrote(listId) // not in [answer]: it runs on the main thread, where Android allows no HTTP call
+            written.setResult(Unit)
+            forgotten()
+        }
+
+    private fun newerAppWrote(listId: String) =
+        EmulatorRest.commitAsAdmin(update("lists/$listId", "schemaVersion" to int(99)))
+
+    @Test // #1432: the server holds the tick already, by another member
+    fun aTickHeldByAnUndoThatFoundItsItemLeavesTheRecordEmpty() =
+        restarted(lost = false) { listId, milk ->
+            items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
+            assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+            tickedElsewhere(listId, milk)
+            online({})
+            forgotten()
+        }
+
+    @Test // #1432: nor does it stay when it is answered only once the Undo found its item, already ticked
+    fun aTickAnsweredAfterItsUndoFoundTheItemTickedLeavesTheRecordEmpty() = lateTick(before = ::tickedElsewhere)
+
+    @Test // or not ticked, on a list a newer app wrote since
+    fun aTickAnsweredAfterItsUndoFoundTheItemOnAListReadOnlySinceLeavesTheRecordEmpty() =
+        lateTick(found = ::newerAppWrote)
+
+    /** Ann's delete, Undo and tick are denied; the tick's answer comes after the Undo found its item. */
+    private fun lateTick(
+        before: (listId: String, milk: ListItem) -> Unit = { _, _ -> },
+        found: (listId: String) -> Unit = {},
+    ) = restarted(lost = false) { listId, milk ->
+        val answered = TaskCompletionSource<Unit>().also { tickAnswer = it.task }
+        items.undo(listId, (items.delete(listId, milk.id) as ItemDelete.Deleted).item)
+        assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+        before(listId, milk)
+        online(FirebaseEmulator::loadWritesDeniedRules, after = FirebaseEmulator::restoreProjectRules)
+        withTimeout(WAIT_MS) { repeat(2) { kinds.receive() } } // the delete's and the Undo's
+        found(listId)
+        answered.setResult(Unit)
+        forgotten()
+    }
+
+    @Test // #1432, and S1-02 (b) of #1428: the check waits for the queue, and reads no change still in it
+    fun theServersCopyWaitsForTheQueueAndShowsNoUnsentChange() =
+        restarted(lost = false) { listId, milk ->
+            assertEquals(ItemTick.Queued, items.setHave(listId, milk.id, true))
+            val server = FirestoreServerCopy(session, on.auth)
+            assertEquals(null, withTimeoutOrNull(QUIET_MS) { server.sent() })
+            assertEquals(false, server.read(listId, setOf(milk.id))?.get(milk.id)?.have)
         }
 
     @Test

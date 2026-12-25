@@ -3,16 +3,20 @@ package dk.bjarkebjarke.tally.openlist
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,10 +29,14 @@ import org.junit.Test
 import java.time.Instant
 
 // trace: M2-128.1 SYNC-02.3 SYNC-02.4 SYNC-02.5 SYNC-02.6
+// trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
 
 private fun list() = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
-/** #964, M2-128: what was lost on a list not open waits, one message per kind, until the home has shown it. */
+/**
+ * #964, M2-128: what was lost on a list not open waits, one message per kind where none is named (M2-266), until the
+ * home has shown it.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeNoticeTest {
     private val items = FakeItems("sam")
@@ -36,8 +44,13 @@ class HomeNoticeTest {
     private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var told = 0
     private val work = OpenListWork(lost = lost) { told++ }
+    private var shown: MutableStateFlow<OpenList>? = null // what the open list is, in place of the fake's
+    private val source =
+        object : Items by items {
+            override fun open(listId: String) = shown ?: items.open(listId)
+        }
     private val details = FakeHouseholdDetails()
-    private val model by lazy { OpenListViewModel(items, FakeLastOpenedStore(), me, details, work) { 5_000L } }
+    private val model by lazy { OpenListViewModel(source, FakeLastOpenedStore(), me, details, work) { 5_000L } }
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -185,6 +198,48 @@ class HomeNoticeTest {
             next() shouldBe null
         }
 
+    /** The list is there with a change of it dropped or not, then [ended]; four are told of in all (SYNC-02.6). */
+    private fun TestScope.newListRefused(
+        ended: OpenList,
+        before: Int,
+        whileLeft: Int,
+    ) {
+        val open = MutableStateFlow<OpenList>(OpenList.Open(list(), emptyList())).also { shown = it }
+        openList()
+        repeat(before) { denied(DeniedWrite.Rejected, "l1") }
+        open.value = ended
+        model.uiState.value shouldBe OpenListUiState.Gone
+        repeat(whileLeft) { denied(DeniedWrite.Rejected, "l1") }
+        model.close()
+        repeat(CHANGES - before - whileLeft) { denied(DeniedWrite.Rejected, "l1") }
+    }
+
+    // trace: M2-128.4.2
+    // trace: M2-128.4.2.1
+    @Test
+    fun aNewListRefusedForGoodSaysHowManyChangesWereLostWhicheverComesFirst() =
+        runTest {
+            for (before in 0..CHANGES) {
+                for (whileLeft in 0..CHANGES - before) {
+                    withClue("$before told of before the list is left, $whileLeft while it is") {
+                        newListRefused(OpenList.NeverSaved, before, whileLeft)
+                        home() shouldBe OpenListNotice.ChangesDropped(CHANGES)
+                        model.notice.value shouldBe null
+                        next() shouldBe null
+                    }
+                }
+            }
+        }
+
+    // trace: M2-128.4.2
+    @Test
+    fun anOpenListLostForAnotherReasonStillSaysItIsGoneThoughChangesWereDropped() =
+        runTest {
+            newListRefused(OpenList.AccessLost, before = 2, whileLeft = 2)
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
+        }
+
     @Test
     fun theLossOfTheOpenListNotShownBeforeTheSignOutIsNotForTheNextUser() =
         runTest {
@@ -209,4 +264,8 @@ class HomeNoticeTest {
             denied(DeniedWrite.ItemRemoved)
             home() shouldBe OpenListNotice.ItemRemoved
         }
+
+    private companion object {
+        const val CHANGES = 4 // a new list with three items
+    }
 }

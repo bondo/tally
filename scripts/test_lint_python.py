@@ -203,6 +203,17 @@ STRICT_MODULES = [
     "test_play_gate",
     "test_settings_permissions",
     "test_startup_measure_phone",
+    "test_startup_upgrade",
+    "test_run_hook_tests",
+    "status_graph",
+    "test_dependency_floors",
+    "test_status_workflow",
+    "test_guard_round2",
+    "test_precommit_hook",
+    "test_guard_pins",
+    "test_min_version_check",
+    "test_issue_forms",
+    "test_release_build_gate",
 ]
 
 

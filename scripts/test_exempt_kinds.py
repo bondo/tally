@@ -1,15 +1,22 @@
-"""ORCHESTRATION §2.0 kind 1 (M2-219): its shape passes the test-first fact, and the same shape with behaviour hidden in it fails.
+"""ORCHESTRATION §2.0 kinds 1, 3 and 4 (M2-219, M2-219.1, M2-219.1.1): each shape passes the test-first fact, and the same shape with behaviour
+hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py"""
 
 import base64
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
 import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import exempt_kinds  # noqa: E402  # justified: must follow the sys.path insert above
+import gitenv  # noqa: E402, F401  # justified: imported to drop the git variables a hook exports
 import test_approve_facts as base  # noqa: E402  # justified: must follow the sys.path insert above
 
 REPO, HEAD, BASE = base.REPO, base.HEAD, base.BASE
@@ -35,7 +42,7 @@ def contents(path, ref, text):
     return {f"repos/{REPO}/contents/{quote(path)}?ref={ref}": {"encoding": "base64", "content": base64.b64encode(text.encode()).decode()}}
 
 
-def first(*commits, pr_files=None, merged=None, replies=()):
+def first(*commits, pr_files=None, merged=None, replies=(), search=lambda sha, names: []):
     """(status, text) of the test-first fact for a PR of these commits (lists of file entries); the PR's files are their union.
     `merged` (path -> text at the head) adds a merge commit after them that leaves these contents."""
     shas = [*SHAS[: len(commits) - 1], HEAD] if merged is None else SHAS[: len(commits)]
@@ -61,7 +68,7 @@ def first(*commits, pr_files=None, merged=None, replies=()):
             data.update(contents(name, HEAD, text_))
     data.update(replies)
     world = base.world(**data, **{f"repos/{REPO}/pulls/7/commits": listed, f"repos/{REPO}/pulls/7/files": files})
-    return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None), "3", "test-first")
+    return base.fact(approve_facts.facts(base.FakeApi(world), REPO, 7, HEAD, None, search=search), "3", "test-first")
 
 
 class Case(unittest.TestCase):
@@ -244,6 +251,321 @@ class DependencyUpdate(Case):  # kind 1; cases #1387 and #935
                 self.fails(commit)
         large = {f"repos/{REPO}/contents/{CATALOG}?ref={ref}": {"encoding": "none", "content": ""} for ref in (BASE, HEAD)}  # above 1 MB
         self.fails([file(CATALOG)], replies=large)
+
+
+def gone(name, text):
+    """A whole file deleted."""
+    return file(name, *("-" + x for x in text.split("\n")), status="removed", before=text)
+
+
+MAIN, UNIT = "app/src/main/kotlin/x/", "app/src/test/kotlin/x/"
+OLD = "package x\n\nimport y.Z\n\n// gone\nclass Old {\n    fun go() = 1\n}"
+OLD_TEST = "package x\n\nclass OldTest {\n    @Test\n    fun goes() {\n        Old().go()\n    }\n}"
+DELETION = [gone(MAIN + "Old.kt", OLD)]
+PY = "import sys\n\n\ndef go():\n    return 1"
+PY_DELETION = [gone("scripts/old.py", PY)]
+
+
+class Deletion(Case):  # kind 3
+    def test_unused_code_files_pass(self):
+        for commit in (DELETION, PY_DELETION, [*DELETION, file("docs/a.md", "+x")]):
+            with self.subTest(commit[0]["filename"]):
+                self.passes(commit, kind=3)
+
+    def test_the_names_searched_are_those_other_files_could_use(self):
+        text = "\n".join(
+            (
+                "package x",
+                "private fun hidden() = 1",
+                "  fun indented() = 2",
+                "class A<T>(val inner: T); object B",
+                "fun <T> List<T>.ext(): T = first()",
+                "val `odd name`: Int = 1",
+                'internal const val C = "{"',
+                "val d by lazy { 1 }",
+                "fun interface E { fun run() }",
+                "typealias F = Int",
+                "val k = A::class",
+                "val o = object : Runnable {}",
+            )
+        )
+        seen = []
+        self.passes([gone(MAIN + "Old.kt", text)], search=lambda sha, names: seen.extend(names) or [])
+        self.assertEqual(sorted(set(seen)), ["A", "B", "C", "E", "F", "OldKt", "d", "ext", "indented", "k", "o", "odd name"])
+
+    def test_a_name_still_mentioned_fails(self):
+        self.assertIn("still mentions", self.fails(DELETION, search=lambda sha, names: ["app/Main.kt"] if "Old" in names else []))
+
+    def test_other_changes_beside_a_deletion_fail(self):
+        for what, extra in (
+            ("changed code", file("app/src/main/kotlin/x/A.kt", "+// x", before="val a = 1", after="val a = 1 // x")),
+            ("new code", file(MAIN + "New.kt", "+val a = 1", status="added")),
+            ("a changed test", file(UNIT + "ATest.kt", "+class ATest")),
+            ("the wiring", file("scripts/verify.sh", "-step old")),
+            ("a renamed file", file(MAIN + "B.kt", status="renamed", previous_filename=MAIN + "A.kt")),
+        ):
+            with self.subTest(what):
+                self.fails([*DELETION, extra])
+
+    def test_what_can_be_used_without_its_name_fails(self):
+        for what, text in (
+            ("an annotation", "package x\n@Module\nobject Old"),
+            ("an inline annotation", "package x\nclass Old @Inject constructor()"),
+            ("a qualified annotation", "package x\n@dagger.Module object Old"),
+            ("a use-site target", "package x\nclass Old(@field:Inject var a: Int)"),
+            ("an operator", "package x\noperator fun Int.plus(a: String) = 1"),
+            ("a declaration it cannot read", "package x\nval (a, b) = pair()"),
+            ("an unclosed string", 'val a = "'),
+        ):
+            with self.subTest(what):
+                self.fails([gone(MAIN + "Old.kt", text)])
+        self.passes([gone(MAIN + "Old.kt", "package x\n@Composable\nfun Old() {\n    listOf(1).forEach { return@forEach }\n}")], kind=3)
+
+    def test_what_is_no_proven_whole_file_fails(self):
+        cut = {**DELETION[0], "deletions": 99}
+        for what, f in (
+            ("a cut patch", cut),
+            ("no patch", file(MAIN + "Old.kt", status="removed")),
+            ("a resource", gone("app/src/main/res/values/a.xml", "<a/>")),
+            ("a script run by name", gone("scripts/old.py", "if __name__ == '__main__':\n    pass")),
+            ("a package file", gone("scripts/x/__init__.py", "a = 1")),
+            *((n, gone(f"scripts/{n}", "a = 1")) for n in ("__main__.py", "conftest.py", "sitecustomize.py", "usercustomize.py", "setup.py")),
+        ):
+            with self.subTest(what):
+                self.fails([f])
+
+    def test_a_file_read_by_its_folder_stays_by_hand(self):  # a gate or a test reads it by path or glob, which no name search sees
+        for name in (
+            "config/detekt/fixtures/clean-typed/fixture/DispatcherClean.kt",
+            "app/src/main/kotlin/x/fixture/Old.kt",
+            "scripts/testdata/old.py",
+            "fixtures/old.py",
+        ):
+            with self.subTest(name):
+                self.assertIn("by its folder", self.fails([gone(name, "a = 1" if name.endswith(".py") else OLD)]))
+        self.passes([gone(MAIN + "Fixtures.kt", OLD)], kind=3)  # only a folder counts
+
+    def test_the_label_claims_no_deleted_test(self):
+        self.assertIn("kind 3 (unused code deleted)", self.passes(DELETION))
+
+    def test_a_deleted_test_stays_by_hand(self):  # reading what it exercised is M2-219.1.2
+        for what, commit in (
+            ("with its code", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
+            ("alone, beside code", [*DELETION, gone(UNIT + "KeptTest.kt", OLD_TEST)]),
+            ("a python test", [*PY_DELETION, gone("scripts/test_old.py", "import old")]),
+        ):
+            with self.subTest(what):
+                self.assertIn("a deleted test", self.fails(commit))
+        with self.assertRaisesRegex(exempt_kinds.Unproven, "a deleted test"):  # a PR of tests only passes before any commit is read
+            exempt_kinds.prove([gone(UNIT + "OldTest.kt", OLD_TEST)], approve_facts.kind_of, lambda path, after: "", lambda names: [])
+
+    def test_a_merge_commit_has_the_names_searched_at_the_head(self):
+        seen = []
+        self.passes(DELETION, merged={}, search=lambda sha, names: seen.append(sha) or [])
+        self.assertIn(HEAD, seen)
+        self.fails(DELETION, merged={}, search=lambda sha, names: ["app/Main.kt"] if sha == HEAD else [])
+
+    def test_the_search_reads_the_commit(self):
+        with tempfile.TemporaryDirectory() as d:
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True, text=True
+                ).stdout.strip()
+
+            git("init", "-q")
+            for name, text in (("a.kt", "Old()"), ("b.kt", "Older"), ("docs/c.md", "Old"), ("handoff/d.md", "Old"), ("e.bin", "\0Old")):
+                Path(d, name).parent.mkdir(exist_ok=True)
+                Path(d, name).write_text(text)
+            git("add", ".")
+            git("commit", "-qm", "m")
+            sha = git("rev-parse", "HEAD")
+            Path(d, "a.kt").write_text("")
+            self.assertEqual(sorted(exempt_kinds.git_search(Path(d), sha, ["Old"])), ["a.kt", "e.bin"])
+            self.assertEqual(exempt_kinds.git_search(Path(d), sha, ["Nothing", "O.d"]), [])
+            for bad in ("0" * 40, "HEAD"):
+                with self.subTest(bad), self.assertRaises(exempt_kinds.Unproven):
+                    exempt_kinds.git_search(Path(d), bad, ["Old"])
+
+
+class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
+    def names(self, *lines):
+        seen = []
+        self.passes([gone(MAIN + "Old.kt", "\n".join(("package x", *lines)))], search=lambda sha, names: seen.extend(names) or [])
+        return sorted(set(seen) - {"OldKt"})
+
+    def test_private_hides_only_the_declaration_it_is_on(self):
+        lines = (
+            "class A(private val x: Int)",
+            "fun b() = 1",
+            "class C { private fun y() {} }",
+            "fun d() = 2",
+            "var e = 1",
+            "    private set",
+            "fun f() = 3",
+            "class G private constructor()",
+            "fun h() = 4",
+            "private data class Hidden(val a: Int)",
+            "@OptIn(X::class)",
+            "private suspend fun hidden2() = 1",
+            "private",
+            "const val hidden3 = 1",
+            "fun i() = 5",
+        )
+        self.assertEqual(self.names(*lines), ["A", "C", "G", "b", "d", "e", "f", "h", "i"])
+
+    def test_a_string_template_leaves_the_brace_count_right(self):
+        self.assertEqual(self.names('val a = "${b} and ${run { "${c}" }}"', "fun d() = 1"), ["a", "d"])
+        for text in ("}\nfun used() = 1", "}\nfun used() = 1\n{", "class A {\nfun used() = 1", "fun a() = )"):
+            with self.subTest(text):
+                self.assertIn("brackets", self.fails([gone(MAIN + "Old.kt", "package x\n" + text)]))
+
+    def test_a_function_type_in_a_receiver_gives_the_right_name(self):
+        lines = (
+            "fun List<(Int) -> Unit>.runAll() = 1",
+            "fun <T : () -> Unit> both(x: T) = 1",
+            "val Map<String, () -> Int>.first: Int get() = 1",
+            "fun String?.orNone() = 1",
+        )
+        self.assertEqual(self.names(*lines), ["both", "first", "orNone", "runAll"])
+
+
+class DeletionGuards(Case):  # kind 3: each guard has an input that only it refuses
+    def test_each_guard_refuses_its_input(self):
+        for why, commit in (
+            ("is not a deletion", [file(MAIN + "Old.kt", "-class Old", "+class New", status="removed")]),
+            ("only Kotlin and Python", [DELETION[0], gone("app/src/main/res/values/a.xml", "<a/>")]),
+            ("can run without", [gone("scripts/conftest.py", "a = 1")]),
+            ("a deleted test", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
+            ("changes beside", [*DELETION, file("app/src/main/kotlin/x/A.kt", "+a")]),
+            ("registers it", [gone(MAIN + "Old.kt", "package x\n@Module\nobject Old")]),
+            ("declares an operator", [gone(MAIN + "Old.kt", "package x\noperator fun Int.plus(a: String) = 1")]),
+            ("cannot read", [gone(MAIN + "Old.kt", "package x\nval (a, b) = pair()")]),
+        ):
+            with self.subTest(why):
+                self.assertIn(why.replace("registers it", "can register it"), self.fails(commit))
+
+    def repo(self, d):
+        """A git repository at `d` with one commit whose a.kt says Old(); its id."""
+
+        def git(*args):
+            return subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True, text=True)
+
+        git("init", "-q")
+        Path(d, "a.kt").write_text("Old()")
+        git("add", ".")
+        git("commit", "-qm", "m")
+        return git("rev-parse", "HEAD").stdout.strip()
+
+    def test_search_checkout_searches_this_checkout(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(approve_facts, "HERE", Path(d, "scripts")):
+            sha = self.repo(d)
+            self.assertEqual(approve_facts.search_checkout(sha, ["Old"]), ["a.kt"])
+            with self.assertRaisesRegex(exempt_kinds.Unproven, "cannot be fetched"):
+                approve_facts.search_checkout("0" * 40, ["Old"])
+            self.assertIn("cannot be fetched", self.fails(DELETION, search=None))  # with no search given, facts() searches the checkout
+
+    def test_git_search_refuses_what_it_cannot_search(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as other:
+            sha = self.repo(d)
+            for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"):  # as a git hook exports them
+                with self.subTest(name), mock.patch.dict("os.environ", {name: str(Path(other, "no"))}):
+                    self.assertEqual(exempt_kinds.git_search(Path(d), sha, ["Old"]), ["a.kt"])
+            with self.assertRaisesRegex(exempt_kinds.Unproven, "no commit id"):
+                exempt_kinds.git_search(Path(d), "HEAD", ["Old"])
+            for why, run in (
+                ("cannot run", mock.Mock(side_effect=OSError)),
+                ("cannot run", mock.Mock(side_effect=subprocess.TimeoutExpired("git", 1))),
+                ("search of .* failed", mock.Mock(side_effect=[subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 128, b"")])),
+            ):
+                with self.subTest(why), mock.patch.object(subprocess, "run", run), self.assertRaisesRegex(exempt_kinds.Unproven, why):
+                    exempt_kinds.git_search(Path(d), sha, ["Old"])
+
+
+def edit(name, before, after):
+    return file(name, "-a", "+b", before=before, after=after)
+
+
+class TextOnly(Case):  # kind 4
+    def test_formatting_and_comments_pass(self):
+        for name, before, after in (
+            ("A.kt", 'val a = "x" // old\n\n\nfun b() {\n  c()\n}', '/** New. */\nval a = "x"\nfun b() {\n    c() /* why */\n}\n'),
+            ("a.gradle.kts", "a()\n/* one\n two */\nb()", "a()\nb()"),
+            ("a.py", "a = (1,\n     2)\nb = 1  # type: int\n# old", "# new\na = (1, 2)\nb = 1  # type: int\n"),
+        ):
+            with self.subTest(name):
+                self.passes([edit("app/" + name, before, after)], kind=4)
+        self.passes([edit("app/A.kt", "a()", "a() // x"), file("docs/a.md", "+x")], kind=4)
+
+    def test_behaviour_hidden_in_it_fails(self):
+        for what, name, before, after in (
+            ("a value", "a.kt", "val a = 1 // x", "val a = 2 // y"),
+            ("spaces in a string", "a.kt", 'val a = "x y"', 'val a = "x  y"'),
+            ("a comment sign in a string", "a.kt", 'val a = "//x"', 'val a = "//y"'),
+            ("code in a template", "a.kt", 'val a = "${f("}")} // x"', 'val a = "${f("}")} // y"'),
+            ("a raw string", "a.kt", 'val a = """\\""" + 1', 'val a = """\\""" + 2'),
+            ("a multi-dollar string", "a.kt", 'val a = $$"""${ // a\n}"""', 'val a = $$"""${ // b\n}"""'),
+            ("a string in a template", "a.kt", 'val a = "${f("//x")}"', 'val a = "${f("//y")}"'),
+            ("braces in a template", "a.kt", 'val a = "${run { 1 }} //x"', 'val a = "${run { 1 }} //y"'),
+            ("an escaped quote", "a.kt", "f('\\'','\"'); g(\"http://a\")", "f('\\'','\"'); g(\"http://b\")"),
+            ("a stray quote", "a.kt", "val a = 1 ' // x", "val a = 1 ' // y"),
+            ("a lone carriage return", "a.kt", "a() // x", "a() // x\revil()"),
+            ("a joined line", "a.kt", "a\n-b", "a -b"),
+            ("a newline in a comment", "a.kt", "a -b", "a /*\n*/ -b"),
+            ("a newline in a comment on a later line", "a.kt", "x()\na -b", "x()\na/*\n*/ -b"),
+            ("no change of text", "a.kt", "a()", "a()"),
+            ("an unclosed comment", "a.kt", "a()", "a() /* /* */"),
+            ("a python value", "a.py", "a = 1", "a = 2"),
+            ("a docstring", "a.py", 'def f():\n    "old"', 'def f():\n    "new"'),
+            ("unparsable python", "a.py", "a = 1", "a = ("),
+            ("a shell comment", "a.sh", "# a", "# b"),
+            ("a yaml comment", "a.yml", "# a", "# b"),
+            ("a slash pair in an unread kind of file", "a.sh", "cp a b // x", "cp a b // y"),
+            ("a string after braces in a template", "a.kt", 'val a = "${run { 1 }.plus("//x")}"', 'val a = "${run { 1 }.plus("//y")}"'),
+            ("an unclosed string beside a comment", "a.kt", '// a\nval a = "', '// b\nval a = "'),
+        ):
+            with self.subTest(what):
+                self.fails([edit("app/" + name, before, after)])
+        self.fails([file("app/A.kt", "+x", status="added", after="// x")])
+        self.fails([edit("app/a.py", "a = 1", "a = 1  # x"), file(".github/workflows/a.yml", "+# x")])
+
+    def test_a_comment_a_tool_reads_fails(self):
+        for what, name, before, after in (
+            ("a trace tag", "a.kt", "// trace: A-1\nfun a() {}", "// trace: A-2\nfun a() {}"),
+            ("a moved justification", "a.py", "x = 0\ny = 0\na = 1  # justified: x y z\nb = 2", "x = 0\ny = 0\na = 1\nb = 2  # justified: x y z"),
+            ("a tag moved between twins", "a.kt", "// trace: A-1\n@Test\nfun a() {}\n@Test\nfun b() {}", "@Test\nfun a() {}\n// trace: A-1\n@Test\nfun b() {}"),
+            ("a switch moved down", "a.py", "x = 0\ny = 0\n# fmt: on\na = 1\nb = 2", "x = 0\ny = 0\na = 1\n# fmt: on\nb = 2"),
+            ("a justification pushed off its line", "a.kt", "a()\nb()\nc() // justified: x y z", "a()\nb()\nc()\n// justified: x y z"),
+            ("a capital switch", "a.py", "a = 1", "a = 1  # NOSEC"),
+            ("a linter switch", "a.kt", "val a = 1", "// ktlint rule x\nval a = 1"),
+            ("an upper-case tag", "a.kt", "val a = 1", "// SYNC-1\nval a = 1"),
+            ("a formatter word", "a.py", "a = 1", "a = 1  # pragma"),
+            ("a justification mid-comment", "a.py", "a = 1  # why", "a = 1  # why, justified: it is so"),
+            ("a secret-scan allowance mid-comment", "a.py", "a = 1  # fixture", "a = 1  # fixture, gitleaks:allow"),
+            ("a trace tag inside a block comment", "a.kt", "/*\n// trace: M2-1\n*/\na()", "/*\n// trace: M2-2\n*/\na()"),
+            ("an added scanner switch", "a.py", "a = 1", "a = 1  # nosec"),
+            ("an added type comment", "a.py", "a = 1", "a = 1  # type: int"),
+            ("a dropped marker", "a.kt", "// ledger-group: a\nval a = 1", "val a = 1"),
+            ("a shebang", "a.py", "#!/usr/bin/env python3\na = 1", "#!/bin/true\na = 1"),
+            ("a shebang moved down", "a.py", "#!/bin/sh\na = 1", "\n#!/bin/sh\na = 1"),
+            ("an encoding", "a.py", "a = 1", "# -*- coding: latin-1 -*-\na = 1"),
+            ("an encoding in a sentence", "a.py", "a = 1", "# set coding=latin-1\na = 1"),
+            ("a formatter switch", "a.kt", "val a = 1", "// @formatter\nval a = 1"),
+        ):
+            with self.subTest(what):
+                self.fails([edit("app/" + name, before, after)])
+
+    def test_an_exempt_commit_is_no_failing_test(self):
+        test = edit("app/src/test/kotlin/x/ATest.kt", "class ATest", "class ATest // why")
+        behaviour = [edit("app/A.kt", "val a = 1", "val a = 2")]
+        for what, first_commit in (("a bump", [*BUMP, test]), ("comments only", [edit("app/A.kt", "val a = 1 // x", "val a = 1"), test])):
+            with self.subTest(what):
+                self.assertNotIn("a test commit comes before", self.fails(first_commit, behaviour))
+
+    def test_a_merge_commit_proves_the_whole_change(self):
+        commit = [edit("app/A.kt", "a()", "a() // x")]
+        self.passes(commit, merged={"app/A.kt": "a() // x"}, kind=4)
+        self.assertIn("merge commit", self.fails(commit, merged={"app/A.kt": "b()"}))
 
 
 class NotProvenYet(Case):  # kind 2, M2-219.2; case #1418 commit c127fa9

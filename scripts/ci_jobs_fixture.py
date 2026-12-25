@@ -1,11 +1,15 @@
 """Test helper (M2-206): the repository's CI jobs as one ci.yml (`single`, the start of the mutation tests) or in two files (`move`)."""
 
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 
 CI = ".github/workflows/ci.yml"
 SLOW = ".github/workflows/ci-slow.yml"
-SLOW_JOBS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # in ci.yml's order
+SLOW_JOBS = ("pit", "firebase", "ui-part", "ui", "screenshots", "release-smoke")  # in ci.yml's order
 CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: $/.github/workflows/ci-slow.yml\n"
 HEAD = """name: CI slow
 on:
@@ -31,7 +35,7 @@ def block(text: str, job: str) -> str:
 
 def read_single(source: Path) -> str:
     """The repository's ci.yml; with a ci-slow.yml, without the call of it and with its jobs back before `tasks`."""
-    ci = (source / CI).read_text()
+    ci = ci_jobs.expand((source / CI).read_text())  # M2-224: the runner step as one step per command, as the checks read it
     if not (source / SLOW).is_file():
         return ci
     jobs = (source / SLOW).read_text().split("\njobs:\n", 1)[1].rstrip("\n") + "\n\n"

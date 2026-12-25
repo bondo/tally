@@ -15,6 +15,9 @@ import subprocess
 import sys
 from collections.abc import Callable
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SYSTEMS = ("x86_64-linux", "aarch64-linux", "x86_64-darwin", "aarch64-darwin")
 # Flakes are enabled per call, so the check does not depend on the machine's nix.conf; nix-shell needs no experimental feature.
@@ -96,7 +99,7 @@ LIVE_JOB = "firebase-tooling"
 def live_job_problems(ci: str, slow: str = "") -> list[str]:
     """M1-213.6 (check-speed item 7): the live check runs in LIVE_JOB and in no other job, so the rules tests of the `firebase` job never
     wait for the Nix install. `slow` is ci-slow.yml (M2-206), whose jobs may not run it either."""
-    jobs = [j for text in (ci, slow) for j in re.split(r"(?m)^  (?=[A-Za-z][\w-]*:\n)", active(text).split("\njobs:\n", 1)[-1])]
+    jobs = [j for text in map(ci_jobs.expand, (ci, slow)) for j in re.split(r"(?m)^  (?=[A-Za-z][\w-]*:\n)", active(text).split("\njobs:\n", 1)[-1])]
     holders = [j.split(":", 1)[0] for j in jobs if re.search(r"(?m)^\s*(?:-\s+)?run:\s+python3 -I scripts/check_nix_shell\.py --live\s*$", j)]
     if holders == [LIVE_JOB]:
         return []
@@ -163,7 +166,7 @@ def problems(flake: str, shell: str, lock: str, package_lock: str, verify: str, 
     if not re.search(r"\bdefault\s*=\s*import \./shell\.nix\b", f):
         out.append("flake.nix: devShells.default must be `import ./shell.nix { inherit pkgs; }` (one definition for both entry points)")
     out += pin_problems("flake.nix", f, pinned) + shell_problems(shell, pinned) + lock_problems(flake, lock)
-    v, w = active(verify), active(ci)
+    v, w = active(verify), active(ci_jobs.expand(ci))
     for step in VERIFY_STEPS:
         if not re.search(rf"(?m)^\s*{re.escape(step)}\s*$", v):
             out.append(f"verify.sh does not run `{step}`")

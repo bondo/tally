@@ -23,9 +23,9 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeSessionState
+import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
@@ -55,7 +55,7 @@ class CreateListNavigationTest {
             OpenListWork(background = UnconfinedTestDispatcher()),
         )
 
-    private fun stored() = runBlocking { lists.overview().first()!! }
+    private fun stored() = runBlocking { lists.shown() }
 
     private fun show() =
         compose.setContent {

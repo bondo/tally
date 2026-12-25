@@ -13,9 +13,11 @@ a commit sha with a version tag comment.
 
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -253,7 +255,7 @@ class Rules(unittest.TestCase):
 
     def test_node_comes_from_setup_node_in_every_job_that_runs_it(self):
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("firebase", "firebase-tooling", "ui", "tasks"):
+        for job in ("firebase", "firebase-tooling", "ui-part", "tasks"):
             with self.subTest(job):
                 self.assertTrue(any(is_use(s, "actions/setup-node@") for s in ci["jobs"][job]["steps"]), f"{job}: update the test")
                 self.setUp()
@@ -412,14 +414,14 @@ class Rules(unittest.TestCase):
         """R1-03: :app:testDebugUnitTest is finalized by an Exec of python3 (checkUnitTestResults), so the screenshots job needs it."""
         self.flagged(self.edit_yaml(CI, lambda w: drop(w, "screenshots", "actions/setup-python@")), "screenshots", "setup-python")
 
-    def test_the_ui_job_runs_failing_tests_py_so_it_needs_setup_python(self):
-        """M2-84: the ui job's failure fallback runs scripts/failing_tests.py."""
-        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui", "actions/setup-python@")), "ui", "setup-python")
+    def test_the_ui_part_job_runs_failing_tests_py_so_it_needs_setup_python(self):
+        """M2-84: the ui-part job's failure fallback runs scripts/failing_tests.py."""
+        self.flagged(self.edit_yaml(CI, lambda w: drop(w, "ui-part", "actions/setup-python@")), "ui-part", "setup-python")
 
     def test_every_gradle_job_has_the_python_pin_and_the_gradle_free_ones_need_none(self):
         """Issue #336: the rule is fail-closed (any `gradlew` is python), so release-smoke has the pin too; wrapper and secrets run no Gradle."""
         ci = yaml_load.safe_load(fixture.read_single(ROOT))
-        for job in ("release-smoke", "ui", "unit", "static", "pit", "screenshots"):
+        for job in ("release-smoke", "ui-part", "unit", "static", "pit", "screenshots"):
             self.assertTrue(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
         for job in ("wrapper", "secrets"):
             self.assertFalse(any(is_use(s, "actions/setup-python@") for s in ci["jobs"][job]["steps"]), job)
@@ -795,13 +797,15 @@ class Rules(unittest.TestCase):
                 self.setUp()
                 self.flagged(self.edit_yaml(CI, change), "ci.yml", "concurrency")
 
-    def test_only_the_unit_the_screenshots_and_the_ui_jobs_upload_an_artifact(self):
+    def test_only_the_unit_the_screenshots_and_the_ui_part_jobs_upload_an_artifact(self):
         upload = {"uses": f"actions/upload-artifact@{SHA}", "with": {"name": "x", "path": "y"}}
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["static"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["screenshots"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
-        # M2-97: the ui job has its one failure-only report upload; a second one is flagged.
+        # M2-97: the ui-part job has its one failure-only report upload; a second one, and one on the ui job behind it (M2-260), is flagged.
+        self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui-part"]["steps"].append(upload)), "ci.yml", "artifact upload")
+        self.setUp()
         self.flagged(self.edit_yaml(CI, lambda w: w["jobs"]["ui"]["steps"].append(upload)), "ci.yml", "artifact upload")
         self.setUp()
         other_case = {**upload, "uses": f"Actions/Upload-Artifact@{SHA}"}
@@ -902,6 +906,164 @@ def drop(workflow, job, prefix):
     workflow["jobs"][job]["steps"] = [s for s in workflow["jobs"][job]["steps"] if not is_use(s, prefix)]
 
 
+def runner_job(*lines, header=None, after="", before="", run="run: |"):
+    """A job whose one step is the runner step of M2-224, with `lines` as its list."""
+    body = "".join(f"          {ln}\n" for ln in (header or ci_jobs.RUNNER, *lines, "EOF"))
+    return f"jobs:\n  tasks:\n    steps:\n      - name: script tests\n{before}        {run}\n{body}{after}  next:\n    steps: []\n"
+
+
+def runs(text):
+    return [s.get("run") for s in yaml_load.safe_load(text)["jobs"]["tasks"]["steps"]]
+
+
+# The checkers that ask for a command of the `tasks` job, and the test file whose command each asks for.
+TASKS_CHECKERS = {
+    "check_ci_hardening": "test_check_ci_hardening",
+    "check_nix_shell": "test_check_nix_shell",
+    "check_pages_deploy": "test_pages_deploy",
+    "check_pit_config": "test_check_pit_config",
+    "check_play_internal": "test_check_play_internal",
+    "check_release_smoke": "test_check_release_smoke",
+    "check_rules_deploy": "test_rules_deploy",
+    "check_screenshots": "test_screenshots",
+    "check_startup_workflow": "test_check_startup_workflow",
+    "check_ui_emulators": "test_check_ui_emulators",
+}
+
+
+class RunnerList(unittest.TestCase):
+    """The `tasks` job lists its commands in one step, which the checks read as one `run:` step per command. trace: M2-224"""
+
+    setUp, edit, flagged = Rules.setUp, Rules.edit, Rules.flagged
+
+    def test_the_runner_step_reads_as_one_step_per_command(self):
+        text = runner_job("python3 -I scripts/a.py", "# a comment", "", "python3 -I scripts/b.py --check")
+        self.assertEqual(runs(ci_jobs.expand(text)), ["python3 -I scripts/a.py", "python3 -I scripts/b.py --check"])
+        self.assertEqual(ci_jobs.expand(ci_jobs.expand(text)), ci_jobs.expand(text))
+        followed = runner_job("python3 -I scripts/a.py", after="\n      # next\n      - run: echo done\n")
+        self.assertEqual(runs(ci_jobs.expand(followed)), ["python3 -I scripts/a.py", "echo done"])
+
+    def test_any_other_form_of_the_step_is_left_as_it_is(self):
+        line = "python3 -I scripts/a.py"
+        forms = {
+            "if after": runner_job(line, after="        if: false\n"),
+            "if after a blank line": runner_job(line, after="\n        if: false\n"),
+            "if after a line with a tab": runner_job(line, after="\t\n        if: false\n"),
+            "if before": runner_job(line, before="        if: false\n"),
+            "continue-on-error": runner_job(line, after="        continue-on-error: true\n"),
+            "shell": runner_job(line, after="        shell: cat {0}\n"),
+            "env": runner_job(line, after="        env:\n          X: 1\n"),
+            "a command after the list": runner_job(line, after="          true\n"),
+            "one at a time": runner_job(line, header=ci_jobs.RUNNER.replace("--jobs 4", "--jobs 1")),
+            "softened": runner_job(line, header=ci_jobs.RUNNER + " || true"),
+            "another program": runner_job(line, header=ci_jobs.RUNNER.replace("python3", "echo")),
+            "folded": runner_job(line, run="run: >"),
+            "no end": runner_job(line).replace("          EOF\n", ""),
+            "ended early, then exit": runner_job(line, "EOF", "exit 0", "python3 -I scripts/b.py"),
+            "ended early, then a command": runner_job(line, "EOF", "true"),
+            "ended early twice": runner_job("EOF", line),
+            # A list line that is not a plain script command: a check could then read another command than the runner runs.
+            "an install beside the tests": runner_job("pip install -r scripts/requirements-ci.txt", line),
+            "another interpreter": runner_job("node scripts/a.mjs"),
+            "a comment after a command": runner_job(f"{line} # off"),
+            "a yaml mapping": runner_job(f"{line} a: b"),
+            # `expand` drops these lines, and GitHub fills an expression in there too.
+            "an expression in a list comment": runner_job("# ${{ secrets.ANY_NAME }}", line),
+            "an expression in the name": runner_job(line).replace("script tests", "script tests ${{ secrets.ANY_NAME }}"),
+            # A quoted name reads its escapes (here to `${{`) and may run on over the lines below (here the whole list).
+            "an escaped expression in a quoted name": runner_job(line).replace("script tests", '"script tests $\\x7B{ secrets.ANY_NAME }}"'),
+            "a quoted name over the list": runner_job(line, after='      - # "\n        run: echo nothing\n').replace("script tests", '"x'),
+            # PyYAML ends a line at these too, so the step would carry an `if:` the pattern does not see.
+            **{f"a key behind {c!r}": runner_job(line).replace("script tests", f"script tests{c}        if: false") for c in "\x85\u2028\u2029"},
+        }
+        for name, text in forms.items():
+            with self.subTest(name):
+                self.assertEqual(ci_jobs.expand(text), text)
+
+    def test_an_expression_where_expand_drops_text_is_still_reported(self):
+        listed = (ROOT / CI).read_text()
+        line = "          python3 -I scripts/test_check_ci_hardening.py\n"
+        name = re.search(r"- name: [^\n]*(?=\n        run: \|\n          " + re.escape(ci_jobs.RUNNER) + ")", listed)[0]
+        for expression in ("${{ secrets.ANY_NAME }}", "${{ toJSON(secrets) }}"):
+            for old, new in ((line, f"          # {expression}\n{line}"), (name, f"{name} {expression}")):
+                with self.subTest(new):
+                    self.assertEqual(listed.count(old), 1, old)
+                    (self.root / CI).write_text(listed.replace(old, new))
+                    self.assertTrue(any("ci.yml names a secret" in p for p in c.ci_context_problems(self.root)))
+
+    def test_every_checker_of_the_tasks_job_reads_the_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for entry in ROOT.iterdir():
+                if entry.name in ("scripts", ".github"):
+                    shutil.copytree(entry, root / entry.name)
+                else:
+                    (root / entry.name).symlink_to(entry)
+            listed = (ROOT / CI).read_text()
+            for checker, test in TASKS_CHECKERS.items():
+                line = f"          python3 -I scripts/{test}.py\n"
+                self.assertEqual(listed.count(line), 1, line)
+                for dropped in (False, True):
+                    with self.subTest(checker, dropped=dropped):
+                        (root / CI).write_text(listed.replace(line, "") if dropped else listed)
+                        script = str(root / f"scripts/{checker}.py")
+                        done = subprocess.run([sys.executable, "-I", script], cwd=root, capture_output=True, text=True, check=False)
+                        out = done.stdout + done.stderr
+                        if dropped:
+                            self.assertEqual(done.returncode, 1, out)
+                            self.assertIn(f"scripts/{test}.py", out)
+                        else:
+                            self.assertEqual(done.returncode, 0, out)
+
+    def test_a_cancel_sent_to_the_steps_shell_reaches_the_runner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mark, child = Path(tmp) / "pid", Path(tmp) / "child.py"
+            child.write_text(f"import os, time\nopen({str(mark)!r}, 'w').write(str(os.getpid()))\ntime.sleep(30)\n")
+            script = Path(tmp) / "step.sh"
+            script.write_text(f"{ci_jobs.RUNNER}\npython3 -I {child}\nEOF\n")
+            shell = subprocess.Popen(["bash", "-e", str(script)], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.addCleanup(shell.kill)
+            end = time.time() + 20
+            while not (mark.exists() and mark.read_text()) and time.time() < end:
+                time.sleep(0.02)
+            shell.send_signal(signal.SIGINT)
+            out = shell.communicate(timeout=20)[0]
+        self.assertEqual(shell.returncode, 1, out)
+        self.assertIn("stopped by SIGINT", out)
+
+    def test_the_tasks_job_runs_its_commands_through_the_runner(self):
+        ci = (ROOT / CI).read_text()
+        self.assertEqual(ci.count(ci_jobs.RUNNER), 1)
+        commands = [r for r in runs(ci_jobs.expand(ci)) if r and r.startswith("python3 -I scripts/")]
+        self.assertGreater(len(commands), 80)
+        self.assertEqual(len(commands), len(set(commands)))
+        outside = [r for r in runs(ci) if r and r.startswith("python3 -I scripts/") and "\n" not in r]
+        self.assertEqual(outside, [ALONE], "a script test runs outside the list")
+
+    def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
+        # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
+        # `git fetch` in the same checkout rewrites that file.
+        steps = runs((ROOT / CI).read_text())
+        listed = next((i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER)), None)
+        self.assertIsNotNone(listed, "the tasks job has no runner step")
+        self.assertIn(ALONE, steps[:listed])
+        self.assertNotIn(ALONE, steps[listed].splitlines())
+
+    def test_a_command_taken_out_of_the_list_is_reported(self):
+        self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
+
+    def test_a_softened_runner_step_is_reported(self):
+        self.flagged(self.edit_raw("          EOF\n", "          EOF\n        continue-on-error: true\n"), "tasks job has no step running", c.CHECK_CMD)
+
+    def edit_raw(self, old, new):
+        """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
+        shutil.copy(ROOT / CI, self.root / CI)
+        return self.edit(CI, old, new)
+
+
+ALONE = "python3 -I scripts/tasks.py validate"
+
+
 class SlowWorkflow(unittest.TestCase):
     """ci-slow.yml, the workflow ci.yml calls on a push to main and a ready PR starts by itself. trace: M2-206"""
 
@@ -989,6 +1151,10 @@ class SlowWorkflow(unittest.TestCase):
         for old, new in (("jobs:\n", extra), ("    name: pit\n", "    name: static\n")):  # a stand-in for a required check
             with self.subTest(new=new):
                 self.flagged(self.moved(old, new), words)
+        with self.subTest("no ui-part"):  # M2-260: `ui` waits for it
+            self.setUp()
+            fixture.move(self.root, *(j for j in fixture.SLOW_JOBS if j != "ui-part"))
+            self.flagged(c.problems(self.root), words)
 
 
 class Cli(unittest.TestCase):
