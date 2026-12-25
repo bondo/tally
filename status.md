@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 447/501 (89%) | 54 |
+| M2 | Inventory lists | 448/502 (89%) | 54 |
 | M3 | Undo, redo and a log of changes | 32/68 (47%) | 36 |
 | M4 | Packing lists and trips | 3/28 (10%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 447/501 done (89%), 54 open.
+**Progress:** 448/502 done (89%), 54 open.
 
 ### Tasks
 
@@ -774,10 +774,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-293 | Tooling&#58; one command shows which ready PRs share files with main and with each other | done | none | implementer |  |
 | M2-293.2 | Tooling&#58; pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card… | done | M2-293 | implementer |  |
 | M2-233 | The lists show without a tap after a new email account is verified | done | none | implementer |  |
-| M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | in progress | M2-128, M2-213.1, M2-213.2, M2-213.3, MO-O25 | implementer | [#1496](https://github.com/bondo/tally/issues/1496) |
+| M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | done | M2-128, M2-213.1, M2-213.2, M2-213.3, MO-O25 | implementer |  |
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
 | M2-213.2 | Data layer of M2-213&#58; note each queued write on the record, and read back what landed | done | M2-213.1 | implementer |  |
 | M2-213.3 | Stories line SYNC-02.7 and the privacy text for the record of unsettled changes, part of M2-213 (d… | done | M2-213.2 | implementer |  |
+| M2-213.4 | A refused change stays on the record until its message was shown, so one never shown is told at… | ready | M2-213, M2-128.4.2 | implementer |  |
 | M2-203 | CI&#58; the Gradle dependency list is submitted on main only, when build files change | done | none | implementer |  |
 | M2-183 | Rules tests&#58; try each mutant's known case first | done | none | implementer |  |
 | M2-183.1 | Tooling&#58; verify.sh shows the mutants' case numbers that are out of date | done | M2-183 | implementer |  |
@@ -977,7 +978,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-199.1.1 | Domain&#58; archived lists are a part of their own | done | M2-199 | implementer |  |
 | M2-199.1.2 | Data&#58; the archive marks in my users doc, read and written | blocked | M2-199.1.1, M2-199.1.2.1, M2-199.1.2.2 | implementer |  |
 | M2-199.1.2.1 | Data&#58; the write shapes for archive and bring back | done | M2-199.1.1 | implementer |  |
-| M2-199.1.2.2 | Data&#58; the archive repository over my users doc | ready | M2-199.1.2.1 | implementer |  |
+| M2-199.1.2.2 | Data&#58; the archive repository over my users doc | in progress | M2-199.1.2.1 | implementer | [#1605](https://github.com/bondo/tally/issues/1605) |
 | M2-199.1.3 | Data&#58; the Lists screen's rows leave out my archived lists | blocked | M2-199.1.2.2 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
 | M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.5, MO-O35 | implementer |  |
@@ -1035,7 +1036,7 @@ flowchart LR
     n23["M2-303.1.2 Tooling: every other reader of the task… (blocked)"]:::blocked
     n24["M2-303.1.3 docs/tasks.toml: the first finished ro… (blocked)"]:::blocked
     n25["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (blocked)"]:::blocked
-    n26["M2-213 One general message at the next start … (in progress)"]:::progress
+    n26["M2-213.4 A refused change stays on the record un… (ready)"]:::ready
     n27["M2-294.1 ruff format, PR 1 of 9 (issue 40) (ready)"]:::ready
     n28["M2-294.2 ruff format, PR 2 of 9 (issue 40) (ready)"]:::ready
     n29["M2-294.3 ruff format, PR 3 of 9 (issue 40) (ready)"]:::ready
@@ -1058,14 +1059,14 @@ flowchart LR
     n46["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
     n47["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n48["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
-    n49["M2-199.1.2.2 Data: the archive repository over my u… (ready)"]:::ready
+    n49["M2-199.1.2.2 Data: the archive repository over my u… (in progress)"]:::progress
     n50["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
     n51["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n52["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n53["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
     n54["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n55["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n56["M3-05.2 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n56["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::ext
     n54 --> n1
     n55 --> n1
     n3 --> n2
@@ -1200,7 +1201,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-04.2.1 | Emulator tests, step 1&#58; undo and redo with a second phone, and across a share | done | M3-04.2 | implementer |  |
 | M3-05 | UI, step 1&#58; androidTest of Undo and Redo | blocked | M3-05.2 | implementer |  |
 | M3-05.1 | UI, step 1&#58; the texts and buttons of Undo and Redo | done | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
-| M3-05.2 | UI, step 1&#58; Undo and Redo on the open list | ready | M3-05.1 | implementer |  |
+| M3-05.2 | UI, step 1&#58; Undo and Redo on the open list | in progress | M3-05.1 | implementer | [#1606](https://github.com/bondo/tally/issues/1606) |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
 | M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | in progress | M3-O3, M3-O8 | implementer | [#1573](https://github.com/bondo/tally/issues/1573) |
@@ -1258,7 +1259,7 @@ flowchart LR
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
     n3["M3-05 UI, step 1: androidTest of Undo and Redo (blocked)"]:::blocked
-    n4["M3-05.2 UI, step 1: Undo and Redo on the open l… (ready)"]:::ready
+    n4["M3-05.2 UI, step 1: Undo and Redo on the open l… (in progress)"]:::progress
     n5["M3-07 PLAN amendments from the M3 plan: h… (in progress)"]:::progress
     n6["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n7["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
@@ -1407,7 +1408,7 @@ flowchart LR
 | M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | done | M4-O1 | implementer |  |
 | M4-04.1 | The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs) | blocked | M4-02, M4-04 | implementer |  |
 | M4-05 | Test&#58; a list of a type this app does not know harms nothing | in progress | M4-02 | implementer | [#1591](https://github.com/bondo/tally/issues/1591) |
-| M4-05.1 | Domain&#58; how many of each thing a trip needs | ready | M4-04 | implementer |  |
+| M4-05.1 | Domain&#58; how many of each thing a trip needs | in progress | M4-04 | implementer | [#1607](https://github.com/bondo/tally/issues/1607) |
 | M4-06 | Rules 1&#58; the items of packing lists and trips, with their number fields | blocked | M4-04.1, M4-05 | implementer |  |
 | M4-06.1 | Rules 2&#58; creating a packing list and a trip | blocked | M4-06 | implementer |  |
 | M4-07 | Rules 3&#58; the number fields in the history | blocked | M4-06.1 | implementer |  |
@@ -1439,7 +1440,7 @@ flowchart LR
     n2["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
     n3["M4-04.1 The M4 plan, PLAN and the stories foll… (blocked)"]:::blocked
     n4["M4-05 Test: a list of a type this app does no… (in progress)"]:::progress
-    n5["M4-05.1 Domain: how many of each thing a tri… (ready)"]:::ready
+    n5["M4-05.1 Domain: how many of each thing a tri… (in progress)"]:::progress
     n6["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
     n7["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
     n8["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
@@ -1714,7 +1715,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 95 | 1 | 24 | Inventory lists |
+| M2 | 96 | 1 | 23 | Inventory lists |
 | M3 | 22 | 0 | 15 | Undo, redo and a log of changes |
 | M4 | 0 | 0 | 21 | Packing lists and trips |
 
@@ -1722,7 +1723,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 93 | 25 |
+| Class A | 94 | 25 |
 | Class B | 68 | 12 |
 | Class C | 86 | 107 |
 
