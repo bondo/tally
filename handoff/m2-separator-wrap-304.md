@@ -19,9 +19,9 @@ scripts/install-hooks.sh
 ./gradlew :app:recordRoborazziDebug
 git status --short app/src/test/screenshots
 ```
-Screenshot tests: ListsScreen, PinnedLists, ReadOnly, TypeFilter and ListsUnread screenshot tests. Golden files expected to change: only
-`_font200` files of `app/src/test/screenshots/Lists*` whose rows wrap (at least ListsScreen_da_light_font200 and
-ListsReadOnly_da_light_font200). A changed 100 % golden would be unexpected.
+Golden files expected to change (12, all `app/src/test/screenshots/`): ListsReadOnly_* (all six: the read-only line
+wraps at 100 % too), and ListsScreen_da_light_font200, ListsScreen_en_dark_font200_offline, ListsFiltered_da_light_font200,
+ListsFiltered_en_dark_font200, ListsPinned_da_light_font200, ListsPinned_en_dark_font200.
 
 ## Facts that save time
 - The new branch tracked origin/main: always `git push -u origin m2/separator-wrap-304`.
