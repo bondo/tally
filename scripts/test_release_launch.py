@@ -459,5 +459,64 @@ class RealRunner(unittest.TestCase):
         self.assertEqual((rc, out.strip()), (0, "-s emulator-5554 devices"))
 
 
+# trace: M2-281.1
+# The wait that ends on Android's "not responding" dialog (#1481's study, section 4): the tags alone do not say which app did not respond.
+# The dialog's title id and the log line are Android's, written here by hand.
+ANR_LINE = f"ANR in {PKG} ({PKG}/.MainActivity)"
+ANR_LOG = (
+    f"12-24 13:49:00.000   500   520 E ActivityManager: {ANR_LINE}\n"
+    "12-24 13:49:00.001   500   520 E ActivityManager: PID: 4321\n"
+    f"12-24 13:49:00.002  4321  4321 D Tally   : saw ANR in chatter\n"
+)
+
+
+def dialog(title):
+    return (
+        '<hierarchy rotation="0">'
+        f'<node text="{title}" resource-id="android:id/alertTitle" package="android" />'
+        '<node text="Close app" resource-id="android:id/aerr_close" package="android" />'
+        '<node text="Wait" resource-id="android:id/aerr_wait" package="android" /></hierarchy>'
+    )
+
+
+class NotResponding(unittest.TestCase):
+    def message(self, **kwargs):
+        with self.assertRaises(rl.LaunchError) as raised:  # it must still fail
+            run(FakeAdb(**kwargs), wait=5)
+        return str(raised.exception)
+
+    def test_the_dialog_title_and_the_anr_line_of_the_log_are_in_the_failure(self):
+        message = self.message(screens=[dialog("Pixel Launcher isn&apos;t responding")], log=ANR_LOG)
+        for words in ("no sign-in screen within 5 s", "aerr_wait", 'dialog title: "Pixel Launcher isn\'t responding"', ANR_LINE):
+            self.assertIn(words, message)
+        for words in ("chatter", "PID: 4321", "Close app"):
+            self.assertNotIn(words, message)
+
+    def test_a_dialog_then_unreadable_dumps_keeps_the_title(self):
+        message = self.message(screens=[dialog("Tally keeps stopping"), None])
+        self.assertIn('dialog title: "Tally keeps stopping"', message)
+
+    def test_dumps_that_never_read_still_give_the_anr_line(self):
+        message = self.message(screens=[None], log=ANR_LOG)
+        self.assertIn("unreadable", message)
+        self.assertIn(ANR_LINE, message)
+
+    def test_no_dialog_and_no_anr_say_no_more_than_that(self):
+        message = self.message(screens=[screen("splash")])
+        self.assertNotIn("dialog title", message)
+        self.assertIn("ANR lines: none", message)
+
+    def test_a_log_that_cannot_be_read_is_said_not_taken_for_no_anr(self):
+        message = self.message(screens=[screen("splash")], logcat_rc=1)
+        self.assertIn("ANR lines: failed (exit 1: error: device offline)", message)
+
+    def test_the_title_and_the_lines_are_bounded(self):
+        many = "".join(f"12-24 13:49:{i:02d}.000 500 520 E ActivityManager: ANR in com.example.app{i}\n" for i in range(40))
+        message = self.message(screens=[dialog("x" * 5000)], log=many)
+        self.assertIn("com.example.app39", message)
+        self.assertNotIn("com.example.app0\n", message)
+        self.assertLessEqual(max(len(line) for line in message.splitlines()), 600)
+
+
 if __name__ == "__main__":
     unittest.main()

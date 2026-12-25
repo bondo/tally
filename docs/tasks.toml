@@ -7711,6 +7711,17 @@ depends_on = []
 notes = "#1481. release_launch.py first says why the process is gone (system log lines, exit-info, pidof); the check still fails on every death. Then the cause is fixed if that evidence shows one"
 
 [[task]]
+id = "M2-281.1"
+title = "release_launch.py says which app a \"not responding\" dialog names, with the log's ANR lines (#1481 study, section 4)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "#1481, the small gap of the study's section 4. A wait for the sign-in screen that runs out names the last readable dump's dialog title and the log's `ANR in` lines; the launch still fails. M2-281 stays todo: the cause of #1481 waits for the next failure"
+
+[[task]]
 id = "M2-221"
 title = "M2-FU batch: the crash-report switch stores its choice off the main thread (#867)"
 milestone = "M2"
