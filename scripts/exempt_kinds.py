@@ -146,8 +146,8 @@ def kotlin_tokens(text: str) -> tuple[list[str], list[tuple[str, int, int]]]:
     """(code, comments) of Kotlin source, each comment with its offset and the number of code tokens before it. Code is a token list: strings
     verbatim, a run of spaces one " " and a run of line breaks one "\\n", so that indentation, blank lines and comments leave it equal, and a
     split or joined line does not."""
-    if re.search(r'\$\$+"', text):
-        raise Unproven("a multi-dollar string is not read")
+    if re.search(r'\$\$+"|\A\ufeff?#!', text):
+        raise Unproven("a multi-dollar string or a shebang line is not read")
     code: list[str] = []
     comments: list[tuple[str, int, int]] = []
     stack: list[list[Any]] = [["code", 0]]  # ["code", open braces] or ["string", the closing quote]
@@ -345,6 +345,9 @@ def stub_names(path: str, text: str) -> set[str]:
             words.append(TEXT)
         else:
             words.append(token)
+    for before, word, after in zip(["", *words], words, [*words[1:], ""], strict=False):  # a name of its own would take over an empty body
+        if word == "TODO" and before not in ("=", "{") or word == "Unit" and (after == ":" or before in (".", *DECLARING)):
+            raise Unproven(f"{path} declares or imports another {word}")
     code = "".join(f"{w} " for w in words)
     at, names, inside = 0, set[str](), list[str]()  # the open types, "interface" or not
 
@@ -358,9 +361,8 @@ def stub_names(path: str, text: str) -> set[str]:
     folder = re.search(r"/src/main/(?:kotlin|java)/(dk/bjarkebjarke/tally(?:/\w+)*)/[^/]+$", path)
     if not folder or not take("package " + folder.group(1).replace("/", r" \. ") + r" (?!\. )"):
         raise Unproven(f"{path} is not in the app's package of its folder")
-    while m := take(r"import (?:\w+ \. )*(\w+) "):
-        if m.group(1) in ("TODO", "Unit"):
-            raise Unproven(f"{path} imports another {m.group(1)}")
+    while take(r"import (?:\w+ \. )*\w+ "):
+        pass
     while at < len(code):
         depth = len(inside)
         abstract = rf"|(?=fun |\}} |{MODIFIER}fun )" if inside[-1:] == ["interface"] else ""
