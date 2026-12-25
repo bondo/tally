@@ -10,7 +10,18 @@ fun <T> pageThrough(
     scrollTo: (Int) -> Unit,
     shown: () -> List<T>,
 ) {
-    // Not built yet: the first screen only.
-    scrollTo(0)
-    check(shown().size <= rows.size)
+    var next = 0
+    while (true) {
+        scrollTo(next)
+        val screen = shown()
+        // At the end of the list the screen starts before the row asked for.
+        val first = screen.firstOrNull()?.let(rows::indexOf) ?: -1
+        check(first in 0..next && rows.drop(first).take(screen.size) == screen) {
+            "asked for row $next of ${rows.size}, the screen holds $screen"
+        }
+        val last = first + screen.lastIndex
+        if (last >= rows.lastIndex) return
+        check(last > next) { "the screen at row $next does not reach past it: $screen" }
+        next = last
+    }
 }

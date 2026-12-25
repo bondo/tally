@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -22,7 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
@@ -39,6 +40,7 @@ import dk.bjarkebjarke.tally.openlist.OPEN_LIST_ITEMS_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import dk.bjarkebjarke.tally.testing.android.pageThrough
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -52,6 +54,8 @@ import java.time.Instant
 import java.util.Date
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+
+// trace: M2-62 M2-260.1.1
 
 /**
  * M2-62 (M2.md section 7, F15; L2, L8, L12): a collection list of 2,000 items (the cap), seeded with the emulator's
@@ -136,7 +140,7 @@ class ItemCapListTest {
             .onFirst()
             .assert(hasText(FIRST))
 
-        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText(LAST))
+        scrollThroughEveryItem()
         compose.onNodeWithText(LAST).assertIsDisplayed()
 
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_have_it, LAST)).performClick()
@@ -176,6 +180,23 @@ class ItemCapListTest {
         compose.waitUntil(LOAD_MS) { compose.onAllNodes(hasText(FIRST)).fetchSemanticsNodes().isNotEmpty() }
         // Assertions run no accessibility check; only actions do, so run them on the whole open list.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+    }
+
+    /**
+     * M2-260.1.1: every one of the items comes on screen, in L12's order, down to the last. It jumps a screenful at a
+     * time: performScrollToNode animates each screenful, which was most of this test's time.
+     */
+    private fun scrollThroughEveryItem() {
+        val list = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG)
+        val jump: (Int) -> Unit = { index -> list.performSemanticsAction(SemanticsActions.ScrollToIndex) { it(index) } }
+        pageThrough(sortItems(ListKind.COLLECTION, items).map { it.name }, jump) {
+            list
+                .onChildren()
+                .fetchSemanticsNodes()
+                .map { row -> row.config[SemanticsProperties.Text].first().text }
+        }
+        // The end of the list, so the last row lies clear of the Add item button for the tick.
+        jump(items.lastIndex)
     }
 
     private fun waitForText(text: String) {

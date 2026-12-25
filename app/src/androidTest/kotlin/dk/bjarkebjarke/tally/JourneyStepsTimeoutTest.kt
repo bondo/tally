@@ -22,6 +22,7 @@ import java.util.UUID
 
 // trace: M2-107
 // trace: M2-228
+// trace: M2-260.1.1
 
 /**
  * M2-107 (#1141): a step's wait that times out names the wait and the screen it saw, so a flaky timeout shows what
