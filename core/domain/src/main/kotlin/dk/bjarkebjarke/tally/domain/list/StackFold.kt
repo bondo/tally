@@ -101,7 +101,7 @@ internal class StackFold(
         change.written().forEach { last[entry.itemId to it] = entry }
         val wrote = change.written().filterNotNull().toSet()
         val key = key(id, entry)
-        val step = HistoryStep(id, entry, entry.half, first = byId[id].takeIf { entry.half != null })
+        val step = step(id, entry)
         when {
             id in removals && change.written().size > ItemField.entries.size -> { // an add or a removal
                 whole(key, step)
@@ -132,6 +132,11 @@ internal class StackFold(
         }
     }
 
+    private fun step(
+        id: String,
+        entry: HistoryEntry,
+    ) = HistoryStep(id, entry, entry.half, first = (removals[id] ?: byId[id]).takeIf { entry.half != null })
+
     /** The step of [id] that [entry] is about. */
     private fun key(
         id: String,
@@ -145,8 +150,7 @@ internal class StackFold(
     /**
      * An Undo or a Redo of a removal in conflict that wrote the whole item. An Undo that showed the other version
      * leaves nothing of it to show, one without a half all of it, also when an Undo had shown it before. A Redo makes
-     * it one step again. But when someone else wrote the item since the removal, the other version is not the last one
-     * any more: then the next Undo brings the item back as the Redo found it (H4).
+     * it one step again, a plain one if nothing of the other version [remains].
      */
     private fun whole(
         key: Key,
@@ -154,17 +158,15 @@ internal class StackFold(
     ) {
         val (id, entry) = key.id to step.last
         val (item, parts) = Key(id, null) to parts(id)
-        val back = entry.undoes != null
-        val shows = back && key.half != null
-        if (stands[item] != back && parts.none { stands[it] == shows }) return // the same once more (H2)
-        stands[item] = !back
+        val undone = entry.undoes != null
+        val shows = undone && key.half != null
+        if (stands[item] != undone && parts.none { stands[it] == shows }) return // the same once more (H2)
+        stands[item] = !undone
         parts.forEach { stands[it] = !shows }
         redoable -= redoable.keys.filter { it.id == id }.toSet()
-        if (back) redoable[key] = step else removals[id] = entry
-        if (shows || !back) undoable -= parts.toSet()
-        val log = logs.getValue(entry.itemId)
-        val since = log.subList(log.indexOf(null to byId.getValue(id)), log.indexOf(null to entry))
-        if (!back && since.any { it.first != null }) {
+        if (undone) redoable[key] = step else removals[id] = entry
+        if (shows || !undone) undoable -= parts.toSet()
+        if (!undone && !remains(id, entry)) {
             sides -= id
             removals -= id
             undoable[item] = HistoryStep(id, entry)
@@ -172,6 +174,24 @@ internal class StackFold(
             val removal = HistoryStep(id, removals.getValue(id), ConflictHalf.Other)
             parts.forEach { undoable.putIfAbsent(it, removal) }
         }
+    }
+
+    /**
+     * Takes out of the other version of the removal [id] what someone else wrote between it and its Redo, [redo]: that
+     * is not their last value any more (H4). Whether anything of it is left.
+     */
+    private fun remains(
+        id: String,
+        redo: HistoryEntry,
+    ): Boolean {
+        val log = logs.getValue(redo.itemId)
+        val since = log.subList(log.indexOf(null to byId.getValue(id)), log.indexOf(null to redo))
+        val wrote = since.filter { it.first != null }.flatMap { it.second.change.written() }.toSet()
+        val side = sides.getValue(id)
+        val changed = side.changed.filter { it !in wrote }.toSet()
+        val have = side.have.takeIf { null !in wrote }
+        sides[id] = side.copy(changed = changed, have = have)
+        return changed.isNotEmpty() || have != null
     }
 
     /** The two parts of the step of a removal in conflict, the lower one first. */

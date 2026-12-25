@@ -65,7 +65,8 @@ data class HistoryEntry(
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
  * step, or two of it, for the name and the check, once an early Undo brought the item back. [reverses]: what the next
- * step reverses when that is not [last]'s change. [first]: the change in conflict, null while that is still [last].
+ * step reverses when that is not [last]'s change. [first]: the change in conflict, of
+ * a removal its last Redo, null while that is still [last].
  */
 data class HistoryStep(
     val id: String,
@@ -124,10 +125,10 @@ object History {
      *
      * [others]: the other members' logs of the list by uid, at least from the base of each edit or removal to it, and
      * for a removal on to its last Redo; null when nobody has looked: then no conflict is found, not with my other
-     * phone either, but one that an Undo of mine has shown. What an edit or a removal of mine replaced unseen is a step
-     * above it, and for an edit there is one below that, to the value from before both (H5). For M3-11.1.1.1: what an
-     * Undo of mine showed only in part, or an older version of. For M3-11.1.3: what a late Undo or Redo of mine
-     * replaced.
+     * phone either, but one that an Undo of mine has shown. What an edit of mine replaced unseen is a step above it,
+     * and below that one the step to the value from before both; for a removal it is its own step (H5). For
+     * M3-11.1.1.1: what an Undo of mine showed only in part, or an older version of. For M3-11.1.3: what a late Undo
+     * or Redo of mine replaced.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,
