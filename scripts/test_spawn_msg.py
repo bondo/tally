@@ -2215,6 +2215,11 @@ class SonnetTrialRemovedTest(Base):
             ("docs/reviews/README.md", "| R7 | Opus worker"),
             ("docs/PLAN.md", "in `Mx.md`. Their implementers run at high effort"),
             ("docs/TESTING.md", "exactly `risk = \"high\"` (PLAN 9.1)"),
+            ("docs/ORCHESTRATION.md", "| **Reviewer** | Opus / high"),  # R1-01 of #1519
+            ("docs/ORCHESTRATION.md", "risk = \"high\"             # normal | high"),
+            ("docs/ORCHESTRATION.md", "`python3 -I scripts/spawn_msg.py reviewer --pr N"),
+            ("docs/PLAN.md", "| **Reviewer** | Opus / high"),
+            ("docs/milestones/M1.md", "(fresh reviewer, max effort"),
         )
         for name, anchor in anchors:
             text = (root / name).read_text(encoding="utf-8")
