@@ -19,7 +19,8 @@ import kotlin.concurrent.thread
  * in order: a link with a slow answer (M2-166). Bytes to the server are held only by [stall]. Between [cut] and
  * [restore] it is a lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through
  * to the server (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
- * With [framed], for a server that speaks HTTP/2 without TLS, [loseFromServer] makes a listener lag (M2-299).
+ * With [framed], for a server that speaks HTTP/2 without TLS, [loseFromServer] makes a listener lag (M2-299) and
+ * [holdToServer] keeps one request stream back while the others pass (M2-228).
  */
 class SlowLink(
     private val host: String,
@@ -42,6 +43,9 @@ class SlowLink(
      * client: a listener that hears no more of a change, while calls opened from here on are answered.
      */
     fun loseFromServer(text: String) = frames.lose(text)
+
+    /** The client's stream that next sends [text] (ASCII) waits from then till [HeldStream.release]; needs [framed]. */
+    internal fun holdToServer(text: String) = HeldStream(text)
 
     private class Awaited(
         val text: String,
