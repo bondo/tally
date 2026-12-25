@@ -4,9 +4,18 @@ package dk.bjarkebjarke.tally.domain.household
 val HouseholdFacts.InHousehold.looksRemoved: Boolean
     get() = !ownMemberDoc && household == HouseholdDoc.Refused
 
-/** A stub, before the fix: the facts as read, whatever [householdIdNow] says. */
-@Suppress("UNUSED_PARAMETER") // justified: the stub of the test-first commit ignores it
+/**
+ * What [facts] say once `users/{uid}` has been read past any listener, [householdIdNow] being its household then
+ * (M2-299): a `get()` can be answered by a listener that has not heard of the other phone's clear. Facts that look
+ * like a removal stand only while it is still theirs; with none there is no household, and with another one (a change
+ * between the reads, or one the listener has not heard of either) there is no answer. Other facts stay as they are.
+ */
 fun pastTheListener(
     facts: HouseholdFacts.InHousehold,
     householdIdNow: String?,
-): HouseholdFacts? = facts
+): HouseholdFacts? =
+    when {
+        !facts.looksRemoved || householdIdNow == facts.householdId -> facts
+        householdIdNow == null -> HouseholdFacts.NoHousehold
+        else -> null
+    }

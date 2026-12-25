@@ -17,6 +17,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.household.looksRemoved
+import dk.bjarkebjarke.tally.domain.household.pastTheListener
 import dk.bjarkebjarke.tally.trace.SectionTracer
 import dk.bjarkebjarke.tally.trace.section
 import kotlinx.coroutines.tasks.await
@@ -47,7 +49,7 @@ class FirestoreHouseholdStart(
      * The member path before the household doc, and a refused member read fails the whole read: the get needs
      * `signedIn()`, so an unverified user's refusal is never taken for a removal, and a removal between the two reads
      * shows as a member doc with a refused household read, which heals nothing until the next check. What looks like
-     * a removal reads `users/{uid}` once more ([FactsReader.confirmed]). All reads
+     * a removal reads `users/{uid}` once more ([pastTheListener]). All reads
      * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
      * `users/{uid}` reads as no household.
      */
@@ -163,6 +165,9 @@ class FirestoreHouseholdStart(
     }
 }
 
+/** Ends [FactsReader]'s read of `users/{uid}` without a commit; not a Firestore error, so it is not run again. */
+private class ReadOnly : RuntimeException()
+
 /** The self-heal's transactions: Firestore does not run one again; a call gRPC still holds can arrive later. */
 internal val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
 
@@ -178,32 +183,32 @@ private class FactsReader(
         val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
         val household = household(db, householdId, member.exists())
         val facts = household?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
-        return facts?.let {
-            if (!it.ownMemberDoc && it.household == HouseholdDoc.Refused) confirmed(db, uid, it) else it
-        }
+        return facts?.let { if (it.looksRemoved) pastTheListener(it, householdIdNow(db, uid)) else it }
     }
 
     /**
-     * [facts] that look like a removal, only while the server still has their household in `users/{uid}`: the first
-     * `get()` can be answered by an open listener that has not heard of the other phone's clear (M2-299). Read in a
-     * transaction, as the refused household. No household there is the answer; another one (a change between the
-     * reads, or one the listener has not heard of either) is no answer.
+     * The household in `users/{uid}` as the server has it, past any open listener, for [pastTheListener]. A transaction
+     * that only reads and ends itself before its commit, which is one round trip less inside the read's time limit:
+     * with a listener on the doc a real removal is shown up to a round trip of about 1.6 s (1.2 s with the commit).
+     * Read after the refused household, so a clear between the two reads cannot look like a removal.
      */
-    private suspend fun confirmed(
+    private suspend fun householdIdNow(
         db: FirebaseFirestore,
         uid: String,
-        facts: HouseholdFacts.InHousehold,
-    ): HouseholdFacts? {
-        val user =
+    ): String? {
+        var householdId: String? = null
+        try {
             started {
                 val path = db.document("users/$uid")
-                db.runTransaction { it.get(path) }
+                db.runTransaction<Unit> {
+                    householdId = it.get(path).stringOrNull(HOUSEHOLD_ID)
+                    throw ReadOnly()
+                }
             }.await()
-        return when (user.stringOrNull(HOUSEHOLD_ID)) {
-            facts.householdId -> facts
-            null -> HouseholdFacts.NoHousehold
-            else -> null
+        } catch (expected: ReadOnly) {
+            return householdId
         }
+        error("a transaction that throws cannot succeed")
     }
 
     /**
