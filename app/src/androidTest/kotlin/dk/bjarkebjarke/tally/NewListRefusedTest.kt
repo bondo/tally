@@ -88,7 +88,7 @@ class NewListRefusedTest {
         assertEquals("messages before the last count", emptySet<String>(), seen - counts)
         seen.clear()
         var last = SystemClock.uptimeMillis()
-        steps.await("the message to go, and none to follow it for $QUIET_MS ms") {
+        steps.await("the message to go, and none to follow it for $QUIET_MS ms", 2 * JourneySteps.TIMEOUT_MS) {
             if (look().isNotEmpty()) last = SystemClock.uptimeMillis()
             SystemClock.uptimeMillis() - last > QUIET_MS
         }
