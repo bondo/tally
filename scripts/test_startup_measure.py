@@ -119,8 +119,8 @@ class FakeSuiteClose(unittest.TestCase):
         self.assertLess(min(waits), 0.25, waits)  # serve_forever's default poll is 0.5 s
 
 
-def node(tag, x):
-    return f'<node resource-id="{tag}" bounds="[{x},100][{x + 50},200]" />'
+def node(tag, x, text=""):
+    return f'<node text="{text}" resource-id="{tag}" bounds="[{x},100][{x + 50},200]" />'
 
 
 class FakeDevice:
@@ -154,7 +154,7 @@ class FakeDevice:
                 self.fail_next_dump = False
                 return 1, "ERROR: null root node returned by UiTestAutomationBridge."
             tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
-            xml = "".join(node(t, self.TAGS[t]) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
+            xml = "".join(node(t, self.TAGS[t], self.shown(t)) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
             return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
         if "input tap" in joined:
             x = int(args[-2])
@@ -188,6 +188,11 @@ class FakeDevice:
         if "logcat -d" in joined:
             return 0, self.log
         return 0, ""
+
+    def shown(self, tag):
+        """What a dump gives as a node's text: a password field shows one mask character per typed character."""
+        value = self.fields.get(tag, "")
+        return "\u2022" * len(value) if tag == "email_signin_password" else value
 
     def drop_markers(self):
         if self.suite is not None:
@@ -350,6 +355,123 @@ class SignIn(unittest.TestCase):
 
     def test_text_with_spaces_or_shell_characters_is_escaped_for_input_text(self):
         self.assertEqual(sm.input_text_arg("a b&c"), "a%sb\\&c")
+
+
+class MovingButton(FakeDevice):
+    """The sign-in button moves (the keyboard opens) right after the `after`th dump that follows the password, once or at every dump."""
+
+    def __init__(self, suite, after=1, forever=False):
+        super().__init__(suite)
+        self.TAGS = dict(FakeDevice.TAGS)
+        self.after = after
+        self.forever = forever
+        self.dumps_after_password = 0
+
+    def __call__(self, args):
+        answer = super().__call__(args)
+        if "uiautomator" in args and "email_signin_password" in self.fields and not self.signed_in:
+            self.dumps_after_password += 1
+            if self.forever:
+                self.TAGS["email_signin_button"] = 610 + 60 * (self.dumps_after_password % 2)
+            elif self.dumps_after_password == self.after:
+                self.TAGS["email_signin_button"] = 710
+        return answer
+
+
+class LosingCharacters(FakeDevice):
+    """`input text` into the field tagged `losing` drops the last character."""
+
+    def __init__(self, suite, losing):
+        super().__init__(suite)
+        self.losing = losing
+
+    def __call__(self, args):
+        answer = super().__call__(args)
+        if args[:3] == ["shell", "input", "text"] and self.focus == self.losing:
+            self.fields[self.focus] = self.fields[self.focus][:-1]
+        return answer
+
+
+class SlowField(FakeDevice):
+    """The typed text shows only from the third dump after it was typed."""
+
+    def __init__(self, suite):
+        super().__init__(suite)
+        self.pending = 0
+
+    def __call__(self, args):
+        if args[:3] == ["shell", "input", "text"]:
+            self.pending = 2
+        return super().__call__(args)
+
+    def shown(self, tag):
+        if tag == self.focus and self.pending:
+            self.pending -= 1
+            return ""
+        return super().shown(tag)
+
+
+# trace: M2-305
+class SettledTapAndReadBack(unittest.TestCase):
+    """#1204: one tap at bounds read while the screen still moved lands nowhere, and nothing said the text arrived."""
+
+    def setUp(self):
+        self.suite = FakeSuite()
+        self.addCleanup(self.suite.close)
+        self.emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
+        self.seed = self.emu.seed_owner()
+        self.clock = Clock()
+
+    def sign_in(self, device):
+        sm.sign_in(sm.Adb(device), self.seed, PKG, self.clock.sleep, self.clock.time)
+
+    def failure(self, device):
+        with self.assertRaises(sm.MeasureError) as ctx:
+            self.sign_in(device)
+        self.assertFalse(device.signed_in)
+        return str(ctx.exception)
+
+    def taps(self, device, left):
+        return [c for c in device.calls if c[:3] == ["shell", "input", "tap"] and left < int(c[3]) < left + 50]
+
+    def test_a_button_that_moves_once_is_tapped_where_it_ends_up_and_only_once(self):
+        for after in (1, 2, 3):
+            with self.subTest(after=after):
+                device = MovingButton(self.suite, after=after)
+                self.sign_in(device)
+                self.assertTrue(device.signed_in)
+                self.assertEqual(len(self.taps(device, 710)), 1)
+                self.assertEqual(self.taps(device, 610), [])
+
+    def test_a_button_that_never_stands_still_fails_within_the_same_30_s_without_a_tap(self):
+        device = MovingButton(self.suite, forever=True)
+        message = self.failure(device)
+        self.assertIn("'email_signin_button' was not in the same place in two dumps in a row within 30 s", message)
+        self.assertEqual(self.taps(device, 610) + self.taps(device, 670), [])
+        self.assertLess(self.clock.now, 40)
+
+    def test_a_refused_sign_in_still_fails_after_one_tap(self):
+        device = FakeDevice(self.suite, typed_ok=False)
+        self.assertIn("rejected credentials?", self.failure(device))
+        self.assertEqual(len(self.taps(device, 610)), 1)
+
+    def test_an_email_field_without_the_typed_text_fails_at_that_step(self):
+        device = LosingCharacters(self.suite, "email_signin_email")
+        message = self.failure(device)
+        self.assertIn("the field tagged 'email_signin_email' does not hold the typed text", message)
+        self.assertEqual(self.taps(device, 410), [])  # it did not go on to the password
+
+    def test_a_password_field_that_lost_a_character_fails_and_the_password_is_not_printed(self):
+        device = LosingCharacters(self.suite, "email_signin_password")
+        message = self.failure(device)
+        self.assertIn("the field tagged 'email_signin_password' does not hold the typed text", message)
+        self.assertNotIn(self.seed.password[:-1], message)
+        self.assertEqual(self.taps(device, 610), [])
+
+    def test_text_that_shows_late_is_waited_for(self):
+        device = SlowField(self.suite)
+        self.sign_in(device)
+        self.assertTrue(device.signed_in)
 
 
 class OneRun(unittest.TestCase):
