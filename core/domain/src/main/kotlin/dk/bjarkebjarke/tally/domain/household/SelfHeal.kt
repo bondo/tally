@@ -279,7 +279,7 @@ class SelfHealNotices(
      * [pending]'s to run again) and not lately: a read costs up to four server reads. A notice needs two reads that
      * both give it, as a change between a read's docs, a rejoin of the same household say, can look like a removal,
      * and its OK unshares lists first. Under the user's own tombstone it ends their deletion as the start does
-     * ([cleanedUp]), to the front only: a refusal can come from that deletion, still running. /
+     * ([cleanedUp]), to the front only: a refusal can come from that deletion, still running.
      */
     override suspend fun recheck(householdRefused: Boolean) {
         val uid = start.signedInUid() ?: return
