@@ -282,7 +282,9 @@ class AddItemSheetKeyboardTest {
             }
         }.onFailure { host = "not read: ${it.message}" }
         val read = { command: String -> runCatching { shell(command) }.getOrElse { "not read: ${it.message}" } }
-        return keyboardFacts(host, read("dumpsys input_method"), read("dumpsys window"), read(keyboardLogSince(since)))
+        // -t: a dumpsys that hangs gives up after 5 s and cannot hold back the failure.
+        val inputMethod = read("dumpsys -t 5 input_method")
+        return keyboardFacts(host, inputMethod, read("dumpsys -t 5 window"), read(keyboardLogSince(since)))
     }
 
     private fun hostKeyboardInset(activity: ComponentActivity): Int =

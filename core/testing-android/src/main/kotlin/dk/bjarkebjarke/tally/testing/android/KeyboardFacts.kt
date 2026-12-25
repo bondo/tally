@@ -6,24 +6,29 @@ private const val LINE_CHARS = 280
 /** The most of the keyboard's log that goes into the report, its newest kept. */
 private const val LOG_CHARS = 4_000
 
-private val INPUT_METHOD_STATE =
+// What says whether a show was asked for and reached the screen, before the rest, so that the cut keeps it. Android
+// versions name the request differently (mShowRequested, mShowExplicitlyRequested, mRequestedShowExplicitly).
+private val SHOW_STATE =
     Regex(
-        "\\b(mCurMethodId|mSystemReady|mInteractive|mCurFocusedWindow|mShowRequested|mShowExplicitlyRequested|" +
-            "mShowForced|mInputShown|mIsInputViewShown|mImeWindowVis)=\\S+",
+        "\\b(mShowRequested|mShowExplicitlyRequested|mRequestedShowExplicitly|mShowForced|mInputShown|" +
+            "mIsInputViewShown|mImeWindowVis)=\\S+",
     )
+private val METHOD_STATE = Regex("\\b(mSystemReady|mInteractive|mCurFocusedWindow|mCurMethodId)=\\S+")
 private val FOCUS = Regex("\\b(mCurrentFocus|mFocusedApp)=.*")
 
 /** The command that reads the keyboard's log from [millis] (the device's clock) on. */
 fun keyboardLogSince(millis: Long): String =
     logcatFrom(
         millis,
-        "InputMethodManager:V InputMethodManagerService:V ImeTracker:V InsetsController:V ActivityManager:E",
+        "InputMethodManager:V InputMethodManagerService:V ImeTracker:V InsetsController:V ActivityManager:I " +
+            "AndroidRuntime:E",
     )
 
 /**
  * What the device held when the keyboard stayed away (M2-306, #1587): what the [host] activity says, the input
  * method's state from `dumpsys input_method`, the focused window and app from `dumpsys window` (a not-responding
- * dialog shows there), a short line each, then the keyboard's [log]. A read that failed says `not read: …`.
+ * dialog shows there), a short line each, then the keyboard's [log]: its newest lines on one short line, which the CI
+ * summary keeps, and the whole below. A read that failed says `not read: …`.
  */
 fun keyboardFacts(
     host: String,
@@ -31,18 +36,20 @@ fun keyboardFacts(
     windowDump: String,
     log: String,
 ): String {
-    val state = found(inputMethodDump) { dump -> INPUT_METHOD_STATE.findAll(dump).joinToString(" ") { it.value } }
+    val state =
+        found(inputMethodDump) { dump ->
+            (SHOW_STATE.findAll(dump) + METHOD_STATE.findAll(dump)).map { it.value }.distinct().joinToString(" ")
+        }
     val windows = found(windowDump) { dump -> FOCUS.findAll(dump).joinToString(" | ") { it.value.trim() } }
-    val lines =
-        log
-            .lines()
-            .filter { it.isNotBlank() && !it.startsWith("---------") }
-            .joinToString("\n")
-            .ifEmpty { "no line" }
-    return "keyboard host: ${host.take(LINE_CHARS)}\n" +
-        "input_method: $state\n" +
-        "windows: $windows\n" +
-        "keyboard log:\n${lines.takeLast(LOG_CHARS)}"
+    val lines = log.lines().filter { it.isNotBlank() && !it.startsWith("---------") }
+    val newest = lines.asReversed().joinToString(" | ").ifEmpty { "no line" }
+    val summary =
+        "keyboard host: ${host.take(LINE_CHARS)}\n" +
+            "input_method: $state\n" +
+            "windows: $windows\n" +
+            "keyboard log: ${newest.take(LINE_CHARS)}"
+    if (lines.isEmpty()) return summary
+    return "$summary\n${lines.joinToString("\n").takeLast(LOG_CHARS)}"
 }
 
 private fun found(
