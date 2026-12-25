@@ -117,7 +117,7 @@ internal fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = manage.onCancel,
         // A long name would take all the height; the explanation below repeats it in full.
-        title = { Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+        title = { Text(title, maxLines = 5, overflow = TextOverflow.Ellipsis) },
         // At a large font size the explanation is taller than the dialog; the buttons stay below it.
         text = { Text(body, Modifier.verticalScroll(rememberScrollState())) },
         dismissButton = { TextButton(manage.onCancel) { Text(stringResource(R.string.household_cancel)) } },
