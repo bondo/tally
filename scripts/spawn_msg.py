@@ -12,10 +12,13 @@ instead of sending a half-filled message.
 
 Usage:
   python3 -I scripts/spawn_msg.py reviewer --orchestrator SESSION (--pr N | --offline DIR)   (DIR also holds compare.json, comments.json, files.json)
-  python3 -I scripts/spawn_msg.py recheck --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the recheck-reviewer role line (M1-265)
+  python3 -I scripts/spawn_msg.py recheck --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the recheck-reviewer role line (M1-265);
+      needs an earlier round, and an open finding or a head that has only taken main since (M2-295: DIR then holds commits.json, and GitHub and git
+      are asked also with --offline)
   python3 -I scripts/spawn_msg.py second --orchestrator SESSION (--pr N | --offline DIR)   the §8.3 block with the second-reviewer role line (S ids, #1005)
   python3 -I scripts/spawn_msg.py fixround --orchestrator SESSION (--pr N | --offline DIR)   the §8.8 block: open findings above nit, deferred ones apart
-  python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N | --offline DIR) [--state-issue N]   (pr.json and comments.json only)
+  python3 -I scripts/spawn_msg.py approver --orchestrator SESSION (--pr N [--pr M ...] | --offline DIR) [--state-issue N]   (pr.json and comments.json only);
+      --pr repeats for a batch: one message, the block of each PR; a security-rules, sync-merge or release PR (by its label) is refused in a batch
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION (--pr N | --offline DIR) --task ID [--task ID ...] --inputs TEXT [options]
   python3 -I scripts/spawn_msg.py implementer --orchestrator SESSION --branch B --task ID [--task ID ...] [--title TEXT] --inputs TEXT [options]
   --pr N          fetch the PR's data with `gh api` (REST only, paged with per_page and page; a failed or empty answer is an error) into a temp dir
@@ -110,7 +113,7 @@ SHA_RE = re.compile(r"[0-9a-f]{40}")
 SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 NO_PR = "none yet \u2014 open a draft PR from your branch on your first push"  # the PR words of the implementer message of a branch without a PR
 SESSION_RE = findings.SESSION_RE
-TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,30}")
+TASK_ID_RE = re.compile(r"[A-Za-z0-9.-]{1,100}")  # derived ids pass 40 characters (T8); `task:<id>` still fits a session tag (128)
 MAX_INPUTS = 500  # characters; a longer --inputs or --note is an error, never cut (the message would be half-filled)
 # a tripwire for --short free text, not a guarantee; "approver" is a role, not an approval
 APPROVAL_RE = re.compile(
@@ -292,14 +295,63 @@ def comment_id(c):
 
 def approver_state_issue(a):
     """--state-issue, else the current state issue found by its label (owner decision 7929668571 item 6)."""
-    if a.state_issue is not None:
-        return a.state_issue
-    if a.offline is not None:
-        raise Problem("approver: --offline reads no network, so give the current state issue with --state-issue N")
+    if a.state_issue is None:
+        if a.offline is not None:
+            raise Problem("approver: --offline reads no network, so give the current state issue with --state-issue N")
+        try:
+            a.state_issue = orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]  # kept: a batch looks it up once
+        except (repo_slug.RepoSlugError, FetchError) as e:
+            raise Problem(f"approver: the state issue cannot be told ({e}); pass --state-issue N") from None
+    return a.state_issue
+
+
+def check_approver_batch(a, dests):
+    """7368963250 item 2: a security-rules, sync-merge or release PR keeps one approver each, so none goes into a batch; nor does a PR twice."""
+    numbers = pr_numbers(a, dests)
+    if len(set(numbers)) != len(numbers):
+        raise Problem("approver: --pr names a PR twice")
+    for number, dest in zip(numbers, dests, strict=True):
+        labels = sorted(pr_next.SENSITIVE & set(pr_labels(dest)))
+        if labels:
+            raise Problem(f"approver: PR #{number} is labelled {', '.join(labels)}: it keeps an approver of its own, run it alone (7368963250 item 2)")
+
+
+def check_only_main(dest, number, history, latest, head):
+    """A recheck with no open finding (T8): every commit after the head the last primary reviewer's round reviewed must be an update-branch merge of
+    main by merge_ready's own rule (git's automatic merge, nothing added), and no finding may be disputed, so nothing else reaches the cheaper
+    reviewer. Returns that head, where the message's focus starts; else a Problem. Asks GitHub and git, with --offline too."""
+
+    def refuse(what):
+        why = "recheck: no finding is open, so the head may only have taken main since the last round"
+        return Problem(f"{why}: {what} (use `reviewer` for a full round)")
+
+    disputed = [i for i, f in latest.items() if f.get("status") in findings.OPEN_STATUSES]  # none is `open` here
+    if disputed:
+        raise refuse(f"still disputed: {', '.join(disputed)}")
+    primary = [e.head for e in history if findings.is_primary(e, e.round)]
+    if not primary or primary[-1] is None:
+        raise refuse("no primary reviewer's round with a readable head")
+    reviewed = primary[-1]
+    if head.startswith(reviewed):
+        raise refuse("nothing new since the reviewed head")
     try:
-        return orch_wake._state_issues(orch_wake.make_runner(), repo_slug.resolve())[0]
-    except (repo_slug.RepoSlugError, FetchError) as e:
-        raise Problem(f"approver: the state issue cannot be told ({e}); pass --state-issue N") from None
+        commits = findings.read_json(dest, "commits.json", need_list=True)
+        approved = [c["sha"] for c in commits if c["sha"].startswith(reviewed)]
+        if len(approved) != 1:
+            raise refuse(f"the reviewed head {reviewed[:7]} is not a commit of this PR")
+        merges = merge_ready.GitMergeTree(number, cwd=ROOT)
+        problems = merge_ready.update_branch_problems(merge_ready.GhApi(), repo_slug.resolve(), merge_ready.BASE, head, approved[0], commits, merges)
+    except (KeyError, TypeError, AttributeError) as e:
+        raise refuse(f"commits.json has an unexpected form ({type(e).__name__})") from None
+    except (merge_ready.ApiError, repo_slug.RepoSlugError) as e:
+        raise refuse(e) from None
+    except Problem as e:
+        if str(e).startswith("recheck:"):
+            raise
+        raise refuse(e) from None
+    if problems:
+        raise refuse(problems[0])
+    return reviewed
 
 
 def build(role, dest, a):
@@ -336,9 +388,14 @@ def build(role, dest, a):
         latest = findings.latest_findings(history)
         if history and history[-1].head is None:
             raise Problem(f"comments.json: round {history[-1].round} has no readable reviewed_range head (never fall back to an older round)")
-        open_ids = [i for i, f in latest.items() if f.get("status") == "open"]
-        if role == "recheck" and not (history and open_ids):
-            raise Problem("recheck: needs an earlier round with an open finding (use `reviewer` for a full round)")
+        still_open = "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none"
+        since = history[-1].head if history else base
+        if role == "recheck":
+            if not history:
+                raise Problem("recheck: needs an earlier round (use `reviewer` for a full round)")
+            if still_open == "none":
+                since = check_only_main(dest, number, history, latest, head)  # not a later second reviewer's head: that range would be empty
+                still_open = "none (the commits since the reviewed head are only merges of main)"
         values = {
             "role line": role_line(a.doc, role),
             "pr": str(number),
@@ -347,8 +404,8 @@ def build(role, dest, a):
             "base_sha": base,
             "round": str((history[-1].round if history else 0) + 1),
             "batch round": str(batch_round(a, history, comments)),
-            "reviewed_through": history[-1].head if history else base,
-            "ids with one line each": "; ".join(f"{i} {one_line(f.get('title', ''))}" for i, f in latest.items() if f.get("status") == "open") or "none",
+            "reviewed_through": since,
+            "ids with one line each": still_open,
             "task ids": ", ".join(done) or "none",
         }
         if more:
@@ -777,8 +834,8 @@ def main(argv=None):
             ap.error("--role is for oneoff only")
         if a.role != "design" and (a.owner_handle is not None or a.collaborator_handle != "none"):
             ap.error("--owner-handle and --collaborator-handle are for design only")
-        if a.pr is not None and len(a.pr) > 1 and not (a.profile and a.role == "approver"):
-            ap.error("--pr repeats only for the approver's --profile")
+        if a.pr is not None and len(a.pr) > 1 and a.role != "approver":
+            ap.error("--pr repeats only for the approver")
         if a.branch is not None and a.role != "oneoff":
             if a.role != "implementer" or a.pr is not None or a.offline is not None:
                 ap.error("--branch is for the implementer only and excludes --pr and --offline")
@@ -803,11 +860,17 @@ def main(argv=None):
                 for number in a.pr:
                     dest = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="spawn-msg-")))
                     try:
-                        fetch(dest, orch_wake.make_runner(), repo_slug.resolve(), number)
+                        runner, slug = orch_wake.make_runner(), repo_slug.resolve()
+                        fetch(dest, runner, slug, number)
+                        if a.role == "recheck":  # only check_only_main reads them
+                            commits = findings.fetch_list(runner, f"repos/{slug}/pulls/{number}/commits")
+                            (dest / "commits.json").write_text(json.dumps(commits), encoding="utf-8")
                     except (repo_slug.RepoSlugError, FetchError) as e:
                         raise Problem(f"FETCH FAILED: {e}") from None
                     dests.append(dest)
                 dest = dests[0]
+            if a.role == "approver" and len(dests) > 1:
+                check_approver_batch(a, dests)
             if a.profile and a.role == "fixround":
                 raise Problem("--profile is not supported for the fixround (its implementer profile follows §7.1 from the task)")
             values = build(a.role, dest, a)
@@ -818,6 +881,8 @@ def main(argv=None):
                 text = short_message(a, values, dest)
             elif a.profile:
                 text = approver_profile_line(a, dests) if a.role == "approver" else profile_line(a, dest, values, dests)
+            elif a.role == "approver":  # one message for a batch: the block of each PR, one after another (§8.7)
+                text = "\n".join([text, *(fill(template(a.doc, a.role), build(a.role, d, a)) for d in dests[1:])])
     except Problem as e:
         print(f"PROBLEM: {e}", file=sys.stderr)
         return 1
