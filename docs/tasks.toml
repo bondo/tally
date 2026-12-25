@@ -7155,7 +7155,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-260.1.1"]
-notes = "Found by M2-260.1.1. Done: ui_halves.py --times prints the slowest tests of :app and :processdeath on a green run. Tried and dropped on #1597: a step that builds all APKs before the emulator boots, so that R8 does not run beside the first tests. Before, 29 green runs where R8 ran: job median 19.3 min (14.4 to 25.1), :app tests 581 s. With the step, one run (job 160264243770, R8 ran): job 22.2 min, :app tests 524 s; build step 467 s, then the emulator step 825 s. The tests won about a minute, the lost overlap cost more. Runs with R8 from the build cache take 14.8 min (15 runs), so a better hit rate is the place to look. Left: UI steps of the flow tests (each has its accessibility check) and :processdeath (162 s in 13 tests, a fresh start and sign-in each)."
+notes = "Found by M2-260.1.1. Done: ui_halves.py --times prints the slowest tests of :app and :processdeath on a green run. Tried and dropped on #1597: a step that builds all APKs before the emulator boots, so that R8 does not run beside the first tests. Before, 29 green runs where R8 ran: job median 19.3 min (14.4 to 25.1), :app tests 581 s. With the step, one run (job 160264243770, R8 ran): job 22.2 min, :app tests 524 s; build step 467 s, then the emulator step 825 s. The tests won about a minute, the lost overlap cost more. Runs with R8 from the build cache take 14.8 min (15 runs), so a better hit rate may be worth more (not looked at). Left: UI steps of the flow tests (each has its accessibility check) and :processdeath (162 s in 13 tests, a fresh start and sign-in each)."
 
 [[task]]
 id = "M2-290"
