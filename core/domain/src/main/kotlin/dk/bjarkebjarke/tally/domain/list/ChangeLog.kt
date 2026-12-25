@@ -19,5 +19,17 @@ object ChangeLog {
     fun merge(
         viewer: LogViewer,
         logs: List<ReadLog>,
-    ): List<LoggedChange> = error("not written yet: $viewer, $logs")
+    ): List<LoggedChange> =
+        logs
+            .flatMap { log ->
+                log.entries
+                    .filter { it.what != LoggedWhat.Move && viewer.sees(it.at) }
+                    .map { LoggedChange(viewer.who(log.uid, it.at), log.id, it) }
+            }.sortedWith(newestFirst)
+
+    private val newestFirst =
+        compareBy<LoggedChange, Instant?>(nullsLast()) { it.entry.at }
+            .thenBy { it.logId }
+            .thenBy { it.entry.id }
+            .reversed()
 }
