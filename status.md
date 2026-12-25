@@ -908,7 +908,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
 | M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | done | none | implementer |  |
 | M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
-| M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | ready | none | implementer |  |
+| M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | in progress | none | implementer | [#1601](https://github.com/bondo/tally/issues/1601) |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
 | M2-198.1 | The Lists screen can show one type of list&#58; domain, device store and view model | done | none | implementer |  |
 | M2-198.2 | UI&#58; the type filter in the sort menu, its chip, and the empty result | done | M2-198.1 | implementer |  |
@@ -1014,7 +1014,7 @@ flowchart LR
     n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n27["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
     n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n29["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n29["M2-228 Fix the cause of the flaky JourneyTest … (in progress)"]:::progress
     n30["M2-128.4.2.2 Domain: what an open list shows of a… (in progress)"]:::progress
     n31["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
     n32["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
@@ -1701,6 +1701,8 @@ Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1496](https://github.com/bondo/tally/issues/1496): M2-213&#58; one general message at the next start when changes were refused after a restart
+- **PR to merge** [#1570](https://github.com/bondo/tally/issues/1570): M2-269.1.1&#58; the notice that some lists could not be loaded, with Try again (#1284)
 - **PR to merge** [#1572](https://github.com/bondo/tally/issues/1572): M3-04.2.1&#58; emulator tests of undo and redo with a second phone and across a share
 - **PR to merge** [#1573](https://github.com/bondo/tally/issues/1573): M3-07&#58; the history in PLAN 3 to 3.3, and its queries tried on a real project (docs)
 - **PR to merge** [#1575](https://github.com/bondo/tally/issues/1575): M2-270.2&#58; the start of a list's own order, and the list's sort (rules)
@@ -1709,6 +1711,10 @@ Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 - **PR to merge** [#1580](https://github.com/bondo/tally/issues/1580): M2-127.2&#58; compileSdk 37.1 for Compose 1.13
 - **PR to merge** [#1582](https://github.com/bondo/tally/issues/1582): M2-293.2&#58; pr_overlap.py prints the merge order with the fewest updates, and the card names it
 - **PR to merge** [#1583](https://github.com/bondo/tally/issues/1583): M2-270.4.1&#58; domain for places and the order of My order
+- **PR to merge** [#1584](https://github.com/bondo/tally/issues/1584): M4-04&#58; PLAN and stories follow the M4 plan and the answers (docs)
+- **PR to merge** [#1585](https://github.com/bondo/tally/issues/1585): M3-05.1&#58; the texts and buttons of Undo and Redo
+- **PR to merge** [#1593](https://github.com/bondo/tally/issues/1593): M2-295.1&#58; pr_next.py names the recheck for a head that only took main (tooling)
+- **PR to merge** [#1595](https://github.com/bondo/tally/issues/1595): M2-281.1&#58; release_launch names the app of a "not responding" dialog (#1481)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
