@@ -510,6 +510,8 @@ class TextOnly(Case):  # kind 4
             ("an escaped quote", "a.kt", "f('\\'','\"'); g(\"http://a\")", "f('\\'','\"'); g(\"http://b\")"),
             ("a stray quote", "a.kt", "val a = 1 ' // x", "val a = 1 ' // y"),
             ("a lone carriage return", "a.kt", "a() // x", "a() // x\revil()"),
+            ("a comment sign on a shebang line", "a.kts", "#!/*\nval a = 1\n// */", "#!/*\nval a = 2\n// */"),
+            ("a shebang after a byte order mark", "a.kts", "\ufeff#!/*\nval a = 1\n// */", "\ufeff#!/*\nval a = 2\n// */"),
             ("a joined line", "a.kt", "a\n-b", "a -b"),
             ("a newline in a comment", "a.kt", "a -b", "a /*\n*/ -b"),
             ("a newline in a comment on a later line", "a.kt", "x()\na -b", "x()\na/*\n*/ -b"),
@@ -682,6 +684,13 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             "fun a(): Int class B {}",
             "fun a(): Int object B {}",
             "fun a(): Int interface B {}",
+            "fun a(TODO: () -> Int): Int = TODO()",  # a name of its own takes over the empty body
+            "class A(val TODO: () -> Unit) { fun a() { TODO() } }",
+            "interface A { fun TODO()\n fun a() { TODO() } }",
+            "interface A { fun TODO() }\nfun A.a() { TODO() }",
+            "fun a(Unit: Int) = Unit",
+            "class A(private val b: Int, val Unit: Int) { fun a(): Int = Unit }",
+            "class A { object Unit {}\n fun a() = Unit }",
         ):
             with self.subTest(text):
                 self.assertIn("by hand", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
@@ -691,6 +700,7 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             for text in (f"// note{end}val ran = go()\nfun hold() {{}}", f"/* note{end}*/\nfun hold() {{}}", f'fun hold() {{ TODO("a{end}b") }}'):
                 with self.subTest(repr(text)):
                     self.assertIn("unprintable", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
+        self.passes([*LIBRARY, stub(PKG + "fun a(b: () -> Unit, c: List<Unit>): Unit = Unit\nfun d(): Unit { TODO() }")], NEXT, kind=2)
         self.passes([*LIBRARY, stub(PKG + "// note: æ\nfun hold() {\n\tTODO()\n}\n")], NEXT, kind=2)
 
     def test_a_stub_in_another_package_than_the_apps_folder_fails(self):  # it could take a library class's place
