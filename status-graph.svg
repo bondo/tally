@@ -32,8 +32,8 @@
 <path d="M178 737 H182 V720 H1144 V632 H1159" class="edge s5" data-from="M2-269.1.1" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M1137 327 H1142 V610 H1159" class="edge s0" data-from="M2-270.10" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M1137 335 H1143 V346 H1946 V1168 H1956" class="edge s0" data-from="M2-270.10" data-to="M3-22" marker-end="url(#ah0)"/>
-<path d="M178 330 H195" class="edge s1" data-from="M2-270.2" data-to="M2-270.3" marker-end="url(#ah1)"/>
-<path d="M178 331 H182 V358 H195" class="edge s1" data-from="M2-270.2" data-to="M2-270.5" marker-end="url(#ah1)"/>
+<path d="M178 330 H195" class="edge s1" data-from="M2-270.2.1" data-to="M2-270.3" marker-end="url(#ah1)"/>
+<path d="M178 331 H182 V358 H195" class="edge s1" data-from="M2-270.2.1" data-to="M2-270.5" marker-end="url(#ah1)"/>
 <path d="M340 330 H356" class="edge s2" data-from="M2-270.3" data-to="M2-270.6" marker-end="url(#ah2)"/>
 <path d="M178 395 H182 V368 H195" class="edge s3" data-from="M2-270.4" data-to="M2-270.5" marker-end="url(#ah3)"/>
 <path d="M340 363 H344 V346 H505 V332 H515" class="edge s3" data-from="M2-270.5" data-to="M2-270.6.1" marker-end="url(#ah3)"/>
@@ -150,7 +150,7 @@
 <path d="M2101 1175 H2105 V1112 H2114" class="edge s4 crit" data-from="M3-22" data-to="M3-FU" marker-end="url(#ac4)"/>
 <path d="M978 1211 H983 V1180 H992" class="edge s3 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 434/477 done, 43 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 435/478 done, 43 open</text>
 <text x="34" y="974" class="fg h">M3 Undo, redo and a log of changes: 30/66 done, 36 open</text>
 <text x="34" y="1256" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1468" class="fg h">M6 Release: 60/65 done, 5 open</text>
@@ -166,7 +166,7 @@
 <g data-id="M2-FU" data-state="blocked"><title>M2-FU: Follow-up burn-down for M2 (blocked)</title><rect x="1160" y="604" width="144" height="44" rx="4" class="nd-blocked"/><rect x="1166" y="622" width="8" height="8" class="warn mk-blocked"/><text x="1180" y="631" class="fg n">M2-FU</text></g>
 <g data-id="M2-260.1.2" data-state="review"><title>M2-260.1.2: Tooling: the app part of `ui` builds its APKs before the emulator tests and names its slowest te… (in progress)</title><rect x="34" y="412" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,428 49,428 44,419" class="info mk-progress"/><text x="54" y="429" class="fg n">M2-260.1.2</text></g>
 <g data-id="M2-120.1" data-state="ready"><title>M2-120.1: Tooling: the ui job reaches the Firebase emulators through adb reverse, if that lowers its failur… (ready)</title><rect x="34" y="444" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="456" r="4.5" class="ok mk-ready"/><text x="54" y="461" class="fg n">M2-120.1</text></g>
-<g data-id="M2-270.2" data-state="review"><title>M2-270.2: Rules: the order document of a list and the list's sort (in progress)</title><rect x="34" y="318" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,334 49,334 44,325" class="info mk-progress"/><text x="54" y="335" class="fg n">M2-270.2</text></g>
+<g data-id="M2-270.2.1" data-state="ready"><title>M2-270.2.1: Rules: moves in a list's order document (ready)</title><rect x="34" y="318" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="330" r="4.5" class="ok mk-ready"/><text x="54" y="335" class="fg n">M2-270.2.1</text></g>
 <g data-id="M2-270.3" data-state="blocked"><title>M2-270.3: Rules: the fuzz model knows a list's order, and older write shapes pass on a list in My order (blocked)</title><rect x="196" y="318" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="326" width="8" height="8" class="warn mk-blocked"/><text x="216" y="335" class="fg n">M2-270.3</text></g>
 <g data-id="M2-270.4" data-state="ready"><title>M2-270.4: Domain: places, My order and moves (ready)</title><rect x="34" y="382" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="394" r="4.5" class="ok mk-ready"/><text x="54" y="399" class="fg n">M2-270.4</text></g>
 <g data-id="M2-270.5" data-state="blocked"><title>M2-270.5: Data: read a list's sort and its order (blocked)</title><rect x="196" y="350" width="144" height="24" rx="4" class="nd-blocked"/><rect x="202" y="358" width="8" height="8" class="warn mk-blocked"/><text x="216" y="367" class="fg n">M2-270.5</text></g>
@@ -302,5 +302,5 @@
 <text x="24" y="2032" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2052" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2072" class="muted s">83 transitive arrows hidden.</text>
-<text x="24" y="2092" class="muted s">Also not drawn: 737 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2092" class="muted s">Also not drawn: 738 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

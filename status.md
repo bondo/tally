@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 434/477 (90%) | 43 |
+| M2 | Inventory lists | 435/478 (91%) | 43 |
 | M3 | Undo, redo and a log of changes | 30/66 (45%) | 36 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 434/477 done (90%), 43 open.
+**Progress:** 435/478 done (91%), 43 open.
 
 ### Tasks
 
@@ -669,7 +669,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-O4 | Owner try-out of TOTP on a device with the real project, before release | owner to-do | M2-49.5 | owner |  |
 | M2-38 | R12 screens vs wireframes for M2 (issue 65 review catalogue) | blocked | M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-28, M2-49 | process |  |
 | M2-39 | R8 milestone quality review for M2 (issue 65 review catalogue) | blocked | M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.1, M2-20.2, M2-20.3, M2-20.4, M2-20.4.1, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30.1, M2-30.2, M2-30.3, M2-30.4, M2-31, M2-32, M2-33, M2-34, M2-35, M2-36, M2-37, M2-38, M2-40, M2-01, M2-02, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.2, M2-44, M2-45, M2-46, M2-47, M2-48, M2-49, M2-50, M2-50.1, M2-50.2, M2-50.3, M2-50.4, M2-51, M2-52, M2-53, M2-54, M2-55, M2-56, M2-57, M2-58, M2-59, M2-60, M2-61, M2-62, M2-63, M2-64, M2-65, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-74, M2-75, M2-76, M2-77, M2-78, M2-79, M2-80 | process |  |
-| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-290, M2-220, M2-170, M2-170.1, M2-200, M2-190, M2-190.1, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-180.7, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-210, M2-210.1, M2-270, M2-270.1, M2-270.2, M2-270.3, M2-270.4, M2-270.5, M2-270.6, M2-270.6.1, M2-270.6.2, M2-270.7, M2-270.8, M2-270.9, M2… | implementer |  |
+| M2-FU | Follow-up burn-down for M2 | blocked | M2-02, M2-01, M2-03, M2-04, M2-05, M2-06, M2-07, M2-08, M2-09, M2-10, M2-11, M2-12, M2-13, M2-14, M2-15, M2-15.1, M2-15.2, M2-16, M2-17, M2-18, M2-18.1, M2-19, M2-19.1, M2-19.1.1, M2-20, M2-20.3, M2-20.1, M2-20.2, M2-20.2.1, M2-20.4, M2-20.4.1, M2-20.4.2, M2-21, M2-21.1, M2-21.1.1, M2-21.2, M2-22, M2-23, M2-24, M2-40, M2-25, M2-25.1, M2-25.2, M2-26, M2-27, M2-28, M2-29, M2-30, M2-30.1, M2-30.4, M2-30.2, M2-30.3, M2-31, M2-31.1, M2-31.2, M2-31.2.1, M2-31.3, M2-32, M2-32.1, M2-32.2, M2-32.3, M2-32.4, M2-32.5, M2-33, M2-34, M2-34.1, M2-35, M2-35.1, M2-35.2, M2-35.3, M2-50, M2-50.4, M2-50.2, M2-50.3, M2-50.1, M2-51, M2-52, M2-53, M2-84, M2-54, M2-55, M2-56, M2-57, M2-57.1, M2-58, M2-59, M2-59.1, M2-60, M2-61, M2-62, M2-63, M2-63.1, M2-64, M2-65, M2-36, M2-37, M2-41, M2-42, M2-43, M2-43.3, M2-43.1, M2-43.4, M2-43.5, M2-43.6, M2-43.2, M2-44, M2-45, M2-117, M2-46, M2-47, M2-48, M2-66, M2-67, M2-68, M2-69, M2-70, M2-71, M2-72, M2-73, M2-73.1, M2-74, M2-75, M2-76, M2-76.1, M2-76.2, M2-76.3, M2-76.4, M2-76.5, M2-76.6, M2-77, M2-77.2, M2-77.3, M2-77.1, M2-78, M2-78.1, M2-79, M2-79.1, M2-79.2, M2-80, M2-80.1, M2-80.2, M2-80.3, M2-80.4, M2-49, M2-49.1, M2-49.2, M2-49.3, M2-49.3.1, M2-49.3.2, M2-49.3.3, M2-49.3.4, M2-49.4, M2-49.4.1, M2-49.4.2, M2-49.5, M2-49.5.1, M2-49.5.2, M2-49.5.5, M2-49.5.3, M2-49.5.4, M2-49.5.6, M2-49.5.6.1, M2-38, M2-39, M2-260, M2-260.3, M2-260.2, M2-260.1, M2-260.1.1, M2-260.1.2, M2-290, M2-220, M2-170, M2-170.1, M2-200, M2-190, M2-190.1, M2-160, M2-180, M2-180.1, M2-180.2, M2-180.3, M2-180.4, M2-180.5, M2-180.6, M2-180.7, M2-150, M2-140, M2-110, M2-100, M2-90, M2-120, M2-120.1, M2-120.2, M2-120.3, M2-130, M2-210, M2-210.1, M2-270, M2-270.1, M2-270.2, M2-270.2.1, M2-270.3, M2-270.4, M2-270.5, M2-270.6, M2-270.6.1, M2-270.6.2, M2-270.7, M2-270.8, … | implementer |  |
 | M2-260 | Tooling&#58; the &#96;ui&#96; job runs as three parallel jobs behind a final &#96;ui&#96; job | done | M2-206.1, M2-260.2, M2-260.3 | implementer |  |
 | M2-260.3 | Tooling&#58; the &#96;data&#96; part of the &#96;ui&#96; job runs as two parallel halves | done | M2-260.2 | implementer |  |
 | M2-260.2 | Tooling&#58; prove that the two halves of the &#58;core&#58;data tests run every test, and wait for a &#96;ui&#96; be… | done | M2-206.1 | implementer |  |
@@ -706,10 +706,11 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-210.1 | Remove the Recents return helpers that no test calls since M2-210 | done | M2-210 | implementer |  |
 | M2-270 | Plan&#58; reorder the items of a list by hand, "My order" (docs) | done | none | planner |  |
 | M2-270.1 | Design&#58; My order on the open list, with the handle, its menu and dragging (docs) | done | M2-270 | planner |  |
-| M2-270.2 | Rules&#58; the order document of a list and the list's sort | in progress | M2-O5 | implementer | [#1575](https://github.com/bondo/tally/issues/1575) |
-| M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | blocked | M2-270.2 | implementer |  |
+| M2-270.2 | Rules&#58; the start of a list's order document, and the list's sort | done | M2-O5 | implementer |  |
+| M2-270.2.1 | Rules&#58; moves in a list's order document | ready | M2-270.2 | implementer |  |
+| M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | blocked | M2-270.2.1 | implementer |  |
 | M2-270.4 | Domain&#58; places, My order and moves | ready | M2-270.1 | implementer |  |
-| M2-270.5 | Data&#58; read a list's sort and its order | blocked | M2-270.2, M2-270.4 | implementer |  |
+| M2-270.5 | Data&#58; read a list's sort and its order | blocked | M2-270.2.1, M2-270.4 | implementer |  |
 | M2-270.6 | Data&#58; the write shapes of a list's order | blocked | M2-270.3 | implementer |  |
 | M2-270.6.1 | Data&#58; choose My order or today's order, also offline | blocked | M2-270.5, M2-270.6 | implementer |  |
 | M2-270.6.2 | Data&#58; move an item, also offline and on two phones | blocked | M2-270.6.1 | implementer |  |
@@ -994,7 +995,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-260.1.2 Tooling: the app part of #96;ui#96; builds it… (in progress)"]:::progress
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n9["M2-270.2 Rules: the order document of a list an… (in progress)"]:::progress
+    n9["M2-270.2.1 Rules: moves in a list's order docume… (ready)"]:::ready
     n10["M2-270.3 Rules: the fuzz model knows a list's … (blocked)"]:::blocked
     n11["M2-270.4 Domain: places, My order and moves (ready)"]:::ready
     n12["M2-270.5 Data: read a list's sort and its order (blocked)"]:::blocked
@@ -1655,14 +1656,14 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 89 | 1 | 30 | Inventory lists |
+| M2 | 92 | 1 | 27 | Inventory lists |
 | M3 | 21 | 0 | 16 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 90 | 25 |
+| Class A | 91 | 25 |
 | Class B | 63 | 12 |
 | Class C | 79 | 107 |
 
@@ -1683,7 +1684,7 @@ Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 6 | 36 | 2 |
+| Stories | 6 | 37 | 1 |
 
 ## Blockers
 
@@ -1703,25 +1704,24 @@ Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1496](https://github.com/bondo/tally/issues/1496): M2-213&#58; one general message at the next start when changes were refused after a restart
 - **PR to merge** [#1570](https://github.com/bondo/tally/issues/1570): M2-269.1.1&#58; the notice that some lists could not be loaded, with Try again (#1284)
-- **PR to merge** [#1572](https://github.com/bondo/tally/issues/1572): M3-04.2.1&#58; emulator tests of undo and redo with a second phone and across a share
-- **PR to merge** [#1573](https://github.com/bondo/tally/issues/1573): M3-07&#58; the history in PLAN 3 to 3.3, and its queries tried on a real project (docs)
-- **PR to merge** [#1575](https://github.com/bondo/tally/issues/1575): M2-270.2&#58; the start of a list's own order, and the list's sort (rules)
 - **PR to merge** [#1578](https://github.com/bondo/tally/issues/1578): M6-05.1.13&#58; mypy --strict, step 2x (three modules)
-- **PR to merge** [#1579](https://github.com/bondo/tally/issues/1579): M2-302&#58; a failed processdeath launch names what was in front (#1567)
 - **PR to merge** [#1580](https://github.com/bondo/tally/issues/1580): M2-127.2&#58; compileSdk 37.1 for Compose 1.13
-- **PR to merge** [#1582](https://github.com/bondo/tally/issues/1582): M2-293.2&#58; pr_overlap.py prints the merge order with the fewest updates, and the card names it
 - **PR to merge** [#1583](https://github.com/bondo/tally/issues/1583): M2-270.4.1&#58; domain for places and the order of My order
 - **PR to merge** [#1584](https://github.com/bondo/tally/issues/1584): M4-04&#58; PLAN and stories follow the M4 plan and the answers (docs)
 - **PR to merge** [#1585](https://github.com/bondo/tally/issues/1585): M3-05.1&#58; the texts and buttons of Undo and Redo
+- **PR to merge** [#1588](https://github.com/bondo/tally/issues/1588): M2-294&#58; a script that proves a reformat changed no code, and one row per formatting PR (issue 4…
+- **PR to merge** [#1591](https://github.com/bondo/tally/issues/1591): M4-05&#58; test that a list of a type this app does not know harms nothing
+- **PR to merge** [#1592](https://github.com/bondo/tally/issues/1592): M2-303.1&#58; tasks.py validate warns before docs/tasks.toml reaches the 1 MB guard (tooling)
 - **PR to merge** [#1593](https://github.com/bondo/tally/issues/1593): M2-295.1&#58; pr_next.py names the recheck for a head that only took main (tooling)
 - **PR to merge** [#1595](https://github.com/bondo/tally/issues/1595): M2-281.1&#58; release_launch names the app of a "not responding" dialog (#1481)
+- **PR to merge** [#1596](https://github.com/bondo/tally/issues/1596): M2-305&#58; startup_measure.py taps Sign in only when the button has stopped moving
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
 - **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +35
-- **task** M2-270.3: waits on M2-270.2
-- **task** M2-270.5: waits on M2-270.2, M2-270.4
+- **task** M2-270.3: waits on M2-270.2.1
+- **task** M2-270.5: waits on M2-270.2.1, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
