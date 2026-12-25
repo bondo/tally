@@ -21,6 +21,20 @@ private fun entry(
 
 private val PEOPLE = listOf("creator", "anna", "bo", "left")
 
+private val MILK = ItemValues(ItemFields("Milk"), have = false, createdAt = null)
+
+/** Every kind of entry that is listed: all of them but a move. */
+private val LISTED =
+    listOf(
+        LoggedWhat.Add(MILK),
+        LoggedWhat.Removal(MILK),
+        LoggedWhat.Edit(ItemFields("Mlik"), ItemFields("Milk")),
+        LoggedWhat.Check(true),
+        LoggedWhat.Check(false),
+        LoggedWhat.ListRenamed("Shop", "Food"),
+        LoggedWhat.Unknown,
+    )
+
 /**
  * Random logs of a shared list as any of its people looks at it, with moves, equal times, entries of mine not yet
  * confirmed, logs already closed and people who are no members.
@@ -44,7 +58,7 @@ private class MergeWorld(
             val entries =
                 List(rnd.nextInt(30)) { n ->
                     val at = if (uid == me && rnd.nextInt(10) == 0) null else rnd.nextInt(120).toLong()
-                    entry(n, at, if (rnd.nextInt(4) == 0) LoggedWhat.Move else LoggedWhat.Check(true))
+                    entry(n, at, if (rnd.nextInt(4) == 0) LoggedWhat.Move else LISTED.random(rnd))
                 }
             ReadLog("log$i", uid, entries.shuffled(rnd))
         }.shuffled(rnd)
