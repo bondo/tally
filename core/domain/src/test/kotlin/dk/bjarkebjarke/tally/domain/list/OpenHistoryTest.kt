@@ -195,6 +195,7 @@ private fun rename(
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpenHistoryTest :
     FunSpec({
+        // trace: M3-04.2 ITEM-06.1 ITEM-07.3
         test("each kind of change is taken back and put on again, newest first, till the buttons are off") {
             val phone = OpenPhone(MILK, "Bread")
             val states = mutableListOf(phone.state())
@@ -225,6 +226,7 @@ class OpenHistoryTest :
             phone.tap(redo = true) shouldBe null
         }
 
+        // trace: M3-04.2 ITEM-06.3
         // M3.md H4 (a) and (b)
         test("her tick stays when my rename goes back, also when she ticked as I had") {
             val phone = OpenPhone()
@@ -337,6 +339,7 @@ class OpenHistoryTest :
         }
 
         // trace: M3-04.1 ITEM-06.3
+        // trace: M3-04.2 ITEM-06.3
         // S1-01 of #1420: we both ticked Milk, mine is denied, and my copy then shows nothing but my rename.
         test("a denied tick is no step, and no Undo takes off her tick, also not one of an older tick of mine") {
             val phone = OpenPhone()
@@ -355,6 +358,7 @@ class OpenHistoryTest :
             second.items.getValue(MILK).have shouldBe true
         }
 
+        // trace: M3-04.2
         test("a denied Undo gives its step back, which then counts as changed since") {
             val phone = OpenPhone()
             val milk = phone.items.getValue(MILK).values
@@ -371,6 +375,7 @@ class OpenHistoryTest :
             phone.history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
         }
 
+        // trace: M3-04.2
         test("a denied write sent again is a step again, which others changed in what it wrote only") {
             val phone = OpenPhone()
             phone.mine(MILK, rename(MILK, OAT))
@@ -441,6 +446,7 @@ class OpenHistoryTest :
             }
         }
 
+        // trace: M3-04.2
         test("a denied write leaves alone a newer step of mine, and an older one of another field") {
             val milk = OpenPhone().items.getValue(MILK).copy(updatedBy = ME)
             val left = { changes: List<HistoryChange>, denied: Int, now: ListItem ->
@@ -460,6 +466,7 @@ class OpenHistoryTest :
         }
 
         // trace: M3-04.1 ITEM-03.1
+        // trace: M3-04.2 ITEM-03.1
         test("the snackbar's removal is of its own item, none that an Undo made, and open again after a Redo") {
             val phone = OpenPhone(MILK, "Bread")
             phone.mine("new", Add(ItemValues(ItemFields("Rye"), false, null)))
@@ -473,6 +480,7 @@ class OpenHistoryTest :
         }
 
         // trace: M3-04.1 ITEM-03.1
+        // trace: M3-04.2 ITEM-03.1
         test("the snackbar's removal is my last one of the item, and tells when an Undo took it back") {
             val phone = OpenPhone()
             val milk = phone.items.getValue(MILK).values

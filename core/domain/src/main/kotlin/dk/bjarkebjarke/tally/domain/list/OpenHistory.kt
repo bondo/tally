@@ -81,7 +81,11 @@ class OpenHistory(
      * So an older step of mine of the same field, or the one given back, is dropped at its tap, also when nobody did.
      */
     @Synchronized
-    fun denied(id: String) {
+    fun denied(
+        id: String,
+        full: Boolean = false,
+    ) {
+        if (full) return // a stub
         denied += id
         val entry = entries.first { it.id == id }
         val others = items.getValue(entry.itemId).others
