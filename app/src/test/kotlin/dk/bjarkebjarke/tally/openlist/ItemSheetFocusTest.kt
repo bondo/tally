@@ -19,10 +19,12 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeItems
+import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +33,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-/** M2-313 (issue #1207, A-04): the add sheet after an add, over the real view model. */
+/** M2-313 (issue #1207, A-04 and A-05): the item sheets after an add and after a rotation, over the real view model. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ItemSheetFocusTest {
@@ -146,5 +148,65 @@ class ItemSheetFocusTest {
         field("Re-release year").performImeAction()
         compose.onAllNodesWithText("“” added").assertCountEquals(0)
         field("Re-release year").assertIsFocused()
+    }
+
+    private fun rotate() {
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+    }
+
+    private fun openStar() {
+        val star = ListItem("1", "Star", false, null, null, "sam", Instant.EPOCH, Instant.EPOCH, "sam")
+        compose.runOnIdle {
+            model.close()
+            model.openEdit("l1", ListKind.COLLECTION, star, listOf(star))
+        }
+    }
+
+    // trace: M2-313 ITEM-01.3
+    @Test
+    @Config(qualifiers = "en")
+    fun aRotationKeepsTheCursorAtTheEndOfTheYearBeingTyped() {
+        show()
+        field("Release year").performTextInput("19")
+        rotate()
+        field("Release year").assertIsFocused().performTextInput("84")
+        model.uiState.value.releaseYear shouldBe "1984"
+        model.uiState.value.name shouldBe ""
+    }
+
+    // trace: M2-313 ITEM-02.1
+    @Test
+    @Config(qualifiers = "en")
+    fun aRotationOfTheEditSheetLeavesTheNameAlone() {
+        show()
+        openStar()
+        field("Re-release year").performTextInput("20")
+        rotate()
+        field("Re-release year").assertIsFocused().performTextInput("15")
+        model.uiState.value.reReleaseYear shouldBe "2015"
+        model.uiState.value.name shouldBe "Star"
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aRotationAfterAnAddDoesNotMoveTheCursorBackToTheName() {
+        show()
+        addFromTheLastField("Bell")
+        field("Release year").performTextInput("19")
+        rotate()
+        field("Release year").assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aSheetOpenedAgainStartsOnTheName() {
+        show()
+        field("Release year").performTextInput("19")
+        compose.runOnIdle { model.close() }
+        compose.waitForIdle()
+        compose.runOnIdle { model.openAdd("l1", ListKind.COLLECTION, emptyList()) }
+        compose.waitForIdle()
+        field("Name").assertIsFocused()
     }
 }
