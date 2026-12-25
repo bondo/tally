@@ -9943,6 +9943,16 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+[[task]]
+id = "M2-297"
+title = "M2-FU batch: merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk record (#897)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #897 (R1-01 remainder of PR #894). Tooling env. For the orchestrator's own note (7680868799) merge_ready.py runs approve_facts.py --low-risk again on the approved commit, from its clean checkout of origin/main, and refuses on any FAIL but the head and check facts, which it judges itself, and on an unreadable answer. approve_facts.py is unchanged. Renamed goldens (#899) are a separate PR"
 
 [[task]]
 id = "M2-287"
