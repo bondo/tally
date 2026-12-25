@@ -41,10 +41,10 @@ internal class Made(
 
 /**
  * [ItemSteps] over Firestore (M3-04.4): [commit] notes each item write of [FirestoreItems] in the session's
- * [OpenHistory] of its list, and a tap plans the reverse there and sends it as the same batches. What the history needs
- * in order comes on the main thread, as Firestore's callbacks do: the snapshots, the answer of the copy that settles a
- * write, and the read a tap plans on, so nothing comes between that read and the batch. Not yet noted: that the server
- * refused a write, and the snackbar's Undo ([FirestoreItems.undo]; M3-04.2).
+ * [OpenHistory] of its list, and a tap plans the reverse there and sends it as the same batches ([ItemCommits], which
+ * tells it of denials). What the history needs in order comes on the main thread, as Firestore's callbacks do: the
+ * snapshots, the answer of the copy that settles a write, and the read a tap plans on, so nothing comes between that
+ * read and the batch.
  */
 internal class FirestoreItemSteps(
     private val session: FirestoreSession,
@@ -75,11 +75,12 @@ internal class FirestoreItemSteps(
         uid: String,
         made: Made,
     ) {
-        val history = session.histories.of(uid, listId) ?: return commits.commit(listId, batch, fields, uid, made.was)
+        val history = session.histories.of(uid, listId)
+        if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was))
         val itemId = batch.change.itemId
         val id = history.note(itemId, made.item, made.change, made.undoes, made.redoes)
         try {
-            commits.commit(listId, batch, fields, uid, made.was)
+            commits.commit(listId, batch, fields, uid, Noted(made.was, history, id))
             val copy = session.items(listId).document(itemId).get(Source.CACHE)
             // in the turn of the answer: one turn later, snapshots from after it may have been seen
             copy.addOnCompleteListener({ it.run() }) { history.settled(id) }
@@ -100,7 +101,7 @@ internal class FirestoreItemSteps(
         }
     }
 
-    /** One step, planned again when a write of mine came while the copy was read. */
+    /** One step, planned again when a write of mine, or the denial of one, came while the copy was read. */
     private suspend fun tap(
         listId: String,
         redo: Boolean,
