@@ -50,7 +50,14 @@ class KeptLists {
          * of an item is open, all that was changed here: that add may be sent again behind an Undo that landed.
          */
         fun show(stays: (String) -> Boolean) {
-            entries = copy.items.associate { it.id to Entry(it) }.filterKeys(stays)
+            val adding = open.values.filterIsInstance<ItemChange.Create>().mapTo(HashSet()) { it.itemId }
+            val there =
+                copy.items.filter { removed[it.id] !in open }.associate { item ->
+                    val entry = entries[item.id] ?: Entry(item)
+                    val set = entry.made.filterValues { item.id in adding || it in open }.keys
+                    item.id to entry.copy(item = item.with(entry.item, set))
+                }
+            entries = there + entries.filterKeys { it !in there && stays(it) }
         }
 
         /** Whether [copy], read from the server, is all there is to show, with nothing open nor [waiting]. */
