@@ -589,6 +589,8 @@ const logRow = (s, kind, w, names, at, { mark = '', detail = '', end = '', sub =
 // Three or more of one kind in a row (H21): one line that a tap unfolds.
 const runRow = (s, kind, w, count, detail, at, items = null) => logRow(s, kind, w, [count], at, { detail, end: items ? 'expand_less' : 'expand_more',
   sub: items ? items.map(([n, x, d]) => `<div class="sub"><span class="t-bodyLarge">${n}</span><span class="t-bodyMedium var">${s.time(x)}</span></div>${d ? `<div class="t-bodyMedium var">${d}</div>` : ''}`).join('') : '' });
+// Facts side by side: a line breaks between two of them, never inside one.
+const facts = (...all) => all.map(x => `<span style="display:inline-block">${x}</span>`).join(' · ');
 const dayHead = text => `<div class="section t-titleMedium">${text}</div>`;
 const note = (icon, texts, line = false) => `<div class="note t-bodyMedium${line ? ' line' : ''}">${ic(icon)}<div>${texts.map(x => `<p>${x}</p>`).join('')}</div></div>`;
 const older = (s, text = '') => `${text ? note('history', [text]) : ''}<div class="older"><span class="btn text t-labelLarge">${s.showOlder}</span></div>`;
@@ -889,13 +891,13 @@ const SCREENS = [
       logRow(s, 'edit', 'Anna', ['Heart'], '19:20', { detail: s.yearChanged(1968, 1986) }),
       logRow(s, 'rename', 'you', ['Dove', 'White dove'], '18:02', { detail: s.reYearSet(2021) }),
       logRow(s, 'edit', 'Mikkel', ['Sleigh'], '17:44', { detail: s.yearGone(1991) }),
-      runRow(s, 'adds', 'you', 3, '', '17:38–17:40', [['Candle', '17:40', s.year(1992)], ['Star', '17:39', `${s.year(1985)} · ${s.reReleased} 2015`], ['Bell', '17:38', `${s.year(1984)} · ${s.alsoTicked}`]]),
+      runRow(s, 'adds', 'you', 3, '', '17:38–17:40', [['Candle', '17:40', s.year(1992)], ['Star', '17:39', facts(s.year(1985), `${s.reReleased} 2015`)], ['Bell', '17:38', facts(s.year(1984), s.alsoTicked)]]),
       logRow(s, 'add', 'Anna', ['Angel with trumpet and two small stars, gold-plated'], '17:31', { detail: s.year(1989) }),
       older(s),
     ]) },
   { id: '70', t: 'Changes, every kind of line at 200 % font', draft: true, fontScale: 2, tall: 2540, refs: 'LANG-01, LIST-08.1, M3. Screen 58 at font scale 200 %, drawn taller than a phone: every line wraps and nothing is cut off, "Show older" stays at least 48 dp high.',
     f: s => everyKind(s) },
-  { id: '71', t: 'Changes, could not be read', draft: true, refs: 'LIST-08.12, M3. The phone is online, but the first page was refused, failed or had no answer in 10 seconds. Like the full error of Lists. When only older changes fail, the lines stay and a message says "Could not read older changes. Try again."',
+  { id: '71', t: 'Changes, could not be read', draft: true, refs: 'LIST-08.12, M3. The phone is online, but the first page was refused, failed or had no answer in 10 seconds. Works like the full error of Lists, drawn as the empty states are. Only with nothing on the screen: lines that are there stay, under a notice like 54 ("Some changes could not be loaded", "Try again") when the read after being offline failed, or with a message ("Could not read older changes. Try again.") at "Show older".',
     f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'error', s.logFailed, [], s.tryAgain)}` },
 ];
 

@@ -399,7 +399,7 @@ so that I know why something is there, gone or checked (owner, 8038637539).
   connection. <!-- ac: LIST-08.9 M3 -->
 * Given a list without recorded changes, then the log says so. <!-- ac: LIST-08.10 M3 -->
 * Given a list that is read-only for this app version (LIST-01.8), then I can still open its log. <!-- ac: LIST-08.11 M3 -->
-* Given a network, when the changes cannot be read, then the log says so and I can try again; it never says then that there are none, and changes already shown stay when only older ones fail. <!-- ac: LIST-08.12 M3 -->
+* Given a network, when the changes cannot be read, then the log says so and I can try again; it never says then that there are none, and changes already on the screen stay. <!-- ac: LIST-08.12 M3 -->
 
 ## 4. Items
 

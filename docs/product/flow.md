@@ -354,6 +354,8 @@ flowchart TD
     found -- "up to 20 more changes, or the end of the log" --> log
     found -- "only moves so far" --> looked
     found -- "a read failed" --> nofetch["Message: could not read older changes; the lines stay<br>LIST-08.12"] --> older
+    log -- "online again, but that read failed" --> kept["The lines stay, under a notice with Try again<br>LIST-08.12, drawn as wireframe 54"]
+    kept -- "Try again, and it works" --> log
     log -- "back" --> open
 ```
 
@@ -365,6 +367,7 @@ flowchart TD
 * **A change of a kind this version does not know** says only that the item was changed; without an item's name, that something in the list was.
 * **A year:** the line says "changed", or "renamed" when the name changed too, and under it what happened to each year. An added item shows its years, and "Ticked" when it was added
   with "I have it". Its release year is named ("Release year 1989"), as a bare year right above a time is easy to misread.
+  Beside each other, these break to a new line only between two of them, never inside one ("Re-released 2015", also not at its hyphen).
 * **Many in a row:** three or more ticks, unticks, adds or removals by one person on one day. The names are the three newest. When older ones may still be to come, the line says "several" and gives no number;
   it adds "and more" only when more than three are loaded. Unfolded, each item has its name and its time, and an added one also its years and "Ticked" under the name, as a line of its own has.
 * **Days** are the phone's; "Today" and "Yesterday", then the weekday and the date, with the year when it is not this one. Days, dates and times have the format of the app's language, times in 12 or 24 hours as the phone is set.
@@ -372,13 +375,16 @@ flowchart TD
   A line follows its change while the log is open: once it is sent it gets its time and moves under its day, and if it is refused it goes. That is no extra read, as the open list listens to my own changes anyway.
 * **Loading:** nothing under the top bar, as on the open list. While older ones load, "Show older" is off; the lines stay and do not jump. When the first page is only moves,
   "No changes to show back to …" stands there alone, above "Show older".
-* **Offline:** the bar at the top says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes.
+* **Offline:** the bar at the top says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes. The lines stay until the answer is there.
 * **A read that fails** while the phone is online: refused also the second time (M3 H20), a server error, or no answer in 10 seconds, which is all that a used-up daily limit shows. One person's changes that cannot be
-  read fail the whole page, as the others alone could have gaps nobody sees. On the first page, also the one read again after being offline, it is a full screen with "Try again", like the full error of Lists (section 8);
-  "No changes recorded yet" never shows then. At "Show older" it is a message, the lines stay and the button works again.
+  read fail the whole page, as the others alone could have gaps nobody sees. Lines that are on the screen always stay:
+  * *Nothing on the screen yet:* a full screen with "Try again" (71). It works like the full error of Lists (section 8), drawn as the empty states are. "No changes recorded yet" never shows then.
+  * *The read after being offline:* the lines stay, my unsent ones too. In place of the offline bar a notice stands above them, "Some changes could not be loaded" with "Try again", which looks and retries like the
+    one on Lists (54, 55). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
+  * *"Show older":* a message, and the button works again.
 * **What others change** while the log is open shows when it is opened again, and so does what I change on another phone. When I lose the list, the log and the list close with the message there is today (SYNC-02).
 * **TalkBack:** the day headings and "Not sent yet" are headings; a line is read as one: what was done, the years, the time. A line for many in a row says whether it is folded, in the system's words. After "Show older"
-  the focus goes to the first new line. "No changes to show back to …" is a polite live region.
+  the focus goes to the first new line. "No changes to show back to …", the text of 71 and the notice are polite live regions.
 
 The words for a tick are those of the messages in section 5.1 ("ticked", "flueben"), which are approved. One line of the table is three texts in each language: for me, with a name, and without one.
 
@@ -433,6 +439,8 @@ The words for a tick are those of the messages in section 5.1 ("ticked", "fluebe
 | Show older while offline (the existing string) | This needs a connection | Det kræver internetforbindelse |
 | Offline, nothing on the phone | The changes of this list are not on this phone yet. Loading them needs a connection. | Listens ændringer er ikke hentet til denne telefon endnu. Det kræver internetforbindelse. |
 | The first page could not be read | Could not read the changes | Kunne ikke hente ændringerne |
+| its button (the existing string) | Try again | Prøv igen |
+| The read after being offline failed, lines on the screen | Some changes could not be loaded | Nogle ændringer kunne ikke hentes |
 | its button (the existing string) | Try again | Prøv igen |
 | Older ones could not be read | Could not read older changes. Try again. | Kunne ikke hente ældre ændringer. Prøv igen. |
 | No changes, title | No changes recorded yet | Ingen ændringer registreret endnu |
@@ -596,7 +604,8 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 * **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
   (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
 
-The log of changes (M3, section 5.2) has the same full error with "Try again" when its first page cannot be read (LIST-08.12, wireframe 71).
+The log of changes (M3, section 5.2) does the same: a full error with "Try again" when there is nothing to show, drawn as the empty states are (wireframe 71), and a
+notice like this one above the changes that are already on the screen (LIST-08.12).
 
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
