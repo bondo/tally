@@ -21,6 +21,9 @@ fun interface NameState {
 interface HouseholdNotices {
     fun pending(): Flow<HouseholdNotice?>
 
+    /** The signed-in user's pending notice as it stands (LIST-01.15): unlike [pending] it runs no check. */
+    val held: Flow<HouseholdNotice?>
+
     /**
      * The user has seen [notice] (M1-21's dialog): it ends, and the self-heal's writes run (M1-102) if a new check
      * still gives it (M2-156). If the check gives another one, that arrives at [pending]. Does nothing when [notice] is
