@@ -285,6 +285,8 @@ const COUNTED = ["invite.create.counted"];
 const MADE = [...ADDS, "item.undo"];
 const YEARED = [...ADDS, "item.edit"];
 const ITEM_NAMES = [...MADE, "item.edit", "item.edit.clearYear"];
+const ORDERED = "on a list in My order";
+const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
@@ -824,7 +826,42 @@ const NARROWED: [string, string, string, string, string[]][] = [
             ...["household.create", "household.join", "household.leave"],
         ],
     ],
+    // trace: M2-270.3 ITEM-08.6 ITEM-08.12
+    // K15: the writes of an app that knows no order, on a list someone put in My order.
+    [
+        ORDERED,
+        "to lists without sort, on the list's own updates",
+        "allow update: if signedIn() && updatesList(lid);",
+        "allow update: if signedIn() && !('sort' in resource.data) && updatesList(lid);",
+        ["list.rename", "list.share", "list.stopSharing", "list.unshare", "list.flagDeleting"],
+    ],
+    [
+        ORDERED,
+        "to lists without an order, on items",
+        FOLLOWS,
+        FOLLOWS.replace("return ", "return !('sort' in list) && (").replace(";", ");"),
+        ["list.delete.items", ...ITEM_NAMES, "item.tick", "item.delete", ...NULLED],
+    ],
+    // The delete leaves the order document behind (accepted, K15), so a rule may not ask for it to go too.
+    [
+        ORDERED,
+        "to lists whose order goes with them, on the delete",
+        "allow delete: if signedIn() && deletesList();",
+        "allow delete: if signedIn() && !existsAfter(orderDoc(lid)) && deletesList();",
+        ["list.delete"],
+    ],
 ];
+// trace: M2-270.3 ITEM-08.6
+test("the writes on a list in My order are all of a list or its items that a fixture has, but its create", () => {
+    const sets = c.setsFrom(ALL, FLOOR.shapeSet);
+    const onLists = sets
+        .flatMap((s) => s.writes)
+        .filter((w) => w.path.startsWith("lists/") && w.id !== "list.create")
+        .map((w) => w.batch ?? w.id);
+    const ordered = c.FORMS.filter((f) => f.name === ORDERED).flatMap((f) => f.groups);
+    expect(ordered.sort()).toEqual([...new Set(onLists)].sort());
+});
+
 test("every form names groups, writes and fields that exist, and has a narrowed rule for each group", () => {
     const writes = ALL.flatMap((s) => s.writes);
     const cases = NARROWED.flatMap(([form, , , , only]) => only.map((g) => `${g} ${form}`));

@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { BASES, build, cases, EXTENSIONS, fuzz, type Case } from "./fuzz";
+import { BASES, build, cases, EXTENSIONS, fuzz, ORDERS, STRANGERS, type Case } from "./fuzz";
 import { RUNS, TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import * as m from "./model";
@@ -115,6 +115,47 @@ test.each<["allowed" | "denied", number[]]>([
         });
         expect([n, m.decide(world, caller, request)]).toEqual([n, want]);
     }
+});
+
+// M2-270.3, My order: each variant of "list: order" (fuzz.ts, ORDERS) by carol, a member (n = 4 * variant), and
+// those a stranger tries (1 in 4 * variant + 1), as the random cases draw each rarely.
+// trace: M2-270.3 ITEM-08.12
+test("the model on My order: every variant, and the same by someone who cannot see the list", () => {
+    const decided = (n: number): string => {
+        const { world, caller, request } = build({
+            ...{ template: "list: order", n, tweaks: [], background: [] },
+        });
+        return m.decide(world, caller, request);
+    };
+    for (const [v, [what, want]] of ORDERS.entries())
+        expect([what, decided(4 * v)]).toEqual([what, want]);
+    for (let v = 0; v < STRANGERS; v++) expect([v, decided(4 * v + 1)]).toEqual([v, "denied"]);
+});
+
+// Not vacuous (M2-270.3): the random batches hold a write of the order beside each of these, allowed and denied.
+// trace: M2-270.3 ITEM-08.12
+test("in a sample of the cases the order is written beside items, shares and deletes", () => {
+    const met = new Set<string>();
+    for (const c of fc.sample(cases, { seed: 1, numRuns: 9000 })) {
+        const { world, caller, request } = build(c);
+        const writes = request.op === "commit" ? request.writes : [];
+        const order = writes.find((w) => w.path.endsWith("/order/hand"));
+        if (!order) continue;
+        for (const w of writes) {
+            const of = w.path.includes("/items/") ? "item" : "list";
+            const what = w.op !== "delete" && "sharedWith" in w.data ? "share" : w.op;
+            if (w !== order && w.path.startsWith("lists/"))
+                met.add(`${order.op} beside ${of} ${what}: ${m.decide(world, caller, request)}`);
+        }
+    }
+    const beside = ["item set", "item update", "item delete", "list share"].flatMap((w) => [
+        `update beside ${w}: allowed`,
+        `update beside ${w}: denied`,
+    ]);
+    const deletes = ["item delete", "list delete"].map((w) => `delete beside ${w}: allowed`);
+    const starts = ["set beside item update: allowed", "set beside list update: allowed"];
+    const want = [...beside, ...deletes, ...starts];
+    expect(want.filter((w) => !met.has(w))).toEqual([]);
 });
 
 // R1-01: an Undo variant whose adder only addedBy's creator operand admits: the list's creator,
