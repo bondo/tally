@@ -46,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -179,13 +180,15 @@ private fun CreateForm(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        val nameError = state.nameError?.let { stringResource(it.text()) }
         OutlinedTextField(
             state.newName,
             actions.onName,
-            Modifier.fillMaxWidth(),
+            // TalkBack reads this error in place of Material's general "Invalid input".
+            Modifier.fillMaxWidth().semantics { if (nameError != null) error(nameError) },
             label = { Text(stringResource(R.string.household_name_label)) },
-            isError = state.nameError != null,
-            supportingText = state.nameError?.let { { Text(stringResource(it.text())) } },
+            isError = nameError != null,
+            supportingText = nameError?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions =
                 KeyboardOptions(
