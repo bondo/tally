@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 400/452 (88%) | 52 |
-| M3 | Undo, redo and a log of changes | 19/61 (31%) | 42 |
+| M3 | Undo, redo and a log of changes | 20/61 (32%) | 41 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 52/56 (92%) | 4 |
@@ -1093,7 +1093,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 19/61 done (31%), 42 open.
+**Progress:** 20/61 done (32%), 41 open.
 
 ### Tasks
 
@@ -1155,7 +1155,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
-| M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | in progress | M3-06.1, M3-24.8 | implementer | [#1523](https://github.com/bondo/tally/issues/1523) |
+| M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
 | M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
@@ -1204,20 +1204,18 @@ flowchart LR
     n34["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n35["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
     n36["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n37["M3-24.9 Spike, part 3: logs under a random id … (in progress)"]:::progress
-    n38["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n39["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n40["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n41["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n42["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n43["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n37["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n38["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n39["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n40["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n41["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n42["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n9 --> n0
     n14 --> n1
     n15 --> n1
     n22 --> n2
     n24 --> n2
     n36 --> n2
-    n37 --> n3
     n5 --> n6
     n6 --> n7
     n3 --> n8
@@ -1255,8 +1253,8 @@ flowchart LR
     n26 --> n27
     n28 --> n27
     n36 --> n27
-    n42 --> n27
     n41 --> n27
+    n40 --> n27
     n18 --> n28
     n30 --> n29
     n31 --> n32
@@ -1270,48 +1268,47 @@ flowchart LR
     n24 --> n36
     n34 --> n36
     n35 --> n36
-    n4 --> n38
-    n5 --> n38
+    n4 --> n37
+    n5 --> n37
+    n6 --> n37
+    n7 --> n37
+    n8 --> n37
+    n9 --> n37
+    n10 --> n37
+    n11 --> n37
+    n12 --> n37
+    n13 --> n37
+    n14 --> n37
+    n15 --> n37
+    n16 --> n37
+    n17 --> n37
+    n18 --> n37
+    n19 --> n37
+    n20 --> n37
+    n21 --> n37
+    n22 --> n37
+    n23 --> n37
+    n24 --> n37
+    n25 --> n37
+    n26 --> n37
+    n27 --> n37
+    n28 --> n37
+    n30 --> n37
+    n31 --> n37
+    n32 --> n37
+    n33 --> n37
+    n34 --> n37
+    n35 --> n37
+    n36 --> n37
+    n38 --> n37
+    n39 --> n37
+    n40 --> n37
+    n42 --> n38
     n6 --> n38
-    n7 --> n38
-    n8 --> n38
-    n9 --> n38
-    n10 --> n38
-    n11 --> n38
-    n12 --> n38
-    n13 --> n38
-    n14 --> n38
-    n15 --> n38
-    n16 --> n38
-    n17 --> n38
-    n18 --> n38
-    n19 --> n38
-    n20 --> n38
-    n21 --> n38
-    n22 --> n38
-    n23 --> n38
-    n24 --> n38
-    n25 --> n38
-    n26 --> n38
-    n27 --> n38
-    n28 --> n38
-    n30 --> n38
-    n31 --> n38
-    n32 --> n38
-    n33 --> n38
-    n34 --> n38
-    n35 --> n38
-    n36 --> n38
-    n37 --> n38
-    n39 --> n38
-    n40 --> n38
-    n41 --> n38
-    n43 --> n39
-    n6 --> n39
+    n38 --> n39
+    n23 --> n39
     n39 --> n40
-    n23 --> n40
-    n40 --> n41
-    n21 --> n41
+    n21 --> n40
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1645,7 +1642,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 76 | 29 |
+| Class A | 77 | 29 |
 | Class B | 45 | 10 |
 | Class C | 71 | 98 |
 
@@ -1686,7 +1683,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
-- **PR to merge** [#1523](https://github.com/bondo/tally/issues/1523): M3-24.9&#58; logs under a random id that one write closes, in the rules spike and its script
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
