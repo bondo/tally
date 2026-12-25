@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 424/462 (91%) | 38 |
+| M2 | Inventory lists | 425/463 (91%) | 38 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 424/462 done (91%), 38 open.
+**Progress:** 425/463 done (91%), 38 open.
 
 ### Tasks
 
@@ -936,7 +936,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-289 | Tooling&#58; the orchestrator helpers get agent definitions with only the tools they need | done | none | implementer |  |
 | M2-269 | Story, wireframe and texts&#58; a notice when some lists could not be loaded (docs) | done | none | implementer |  |
 | M2-269.1 | Data&#58; the Lists overview says that one read failed, and when the membership check ended (#1284) | done | M2-269, MO-O26 | implementer |  |
-| M2-269.1.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | ready | M2-269.1, M3-24.6, M2-197.1.3 | implementer |  |
+| M2-269.1.2 | UI state&#58; when the notice that some lists could not be loaded shows, and how a retry ends (#128… | done | M2-269.1, M3-24.6, M2-197.1.3 | implementer |  |
+| M2-269.1.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | ready | M2-269.1, M3-24.6, M2-197.1.3, M2-269.1.2 | implementer |  |
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
 | M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | done | M2-197, M2-199.2 | implementer |  |
@@ -1618,7 +1619,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 87 | 1 | 32 | Inventory lists |
+| M2 | 88 | 1 | 31 | Inventory lists |
 | M3 | 19 | 0 | 18 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
@@ -1626,7 +1627,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 87 | 26 |
-| Class B | 59 | 12 |
+| Class B | 60 | 12 |
 | Class C | 74 | 106 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1665,7 +1666,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1549](https://github.com/bondo/tally/issues/1549): M2-269.1.2&#58; when the notice that some lists could not be loaded shows, and how a retry ends
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
