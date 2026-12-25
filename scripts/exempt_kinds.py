@@ -101,6 +101,8 @@ def without_versions(path: str, text: str) -> Any:
     """The version catalog or package.json with every version replaced, so that two that differ only in versions compare equal."""
 
     def blank(value: Any, pattern: re.Pattern[str]) -> Any:
+        if value == "\0":  # written as an escape, it would stand for any version
+            raise ValueError("a NUL character as a version")
         return "\0" if isinstance(value, str) and pattern.fullmatch(value) else value
 
     if path == CATALOG:
@@ -129,24 +131,43 @@ def installed(packages: Mapping[str, Any], key: str, name: str) -> bool:
         key = key.rpartition("/node_modules/")[0]
 
 
+def needed(entry: Mapping[str, Any]) -> set[str]:
+    """The names a lock entry asks to have installed: every section but "overrides", and no optional peer."""
+    optional = {n for n, meta in entry.get("peerDependenciesMeta", {}).items() if meta.get("optional")}
+    return {n for section in NPM_SECTIONS[:4] for n in entry.get(section, {}) if section != "peerDependencies" or n not in optional}
+
+
+def unflagged(entry: Mapping[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in entry.items() if k not in FLAGS}
+
+
 def from_registry(before: str, after: str) -> None:
-    """An npm lock keeps its root but for versions and every dependency it had installed; every package it gains or changes comes from the
-    registry, under the name it is installed as, with its checksum, and differs at the same version only in FLAGS."""
+    """An npm lock keeps its root but for versions and every dependency it had installed; every package it gains is one something needs,
+    and every one it gains or changes comes from the registry, under the name it is installed as, with its checksum. A version it already
+    had of a package differs only in FLAGS, wherever the lock puts it."""
     a, b = json.loads(before), json.loads(after)
     old, new = a["packages"], b["packages"]
     roots = [without_versions(NPM_MANIFEST, json.dumps(x.get("", {}))) for x in (old, new)]
     if roots[0] != roots[1] or {**a, "packages": 0} != {**b, "packages": 0}:
         raise Unproven(f"{NPM_LOCK} changes more than versions at its root")
+    had: dict[tuple[str, Any], list[dict[str, Any]]] = {}  # (name, version) -> what the old lock says of it
+    for key, entry in old.items():
+        had.setdefault((entry.get("name") or key.rsplit("node_modules/", 1)[-1], entry.get("version")), []).append(unflagged(entry))
+    wanted = set().union(*(needed(entry) for entry in new.values()))
     for key, entry in new.items():
-        for name in {n for section in NPM_SECTIONS[:4] for n in entry.get(section, {})}:  # all but "overrides", which names no install
+        for name in needed(entry):
             if installed(old, key, name) and not installed(new, key, name):
                 raise Unproven(f"{NPM_LOCK}: {name}, which {key or 'the root'} needs, is gone")
         prior = old.get(key)
         if not key or entry == prior:
             continue
-        if prior and prior.get("version") == entry.get("version") and any(prior.get(k) != entry.get(k) for k in {*prior, *entry} - {*FLAGS}):
+        base = key.rsplit("node_modules/", 1)[-1]
+        if not prior and base not in wanted:
+            raise Unproven(f"{NPM_LOCK}: nothing needs the new {key}")
+        name = (prior or {}).get("name") or base  # an alias keeps the name it had
+        same = had.get((name, entry.get("version")))
+        if same and unflagged(entry) not in same:
             raise Unproven(f"{NPM_LOCK}: {key} changes at the same version")
-        name = (prior or {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
         version = str(entry.get("version"))  # checked, or it could be a path to another package's tarball
         url = re.escape(f"https://registry.npmjs.org/{name}/-/{name.rsplit('/', 1)[-1]}-{version}.tgz") if VERSION_RE.fullmatch(version) else "(?!)"
         if not (re.fullmatch(url, str(entry.get("resolved"))) and str(entry.get("integrity")).startswith("sha512-")):

@@ -326,6 +326,20 @@ def harmless(f: File) -> bool:
     return not any(n.startswith(exempt_kinds.WIRING) for n in names) and (kinds == {"doc"} or kinds == {"test"} and f.get("status") != "removed")
 
 
+def swapped_checksum(files: Sequence[File], proven: Sequence[File]) -> str:
+    """Why a merge commit may have swapped a checksum ("" when it cannot): it keeps the shape the proof of a whole file reads, so in a file
+    that holds checksums every changed line of the PR must be one that a commit in `proven` changed. The order of the lines is not checked."""
+    try:
+        for f in (x for x in files if x["filename"] in exempt_kinds.CHECKSUM_FILES):
+            for sign, lines in zip("-+", exempt_kinds.changed_lines(f), strict=True):  # a patch the API left out is not an empty one
+                seen = Counter(x.strip() for g in proven if g["filename"] == f["filename"] for x in diff_lines(g, sign))
+                if Counter(x.strip() for x in lines) - seen:
+                    return f"{f['filename']} has a changed line that no commit changes"
+    except exempt_kinds.Unproven as e:
+        return str(e)
+    return ""
+
+
 def beyond_the_commits(
     api: Api,
     repo: str,
@@ -354,13 +368,6 @@ def beyond_the_commits(
             def with_after(text: str, path: str, after: bool) -> str:
                 return text if after else read(path, False)
 
-            # A checksum swapped by the merge commit keeps the shape the proof of the whole file reads: in a file that holds checksums every
-            # changed line must be one a proven commit changed. changed_lines: a patch the API left out is not an empty one.
-            for f in (x for x in rest if x["filename"] in exempt_kinds.CHECKSUM_FILES):
-                for sign, lines in zip("-+", exempt_kinds.changed_lines(f), strict=True):
-                    seen = Counter(x.strip() for g in [*exempt, *brought] if g["filename"] == f["filename"] for x in diff_lines(g, sign))
-                    if Counter(x.strip() for x in lines) - seen:
-                        raise exempt_kinds.Unproven(f"{f['filename']} has a changed line that no commit changes")
             # The deletions of the whole PR are proven together, against the head; every other file by itself.
             if deleted := [f for f in rest if f.get("status") == "removed"]:
                 exempt_kinds.unused_deletion(deleted, kind_of, read, search)
@@ -449,13 +456,16 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
         seen_test = seen_test or (wrote_test and not label)
     pr_level = test_only_dependencies(files)  # a merge commit's own change shows here only
     rest = [f for f in files if f["filename"] not in pr_level]
+    proven = [f for i in exempt for f in changes[i]]
+    brought = [f for fs, t in zip(changes, test_only, strict=True) for f in fs if f["filename"] in t]
+    # Over all the PR's files: what a test-only dependency takes out of `rest` may hold a checksum of the merge commit's own.
+    if len(own) < len(commits) and (proven or brought) and (problem := swapped_checksum(files, [*proven, *brought])):
+        return "FAIL", f"the PR's whole change is not proven, with a merge commit in it ({problem})"
     if exempt:
         for i in (i for i in range(len(own)) if i not in exempt):
             cut = ["a file list that may be cut off"] * (len(changes[i]) >= exempt_kinds.FILE_LIMIT)
             if other := cut + [f["filename"] for f in changes[i] if f["filename"] not in test_only[i] and not harmless(f)]:
                 return "FAIL", f"commit {own[i]['sha'][:7]} also changes {other[0]}, which is no document or test; {', '.join(taken)}"
-        proven = [f for i in exempt for f in changes[i]]
-        brought = [f for fs, t in zip(changes, test_only, strict=True) for f in fs if f["filename"] in t]
         if problem := beyond_the_commits(api, repo, base, head, rest, proven, brought, len(own) < len(commits), lambda names: search(head, names)):
             return "FAIL", f"{problem}; {', '.join(taken)}"
         return "PASS", f"no commit needs an earlier test (ORCHESTRATION §2.0): {', '.join(taken)}"
