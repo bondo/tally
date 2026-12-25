@@ -144,6 +144,7 @@
     <string name="delete_account_transfer_body">Du er husstandens ejer, og der er andre medlemmer. Gør et andet medlem til husstandens ejer, og slet så din konto. Intet er slettet.</string>
     <string name="delete_account_go_to_household">Gå til husstanden</string>
     <string name="delete_account_password_note">For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.</string>
+    <string name="delete_account_running">Din konto slettes. Det kan tage nogle få minutter.</string>
     <string name="delete_account_failed">Kunne ikke slette din konto. Prøv igen.</string>
     <string name="delete_account_wrong_account">Det er ikke den Google-konto, du loggede ind med.</string>
     <string name="delete_account_sign_in_again">Af hensyn til din sikkerhed skal du logge ind igen og så slette din konto.</string>
