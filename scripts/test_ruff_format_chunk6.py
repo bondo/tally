@@ -92,6 +92,10 @@ CHUNK = [
     # chunk 19 (M6-05.19)
     "check_screenshots",
     "test_state_body",
+    # chunk 20 (M6-05.20)
+    "agent_metrics",
+    # chunk 21 (M6-05.21)
+    "test_spawn_msg",
 ]
 
 
