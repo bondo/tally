@@ -210,7 +210,7 @@ class HomeNoticeTest {
             refused(DeniedWrite.ListFull, "c")
             refused(DeniedWrite.ListFull, "d")
             model.close()
-            home() to forgotten.size shouldBe (OpenListNotice.ListFull to 2)
+            home() to forgotten.size shouldBe (OpenListNotice.NamedListFull("Indkøb") to 2)
             next() to forgotten.drop(2) shouldBe (null to listOf("c", "d"))
         }
 

@@ -59,7 +59,7 @@ class StartLostAfterRestartTest {
     @Test
     fun aSignOutEndsTheCheckAndTheNextHomeStartsOne() = told(1, StartStep.Home, StartStep.SignIn, StartStep.Home)
 
-    /** R1-02 of #1496: a start offline with nothing left to send; also a screen that ended before the message did. */
+    /** R1-02 of #1496: a start the server did not answer; also a screen that ended before the message did. */
     @Test
     fun theNextHomeChecksAgainOnceACheckEndedAsLongAsALossIsNotToldOf() {
         server.unanswered += 1..5
