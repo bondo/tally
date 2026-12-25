@@ -13,7 +13,7 @@ import io.kotest.property.arbitrary.set
 import io.kotest.property.checkAll
 import java.time.Instant
 
-// trace: M2-199.1.1 LIST-06.3 LIST-06.4 LIST-06.6
+// trace: M2-199.1.1 LIST-06.2 LIST-06.6
 
 private fun list(
     id: String,
@@ -48,7 +48,8 @@ class ArchivedListsTest :
                 val put = ListRows.of(split.archived, emptyMap(), "me", emptyMap(), sort)
                 current.map { it.id }.filter { it in archived } shouldBe emptyList()
                 put.map { it.id }.toSet() shouldBe lists.map { it.id }.toSet().intersect(archived)
-                put.filter { it.pinned } shouldBe emptyList()
+                current.filter { it.pinned }.map { it.id }.toSet() shouldBe
+                    lists.map { it.id }.toSet().intersect(pinned - archived)
             }
         }
 
@@ -58,6 +59,8 @@ class ArchivedListsTest :
             canArchive(full.drop(1).toSet(), "new") shouldBe true
             canArchive(full, "new") shouldBe false
             canArchive(full, "i0") shouldBe true
+            canArchive(full + "over", "new") shouldBe false
+            canArchive(emptySet(), "new") shouldBe true
         }
 
         test("a stored field of another type or with one wrong entry reads as none") {
