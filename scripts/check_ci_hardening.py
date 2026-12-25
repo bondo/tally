@@ -40,7 +40,9 @@ Run: python3 -I scripts/check_ci_hardening.py  (exit 1 and one line per problem)
 
 import re
 import sys
+from collections.abc import Callable, Iterator, Set
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -103,25 +105,25 @@ NOT_A_PULL_REQUEST = "github.event_name != 'pull_request'"
 MATRIX_LANGUAGE = "${{ matrix.language }}"
 
 
-def _steps(job):
+def _steps(job: Any) -> list[dict[Any, Any]]:
     return [s for s in (job or {}).get("steps") or [] if isinstance(s, dict)]
 
 
-def _is_use(step, prefix):
+def _is_use(step: dict[Any, Any], prefix: str) -> bool:
     return str(step.get("uses", "")).startswith(prefix)
 
 
-def _code(step):
+def _code(step: dict[Any, Any]) -> str:
     """The commands a step runs (run, and the script of an action that takes one), comment lines removed."""
     text = str(step.get("run", "")) + "\n" + str((step.get("with") or {}).get("script", ""))
     return "\n".join(ln for ln in text.splitlines() if not ln.strip().startswith("#"))
 
 
-def _runs_python(text):
+def _runs_python(text: str) -> bool:
     return bool(PYTHON_WORD.search(text) or GRADLE_PYTHON.search(text))
 
 
-def _needs_python(code, root):
+def _needs_python(code: str, root: Path) -> bool:
     if _runs_python(code):
         return True
     for script in SHELL_SCRIPT.findall(code):
@@ -131,19 +133,21 @@ def _needs_python(code, root):
     return False
 
 
-def _needs_node(code):
+def _needs_node(code: str) -> bool:
     return bool(NODE_WORD.search(code)) or any(s in code for s in NODE_SCRIPTS)
 
 
-def _load(root, name):
+def _load(root: Path, name: str) -> Any:
     return yaml_load.safe_load(ci_jobs.expand((root / name).read_text())) or {}
 
 
-def _ci_names(root):
+def _ci_names(root: Path) -> tuple[str, ...]:
     return (CI_NAME, SLOW_NAME) if (root / SLOW_NAME).is_file() else (CI_NAME,)
 
 
-def _setup_problems(where, steps, prefix, tool, want, version_key, needs, install=None):
+def _setup_problems(
+    where: str, steps: list[dict[Any, Any]], prefix: str, tool: str, want: str, version_key: str, needs: Callable[[str], bool], install: str | None = None
+) -> list[str]:
     first = next((i for i, s in enumerate(steps) if needs(_code(s))), None)
     if first is None:
         return []
@@ -166,9 +170,10 @@ def _setup_problems(where, steps, prefix, tool, want, version_key, needs, instal
     return problems
 
 
-def _logical_lines(text):
+def _logical_lines(text: str) -> list[str]:
     """The requirement lines of a pip file: comments dropped, backslash continuations joined, whitespace collapsed."""
-    out, cur = [], ""
+    out: list[str] = []
+    cur = ""
     for raw in text.splitlines():
         line = re.split(r"(?:^|\s)#", raw, maxsplit=1)[0].strip()
         if not line:
@@ -183,16 +188,16 @@ def _logical_lines(text):
     return out + ([cur] if cur else [])
 
 
-def _norm(name):
+def _norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()  # PEP 503: pip-compile writes PyYAML as pyyaml
 
 
-def requirements_problems(root):
-    problems = []
+def requirements_problems(root: Path) -> list[str]:
+    problems: list[str] = []
     for stem in LOCK_STEMS:
         name_in, name_txt = stem + ".in", stem + ".txt"
         base_in, base_txt = name_in.rsplit("/", 1)[1], name_txt.rsplit("/", 1)[1]
-        pins = {}
+        pins: dict[str, tuple[str, str]] = {}
         if not (root / name_in).is_file():
             problems.append(f"{name_in} is missing (the top-level pins of {base_txt}, which pip-compile --generate-hashes writes)")
         else:
@@ -205,7 +210,7 @@ def requirements_problems(root):
                     problems.append(f"{base_in}: `{ln}` must be an exact pin, name==X.Y.Z")
             if stem.endswith("-ci") and (len(lines) != 1 or not re.fullmatch(r"PyYAML==\d+\.\d+\.\d+", lines[0])):
                 problems.append(f"{base_in} must hold exactly one line, PyYAML==X.Y.Z (the other scripts use the standard library)")
-        locked = {}
+        locked: dict[str, str] = {}
         if not (root / name_txt).is_file():
             problems.append(f"{name_txt} is missing (the hash lock: pip-compile --generate-hashes {base_in})")
             continue
@@ -221,7 +226,7 @@ def requirements_problems(root):
     return problems
 
 
-def _pip_install_problems(where, code):
+def _pip_install_problems(where: str, code: str) -> list[str]:
     return [
         f"{where}: only `{INSTALL_CI}` or `{INSTALL_LINT}` may run pip install (hash-locked, issue 189 item 5), not `{ln.strip()}`"
         for ln in code.splitlines()
@@ -253,12 +258,12 @@ CONTEXT_RE = re.compile(r"\bsecrets\b", re.IGNORECASE)
 CONTEXT_USE_RE = re.compile(r"""\bsecrets\b\s*(?:\.\s*(\w+)|\[\s*'([^']*)'\s*\]|\[\s*"([^"]*)"\s*\])?""", re.IGNORECASE)
 
 
-def _is_upload(step):
+def _is_upload(step: object) -> bool:
     # owner/repo is case-insensitive on GitHub: `Actions/Upload-Artifact@<sha>` uploads too
     return isinstance(step, dict) and str(step.get("uses", "")).lower().startswith("actions/upload-artifact@")
 
 
-def _expressions(node, key=None):
+def _expressions(node: object, key: object = None) -> Iterator[str]:
     """Every expression in a workflow node: the `${{ }}` parts of its strings, and each `if:` (an expression without them)."""
     if isinstance(node, dict):
         for k, v in node.items():
@@ -272,11 +277,11 @@ def _expressions(node, key=None):
         yield from re.findall(r"\$\{\{(.*?)\}\}", node, re.S)
 
 
-def _names_context(node):
+def _names_context(node: object) -> bool:
     return any(CONTEXT_RE.search(e) for e in _expressions(node))
 
 
-def _names_context_name(expression, allowed=frozenset()):
+def _names_context_name(expression: str, allowed: Set[str] = frozenset()) -> bool:
     for use in CONTEXT_USE_RE.finditer(expression):
         name = use.group(1) or use.group(2) or use.group(3)
         if name is None or name.upper() in set(CONTEXT_NAMES) - allowed:
@@ -284,7 +289,7 @@ def _names_context_name(expression, allowed=frozenset()):
     return False
 
 
-def unit_conditions_ok(text):
+def unit_conditions_ok(text: str) -> bool:
     """True when the unit job has no `if:` or continue-on-error of its own and its only conditional step is EXPECTED_REPORTS (for
     scripts/test_ci_scope.py and test_coverage_impact.py). It looks at `if:` and continue-on-error only; secrets are ci_context_problems'."""
     try:
@@ -300,7 +305,7 @@ DROPPED_EVERYWHERE = ("TALLY_TEST_KEYSTORE",)
 DROPPED_IN_CI = ("android.injected.signing", "tally-debug", "GOOGLE_SERVICES_JSON")
 
 
-def debug_apk_problems(root):
+def debug_apk_problems(root: Path) -> list[str]:
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*.y*ml")):
         text = path.read_text()
@@ -311,7 +316,7 @@ def debug_apk_problems(root):
     return problems
 
 
-def ci_context_problems(root):
+def ci_context_problems(root: Path) -> list[str]:
     """ci.yml, ci-slow.yml and guards.yml run repository scripts on pull requests: none names a secret, at the workflow level, in a job or in a step."""
     problems = []
     for path in (*_ci_names(root), GUARDS_NAME):
@@ -322,7 +327,7 @@ def ci_context_problems(root):
     return problems
 
 
-def other_workflow_context_problems(root):
+def other_workflow_context_problems(root: Path) -> list[str]:
     problems = []
     for path in sorted((root / WORKFLOW_DIR).glob("*")):
         if path.suffix not in (".yml", ".yaml") or path.name in (ci_jobs.CI, ci_jobs.SLOW):
@@ -349,7 +354,7 @@ SLOW_CONCURRENCY = {**CONCURRENCY, "group": "ci-slow-${{ github.ref }}"}  # M2-2
 SLOW_ON = {"pull_request": {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}, "workflow_call": None}
 
 
-def slow_problems(root):
+def slow_problems(root: Path) -> list[str]:
     """M2-206: the layout of ci-slow.yml, when it exists. A ready PR starts it and ci.yml calls it on a push to main, so main has one run."""
     if not (root / SLOW_NAME).is_file():
         return []
@@ -374,7 +379,7 @@ def slow_problems(root):
 TOP_LEVEL = {"name", "on", True, "permissions", "concurrency", "env", "jobs"}  # YAML 1.1 reads the key `on` as True
 
 
-def ci_surface_problems(root):
+def ci_surface_problems(root: Path) -> list[str]:
     ci = _load(root, CI_NAME)
     jobs = ci.get("jobs") or {}
     unit = jobs.get("unit") or {}
@@ -409,7 +414,7 @@ def ci_surface_problems(root):
     return problems
 
 
-def workflow_problems(root):
+def workflow_problems(root: Path) -> list[str]:
     problems = []
     for name in (*WORKFLOWS, *_ci_names(root)[1:], CODEQL):
         if name == CODEQL and not (root / name).is_file():
@@ -436,16 +441,16 @@ def workflow_problems(root):
     return problems
 
 
-def _parsed_uses(workflow):
+def _parsed_uses(workflow: Any) -> list[object]:
     """Every `uses` value the YAML parser sees, on jobs (reusable workflows) and on steps, whatever the spelling of the line."""
-    values = []
+    values: list[object] = []
     for job in (workflow.get("jobs") or {}).values():
         values += [job.get("uses")] if isinstance(job, dict) else []
         values += [s.get("uses") for s in _steps(job)]
     return [v for v in values if v is not None]
 
 
-def pin_problems(root):
+def pin_problems(root: Path) -> list[str]:
     """Every `uses:` of a remote action is `owner/repo@<40 hex> # vX.Y` on a line of its own (a local ./ or $/ one has no sha).
     The line rule accepts refs; every `uses` the YAML parser sees must be one of them, so anything the line rule cannot read
     (flow style, quoted key, a value on the next line) fails closed."""
@@ -470,14 +475,14 @@ def pin_problems(root):
     return problems
 
 
-def _codeql_languages(job, init):
+def _codeql_languages(job: dict[Any, Any], init: dict[Any, Any]) -> list[str]:
     raw = str((init.get("with") or {}).get("languages", ""))
     if raw == MATRIX_LANGUAGE:
         return [str(x) for x in ((job.get("strategy") or {}).get("matrix") or {}).get("language") or []]
     return [raw]
 
 
-def _codeql_job_problems(where, job):
+def _codeql_job_problems(where: str, job: dict[Any, Any]) -> tuple[list[str], list[str]]:
     problems = []
     if (job.get("permissions") or {}) != CODEQL_PERMISSIONS:
         got = job.get("permissions")
@@ -513,7 +518,7 @@ def _codeql_job_problems(where, job):
     return problems, langs
 
 
-def codeql_problems(root):
+def codeql_problems(root: Path) -> list[str]:
     path = root / CODEQL
     if not path.is_file():
         return [f"{CODEQL} is missing (advanced CodeQL setup, M1-73, issue 189 item 7)"]
@@ -552,7 +557,7 @@ def codeql_problems(root):
     return problems
 
 
-def _gitleaks_problems(where, code):
+def _gitleaks_problems(where: str, code: str) -> list[str]:
     problems = []
     for flag in ("--proto =https", "--proto-redir =https", "--retry"):
         if flag not in code:
@@ -566,7 +571,7 @@ def _gitleaks_problems(where, code):
     return problems
 
 
-def verify_problems(root):
+def verify_problems(root: Path) -> list[str]:
     lines = [ln.strip() for ln in (root / "scripts/verify.sh").read_text().splitlines() if ln.strip() and not ln.strip().startswith("#")]
     problems = [f"verify.sh has no active step: {want}" for want in VERIFY_STEPS if want not in lines]
     problems += _pip_install_problems("verify.sh", "\n".join(lines))
@@ -576,7 +581,7 @@ def verify_problems(root):
     return problems
 
 
-def adr_problems(root):
+def adr_problems(root: Path) -> list[str]:
     path = root / ADR
     if not path.is_file():
         return [f"ADR missing: {ADR} (issue 189 item 6: Gradle dependency verification is checksum-only)"]
@@ -584,7 +589,7 @@ def adr_problems(root):
     return [f"ADR {ADR} does not mention {p!r}" for p in ADR_PHRASES if p not in text]
 
 
-def problems(root=ROOT):
+def problems(root: str | Path = ROOT) -> list[str]:
     root = Path(root)
     return (
         workflow_problems(root)
@@ -601,7 +606,7 @@ def problems(root=ROOT):
     )
 
 
-def main(root=ROOT):
+def main(root: str | Path = ROOT) -> int:
     found = problems(root)
     for p in found:
         print(f"check_ci_hardening: {p}")

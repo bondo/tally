@@ -259,7 +259,8 @@ private fun ListRowCard(
                 Icon(
                     painterResource(R.drawable.ic_push_pin),
                     stringResource(R.string.lists_pinned),
-                    Modifier.size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
+                    // 16 dp to the chevron (wireframe 03): the Row's spacing and this, so other rows do not move
+                    Modifier.padding(end = Spacing.s).size(Sizes.icon * SMALL_ICON_PERCENT / PERCENT),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }

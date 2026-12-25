@@ -220,6 +220,12 @@ STRICT_MODULES = [
     "test_run_parallel",
     "test_check_nix_shell",
     "status_visual",
+    "check_ci_hardening",
+    "test_process_docs",
+    "test_play_upload",
+    "test_guards_rewrap",
+    "test_docs_check",
+    "test_guard_merge_ready",
 ]
 
 

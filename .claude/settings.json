@@ -18,6 +18,7 @@
     "deny": [
       "mcp__claude-artifacts__*",
       "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__*",
+      "mcp__Claude_Docs__*",
       "mcp__claude-code-remote__create_environment",
       "mcp__claude-code-remote__update_environment",
       "mcp__claude-code-remote__switch_environment",

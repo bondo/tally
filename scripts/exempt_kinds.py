@@ -1,7 +1,8 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
 Kind 1: only version, lock, checksum and licence-list values differ.
-Kind 3: whole Kotlin or Python code files are deleted and no file left mentions a name they declared. A deleted test stays by hand (M2-219.1.2).
+Kind 3: whole Kotlin or Python code files are deleted and no file left mentions a name they declared. A deleted Kotlin test goes with the code
+file it is named after (deleted_tests.py reads it); a deleted Python test stays by hand.
 Kind 4: Kotlin and Python files with the same code, and the same comments that a tool may read, before and after.
 Kind 2: a new library's stub files hold only empty stubs; its dependency lines are read in approve_facts.py (new_library).
 """
@@ -19,6 +20,8 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+import deleted_tests
 
 File = Mapping[str, Any]  # one entry of the commits or PR files API
 Read = Callable[[str, bool], str]  # (path, after) -> the file's text before or after the change
@@ -309,8 +312,14 @@ def declared_names(path: str, text: str) -> set[str]:
     return kotlin_declarations(path, text) | {stem + "Kt"}  # what Java calls the file's top level; the file name itself is no symbol
 
 
-def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> None:
-    """`files` are the commit's files that are no document: all deleted, and nothing left uses them."""
+def tested_file(path: str) -> str:
+    """The code file a Kotlin test file is named after ("" for none)."""
+    m = re.fullmatch(r"(.*)src/(?:test|androidTest)/(.*?)Tests?\.kt", path)
+    return f"{m.group(1)}src/main/{m.group(2)}.kt" if m else ""
+
+
+def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> str:
+    """`files` are the commit's files that are no document: all deleted, and nothing left uses them. Returns the kind, as text."""
     if other := [f["filename"] for f in files if f.get("status") != "removed"]:
         raise Unproven(f"{other[0]} changes beside the deletion")
     texts: dict[str, str] = {}
@@ -319,13 +328,26 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
         if added:
             raise Unproven(f"the patch of {f['filename']} is not a deletion")
         texts[f["filename"]] = "\n".join(removed)
-    if tests := [p for p in texts if kind_of(p) != "code"]:
-        raise Unproven(f"{tests[0]}: a deleted test is not proven yet (M2-219.1.2)")
+    code = [p for p in texts if kind_of(p) == "code"]
+    if not code:
+        raise Unproven("only tests are deleted")
     if by_folder := [p for p in texts if READ_BY_FOLDER & set(p.split("/")[:-1])]:
         raise Unproven(f"{by_folder[0]} is read by its folder, so it can be in use with no mention of a name")
-    wanted = set().union(*(declared_names(p, text) for p, text in texts.items()))
+    names = {p: declared_names(p, texts[p]) for p in code}
+    wanted = set().union(*names.values())
+    for path in (p for p in texts if p not in code):
+        if not path.endswith(".kt"):
+            raise Unproven(f"{path}: only a Kotlin test can be read")
+        if (subject := tested_file(path)) not in names:
+            raise Unproven(f"{path} does not go with the code it tests: no deleted file has its name")
+        package = re.search(r"^package ([\w.]+)", texts[subject], re.M)
+        try:
+            wanted |= deleted_tests.test_names(path, kotlin_tokens(texts[path])[0], names[subject], package.group(1) if package else "")
+        except deleted_tests.Refused as e:
+            raise Unproven(f"{path} {e}") from e
     if used := search(sorted(wanted)):
         raise Unproven(f"{used[0]} still mentions a deleted name")
+    return "kind 3 (unused code deleted with its tests)" if len(code) < len(texts) else "kind 3 (unused code deleted)"
 
 
 def stub_names(path: str, text: str) -> set[str]:
@@ -412,8 +434,7 @@ def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read, sear
             raise Unproven(f"{f['filename']} is renamed")
     code = [f for f in files if kind_of(f["filename"]) != "doc"]
     if any(f.get("status") == "removed" and f["filename"].endswith(TEXT_SUFFIXES) for f in code):
-        unused_deletion(code, kind_of, read, search)
-        return "kind 3 (unused code deleted)"
+        return unused_deletion(code, kind_of, read, search)
     for f in code:
         prove_file(f, read)
     dropped = any(f["filename"] == METADATA and any("<sha" in x for x in changed_lines(f)[0]) for f in files)

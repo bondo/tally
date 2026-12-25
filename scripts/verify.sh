@@ -196,6 +196,7 @@ step exempt-kinds-tests python3 -I scripts/test_exempt_kinds.py
 step approver-rules-tests python3 -I scripts/test_approver_rules.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
 step pr-next-tests python3 -I scripts/test_pr_next.py
+step pr-overlap-tests python3 -I scripts/test_pr_overlap.py
 step review-block-tests python3 -I scripts/test_review_block.py
 step session-sweep-tests python3 -I scripts/test_session_sweep.py
 step session-sweep-script-tests python3 -I scripts/test_session_sweep_script.py

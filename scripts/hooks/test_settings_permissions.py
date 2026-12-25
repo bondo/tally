@@ -9,6 +9,7 @@ or the classifier behaves is NOT tested (see the residual risks in docs/ORCHESTR
 What ORCHESTRATION says about these rules, and that its sections 5, 7 and 8 name no denied tool, is checked in scripts/test_process_docs.py (M2-207).
 Also pins the deny list (M2-287, finding T1 of docs/reviews/tooling-review-1.md): a whole tool name in `deny` takes the tool out of a session's
 context, so the list holds exactly the tools no Tally role uses. The pins cannot show that the context shrinks; a trial cloud session does (the PR).
+The docs connector has two server names, an id and `Claude_Docs`, and a session can start with either, so both are denied (M2-301).
 Owner-only change (CODEOWNERS covers /.claude/ and /scripts/). Run: python3 -I -m unittest discover -s scripts/hooks"""
 
 import fnmatch
@@ -49,10 +50,12 @@ PINNED_ALLOW = frozenset({
 })
 ARTIFACTS_SERVER = "mcp__claude-artifacts"
 DOCS_SERVER = "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c"  # the Claude Docs connector: its server name is this id
+DOCS_SERVER_BY_NAME = "mcp__Claude_Docs"  # the same connector: since 2026-12-25 it also comes up under this name
 REMOTE = "mcp__claude-code-remote__"
 PINNED_DENY = frozenset({
     f"{ARTIFACTS_SERVER}__*",
     f"{DOCS_SERVER}__*",
+    f"{DOCS_SERVER_BY_NAME}__*",
     *(REMOTE + name for name in (
         "create_environment", "update_environment", "switch_environment", "get_environment", "request_credential", "list_computer_folders",
         "request_computer_folder", "confirm_repository_trust", "watch_url", "unwatch_url")),
@@ -302,18 +305,27 @@ class DenyList(unittest.TestCase):
     def test_every_rule_is_a_whole_tool_name(self) -> None:
         """A rule with an argument pattern leaves the tool in the context, which is what this list is there to remove."""
         for rule in self.rules:
-            self.assertRegex(rule, r"^(?:[A-Z][A-Za-z]+|mcp__[a-z0-9-]+__(?:\*|[a-z_]+))$", rule)
+            self.assertRegex(rule, r"^(?:[A-Z][A-Za-z]+|mcp__(?:[a-z0-9-]+|Claude_Docs)__(?:\*|[a-z_]+))$", rule)
 
     def test_checker_rejects_mutations(self) -> None:
         base = sorted(PINNED_DENY)
         for extra in ["Bash", "*", "mcp__*", "mcp__claude-code-remote", "mcp__claude-code-remote__*", "SendMessage", "Agent", "Skill",
-                      "mcp__claude-code-remote__send_later", "mcp__claude-code-remote__list_environments", "Bash(rm *)", "Workflow(*)"]:
+                      "mcp__claude-code-remote__send_later", "mcp__claude-code-remote__list_environments", "Bash(rm *)", "Workflow(*)",
+                      DOCS_SERVER_BY_NAME, f"{DOCS_SERVER_BY_NAME}__batch", "mcp__claude_docs__*", "mcp__Claude*"]:
             self.assertTrue(check_deny(base + [extra]), extra)
         for dropped in base:
             self.assertTrue(check_deny([r for r in base if r != dropped]), dropped)
         self.assertTrue(check_deny(base + [base[0]]), "duplicate")
         self.assertTrue(check_deny([]))
         self.assertEqual(check_deny(base), [])
+
+    # trace: M2-301
+    def test_the_docs_tools_are_denied_under_both_server_names(self) -> None:
+        for server in (DOCS_SERVER, DOCS_SERVER_BY_NAME):
+            for tool in ("batch", "guide", "update", "create", "delete", "read"):
+                self.assertTrue(denies(self.rules, f"{server}__{tool}"), f"{server}__{tool}")
+        for tool in ("mcp__Claude_Docs_Other__read", "mcp__Claude_in_Chrome__navigate", "mcp__claude-code-remote__read_documentation"):
+            self.assertFalse(denies(self.rules, tool), tool)
 
     def test_no_tool_a_role_uses_is_denied(self) -> None:
         allow = [r for r in settings()["permissions"]["allow"] if not r.startswith("Bash(")]
@@ -340,9 +352,11 @@ class DenyList(unittest.TestCase):
         for text, rule in [("call `get_environment` first", REMOTE + "get_environment"), ("use the Workflow tool", "Workflow"),
                            ("mcp__claude-code-remote__watch_url", REMOTE + "watch_url"), ("then publish_version", f"{ARTIFACTS_SERVER}__*"),
                            (f"{DOCS_SERVER}__batch", f"{DOCS_SERVER}__*"), (f"the {ARTIFACTS_SERVER} connector", f"{ARTIFACTS_SERVER}__*"),
-                           ("call delete_artifact", f"{ARTIFACTS_SERVER}__*"), ("db_query it", f"{ARTIFACTS_SERVER}__*")]:
+                           ("call delete_artifact", f"{ARTIFACTS_SERVER}__*"), ("db_query it", f"{ARTIFACTS_SERVER}__*"),
+                           (f"{DOCS_SERVER_BY_NAME}__batch", f"{DOCS_SERVER_BY_NAME}__*")]:
             self.assertTrue(named_in([rule], text), text)
-        for text, rule in [("a CI workflow; Workflows", "Workflow"), ("unwatch_url", REMOTE + "watch_url"), ("guide the batch update", f"{DOCS_SERVER}__*")]:
+        for text, rule in [("a CI workflow; Workflows", "Workflow"), ("unwatch_url", REMOTE + "watch_url"), ("guide the batch update", f"{DOCS_SERVER}__*"),
+                           ("a Claude Docs link; Claude_Docs", f"{DOCS_SERVER_BY_NAME}__*")]:
             self.assertEqual(named_in([rule], text), [], text)
 
 
