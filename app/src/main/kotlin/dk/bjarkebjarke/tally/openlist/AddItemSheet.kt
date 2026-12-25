@@ -14,7 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +52,8 @@ internal data class AddItemSheetState(
     val fields: ItemFieldsState,
     val listFull: Boolean,
     val have: Boolean = false,
+    val addedName: String? = null,
+    val addedCount: Int = 0,
 )
 
 internal data class AddItemSheetActions(
@@ -61,7 +68,7 @@ internal data class AddItemSheetActions(
 /**
  * Wireframes 07 and 23 (ITEM-01): stateless, over plain parameters. The name has focus on open, the last field's
  * keyboard action is Add, and a drag down on the handle is Done. The duplicate hint is quiet and Add stays enabled
- * (ITEM-01.9).
+ * (ITEM-01.9). After an add the name has focus again and a line says what was added, read out by TalkBack.
  */
 @Composable
 internal fun AddItemSheet(
@@ -72,6 +79,12 @@ internal fun AddItemSheet(
     LaunchedEffect(Unit) {
         withFrameNanos {} // the sheet's window attaches its content first
         focus.requestFocus()
+    }
+    // Only an add made while the sheet is shown moves the cursor, not one already there when the screen is recreated
+    var seenAdds by rememberSaveable { mutableIntStateOf(state.addedCount) }
+    SideEffect(state.addedCount) {
+        if (state.addedCount > seenAdds) focus.requestFocus()
+        seenAdds = state.addedCount
     }
     ItemSheet(stringResource(R.string.item_sheet_add_title), actions.onDone) {
         Column(
@@ -94,6 +107,14 @@ internal fun AddItemSheet(
                 focus,
             )
             HaveBox(state.have, actions.onHave)
+            state.addedName?.let {
+                Text(
+                    stringResource(R.string.item_sheet_added, it),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (state.listFull) {
                 Text(
                     stringResource(R.string.item_sheet_full),

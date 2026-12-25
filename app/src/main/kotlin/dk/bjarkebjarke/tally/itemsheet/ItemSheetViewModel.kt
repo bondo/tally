@@ -41,7 +41,10 @@ sealed interface ItemSheetTarget {
     ) : ItemSheetTarget
 }
 
-/** [target] null is no sheet; [errors] are the ones shown, from the last Add or Save. */
+/**
+ * [target] null is no sheet; [errors] are the ones shown, from the last Add or Save. [addedName] is the item the last
+ * Add added, until the next edit; [addedCount] counts the sheet's adds.
+ */
 data class ItemSheetUiState(
     val target: ItemSheetTarget? = null,
     val name: String = "",
@@ -52,6 +55,8 @@ data class ItemSheetUiState(
     val duplicateHint: Boolean = false,
     val listFull: Boolean = false,
     val maxYear: Int = 0,
+    val addedName: String? = null,
+    val addedCount: Int = 0,
 )
 
 /**
@@ -113,14 +118,21 @@ class ItemSheetViewModel(
     // keeps the errors and the full-list message.
     fun setName(text: String) {
         if (text != state.value.name) {
-            state.change(listItems) { copy(name = text, listFull = false, errors = errors.copy(name = null)) }
+            state.change(listItems) {
+                copy(name = text, listFull = false, addedName = null, errors = errors.copy(name = null))
+            }
         }
     }
 
     fun setReleaseYear(text: String) {
         if (text != state.value.releaseYear) {
             state.change(listItems) {
-                copy(releaseYear = text, listFull = false, errors = errors.copy(releaseYear = null))
+                copy(
+                    releaseYear = text,
+                    listFull = false,
+                    addedName = null,
+                    errors = errors.copy(releaseYear = null),
+                )
             }
         }
     }
@@ -128,7 +140,12 @@ class ItemSheetViewModel(
     fun setReReleaseYear(text: String) {
         if (text != state.value.reReleaseYear) {
             state.change(listItems) {
-                copy(reReleaseYear = text, listFull = false, errors = errors.copy(reReleaseYear = null))
+                copy(
+                    reReleaseYear = text,
+                    listFull = false,
+                    addedName = null,
+                    errors = errors.copy(reReleaseYear = null),
+                )
             }
         }
     }
@@ -144,11 +161,20 @@ class ItemSheetViewModel(
             val added = items.add(target.listId, fields, sheet.have)
             when {
                 added is ItemAdd.Added -> {
-                    state.change(listItems) { copy(name = "", releaseYear = "", reReleaseYear = "", have = false) }
+                    state.change(listItems) {
+                        copy(
+                            name = "",
+                            releaseYear = "",
+                            reReleaseYear = "",
+                            have = false,
+                            addedName = fields.name,
+                            addedCount = addedCount + 1,
+                        )
+                    }
                 }
 
                 added == ItemAdd.ListFull -> {
-                    state.change(listItems) { copy(listFull = true) }
+                    state.change(listItems) { copy(listFull = true, addedName = null) }
                 }
             } // Failed, or a refusal the draft check rules out: the text stays
         }
@@ -202,7 +228,7 @@ private fun MutableStateFlow<ItemSheetUiState>.valid(
         }
 
         is ItemDraftCheck.Invalid -> {
-            change(listItems) { copy(errors = check.errors) }
+            change(listItems) { copy(errors = check.errors, addedName = null) }
             null
         }
     }
