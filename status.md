@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 432/476 (90%) | 44 |
+| M2 | Inventory lists | 433/476 (90%) | 43 |
 | M3 | Undo, redo and a log of changes | 29/64 (45%) | 35 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 432/476 done (90%), 44 open.
+**Progress:** 433/476 done (90%), 43 open.
 
 ### Tasks
 
@@ -976,7 +976,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | done | M2-219.1.1 | implementer |  |
 | M2-219.1.3 | Tooling&#58; approve_facts.py follows helpers and private fakes in a deleted test | ready | M2-219.1.2 | implementer |  |
 | M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 | done | M2-219.1.1 | implementer |  |
-| M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | in progress | M2-219.2 | implementer | [#1574](https://github.com/bondo/tally/issues/1574) |
+| M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | done | M2-219.2 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1027,12 +1027,11 @@ flowchart LR
     n40["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n41["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n42["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n43["M2-219.2.1 Tooling: approve_facts.py closes the ga… (in progress)"]:::progress
-    n44["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n45["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n46["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n45["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n43 --> n1
     n44 --> n1
-    n45 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1075,7 +1074,6 @@ flowchart LR
     n40 --> n6
     n41 --> n6
     n42 --> n6
-    n43 --> n6
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1086,7 +1084,7 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n46 --> n17
+    n45 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
@@ -1338,7 +1336,7 @@ flowchart LR
 | M4-02 | Start gate&#58; M3 is done and the review of the M4 plan is clean | blocked | M4-01, all of M3 | process |  |
 | M4-03 | Wireframes and flow for packing lists and trips (docs) | blocked | M4-O1, M4-02 | planner |  |
 | M4-O2 | Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TR… | owner to-do | M4-03, M4-04 | owner |  |
-| M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | blocked | M4-O1, M4-02 | implementer |  |
+| M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | in progress | M4-O1, M4-02 | implementer | [#1584](https://github.com/bondo/tally/issues/1584) |
 | M4-05 | Test&#58; a list of a type this app does not know harms nothing | blocked | M4-02 | implementer |  |
 | M4-05.1 | Domain&#58; how many of each thing a trip needs | blocked | M4-04 | implementer |  |
 | M4-06 | Rules 1&#58; the items of packing lists and trips, with their number fields | blocked | M4-04, M4-05 | implementer |  |
@@ -1370,7 +1368,7 @@ flowchart LR
     n0["M4-02 Start gate: M3 is done and the review… (blocked)"]:::blocked
     n1["M4-03 Wireframes and flow for packing list… (blocked)"]:::blocked
     n2["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
-    n3["M4-04 PLAN and stories follow the M4 plan a… (blocked)"]:::blocked
+    n3["M4-04 PLAN and stories follow the M4 plan a… (in progress)"]:::progress
     n4["M4-05 Test: a list of a type this app does no… (blocked)"]:::blocked
     n5["M4-05.1 Domain: how many of each thing a tri… (blocked)"]:::blocked
     n6["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
@@ -1660,7 +1658,7 @@ flowchart LR
 |---|---|---|
 | Class A | 90 | 24 |
 | Class B | 62 | 12 |
-| Class C | 78 | 107 |
+| Class C | 79 | 107 |
 
 Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 
@@ -1701,7 +1699,7 @@ Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +36
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +35
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
