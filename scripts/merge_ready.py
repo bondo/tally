@@ -1129,6 +1129,7 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
         return 1
     api = api or GhApi()
     resolve = resolver or ls_remote_resolver()
+
     def full():
         return evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge, facts_run)
 
@@ -1141,7 +1142,7 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
                 if unknown_until is None:
                     unknown_until = min(clock() + UNKNOWN_SECONDS, deadline)
                 if clock() >= unknown_until:
-                    problems.append(f"timed out waiting for GitHub to compute mergeable_state (at most {UNKNOWN_SECONDS}s)")
+                    problems.append("timed out waiting for GitHub to compute mergeable_state")
                     break
                 sleep(max(0, min(UNKNOWN_POLL, unknown_until - clock())))
                 pr, problems = full()
