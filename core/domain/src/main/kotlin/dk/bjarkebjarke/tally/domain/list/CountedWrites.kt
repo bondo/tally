@@ -67,6 +67,9 @@ sealed interface ServerView {
     /** The list is gone, being deleted (L4) or no longer readable (stop sharing, removal, household deleted). */
     data object Unreadable : ServerView
 
+    /** The server gave no answer, however often it was asked (M2-322): nothing is known of the list or the item. */
+    data object Unanswered : ServerView
+
     /**
      * The list's stored [itemCount] and the item's `have`, null when the item does not exist. Not [editable]: the
      * list's `schemaVersion` is newer than this app knows (LIST-01.8, [ListSchema.editable]), so nothing more is sent.

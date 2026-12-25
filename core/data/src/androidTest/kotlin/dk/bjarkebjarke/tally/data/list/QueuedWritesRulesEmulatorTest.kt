@@ -47,11 +47,13 @@ import org.junit.runner.RunWith
 import java.time.Year
 import java.time.ZoneOffset
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 // trace: M2-79.1
 // trace: M2-79 SYNC-02.6
 // trace: M2-177 LIST-01.8
 // trace: M2-192 LIST-01.8
+// trace: M2-322
 
 /**
  * M2-79 (docs/TESTING.md section 10, V4) on the emulators: Ann queues writes offline on her list shared with her
@@ -380,6 +382,39 @@ class QueuedWritesRulesEmulatorTest {
             val add = ResentAdd(listId, milk, CommitSeams().checkSeconds) { TaskCompletionSource<ServerView>().task }
             add.lands()
             add.assertGivenBack(RENAMED, updates = 2)
+        }
+
+    // M2-322, finding 1 of the second code review (#1207): Ann deletes Milk offline while Bob ticks it. Her delete is
+    // refused and the connection drops before the server is read: read again once it is back, the delete lands.
+    @Test
+    fun aRefusedDeleteWhoseReadBackLosesTheConnectionIsSentAgainOnceItIsBack() =
+        onSharedList { listId, milk ->
+            val asked = CompletableDeferred<Unit>()
+            val first = TaskCompletionSource<ServerView>()
+            val again = AtomicInteger()
+            val seams =
+                CommitSeams({ store, list, item ->
+                    if (asked.complete(Unit)) {
+                        first.task
+                    } else {
+                        on.session.serverView(store, list, item).also { again.incrementAndGet() }
+                    }
+                })
+            val former = FirestoreFormerMembers(on.session, on.auth)
+            val phone = FirestoreItems(on.session, on.auth, { YEAR }, former, seams) { kinds.trySend(it) }
+            assertEquals(ItemDelete.Deleted::class, phone.delete(listId, milk.id)::class)
+            ticked(listId, milk.id, ListSchema.KNOWN_VERSION)
+            db.enableNetwork().await()
+            withTimeout(WAIT_MS) { asked.await() } // the delete was denied and its read-back asked for
+            db.disableNetwork().await()
+            first.setException(FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE))
+            assertNull(withTimeoutOrNull(QUIET_MS) { kinds.receive() })
+            assertEquals(0, again.get()) // a transaction reaches the emulator here: the read waits for the connection
+            db.enableNetwork().await()
+            classified(DeniedWrite.Stale)
+            on.assertCountsEqualARecount(listId, 0, 0)
+            assertEquals(1, again.get())
+            assertEquals(emptyList<ItemDenial>(), told.value)
         }
 
     // A list being deleted is no read-only list: the lost list is told of (SYNC-02.4), not a dropped change.

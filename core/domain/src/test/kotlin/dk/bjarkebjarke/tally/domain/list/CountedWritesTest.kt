@@ -29,6 +29,7 @@ import io.kotest.property.checkAll
 // trace: M2-06
 // trace: M2-79.1
 // trace: M2-177 LIST-01.8
+// trace: M2-322 SYNC-02.6
 
 private val anyChange: Arb<ItemChange> =
     Arb.choice(
@@ -89,6 +90,29 @@ class CountedWritesTest :
                 CountedWrites.classify(batch, ServerView.Readable(count, have), LaterChanges.of(later)) shouldNotBe
                     AccessLost
             }
+        }
+
+        // M2-322, property: nothing is known of the list or the item, so a change still wanted is told of as not saved,
+        // whatever it is and however often it was sent; one restated since is not.
+        test("a denial the server never explained is Rejected and shown, unless superseded") {
+            checkAll(anyChange, Arb.boolean().orNull(), Arb.list(anyChange, 0..3)) { change, planned, laters ->
+                CountedWrites.batch(change, planned)?.let { batch ->
+                    val later = laterOf(laters)
+                    val restated =
+                        when (change) {
+                            is SetHave -> later.have || later.deleted
+                            is Edit -> later.deleted || later.fields.containsAll(change.fields)
+                            is Delete -> laters.isNotEmpty()
+                            is Create -> laters.lastOrNull() is Delete
+                        }
+                    withClue("$batch, later: $laters") {
+                        CountedWrites.classify(batch, ServerView.Unanswered, later) shouldBe
+                            if (restated) Superseded else Rejected
+                    }
+                }
+            }
+            (1..CountedWrites.MAX_SENDS).map { CountedWrites.after(Rejected, it, editable = false) } shouldBe
+                List(CountedWrites.MAX_SENDS) { AfterDenial.Show }
         }
 
         // Benign: a double tick, untick, delete or Undo. Removed: PLAN 3.2's "this item was removed". Stale: a delete

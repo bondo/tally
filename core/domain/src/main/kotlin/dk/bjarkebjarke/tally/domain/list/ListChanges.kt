@@ -66,7 +66,9 @@ class ListChanges {
         number: Long,
         change: ListChange,
         server: String?,
+        answered: Boolean = true,
     ): DeniedWrite {
+        check(answered) { "M2-322: not built yet" }
         val later = last[listId]?.takeIf { it.first > number }
         return when {
             later != null && later.second == null -> Superseded
