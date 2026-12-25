@@ -9,12 +9,14 @@ import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
+import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.list.DataStoreListSortStore
 import dk.bjarkebjarke.tally.list.ListModule
@@ -43,6 +45,10 @@ object ListTestModule {
     @Provides
     @Singleton
     fun items(session: FirestoreSession): Items = FirestoreItems(session)
+
+    @Provides
+    @Singleton
+    fun pinnedLists(session: FirestoreSession): PinnedLists = FirestorePinnedLists(session)
 
     @Provides
     @Singleton

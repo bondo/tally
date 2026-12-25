@@ -7,7 +7,10 @@ Usage: python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> 
                      fail-closed since #15 comment 7058755858: any other path is owner-only
         owner-batch  any paths, but only a PR the owner's batch approval lists (--approval, the id of that comment on the state issue; D1 and D2 of #229)
   --wait  while required checks are pending or not reported yet, poll them (WAIT_POLL s, up to WAIT_SECONDS) instead of refusing; anything else in the
-          first evaluation refuses at once. The full evaluation runs again when the checks stop pending, and before any merge
+          first evaluation refuses at once, a lone `unknown` state (below) excepted. The full evaluation runs again when the checks stop pending, and before
+          any merge
+  GitHub reports mergeable_state `unknown` for some seconds after another merge. While that is the only reason, the full evaluation runs again every
+  UNKNOWN_POLL s for at most UNKNOWN_SECONDS, with and without --wait (never past --wait's own limit); then it refuses.
 
 Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
@@ -80,6 +83,8 @@ STATE_PAGE, STATE_MAX_PAGES = 100, 20  # items per page of the issues list, and 
 TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 # --wait: how long to wait for required checks, and the poll interval. A foreground call is cut off at 600 s (#1023), so the script gives up first.
 WAIT_SECONDS, WAIT_POLL = 480, 30  # the rest of the 600 s is for the full evaluation before a merge
+# M2-291: how long to wait while `mergeable_state is unknown` is the only reason (GitHub computes it for some seconds after a merge), and how often.
+UNKNOWN_SECONDS, UNKNOWN_POLL = 60, 5
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
 # An explicit list of working drafts (R3-01): naming, docs/reviews/ and other owner-decided or gate docs are owner-only. A new draft needs an owner merge here.
@@ -1067,11 +1072,17 @@ KINDS = {"working-draft-docs", "tasks-sync", "dependabot", "general", "owner-bat
 
 PENDING_RE = re.compile(r"^required check .*: (?:pending|missing)")
 STATE_WAIT_RE = re.compile(r"^mergeable_state is (?:blocked|unknown|unstable),")
+UNKNOWN_RE = re.compile(r"^mergeable_state is unknown,")
 
 
 def only_waiting(problems):
     """True if every reason is a required check that is pending or not reported yet (the state is blocked meanwhile): worth waiting for."""
     return any(PENDING_RE.match(p) for p in problems) and all(PENDING_RE.match(p) or STATE_WAIT_RE.match(p) for p in problems)
+
+
+def only_unknown(problems):
+    """True if GitHub has not computed mergeable_state yet and nothing else is wrong: worth evaluating again (M2-291)."""
+    return bool(problems) and all(UNKNOWN_RE.match(p) for p in problems)
 
 
 def pending_only(api, repo, sha):
@@ -1118,10 +1129,27 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
         return 1
     api = api or GhApi()
     resolve = resolver or ls_remote_resolver()
+
+    def full():
+        return evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge, facts_run)
+
     try:
         deadline = clock() + WAIT_SECONDS
-        pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge, facts_run)
-        while problems and wait and only_waiting(problems):
+        pr, problems = full()
+        unknown_until = None  # set while `unknown` is the only reason
+        while problems:
+            if only_unknown(problems):
+                if unknown_until is None:
+                    unknown_until = min(clock() + UNKNOWN_SECONDS, deadline)
+                if clock() >= unknown_until:
+                    problems.append("timed out waiting for GitHub to compute mergeable_state")
+                    break
+                sleep(max(0, min(UNKNOWN_POLL, unknown_until - clock())))
+                pr, problems = full()
+                continue
+            if not (wait and only_waiting(problems)):
+                break
+            unknown_until = None  # a later `unknown`, after the checks, gets its own minute
             if clock() >= deadline:
                 problems.append(f"timed out after {WAIT_SECONDS}s waiting for the required checks")
                 break
@@ -1130,7 +1158,7 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
             if pending:  # the state reason of the last full evaluation stays with them
                 problems = [p for p in problems if STATE_WAIT_RE.match(p)] + pending
             else:  # nothing pending any more: everything again before any merge
-                pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge, facts_run)
+                pr, problems = full()
         if problems:
             for p in problems:
                 print(f"merge_ready: refused PR {n}: {p}", file=err)
