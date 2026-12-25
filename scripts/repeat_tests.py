@@ -116,6 +116,22 @@ def verdict(output: str, first: str, second: str) -> str | None:
     return None
 
 
+def never_ran(output: str) -> bool:
+    """Whether a run that did not pass never put the pair to the test: it did not start, or it finished with no test failing."""
+    if "INSTRUMENTATION_" not in output or "INSTRUMENTATION_FAILED" in output:
+        return True
+    lines = output.splitlines()
+    failed = any(line.strip() in ("INSTRUMENTATION_STATUS_CODE: -1", "INSTRUMENTATION_STATUS_CODE: -2") for line in lines)
+    return "INSTRUMENTATION_CODE: -1" in lines and not failed
+
+
+def _device_gone(adb: Adb) -> bool:
+    try:
+        return adb(["get-state"], RUN_S)[0] != 0
+    except subprocess.TimeoutExpired:
+        return True
+
+
 def _evidence(adb: Adb, out: Path, output: bytes) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "instrument.txt").write_bytes(output)
@@ -143,11 +159,13 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
             output = adb(command, RUN_S)[1]
             text = output.decode(errors="replace")
             problem = verdict(text, config.first, config.second)
+            broken = problem is not None and never_ran(text)
             if "INSTRUMENTATION_" not in text:
-                broken, problem = True, f"am instrument did not run: {text.strip()[-200:]!r}"
+                problem = f"am instrument did not run: {text.strip()[-200:]!r}"
         except subprocess.TimeoutExpired as e:
             output, problem = e.output or b"", f"the run did not end within {RUN_S} s"
         if problem:
+            broken = broken or _device_gone(adb)
             _evidence(adb, out, output)
             return Outcome(passed, problem, broken)
         passed += 1
