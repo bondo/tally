@@ -48,8 +48,13 @@ internal fun PasswordTextField(
         if (!state.text.contentEquals(value)) state.setTextAndPlaceCursorAtEnd(value)
     }
     val report by rememberUpdatedState(onChange)
-    // Runs for the user's edits only, so a value taken over above is not reported back.
-    val reportEdits = remember { InputTransformation { report(asCharSequence().toString()) } }
+    // Runs for the user's input only, so a value taken over above is not reported back. A moved cursor is input too.
+    val reportEdits =
+        remember {
+            InputTransformation {
+                if (!asCharSequence().contentEquals(originalText)) report(asCharSequence().toString())
+            }
+        }
     OutlinedSecureTextField(
         state,
         modifier.fillMaxWidth(),
