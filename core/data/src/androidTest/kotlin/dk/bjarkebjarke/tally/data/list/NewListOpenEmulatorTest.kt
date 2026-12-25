@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -93,8 +94,7 @@ class NewListOpenEmulatorTest {
             saved(id, milk, "Oat milk", true)
             saved(id, eggs, "Brown eggs", false)
             answer.setResult(Unit)
-            new.settled()
-            new.assertThere(id, listOf("Oat milk", "Brown eggs"), have = 1)
+            sent(id, listOf("Oat milk", "Brown eggs"), have = 1)
             shown.untilItems("Oat milk", "Brown eggs")
         }
 
@@ -113,8 +113,7 @@ class NewListOpenEmulatorTest {
                     ?.haveCount,
             ) // as the home shows it, with no item
             db.enableNetwork().await()
-            new.settled()
-            new.assertThere(id, listOf("Oat milk"), have = 1)
+            sent(id, listOf("Oat milk"), have = 1)
         }
 
     // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
@@ -135,8 +134,7 @@ class NewListOpenEmulatorTest {
             saved(id, milk.copy(name = "Oat milk", have = true), "Soy milk", false)
             check.setException(NewListItemsEmulatorTest.OFFLINE)
             db.enableNetwork().await()
-            new.settled()
-            new.assertThere(id, listOf("Soy milk"), have = 0)
+            sent(id, listOf("Soy milk"), have = 0)
         }
 
     // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
@@ -147,8 +145,7 @@ class NewListOpenEmulatorTest {
             saved(id, milk, "Oat milk", true)
             new.read = TaskCompletionSource<Unit>().also { it.setException(NewListItemsEmulatorTest.OFFLINE) }
             answer.setResult(Unit)
-            new.settled()
-            new.assertThere(id, listOf("Oat milk"), have = 1)
+            sent(id, listOf("Oat milk"), have = 1)
         }
 
     // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
@@ -161,8 +158,7 @@ class NewListOpenEmulatorTest {
             until { new.readBacks == 1 }
             saved(id, milk, "Oat milk", true)
             read.setResult(Unit)
-            new.settled()
-            new.assertThere(id, listOf("Oat milk"), have = 1)
+            sent(id, listOf("Oat milk"), have = 1)
         }
 
     // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
@@ -179,8 +175,18 @@ class NewListOpenEmulatorTest {
             until { new.on.session.cachedItem(id, milk.id) != null }
             saved(id, milk.copy(have = true), "Milk", false)
             db.enableNetwork().await()
-            new.settled()
-            new.assertThere(id, listOf("Milk"), have = 0)
+            sent(id, listOf("Milk"), have = 0)
+        }
+
+    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    @Test // denied with the list, and left out as the item is so already
+    fun aTickAndItsUntickOfARefusedListAreNotKeptOnceItIsSentAgain() =
+        madeOffline { id, _ ->
+            val milk = new.add(id, "Milk")
+            listOf(true, false).forEach { assertEquals(ItemTick.Queued, new.items.setHave(id, milk, it)) }
+            assertEquals(ListRename.Renamed, new.lists.rename(id, "Films"))
+            new.online()
+            sent(id, listOf("Milk"), have = 0)
         }
 
     // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-02.6
@@ -206,8 +212,7 @@ class NewListOpenEmulatorTest {
         openWhileRefused { id, shown, answer ->
             new.add(id, "Eggs")
             answer.setResult(Unit)
-            new.settled()
-            new.assertThere(id, listOf("Milk", "Eggs"), have = 0)
+            sent(id, listOf("Milk", "Eggs"), have = 0)
             EmulatorRest.commitAsAdmin(
                 JSONObject().put("delete", EmulatorRest.document("lists/$id/items/${milk.id}")),
                 update("lists/$id", "itemCount" to int(1)),
@@ -279,6 +284,24 @@ class NewListOpenEmulatorTest {
         name: String,
         have: Boolean,
     ) = assertEquals(ItemSave.Saved, new.items.save(id, opened, ItemFields(name), have))
+
+    /**
+     * Every change was sent, or found not needed: [names] are there, nothing is told of, and nothing is kept once the
+     * server tells of the list again.
+     */
+    private suspend fun sent(
+        id: String,
+        names: List<String>,
+        have: Long,
+    ) {
+        new.settled()
+        new.assertThere(id, names, have)
+        EmulatorRest.commitAsAdmin(update("lists/$id", "name" to str("Renamed")), idempotent = true)
+        until {
+            new.on.session.keptLists.kept.value
+                .isEmpty()
+        }
+    }
 
     private suspend fun until(test: suspend () -> Boolean) = withTimeout(WAIT_MS) { while (!test()) delay(POLL_MS) }
 
