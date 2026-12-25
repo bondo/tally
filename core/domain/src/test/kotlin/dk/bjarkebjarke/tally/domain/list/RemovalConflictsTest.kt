@@ -27,6 +27,77 @@ private val REMOVAL = Remove(SEEN, mine = false)
 /** A removal of mine through a conflict; the helpers and the edits are in [ConflictsTest]. */
 class RemovalConflictsTest :
     FunSpec({
+        test("H5: an item that she renamed and ticked, removed unseen, comes back as she left it, also in two steps") {
+            for (undone in listOf(false, true)) {
+                for ((name, had) in listOf(OAT to true, OAT to false, MILK to true)) {
+                    val world = World()
+                    if (name == OAT) world.by(ANNA, MILK, rename(MILK, OAT))
+                    if (had) world.by(ANNA, MILK, SetHave(true))
+                    val mine = world.offline(REMOVAL)
+                    if (undone) world.offline(Add(SEEN), undoes = mine)
+                    world.stacks().undo.forEach { (it.half to it.by) shouldBe (ConflictHalf.Other to setOf(ANNA)) }
+                    world.all() shouldBe List(if (undone && name == OAT && had) 2 else 1) { name }
+                    world.values(MILK) shouldBe ItemValues(ItemFields(name), had, SEEN.createdAt)
+                    world.all(undo = false).last() shouldBe "(removed)"
+                    world.all()
+                    world.values(MILK) shouldBe ItemValues(ItemFields(name), had, SEEN.createdAt)
+                }
+            }
+        }
+
+        test(
+            "H4: offline I remove the item, undo and redo that, and she wrote it again: her first value is not shown",
+        ) {
+            for ((first, second) in listOf(
+                rename(MILK, OAT) to rename(MILK, "Soy milk"),
+                SetHave(true).let { it to it },
+            )) {
+                val world = World()
+                world.by(ANNA, MILK, first)
+                val mine = world.offline(REMOVAL)
+                world.offline(Add(SEEN), undoes = mine)
+                world.by(ANNA, MILK, second)
+                world.offline(REMOVAL, redoes = mine)
+                repeat(2) {
+                    world.all() shouldBe listOf(MILK) // that her second one is shown first is for M3-11.1.3
+                    world.values(MILK) shouldBe SEEN
+                    world.all(undo = false)
+                }
+            }
+        }
+
+        test("H4: offline I remove the item and undo that, she renames it again: her tick is shown all the same") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.by(ANNA, MILK, SetHave(true))
+            world.offline(Add(SEEN), undoes = world.offline(REMOVAL))
+            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
+            world.all() shouldBe listOf("${StepPlan.ChangedSince}", "Soy milk")
+            world.values(MILK).have shouldBe true
+        }
+
+        test(
+            "H2: both my phones tap Redo at once after an early Undo and the one that showed her name: it counts once",
+        ) {
+            for ((change, undo) in listOf(REMOVAL to Add(SEEN), rename(MILK, SKIMMED) to rename(SKIMMED, MILK))) {
+                val world = World()
+                world.by(ANNA, MILK, rename(MILK, OAT))
+                val mine = world.offline(change)
+                world.offline(undo, undoes = mine)
+                world.tap()
+                val seen = world.clock
+                repeat(2) {
+                    world.by(
+                        ME,
+                        MILK,
+                        rename(OAT, MILK),
+                        seen,
+                    ) { entry -> entry.copy(redoes = mine, half = ConflictHalf.Other) }
+                }
+                world.all(undo = false) shouldBe listOf(if (change == REMOVAL) "(removed)" else SKIMMED)
+            }
+        }
+
         test("H4: her name and tick were shown in two Undos, she unticks it: Redo puts the name back once") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
@@ -86,6 +157,21 @@ class RemovalConflictsTest :
                     world.all()
                     world.name() shouldBe OAT
                     world.all(undo = false).last() shouldBe "(removed)"
+                }
+            }
+        }
+
+        test("H2: the same Undo or Redo of a removal, from both my phones at once, changes no step") {
+            for (undo in listOf(true, false)) {
+                for (early in listOf(false, true)) {
+                    val world = World()
+                    world.by(ANNA, MILK, rename(MILK, OAT))
+                    val mine = world.offline(REMOVAL)
+                    if (early) world.offline(Add(SEEN), undoes = mine) else world.tap()
+                    if (!undo) world.all(undo = false)
+                    val again = world.mine.last().let { it.copy(id = "${it.id}a", at = it.at!!.plusMillis(1)) }
+                    val stacks = History.stacks(world.mine + again, others = mapOf(ANNA to world.annas))
+                    stacks shouldBe world.stacks()
                 }
             }
         }

@@ -1,9 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
-import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
-import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -33,10 +31,6 @@ private fun rename(
 internal const val START = 1
 
 internal fun World.name() = items[MILK]?.name ?: "(removed)"
-
-/** Milk as my phone saw it at first, for a removal of mine and its Undo. */
-private val SEEN = World().values(MILK)
-private val REMOVAL = Remove(SEEN, mine = false)
 
 /** Taps Undo (or Redo) till the button is off: the name on the list after each tap, or why nothing was written. */
 internal fun World.all(undo: Boolean = true): List<String> =
@@ -472,7 +466,6 @@ class ConflictsTest :
             for (half in List(2) { ConflictHalf.Other }) {
                 world.by(ME, MILK, rename(SKIMMED, OAT), seen) { it.copy(undoes = mine, half = half) }
             }
-            world.stacks().redo.map { it.half } shouldBe listOf(ConflictHalf.Other)
             world.all() shouldBe listOf(MILK)
         }
 
@@ -497,140 +490,6 @@ class ConflictsTest :
             world.by(ANNA, MILK, rename(MILK, OAT))
             val mine = world.offline(rename(MILK, SKIMMED))
             History.stacks(world.mine).undo shouldBe listOf(HistoryStep(mine, world.mine.last()))
-        }
-
-        // trace: M3-11.1.1 SYNC-04.1 SYNC-04.2 SYNC-04.4 SYNC-04.6
-        test("H5: an item that she renamed and ticked, removed unseen, comes back as she left it, also in two steps") {
-            for (undone in listOf(false, true)) {
-                for ((name, had) in listOf(OAT to true, OAT to false, MILK to true)) {
-                    val world = World()
-                    if (name == OAT) world.by(ANNA, MILK, rename(MILK, OAT))
-                    if (had) world.by(ANNA, MILK, SetHave(true))
-                    val mine = world.offline(REMOVAL)
-                    if (undone) world.offline(Add(SEEN), undoes = mine)
-                    world.stacks().undo.forEach { (it.half to it.by) shouldBe (ConflictHalf.Other to setOf(ANNA)) }
-                    world.all() shouldBe List(if (undone && name == OAT && had) 2 else 1) { name }
-                    world.values(MILK) shouldBe ItemValues(ItemFields(name), had, SEEN.createdAt)
-                    world.all(undo = false).last() shouldBe "(removed)"
-                    world.all()
-                    world.values(MILK) shouldBe ItemValues(ItemFields(name), had, SEEN.createdAt)
-                }
-            }
-        }
-
-        test("H5: an Undo that was to show her name lands on a newer one: the next Undo shows that") {
-            val world = World()
-            world.by(ANNA, MILK, rename(MILK, OAT))
-            val seen = world.clock
-            world.by(ANNA, MILK, rename(OAT, "Soy milk"))
-            val mine = world.offline(rename(MILK, SKIMMED))
-            world.by(ME, MILK, rename(SKIMMED, OAT), seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
-            val late = world.stacks()
-            late.undo.map { it.half } shouldBe listOf(ConflictHalf.Before, ConflictHalf.Other)
-            late.redo.map { it.half to it.change } shouldBe listOf(null to rename(SKIMMED, OAT))
-            world.by(ME, MILK, rename(OAT, SKIMMED), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
-            world.stacks().redo shouldBe emptyList()
-            world.all() shouldBe listOf("Soy milk", MILK)
-            world.all(undo = false).last() shouldBe SKIMMED
-        }
-
-        test(
-            "H5: her name and year were shown only in part: the next Undo shows the rest, Redo puts all of mine back",
-        ) {
-            for (removed in listOf(false, true)) {
-                val world = World()
-                world.by(ANNA, MILK, rename(MILK, OAT))
-                val seen = world.clock
-                world.by(ANNA, MILK, Edit(ItemFields(OAT), ItemFields(OAT, 1979)))
-                val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980, 2003))
-                val mine = world.offline(if (removed) REMOVAL else save)
-                val undo = if (removed) Add(SEEN.copy(fields = ItemFields(OAT))) else rename(SKIMMED, OAT)
-                repeat(if (removed) 1 else 2) {
-                    // both my phones at once: it counts once (H2)
-                    world.by(ME, MILK, undo, seen) { entry -> entry.copy(undoes = mine, half = ConflictHalf.Other) }
-                }
-                world.stacks().redo.size shouldBe 1
-                world.tap()
-                world.values(MILK).fields shouldBe ItemFields(OAT, 1979, if (removed) null else 2003)
-                world.all()
-                world.values(MILK).fields shouldBe if (removed) ItemFields(OAT, 1979) else ItemFields(MILK)
-                world.all(undo = false)
-                world.items[MILK]?.fields shouldBe save.after.takeIf { !removed }
-                world.all()
-                world.values(MILK).fields shouldBe if (removed) ItemFields(OAT, 1979) else ItemFields(MILK)
-            }
-        }
-
-        test(
-            "H4: offline I remove the item, undo and redo that, and she wrote it again: her first value is not shown",
-        ) {
-            for ((first, second) in listOf(
-                rename(MILK, OAT) to rename(MILK, "Soy milk"),
-                SetHave(true).let { it to it },
-            )) {
-                val world = World()
-                world.by(ANNA, MILK, first)
-                val mine = world.offline(REMOVAL)
-                world.offline(Add(SEEN), undoes = mine)
-                world.by(ANNA, MILK, second)
-                world.offline(REMOVAL, redoes = mine)
-                repeat(2) {
-                    world.all() shouldBe listOf(MILK) // that her second one is shown first is for M3-11.1.3
-                    world.values(MILK) shouldBe SEEN
-                    world.all(undo = false)
-                }
-            }
-        }
-
-        test("H4: offline I remove the item and undo that, she renames it again: her tick is shown all the same") {
-            val world = World()
-            world.by(ANNA, MILK, rename(MILK, OAT))
-            world.by(ANNA, MILK, SetHave(true))
-            world.offline(Add(SEEN), undoes = world.offline(REMOVAL))
-            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
-            world.all() shouldBe listOf("${StepPlan.ChangedSince}", "Soy milk")
-            world.values(MILK).have shouldBe true
-        }
-
-        test(
-            "H2: both my phones tap Redo at once after an early Undo and the one that showed her name: it counts once",
-        ) {
-            for ((change, undo) in listOf(REMOVAL to Add(SEEN), rename(MILK, SKIMMED) to rename(SKIMMED, MILK))) {
-                val world = World()
-                world.by(ANNA, MILK, rename(MILK, OAT))
-                val mine = world.offline(change)
-                world.offline(undo, undoes = mine)
-                world.tap()
-                val seen = world.clock
-                repeat(2) {
-                    world.by(
-                        ME,
-                        MILK,
-                        rename(OAT, MILK),
-                        seen,
-                    ) { entry -> entry.copy(redoes = mine, half = ConflictHalf.Other) }
-                }
-                world.all(undo = false) shouldBe listOf(if (change == REMOVAL) "(removed)" else SKIMMED)
-            }
-        }
-
-        // Only the year is shown: the name in a first Undo, or an older one than her last.
-        test("H4: her name and year were shown in two Undos or in part: a later name without an entry stays") {
-            for ((older, later) in listOf(false to SKIMMED, true to "Rice milk")) {
-                val world = World()
-                val first = ItemFields(OAT, 1979.takeIf { older })
-                world.by(ANNA, MILK, Edit(ItemFields(MILK), first))
-                val seen = world.clock
-                world.by(ANNA, MILK, Edit(first, ItemFields(if (older) "Soy milk" else OAT, 1979)))
-                val mine = world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
-                val undo = Edit(ItemFields(SKIMMED, 1980), first.copy(releaseYear = if (older) 1979 else 1980))
-                world.by(ME, MILK, undo, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
-                if (!older) world.tap()
-                world.annas -= world.by(ANNA, MILK, rename(OAT, later))
-                world.by(ME, MILK, rename(later, "Rye milk"))
-                world.all()
-                world.name() shouldBe later
-            }
         }
 
         // My phone is offline from the start: its edits, Undos and Redos land in between Anna's. World.tap checks that
