@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 439/492 (89%) | 53 |
+| M2 | Inventory lists | 440/492 (89%) | 52 |
 | M3 | Undo, redo and a log of changes | 31/66 (46%) | 35 |
 | M4 | Packing lists and trips | 3/28 (10%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 439/492 done (89%), 53 open.
+**Progress:** 440/492 done (89%), 52 open.
 
 ### Tasks
 
@@ -707,7 +707,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270 | Plan&#58; reorder the items of a list by hand, "My order" (docs) | done | none | planner |  |
 | M2-270.1 | Design&#58; My order on the open list, with the handle, its menu and dragging (docs) | done | M2-270 | planner |  |
 | M2-270.2 | Rules&#58; the start of a list's order document, and the list's sort | done | M2-O5 | implementer |  |
-| M2-270.2.1 | Rules&#58; moves in a list's order document | ready | M2-270.2 | implementer |  |
+| M2-270.2.1 | Rules&#58; moves in a list's order document | in progress | M2-270.2 | implementer | [#1603](https://github.com/bondo/tally/issues/1603) |
 | M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | blocked | M2-270.2.1 | implementer |  |
 | M2-270.4 | Domain&#58; places, My order and moves | ready | M2-270.1, M2-270.4.1 | implementer |  |
 | M2-270.4.1 | Domain&#58; places and the order of My order | done | M2-270.1 | implementer |  |
@@ -767,7 +767,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
 | M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | parked | M2-303 | implementer | [#1592](https://github.com/bondo/tally/issues/1592) |
 | M2-293 | Tooling&#58; one command shows which ready PRs share files with main and with each other | done | none | implementer |  |
-| M2-293.2 | Tooling&#58; pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card… | in progress | M2-293 | implementer | [#1582](https://github.com/bondo/tally/issues/1582) |
+| M2-293.2 | Tooling&#58; pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card… | done | M2-293 | implementer |  |
 | M2-233 | The lists show without a tap after a new email account is verified | done | none | implementer |  |
 | M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | in progress | M2-128, M2-213.1, M2-213.2, M2-213.3, MO-O25 | implementer | [#1496](https://github.com/bondo/tally/issues/1496) |
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
@@ -1009,7 +1009,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-260.1.2 Tooling: the app part of #96;ui#96; builds it… (in progress)"]:::progress
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n9["M2-270.2.1 Rules: moves in a list's order docume… (ready)"]:::ready
+    n9["M2-270.2.1 Rules: moves in a list's order docume… (in progress)"]:::progress
     n10["M2-270.3 Rules: the fuzz model knows a list's … (blocked)"]:::blocked
     n11["M2-270.4 Domain: places, My order and moves (ready)"]:::ready
     n12["M2-270.5 Data: read a list's sort and its order (blocked)"]:::blocked
@@ -1023,41 +1023,40 @@ flowchart LR
     n20["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
     n21["M2-302.1 Fix the cause of the flaky processdeath… (ready)"]:::ready
     n22["M2-303.1 Tooling: docs/tasks.toml stops growin… (parked)"]:::parked
-    n23["M2-293.2 Tooling: pr_overlap.py prints the merg… (in progress)"]:::progress
-    n24["M2-213 One general message at the next start … (in progress)"]:::progress
-    n25["M2-294.1 ruff format, PR 1 of 9 (issue 40) (ready)"]:::ready
-    n26["M2-294.2 ruff format, PR 2 of 9 (issue 40) (ready)"]:::ready
-    n27["M2-294.3 ruff format, PR 3 of 9 (issue 40) (ready)"]:::ready
-    n28["M2-294.4 ruff format, PR 4 of 9 (issue 40) (ready)"]:::ready
-    n29["M2-294.5 ruff format, PR 5 of 9 (issue 40) (ready)"]:::ready
-    n30["M2-294.6 ruff format, PR 6 of 9 (issue 40) (ready)"]:::ready
-    n31["M2-294.7 ruff format, PR 7 of 9 (issue 40) (ready)"]:::ready
-    n32["M2-294.8 ruff format, PR 8 of 9 (issue 40) (blocked)"]:::blocked
-    n33["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
-    n34["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
-    n35["M2-295.1 Tooling: pr_next.py names the recheck … (in progress)"]:::progress
-    n36["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n37["M2-127.2 Dependency bump left out of M2-127: C… (blocked)"]:::blocked
-    n38["M2-127.2.1 Password fields move to OutlinedSecur… (ready)"]:::ready
-    n39["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n40["M2-228 Fix the cause of the flaky JourneyTest … (in progress)"]:::progress
-    n41["M2-128.4.2.2 Domain: what an open list shows of a… (in progress)"]:::progress
-    n42["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
-    n43["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
-    n44["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
-    n45["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n46["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
-    n47["M2-199.1.2.1 Data: the write shapes for archive and… (in progress)"]:::progress
-    n48["M2-199.1.2.2 Data: the archive repository over my u… (blocked)"]:::blocked
-    n49["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
-    n50["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n51["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n52["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n53["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n54["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n55["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n23["M2-213 One general message at the next start … (in progress)"]:::progress
+    n24["M2-294.1 ruff format, PR 1 of 9 (issue 40) (ready)"]:::ready
+    n25["M2-294.2 ruff format, PR 2 of 9 (issue 40) (ready)"]:::ready
+    n26["M2-294.3 ruff format, PR 3 of 9 (issue 40) (ready)"]:::ready
+    n27["M2-294.4 ruff format, PR 4 of 9 (issue 40) (ready)"]:::ready
+    n28["M2-294.5 ruff format, PR 5 of 9 (issue 40) (ready)"]:::ready
+    n29["M2-294.6 ruff format, PR 6 of 9 (issue 40) (ready)"]:::ready
+    n30["M2-294.7 ruff format, PR 7 of 9 (issue 40) (ready)"]:::ready
+    n31["M2-294.8 ruff format, PR 8 of 9 (issue 40) (blocked)"]:::blocked
+    n32["M2-294.9 ruff format, PR 9 of 9 (issue 40) (ready)"]:::ready
+    n33["M2-294.10 Check ruff format on the whole tree i… (blocked)"]:::blocked
+    n34["M2-295.1 Tooling: pr_next.py names the recheck … (in progress)"]:::progress
+    n35["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n36["M2-127.2 Dependency bump left out of M2-127: C… (blocked)"]:::blocked
+    n37["M2-127.2.1 Password fields move to OutlinedSecur… (ready)"]:::ready
+    n38["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n39["M2-228 Fix the cause of the flaky JourneyTest … (in progress)"]:::progress
+    n40["M2-128.4.2.2 Domain: what an open list shows of a… (in progress)"]:::progress
+    n41["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
+    n42["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n43["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n44["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n45["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
+    n46["M2-199.1.2.1 Data: the write shapes for archive and… (in progress)"]:::progress
+    n47["M2-199.1.2.2 Data: the archive repository over my u… (blocked)"]:::blocked
+    n48["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
+    n49["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n50["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n51["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n52["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n53["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n54["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n52 --> n1
     n53 --> n1
-    n54 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1110,7 +1109,6 @@ flowchart LR
     n49 --> n6
     n50 --> n6
     n51 --> n6
-    n52 --> n6
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1121,34 +1119,34 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n55 --> n17
+    n54 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
-    n31 --> n32
-    n25 --> n34
-    n26 --> n34
-    n27 --> n34
-    n28 --> n34
-    n29 --> n34
-    n30 --> n34
-    n31 --> n34
-    n32 --> n34
-    n33 --> n34
-    n38 --> n37
-    n36 --> n39
+    n30 --> n31
+    n24 --> n33
+    n25 --> n33
+    n26 --> n33
+    n27 --> n33
+    n28 --> n33
+    n29 --> n33
+    n30 --> n33
+    n31 --> n33
+    n32 --> n33
+    n37 --> n36
+    n35 --> n38
+    n40 --> n41
     n41 --> n42
-    n42 --> n43
-    n42 --> n44
+    n41 --> n43
+    n45 --> n44
+    n46 --> n44
+    n47 --> n44
+    n48 --> n44
     n46 --> n45
     n47 --> n45
-    n48 --> n45
-    n49 --> n45
-    n47 --> n46
-    n48 --> n46
+    n46 --> n47
     n47 --> n48
-    n48 --> n49
-    n45 --> n50
+    n44 --> n49
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1707,7 +1705,7 @@ flowchart LR
 |---|---|---|
 | Class A | 92 | 25 |
 | Class B | 65 | 12 |
-| Class C | 81 | 107 |
+| Class C | 82 | 107 |
 
 Apart, in no slice: 474 done rows without a class, 12 docs-only rows.
 
@@ -1747,16 +1745,18 @@ Apart, in no slice: 474 done rows without a class, 12 docs-only rows.
 - **PR to merge** [#1496](https://github.com/bondo/tally/issues/1496): M2-213&#58; one general message at the next start when changes were refused after a restart
 - **PR to merge** [#1573](https://github.com/bondo/tally/issues/1573): M3-07&#58; the history in PLAN 3 to 3.3, and its queries tried on a real project (docs)
 - **PR to merge** [#1578](https://github.com/bondo/tally/issues/1578): M6-05.1.13&#58; mypy --strict, step 2x (three modules)
+- **PR to merge** [#1585](https://github.com/bondo/tally/issues/1585): M3-05.1&#58; the texts and buttons of Undo and Redo
 - **PR to merge** [#1591](https://github.com/bondo/tally/issues/1591): M4-05&#58; test that a list of a type this app does not know harms nothing
-- **PR to merge** [#1593](https://github.com/bondo/tally/issues/1593): M2-295.1&#58; pr_next.py names the recheck for a head that only took main (tooling)
+- **PR to merge** [#1592](https://github.com/bondo/tally/issues/1592): M2-303.1&#58; tasks.py validate warns before docs/tasks.toml reaches the 1 MB guard (tooling)
 - **PR to merge** [#1595](https://github.com/bondo/tally/issues/1595): M2-281.1&#58; release_launch names the app of a "not responding" dialog (#1481)
 - **PR to merge** [#1596](https://github.com/bondo/tally/issues/1596): M2-305&#58; startup_measure.py taps Sign in only when the button has stopped moving
 - **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
+- **PR to merge** [#1601](https://github.com/bondo/tally/issues/1601): M2-228&#58; Create household and Join wait for the queued name
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +46
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +45
 - **task** M2-270.3: waits on M2-270.2.1
 - **task** M2-270.5: waits on M2-270.2.1, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
