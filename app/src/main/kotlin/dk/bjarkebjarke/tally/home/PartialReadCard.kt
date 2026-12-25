@@ -14,9 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -40,7 +38,7 @@ import dk.bjarkebjarke.tally.TallyTheme
 @Composable
 internal fun PartialReadCard(
     notice: PartialNotice,
-    told: Told,
+    heard: Heard,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,7 +48,7 @@ internal fun PartialReadCard(
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = MaterialTheme.shapes.large,
     ) {
-        Column(Modifier.padding(start = Spacing.l, top = Spacing.l, end = Spacing.s, bottom = Spacing.xs)) {
+        Column(Modifier.padding(start = Spacing.l, top = Spacing.m, end = Spacing.s, bottom = Spacing.xs)) {
             val style = MaterialTheme.typography.bodyMedium
             val firstLine = with(LocalDensity.current) { style.lineHeight.toDp() }
             Row(Modifier.padding(end = Spacing.s)) {
@@ -60,10 +58,9 @@ internal fun PartialReadCard(
                     Modifier.padding(end = Spacing.m).height(firstLine).wrapContentHeight(unbounded = true),
                 )
                 key(notice.told) {
-                    val leaves by rememberUpdatedState(told.leaves)
-                    DisposableEffect(Unit) { onDispose { leaves(notice.told) } }
+                    DisposableEffect(Unit) { onDispose { heard.told = notice.told } }
                     val live =
-                        if (notice.told == told.told) {
+                        if (notice.told == heard.told) {
                             Modifier
                         } else {
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -75,7 +72,11 @@ internal fun PartialReadCard(
                 onRetry,
                 Modifier.align(Alignment.End),
                 enabled = !notice.retrying,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        disabledContentColor = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = DISABLED_ALPHA),
+                    ),
             ) {
                 Text(stringResource(R.string.household_retry))
             }
@@ -83,10 +84,13 @@ internal fun PartialReadCard(
     }
 }
 
+/** Material's opacity of disabled content (wireframe 55). */
+private const val DISABLED_ALPHA = 0.38f
+
 @Preview(locale = "da")
 @PreviewLightDark
 @PreviewFontScale
 @Composable
 private fun PartialReadCardPreview() {
-    TallyTheme { PartialReadCard(PartialNotice(1), Told(0) {}, onRetry = {}) }
+    TallyTheme { PartialReadCard(PartialNotice(1), Heard(), onRetry = {}) }
 }

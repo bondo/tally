@@ -91,8 +91,9 @@ internal fun ColumnScope.ListsHeader(
 internal fun NoListOfType(
     filter: ListTypeFilter,
     onShowAll: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    CentredMessage {
+    CentredMessage(modifier) {
         val message =
             when (filter) {
                 ListTypeFilter.ALL -> R.string.lists_empty_title
@@ -125,7 +126,7 @@ private fun ListTypeViewsPreview() {
             Column {
                 ListTypeMenuGroup(ListTypeFilter.PLAIN) {}
                 ListsHeader(ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true)) {}
-                NoListOfType(ListTypeFilter.PLAIN) {}
+                NoListOfType(ListTypeFilter.PLAIN, {})
             }
         }
     }

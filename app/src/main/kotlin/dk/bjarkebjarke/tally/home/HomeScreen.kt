@@ -82,7 +82,8 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] has a banner, the bar shows above the lists (SYNC-01). A [notice] is a snackbar (SYNC-02).
+ * button. While [state] has a banner, the bar shows above the lists (SYNC-01); a partial read
+ * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,16 +139,15 @@ fun HomeScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             (state as? ListsUiState.Loaded)?.let { ListsHeader(it, actions.onShowType) }
-            val heard = rememberTold()
             Box(Modifier.weight(1f)) {
                 when (state) {
                     ListsUiState.Loading -> {}
 
                     is ListsUiState.Loaded -> {
                         when {
-                            state.rows.isNotEmpty() -> Rows(state, heard, actions.onRetry, onOpenList)
+                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList)
                             state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> HiddenLists(state, heard, actions)
+                            state.allHidden -> HiddenLists(state, actions)
                             else -> EmptyLists()
                         }
                     }
