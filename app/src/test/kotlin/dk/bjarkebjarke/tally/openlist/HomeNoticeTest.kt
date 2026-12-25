@@ -49,8 +49,15 @@ class HomeNoticeTest {
         object : Items by items {
             override fun open(listId: String) = shown ?: items.open(listId)
         }
-    private val details = FakeHouseholdDetails()
-    private val model by lazy { OpenListViewModel(source, FakeLastOpenedStore(), me, details, work) { 5_000L } }
+    private val model by lazy {
+        OpenListViewModel(
+            source,
+            FakeLastOpenedStore(),
+            me,
+            FakeHouseholdDetails(),
+            work,
+        ) { 5_000L }
+    }
 
     @Before
     fun mainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
