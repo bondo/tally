@@ -139,7 +139,7 @@ def _follows(noted: str, head: str, commits: list[dict[str, Any]] | None, follow
                 raise merge_ready.MergeCheckError(f"no file list for merge {sha[:7]}")
             if len(files) >= merge_ready.COMPARE_FILES_CAP:  # the API lists at most this many, first page only: a longer list may be cut off
                 raise merge_ready.MergeCheckError(f"the file list of merge {sha[:7]} may be cut off at {len(files)} files")
-            if any(GOLDEN_RE.search(str(f.get("filename"))) for f in files):
+            if any(GOLDEN_RE.search(str(f.get(k))) for f in files for k in ("filename", "previous_filename")):
                 return False
     except (merge_ready.MergeCheckError, merge_ready.ApiError, KeyError, TypeError) as e:
         problems.append(f"(c) PR #{number}: cannot follow the golden-update note {noted[:7]} to the head: {str(e)[:100]}")
