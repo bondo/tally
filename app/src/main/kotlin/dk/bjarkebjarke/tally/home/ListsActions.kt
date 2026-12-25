@@ -13,9 +13,10 @@ data class ListsActions(
     val onRetry: () -> Unit,
     val onShowType: (ListTypeFilter) -> Unit,
     val onShown: (Boolean) -> Unit,
+    val heard: Heard = Heard(),
 )
 
 internal fun listsActions(
     createList: CreateListViewModel,
     lists: ListsViewModel,
-) = ListsActions(createList::open, lists::sortBy, lists::retry, lists::showType, lists::shown)
+) = ListsActions(createList::open, lists::sortBy, lists::retry, lists::showType, lists::shown, lists.heard)

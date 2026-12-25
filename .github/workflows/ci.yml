@@ -225,9 +225,11 @@ jobs:
           python3 -I scripts/test_pipeline_e2e.py
           python3 -I scripts/test_approve_facts.py
           python3 -I scripts/test_exempt_kinds.py
+          python3 -I scripts/test_format_same_tree.py
           python3 -I scripts/test_approver_rules.py
           python3 -I scripts/test_pr_size.py
           python3 -I scripts/test_pr_next.py
+          python3 -I scripts/test_pr_overlap.py
           python3 -I scripts/test_review_block.py
           python3 -I scripts/test_session_sweep.py
           python3 -I scripts/test_session_sweep_script.py

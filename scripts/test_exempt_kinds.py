@@ -3,6 +3,7 @@ hidden in it fails.
 Run: python3 -I scripts/test_exempt_kinds.py"""
 
 import base64
+import difflib
 import json
 import subprocess
 import sys
@@ -111,7 +112,10 @@ REGISTRY = "https://registry.npmjs.org/"
 
 
 def lock(resolved=f"{REGISTRY}@types/node/-/node-22.20.7.tgz", **entry):
-    old = {"": {}, "node_modules/react-is-18": {"name": "react-is", "resolved": "an alias the change leaves as it was"}}
+    old = {
+        "": {"dependencies": {"@types/node": "^22.0.0"}},
+        "node_modules/react-is-18": {"name": "react-is", "resolved": "an alias the change leaves as it was"},
+    }
     packages = {**old, "node_modules/@types/node": {"version": "22.20.7", "resolved": resolved, "integrity": "sha512-ab", **entry}}
     return file("firebase/package-lock.json", before=json.dumps({"packages": old}), after=json.dumps({"packages": packages}))
 
@@ -348,15 +352,17 @@ class Deletion(Case):  # kind 3
     def test_the_label_claims_no_deleted_test(self):
         self.assertIn("kind 3 (unused code deleted)", self.passes(DELETION))
 
-    def test_a_deleted_test_stays_by_hand(self):  # reading what it exercised is M2-219.1.2
-        for what, commit in (
-            ("with its code", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
-            ("alone, beside code", [*DELETION, gone(UNIT + "KeptTest.kt", OLD_TEST)]),
-            ("a python test", [*PY_DELETION, gone("scripts/test_old.py", "import old")]),
+    def test_a_test_goes_only_with_the_code_it_tests(self):
+        java = gone("app/src/test/java/x/OldTest.java", "class OldTest {}")
+        for why, commit in (
+            ("does not go with the code", [*DELETION, gone(UNIT + "KeptTest.kt", OLD_TEST)]),
+            ("does not go with the code", [*DELETION, gone("core/src/test/kotlin/x/OldTest.kt", OLD_TEST)]),
+            ("only a Kotlin test", [*DELETION, java]),
+            ("only a Kotlin test", [*PY_DELETION, gone("scripts/test_old.py", "import old")]),
         ):
-            with self.subTest(what):
-                self.assertIn("a deleted test", self.fails(commit))
-        with self.assertRaisesRegex(exempt_kinds.Unproven, "a deleted test"):  # a PR of tests only passes before any commit is read
+            with self.subTest(why=why, test=commit[-1]["filename"]):
+                self.assertIn(why, self.fails(commit))
+        with self.assertRaisesRegex(exempt_kinds.Unproven, "only tests"):  # a PR of tests only passes before any commit is read
             exempt_kinds.prove([gone(UNIT + "OldTest.kt", OLD_TEST)], approve_facts.kind_of, lambda path, after: "", lambda names: [])
 
     def test_a_merge_commit_has_the_names_searched_at_the_head(self):
@@ -430,13 +436,201 @@ class DeletionWrongPasses(Case):  # kind 3, M2-219.1.1
         self.assertEqual(self.names(*lines), ["both", "first", "orNone", "runAll"])
 
 
+def old_test(*members, head="", header="class OldTest {", top=()):
+    """DELETION with a test of Old: one good test and `members`; `head` stands before the class, `top` after it."""
+    body = "\n".join((head, header, "    @Test fun good() { Old().go() }", *members, "}", *top))
+    return [*DELETION, gone(UNIT + "OldTest.kt", f"package x\n\n{body}")]
+
+
+def other(body):
+    """A second test, with this body."""
+    return f"@Test fun other() {{ {body} }}"
+
+
+class DeletedTests(Case):  # kind 3, M2-219.1.2
+    # trace: M2-219.1.2
+    def refused(self, why, cases):
+        for what, commit in cases:
+            with self.subTest(what):
+                self.assertIn(why, self.fails(commit))
+
+    def test_a_test_that_goes_with_its_code_passes(self):
+        self.assertIn("kind 3 (unused code deleted with its tests)", self.passes([*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]))
+        self.passes([*DELETION, gone("app/src/androidTest/kotlin/x/OldTests.kt", OLD_TEST.replace("OldTest", "OldTests"))])
+
+    def test_the_usual_shapes_of_a_test_pass(self):
+        members = (
+            "private val old by lazy { Old() }",
+            "private lateinit var subject: Old",
+            "@get:Rule val rule = createComposeRule()",
+            "@Before fun setUp() { subject = Old() }",
+            "private class Fake : Port {\n    override fun send() = Unit\n}",
+            "private data class Row(val n: Int)",
+            "private enum class Step { A }",
+            "private annotation class Mark",
+            "private fun <T : Any> make(o: x.Old, t: List<T>): x.Old = o",
+            "private var last: x.Old? = null",
+            "private val (a, b) = Old().pair()",
+            "private fun Old.state() = 1",
+            "@Test fun w() { when (n) { 1 -> Old() } }",
+            "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
+            "val port = object : Port {}",
+            "@Test fun a() = runTest { Old().go() }",
+            "@Test fun b() = runTest(timeout = 1) { assertEquals(Old.N, 1) }",
+            "@Test fun c(): Unit = rule.runTest { check(it is Old) }",
+            "@Test @Config(sdk = [34]) fun d() { assertFailsWith<Old> { fail() } }",
+            "@org.junit.Test fun `two words`() { val x: Old = make() }",
+            "@Test fun e() { listOf(1).forEach { if (it > 0) return@forEach else use(Old::class) } }",
+            "@Test fun g() { this@OldTest.run { Old() } }",
+            "@ParameterizedTest @Test internal fun f() { x.Old\n Old { 1 } }",
+        )
+        head = "@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"
+        self.passes(old_test(*members, head=head, top=("private fun list() = 1", "private const val N = 2")))
+        parameterized = "@RunWith(ParameterizedRobolectricTestRunner::class)"
+        self.passes(old_test(head=parameterized, header="internal class OldTest(private val size: Int) {"))
+        self.passes(old_test(head="import x.Old\nimport org.junit.Test"))
+
+    def test_a_test_must_name_the_deleted_code_in_its_own_braces(self):
+        helper, value = "private fun drive() = Old().go()", "private val old = Old()"
+        cases = (
+            ("kept code", (other("Kept().go()"),)),
+            ("a function helper", (helper, other("drive()"))),
+            ("a value helper", (value, other("old.go()"))),
+            ("a helper inside apply", (helper, other("Kept().apply { drive() }"))),
+            ("a reference to a helper name", (helper, other("Kept::drive"))),
+            ("a member of something else", (other("Kept().Old()"),)),
+            ("a reference on a kept type", (other("map(Kept::Old)"),)),
+            ("an annotation argument", ("@Test(expected = Old.Failure::class) fun other() { Kept() }",)),
+            ("a context after the test", (other("Kept()"), "context(Kept)", "private fun drive() = Old()")),
+            ("after the braces", ("@Test fun other() = runTest { Kept() }.also { Old() }",)),
+            ("after a line that ends in `this`", ("private fun me() = this", other("Kept().go()"))),  # R1-01 of #1556: no label
+            ("after `this` and a comment", ("private fun me() = this/**/" + other("Kept().go()"),)),
+        )
+        self.refused("not every test", [(what, old_test(*members)) for what, members in cases])
+        code = gone(MAIN + "Old.kt", "package x\n\nfun go() = 1")
+        stem = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    @Test fun other() { Old.kept() }\n}")
+        self.assertIn("not every test", self.fails([code, stem]))
+
+    def test_a_deleted_name_used_in_any_other_way_is_refused(self):
+        bodies = (
+            "val Old = Kept(); Old.go()",
+            "Kept().let { Old -> Old.go() }",
+            "Kept().let { Old, -> Old.go() }",
+            "Kept().let { Old: Kept -> Old.go() }",
+            "Kept().let { (Old, b) -> Old.go() }",
+            "Kept().let { @OptIn(X::class) Old -> Old.go() }",
+            "val (Old, b) = Kept().pair()",
+            "val (a: Kept, Old: Kept) = Kept().pair()",
+            "for (Old in Kept().all) Old.go()",
+            "each(fun(Old) { Old.go() })",
+            "Kept() Old 1",
+            "take(Old)",
+            "check(size() < Old)",
+        )
+        cases = [(body, old_test(other(body))) for body in bodies]
+        declared = ("private class Old", "private fun Old() = Kept()", "private fun <T> Old(x: T) = x", "fun a(Old: Kept) {}")
+        declared += ("private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
+        declared += ("private class Old(val n: Int)", "private object Old { fun go() = 1 }", "private interface Old<T>")  # R2-01 of #1556
+        declared += ("private class Box<Old>(val old: Old)",)
+        declared += (  # R1-03 of #1556: an extension with a deleted name
+            "private fun Kept.Old() = go()",
+            "private fun x.Kept<List<Int>>?.Old() = go()",
+            "private fun <T : Any> T.Old() = go()",
+            "private fun <T : (Int) -> Kept> T.Old() = go()",
+            "private fun (() -> Kept).Old() = go()",
+            "private val Kept.Old get() = go()",
+            "private var Kept.Old: Int\n get() = 1\n set(x) {}",
+            other("fun Kept.Old() = go(); Old()"),
+        )
+        cases += [(member, old_test(member)) for member in declared]
+        self.refused("a way the script cannot read", cases)
+        self.refused("a declaration the script cannot read", [("an annotated receiver", old_test("private fun @Config Kept.Old() = go()"))])
+
+    def test_an_import_that_gives_a_deleted_name_to_something_else_fails(self):
+        # R1-02 of #1556: what may stand before an import hides none
+        for before in ("", "@file:OptIn(X::class)\n", "@file:Config(sdk = [34])\n", "import a.B;\n", ";"):
+            self.refused("import alias", [(before + x, old_test(head=before + x)) for x in ("import y.Kept as Old", "import y.Test as Check")])
+            self.refused("another package", [(before + x, old_test(head=before + x)) for x in ("import y.Old", "import y.`Old`")])
+        self.passes(old_test(head="@file:Config(sdk = [34])\nimport x.Old;\nimport a.*"))
+        self.refused("cannot judge", [("a file annotation", old_test(head="@file:Stress\nimport x.Old"))])
+
+    def test_what_could_bring_a_test_that_is_not_seen_is_refused(self):
+        base = "private val n = 1"
+        self.refused(
+            "one test class",
+            (
+                ("a base class", old_test(header="class OldTest : Contract() {")),
+                ("a private class with a base", old_test(header="private class OldTest : Contract() {")),
+                ("an interface", old_test(header="class OldTest : Contract {")),
+                ("a second class", old_test(top=("private class Other : Contract()",))),
+                ("a top-level object", old_test(top=("private object Other",))),
+                ("a public top-level function", old_test(top=("fun shared() = 1",))),
+                ("a public top-level value", old_test(top=("val shared = 1",))),
+                ("a public top-level variable", old_test(top=("var shared = 1",))),
+                ("a typealias", old_test(top=("private typealias Check = Test",))),
+            ),
+        )
+        nested = (
+            "class Inner : Contract()",
+            "class Inner",
+            "companion object : Fixtures()",
+            "private companion object : Fixtures()",
+            "private object P { class Inner : Contract() }",
+            "enum class Step { A }",
+            "interface Port",
+        )
+        self.refused("a nested type", [(x, old_test(base, x)) for x in nested])
+
+    def test_an_annotation_it_does_not_know_is_refused(self):
+        self.refused(
+            "no function of the test class",
+            (
+                ("a class-level test", old_test(head="@Test")),
+                ("a test in a nested class", old_test("private class Inner { @Test fun x() { Old() } }")),
+                ("a test in an anonymous object", old_test("val o = object : Run { @Test override fun run() { Old() } }")),
+                ("a test on a property", old_test("@Test val x = Old()")),
+                ("a top-level test", old_test(top=("@Test private fun x() { Old() }",))),
+            ),
+        )
+        self.refused(
+            "cannot judge",
+            (
+                ("an unknown annotation", old_test("@Stress fun x() { Kept() }")),
+                ("glued to another", old_test("@Rule@Stress fun x() { Kept() }")),
+                ("a label like an annotation", old_test(other("Old@ for (i in all) Old.go()"))),
+                ("a module that replaces another", old_test("@TestInstallIn private val x = 1")),
+                ("on the line after `this`", old_test("private val s = this\n@Stress fun x() { Kept() }")),
+            ),
+        )
+        self.refused("annotation the script cannot read", [("a list", old_test("@[Test Ignore] fun x() { Kept() }"))])
+        runners = ("@RunWith(KeptRunner::class)", "@RunWith(value = Parameterized::class)", "@RunWith(Parameterized.Kept::class)")
+        self.refused("runner", [(x, old_test(head=x)) for x in runners])
+
+    def test_a_test_it_cannot_tell_fails(self):
+        bodies = ("@Test fun x() = Kept().apply { Old() }", "@Test fun x() = Old()", "@Test fun Kept.x() { Old() }")
+        self.refused("cannot read", [(x, old_test(x)) for x in bodies])
+        self.refused("no function of the test class", [("a context", old_test("@Test context(Kept) fun x() { Old() }"))])
+        self.refused("brackets", [(x, old_test(x)) for x in ("fun a() {", "val a = listOf(1]", "}}")])
+        empty = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    fun helper() = Old()\n}")
+        self.refused("no test", [("no test", [*DELETION, empty])])
+
+    def test_the_names_of_the_test_are_searched(self):
+        seen = []
+        self.passes(old_test(head="private val kept = Kept::class", header="class OldSpec {"), search=lambda sha, names: seen.extend(names) or [])
+        self.assertEqual(sorted(set(seen)), ["Old", "OldKt", "OldSpec", "OldTest"])
+
+        def used(sha, names):
+            return ["app/src/test/kotlin/x/KeptTest.kt"] if "OldTest" in names else []
+
+        self.assertIn("still mentions", self.fails(old_test(), search=used))
+
+
 class DeletionGuards(Case):  # kind 3: each guard has an input that only it refuses
     def test_each_guard_refuses_its_input(self):
         for why, commit in (
             ("is not a deletion", [file(MAIN + "Old.kt", "-class Old", "+class New", status="removed")]),
             ("only Kotlin and Python", [DELETION[0], gone("app/src/main/res/values/a.xml", "<a/>")]),
             ("can run without", [gone("scripts/conftest.py", "a = 1")]),
-            ("a deleted test", [*DELETION, gone(UNIT + "OldTest.kt", OLD_TEST)]),
             ("changes beside", [*DELETION, file("app/src/main/kotlin/x/A.kt", "+a")]),
             ("registers it", [gone(MAIN + "Old.kt", "package x\n@Module\nobject Old")]),
             ("declares an operator", [gone(MAIN + "Old.kt", "package x\noperator fun Int.plus(a: String) = 1")]),
@@ -802,6 +996,242 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
         self.assertIn("app/Main.kt", text)
         greedy = stub(PKG + "fun <T> require(ok: T, m: () -> suspend () -> Unit) {}")  # the name is `require`, not a later word
         self.fails([*LIBRARY, greedy], NEXT, search=lambda sha, names: ["app/Main.kt"] if "require" in names else [])
+
+
+def lock_of(old, new, **top):
+    before, after = ({"lockfileVersion": 3, "packages": packages} for packages in (old, new))
+    return file("firebase/package-lock.json", before=json.dumps(before), after=json.dumps({**after, **top}))
+
+
+def entry(version="1.0.0", name="a", **more):
+    return {"version": version, "resolved": f"{REGISTRY}{name}/-/{name}-{version}.tgz", "integrity": f"sha512-{name}{version}", **more}
+
+
+ROOT = {"": {"devDependencies": {"a": "1.0.0"}}, "node_modules/a": entry(dependencies={"b": "1"}), "node_modules/b": entry(name="b")}
+PINS = "#\n# pip-compile\n#\nruff==0.17.7 \\\n    --hash=sha256:" + "a" * 64 + " \\\n    --hash=sha256:" + "b" * 64 + "\n    # via -r x.in\n"
+PINS_BUMP = PINS.replace("0.17.7", "0.17.8").replace("a" * 64, "c" * 64)
+WRAPPER = "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip\ndistributionSha256Sum=" + "a" * 64 + "\nx=1\n"
+
+
+class DependencyGaps(Case):  # kind 1, M2-219.2.1
+    # trace: M2-219.2.1
+    def changes(self, name, before, *afters):
+        for after in afters:
+            with self.subTest(name=name, after=after[-90:]):
+                self.fails([file(name, before=before, after=after)])
+
+    def test_the_lock_root_changes_in_versions_only_and_keeps_what_is_needed(self):
+        bumped = {**ROOT, "": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"b": "1"})}
+        self.passes([lock_of(ROOT, bumped)], kind=1)
+        self.passes([lock_of(ROOT, {**bumped, "node_modules/a": entry("1.0.1")} | {})], kind=1)
+        dropped = {k: v for k, v in bumped.items() if k != "node_modules/b"}
+        self.passes([lock_of(ROOT, {**dropped, "node_modules/a": entry("1.0.1")})], kind=1)  # nothing needs b any more
+        for what, commit in (
+            ("a root dependency more", lock_of(ROOT, {**bumped, "": {"devDependencies": {"a": "1.0.1", "b": "1.0.0"}}})),
+            ("a root script", lock_of(ROOT, {**bumped, "": {**bumped[""], "hasInstallScript": True}})),
+            ("another top-level key", lock_of(ROOT, bumped, name="evil")),
+            ("a needed entry removed", lock_of(ROOT, dropped)),
+            ("a root's entry removed", lock_of(ROOT, {k: v for k, v in ROOT.items() if k != "node_modules/a"})),
+        ):
+            with self.subTest(what):
+                self.fails([commit])
+
+    def test_a_locked_package_keeps_what_it_runs_at_the_same_version(self):
+        self.passes([lock_of(ROOT, {**ROOT, "node_modules/b": entry(name="b", dev=True, peer=True, optional=True, devOptional=True)})], kind=1)
+        self.passes([lock_of(ROOT, {**ROOT, "node_modules/b": entry("1.1.0", "b", bin={"b": "x"}, hasInstallScript=True)})], kind=1)
+        for more in ({"bin": {"b": "x"}}, {"hasInstallScript": True}):
+            with self.subTest(more=more):
+                self.fails([lock_of(ROOT, {**ROOT, "node_modules/b": entry(name="b", **more)})])
+
+    def test_a_range_or_a_changing_version_is_no_version(self):
+        self.changes("firebase/package.json", PACKAGE, *(PACKAGE.replace("10.15.0", v) for v in ("10", "10.16", "10.16.0-SNAPSHOT")))
+        self.changes(CATALOG, TOML, *(TOML.replace("35.2.0", v) for v in ("35.3.0-SNAPSHOT", "35.3.0-snapshot")))
+
+    def test_a_pip_pin_and_its_hashes_can_be_bumped(self):
+        lock = "scripts/requirements-lint.txt"
+        self.passes([file(lock, before=PINS, after=PINS_BUMP)], [file("scripts/requirements-lint.in", before="ruff==0.17.7\n", after="ruff==0.17.8\n")], kind=1)
+        self.changes(
+            lock,
+            PINS,
+            PINS.replace("a" * 64, "c" * 64),  # a hash swapped at the same version
+            PINS_BUMP + "evil==1.0 \\\n    --hash=sha256:" + "d" * 64 + "\n",
+            PINS_BUMP.replace("#\n", "--index-url https://evil.example\n", 1),
+            PINS_BUMP.replace("ruff==0.17.8", "ruff>=0.17.8"),
+            PINS_BUMP.replace("ruff", "evil"),
+            PINS_BUMP.replace("c" * 64, "c" * 64 + "\r--no-binary :all:"),
+        )
+        self.changes("scripts/requirements-ci.in", "pyyaml==6.0.5\n", "pyyaml==6.0.6\nevil==1\n", "pyyaml @ https://evil.example/x.whl\n")
+
+    def test_a_gradle_wrapper_bump_of_the_version_and_its_checksum_passes(self):
+        name, bumped = "gradle/wrapper/gradle-wrapper.properties", WRAPPER.replace("9.9.4", "9.10.0").replace("a" * 64, "b" * 64)
+        self.passes([file(name, before=WRAPPER, after=bumped)], kind=1)
+        self.changes(
+            name,
+            WRAPPER,
+            WRAPPER.replace("a" * 64, "b" * 64),  # a checksum swapped at the same version
+            bumped.replace("services.gradle.org", "evil.example"),
+            bumped.replace("-bin", "-all"),
+            bumped.replace("x=1", "x=2"),
+            bumped + "distributionUrl=https\\://evil.example/g.zip\n",
+        )
+        self.fails([file("gradlew", "+curl evil")])
+
+    def test_a_checksum_only_a_merge_commit_changes_is_not_passed_over(self):
+        def pr(*lines):
+            return [BUMP[0], file(METADATA, *SHA_LINES, *lines), BUMP[2], BUMP[3]]
+
+        self.passes(BUMP, merged={}, pr_files=pr(), kind=1)
+        for line in ('+            <sha256 value="ee" origin="x"/>', '-            <sha512 value="ff" origin="x"/>'):
+            with self.subTest(line):
+                self.assertIn("merge commit", self.fails(BUMP, merged={}, pr_files=pr(line)))
+
+    def test_a_bump_and_a_test_only_dependency_pass_after_a_merge(self):
+        line = "    testImplementation(libs.turbine)"
+        alias = 'turbine = { module = "a:turbine", version = "1.0" }'
+        build = file("app/build.gradle.kts", "+" + line, before="a()\n", after=f"a()\n{line}\n")
+        catalog = file(CATALOG, "+" + alias, before=BUMPED, after=BUMPED.replace("[libraries]\n", f"[libraries]\n{alias}\n"))
+        checksums = file(METADATA, '+      <component group="a" name="turbine" version="1.0">', "+      </component>")
+        test = [file(UNIT + "ATest.kt", "+class ATest"), build, catalog, checksums]
+        both = [BUMP[0] | {"_after": catalog["_after"]}, file(METADATA, *SHA_LINES, *("+" + x for x in diff(checksums))), BUMP[2], build, test[0]]
+        self.passes([BUMP[0], BUMP[1], BUMP[2]], test, merged={}, pr_files=both, kind=1)
+        more = file("app/build.gradle.kts", "+" + line, "+    implementation(libs.x)", before="a()\n", after=f"a()\n{line}\n    implementation(libs.x)\n")
+        self.fails([BUMP[0], BUMP[1]], test, merged={"app/build.gradle.kts": more["_after"]}, pr_files=[*both[:3], more, test[0]])
+
+    def test_a_removed_optional_dependency_or_a_hash_outside_its_pin_is_not_passed(self):
+        old = {**ROOT, "node_modules/a": entry(optionalDependencies={"b": "1"})}
+        new = {"": ROOT[""], "node_modules/a": entry("1.0.1", optionalDependencies={"b": "1"})}
+        self.fails([lock_of(old, {**new, "": {"devDependencies": {"a": "1.0.1"}}})])
+        stray = "    --hash=sha256:" + "d" * 64
+        two = PINS + "ruff==0.17.7 \\\n    --hash=sha256:" + "e" * 64 + "\n"
+        for before, after in (
+            (PINS, PINS_BUMP.replace("#\nruff", f"#\n{stray}\nruff")),  # before any pin
+            (PINS, PINS_BUMP + stray + "\n"),  # after a comment
+            (PINS, "#\n# pip-compile\n#\nruff==0.17.8\n    # via -r x.in\n"),  # every hash dropped
+            (two, two.replace("a" * 64, "c" * 64)),  # the first of two pins of one name
+        ):
+            self.changes("scripts/requirements-lint.txt", before, after)
+
+    def test_a_literal_placeholder_stands_for_no_version_or_checksum(self):
+        wrapper = "gradle/wrapper/gradle-wrapper.properties"
+        bumped = WRAPPER.replace("9.9.4", "9.10.0").replace("a" * 64, "b" * 64)
+        self.changes(wrapper, WRAPPER, bumped.replace("distributionSha256Sum=" + "b" * 64, "SUM"), bumped.replace("9.10.0", "VERSION"))
+        self.changes("scripts/requirements-lint.txt", PINS, PINS_BUMP.split("ruff")[0] + "ruff==VERSION HASHES\n    # via -r x.in\n")
+        self.changes(wrapper, WRAPPER, bumped + "\0")
+        self.changes("firebase/package.json", PACKAGE, PACKAGE.replace('"10.15.0"', '"VERSION"'))
+        self.changes(CATALOG, TOML, TOML.replace('"35.2.0"', '"VERSION"'), TOML.replace('"35.2.0"', '"\\u0000"'))
+        self.changes("firebase/package.json", PACKAGE, PACKAGE.replace('"10.15.0"', '"\\u0000"'))
+        self.changes("scripts/requirements-lint.txt", PINS, "#\n# pip-compile\n#\nruff==\0\0\n    # via -r x.in\n")
+
+    def test_a_lock_entry_that_moves_keeps_what_it_runs(self):
+        deep, up = "node_modules/a/node_modules/c", "node_modules/c"
+        root = {"": ROOT[""], "node_modules/a": entry(dependencies={"c": "1"})}
+        self.passes([lock_of({**root, deep: entry(name="c")}, {**root, up: entry(name="c", dev=True)})], kind=1)  # a plain hoist
+        for more in ({"bin": {"c": "x"}}, {"hasInstallScript": True}, {"integrity": "sha512-evil"}):
+            for old, new in ((deep, up), (up, deep)):
+                with self.subTest(more=more, new=new):
+                    self.fails([lock_of({**root, old: entry(name="c")}, {**root, new: entry(name="c", **more)})])
+
+    def test_a_new_lock_entry_is_one_that_something_needs(self):
+        needs = {"": ROOT[""], "node_modules/a": entry("1.0.1", dependencies={"c": "1"}), "node_modules/c": entry(name="c")}
+        before = {"": ROOT[""], "node_modules/a": entry()}
+        bumped = {"devDependencies": {"a": "1.0.1"}}
+        self.passes([lock_of(before, {**needs, "": bumped})], kind=1)
+        self.fails([lock_of(before, {**needs, "": bumped, "node_modules/zz": entry(name="zz", bin={"zz": "x"})})])
+
+    def test_a_new_lock_entry_is_one_the_root_reaches(self):
+        before = {"": ROOT[""], "node_modules/a": entry()}
+        bumped = {"": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"c": "1"}), "node_modules/c": entry(name="c")}
+        zz, yy, copy = "node_modules/zz", "node_modules/yy", "node_modules/zz/node_modules/c"
+        for what, more in (
+            ("it needs itself", {zz: entry(name="zz", hasInstallScript=True, dependencies={"zz": "1"})}),
+            ("two that need each other", {zz: entry(name="zz", dependencies={"yy": "1"}), yy: entry(name="yy", dependencies={"zz": "1"})}),
+            ("a needed name at a path nothing loads", {copy: entry("2.0.0", "c")}),
+        ):
+            with self.subTest(what):
+                self.assertIn("nothing needs", self.fails([lock_of(before, {**bumped, **more})]))
+        deep = {**bumped, "node_modules/c": entry(name="c", dependencies={"d": "1"}), "node_modules/c/node_modules/d": entry(name="d")}
+        self.passes([lock_of(before, deep)], kind=1)  # reached through another new entry, at a path of its own
+
+    def test_a_dependency_is_needed_from_where_it_loads_and_only_if_it_was_installed(self):
+        a, b, c = "node_modules/a", "node_modules/a/node_modules/b", "node_modules/a/node_modules/c"
+        old = {"": ROOT[""], a: entry(), b: entry(name="b"), c: entry(name="c", dependencies={"b": "1"})}
+        self.fails([lock_of(old, {k: v for k, v in old.items() if k != b})])  # found between the package and the root
+        absent = {"": ROOT[""], a: entry(dependencies={"x": "1"})}
+        self.passes([lock_of(absent, {"": {"devDependencies": {"a": "1.0.1"}}, a: entry("1.0.1", dependencies={"x": "1"})})], kind=1)
+
+    def test_an_optional_peer_may_go_with_the_package_that_brought_it(self):
+        peer = {"peerDependencies": {"b": "1"}}
+        optional = {**peer, "peerDependenciesMeta": {"b": {"optional": True}}}
+        for more, outcome in ((optional, self.passes), (peer, self.fails)):
+            old = {"": ROOT[""], "node_modules/a": entry(), "node_modules/b": entry(name="b"), "node_modules/c": entry(name="c", **more)}
+            outcome([lock_of(old, {k: v for k, v in old.items() if k != "node_modules/b"})])
+
+    def test_a_merge_commits_checksum_is_not_hidden_by_a_test_only_dependency(self):
+        line = "    testImplementation(libs.turbine)"
+        alias = 'turbine = { module = "a:turbine", version = "1.0" }'
+        build = file("app/build.gradle.kts", "+" + line, before="a()\n", after=f"a()\n{line}\n")
+        catalog = file(CATALOG, "+" + alias, before=BUMPED, after=BUMPED.replace("[libraries]\n", f"[libraries]\n{alias}\n"))
+        lines = ('+      <component group="a" name="turbine" version="1.0">', "+      </component>")
+        checksums = file(METADATA, *lines)
+        test = [file(UNIT + "ATest.kt", "+class ATest"), build, catalog, checksums]
+        swapped = file(METADATA, *lines, '+            <sha256 value="ee" origin="merge"/>')
+        bump = [file("firebase/package.json", before=PACKAGE, after=PACKAGE_BUMP)]
+        pr = [bump[0], test[0], build, catalog, checksums]
+        self.passes(bump, test, merged={}, pr_files=pr)
+        for what, commits in (("beside a bump", (bump, test)), ("alone", (test,))):
+            with self.subTest(what):
+                files = [*(pr[1:-1] if what == "alone" else pr[:-1]), swapped]
+                self.assertIn("merge commit", self.fails(*commits, merged={}, pr_files=files))
+
+    def test_a_second_copy_of_a_brought_line_is_still_proven(self):
+        line = "    testImplementation(libs.turbine)"
+        build = file("app/build.gradle.kts", "+" + line, before="a()\n", after=f"a()\n{line}\n")
+        test = [file(UNIT + "ATest.kt", "+class ATest"), build]
+        bump = [patched(CATALOG, TOML, BUMPED)]  # its removed lines: the PR as a whole adds no test-only dependency
+        twice = file("app/build.gradle.kts", "+" + line, "+" + line, before="a()\n", after=f"a()\n{line}\n{line}\n")
+        pr = [bump[0], test[0], twice]
+        text = self.fails(bump, test, merged={"app/build.gradle.kts": twice["_after"]}, pr_files=pr)
+        self.assertIn("app/build.gradle.kts changes more than", text)
+
+    def test_a_pinned_file_with_no_change_of_text_is_not_proven(self):
+        self.changes("scripts/requirements-lint.txt", PINS, PINS)  # what did change, such as its mode, is not seen
+
+    def test_a_checksum_line_of_one_file_excuses_none_in_another(self):
+        lint, ci = "scripts/requirements-lint.txt", "scripts/requirements-ci.txt"
+        before, after = (x.replace("ruff", "pyyaml") for x in (PINS, PINS_BUMP.replace("c" * 64, "e" * 64)))
+        commit = [patched(lint, PINS, PINS_BUMP), patched(ci, before, after)]
+        self.passes(commit, merged={}, kind=1)
+        evil = after.replace("e" * 64, "c" * 64)  # the line the commit adds to the other file
+        text = self.fails(commit, merged={ci: evil}, pr_files=[commit[0], patched(ci, before, evil)])
+        self.assertIn(f"{ci} has a changed line that no commit changes", text)
+
+    def test_a_merge_commit_swaps_no_checksum_of_a_lock_a_pin_or_the_wrapper(self):
+        bumped = {**ROOT, "": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"b": "1"})}
+        lock_texts = [json.dumps({"lockfileVersion": 3, "packages": x}, indent=2) for x in (ROOT, bumped)]
+        wrapper_bump = WRAPPER.replace("9.9.4", "9.10.0").replace("a" * 64, "b" * 64)
+        for name, before, after, old, new in (
+            ("firebase/package-lock.json", *lock_texts, "sha512-a1.0.1", "sha512-evil"),
+            ("scripts/requirements-lint.txt", PINS, PINS_BUMP, "c" * 64, "d" * 64),
+            ("gradle/wrapper/gradle-wrapper.properties", WRAPPER, wrapper_bump, "b" * 64, "c" * 64),
+        ):
+            with self.subTest(name):
+                commit = [patched(name, before, after)]
+                self.passes(commit, merged={}, kind=1)
+                evil = after.replace(old, new)
+                text = self.fails(commit, merged={name: evil}, pr_files=[patched(name, before, evil)])
+                self.assertIn("merge commit", text)
+                no_patch = {k: v for k, v in patched(name, before, after).items() if k != "patch"}
+                self.assertIn("merge commit", self.fails(commit, merged={}, pr_files=[no_patch]))
+
+
+def patched(name, before, after):
+    """A file entry with the patch the API would give for this change."""
+    lines = difflib.unified_diff(before.split("\n"), after.split("\n"), lineterm="", n=0)
+    return file(name, *[x for x in list(lines)[2:] if not x.startswith("@@")], before=before, after=after)
+
+
+def diff(f):
+    return approve_facts.diff_lines(f, "+")
 
 
 if __name__ == "__main__":

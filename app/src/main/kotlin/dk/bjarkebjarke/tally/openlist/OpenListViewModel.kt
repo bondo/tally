@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -98,8 +99,18 @@ sealed interface OpenListNotice {
     /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
     data object ItemRemoved : OpenListNotice
 
-    /** What came of a pin or an unpin (LIST-05): said on the open list only, never on the home. */
-    sealed interface OfPin : OpenListNotice
+    /** Said on the open list only, never on the home. */
+    sealed interface Here : OpenListNotice
+
+    /** What came of a pin or an unpin (LIST-05). */
+    sealed interface OfPin : Here
+
+    /** What a tap on Undo or Redo came to (M3-05): [n] tells two alike apart. */
+    data class Stepped(
+        val step: ItemStep,
+        val redo: Boolean,
+        val n: Int,
+    ) : Here
 
     /** The list shown was pinned (LIST-05.1). */
     data object Pinned : OfPin
@@ -314,7 +325,7 @@ class OpenListViewModel(
         undoable.value = null
         info.value?.takeIf { it != OpenListNotice.ListGone }?.let {
             info.value = null
-            if (it !is OpenListNotice.OfPin) forHome.of(it).forEach(elsewhere::tell)
+            if (it !is OpenListNotice.Here) forHome.of(it).forEach(elsewhere::tell)
         }
     }
 
