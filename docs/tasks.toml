@@ -12033,3 +12033,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.2"]
 notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of PR #1527 (git fetch origin pull/1527/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
+
+[[task]]
+id = "M2-312"
+title = "Household: errors in sight, full dialogs at 200 % text, and invites that can be told apart"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Findings A-02, A-03, A-07, A-08 and the household field of A-06 of the accessibility review (issue #1207): household errors as a snackbar, the household confirmations scroll, the Revoke buttons say which invite they end, the invite limit says tomorrow"
