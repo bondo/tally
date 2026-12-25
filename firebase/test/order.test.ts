@@ -6,12 +6,13 @@ import {
 import firebase from "firebase/compat/app";
 import * as h from "./harness";
 
-// M2-270.2 (PLAN 3.1 Update list shape 5, Order of a list; M2.md section 9: K7, K8, K14, K19): the people
-// of Update list start My order once, in one batch: sort HAND on the list and the document order/hand with
-// every item's id. Afterwards sort changes alone, both ways. The document is read by whoever reads the list,
-// never changed (moves are M2-270.2.1's) and deleted only while the list is deleting. Each test seeds its world
-// with rules off; every allow test goes through h.verifiedOnly.
+// M2-270.2 (PLAN 3.1 Update list shape 5, Order of a list; M2.md section 9: K7, K8, K10, K12, K14, K19): the
+// people of Update list start My order once, in one batch: sort HAND on the list and the document order/hand
+// with every item's id. Afterwards sort changes alone, both ways, and a move (M2-270.2.1) changes only places.
+// The document is read by whoever reads the list and deleted only while the list is deleting. Each test seeds
+// its world with rules off; every allow test goes through h.verifiedOnly.
 // trace: M2-270.2 ITEM-08.2 ITEM-08.3 ITEM-08.12
+// trace: M2-270.2.1 ITEM-08.4 ITEM-08.9 ITEM-08.12
 type Fields = Record<string, unknown>;
 type Clients = Record<h.Client, h.Db>;
 type Request = (db: h.Db) => Promise<unknown>;
@@ -29,7 +30,7 @@ const [ALICE, BOB, CAROL, EVE] = [h.UID, "bob", "carol", "eve"];
 const [RITA, DAN, TOM] = ["rita", "dan", "tom"];
 const [HOME, AWAY, TOMB] = ["household00000000001", "household00000000002", "household00000000003"];
 const T0 = new Date(0);
-const { FieldValue } = firebase.firestore;
+const { FieldValue, FieldPath } = firebase.firestore;
 const NOW = FieldValue.serverTimestamp();
 const GONE = FieldValue.delete();
 const member = (hid: string, uid: string): string => `households/${hid}/members/${uid}`;
@@ -49,10 +50,11 @@ const LISTS: Record<string, Fields> = {
 const listDoc = (lid: string): string => `lists/${lid}`;
 const orderDoc = (lid: string): string => `lists/${lid}/order/hand`;
 
-// Two item ids, and `many(n)`: n different ones.
+// Two item ids, I2 with a digit first, so its place needs a FieldPath; and `many(n)`: n different ones.
 const [I1, I2] = ["Vt7KpX3sNy5HdJ1wGe9A", "2bQfM6zUr8LcS4kTa0EW"];
 const many = (n: number): string[] =>
     Array.from({ length: n }, (_v, i) => `P${String(i).padStart(19, "0")}`);
+const placesOf = (n: number): Fields => Object.fromEntries(many(n).map((iid) => [iid, "G001V"]));
 const START: Fields = { start: I1 + I2, startedAt: NOW, placed: {} };
 const STORED: Fields = { start: I1 + I2, startedAt: T0, placed: { [I1]: "G" } };
 const HAND: Fields = { sort: "HAND", updatedAt: NOW };
@@ -69,6 +71,18 @@ const choose =
     (lid: string, data: Fields = HAND): Request =>
     (db) =>
         db.doc(listDoc(lid)).update(data);
+// A move, as the app sends it (K10): an update() of placed.<item id>, one or several places.
+const move =
+    (lid: string, ...places: [string, unknown][]): Request =>
+    (db) => {
+        const [first = [I1, "V"], ...rest] = places;
+        const more = rest.flatMap(([iid, place]) => [new FieldPath("placed", iid), place]);
+        return db.doc(orderDoc(lid)).update(new FieldPath("placed", first[0]), first[1], ...more);
+    };
+const change =
+    (lid: string, data: Fields): Request =>
+    (db) =>
+        db.doc(orderDoc(lid)).update(data);
 const read =
     (lid: string): Request =>
     (db) =>
@@ -217,6 +231,72 @@ describe("Choose the order again", () => {
     });
 });
 
+describe("Move an item", () => {
+    beforeEach(() => started());
+
+    test.each(PEOPLE)("verified only: by %s", async (_what, uid, lid) => {
+        await h.verifiedOnly(c(uid), move(lid));
+    });
+
+    test.each<[string, [string, unknown][]]>([
+        ["an id that starts with a digit", [[I2, "G001V"]]],
+        [
+            "two places in one write",
+            [
+                [I1, "Fz"],
+                [I2, "0001"],
+            ],
+        ],
+        ["the only place taken out", [[I1, GONE]]],
+        ["a place of 50 characters", [[I1, `${"0".repeat(49)}1`]]],
+    ])("verified only: %s", async (_what, places) => {
+        await h.verifiedOnly(c(CAROL), move("aliceShared", ...places));
+    });
+
+    // Someone else went back to today's order meanwhile: My order is kept for next time (K7).
+    test("verified only: on a list back in today's order", async () => {
+        await started({ sort: "KIND" });
+        await h.verifiedOnly(c(CAROL), move("aliceShared"));
+    });
+
+    // K10: moves of two items both stay; of two moves of one item the last to arrive wins.
+    test("verified only: two people's moves", async () => {
+        await h.verifiedOnly(c(CAROL), move("aliceShared", [I1, "V"]));
+        await h.verifiedOnly(c(BOB), move("aliceShared", [I2, "W"]));
+        await h.verifiedOnly(c(ALICE), move("aliceShared", [I1, "X"]));
+        const order = await c(ALICE).verified.doc(orderDoc("aliceShared")).get();
+        expect(order.get("placed")).toEqual({ [I1]: "X", [I2]: "W" });
+    });
+
+    test("verified only: the 4,000th place; denied: the 4,001st", async () => {
+        await started({}, { ...STORED, placed: placesOf(3999) });
+        await h.verifiedOnly(c(CAROL), move("aliceShared"));
+        await assertFails(move("aliceShared", [I2, "V"])(c(CAROL).verified));
+    });
+
+    test.each<[string, Request]>([
+        ["an empty place", move("aliceShared", [I1, ""])],
+        ["a place of 51 characters", move("aliceShared", [I1, "1".repeat(51)])],
+        ["a place that ends in 0", move("aliceShared", [I1, "V0"])],
+        ["a place with a space", move("aliceShared", [I1, "V V"])],
+        ["a good place and a bad one", move("aliceShared", [I1, "V"], [I2, "V0"])],
+        ["a bad place and a good one", move("aliceShared", [I1, "V0"], [I2, "V"])],
+        ["a place of an id of 19 characters", move("aliceShared", [I1.slice(1), "V"])],
+        ["a place of an id of 21 characters", move("aliceShared", [`${I1}x`, "V"])],
+        ["a place of an id with a _", move("aliceShared", [`${I1.slice(1)}_`, "V"])],
+        ["a place of two ids in one", move("aliceShared", [`${I1},${I2}`, "V"])],
+        ["places that are a text", change("aliceShared", { placed: "V" })],
+        ["places that are an empty text", change("aliceShared", { placed: "" })],
+        ["places that are an empty list", change("aliceShared", { placed: [] })],
+        ["the places taken away", change("aliceShared", { placed: GONE })],
+        ["start changed", change("aliceShared", { start: I1 })],
+        ["startedAt changed", change("aliceShared", { startedAt: NOW })],
+        ["another key", change("aliceShared", { by: CAROL })],
+    ])("denied: %s", async (_what, request) => {
+        await assertFails(request(c(CAROL).verified));
+    });
+});
+
 describe("Read and delete the order", () => {
     beforeEach(() => started());
 
@@ -254,6 +334,7 @@ const REQUESTS: [string, State, (lid: string) => Request][] = [
     ["start", lists, (lid) => start(lid)],
     ["start's document", (fields) => started(fields, null), (lid) => start(lid, START, null)],
     ["sort", started, (lid) => choose(lid, { sort: "KIND", updatedAt: NOW })],
+    ["move", started, (lid) => move(lid)],
     ["read", started, read],
     ["delete", (fields) => started({ deleting: true, ...fields }), drop],
 ];
