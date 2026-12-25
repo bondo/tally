@@ -11,7 +11,7 @@ import * as h from "./harness";
 // history, once, and each makes logs of their own, whose document holds their uid and the request time.
 // They find a list's logs by a query from its createdAt on, and anyone their own by uid. Closing a log is
 // M3-09's, its entries M3-08.1's. Each test seeds its world with rules off.
-// trace: M3-08 ITEM-06.6
+// trace: M3-08
 type Fields = Record<string, unknown>;
 type Query = firebase.firestore.Query;
 type Request = (db: h.Db) => Promise<unknown>;
@@ -127,6 +127,10 @@ describe("starting a list's history", () => {
         ["historyCleared", { historyCleared: true }],
         ["an unknown key", { color: "red" }],
         ["createdAt", { createdAt: NOW }],
+        ["another creator", { createdBy: CAROL }],
+        ["another kind", { kind: "COLLECTION" }],
+        ["a sort", { sort: "HAND" }],
+        ["another schemaVersion", { schemaVersion: 2 }],
     ])("denied: a start with %s", async (_, wrong) => {
         await assertFails(start("shared", { ...START, ...wrong })(c(ALICE).verified));
         await assertSucceeds(start("shared")(c(ALICE).verified));
@@ -223,6 +227,8 @@ describe("finding logs", () => {
         await h.verifiedOnly(c(uid), (db) => from(logs(db, lid)).get());
         expect(await found(from(logs(c(uid).verified, lid)))).toEqual(Object.keys(LOGS));
         await h.verifiedOnly(c(uid), (db) => db.doc(logDoc(lid, id("closed"))).get());
+        await seedLists({ historyFrom: at(3), deleting: true }); // the delete pass finds them too (H11)
+        await assertSucceeds(from(logs(c(uid).verified, lid)).get());
     });
 
     test.each<[string, (q: Query) => Query]>([
