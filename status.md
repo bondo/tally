@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 440/492 (89%) | 52 |
+| M2 | Inventory lists | 441/492 (89%) | 51 |
 | M3 | Undo, redo and a log of changes | 31/66 (46%) | 35 |
 | M4 | Packing lists and trips | 3/28 (10%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 440/492 done (89%), 52 open.
+**Progress:** 441/492 done (89%), 51 open.
 
 ### Tasks
 
@@ -709,7 +709,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.2 | Rules&#58; the start of a list's order document, and the list's sort | done | M2-O5 | implementer |  |
 | M2-270.2.1 | Rules&#58; moves in a list's order document | in progress | M2-270.2 | implementer | [#1603](https://github.com/bondo/tally/issues/1603) |
 | M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | blocked | M2-270.2.1 | implementer |  |
-| M2-270.4 | Domain&#58; places, My order and moves | ready | M2-270.1, M2-270.4.1 | implementer |  |
+| M2-270.4 | Domain&#58; places, My order and moves | in progress | M2-270.1, M2-270.4.1 | implementer | [#1604](https://github.com/bondo/tally/issues/1604) |
 | M2-270.4.1 | Domain&#58; places and the order of My order | done | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; read a list's sort and its order | blocked | M2-270.2.1, M2-270.4 | implementer |  |
 | M2-270.6 | Data&#58; the write shapes of a list's order | blocked | M2-270.3 | implementer |  |
@@ -967,8 +967,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1, M2-199.1.1, M2-199.1.2, M2-199.1.2.1, M2-199.1.2.2, M2-199.1.3 | implementer |  |
 | M2-199.1.1 | Domain&#58; archived lists are a part of their own | done | M2-199 | implementer |  |
 | M2-199.1.2 | Data&#58; the archive marks in my users doc, read and written | blocked | M2-199.1.1, M2-199.1.2.1, M2-199.1.2.2 | implementer |  |
-| M2-199.1.2.1 | Data&#58; the write shapes for archive and bring back | in progress | M2-199.1.1 | implementer | [#1581](https://github.com/bondo/tally/issues/1581) |
-| M2-199.1.2.2 | Data&#58; the archive repository over my users doc | blocked | M2-199.1.2.1 | implementer |  |
+| M2-199.1.2.1 | Data&#58; the write shapes for archive and bring back | done | M2-199.1.1 | implementer |  |
+| M2-199.1.2.2 | Data&#58; the archive repository over my users doc | ready | M2-199.1.2.1 | implementer |  |
 | M2-199.1.3 | Data&#58; the Lists screen's rows leave out my archived lists | blocked | M2-199.1.2.2 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
 | M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.5, MO-O35 | implementer |  |
@@ -1011,7 +1011,7 @@ flowchart LR
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n9["M2-270.2.1 Rules: moves in a list's order docume… (in progress)"]:::progress
     n10["M2-270.3 Rules: the fuzz model knows a list's … (blocked)"]:::blocked
-    n11["M2-270.4 Domain: places, My order and moves (ready)"]:::ready
+    n11["M2-270.4 Domain: places, My order and moves (in progress)"]:::progress
     n12["M2-270.5 Data: read a list's sort and its order (blocked)"]:::blocked
     n13["M2-270.6 Data: the write shapes of a list's ord… (blocked)"]:::blocked
     n14["M2-270.6.1 Data: choose My order or today's order… (blocked)"]:::blocked
@@ -1046,17 +1046,16 @@ flowchart LR
     n43["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
     n44["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n45["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
-    n46["M2-199.1.2.1 Data: the write shapes for archive and… (in progress)"]:::progress
-    n47["M2-199.1.2.2 Data: the archive repository over my u… (blocked)"]:::blocked
-    n48["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
-    n49["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n50["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n51["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n52["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n53["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n54["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n46["M2-199.1.2.2 Data: the archive repository over my u… (ready)"]:::ready
+    n47["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
+    n48["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n49["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n50["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n51["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n52["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n53["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n51 --> n1
     n52 --> n1
-    n53 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1108,7 +1107,6 @@ flowchart LR
     n48 --> n6
     n49 --> n6
     n50 --> n6
-    n51 --> n6
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1119,7 +1117,7 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n54 --> n17
+    n53 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
@@ -1141,12 +1139,9 @@ flowchart LR
     n45 --> n44
     n46 --> n44
     n47 --> n44
-    n48 --> n44
     n46 --> n45
-    n47 --> n45
     n46 --> n47
-    n47 --> n48
-    n44 --> n49
+    n44 --> n48
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1703,7 +1698,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 92 | 25 |
+| Class A | 93 | 25 |
 | Class B | 65 | 12 |
 | Class C | 82 | 107 |
 
@@ -1751,12 +1746,13 @@ Apart, in no slice: 474 done rows without a class, 12 docs-only rows.
 - **PR to merge** [#1595](https://github.com/bondo/tally/issues/1595): M2-281.1&#58; release_launch names the app of a "not responding" dialog (#1481)
 - **PR to merge** [#1596](https://github.com/bondo/tally/issues/1596): M2-305&#58; startup_measure.py taps Sign in only when the button has stopped moving
 - **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
+- **PR to merge** [#1600](https://github.com/bondo/tally/issues/1600): M2-306&#58; report the keyboard state when the warm-up keyboard stays away
 - **PR to merge** [#1601](https://github.com/bondo/tally/issues/1601): M2-228&#58; Create household and Join wait for the queued name
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +45
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +44
 - **task** M2-270.3: waits on M2-270.2.1
 - **task** M2-270.5: waits on M2-270.2.1, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
@@ -1773,8 +1769,7 @@ Apart, in no slice: 474 done rows without a class, 12 docs-only rows.
 - **task** M2-128.4.2.2.1: waits on M2-128.4.2.2
 - **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.1
 - **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.1
-- **task** M2-199.1: waits on M2-199.1.2, M2-199.1.2.1, M2-199.1.2.2 +1
-- **task** M2-199.1.2: waits on M2-199.1.2.1, M2-199.1.2.2
-- **task** M2-199.1.2.2: waits on M2-199.1.2.1
+- **task** M2-199.1: waits on M2-199.1.2, M2-199.1.2.2, M2-199.1.3
+- **task** M2-199.1.2: waits on M2-199.1.2.2
 - **task** M2-199.1.3: waits on M2-199.1.2.2
 - **task** M2-199.3: waits on M2-199.1
