@@ -7730,6 +7730,17 @@ depends_on = []
 issue = 899
 notes = "Follow-up #899 (R4-01 of PR #894). Tooling env. low_risk_scope (merge_ready.py), the goldens fact (approve_facts.py) and the screenshot check of guards.sh read a rename's old name too"
 
+[[task]]
+id = "M2-310"
+title = "Process: the orchestrator asks the owner about a merge only after a refusal, or for one that stays with the owner"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Docs only (ORCHESTRATION 1.1, 5.1, 7.5, 9 and the orchestrator card): no ask before a merge the rules allow; after an auto-mode refusal, one question naming the PRs and asking for a standing yes; the handover names refused PRs. No change to who may merge or approve. Source: #1589 comment 8075312329. Tooling env"
+
 # slot 1
 
 [[task]]
