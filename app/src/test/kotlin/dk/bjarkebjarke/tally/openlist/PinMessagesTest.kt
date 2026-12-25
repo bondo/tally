@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M2-197.3 LIST-05.1 LIST-05.2 LIST-05.7
+// trace: M2-197.3 LIST-05.7
 
 private val state =
     OpenListUiState.Loaded(
