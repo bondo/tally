@@ -29,7 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-197.5 LIST-05.1 LIST-05.7
+// trace: M2-197.5 LIST-05.1 LIST-05.2
 // trace: M2-197.3 LIST-05.1 LIST-05.2 LIST-05.7 LIST-01.8
 
 private fun list(

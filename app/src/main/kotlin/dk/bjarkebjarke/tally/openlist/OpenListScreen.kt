@@ -81,7 +81,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list
  * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
- * [banner] shows the offline or waiting bar above the summary (SYNC-01).
+ * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

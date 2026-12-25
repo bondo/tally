@@ -7,7 +7,6 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ActivityScenario
@@ -24,11 +23,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-// trace: M2-197.5 LIST-05.1 LIST-05.4
+// trace: M2-197.5 LIST-05.1
 
 /**
  * LIST-05 on the M2-57 harness: pin the list that is last in both orders, and it is first in both, also after a
- * restart (a new activity, so a new view model reads the stores).
+ * restart (a new activity, so a new view model reads the stores). The two other lists are in a different order in
+ * each, so that each choice of order is seen to take effect.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -45,7 +45,8 @@ class PinListTest {
 
     // Created first and last by name: last in both orders.
     private val pinned = "Zebra $suffix"
-    private val other = "Apples $suffix"
+    private val apples = "Apples $suffix"
+    private val mango = "Mango $suffix"
     private var scenario: ActivityScenario<MainActivity>? = null
 
     @Before
@@ -67,11 +68,11 @@ class PinListTest {
         steps.createAccount(email, PASSWORD, NAME)
         steps.verifyEmail(email)
         steps.saveNameIfAsked(NAME)
-        listOf(pinned, other).forEach {
+        listOf(pinned, apples, mango).forEach {
             steps.createList(it, collection = false)
             steps.backToListsFromList()
         }
-        awaitOrder(other, pinned)
+        awaitOrder(mango, apples, pinned, marked = false)
 
         steps.openList(pinned)
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
@@ -81,19 +82,21 @@ class PinListTest {
         steps.await("the pinned message to go") { !steps.has(R.string.open_list_pinned) }
         steps.backToListsFromList()
         // Opened after it, so only the pin keeps the pinned one first under "Last opened".
-        steps.openList(other)
-        steps.backToListsFromList()
+        listOf(apples, mango).forEach {
+            steps.openList(it)
+            steps.backToListsFromList()
+        }
 
-        awaitOrder(pinned, other)
+        awaitOrder(pinned, mango, apples)
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         sortBy(R.string.lists_sort_name)
-        awaitOrder(pinned, other)
+        awaitOrder(pinned, apples, mango)
 
         scenario?.close()
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        awaitOrder(pinned, other)
+        awaitOrder(pinned, apples, mango)
         sortBy(R.string.lists_sort_last_opened)
-        awaitOrder(pinned, other)
+        awaitOrder(pinned, mango, apples)
         steps.signOutFromAccount()
     }
 
@@ -102,22 +105,26 @@ class PinListTest {
         steps.text(order).performClick()
     }
 
-    /** Waits for [first] to be above [second], with the pin on the pinned one's row only once it is pinned. */
+    /** Waits for the rows of [names] from the top down, with the pin on the pinned one's row only if [marked]. */
     private fun awaitOrder(
-        first: String,
-        second: String,
-    ) = steps.await("$first above $second") {
-        steps.hasExactText(first) && steps.hasExactText(second) && top(first) < top(second) &&
-            (first != pinned || steps.anyNode(hasText(pinned) and hasContentDescription(pinMark())))
+        vararg names: String,
+        marked: Boolean = true,
+    ) = steps.await("the order ${names.joinToString()}") {
+        val tops = names.mapNotNull(::top)
+        tops.size == names.size && tops.zipWithNext().all { (above, below) -> above < below } &&
+            steps.anyNode(hasText(pinned) and hasContentDescription(pinMark())) == marked
     }
 
     private fun pinMark() = context.getString(R.string.lists_pinned)
 
+    /** Null while [name] is not on exactly one node, as during a transition. */
     private fun top(name: String) =
         compose
-            .onNodeWithText(name)
-            .fetchSemanticsNode()
-            .boundsInRoot.top
+            .onAllNodes(hasText(name))
+            .fetchSemanticsNodes()
+            .singleOrNull()
+            ?.boundsInRoot
+            ?.top
 
     private companion object {
         const val PASSWORD = "correct-horse-battery"

@@ -342,9 +342,10 @@
     <string name="item_sheet_add">Add</string>
     <!-- Screen reader label of the menu button on an open list. -->
     <string name="open_list_menu">List menu</string>
-    <!-- Short messages after Pin or Unpin in the list's menu, and at the limit of pins; %1$d is that limit. -->
+    <!-- Entries of the list's menu: the one that fits whether the list is pinned to the top of the Lists screen. -->
     <string name="open_list_pin">Pin list</string>
     <string name="open_list_unpin">Unpin list</string>
+    <!-- Short messages after Pin or Unpin in the list's menu, and at the limit of pins; %1$d is that limit. -->
     <string name="open_list_pinned">List pinned</string>
     <string name="open_list_unpinned">List unpinned</string>
     <plurals name="open_list_pins_full">
