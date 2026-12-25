@@ -145,6 +145,7 @@
     <string name="change_password_button">Change password</string>
     <string name="change_password_wrong">Wrong password.</string>
     <string name="change_password_failed">Could not change the password. Try again.</string>
+    <string name="second_factor_expired_sign_in">Two-step verification was not finished. Sign in again.</string>
     <string name="second_factor_expired_change_password">Two-step verification was not finished, so your password was not changed. Try again.</string>
     <string name="second_factor_expired_delete_account">Two-step verification was not finished, so the deletion did not go on. Try again.</string>
     <!-- AUTH-09.3, AUTH-04.4, wireframe 31: the code screen -->

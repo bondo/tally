@@ -261,6 +261,10 @@ private fun EmailSignInError.text(googleEnabled: Boolean): Int =
         EmailSignInError.Failed -> {
             R.string.signin_failed
         }
+
+        EmailSignInError.CodeStepEnded -> {
+            R.string.second_factor_expired_sign_in
+        }
     }
 
 @Preview(locale = "da")

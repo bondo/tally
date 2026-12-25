@@ -82,7 +82,7 @@ class SignInFlowTest {
                         shown++
                         secondFactorNeeded = false
                     },
-                    secondFactor = { onBack ->
+                    secondFactor = { onBack, _ ->
                         // As SecondFactorRoute: the code screen has a back handler of its own.
                         BackHandler { onBack() }
                         Text("Code screen", Modifier.clickable(onClick = onBack))

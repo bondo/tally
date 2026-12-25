@@ -295,9 +295,12 @@ class MainActivity : ComponentActivity() {
                 emailSignInModel.secondFactorShown()
                 signInModel.secondFactorShown()
             },
-            secondFactor = { onBack ->
-                // Done: the session turns signed in and the start gates replace this flow; expired: back to the form.
-                SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onBack)
+            secondFactorEnded = { byEmail ->
+                if (byEmail) emailSignInModel.codeStepEnded() else signInModel.codeStepEnded()
+            },
+            secondFactor = { onBack, onStartAgain ->
+                // Done: the session turns signed in and the start gates replace this flow.
+                SecondFactorRoute(secondFactorModel, onBack = onBack, onDone = {}, onStartAgain = onStartAgain)
             },
             checkYourEmail = created.checkYourEmail,
             verifyEmail = {

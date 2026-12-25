@@ -22,7 +22,8 @@ import androidx.navigation3.ui.NavDisplay
  * password ("Forgot password?"). Back returns one screen; the back stack is saved. While [checkYourEmail] is set
  * (AUTH-05, AUTH-10, R3-01), [verifyEmail] is the only entry, so it covers all of them. After a password or a Google
  * account that was right for an account with two-step verification, [secondFactor] (AUTH-09.3) is pushed over the
- * screen that asked, until its back or the sign-in ends. The screens are slots, so the flow holds no view model.
+ * screen that asked, until its back or the sign-in ends. When nothing waits for the code any more, [secondFactorEnded]
+ * is told which screen asked, and the flow returns to it. The screens are slots, so the flow holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -38,7 +39,8 @@ fun SignInFlow(
     verifyEmail: @Composable () -> Unit = {},
     secondFactorNeeded: Boolean = false,
     spendSecondFactor: () -> Unit = {},
-    secondFactor: @Composable (onBack: () -> Unit) -> Unit = {},
+    secondFactorEnded: (askedByEmail: Boolean) -> Unit = {},
+    secondFactor: @Composable (onBack: () -> Unit, onStartAgain: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val backStack = rememberSaveable(saver = SignInBackStackSaver) { mutableStateListOf(SignInKey.SignIn) }
     // Screens opened over the email screen, whose entry keeps its saved state: a new number is an opening (OnOpened).
@@ -91,7 +93,11 @@ fun SignInFlow(
                         }
 
                         SignInKey.SecondFactor -> {
-                            secondFactor { backStack.close(key) }
+                            secondFactor({ backStack.close(key) }) {
+                                // The screen under the code step is the one that asked.
+                                secondFactorEnded(backStack.getOrNull(backStack.lastIndex - 1) == SignInKey.Email)
+                                backStack.close(key)
+                            }
                         }
 
                         SignInKey.CheckYourEmail -> {
