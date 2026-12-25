@@ -604,6 +604,20 @@ class OpenHistoryTest :
         }
 
         // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before a removal stays, also when a rename of mine waited too when that removal was seen") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val changes = listOf(rename(MILK, OAT), Remove(ticked.values, mine = false))
+            val (named, removal) = changes.map { phone.history.note(MILK, ticked, it) }
+            phone.seen(null)
+            phone.history.settled(named)
+            phone.seen(ticked, null) // back by my other phone, then my removal
+            phone.history.settled(removal)
+            phone.history.settled(phone.history.note(MILK, null, Add(ticked.values), undoes = removal))
+            phone.history.plan(phone.undo().first(), ticked, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
         test("a denied add sent again counts as changed since, also when the denial came before it was settled") {
             val phone = OpenPhone()
             phone.mine(MILK, SetHave(true))
@@ -678,7 +692,10 @@ class OpenHistoryTest :
             val both = { first: HistoryChange, second: HistoryChange, seen: List<ListItem?> ->
                 val ids = listOf(first, second).map { phone.history.note(MILK, ticked, it) }
                 phone.seen(*seen.toTypedArray())
-                ids.forEach(phone.history::settled)
+                ids.forEach {
+                    phone.history.settled(it)
+                    phone.seen(ticked) // again, with a change of another item
+                }
                 phone.history.plan(phone.undo().first(), ticked, null, 1).shouldBeInstanceOf<StepPlan.Write>()
             }
             both(Remove(ticked.values, mine = false), Add(ticked.values), listOf(null, null, ticked, ticked))

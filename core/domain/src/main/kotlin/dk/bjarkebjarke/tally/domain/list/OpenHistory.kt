@@ -10,8 +10,8 @@ import java.time.Instant
  * take back and put on again what I ([me]) did since. No log says what others did, so [seen] notes it from the open
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
- * write of mine; and a value, not a removal, that only the earlier of two snapshots showed that both waited for a
- * write of mine ([settled]).
+ * write of mine; and a value that only the earlier of two snapshots showed that both waited for a write of mine
+ * ([settled]). A removal is not lost that way as long as the snapshots after it come too.
  * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
  * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
@@ -62,8 +62,10 @@ class OpenHistory(
     fun settled(id: String) {
         val entry = entries.first { it.id == id }
         val noted = items.getValue(entry.itemId)
+        // I add an item only when it is not there, also when no snapshot told that someone else removed it.
+        if (entry.change is HistoryChange.Add) noted.compare(Shown(null))
         noted.unsettled -= entry
-        noted.reached = maxOf(noted.reached - 1, 0)
+        noted.reached = maxOf(noted.reached - 2, 0)
         noted.shown = noted.shown.after(entry.change)
         if (noted.unsettled.isEmpty()) noted.held?.let { noted.compare(it) }
         // Last: who waits for quiet may be resumed in place, and plans at once.
@@ -148,13 +150,22 @@ class OpenHistory(
     /**
      * [now], as the phone's copy holds it. While a write of mine is not [settled], an item I wrote last may be from
      * before or after that write, and so may none if I removed it, so it waits; any other is without that write.
-     * Snapshots come in the order of my writes, so an item that goes or comes back once more than those that wait can
-     * make it was removed, or added, by someone else: before them, for all we know.
+     * Snapshots come in the order of my writes, and I add an item only when it is not there. So an item that goes or
+     * comes back once more than fits those that wait was removed, or added, by someone else: before them, for all we
+     * know.
      */
     private fun Noted.look(now: ListItem?) {
         val mine = if (now == null) unsettled.any { it.change is HistoryChange.Remove } else now.updatedBy == me
         if (mine && unsettled.isNotEmpty()) {
-            val there = unsettled.runningFold(shown) { was, write -> was.after(write.change) }.map { it.fields != null }
+            // whether the item is there: settled, and before and after each write that waits
+            val there =
+                unsettled.fold(listOf(shown.fields != null)) { was, write ->
+                    when (write.change) {
+                        is HistoryChange.Add -> was + false + true
+                        is HistoryChange.Remove -> was + was.last() + false
+                        else -> was + was.last() + was.last()
+                    }
+                }
             val step = (reached..there.lastIndex).firstOrNull { there[it] == (now != null) }
             if (step == null) compare(shown, whole = true)
             reached = step ?: 0
@@ -199,7 +210,7 @@ class OpenHistory(
         val others = HashMap<ItemField?, String>()
         var held: Shown? = null
 
-        /** How many of [unsettled] the last snapshot has at least, as far as the item is there or not. */
+        /** How far in [unsettled] the last snapshot that waited is at least ([look]): two steps for each write. */
         var reached = 0
     }
 
