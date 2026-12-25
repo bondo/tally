@@ -42,7 +42,8 @@ class ListCommitsEmulatorTest {
     private val kinds = Channel<DeniedWrite>(Channel.UNLIMITED)
     private val told = mutableListOf<ItemDenial>()
     private val lists by lazy {
-        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), { kinds.trySend(it) }) {}
+        val commits = ListCommits(on.session, on.auth, { kinds.trySend(it) })
+        FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), commits) {}
     }
     private val db get() = on.session.firestore()
 
@@ -126,7 +127,7 @@ class ListCommitsEmulatorTest {
     /** The overview's lists, id to name, once [until] holds. */
     private suspend fun names(until: (Map<String, String>) -> Boolean): Map<String, String> =
         withTimeout(WAIT_MS) {
-            val shown = lists.overview().filterNotNull().map { all -> all.associate { it.id to it.name } }
+            val shown = lists.overview().filterNotNull().map { (all) -> all.associate { it.id to it.name } }
             shown.first(until)
         }
 

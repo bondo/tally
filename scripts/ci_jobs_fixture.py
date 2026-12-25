@@ -9,7 +9,7 @@ import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 
 CI = ".github/workflows/ci.yml"
 SLOW = ".github/workflows/ci-slow.yml"
-SLOW_JOBS = ("pit", "firebase", "ui", "screenshots", "release-smoke")  # in ci.yml's order
+SLOW_JOBS = ("pit", "firebase", "ui-part", "ui", "screenshots", "release-smoke")  # in ci.yml's order
 CALLER = "  slow:\n    name: slow\n    if: github.event_name == 'push'\n    uses: $/.github/workflows/ci-slow.yml\n"
 HEAD = """name: CI slow
 on:
@@ -31,18 +31,6 @@ def block(text: str, job: str) -> str:
     """The lines of one job: its key and every deeper or empty line after it; "" without the job."""
     m = re.search(rf"(?m)^  {re.escape(job)}:\n(?:(?: {{4}}.*| *)\n)*", text)
     return m.group(0) if m else ""
-
-
-def listed(ci: str) -> str:
-    """ci.yml with the `tasks` job's one-line script steps moved into one runner step (M2-224), at the end of the job; a ci.yml
-    that already has the runner step as it is."""
-    if ci_jobs.RUNNER in ci:
-        return ci
-    job = block(ci, "tasks")
-    step = re.compile(r"(?m)^      - name: [^\n]*\n        run: (python3 -I scripts/[^\n]*)\n")
-    body = "".join(f"          {line}\n" for line in (ci_jobs.RUNNER, *step.findall(job), "EOF"))
-    runner = f"      - name: script tests\n        run: |\n{body}\n"
-    return ci.replace(job, step.sub("", job).rstrip("\n") + "\n" + runner, 1)
 
 
 def read_single(source: Path) -> str:

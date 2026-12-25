@@ -6,8 +6,10 @@ Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no
                                                                      or only the release gate for a change of the Hilt graph (M2-217),
                                                                      of a merged manifest or of app/src/release (M2-217.1)
     python3 -I scripts/ci_scope.py gradle-exclude                    the static job: prints `-x testLicenseeGate` or nothing
-    python3 -I scripts/ci_scope.py emulator                          the ui job (M2-121): prints the step output `emulator=skip|run`,
+    python3 -I scripts/ci_scope.py emulator                          the ui-part job (M2-121): prints the step output `emulator=skip|run`,
                                                                      and for a skip writes why to the job summary
+    python3 -I scripts/ci_scope.py documents                         the screenshots and release-smoke jobs (M2-278): the same, as
+                                                                     `documents=skip|run`
     python3 -I scripts/ci_scope.py pit                               the pit job (M2-207.1): the same, as `pit=skip|run`
     python3 -I scripts/ci_scope.py hooks                             the guards job's hook tests (M2-207.1): the same, as `hooks=skip|run`
 Used by verify.sh (issue 216, owner decision 7003898899):
@@ -81,11 +83,12 @@ RUN_FILES = {
 # Locations that cannot (docs, tooling, firebase), and module `src` trees, which of these gates only RELEASE_GATE reads (see above).
 SKIP_PREFIXES = ("docs/", "handoff/", "agents/", "firebase/", "scripts/", ".githooks/", ".claude/", "metrics/", "design/")
 SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
-# M2-121 (review T-04 on #1207): the `ui` job boots the emulator unless every changed path is in one of these places, where no emulator
+# M2-121 (review T-04 on #1207): the `ui-part` job boots the emulator unless every changed path is in one of these places, where no emulator
 # test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
-EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
-# Files in those places that the ui job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
+# M2-207.3: also the root settings of the Python linters. The ui-part and pit jobs and their builds do not read them; python-lint and guards.sh do.
+EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
+# Files in those places that the ui-part job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
 # It does not follow imports: these scripts import the standard library only.
 EMULATOR_READS = {
     "scripts/ci_scope.py",  # makes this decision
@@ -96,6 +99,11 @@ EMULATOR_READS = {
     "scripts/check_java_api_level.py",  # a Gradle task input (build-logic)
     "scripts/check_test_results.py",  # named by app/build.gradle.kts
 }
+# M2-278 (owner decision 7996694984, proposal 13): `screenshots` and `release-smoke` skip for a PR that changes only documents. Narrower
+# than the emulator list: these jobs run scripts from scripts/. A document is also `skip` by the emulator rules (no odd path, no build file).
+# No build input of the two jobs is a document; test_ci_scope.DocumentsInputs keeps it so.
+DOCUMENT_PREFIXES = ("docs/", "handoff/", "agents/")
+DOCUMENT_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 
 
 def gradle_selftests(paths: list[str] | None) -> str:
@@ -186,6 +194,13 @@ def emulator_scope(paths: list[str] | None) -> str:
 
 def pit_scope(paths: list[str] | None) -> str:
     return safe_scope(paths, PIT_SAFE_PREFIXES, PIT_READS)
+
+
+def documents_scope(paths: list[str] | None) -> str:
+    """`skip` when every path is a document, else `run` (fail closed)."""
+    if not paths or emulator_scope(paths) != "skip":
+        return "run"
+    return "skip" if all(p in DOCUMENT_FILES or p.startswith(DOCUMENT_PREFIXES) for p in paths) else "run"
 
 
 def changed_paths() -> list[str] | None:
@@ -392,6 +407,7 @@ def selftests(scripts: Sequence[str]) -> int:
 # The CI steps whose job asks before it runs them: {command: (decision, summary title, what was not run)}.
 SKIPPABLE = {
     "emulator": (emulator_scope, "Emulator tests skipped (M2-121)", "The emulator was not started"),
+    "documents": (documents_scope, "Skipped: only documents changed (M2-278)", "The work of this job was not done"),
     "pit": (pit_scope, "Mutation tests skipped (M2-207.1)", "PIT was not run"),
     "hooks": (hook_scope, "Hook tests skipped (M2-207.1)", "The hook tests were not run"),
 }
@@ -436,7 +452,7 @@ def main(argv: list[str]) -> int:
             return selftests(SELFTESTS)
         if argv[2] == "--scripts" and len(argv) > 3:
             return selftests(argv[3:])
-    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | pit | hooks | local-scope | local-steps", file=sys.stderr)
+    print("usage: ci_scope.py selftests [--scripts FILE...] | gradle-exclude | emulator | documents | pit | hooks | local-scope | local-steps", file=sys.stderr)
     return 2
 
 

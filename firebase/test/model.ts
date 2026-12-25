@@ -102,11 +102,15 @@ const listIds = (v: Value | undefined): boolean =>
     v.every((id) => typeof id === "string" && /^[A-Za-z0-9]{20}$/.test(id));
 
 // The users doc (P5, P9): householdId, always, name, optional, a valid name when there, and
-// pinned (M2-197), optional, list ids when there.
+// pinned (M2-197) and archived (M2-199), each optional, list ids when there.
+const USER_KEYS = ["householdId", "name", "pinned", "archived"];
 const userDoc = (d: Doc): boolean =>
-    keysAre(d, ["householdId", ...["name", "pinned"].filter((k) => k in d)]) &&
+    keysAre(
+        d,
+        USER_KEYS.filter((k) => k === "householdId" || k in d),
+    ) &&
     (!("name" in d) || validName(d.name)) &&
-    (!("pinned" in d) || listIds(d.pinned));
+    ["pinned", "archived"].every((k) => !(k in d) || listIds(d[k]));
 
 // The one-household check of a member create: the caller's users doc holds null before the request
 // and `hid` after it.
@@ -339,7 +343,7 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
         create: (x, uid) =>
             x.authed && x.uid === uid && userDoc(x.doc) && x.doc.householdId === null,
         update: (x, uid) => {
-            const keys = userDoc(x.doc) && only(x.old, x.doc, ["householdId", "name", "pinned"]);
+            const keys = userDoc(x.doc) && only(x.old, x.doc, USER_KEYS);
             return (
                 x.authed && x.uid === uid && keys && moves(x, x.old?.householdId, x.doc.householdId)
             );

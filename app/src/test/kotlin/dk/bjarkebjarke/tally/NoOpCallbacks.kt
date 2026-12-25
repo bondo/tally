@@ -42,7 +42,7 @@ fun HomeScreenNoOps(
     onRetry: () -> Unit = {},
     onShowType: (ListTypeFilter) -> Unit = {},
 ) = HomeScreen(
-    ListsActions(onCreateList, onSort, onRetry, onShowType),
+    ListsActions(onCreateList, onSort, onRetry, onShowType, {}),
     onOpenList,
     onHousehold,
     modifier,
@@ -138,6 +138,7 @@ fun TallyAppNoOps(
     finishActions: DeleteAccountActions = DeleteAccountActions({}, {}, {}, {}, {}, {}),
     onDismissTransferFirst: () -> Unit = {},
     onCreateList: () -> Unit = {},
+    onListsShowing: (Boolean) -> Unit = {},
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
     openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) = TallyApp(
@@ -146,7 +147,7 @@ fun TallyAppNoOps(
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
-    listsActions = ListsActions(onCreateList, {}, {}, {}),
+    listsActions = ListsActions(onCreateList, {}, {}, {}, onListsShowing),
     modifier = modifier,
     darkTheme = darkTheme,
     signIn = signIn,
@@ -208,7 +209,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
-    listsActions = ListsActions({}, {}, {}, {}),
+    listsActions = ListsActions({}, {}, {}, {}, {}),
     modifier = modifier,
     signIn = signIn,
     enterName = enterName,

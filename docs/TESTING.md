@@ -16,7 +16,7 @@ documents, TMap's full phase model, separate test-management tooling. The rows t
 | System integration | The real Firebase project and Play: rules deploy and read-back, the internal-track upload | `scripts/rules_readback.py`, `scripts/play_upload.py` (their tests are component level) | the checker steps only | `.github/workflows/rules-deploy.yml`, `.github/workflows/play-internal.yml` |
 | Acceptance | The stories' Given/When/Then lines (ATDD), on top of the levels above; the owner's device notes and charters | traced from any level (section 5); R10 issue | `trace` (M2-66) | `tasks` (M2-66) |
 
-`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner, so a PR that adds one reads its result there.
+`verify.sh` does not run the emulator androidTests; the `ui` job is their only runner (its parts, the job `ui-part`, M2-260), so a PR that adds one reads its result there.
 
 ## 2. Test types by quality characteristic (ISO/IEC 25010:2023)
 
@@ -48,7 +48,7 @@ offline and merge, Firestore rules, auth state, a new library or platform API, o
 screen or view-model logic and changes to a shared module; **low** for text, config, docs and changes inside one tested pure function.
 
 **Folded in, unchanged:** the protected areas `security-rules`, `sync-merge` and `release` are always class A. Class A is
-exactly `risk = "high"` (PLAN 9.1), so effort, reviewers and approvals stay as they are: a max-effort first reviewer for
+exactly `risk = "high"` (PLAN 9.1), so effort, reviewers and approvals stay as they are: a first reviewer at max effort in round 1 for
 security-rules and sync-merge, a second reviewer in the three protected areas, R7, and the same people approve the same PRs.
 
 | Class | Required levels (measured, section 8; see below) | Techniques (section 4) | Also required (reviewed) | Reviewers |
@@ -133,7 +133,7 @@ test-only files that left `src/main` since (M2-149.2). The new rows go into the 
 80 % floor. The `core/data` row is in no floor: it counts its JVM tests only, and Kover does not measure the emulator tests
 that cover its Firestore and Auth layer.
 
-**`core/data` with the emulator tests (M2-149.1).** The `ui` job collects JaCoCo coverage of `:core:data`'s JVM and emulator
+**`core/data` with the emulator tests (M2-149.1).** The `data` part of the `ui` job collects JaCoCo coverage of `:core:data`'s JVM and emulator
 tests in one report (`-Ptally.deviceCoverage=true`, plugin `tally.device.coverage`), and
 `python3 -I scripts/coverage_impact.py --device` fails the job below the floor in `core/data/coverage-floor.properties`
 (whole percent, raise only). The report merges every `*.ec` in the `code_coverage` output of the `:core:data` build,

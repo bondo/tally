@@ -59,6 +59,11 @@ internal class FirestoreItemSteps(
 
     override fun close(listId: String) = session.histories.end(listId)
 
+    /** The list is opened: what I change in it from now on is noted, when I am signed in. */
+    fun begin(listId: String) {
+        auth.currentUser?.uid?.let { session.histories.begin(it, listId) }
+    }
+
     /**
      * [ItemCommits.commit] of [batch], with [made] noted first when the list was opened, and the copy asked for the
      * item at once after. A throw, on the instance a sign-out terminated, ends the history: it holds an unsent write.

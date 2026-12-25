@@ -377,7 +377,7 @@ private fun Modifier.centredAboveButton(
 @PreviewFontScale
 @Composable
 private fun HomeScreenPreview() {
-    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}, {}), onOpenList = {}, onHousehold = {}) }
+    TallyTheme { HomeScreen(actions = ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onHousehold = {}) }
 }
 
 @Preview(locale = "da")
@@ -394,7 +394,7 @@ private fun HomeScreenListsPreview() {
     TallyTheme {
         HomeScreen(
             state = ListsUiState.Loaded(rows),
-            actions = ListsActions({}, {}, {}, {}),
+            actions = ListsActions({}, {}, {}, {}, {}),
             onOpenList = {},
             onHousehold = {},
         )

@@ -31,7 +31,6 @@ Usage: python3 -I scripts/agent_metrics.py [--check] [-o docs/agent-metrics.csv]
        python3 -I scripts/agent_metrics.py session-row --help   (a saved get_session reply -> the metrics:session row)
        python3 -I scripts/agent_metrics.py reading --help   (an owner usage reading -> the metrics:usage row)
        python3 -I scripts/agent_metrics.py calibrate --help   (fit B from the readings of a window; flags a gap of 15 points or more)
-       python3 -I scripts/agent_metrics.py ledger-add --help   (saved comments -> the append-only cost ledger, M1-226)
        python3 -I scripts/agent_metrics.py unrowed --help   (idle or completed sessions with no metrics:session row)
        python3 -I scripts/agent_metrics.py digest --week YYYY-Www   (the R3 weekly digest body from the CSV, M1-240)
        python3 -I scripts/agent_metrics.py ledger --open FILE   (open review runs and those past window_end, M1-240)
@@ -68,16 +67,46 @@ RUN_REF = re.compile(r"^([1-9][0-9]*|[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])|M[0-9]
 REVIEW_MAX_LEN = 32
 
 # kind -> (required columns, optional columns). Optional ones came later; older comments may omit them.
-SESSION_REQ = ["date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "result", "cost_usd",
-               "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
-               "verify_fails_before_push", "ci_red_runs"]
+SESSION_REQ = [
+    "date",
+    "batch",
+    "pr",
+    "tasks",
+    "role",
+    "session_id",
+    "model",
+    "effort",
+    "result",
+    "cost_usd",
+    "input_tokens",
+    "output_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+    "handoffs",
+    "verify_fails_before_push",
+    "ci_red_runs",
+]
 HANDOVER_COLUMNS = ["context_pct_first_checkin", "context_pct_handover", "checkin_turns"]  # M1-210
 SESSION_OPT = ["env", "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS]
-ROUND_REQ = ["date", "batch", "pr", "round", "reviewer_session", "base_sha", "head_sha", "blocker", "major",
-             "minor", "nit", "disputed", "withdrawn", "deferred", "verdict"]
+ROUND_REQ = [
+    "date",
+    "batch",
+    "pr",
+    "round",
+    "reviewer_session",
+    "base_sha",
+    "head_sha",
+    "blocker",
+    "major",
+    "minor",
+    "nit",
+    "disputed",
+    "withdrawn",
+    "deferred",
+    "verdict",
+]
 INCIDENT_REQ = ["date", "batch", "session_id", "kind", "impact", "recovery", "prevention"]
-REVIEW_REQ = ["date", "review_id", "run_ref", "findings", "acted_on", "ignored", "disputed", "deferred",
-              "cost_usd", "window_end"]
+REVIEW_REQ = ["date", "review_id", "run_ref", "findings", "acted_on", "ignored", "disputed", "deferred", "cost_usd", "window_end"]
 ESCAPED_REQ = ["date", "bug", "caused_by", "area"]
 USAGE_REQ = ["read_at", "percent", "spent_usd", "resets_at"]
 STAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
@@ -93,19 +122,89 @@ SCHEMA = {
     "usage": (USAGE_REQ, []),
 }
 RENAME = {"incident": {"kind": "incident_kind"}}  # `kind` would clash with the marker word in the output
-INT_FIELDS = {"pr", "round", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
-              "handoffs", "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
-              "blocker", "major", "minor", "nit", "disputed", "withdrawn", "deferred", "findings", "acted_on",
-              "ignored", "bug", "caused_by", "checkin_turns", "percent"}
+INT_FIELDS = {
+    "pr",
+    "round",
+    "input_tokens",
+    "output_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+    "handoffs",
+    "verify_fails_before_push",
+    "ci_red_runs",
+    "post_cap_commits",
+    "owner_interventions",
+    "blocker",
+    "major",
+    "minor",
+    "nit",
+    "disputed",
+    "withdrawn",
+    "deferred",
+    "findings",
+    "acted_on",
+    "ignored",
+    "bug",
+    "caused_by",
+    "checkin_turns",
+    "percent",
+}
 
-COLUMNS = (["row_type", "date", "batch", "pr", "tasks", "role", "session_id", "model", "effort", "env", "result",
-            "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "handoffs",
-            "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions",
-            "context_pct_first_checkin", "context_pct_handover", "checkin_turns", "round", "reviewer_session",
-            "base_sha", "head_sha", "blocker", "major", "minor", "nit", "disputed",
-            "withdrawn", "deferred", "verdict", "incident_kind", "impact", "recovery", "prevention",
-            "review_id", "run_ref", "findings", "acted_on", "ignored", "window_end", "bug", "caused_by", "area",
-            "read_at", "percent", "spent_usd", "resets_at"])
+COLUMNS = [
+    "row_type",
+    "date",
+    "batch",
+    "pr",
+    "tasks",
+    "role",
+    "session_id",
+    "model",
+    "effort",
+    "env",
+    "result",
+    "cost_usd",
+    "input_tokens",
+    "output_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+    "handoffs",
+    "verify_fails_before_push",
+    "ci_red_runs",
+    "post_cap_commits",
+    "owner_interventions",
+    "context_pct_first_checkin",
+    "context_pct_handover",
+    "checkin_turns",
+    "round",
+    "reviewer_session",
+    "base_sha",
+    "head_sha",
+    "blocker",
+    "major",
+    "minor",
+    "nit",
+    "disputed",
+    "withdrawn",
+    "deferred",
+    "verdict",
+    "incident_kind",
+    "impact",
+    "recovery",
+    "prevention",
+    "review_id",
+    "run_ref",
+    "findings",
+    "acted_on",
+    "ignored",
+    "window_end",
+    "bug",
+    "caused_by",
+    "area",
+    "read_at",
+    "percent",
+    "spent_usd",
+    "resets_at",
+]
 TYPE_ORDER = {"session": 0, "round": 1, "incident": 2, "review": 3, "escaped": 4, "usage": 5}
 
 
@@ -136,8 +235,10 @@ def _check_review(row):
     if all(INT.match(row.get(f, "")) for f in REVIEW_COUNTS):
         n = {f: int(row[f]) for f in REVIEW_COUNTS}
         if n["findings"] != n["acted_on"] + n["ignored"] + n["disputed"] + n["deferred"]:
-            problems.append(f"counts do not add up: findings {n['findings']} != acted_on + ignored + disputed "
-                            f"+ deferred ({n['acted_on']} + {n['ignored']} + {n['disputed']} + {n['deferred']})")
+            problems.append(
+                f"counts do not add up: findings {n['findings']} != acted_on + ignored + disputed "
+                f"+ deferred ({n['acted_on']} + {n['ignored']} + {n['disputed']} + {n['deferred']})"
+            )
     return problems
 
 
@@ -176,8 +277,7 @@ def _check_usage(row):
                 problems.append(f"{field} {value!r} is not a UTC time like 2026-12-14T08:00:00Z")
     read, resets = moments.get("read_at"), moments.get("resets_at")
     if read and resets and not resets - datetime.timedelta(days=7) <= read < resets:
-        problems.append(f"read_at {row['read_at']} is outside the window of resets_at {row['resets_at']} "
-                        "(from resets_at minus 7 days up to resets_at)")
+        problems.append(f"read_at {row['read_at']} is outside the window of resets_at {row['resets_at']} (from resets_at minus 7 days up to resets_at)")
     return problems
 
 
@@ -343,8 +443,10 @@ def build(texts, names=None, only=None):
                     else:
                         verdict = rearchive(prev[2], row)
                         if verdict == "lower":  # a re-archive is cumulative: a figure that fell is a mistake
-                            errors.append(f"{name}:{lineno}: duplicate session_id {row['session_id']!r} with a lower cost or token "
-                                          f"count than the earlier row (first at {prev[0]})")
+                            errors.append(
+                                f"{name}:{lineno}: duplicate session_id {row['session_id']!r} with a lower cost or token "
+                                f"count than the earlier row (first at {prev[0]})"
+                            )
                         if verdict != "later":
                             continue
                         replaces = prev[3]
@@ -353,15 +455,13 @@ def build(texts, names=None, only=None):
                     key = (row["pr"], row["round"])
                     prev = rounds.setdefault(key, f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
-                        errors.append(f"{name}:{lineno}: duplicate round {row['round']} for pr {row['pr']} "
-                                      f"(first at {prev})")
+                        errors.append(f"{name}:{lineno}: duplicate round {row['round']} for pr {row['pr']} (first at {prev})")
                         continue
                 if kind == "review":
                     key = (row["review_id"], row["run_ref"])
                     prev = reviews.setdefault(key, f"{name}:{lineno}")
                     if prev != f"{name}:{lineno}":
-                        errors.append(f"{name}:{lineno}: duplicate review {row['review_id']} for run "
-                                      f"{row['run_ref']} (first at {prev})")
+                        errors.append(f"{name}:{lineno}: duplicate review {row['review_id']} for run {row['run_ref']} (first at {prev})")
                         continue
                 if kind == "escaped":
                     prev = bugs.setdefault(row["bug"], f"{name}:{lineno}")
@@ -379,8 +479,7 @@ def build(texts, names=None, only=None):
                     out.append(entry)
                 else:
                     out[replaces] = entry  # the later cumulative row of a re-archived session
-    out.sort(key=lambda r: (TYPE_ORDER[r["row_type"]], r["date"] == "", r["date"],
-                            int(r["pr"] or 0), int(r["round"] or 0), tuple(r[c] for c in COLUMNS)))
+    out.sort(key=lambda r: (TYPE_ORDER[r["row_type"]], r["date"] == "", r["date"], int(r["pr"] or 0), int(r["round"] or 0), tuple(r[c] for c in COLUMNS)))
     return out, errors
 
 
@@ -404,8 +503,6 @@ unreadable issue or a dangling or looping chain is an error naming the issue. A 
 A re-archived session (M1-268: archived, unarchived for more work, archived again) has several rows: the row of the latest comment
 wins and only it counts when its cost_usd and every token count are each at least the earlier row's (the later row is cumulative);
 a later row with a lower figure is an error naming both comments.
-The cost ledger (docs/ledger/cost-ledger.txt, `ledger-add`) is read first, so the chain only matters for rows not yet in it; in
-that mode (no saved file) it is always read, with saved files only when --ledger FILE is given. A missing or invalid ledger is an error.
 
 Reads saved `gh api` JSON of comments (several files: the metrics issues, the current and the previous state issue; a
 `--paginate --slurp` list of pages is fine) and sums cost_usd of the metrics:session rows in comments created from the
@@ -474,7 +571,7 @@ def reply_json_text(text, allow_after=False):
     if not opening:
         return text
     closing = f'</other-session nonce="{opening.group(1)}">'
-    inner, found, after = body[opening.end():].partition(closing)
+    inner, found, after = body[opening.end() :].partition(closing)
     if not found:
         raise ValueError(f"the <other-session> wrapper has no closing {closing}")
     if after.strip() and not (allow_after and "<other-session" not in after):
@@ -482,7 +579,7 @@ def reply_json_text(text, allow_after=False):
     starts = [m.start(1) for m in re.finditer(r"^[ \t]*([{\[])", inner, re.M)]
     if not starts:
         raise ValueError("no JSON value inside the <other-session> wrapper")
-    rest = inner[starts[0]:]
+    rest = inner[starts[0] :]
     try:
         _, end = json.JSONDecoder().raw_decode(rest)
     except ValueError as e:
@@ -583,10 +680,12 @@ REPLACES = re.compile(r"\breplaces[ \t]+#(\d+)", re.IGNORECASE)
 def fetch_issue(number):
     """(body, comments) of one GitHub issue through gh api, or raises ValueError. The one place that reads the network."""
     import subprocess
+
     repo = "{owner}/{repo}"
 
     def gh(args):  # every comment page goes through gh_pages, counted against the issue's own `comments` (M1-253)
         return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True, timeout=300).stdout
+
     try:
         issue = json.loads(gh([f"repos/{repo}/issues/{number}"]))
         comments = gh_pages.fetch(gh, f"repos/{repo}/issues/{number}/comments", expected=issue["comments"])
@@ -685,8 +784,7 @@ comments                 every comment of every metrics issue, open or closed, a
 
 
 def metrics_issue_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py metrics-issue", description=METRICS_ISSUE_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py metrics-issue", description=METRICS_ISSUE_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="action", required=True)
     sub.add_parser("target").add_argument("--state-issue", type=int, required=True, help="the current state issue")
     sub.add_parser("comments")
@@ -709,8 +807,8 @@ def metrics_issue_main(argv):
 
 def _fixed(x, places):
     """x (a Fraction) with the given decimals, rounded half away from zero."""
-    scaled = math.floor(abs(x) * 10 ** places + Fraction(1, 2))
-    whole, frac = divmod(scaled, 10 ** places)
+    scaled = math.floor(abs(x) * 10**places + Fraction(1, 2))
+    whole, frac = divmod(scaled, 10**places)
     return f"{'-' if x < 0 and scaled else ''}{whole}" + (f".{frac:0{places}d}" if places else "")
 
 
@@ -722,11 +820,11 @@ def _usd(x, places, group=False):
     return f"{'-' if x < 0 and _fixed(x, places).startswith('-') else ''}${text}"
 
 
-def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=(), chain=(), ledger=()):
+def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=Fraction(0), live_sessions=(), chain=()):
     """(exact figures as a dict, error strings) for the daily pacing rule. orch_rate None: O is the last 24 h of
     orchestrator cost (posted rows and live sessions) per hour. Live sessions that already have a posted row count once.
-    chain: extra (name, comments) sources, the state-issue chain. ledger: the cost ledger's (name, comments) sources, read before
-    the chain. A session_id twice with the same figures counts once; a later comment's row replaces the earlier row of a session
+    chain: extra (name, comments) sources, the state-issue chain and the metrics issues. A session_id twice with the same figures
+    counts once; a later comment's row replaces the earlier row of a session
     when its cost and token counts are each at least the earlier row's (M1-268), a lower one is an error."""
     week_start = resets_at - datetime.timedelta(days=7)
     day_start = now - datetime.timedelta(hours=24)
@@ -739,7 +837,7 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     hours = seconds / 3600
     errors, posted, counted, seen = [], Fraction(0), 0, {}
     day = {"orchestrator": Fraction(0), "worker": Fraction(0)}
-    sources = list(ledger)
+    sources = []
     for path in paths:
         try:
             sources.append((path, _load_comments(path)))
@@ -772,8 +870,10 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
         if verdict == "same":
             entry[2] = min(entry[2], created)  # an identical row posted twice counts once, at its earliest posting
         elif verdict == "lower":
-            errors.append(f"{name}: duplicate session_id {row['session_id']!r} with a lower cost or token count than the "
-                          f"earlier row (first in {entry[0]}); a re-archived session's row is cumulative")
+            errors.append(
+                f"{name}: duplicate session_id {row['session_id']!r} with a lower cost or token count than the "
+                f"earlier row (first in {entry[0]}); a re-archived session's row is cumulative"
+            )
         else:  # a new session, or the later cumulative row of a re-archive: it replaces the earlier one
             seen[row["session_id"]] = [name, row["cost_usd"], created, row["role"], (entry[4] if entry else []) + [session_figures(row)]]
     for _, cost, created, role, _ in seen.values():
@@ -799,22 +899,51 @@ def pacing_compute(paths, resets_at, now, budget, orch_rate, worker_rate, live=F
     orch = day["orchestrator"] / 24 if orch_rate is None else orch_rate
     raw = math.ceil((per_hour - orch) / worker_rate)
     floor = 1 if spent * 10 < budget * 9 else 0
-    return {"week_start": week_start, "now": now, "resets_at": resets_at, "hours": hours, "counted": counted, "posted": posted,
-            "live": live, "live_lump": live_lump, "live_count": live_count, "spent": spent, "budget": budget, "remaining": remaining,
-            "per_hour": per_hour, "orch": orch, "orch_given": orch_rate is not None, "worker_rate": worker_rate,
-            "orch_24h": day["orchestrator"], "worker_24h": day["worker"], "raw": raw, "floor": floor,
-            "cap": max(floor, min(10, raw))}, []
+    return {
+        "week_start": week_start,
+        "now": now,
+        "resets_at": resets_at,
+        "hours": hours,
+        "counted": counted,
+        "posted": posted,
+        "live": live,
+        "live_lump": live_lump,
+        "live_count": live_count,
+        "spent": spent,
+        "budget": budget,
+        "remaining": remaining,
+        "per_hour": per_hour,
+        "orch": orch,
+        "orch_given": orch_rate is not None,
+        "worker_rate": worker_rate,
+        "orch_24h": day["orchestrator"],
+        "worker_24h": day["worker"],
+        "raw": raw,
+        "floor": floor,
+        "cap": max(floor, min(10, raw)),
+    }, []
 
 
 def _figures(v):
     """The figures of pacing_compute as ordered (name, value) text pairs."""
-    return [("week_start", _stamp(v["week_start"])), ("now", _stamp(v["now"])), ("resets_at", _stamp(v["resets_at"])),
-            ("hours_to_reset", _money(v["hours"])), ("sessions_counted", str(v["counted"])), ("live_usd", _money(v["live"])),
-            ("spent_usd", _money(v["spent"])), ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
-            ("orchestrator_24h_usd", _money(v["orch_24h"])),
-            ("worker_24h_usd", _money(v["worker_24h"])), ("orchestrator_rate_usd", _money(v["orch"])),
-            ("worker_rate_usd", _money(v["worker_rate"])), ("remaining_usd", _money(v["remaining"])),
-            ("budget_per_hour_usd", _money(v["per_hour"])), ("cap_unclamped", str(v["raw"])), ("cap", str(v["cap"]))]
+    return [
+        ("week_start", _stamp(v["week_start"])),
+        ("now", _stamp(v["now"])),
+        ("resets_at", _stamp(v["resets_at"])),
+        ("hours_to_reset", _money(v["hours"])),
+        ("sessions_counted", str(v["counted"])),
+        ("live_usd", _money(v["live"])),
+        ("spent_usd", _money(v["spent"])),
+        ("weekly_pct", str(math.floor(v["spent"] * 100 / v["budget"]))),
+        ("orchestrator_24h_usd", _money(v["orch_24h"])),
+        ("worker_24h_usd", _money(v["worker_24h"])),
+        ("orchestrator_rate_usd", _money(v["orch"])),
+        ("worker_rate_usd", _money(v["worker_rate"])),
+        ("remaining_usd", _money(v["remaining"])),
+        ("budget_per_hour_usd", _money(v["per_hour"])),
+        ("cap_unclamped", str(v["raw"])),
+        ("cap", str(v["cap"])),
+    ]
 
 
 def pacing_figures(*args, **kwargs):
@@ -840,200 +969,32 @@ def pacing_line(v, worker_arg, worker_given):
         why = "the maximum" if v["cap"] == 10 else "weekly below 90 %" if v["floor"] else "weekly at or above 90 %"
         result += f"clamped to **{v['cap']}** ({why})"
     total = (v["orch_24h"] + v["worker_24h"]) / 24
-    return (f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; H = {_fixed(v['hours'], 1)} h. "
-            f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
-            f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
-            f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
-            f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
-            f"\u2192 formula cap = ceil(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
-            f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
-            f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n")
+    return (
+        f"pacing {stamp(v['now'])}: resetsAt {stamp(v['resets_at'])}; H = {_fixed(v['hours'], 1)} h. "
+        f"S \u2248 {_usd(v['spent'], 0, True)} ({s_n} metrics:session row{'' if s_n == 1 else 's'} posted since "
+        f"{stamp(v['week_start'])} = {_usd(v['posted'], 2, True)}, plus {live_words} \u2248 "
+        f"{_usd(v['live'], 2)}). B = {_usd(v['budget'], 0, True)}. R = B \u2212 S \u2248 {_usd(v['remaining'], 0, True)}, "
+        f"R/H \u2248 {_usd(v['per_hour'], 1)}/h; {o_text}; r = {rate} ({'given' if worker_given else 'default'}) "
+        f"\u2192 formula cap = ceil(({_fixed(v['per_hour'], 2)} \u2212 {_fixed(v['orch'], 2)}) / {worker_arg}) = {result}. "
+        f"Burn over the last 24 h \u2248 {_usd(total, 0)}/h (orchestrators {_usd(v['orch_24h'] / 24, 1)}/h, "
+        f"workers {_usd(v['worker_24h'] / 24, 1)}/h{'; the live lump is not in it' if v['live_lump'] else ''}).\n"
+    )
 
 
-LEDGER_FILE = ROOT / "docs/ledger/cost-ledger.txt"  # outside docs/metrics/*.txt: the CSV generator never reads it
-LEDGER_PREAMBLE = """Cost ledger (ORCHESTRATION section 6.1, M1-226): every metrics:session row, once, never rotated.
-Append only, through `python3 -I scripts/agent_metrics.py ledger-add COMMENTS_JSON...`; do not edit it by hand.
-Each group below is the session rows of one state-issue comment: its group line carries the time the comment was created, which `pacing` counts it at.
-A row already here (same session_id, cost and token counts) is skipped; a re-archived session (M1-268) whose cost and token counts are each at least its
-latest row's is appended after it (both rows stay, the latest counts); a lower figure is an error. docs/agent-metrics.csv is not built from this file.
-
-"""
-GROUP = re.compile(r"^#[ \t]*ledger-group:(.*)$")
-GROUP_FIELDS = re.compile(r"^[ \t]+created_at=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)(?:[ \t]+comment=([A-Za-z0-9_.-]+))?[ \t]*$")
-
-
-def parse_ledger(text, name):
-    """([(first line, created_at text, group body padded with blank lines so row line numbers are the file's)], error strings)
-    for the text of a cost ledger: prose, then groups, each a `# ledger-group: created_at=... comment=ID` line and one
-    or more `# metrics:session` blocks. A metrics block outside a group, a block of another kind or a group line without
-    a valid time is an error naming the line."""
-    groups, errors, current = [], [], None
-    for number, line in enumerate(text.splitlines(), 1):
-        if (m := GROUP.match(line)):
-            fields = GROUP_FIELDS.match(m.group(1))
-            stamp = fields.group(1) if fields else None
-            try:
-                _instant(stamp.replace("Z", "+00:00"), "created_at") if stamp else None  # a date such as 2026-02-31 is not one
-            except ValueError:
-                stamp = None
-            if stamp is None:
-                errors.append(f"{name}:{number}: ledger group has no valid created_at (`# ledger-group: created_at=YYYY-MM-DDTHH:MM:SSZ`)")
-            current = [number, stamp, []] if stamp else None
-            if current:
-                groups.append(current)
-        elif (m := MARKER.match(line)):
-            if current is None:
-                errors.append(f"{name}:{number}: metrics:{m.group(1)} block outside a ledger group")
-            elif m.group(1) != "session":
-                errors.append(f"{name}:{number}: only metrics:session blocks belong in the cost ledger")
-        if current is not None:
-            current[2].append((number, line))
-    return [(first, stamp, "\n" * (first - 1) + "".join(f"{line}\n" for _, line in lines)) for first, stamp, lines in groups], errors
-
-
-def ledger_sources(path):
-    """([(name, comments)] to read before the state-issue chain, error strings) for a cost ledger file."""
-    try:
-        text = Path(path).read_text(encoding="utf-8")
-    except OSError as e:
-        return [], [f"{path}: cannot read the cost ledger ({e.strerror})"]
-    groups, errors = parse_ledger(text, str(path))
-    comments = [{"id": f"group@{first}", "created_at": stamp, "body": body} for first, stamp, body in groups]
-    return ([(str(path), comments)] if not errors else []), errors
-
-
-LEDGER_ADD_HELP = """Append the metrics:session rows of saved (or, with no file, fetched) state and metrics issue comments to the cost ledger (M1-226).
-
-COMMENTS_JSON are saved `gh api` comment lists (as for `pacing`; a `--paginate --slurp` list of pages is fine). Each comment
-with a metrics:session block adds one group to the end of the ledger (default docs/ledger/cost-ledger.txt) with the comment's
-created_at, the rows in the full 6.1 column order. The ledger is only ever appended to, never rewritten or rotated; commit the
-result in a docs-only ledger PR. A session_id already in the ledger with the same figures is skipped (an identical row counts
-once, as for `pacing`). A re-archived session (M1-268) whose cost_usd and token counts are each at least its latest ledger row's is
-appended after it and both rows stay (the ledger is append-only; readers use the latest). The same session_id with a lower figure,
-a malformed row (reported as file#comment:line), a row with no cost_usd, a comment with no usable created_at, an invalid ledger
-or a missing ledger file is an error: exit 1 and nothing is written."""
-
-
-def _csv_text(columns, rows):
-    buf = io.StringIO()
-    writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(columns)
-    writer.writerows([[row[c] for c in columns] for row in rows])
-    return buf.getvalue()
-
-
-def ledger_add_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py ledger-add", description=LEDGER_ADD_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
-                    help="saved gh api comment lists; none: read the current and previous state issue and the metrics issues with gh api")
-    ap.add_argument("--ledger", metavar="FILE", default=str(LEDGER_FILE), help="the ledger to append to (default docs/ledger/cost-ledger.txt)")
-    args = ap.parse_args(argv)
-    try:
-        old = Path(args.ledger).read_bytes()
-        text = old.decode("utf-8")
-    except OSError as e:
-        print(f"{args.ledger}: cannot read the cost ledger ({e.strerror}); it is never created here", file=sys.stderr)
-        return 1
-    except UnicodeDecodeError:
-        print(f"{args.ledger}: not UTF-8 text", file=sys.stderr)
-        return 1
-    groups, errors = parse_ledger(text, args.ledger)
-    known = {}  # session_id -> [figures of its rows so far, latest last; where the latest is; its cost; when it was posted]
-    for first, stamp, body in groups:  # one group per comment, so a re-archive's two rows are not one comment's duplicate
-        held, build_errors = build([body], [f"{args.ledger}@{first}"], only=("session",))
-        errors += build_errors
-        at = _instant(stamp.replace("Z", "+00:00"), "created_at")
-        for r in held:
-            where, sid = f"{args.ledger}:{first}", r["session_id"]
-            if not r["cost_usd"]:
-                errors.append(f"{where}: session {sid!r} has no cost_usd")
-            elif sid not in known:
-                known[sid] = [[session_figures(r)], where, r["cost_usd"], at]
-            elif (verdict := rearchive(known[sid][0], r)) == "later":
-                known[sid] = [[*known[sid][0], session_figures(r)], where, r["cost_usd"], at]
-            elif verdict == "lower":
-                errors.append(f"{where}: duplicate session_id {sid!r} with a lower cost or token count than the earlier row "
-                              f"(latest in {known[sid][1]}: {known[sid][2]})")
-    found = []
-    for path in args.comments:
-        try:
-            found += [(path, c) for c in _load_comments(path)]
-        except ValueError as e:
-            errors.append(str(e))
-    if not args.comments:
-        try:
-            numbers = _state_issues("pass saved comment files")
-            sources = [(f"#{n}", fetch_issue(n)[1]) for n in numbers] + metrics_sources()
-            found = [(name, c) for name, comments in sources for c in comments]
-        except ValueError as e:
-            errors.append(str(e))
-
-    def posted(item):
-        try:
-            return (_instant(str(item[1].get("created_at", "")).replace("Z", "+00:00"), "created_at"), str(item[1].get("id", "")))
-        except ValueError:
-            return (datetime.datetime.min.replace(tzinfo=datetime.UTC), str(item[1].get("id", "")))
-    out, added, skipped = [], 0, 0
-    for path, c in sorted(found, key=posted):
-        body = c.get("body") or ""
-        if not any((m := MARKER.match(line)) and m.group(1) == "session" for line in body.splitlines()):
-            continue
-        name = f"{path}#{c.get('id', '?')}"
-        try:
-            created = _instant(str(c.get("created_at", "")).replace("Z", "+00:00"), "created_at")
-        except ValueError as e:
-            errors.append(f"{name}: comment has no usable created_at ({e})")
-            continue
-        rows, row_errors = build([body], [name], only=("session",))
-        errors += row_errors
-        new = []
-        for row in rows:
-            sid, cost = row["session_id"], row["cost_usd"]
-            if not sid or not cost:
-                errors.append(f"{name}: session {sid or '?'} has no {'session_id' if not sid else 'cost_usd'} "
-                              f"(never estimated, never zero)")
-            elif sid not in known:
-                known[sid] = [[session_figures(row)], name, cost, created]
-                new.append(row)
-            elif (verdict := rearchive(known[sid][0], row)) == "same" or (verdict == "lower" and created < known[sid][3]):
-                skipped += 1  # a row already in the ledger, or an older comment that a later row already supersedes
-            elif verdict == "lower":
-                errors.append(f"{name}: duplicate session_id {sid!r} with a lower cost or token count: cost {cost} "
-                              f"(the latest row, in {known[sid][1]}: {known[sid][2]})")
-            else:  # a cumulative re-archive: appended after the earlier row, which stays
-                known[sid] = [[*known[sid][0], session_figures(row)], name, cost, created]
-                new.append(row)
-        if new:
-            cid = re.sub(r"[^A-Za-z0-9_.-]", "", str(c.get("id", "")))
-            out.append(f"# ledger-group: created_at={_stamp(created)}" + (f" comment={cid}" if cid else "") + "\n"
-                       "# metrics:session\n" + _csv_text(SESSION_ROW_COLUMNS, new) + "\n")
-            added += len(new)
-    if errors:
-        print("\n".join(errors), file=sys.stderr)
-        return 1
-    if out:
-        with open(args.ledger, "ab") as f:  # append only: the old bytes stay as they are
-            f.write(("" if not old or old.endswith(b"\n") else "\n").encode() + "".join(out).encode("utf-8"))
-    print(f"ledger-add: {added} added, {skipped} already in the ledger ({args.ledger})")
-    return 0
-
-
-def _state_issues(way_out="pass --state-issue"):
+def _state_issues():
     """(current,) or (current, previous), found by their label (ORCHESTRATION 3.4); a ValueError when it cannot be told."""
     try:
         return merge_ready.find_state_issues(merge_ready.GhApi(), repo_slug.resolve(owner=merge_ready.OWNER))
     except (merge_ready.StateIssueError, repo_slug.RepoSlugError) as e:
-        raise ValueError(f"the state issue cannot be told ({e}); {way_out}") from None
+        raise ValueError(f"the state issue cannot be told ({e}); pass --state-issue") from None
 
 
 def pacing_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
-                    help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api")
+    ap = argparse.ArgumentParser(prog="agent_metrics.py pacing", description=PACING_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument(
+        "comments", nargs="*", metavar="COMMENTS_JSON", help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api"
+    )
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
-    ap.add_argument("--ledger", metavar="FILE", help="the cost ledger to read first (default with no saved files: docs/ledger/cost-ledger.txt)")
     ap.add_argument("--resets-at", required=True, help="the weekly resetsAt (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--now", required=True, help="the current time (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="B, the calibrated weekly budget in dollars")
@@ -1045,29 +1006,32 @@ def pacing_main(argv):
     ap.add_argument("--line", action="store_true", help="print the one-line pacing text of the state issue instead of the figures")
     args = ap.parse_args(argv)
     if args.orchestrator_rate is None and MONEY.match(args.live_usd) and Fraction(args.live_usd) > 0:
-        ap.error("--live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O "
-                 "(or use --live-json)")
+        ap.error("--live-usd needs --orchestrator-rate: a lump of live cost has no role, so it cannot be part of the derived O (or use --live-json)")
     worker_arg = args.worker_rate or DEFAULT_WORKER_RATE
     try:
         orch = None if args.orchestrator_rate is None else _fraction(args.orchestrator_rate, "--orchestrator-rate", positive=False)
         live_sessions = _load_live(args.live_json) if args.live_json else []
         resets, now = _instant(args.resets_at, "--resets-at"), _instant(args.now, "--now")
-        ledger, ledger_errors = [], []
-        if args.ledger or not args.comments:
-            ledger, ledger_errors = ledger_sources(Path(args.ledger) if args.ledger else LEDGER_FILE)
-        if ledger_errors:
-            print("\n".join(ledger_errors), file=sys.stderr)
-            return 1
         chain = []
         if not args.comments:
-            chain, chain_errors = row_sources(_state_issues()[0] if args.state_issue is None else args.state_issue,
-                                              min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)))
+            chain, chain_errors = row_sources(
+                _state_issues()[0] if args.state_issue is None else args.state_issue,
+                min(resets - datetime.timedelta(days=7), now - datetime.timedelta(hours=24)),
+            )
             if chain_errors:
                 print("\n".join(chain_errors), file=sys.stderr)
                 return 1
         v, errors = pacing_compute(
-            args.comments, resets, now, _fraction(args.budget, "--budget"), orch, _fraction(worker_arg, "--worker-rate"),
-            _fraction(args.live_usd, "--live-usd", positive=False), live_sessions, chain, ledger)
+            args.comments,
+            resets,
+            now,
+            _fraction(args.budget, "--budget"),
+            orch,
+            _fraction(worker_arg, "--worker-rate"),
+            _fraction(args.live_usd, "--live-usd", positive=False),
+            live_sessions,
+            chain,
+        )
     except ValueError as e:
         v, errors = None, [str(e)]
     if errors:
@@ -1097,11 +1061,9 @@ A usage field that is missing or not a number is an error naming it. A session w
 every figure zero) is an error: write no row. A served model that is not the configured one is noted on stderr (a bare
 family alias such as opus pins no version, so only a change of family is seen then); log the model-fallback incident row
 (6.3) yourself. The row is checked by the same parser that reads it back, then printed; on any error nothing is printed (exit 1)."""
-SESSION_ROW_COLUMNS = (SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"]
-                       + HANDOVER_COLUMNS)  # the 6.1 order
+SESSION_ROW_COLUMNS = SESSION_REQ[:8] + ["env"] + SESSION_REQ[8:] + ["post_cap_commits", "owner_interventions"] + HANDOVER_COLUMNS  # the 6.1 order
 HANDOVER_LINE = re.compile(r"^handover-metrics:[ \t]*(.*?)[ \t]*$")
-HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_pct", "context_pct_handover"),
-                 ("checkin_turns", "checkin_turns"))
+HANDOVER_KEYS = (("first_checkin_pct", "context_pct_first_checkin"), ("handover_pct", "context_pct_handover"), ("checkin_turns", "checkin_turns"))
 
 
 def handover_figures(text: str) -> tuple[dict[str, str] | None, str | None]:
@@ -1115,8 +1077,10 @@ def handover_figures(text: str) -> tuple[dict[str, str] | None, str | None]:
         elif not fenced and (m := HANDOVER_LINE.match(line)):
             found.append(m.group(1))
     if not found:
-        return None, ("the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N), "
-                      "on a line of its own, no bullet, indent or backticks")
+        return None, (
+            "the handover comment has no `handover-metrics:` line (first_checkin_pct=N handover_pct=N checkin_turns=N), "
+            "on a line of its own, no bullet, indent or backticks"
+        )
     if len(set(found)) > 1:
         return None, "the handover comment has two different `handover-metrics:` lines"
     parts = found[0].split()
@@ -1125,6 +1089,8 @@ def handover_figures(text: str) -> tuple[dict[str, str] | None, str | None]:
     if [k for k, _, _ in pairs] != want or any(not v for _, _, v in pairs):
         return None, f"the handover-metrics line must be exactly {' '.join(k + '=N' for k in want)} (N a figure or unknown), in that order"
     return {col: ("" if v == "unknown" else v) for (_, col), (_, _, v) in zip(HANDOVER_KEYS, pairs, strict=True)}, None
+
+
 USAGE_FIELDS = {  # column -> accepted usage names, the first being the canonical one
     "cost_usd": ("cost_usd", "total_cost_usd"),
     "input_tokens": ("input_tokens",),
@@ -1187,11 +1153,20 @@ def session_row(reply, meta):
         notes.append(f"note: served model {served!r} is not the configured {configured!r}: log a model-fallback incident row")
     context = body.get("session_context")
     effort = meta.get("effort") or (context.get("effort_level") if isinstance(context, dict) else "")
-    row = {"date": meta["date"], "batch": meta["batch"], "pr": meta.get("pr", ""), "tasks": meta.get("tasks", ""),
-           "role": meta["role"], "session_id": session_id, "model": served,
-           "effort": effort if isinstance(effort, str) else "", "env": meta.get("env", ""), "result": meta["result"],
-           **figures, **{k: meta.get(k, "") for k in ("handoffs", "verify_fails_before_push", "ci_red_runs",
-                                                         "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS)}}
+    row = {
+        "date": meta["date"],
+        "batch": meta["batch"],
+        "pr": meta.get("pr", ""),
+        "tasks": meta.get("tasks", ""),
+        "role": meta["role"],
+        "session_id": session_id,
+        "model": served,
+        "effort": effort if isinstance(effort, str) else "",
+        "env": meta.get("env", ""),
+        "result": meta["result"],
+        **figures,
+        **{k: meta.get(k, "") for k in ("handoffs", "verify_fails_before_push", "ci_red_runs", "post_cap_commits", "owner_interventions", *HANDOVER_COLUMNS)},
+    }
     columns = SESSION_ROW_COLUMNS
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
@@ -1205,8 +1180,7 @@ def session_row(reply, meta):
 
 
 def session_row_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py session-row", description=SESSION_ROW_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py session-row", description=SESSION_ROW_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("reply", metavar="REPLY_JSON", help="the saved get_session reply")
     ap.add_argument("--date", required=True, help="YYYY-MM-DD")
     ap.add_argument("--batch", required=True)
@@ -1221,14 +1195,20 @@ def session_row_main(argv):
     ap.add_argument("--ci-red-runs", dest="ci_red_runs", default="")
     ap.add_argument("--post-cap-commits", default="")
     ap.add_argument("--owner-interventions", default="")
-    ap.add_argument("--context-pct-first-checkin", dest="context_pct_first_checkin", default="",
-                    help="an orchestrator's context %% at its first check-in (0 to 100, one decimal at most)")
-    ap.add_argument("--context-pct-handover", dest="context_pct_handover", default="",
-                    help="an orchestrator's context %% at its handover")
+    ap.add_argument(
+        "--context-pct-first-checkin",
+        dest="context_pct_first_checkin",
+        default="",
+        help="an orchestrator's context %% at its first check-in (0 to 100, one decimal at most)",
+    )
+    ap.add_argument("--context-pct-handover", dest="context_pct_handover", default="", help="an orchestrator's context %% at its handover")
     ap.add_argument("--checkin-turns", dest="checkin_turns", default="", help="an orchestrator's check-in turns")
-    ap.add_argument("--handover-comment", metavar="FILE", default="",
-                    help="the saved handover comment: its handover-metrics line fills the three figures above "
-                         "(an argument wins)")
+    ap.add_argument(
+        "--handover-comment",
+        metavar="FILE",
+        default="",
+        help="the saved handover comment: its handover-metrics line fills the three figures above (an argument wins)",
+    )
     args = ap.parse_args(argv)
     meta = vars(args)
     if args.handover_comment:
@@ -1289,8 +1269,7 @@ GAP_FLAG = 15  # points
 
 
 def reading_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py reading", description=READING_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py reading", description=READING_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--percent", required=True)
     ap.add_argument("--spent", required=True)
     ap.add_argument("--resets-at", required=True)
@@ -1348,22 +1327,22 @@ def calibrate_report(readings, budget, resets):
     fits = sorted(Fraction(spent * 100, percent) for _, percent, spent in readings)
     middle = len(fits) // 2
     median = fits[middle] if len(fits) % 2 else (fits[middle - 1] + fits[middle]) / 2
-    lines = [f"resets_at: {_stamp(resets)}", f"budget_usd: {budget}", f"readings: {len(readings)}",
-             f"fitted_budget_usd: {math.floor(median + Fraction(1, 2))}"]
+    lines = [f"resets_at: {_stamp(resets)}", f"budget_usd: {budget}", f"readings: {len(readings)}", f"fitted_budget_usd: {math.floor(median + Fraction(1, 2))}"]
     for read_at, percent, spent in readings:
         share = spent * 100 / budget
         gap = abs(percent - share)
-        lines.append(f"{read_at} percent={percent} spent_usd={_money(spent)} spent_pct={_truncated(share)} "
-                     f"fitted_usd={math.floor(Fraction(spent * 100, percent) + Fraction(1, 2))} gap_points={_truncated(gap)}"
-                     + (" FLAG" if gap >= GAP_FLAG else ""))
+        lines.append(
+            f"{read_at} percent={percent} spent_usd={_money(spent)} spent_pct={_truncated(share)} "
+            f"fitted_usd={math.floor(Fraction(spent * 100, percent) + Fraction(1, 2))} gap_points={_truncated(gap)}" + (" FLAG" if gap >= GAP_FLAG else "")
+        )
     return "\n".join(lines) + "\n"
 
 
 def calibrate_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comments", nargs="*", metavar="COMMENTS_JSON",
-                    help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api")
+    ap = argparse.ArgumentParser(prog="agent_metrics.py calibrate", description=CALIBRATE_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument(
+        "comments", nargs="*", metavar="COMMENTS_JSON", help="saved gh api comment lists; none: read the metrics issues and the state-issue chain with gh api"
+    )
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--resets-at", required=True, help="the resetsAt of the window to calibrate (epoch seconds or ISO 8601 with a zone)")
     ap.add_argument("--budget", required=True, help="the current B in whole dollars (docs/DECISIONS.md PC2), used for every gap")
@@ -1374,8 +1353,7 @@ def calibrate_main(argv):
         resets = _instant(args.resets_at, "--resets-at")
         sources = [(path, _load_comments(path)) for path in args.comments]
         if not args.comments:
-            sources, chain_errors = row_sources(_state_issues()[0] if args.state_issue is None else args.state_issue,
-                                                resets - datetime.timedelta(days=7))
+            sources, chain_errors = row_sources(_state_issues()[0] if args.state_issue is None else args.state_issue, resets - datetime.timedelta(days=7))
             if chain_errors:
                 raise ValueError("\n".join(chain_errors))
         readings, errors = calibrate_readings(sources, resets)
@@ -1397,7 +1375,7 @@ and the sweep's lines hold no completed sessions, so neither is an input. Per re
 listed. An idle or completed (also archived or failed) session whose id is in no row is printed as `id | role | cost_usd`, one line
 each, in the order given, the cost as reported; no line when every session has its row, and no row is read when there is no reply.
 
-Rows are read as `pacing` reads them: the ledger files (--ledger, default docs/metrics/*.txt) and either the saved gh api comment
+Rows are read from the metrics files (--ledger, default docs/metrics/*.txt) and either the saved gh api comment
 lists of --comments or, with none, the metrics issues and the state-issue chain (from --state-issue, default the open issue labelled orchestrator-state, back
 through each 'replaces #N' line until an issue whose comments are all older than --since, default 7 days before --now, which
 defaults to the current time). A row with no cost_usd still counts as the session's row. Malformed JSON, an input that is no reply,
@@ -1449,12 +1427,15 @@ def _load_replies(path):
 
 
 def unrowed_main(argv):
-    ap = argparse.ArgumentParser(prog="agent_metrics.py unrowed", description=UNROWED_HELP,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="agent_metrics.py unrowed", description=UNROWED_HELP, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("replies", nargs="*", metavar="REPLY_JSON", help="saved get_session replies")
     ap.add_argument("--ledger", action="append", metavar="FILE", help="a metrics file (repeatable; default docs/metrics/*.txt)")
-    ap.add_argument("--comments", action="append", metavar="COMMENTS_JSON",
-                    help="a saved gh api comment list (repeatable); none: read the metrics issues and the state-issue chain with gh api")
+    ap.add_argument(
+        "--comments",
+        action="append",
+        metavar="COMMENTS_JSON",
+        help="a saved gh api comment list (repeatable); none: read the metrics issues and the state-issue chain with gh api",
+    )
     ap.add_argument("--state-issue", type=int, help="the newest state issue the chain starts from (default: the open issue labelled orchestrator-state)")
     ap.add_argument("--now", help="the current time, for --since (epoch seconds or ISO 8601 with a zone; default: the clock)")
     ap.add_argument("--since", help="the chain stops at the first issue whose comments are all older (default: 7 days before --now)")
@@ -1677,8 +1658,6 @@ def main(argv=None):
         return reading_main(argv[1:])
     if argv[:1] == ["calibrate"]:
         return calibrate_main(argv[1:])
-    if argv[:1] == ["ledger-add"]:
-        return ledger_add_main(argv[1:])
     if argv[:1] == ["unrowed"]:
         return unrowed_main(argv[1:])
     if argv[:1] == ["digest"]:
