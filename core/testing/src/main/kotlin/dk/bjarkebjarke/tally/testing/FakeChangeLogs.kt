@@ -23,7 +23,8 @@ import java.time.ZoneId
 
 /**
  * [ChangeLogs] over memory, for every member's phone at once: one list of [creator] with a log for each who writes.
- * Each change is a second after the one before. A phone holds its own log and the lines it has read of the others'.
+ * Each change is a second after the one before. A phone holds its own log and the lines it has read of the others';
+ * offline it knows the list only as it was when it lost the network.
  */
 class FakeChangeLogs(
     override val creator: String = "sam",
@@ -38,7 +39,9 @@ class FakeChangeLogs(
 
     private val server = MutableStateFlow(Server())
     private val clock = Clock()
-    private val offline = mutableSetOf<String>()
+
+    /** What the server held when each offline phone lost the network. */
+    private val offline = mutableMapOf<String, Server>()
     private val failing = mutableSetOf<String>()
 
     /** The ids of the entries each phone has read. */
@@ -58,7 +61,7 @@ class FakeChangeLogs(
             it.copy(
                 members = mapOf(creator to now, member to now),
                 historyFrom = now,
-                historyPrivate = it.written.isNotEmpty(),
+                historyPrivate = it.written.any { written -> written.entry.at != null },
             )
         }
 
@@ -87,14 +90,18 @@ class FakeChangeLogs(
     ): ChangeLogWorld.Unsent {
         val id = add(uid, null, what, itemName)
         return object : ChangeLogWorld.Unsent {
-            override suspend fun send() =
+            override suspend fun send() {
+                online(uid, true)
                 server.update { state ->
                     val (sent, others) = state.written.partition { it.entry.id == id }
                     state.copy(written = others + sent.map { it.copy(entry = it.entry.copy(at = clock.now())) })
                 }
+            }
 
-            override suspend fun refuse() =
+            override suspend fun refuse() {
+                online(uid, true)
                 server.update { state -> state.copy(written = state.written.filter { it.entry.id != id }) }
+            }
         }
     }
 
@@ -102,7 +109,7 @@ class FakeChangeLogs(
         uid: String,
         online: Boolean,
     ) {
-        if (online) offline -= uid else offline += uid
+        if (online) offline -= uid else offline.getOrPut(uid) { server.value }
     }
 
     override suspend fun failReads(
@@ -148,7 +155,15 @@ class FakeChangeLogs(
             before: Int,
             first: Boolean,
         ): LogAnswer {
-            val state = server.value
+            val live = server.value
+            // Offline: the list as this phone last saw it, with what it has written since and not sent.
+            val state =
+                offline[uid]?.let { seen ->
+                    seen.copy(
+                        written =
+                            seen.written + live.written.filter { it.entry.at == null && it !in seen.written },
+                    )
+                } ?: live
             val viewer = LogViewer(uid, creator, state.historyFrom, state.members)
             val readable =
                 state.written.filter { (writer, entry) ->
@@ -169,7 +184,7 @@ class FakeChangeLogs(
                     held(viewer, state, readable, first)
                 }
 
-                readable.any { it.uid != uid && it.uid in failing } -> {
+                failing.any { it != uid } -> {
                     LogAnswer.Unread
                 }
 
@@ -188,8 +203,9 @@ class FakeChangeLogs(
             first: Boolean,
         ): LogAnswer {
             val held = readable.filter { it.uid == uid || it.entry.id in read[uid].orEmpty() }
-            if (held.isEmpty()) return LogAnswer.NothingHeld
-            if (first) give(viewer, state, ChangeLog.page(viewer, logsOf(held)).copy(older = true))
+            val page = ChangeLog.page(viewer, logsOf(held))
+            if (page.shown.isEmpty()) return LogAnswer.NothingHeld
+            if (first) give(viewer, state, page.copy(older = true))
             return LogAnswer.Gaps
         }
 

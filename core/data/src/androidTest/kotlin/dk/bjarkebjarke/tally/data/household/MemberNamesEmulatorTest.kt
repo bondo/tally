@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import java.time.Duration
 import java.time.Instant
 
-// trace: M1-48.2 AUTH-12.5 M3-24.4 LIST-08.8
+// trace: M1-48.2 AUTH-12.5 M3-24.4
 
 private val CLOCK_SLACK = Duration.ofMinutes(5)
 
