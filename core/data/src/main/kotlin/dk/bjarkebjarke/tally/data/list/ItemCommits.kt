@@ -467,7 +467,7 @@ internal fun Task<*>.answered() = isSuccessful || exception.isDenial()
 
 internal fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
 
-/** A list whose create just landed, and any item on it; or one whose item is known not to be there. */
+/** A list whose create just landed, and any item on it. */
 private val NEW_LIST = ServerView.Readable(0, null)
 
 private const val ITEM_COUNT = "itemCount"

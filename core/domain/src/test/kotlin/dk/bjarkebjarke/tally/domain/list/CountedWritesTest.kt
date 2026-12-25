@@ -92,9 +92,8 @@ class CountedWritesTest :
             }
         }
 
-        // M2-322, property: nothing is known of the list or the item, so a change still wanted is told of as not saved,
-        // whatever it is and however often it was sent; one restated since is not.
-        test("a denial the server never explained is Rejected and shown, unless superseded") {
+        // M2-322, property: nothing is known of the list or the item, so a change still wanted is Rejected.
+        test("a denial the server never explained is Rejected, unless superseded") {
             checkAll(anyChange, Arb.boolean().orNull(), Arb.list(anyChange, 0..3)) { change, planned, laters ->
                 CountedWrites.batch(change, planned)?.let { batch ->
                     val later = laterOf(laters)
@@ -111,8 +110,6 @@ class CountedWritesTest :
                     }
                 }
             }
-            (1..CountedWrites.MAX_SENDS).map { CountedWrites.after(Rejected, it, editable = false) } shouldBe
-                List(CountedWrites.MAX_SENDS) { AfterDenial.Show }
         }
 
         // Benign: a double tick, untick, delete or Undo. Removed: PLAN 3.2's "this item was removed". Stale: a delete

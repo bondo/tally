@@ -756,8 +756,7 @@ class CountedRacesEmulatorTest {
 
     /**
      * Bob's tick on [listId] after he was removed from Home, denied, with its read-back held (S1-03): once it is asked
-     * for, [between] runs and [answer] answers it, and each one after it. What is classified within [waitMs] counts.
-     * Returns what was classified and told of ([Held]), with the counts
+     * for, [between] runs and [answer] answers it. Returns what was classified and told of ([Held]), with the counts
      * as the server had them. The classification is waited for without suspending: the main thread classifies before
      * this coroutine waits, the order of the CI failures in #928, and what was told of is read with no turn between.
      * Deliberately blocking, not a suspending receive: that pins the order on every run (see [collectToldOf]).
