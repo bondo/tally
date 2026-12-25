@@ -187,6 +187,16 @@ class DeniedCreates<T : Any> {
         create.held.clear()
     }
 
+    /**
+     * R1-03 of #1502: whether [itemId]'s last create was denied and is not answered, or [found] and waiting. Missing
+     * from the phone's copy, the item was not removed then: it is sent again, or the listener is about to show it.
+     */
+    @Synchronized
+    fun waiting(
+        listId: String,
+        itemId: String,
+    ): Boolean = (listId to itemId) in creates
+
     /** What of [change] the [later] ticks and edits leave to send; null when they change it all again. */
     private fun rest(
         change: ItemChange,
