@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -28,7 +31,11 @@ private fun rename(
 /** The clock before anyone wrote: what a phone that has been offline from the start has seen. */
 private const val START = 1
 
-private fun World.name() = items.getValue(MILK).name
+private fun World.name() = items[MILK]?.name ?: "(removed)"
+
+/** Milk as my phone saw it at first, for a removal of mine and its Undo. */
+private val SEEN = World().values(MILK)
+private val REMOVAL = Remove(SEEN, mine = false)
 
 /** Taps Undo (or Redo) till the button is off: the name on the list after each tap, or why nothing was written. */
 private fun World.all(undo: Boolean = true): List<String> =
@@ -41,13 +48,17 @@ private fun World.offline(
     redoes: String? = null,
 ) = by(ME, MILK, change, START) { it.copy(undoes = undoes, redoes = redoes) }.id
 
-/** A phone that is offline from the start: some edits of the name and the year, with an Undo or a Redo in between. */
+/** A phone offline from the start: some edits of the name and the year or a removal, an Undo or a Redo in between. */
 private fun offlinePhone(rnd: Random): World {
     val phone = World()
     repeat(rnd.nextInt(1, 6)) {
-        val now = phone.values(MILK).fields
+        val now = phone.items[MILK]?.values
         val next = ItemFields("ABC".random(rnd).toString(), listOf(null, 1979).random(rnd))
-        if (rnd.nextInt(3) == 0 || next == now) phone.tap(rnd.nextBoolean()) else phone.offline(Edit(now, next))
+        when {
+            now == null || next == now.fields || rnd.nextInt(3) == 0 -> phone.tap(rnd.nextBoolean())
+            rnd.nextInt(5) == 0 -> phone.offline(Remove(now, mine = false))
+            else -> phone.offline(Edit(now.fields, next))
+        }
     }
     return phone
 }
@@ -325,7 +336,7 @@ class ConflictsTest :
                     ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
                 }
                 withClue("${world.mine} ${world.annas}") {
-                    if (rnd.nextBoolean()) {
+                    if (rnd.nextBoolean() && MILK in world.items) {
                         world.annas -= world.by(ANNA, MILK, rename(world.name(), "Soy milk"))
                         world.by(ME, MILK, rename("Soy milk", "Rye milk"))
                         world.all()
@@ -457,6 +468,7 @@ class ConflictsTest :
             for (half in List(2) { ConflictHalf.Other }) {
                 world.by(ME, MILK, rename(SKIMMED, OAT), seen) { it.copy(undoes = mine, half = half) }
             }
+            world.stacks().redo.map { it.half } shouldBe listOf(ConflictHalf.Other)
             world.all() shouldBe listOf(MILK)
         }
 
@@ -483,8 +495,99 @@ class ConflictsTest :
             History.stacks(world.mine).undo shouldBe listOf(HistoryStep(mine, world.mine.last()))
         }
 
+        // trace: M3-11.1.1 SYNC-04.1 SYNC-04.2 SYNC-04.4 SYNC-04.6
+        test("H5: an item that she renamed and ticked, removed unseen, comes back as she left it, also in two steps") {
+            for (undone in listOf(false, true)) {
+                for ((name, had) in listOf(OAT to true, OAT to false, MILK to true)) {
+                    val world = World()
+                    if (name == OAT) world.by(ANNA, MILK, rename(MILK, OAT))
+                    if (had) world.by(ANNA, MILK, SetHave(true))
+                    val mine = world.offline(REMOVAL)
+                    if (undone) world.offline(Add(SEEN), undoes = mine)
+                    world.stacks().undo.map { it.half to it.by } shouldBe listOf(ConflictHalf.Other to setOf(ANNA))
+                    world.all() shouldBe List(if (undone && name == OAT && had) 2 else 1) { name }
+                    world.values(MILK) shouldBe ItemValues(ItemFields(name), had, SEEN.createdAt)
+                    world.all(undo = false).last() shouldBe "(removed)"
+                    world.all()
+                    world.values(MILK) shouldBe ItemValues(ItemFields(name), had, SEEN.createdAt)
+                }
+            }
+        }
+
+        test("H5: an Undo that was to show her name lands on a newer one: the next Undo shows that") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val seen = world.clock
+            world.by(ANNA, MILK, rename(OAT, "Soy milk"))
+            val mine = world.offline(rename(MILK, SKIMMED))
+            world.by(ME, MILK, rename(SKIMMED, OAT), seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+            val late = world.stacks()
+            late.undo.map { it.half } shouldBe listOf(ConflictHalf.Before, ConflictHalf.Other)
+            late.redo.map { it.half to it.change } shouldBe listOf(null to rename(SKIMMED, OAT))
+            world.by(ME, MILK, rename(OAT, SKIMMED), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
+            world.stacks().redo shouldBe emptyList()
+            world.all() shouldBe listOf("Soy milk", MILK)
+        }
+
+        test(
+            "H5: her name and year were shown only in part: the next Undo shows the rest, Redo puts all of mine back",
+        ) {
+            for (removed in listOf(false, true)) {
+                val world = World()
+                world.by(ANNA, MILK, rename(MILK, OAT))
+                val seen = world.clock
+                world.by(ANNA, MILK, Edit(ItemFields(OAT), ItemFields(OAT, 1979)))
+                val save = Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980))
+                val mine = world.offline(if (removed) REMOVAL else save)
+                val undo = if (removed) Add(SEEN.copy(fields = ItemFields(OAT))) else rename(SKIMMED, OAT)
+                world.by(ME, MILK, undo, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+                world.tap()
+                world.values(MILK).fields shouldBe ItemFields(OAT, 1979)
+                world.all()
+                world.values(MILK).fields shouldBe if (removed) ItemFields(OAT, 1979) else ItemFields(MILK)
+                world.all(undo = false)
+                world.items[MILK]?.fields shouldBe save.after.takeIf { !removed }
+                world.all()
+                world.values(MILK).fields shouldBe if (removed) ItemFields(OAT, 1979) else ItemFields(MILK)
+            }
+        }
+
+        test("H5: my Undo of a removal knew only the tick, which was taken back since: the next Undo takes it off") {
+            val world = World()
+            world.by(ANNA, MILK, SetHave(true))
+            val seen = world.clock
+            world.by(ANNA, MILK, SetHave(false))
+            val mine = world.offline(REMOVAL)
+            world.by(ME, MILK, Add(SEEN.copy(have = true)), seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+            world.all() shouldBe listOf(MILK)
+            world.values(MILK).have shouldBe false
+        }
+
+        test(
+            "H4: offline I remove the item, undo and redo that, and she renames it again: her first name is not shown",
+        ) {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(REMOVAL)
+            world.offline(Add(SEEN), undoes = mine)
+            world.by(ANNA, MILK, rename(MILK, "Soy milk"))
+            world.offline(REMOVAL, redoes = mine)
+            world.all() shouldBe listOf(MILK) // that her second one is shown first is for M3-11.1.3
+        }
+
+        test("H9: her log is gone after an Undo showed what my removal replaced: the steps are the same") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            world.offline(REMOVAL)
+            world.tap()
+            val steps = { with(world.stacks()) { undo.map { it.half to it.change } to redo.map { it.change } } }
+            val before = steps()
+            world.annas.clear()
+            steps() shouldBe before
+        }
+
         // My phone is offline from the start: its edits, Undos and Redos land in between Anna's. World.tap checks that
-        // no Undo writes what she wrote since. What a late Undo or Redo of mine replaced is for M3-11.1.1.
+        // no Undo writes what she wrote since. What a late Undo or Redo of mine replaced is for M3-11.1.3.
         test("random: undoing all shows her last name that an edit of mine replaced unseen; redoing all undoes that") {
             var (shown, redone) = 0 to 0
             checkAll(1000, Arb.long()) { seed ->
@@ -496,17 +599,25 @@ class ConflictsTest :
                 var hers: String? = null // her name, while it is on the list
                 var lost: String? = null // her name that an edit of mine replaced, till she writes one again
                 for (next in phone.mine) {
-                    val now = world.values(MILK).fields
-                    val new = now.copy(name = name())
-                    if (rnd.nextBoolean() && new != now) {
+                    val now = world.items[MILK]?.fields
+                    val new = now?.copy(name = name())?.takeIf { it != now }
+                    if (rnd.nextBoolean() && now != null && new != null) {
                         world.by(ANNA, MILK, Edit(now, new))
                         hers = new.name
                         lost = null
                     }
                     ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
-                    val change = next.change as Edit
-                    if (ItemField.Name !in change.fields) continue
-                    val seen = setOf(change.before.name, change.after.name)
+                    val change = next.change
+                    if (ItemField.Name !in written(change)) continue
+                    val seen =
+                        if (change is Edit) {
+                            listOf(
+                                change.before.name,
+                                change.after.name,
+                            )
+                        } else {
+                            listOf((change as? Remove)?.item?.fields?.name)
+                        }
                     if (next.undoes == null && next.redoes == null && hers !in seen) lost = hers ?: lost
                     hers = null
                 }
@@ -515,7 +626,7 @@ class ConflictsTest :
                     stacks
                 withClue("${world.mine} ${world.annas}") {
                     val names = world.all()
-                    if (lost != null && last.getValue(MILK).fields.name != lost) {
+                    if (lost != null && last[MILK]?.fields?.name != lost) {
                         names shouldContain lost
                         shown++
                     }
