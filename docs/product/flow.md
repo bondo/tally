@@ -380,7 +380,7 @@ flowchart TD
   read fail the whole page, as the others alone could have gaps nobody sees. Lines that are on the screen always stay:
   * *Nothing on the screen yet:* a full screen with "Try again" (71). It works like the full error of Lists (section 8), drawn as the empty states are. "No changes recorded yet" never shows then.
   * *The read after being offline:* the lines stay, my unsent ones too. In place of the offline bar a notice stands above them, "Some changes could not be loaded" with "Try again", which looks and retries like the
-    one on Lists (54, 55). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
+    one on Lists (54, 55). The offline bar is fixed, but the notice is the first item of the scrolling log, above the list's name, and scrolls away with the lines as on Lists (owner, 8060436741). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
   * *"Show older":* a message, and the button works again.
 * **What others change** while the log is open shows when it is opened again, and so does what I change on another phone. When I lose the list, the log and the list close with the message there is today (SYNC-02).
 * **TalkBack:** the day headings and "Not sent yet" are headings; a line is read as one: what was done, the years, the time. A line for many in a row says whether it is folded, in the system's words. After "Show older"
