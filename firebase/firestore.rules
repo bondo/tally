@@ -660,26 +660,6 @@ service cloud.firestore {
         && list.sort == 'HAND' && !deleting(list) && followsList(list);
     }
 
-    // Move items (M2.md K10): only places change, one or several, set or taken out, whichever order the
-    // list shows (K7); never while the list is deleting. One call, two more for a member.
-    function movesItems(before, after, list) {
-      return after.diff(before).affectedKeys().hasOnly(['placed']) && validPlaces(after.placed)
-        && !deleting(list) && followsList(list);
-    }
-
-    // The places of moved items by item id (M2.md K1, K14), at most 4,000, as items that were removed keep
-    // theirs (K12); each 1-50 letters or digits and never a 0 at the end. Checked over the joined ids and
-    // places, as validListIds does, so a value that is no text but reads as a place (true), or two
-    // places with a comma in one entry, passes; only a modified app writes one, and the app reads it
-    // as no place. Makes no call.
-    function validPlaces(placed) {
-      return placed is map && placed.size() <= 4000
-        && (placed.size() == 0
-          || (placed.keys().join(',').matches('[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*')
-            && placed.values().join(',')
-              .matches('[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*')));
-    }
-
     // Delete the order (M2.md K19): only while the list is deleting, as the list itself, so in its batch;
     // also when there is none. One call, two more for a member.
     function deletesOrder(list) {
@@ -763,13 +743,11 @@ service cloud.firestore {
       }
 
       // The list's order (M2-270.2): this one document, never a recursive match (the #199 trap). Whoever
-      // reads the list gets it; no query.
+      // reads the list gets it; no query. No update yet: moves are M2-270.2.1's.
       match /order/hand {
         allow get: if signedIn() && followsList(get(listDoc(lid)).data);
         allow create: if signedIn()
           && startsOrder(request.resource.data, getAfter(listDoc(lid)).data);
-        allow update: if signedIn() && movesItems(resource.data, request.resource.data,
-          get(listDoc(lid)).data);
         allow delete: if signedIn() && deletesOrder(get(listDoc(lid)).data);
       }
     }

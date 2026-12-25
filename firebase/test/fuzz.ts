@@ -635,29 +635,26 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return draft(uid, v === 2 ? ITEMED : flagged(lid), ...(writes ?? []));
     },
     // M2-270.2, My order: by writer(n); by (n >> 2) % 10: the start (0), without sort (1) or without the
-    // document (2), a second one (3); back to today's order (4); a move (5), to a place that ends in 0 (6);
-    // the document's get (7), its delete with the list deleting (8) and not (9).
+    // document (2), a second one (3); back to today's order (4); the document's get (5), its delete
+    // with the list not deleting (6) and deleting (7 to 9).
     "list: order": (n) => {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 10;
-        const start = set(m.order(lid), { start: I1, startedAt: m.NOW, placed: new m.Places({}) });
+        const placed = new m.Places({});
+        const start = set(m.order(lid), { start: I1, startedAt: m.NOW, placed });
         const sort = (to: string): m.Write => up(list(lid), { sort: to, updatedAt: m.NOW });
-        const move = (place: string): m.Write =>
-            up(m.order(lid), { placed: new m.Places({ [I1]: place }) });
-        const drop = del(m.order(lid));
-        const writes = [
-            ...[[start, sort("HAND")], [start], [sort("HAND")], [start, sort("HAND")]],
-            ...[[sort("KIND")], [move("G001V")], [move("G0")], [], [drop], [drop]],
-        ][v];
-        const stored = {
-            ...ITEMED[list(lid)],
-            sort: "HAND",
-            ...(v === 8 ? { deleting: true } : {}),
+        const both = [start, sort("HAND")];
+        const drop = [del(m.order(lid))];
+        const writes = [both, [start], [sort("HAND")], both, [sort("KIND")], []][v];
+        const stored = v > 6 ? flagged(lid) : ITEMED;
+        const world: Record<string, m.Doc> = {
+            ...stored,
+            [list(lid)]: { ...stored[list(lid)], sort: "HAND" },
+            [m.order(lid)]: { start: I1, startedAt: m.T0, placed },
         };
-        const kept = { [m.order(lid)]: { start: I1, startedAt: m.T0, placed: new m.Places({}) } };
-        const world = v < 3 ? ITEMED : { ...ITEMED, [list(lid)]: stored, ...kept };
         const read: m.Request = { op: "get", path: m.order(lid) };
-        return { ...draft(uid, world, ...(writes ?? [])), ...(v === 7 ? { read } : {}) };
+        const d = draft(uid, v < 3 ? ITEMED : world, ...(writes ?? drop));
+        return v === 5 ? { ...d, read } : d;
     },
 };
 export const EXTENSIONS = Object.keys(TEMPLATES).filter((t) => t.startsWith("M1-"));
