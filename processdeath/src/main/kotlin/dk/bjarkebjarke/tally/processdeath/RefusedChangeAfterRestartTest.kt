@@ -8,8 +8,6 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Test
 
-// trace: M2-213 SYNC-02.7
-
 /**
  * M2-213 (SYNC-02.7): a tick made offline is still unanswered when the app's process dies, and its item is removed
  * meanwhile. The next start, online again, says that it was not saved. The texts are those of values/strings.xml.
