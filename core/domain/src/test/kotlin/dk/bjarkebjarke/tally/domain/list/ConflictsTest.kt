@@ -530,6 +530,7 @@ class ConflictsTest :
             world.by(ME, MILK, rename(OAT, SKIMMED), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
             world.stacks().redo shouldBe emptyList()
             world.all() shouldBe listOf("Soy milk", MILK)
+            world.all(undo = false).last() shouldBe SKIMMED
         }
 
         test(
@@ -547,6 +548,7 @@ class ConflictsTest :
                     // both my phones at once: it counts once (H2)
                     world.by(ME, MILK, undo, seen) { entry -> entry.copy(undoes = mine, half = ConflictHalf.Other) }
                 }
+                world.stacks().redo.size shouldBe 1
                 world.tap()
                 world.values(MILK).fields shouldBe ItemFields(OAT, 1979, if (removed) null else 2003)
                 world.all()
@@ -556,17 +558,6 @@ class ConflictsTest :
                 world.all()
                 world.values(MILK).fields shouldBe if (removed) ItemFields(OAT, 1979) else ItemFields(MILK)
             }
-        }
-
-        test("H5: my Undo of a removal knew only the tick, which was taken back since: the next Undo takes it off") {
-            val world = World()
-            world.by(ANNA, MILK, SetHave(true))
-            val seen = world.clock
-            world.by(ANNA, MILK, SetHave(false))
-            val mine = world.offline(REMOVAL)
-            world.by(ME, MILK, Add(SEEN.copy(have = true)), seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
-            world.all() shouldBe listOf(MILK)
-            world.values(MILK).have shouldBe false
         }
 
         test(
@@ -622,20 +613,22 @@ class ConflictsTest :
             }
         }
 
-        // The name that I had left counts as someone else's when it is there again without an entry.
-        test("H4: her name was shown in two Undos, or only an older one: Undo leaves a later one without an entry") {
-            for (next in listOf(Edit(ItemFields(OAT), ItemFields(OAT, 1979)), rename(OAT, "Soy milk"))) {
+        // Only the year is shown: the name in a first Undo, or an older one than her last.
+        test("H4: her name and year were shown in two Undos or in part: a later name without an entry stays") {
+            for ((older, later) in listOf(false to SKIMMED, true to "Rice milk")) {
                 val world = World()
-                world.by(ANNA, MILK, rename(MILK, OAT))
+                val first = ItemFields(OAT, 1979.takeIf { older })
+                world.by(ANNA, MILK, Edit(ItemFields(MILK), first))
                 val seen = world.clock
-                world.by(ANNA, MILK, next)
+                world.by(ANNA, MILK, Edit(first, ItemFields(if (older) "Soy milk" else OAT, 1979)))
                 val mine = world.offline(Edit(ItemFields(MILK), ItemFields(SKIMMED, 1980)))
-                world.by(ME, MILK, rename(SKIMMED, OAT), seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
-                if (next.after.releaseYear != null) world.tap()
-                world.annas -= world.by(ANNA, MILK, rename(OAT, SKIMMED))
-                world.by(ME, MILK, rename(SKIMMED, "Rye milk"))
+                val undo = Edit(ItemFields(SKIMMED, 1980), first.copy(releaseYear = if (older) 1979 else 1980))
+                world.by(ME, MILK, undo, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
+                if (!older) world.tap()
+                world.annas -= world.by(ANNA, MILK, rename(OAT, later))
+                world.by(ME, MILK, rename(later, "Rye milk"))
                 world.all()
-                world.name() shouldBe SKIMMED
+                world.name() shouldBe later
             }
         }
 

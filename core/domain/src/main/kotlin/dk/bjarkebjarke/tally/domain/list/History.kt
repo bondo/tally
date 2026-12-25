@@ -83,8 +83,8 @@ data class HistoryStep(
      */
     val since: Instant? get() = (first ?: last).at
 
-    /** What a dropped step is known by: the steps of conflicts can have the same [last]. */
-    val key: String get() = if (half == null) last.id else "$id ${last.id} $half"
+    /** What a dropped step is known by: the halves of a conflict, and the check of one, can have the same [last]. */
+    val key: String get() = if (half == null) last.id else "${last.id} $half ${change is HistoryChange.SetHave}"
 }
 
 /**
@@ -122,7 +122,7 @@ object History {
      * as it wrote the item. [dropped]: the [HistoryStep.key]s of the steps with nothing left to take back (H4), left
      * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
      *
-     * [others]: the other members' logs of the list by uid, at least from each entry's base to the entry; null when
+     * [others]: the other members' logs of the list by uid, at least from each edit's base to the edit; null when
      * nobody has looked: then no conflict is found, not with my other phone either, but one that an Undo of mine has
      * shown. What an edit or a removal of mine replaced unseen is a step above it, till an Undo has shown it, and for
      * an edit there is one below that, to the value from before both (H5). For M3-11.1.3: what a late Undo or Redo of
