@@ -506,7 +506,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "Kept().let { Old, -> Old.go() }",
             "Kept().let { Old: Kept -> Old.go() }",
             "Kept().let { (Old, b) -> Old.go() }",
-            'Kept().let { @OptIn(X::class) Old -> Old.go() }',
+            "Kept().let { @OptIn(X::class) Old -> Old.go() }",
             "val (Old, b) = Kept().pair()",
             "val (a: Kept, Old: Kept) = Kept().pair()",
             "for (Old in Kept().all) Old.go()",
