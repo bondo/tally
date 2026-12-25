@@ -53,14 +53,11 @@ class OverviewReadsTest :
             }
         }
 
-        test("a failed query with only a list being deleted beside it is no overview") {
-            val own = read("own", Said.SERVER, listOf(mine.copy(deleting = true)))
-            OverviewReads().overview(own, read("shared/h1", Said.FAILED)) shouldBe null
-        }
-
         test("a mark is one query's: another household, or none, starts clean, and the first one's stays") {
             val reads = OverviewReads()
             val own = read("own", Said.SERVER, listOf(mine))
+            val deleted = read("own", Said.SERVER, listOf(mine.copy(deleting = true)))
+            reads.overview(deleted, read("shared/h0", Said.FAILED)) shouldBe null
             reads.overview(own, read("shared/h1", Said.FAILED))!!.partial shouldBe true
             reads.overview(own, read("shared/h2", Said.COPY))!!.partial shouldBe false
             reads.overview(own, null) shouldBe ListsOverview(listOf(mine))

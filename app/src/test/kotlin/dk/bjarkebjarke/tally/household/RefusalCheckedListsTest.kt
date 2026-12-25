@@ -27,8 +27,8 @@ class RefusalCheckedListsTest {
     private val lists = RefusalCheckedLists(reads, notices, application)
     private val seen = mutableListOf<ListsOverview?>()
 
-    private fun collect() =
-        CoroutineScope(UnconfinedTestDispatcher()).launch { lists.overview().collect { seen += it } }
+    private fun collect(of: Lists = lists) =
+        CoroutineScope(UnconfinedTestDispatcher()).launch { of.overview().collect { seen += it } }
 
     private val checking get() = seen.map { it?.checking }
 
@@ -66,12 +66,11 @@ class RefusalCheckedListsTest {
                 override fun overview() = flow { emit(answer) }
             }
         val checked = RefusalCheckedLists(source, notices, application)
-        CoroutineScope(UnconfinedTestDispatcher()).launch { checked.overview().collect {} }.cancel()
+        collect(checked).cancel()
         answer = ListsOverview(emptyList(), partial = true)
-        val job = CoroutineScope(UnconfinedTestDispatcher()).launch { checked.overview().collect { seen += it } }
-        checking shouldBe listOf(true)
+        val job = collect(checked)
         check.complete(Unit)
-        checking shouldBe listOf(true, false)
+        checking shouldBe listOf(true, true, false)
         notices.rechecks shouldBe listOf(true)
         job.cancel()
     }
@@ -88,7 +87,7 @@ class RefusalCheckedListsTest {
     }
 
     @Test
-    fun aFailedReadOfOwnListsOrNoFailureAsksForNothing() {
+    fun aFailedReadOfOwnListsOrNone() {
         withAList()
         runBlocking { lists.overview().first()!!.checking shouldBe false }
         reads.ownUnreadable = true

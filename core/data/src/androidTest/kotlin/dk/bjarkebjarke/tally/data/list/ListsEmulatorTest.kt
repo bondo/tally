@@ -180,7 +180,7 @@ class ListsEmulatorTest {
             assertTrue(shown.partial && shown.householdFailed && shown.answered)
             val whole = checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it?.answered == true } })
             assertFalse(whole.partial || whole.householdFailed)
-            // Without a network the phone's copy answers, and says that it is not the server's answer.
+            // Without a network the phone's copy answers: not the server's answer.
             on.session
                 .firestore()
                 .disableNetwork()

@@ -41,11 +41,8 @@ class FakeLists(
     /** An [overview] collected while true is refused: it says null once and, as a dead listener, nothing more. */
     var unreadable = false
 
-    /** As [unreadable], for the query of the own lists alone. */
-    var ownUnreadable = false
-
-    /** As [unreadable], for the query of the household's lists alone. */
-    var householdUnreadable = false
+    var ownUnreadable = false // as [unreadable], for the query of the own lists alone
+    var householdUnreadable = false // and for the query of the household's lists alone
 
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {

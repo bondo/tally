@@ -60,10 +60,7 @@ class FakeHouseholdNotices : HouseholdNotices {
 
     val rechecks = mutableListOf<Boolean>()
 
-    /** While set, a check runs until the test completes it. */
-    var check: CompletableDeferred<Unit>? = null
-
-    /** The checks that have ended. */
+    var check: CompletableDeferred<Unit>? = null // while set, a check runs until the test completes it
     var checksEnded = 0
         private set
 

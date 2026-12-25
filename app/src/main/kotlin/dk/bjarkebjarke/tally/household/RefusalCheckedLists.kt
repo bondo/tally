@@ -14,10 +14,9 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 /**
- * [lists] for the screens (M2-269.1, LIST-01.15): a failed read of the household's lists asks [notices] to check the
- * membership, once for each collection's failure, in [scope], the application's. While that check runs, a `partial`
- * overview says `checking`, also one of a later collection that so far has only the phone's copy. A failure with no
- * list to show is a null overview and asks for nothing here: the members read asks (`RefusalCheckedDetails`).
+ * [lists] for the screens (LIST-01.15): a failed household query asks [notices] to check, once per collection, in the
+ * application's [scope]; while that runs a `partial` overview, also of a later collection, says `checking`. A failure
+ * with no list is null and asks nothing here (`RefusalCheckedDetails` does).
  */
 class RefusalCheckedLists(
     private val lists: Lists,
