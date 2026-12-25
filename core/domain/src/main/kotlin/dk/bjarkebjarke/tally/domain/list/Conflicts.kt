@@ -21,7 +21,10 @@ data class OtherSide(
     val have: Boolean? = null,
     val mine: Set<ItemField> = emptySet(),
     val by: Set<String> = emptySet(),
-)
+) {
+    /** Nothing of theirs is left to show. */
+    val isEmpty get() = changed.isEmpty() && have == null
+}
 
 /** The other side of a conflict (M3.md H3), and what the two steps of its Undo reverse (H5). */
 internal object Conflicts {
@@ -115,6 +118,24 @@ internal object Conflicts {
         left: ItemFields,
         side: OtherSide,
     ) = HistoryChange.Edit(left.with(side.changed, side.fields), left)
+
+    /**
+     * What a part of the step of a removal that shows [side] reverses on the item as I [left] it: while it is [gone],
+     * that, with the other version, so its Undo brings the item back with it. Else the name and years, or the [check].
+     */
+    fun back(
+        left: ItemValues,
+        gone: HistoryChange.Remove?,
+        side: OtherSide,
+        check: Boolean,
+    ): HistoryChange? {
+        val shown = left.copy(fields = left.fields.with(side.changed, side.fields), have = side.have ?: left.have)
+        return when {
+            gone != null -> gone.copy(item = shown).takeIf { !check }
+            check -> HistoryChange.SetHave(left.have).takeIf { shown.have != left.have }
+            else -> other(left.fields, side)
+        }
+    }
 
     /**
      * What the step below it reverses, once [side] is shown: its Undo gives the values from before both, of the fields
