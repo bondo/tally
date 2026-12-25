@@ -6,8 +6,8 @@ Delete this file in the PR's final commit (squash merge keeps it off `main`).
 Way 1 of M2-303.1: finished rows move to `docs/tasks-done/<milestone>.toml`. Part 1 reads them, its split part adds `tasks.py archive` (rows M2-303.1.1 and .1.1.1).
 
 ## Done
-- Both branches are pushed and have no PR yet. The reading branch ends at 135287a0 plus this file; the archive branch at 53cc08ff, stacked on it.
-- Full `scripts/verify.sh` ran on the archive branch at 41292d6f (both parts): one failure, ruff format of `scripts/test_tasks.py`, fixed in 53cc08ff (ruff format, lint and `test_tasks.py` rerun). The reading branch alone was not run through `verify.sh` after the merge and fixes.
+- Both branches are pushed and have no PR yet; the archive branch is stacked on the reading one. Both include the round 1 fixes of #1592 (b32113b6).
+- Full `scripts/verify.sh` ran on the archive branch at 41292d6f (both parts): one failure, a ruff format error, fixed in 53cc08ff. After the round 1 merge, `scripts/verify.sh --fast` passed on the archive branch. The reading branch alone was not run through `verify.sh`.
 - Both rows are `done` on their branch.
 
 ## Next (in order)
