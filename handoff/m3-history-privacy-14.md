@@ -7,6 +7,8 @@ Privacy text en and da says what a list's history stores, who can see it and whe
 
 ## Done
 - Sections 2, 3 and 7 in both files, with draft marks in the header and footer; self-review by a verifier, its findings applied.
+- `scripts/verify.sh --fast` passed (about 24m30s) on the tree with the text; pushed. No full run (docs task).
+- Checked #1573 up to head 6b6a620b: nothing there changes who reads the log or from when.
 
 ## Next (in order)
 1. Wait for #1573 (M3-07) to be in origin/main (the orchestrator's note: no PR before that).
