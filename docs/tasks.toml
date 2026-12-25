@@ -47,7 +47,7 @@ purpose = "Undo and redo of my own changes in each list, also after a conflict, 
 [[milestone]]
 id = "M4"
 title = "Packing lists and trips"
-purpose = "(After M3.) Packing rules and templates, create a trip, trip checklist and one-off items."
+purpose = "(After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people."
 
 [[milestone]]
 id = "M5"
@@ -4784,7 +4784,7 @@ status = "todo"
 assignee = "process"
 risk = "normal"
 depends_on = ["M4-01", "milestone:M3"]
-notes = "No M4 work starts before M3 (undo and redo, 7959054333) is done. Set to done by the orchestrator only when the R8 quality review of M3 (M3-22) is done and a fresh plan review of docs/milestones/M4.md, with the owner's answers in it, is clean"
+notes = "No M4 work but M4-03, M4-04, M4-05 and M4-05.1 (8069065022) starts before M3 (undo and redo, 7959054333) is done. Set to done by the orchestrator only when the R8 quality review of M3 (M3-22) is done and a fresh plan review of docs/milestones/M4.md, with the owner's answers in it, is clean"
 
 [[task]]
 id = "M4-03"
@@ -4798,7 +4798,7 @@ notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog
 
 [[task]]
 id = "M4-O2"
-title = "Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TRIP-01 and TRIP-02"
+title = "Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-01 and TRIP-02, and the M4 drafts LIST-07.6, LIST-02.1 and OQ-7"
 milestone = "M4"
 status = "todo"
 assignee = "owner"
@@ -4810,12 +4810,23 @@ notes = "Design sign-off; the stories are drafts until then"
 id = "M4-04"
 title = "PLAN and stories follow the M4 plan and the answers: data model, rules rows, sync, cost, stories (docs)"
 milestone = "M4"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-O1"]
+notes = "area:security-rules. Before M3 is built (8069065022), so without its first step and the measured reads: those are M4-04.1. The edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row"
+
+[[task]]
+id = "M4-04.1"
+title = "The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs)"
+milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-O1", "M4-02"]
-notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and correct M4.md. Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change as M3-22 measured them in the table of M4.md section 2: if four trips a day do not fit, a planner adds a row for M3's first cut before M4-13"
+depends_on = ["M4-02", "M4-04"]
+notes = "area:security-rules. From M4-04, which came before M3 was built (8069065022). Compare docs/milestones/M4.md, the parts of docs/PLAN.md marked 'rests on M3's plan' and stories section 4.1 with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed: K8) and correct them. The reads of a change as M3-22 measured them go into the table of M4.md section 2 and PLAN 3.3: if four trips a day do not fit, a planner adds a row for M3's next cut before M4-13. Newer than the plan (M4.md section 7): the log of changes (LIST-08) with a number, a packed line and a trip's start; My order (ITEM-08) follows M2.md K19. A new acceptance line needs the owner's approval, as in M4-O2"
 
 [[task]]
 id = "M4-05"
@@ -4847,8 +4858,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-04", "M4-05"]
-notes = "area:security-rules. M4.md section 2. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
+depends_on = ["M4-04.1", "M4-05"]
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the three fields go into the data-model block of PLAN 3. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Every update shape keeps amount and perNights whole numbers (PLAN 3.1): deny either sent again as a double in an edit of the name, a tick and an anonymise. Counted writes and the 2,000 limit hold for both types: allow the 2,000th; deny the 2,001st, and a create, a delete and a trip's tick without its counter write. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
 
 [[task]]
 id = "M4-06.1"
@@ -4859,7 +4870,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06"]
-notes = "area:security-rules. M4.md section 2. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the kinds, nights and people go into the data-model block of PLAN 3. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; either sent again as a double in each shape of Update list, which all check that they are still whole numbers (as listInts, PLAN 3.1); an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
 
 [[task]]
 id = "M4-07"
@@ -4870,7 +4881,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06.1"]
-notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
+notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, a key of before that after lacks and the item still has, a numbers-only edit without name (M3 H18), and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
 
 [[task]]
 id = "M4-08"
@@ -4880,7 +4891,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-04", "M4-05"]
+depends_on = ["M4-04.1", "M4-05"]
 notes = "area:sync-merge. ListKind gets two values; every place in core/domain and :app that treats not plain as collection, or the other way round, is corrected first (sortItems in ListOrder.kt, ListValidation.years, the item sheet, the icon and word of the type). TallyList has nights and people, ListItem has the three fields; the documents are read. A document whose number is missing or wrong reads as 1, never as a crash. Until M4-08.2 ListsRepository.create and every item write (add, save, tick, remove, Undo, Redo) refuse both types before anything is queued; create refuses a trip for good (M4-10 makes those). Emulator tests on seeded lists: both types on the overview and open, with a wrong and a missing number"
 
 [[task]]
@@ -4936,7 +4947,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-09", "M4-O2"]
-notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5, TRIP-02.6. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M4-12"
@@ -4947,7 +4958,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-11"]
-notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4. Plurals, en and da, TalkBack labels. Goldens as M4-11"
+notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4, .6, .7. Plurals, en and da, TalkBack labels. Goldens as M4-11"
 
 [[task]]
 id = "M4-13"
@@ -4958,7 +4969,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-10", "M4-12", "M4-14", "M4-15"]
-notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list. It opens from the Lists screen, as the approved wireframe. PACK-01.1, TRIP-01.1, .5 to .8. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
+notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list, and the type filter both types. It opens from the Lists screen, as the approved wireframe. PACK-01.1, TRIP-01.1, .5 to .8, LIST-07.6. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
 
 [[task]]
 id = "M4-14"
@@ -4979,7 +4990,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M4-04"]
+depends_on = ["M4-04.1"]
 notes = "docs/privacy section 2: what a trip stores (name, nights, number of people, the things and their numbers) and that it stays until someone deletes it. No dates, places or names of travellers. Approver (RA1); merged before M4-13"
 
 [[task]]
