@@ -107,6 +107,9 @@ data class LogViewer(
         }
     }
 
+    /** Whether a change at [at] is shown, of a log that [range] lets me read (H19). */
+    internal fun sees(at: Instant?): Boolean = me == creator || at == null || !at.isBeforeShare()
+
     fun who(
         uid: String?,
         at: Instant?,

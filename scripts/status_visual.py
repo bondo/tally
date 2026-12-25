@@ -20,6 +20,7 @@ import sys
 import unicodedata
 from datetime import datetime, UTC
 from pathlib import Path
+from typing import Any
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -47,12 +48,12 @@ class StatusError(Exception):
     pass
 
 
-def text_width(text):
+def text_width(text: str) -> int:
     """Display width in units: East Asian wide and fullwidth characters and the widest Latin glyphs count 2, the rest 1."""
     return sum(2 if unicodedata.east_asian_width(c) in "WF" or c in WIDE_LATIN else 1 for c in text)
 
 
-def clip(text, n):
+def clip(text: object, n: int) -> str:
     """Plain text safe to show: no control, format, surrogate or private characters; one line; at most n width units."""
     if not isinstance(text, str):
         return ""
@@ -69,11 +70,11 @@ def clip(text, n):
     return "".join(out) + "…"
 
 
-def label(text, n=MAX_TITLE):
+def label(text: object, n: int = MAX_TITLE) -> str:
     return escape(clip(text, n), {'"': "&quot;", "'": "&apos;"})
 
 
-def _ts(value, what):
+def _ts(value: Any, what: str) -> datetime:
     try:
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except (AttributeError, ValueError):
@@ -83,14 +84,14 @@ def _ts(value, what):
     return dt.astimezone(UTC)
 
 
-def _number(item, what):
+def _number(item: object, what: str) -> int:
     n = item.get("number") if isinstance(item, dict) else None
     if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
         raise StatusError(f"{what}: number must be a positive integer")
     return n
 
 
-def _checked_input(data):
+def _checked_input(data: object) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
     if not isinstance(data, dict) or not isinstance(data.get("prs"), list) or not isinstance(data.get("issues"), list):
         raise StatusError('input must be {"prs": [...], "issues": [...]}')
     outside = data.get("outside_questions", 0)
@@ -126,30 +127,30 @@ def _checked_input(data):
     return prs, issues, outside
 
 
-def build_model(tasks_text, data, now):
+def build_model(tasks_text: str, data: object, now: str) -> dict[str, Any]:
     now_dt = _ts(now, "now")
     prs, issues, outside = _checked_input(data)
     try:
         graph = tasks.parse(tasks_text, burn_down=False)
     except tasks.TaskFileError as e:
         raise StatusError("docs/tasks.toml: " + "; ".join(e.errors[:3])) from None
-    review_pr = {}
+    review_pr: dict[str, int] = {}
     for p in sorted(prs, key=lambda p: p["number"]):
-        m = PR_TASK.match(clip(p["title"], 200))
-        if m and m.group(1) in graph.by_id:
-            review_pr.setdefault(m.group(1), p["number"])
+        named = PR_TASK.match(clip(p["title"], 200))
+        if named and named.group(1) in graph.by_id:
+            review_pr.setdefault(named.group(1), p["number"])
     derived = tasks.derive(graph, issues=issues, in_review=set(review_pr))
     flagged: dict[str, str] = {}  # task id -> "#n" of the lowest-numbered open `blocked` issue or PR that names it
     for item in sorted([*issues, *prs], key=lambda i: i["number"]):
-        m = FLAG_TASK.match(clip(item["title"], 200))
-        if m and "blocked" in item["labels"] and str(item.get("state", "open")).lower() == "open" and m.group(1) in graph.by_id:
-            flagged.setdefault(m.group(1), f"#{item['number']}")
+        named = FLAG_TASK.match(clip(item["title"], 200))
+        if named and "blocked" in item["labels"] and str(item.get("state", "open")).lower() == "open" and named.group(1) in graph.by_id:
+            flagged.setdefault(named.group(1), f"#{item['number']}")
 
-    def unmet_ref(d):
+    def unmet_ref(d: str) -> dict[str, Any]:
         return {"ref": d, "owner": not d.startswith(tasks.MILESTONE_DEP) and graph.by_id[d].assignee == "owner", "milestone": d.startswith(tasks.MILESTONE_DEP)}
 
-    def visual(t):
-        state = derived[t.id]["state"]
+    def visual(t: tasks.Task) -> str:
+        state: str = derived[t.id]["state"]
         if state in ("done", "dropped", "parked"):  # parked: deferred by an owner decision, whatever a label says (M1-194)
             return state
         if t.assignee == "owner":
@@ -158,7 +159,8 @@ def build_model(tasks_text, data, now):
             return "blocked"
         return "review" if state in ("claimed", "in-review") else state
 
-    milestones, current = [], None
+    milestones: list[dict[str, Any]] = []
+    current: str | None = None
     for m in graph.milestones:
         mine = [
             {
@@ -252,18 +254,19 @@ KIND_TEXT = {
 }
 
 
-def stamp_text(generated):
+def stamp_text(generated: str) -> str:
     return _ts(generated, "generated").strftime("updated %Y-%m-%d %H:%M UTC")
 
 
-def render_svg(model):
-    out, y = [], 0
+def render_svg(model: dict[str, Any]) -> str:
+    out: list[str] = []
+    y = 0
 
-    def text(x, ypos, content, cls="fg", anchor=None, extra=""):
+    def text(x: int, ypos: int, content: str, cls: str = "fg", anchor: str | None = None, extra: str = "") -> None:
         a = f' text-anchor="{anchor}"' if anchor else ""
         out.append(f'<text x="{x}" y="{ypos}" class="{cls}"{a}{extra}>{content}</text>')
 
-    def heading(title, note=""):
+    def heading(title: str, note: str = "") -> None:
         nonlocal y
         y += 34
         text(24, y, escape(title), "fg h")
@@ -272,7 +275,7 @@ def render_svg(model):
         out.append(f'<line x1="24" y1="{y + 8}" x2="{WIDTH - 24}" y2="{y + 8}" class="rule"/>')
         y += 10
 
-    def marker(x, ypos, state):
+    def marker(x: int, ypos: int, state: str) -> None:
         cy = ypos - 4
         if state == "ready":
             out.append(f'<circle cx="{x}" cy="{cy}" r="4.5" class="ok mk-ready"/>')
@@ -287,7 +290,7 @@ def render_svg(model):
         else:
             out.append(f'<polyline points="{x - 4},{cy} {x - 1},{cy + 3} {x + 4},{cy - 4}" class="tick mk-done"/>')
 
-    def waits(t):
+    def waits(t: dict[str, Any]) -> tuple[str, bool]:
         parts = [f"blocked by {t['flag']}"] if t["flag"] and t["state"] == "blocked" else []
         refs = [("all of " + u["ref"][len(tasks.MILESTONE_DEP) :]) if u["milestone"] else u["ref"] + (" (owner)" if u["owner"] else "") for u in t["unmet"]]
         if refs:
@@ -295,7 +298,7 @@ def render_svg(model):
             parts.append("waits on " + ", ".join(refs[:MAX_UNMET]) + more)
         return "; ".join(parts), bool(t["flag"] and t["state"] == "blocked") or any(u["owner"] for u in t["unmet"])
 
-    def card(m, cur):
+    def card(m: dict[str, Any], cur: bool) -> None:
         nonlocal y
         y += 12
         top, start = y, len(out)
@@ -399,15 +402,15 @@ def render_svg(model):
 _STAMP = re.compile(rf'(<text [^>]*id="{STAMP_ID}"[^>]*>).*?(</text>)', re.S)
 
 
-def strip_stamp(svg):
+def strip_stamp(svg: str) -> str:
     return _STAMP.sub(r"\1\2", svg, count=1)
 
 
-def same_ignoring_stamp(a, b):
+def same_ignoring_stamp(a: str, b: str) -> bool:
     return strip_stamp(a) == strip_stamp(b)
 
 
-def status_json(model):
+def status_json(model: dict[str, Any]) -> str:
     return (
         json.dumps(
             {
@@ -426,14 +429,14 @@ def status_json(model):
     )
 
 
-def _read(path):
+def _read(path: str) -> str:
     try:
         return Path(path).read_text(encoding="utf-8")
     except OSError as e:
         raise StatusError(f"{path}: cannot read ({e.strerror})") from None
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Render the status SVG from docs/tasks.toml and fetched GitHub data.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("render")

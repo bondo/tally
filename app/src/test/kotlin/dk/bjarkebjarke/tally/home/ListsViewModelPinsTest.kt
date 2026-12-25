@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
+import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
 import dk.bjarkebjarke.tally.testing.FakeLists
@@ -63,6 +64,7 @@ class ListsViewModelPinsTest {
         ListsAccount(FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }, FakeEmailVerification()),
         FakeHouseholdDetails(),
         DeviceBannerUpdates(FakeConnectivity()) { lists.unsent.updates },
+        PartialNoticeSources(FakeHouseholdNotices(), FakeConnectivity()),
     ).also { it.shown(true) }
 
     private fun TestScope.states(model: ListsViewModel): List<ListsUiState> {

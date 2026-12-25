@@ -25,7 +25,7 @@ object EmulatorAdminReads {
                 URL("http://${EmulatorRest.HOST}:$port/v1/${EmulatorRest.DOCUMENTS}/$path"),
                 null,
                 "Reading $path as an administrator",
-                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = true),
+                EmulatorRest.Caller.read(notFoundIsEmpty = true),
             ).isNotEmpty()
 
     /**
@@ -42,7 +42,7 @@ object EmulatorAdminReads {
                 URL("$ROOT/$path"),
                 null,
                 "Reading $path as an administrator",
-                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = missingIsEmpty),
+                EmulatorRest.Caller.read(notFoundIsEmpty = missingIsEmpty),
             )
         return if (body.isEmpty()) JSONObject() else JSONObject(body)
     }
@@ -55,7 +55,7 @@ object EmulatorAdminReads {
                 URL("$ROOT:runQuery"),
                 JSONObject().put("structuredQuery", structuredQuery),
                 "Querying as an administrator",
-                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN),
+                EmulatorRest.Caller.read(),
             ),
         )
 
@@ -104,6 +104,6 @@ object EmulatorAdminReads {
                 URL("$ROOT/$path"),
                 null,
                 "Reading $path as an administrator",
-                EmulatorRest.Caller("Firestore", EmulatorRest.ADMIN, notFoundIsEmpty = true),
+                EmulatorRest.Caller.read(notFoundIsEmpty = true),
             ).let { RestFields.string(it, field) }
 }

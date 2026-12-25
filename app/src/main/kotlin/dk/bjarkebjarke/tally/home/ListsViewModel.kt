@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
+import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
@@ -22,7 +23,9 @@ import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.pinnedFirst
 import dk.bjarkebjarke.tally.domain.list.shownBy
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /** What the Lists screen shows (LIST-01): nothing until verified and the overview's first value, then the rows. */
@@ -60,6 +64,8 @@ sealed interface ListsUiState {
         val allHidden: Boolean = false,
         /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
         val stale: Boolean = false,
+        /** Some lists could not be loaded (LIST-01.9): the notice above the rows, if it is to show. */
+        val partialNotice: PartialNotice? = null,
     ) : ListsUiState
 }
 
@@ -80,6 +86,14 @@ class ListViewSources
         val pins: PinnedLists,
     )
 
+/** What the partial-read notice needs beside the lists: a pending household notice and the network (LIST-01.10). */
+class PartialNoticeSources
+    @Inject
+    constructor(
+        val notices: HouseholdNotices,
+        val connectivity: Connectivity,
+    )
+
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */
 @HiltViewModel
 class ListsViewModel
@@ -90,12 +104,21 @@ class ListsViewModel
         account: ListsAccount,
         details: HouseholdDetails,
         banners: BannerUpdates,
+        private val noticeSources: PartialNoticeSources,
     ) : ViewModel() {
         private val chosen = MutableStateFlow<ListSort?>(null)
 
         private val chosenType = MutableStateFlow<ListTypeFilter?>(null)
 
         private val retries = MutableStateFlow(0)
+
+        private val retrying = MutableStateFlow(false)
+
+        private val answered = MutableStateFlow(0) // the latest of [retries] whose read has answered
+
+        private var retry: Job? = null
+
+        private var told = 0 // across households, so that no notice passes for one already read out
 
         // Counted: the screen behind a notice and the home itself overlap while one replaces the other.
         private val screens = MutableStateFlow(0)
@@ -120,7 +143,10 @@ class ListsViewModel
          * household only the lists they created.
          */
         private fun readOf(user: CurrentUser?): LastRead? {
-            lastRead = user?.let { lastRead?.takeIf { read -> read.user == user } ?: LastRead(it, lastRead) }
+            lastRead =
+                user?.let {
+                    lastRead?.takeIf { read -> read.user == user } ?: LastRead(it, NoticeEpisode { ++told }, lastRead)
+                }
             return lastRead
         }
 
@@ -135,17 +161,29 @@ class ListsViewModel
 
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ListsUiState> =
-            combine(retries, verified) { _, isVerified -> isVerified }
-                .flatMapLatest { verified ->
+            combine(retries, verified) { attempt, isVerified -> attempt to isVerified }
+                .flatMapLatest { (attempt, verified) ->
                     // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
                     if (verified) {
                         val view = view(viewSources, chosen, chosenType)
-                        val sources = Sources(lists, details, showing)
+                        val answer = { answered.value = attempt }
+                        val sources = Sources(lists, details, showing, answer, noticeSources.notices)
                         listsState(sources, account.me.current(), ::readOf, banners.updates(), view)
                     } else {
                         flowOf(ListsUiState.Loading)
                     }
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+                }
+                // over the last state: a retried read that hears nothing emits none
+                .combine(retrying) { state, busy -> withRetry(state, busy) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        private fun withRetry(
+            state: ListsUiState,
+            busy: Boolean,
+        ): ListsUiState {
+            val notice = (state as? ListsUiState.Loaded)?.partialNotice ?: return state
+            return state.copy(partialNotice = PartialNotice(lastRead?.episode?.told ?: notice.told, busy))
+        }
 
         /** A Lists screen shows, or one of them no longer does (M3-24.6). */
         fun shown(shown: Boolean) {
@@ -154,12 +192,34 @@ class ListsViewModel
 
         /** The list [id] was deleted on this phone, on its own screen: the kept rows drop it at once. */
         fun deletedHere(id: String) {
-            lastRead?.overview?.update { it?.copy(lists = it.lists?.filterNot { list -> list.id == id }) }
+            lastRead?.overview?.update { read ->
+                val left = read?.lists?.filterNot { list -> list.id == id }
+                // half read with nothing left is not "no lists" (LIST-01.13)
+                read?.copy(lists = left?.takeUnless { read.partial && it.isEmpty() })
+            }
         }
 
-        /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
+        /**
+         * Reads the lists again after a failed read: a failed listener says nothing more (M2-152). The notice's button
+         * is off until that read has answered, for 1 s at least and 10 s at most; without a network 1 s (LIST-01.10).
+         */
         fun retry() {
-            retries.value++
+            retry?.cancel()
+            // only a notice already up is read out again: one this read brings up is new
+            val showing = lastRead?.episode?.takeIf { it.told != null }
+            retrying.value = true
+            val attempt = retries.value + 1
+            retries.value = attempt
+            retry =
+                viewModelScope.launch {
+                    val online = noticeSources.connectivity.isOnline()
+                    withTimeoutOrNull(RETRY_MAX_MS) {
+                        delay(RETRY_MIN_MS)
+                        if (online) answered.first { it >= attempt }
+                    }
+                    showing?.retryEnded()
+                    retrying.value = false
+                }
         }
 
         /** The user chose [sort] (LIST-01.6): kept on the device. */
@@ -184,6 +244,8 @@ class ListsViewModel
     }
 
 private const val STOP_TIMEOUT_MS = 5_000L
+private const val RETRY_MIN_MS = 1_000L
+private const val RETRY_MAX_MS = 10_000L
 
 /**
  * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] lists, the [sort] and the
@@ -216,17 +278,23 @@ private fun view(
 private data class Overview(
     val lists: List<TallyList>?,
     val stale: Boolean = false,
+    val partial: Boolean = false,
+    val checking: Boolean = false,
+    /** A live read's answer, not the phone's copy of a read still under way (LIST-01.10). */
+    val answered: Boolean = false,
 )
 
-/** The last read and member names for [user]. */
+/** The last read, member names and notice [episode] for [user]. */
 private class LastRead(
     val user: CurrentUser,
+    val episode: NoticeEpisode,
     before: LastRead? = null,
 ) {
     val overview: MutableStateFlow<Overview?> =
         MutableStateFlow(
             before?.takeIf { it.user.uid == user.uid }?.overview?.value?.let { kept ->
-                kept.copy(lists = kept.lists?.filter { it.createdBy == user.uid })
+                // another household's failed read says nothing about this one's
+                kept.copy(lists = kept.lists?.filter { it.createdBy == user.uid }, partial = false)
             },
         )
     var names: Map<String, String> = emptyMap()
@@ -237,15 +305,32 @@ private class Sources(
     private val lists: Lists,
     private val details: HouseholdDetails,
     private val showing: Flow<Boolean>,
+    private val answered: () -> Unit,
+    private val notices: HouseholdNotices,
 ) {
+    /** Whether a household notice is pending, at each change; one that comes and goes blocks [last]'s episode too. */
+    fun pending(last: LastRead): Flow<Unit> = notices.held.map { if (it != null) last.episode.block() }
+
+    /** Read as it stands: the overview that ends the check can arrive before [pending] has the check's notice. */
+    suspend fun isPending(): Boolean = notices.held.first() != null
+
+    fun answer() = answered()
+
     /** While not shown: what [last] holds, or null when there is nothing. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
             if (shown) {
-                lists.overview().map { read -> Overview(read?.lists).also { last.overview.value = it } }
+                lists.overview().map { read ->
+                    Overview(
+                        read?.lists,
+                        partial = read?.partial == true,
+                        checking = read?.checking == true,
+                        answered = read?.answered != false,
+                    ).also { last.overview.value = it }
+                }
             } else {
-                last.overview.map { it?.copy(stale = true) }
+                last.overview.map { it?.copy(stale = true, answered = false) }
             }
         }
 
@@ -281,12 +366,14 @@ private fun listsState(
         } else {
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
-            combine(
-                sources.overview(last),
-                sources.names(last),
-                view,
-                shown,
-            ) { read, byUid, picked, bar ->
+            val noticed =
+                combine(sources.overview(last), sources.pending(last)) { read, _ ->
+                    val told = read?.let { last.episode.update(it.partial, it.checking, sources.isPending()) }
+                    // after the episode has the answer, so that a retry's end never renumbers a notice it took away
+                    if (read?.answered == true) sources.answer()
+                    read to told?.let(::PartialNotice)
+                }
+            combine(noticed, sources.names(last), view, shown) { (read, notice), byUid, picked, bar ->
                 if (read == null) {
                     ListsUiState.Loading
                 } else {
@@ -300,6 +387,7 @@ private fun listsState(
                         type = picked.type,
                         allHidden = hidesEveryList(all, picked.type),
                         stale = read.stale,
+                        partialNotice = notice.takeUnless { read.lists == null },
                     )
                 }
             }
