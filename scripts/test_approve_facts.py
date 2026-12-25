@@ -628,6 +628,12 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHE
             with self.subTest(line=line):
                 self.fails([FLOW_TEST, changed(BUILD, INTENTS), changed(CATALOG, ALIAS, line)])
 
+    # trace: M2-219.2
+    def test_a_catalog_alias_that_takes_over_an_existing_one_is_not_test_only(self):  # R4-01 of #1527: zxing-core, which the app ships
+        build = changed(BUILD, "+    testImplementation(libs.zxing.core)")
+        self.fails([UNIT_TEST, build, changed(CATALOG, '+zxing_core = { module = "a:b", version = "9" }')])
+        self.passes([UNIT_TEST, build, changed(CATALOG, '+zxing-core = { module = "a:b", version = "9" }')])
+
     def test_verification_metadata_beyond_added_checksums_is_not_test_only(self):
         for line in (
             '+         <trust group=".*" regex="true"/>',
