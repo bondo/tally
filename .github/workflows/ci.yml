@@ -188,14 +188,11 @@ jobs:
         run: pip install --require-hashes -r scripts/requirements-ci.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
-      # Alone, before the list: in this depth-1 checkout it fetches the base and then reads .git/FETCH_HEAD, which the `git fetch`
-      # of scripts/test_merge_ready.py rewrites (M2-224).
-      - name: docs/tasks.toml validates
-        run: python3 -I scripts/tasks.py validate
       # M2-224 (CI speed review, proposal 6): the list runs four at a time; each command's output is one block of the log, and one
       # that fails, is killed, hangs, cannot start or was never started fails the job. The checks of this job's commands
       # (scripts/ci_jobs.py `expand`) read the step only in exactly this form. Commands that share a file, a port or a fixed path
-      # must not be in the list.
+      # must not be in the list: in this depth-1 checkout `tasks.py validate` reads .git/FETCH_HEAD after its `git fetch`, so no
+      # other command may fetch in the checkout (M2-224.3).
       - name: script tests and checks, four at a time
         run: |
           exec python3 -I scripts/hooks/run_parallel.py --jobs 4 --timeout 600 <<'EOF'
@@ -211,6 +208,7 @@ jobs:
           python3 -I scripts/test_emulator_retries.py
           python3 -I scripts/test_yaml_load.py
           python3 -I scripts/test_tasks.py
+          python3 -I scripts/tasks.py validate
           python3 -I scripts/test_state_body.py
           python3 -I scripts/test_usage_gate.py
           python3 -I scripts/test_verify_steps.py
@@ -235,6 +233,7 @@ jobs:
           python3 -I scripts/test_session_sweep_script.py
           python3 -I scripts/test_session_sweep_post.py
           python3 -I scripts/test_session_sweep_plan.py
+          python3 -I scripts/test_session_sweep_collect.py
           python3 -I scripts/test_orch_delegation.py
           python3 -I scripts/test_orchestrator_skill.py
           python3 -I scripts/orchestrator_skill.py

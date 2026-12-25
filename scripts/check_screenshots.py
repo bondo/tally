@@ -72,9 +72,7 @@ EXACT_ARGUMENT = re.compile(r"roborazziOptions\s*=\s*ScreenshotOptions\.exact\s*
 # M2-278: the gate may skip only on the documents-only answer of the step below, which runs before it; no answer runs it.
 SKIP_IF = "steps.scope.outputs.documents != 'skip'"
 SCOPE_STEP = (
-    "      - name: does this change need this job? (M2-278)\n"
-    "        id: scope\n"
-    '        run: python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"\n'
+    '      - name: does this change need this job? (M2-278)\n        id: scope\n        run: python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"\n'
 )
 PINNED = re.compile(r"uses:\s*actions/upload-artifact@[0-9a-f]{40}(?:\s|$)")
 

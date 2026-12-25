@@ -143,7 +143,7 @@ class NewListItemsEmulatorTest {
             add(id, "Milk")
             coroutineScope {
                 launch(start = CoroutineStart.UNDISPATCHED) { lists.delete(id) } // it waits for the answer to its flag
-                withTimeout(WAIT_MS) { lists.overview().filterNotNull().first { all -> all.none { it.id == id } } }
+                withTimeout(WAIT_MS) { lists.overview().filterNotNull().first { (all) -> all.none { it.id == id } } }
                 online()
             }
             assertEquals(emptyList<ItemDenial>(), told)

@@ -21,6 +21,7 @@ import java.time.Instant
 import kotlin.random.Random
 
 // trace: M3-04.3 ITEM-06.1 ITEM-06.4 ITEM-06.7 ITEM-07.1 ITEM-07.2 ITEM-07.4
+// trace: M3-04.4
 
 private val LIST = TallyList("l1", ListKind.COLLECTION, "L", "me", null, Instant.EPOCH, Instant.EPOCH, 1, 0)
 private val ALIEN = ListItem("i1", "Alien", false, 1979, null, "anna", Instant.EPOCH, Instant.EPOCH, "anna")

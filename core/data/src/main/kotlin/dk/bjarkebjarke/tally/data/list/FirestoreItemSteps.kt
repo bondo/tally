@@ -1,0 +1,187 @@
+package dk.bjarkebjarke.tally.data.list
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.NONE
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.NewItem
+import dk.bjarkebjarke.tally.data.shape.Sentinel
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
+import dk.bjarkebjarke.tally.domain.list.HistoryStep
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemStep
+import dk.bjarkebjarke.tally.domain.list.ItemSteps
+import dk.bjarkebjarke.tally.domain.list.ItemValues
+import dk.bjarkebjarke.tally.domain.list.ListItem
+import dk.bjarkebjarke.tally.domain.list.OpenHistory
+import dk.bjarkebjarke.tally.domain.list.StepPlan
+import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.Wanted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
+import java.time.Instant
+
+/**
+ * What a write does: [change] of [item], the phone's copy it was planned on (null: not there), which [undoes] or
+ * [redoes] a step; [was]: as [Wanted.was], for an edit.
+ */
+internal class Made(
+    val item: ListItem?,
+    val change: HistoryChange,
+    val was: Instant? = null,
+    val undoes: String? = null,
+    val redoes: String? = null,
+)
+
+/**
+ * [ItemSteps] over Firestore (M3-04.4): [commit] notes each item write of [FirestoreItems] in the session's
+ * [OpenHistory] of its list, and a tap plans the reverse there and sends it as the same batches. What the history needs
+ * in order comes on the main thread, as Firestore's callbacks do: the snapshots, the answer of the copy that settles a
+ * write, and the read a tap plans on, so nothing comes between that read and the batch. Not yet noted: that the server
+ * refused a write, and the snackbar's Undo ([FirestoreItems.undo]; M3-04.2).
+ */
+internal class FirestoreItemSteps(
+    private val session: FirestoreSession,
+    private val auth: FirebaseAuth,
+    private val commits: ItemCommits,
+) : ItemSteps {
+    override suspend fun undo(listId: String) = tap(listId, redo = false)
+
+    override suspend fun redo(listId: String) = tap(listId, redo = true)
+
+    override fun offered(listId: String) = session.histories.offered(listId)
+
+    override fun close(listId: String) = session.histories.end(listId)
+
+    /** The list is opened: what I change in it from now on is noted, when I am signed in. */
+    fun begin(listId: String) {
+        auth.currentUser?.uid?.let { session.histories.begin(it, listId) }
+    }
+
+    /**
+     * [ItemCommits.commit] of [batch], with [made] noted first when the list was opened, and the copy asked for the
+     * item at once after. A throw, on the instance a sign-out terminated, ends the history: it holds an unsent write.
+     */
+    fun commit(
+        listId: String,
+        batch: ItemBatch,
+        fields: Map<String, Any?>,
+        uid: String,
+        made: Made,
+    ) {
+        val history = session.histories.of(uid, listId) ?: return commits.commit(listId, batch, fields, uid, made.was)
+        val itemId = batch.change.itemId
+        val id = history.note(itemId, made.item, made.change, made.undoes, made.redoes)
+        try {
+            commits.commit(listId, batch, fields, uid, made.was)
+            val copy = session.items(listId).document(itemId).get(Source.CACHE)
+            // in the turn of the answer: one turn later, snapshots from after it may have been seen
+            copy.addOnCompleteListener({ it.run() }) { history.settled(id) }
+        } catch (terminated: IllegalStateException) {
+            session.histories.end(listId)
+            history.settled(id) // a tap that waits for it goes on, and finds no history
+            throw terminated
+        }
+    }
+
+    /** Shows the list's history what [snap] holds of the items it asks for; no other item is read (M2-129). */
+    fun seen(
+        listId: String,
+        snap: QuerySnapshot,
+    ) {
+        session.histories.of(auth.currentUser?.uid, listId)?.seen { ids ->
+            if (ids.isEmpty()) emptyList() else snap.filter { it.id in ids }.mapNotNull(::item)
+        }
+    }
+
+    /** One step, planned again when a write of mine came while the copy was read. */
+    private suspend fun tap(
+        listId: String,
+        redo: Boolean,
+    ): ItemStep {
+        val uid = auth.currentUser?.uid
+        var answer: ItemStep? = null
+        while (answer == null) {
+            val history = session.histories.of(uid, listId)
+            history?.quiet?.first { it }
+            val list = uid?.let { session.cachedList(listId) }
+            val step = history?.stacks()?.next(redo)
+            answer =
+                when {
+                    uid == null || list == null -> ItemStep.Failed
+                    !list.editable -> ItemStep.ReadOnly
+                    step == null -> ItemStep.Nothing
+                    else -> history.tried(step, redo, list, uid)
+                }
+        }
+        return answer
+    }
+
+    /** [take], on the main thread with the copy's answer; null when [step] is not the next one there any more. */
+    private suspend fun OpenHistory.tried(
+        step: HistoryStep,
+        redo: Boolean,
+        list: TallyList,
+        uid: String,
+    ): ItemStep? =
+        started { session.items(list.id).document(step.last.itemId).get(Source.CACHE) }
+            .continueWith { copy ->
+                val same = session.histories.of(uid, list.id) === this && quiet.value && stacks().next(redo) == step
+                val doc = if (copy.isSuccessful) copy.result.takeIf { it.exists() } else null // failed: not in the copy
+                when {
+                    !same -> null
+
+                    // as [started] answers for the instance a sign-out terminated
+                    (copy.exception as? FirebaseFirestoreException)?.code == Code.ABORTED -> ItemStep.Failed
+
+                    else -> take(step, redo, list, doc, uid)
+                }
+            }.await()
+
+    private fun OpenHistory.take(
+        step: HistoryStep,
+        redo: Boolean,
+        list: TallyList,
+        doc: DocumentSnapshot?,
+        uid: String,
+    ): ItemStep {
+        val item = doc?.let(::item)
+        val plan = plan(step, item, doc?.let(::addedAt), list.itemCount)
+        val name = name(step.last.itemId)
+        val was = doc?.let(ListDocs::written)
+        val sent = { write: StepPlan.Write ->
+            val made = Made(item, write.change, was, step.id.takeIf { !redo }, step.id.takeIf { redo })
+            queued(ItemStep.Done(write.change, name), ItemStep.Failed) {
+                commit(list.id, write.batch, payload(write), uid, made)
+            }
+        }
+        return when (plan) {
+            is StepPlan.Write -> sent(plan)
+            StepPlan.ChangedSince -> ItemStep.ChangedSince(name)
+            StepPlan.ListFull -> ItemStep.ListFull
+            StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
+        }
+    }
+}
+
+private fun payload(write: StepPlan.Write): Map<String, Any?> =
+    when (val change = write.change) {
+        is HistoryChange.Add -> ItemPayloads.item(change.item.by(write.createdBy))
+        is HistoryChange.Remove -> emptyMap()
+        is HistoryChange.Edit -> ItemPayloads.edit(change.fields, change.after)
+        is HistoryChange.SetHave -> ItemPayloads.have(change.have)
+    }
+
+/** The server's time where this phone had only an estimate of it (OQ-37). */
+private fun ItemValues.by(adder: String?) =
+    fields.run { NewItem(name, have, adder, createdAt ?: Sentinel.ServerTimestamp, releaseYear, reReleaseYear) }
+
+/** [doc]'s `createdAt` as the server set it; null while the copy holds only this phone's estimate. */
+internal fun addedAt(doc: DocumentSnapshot): Instant? =
+    doc.getTimestamp(CREATED_AT, NONE)?.let { ListDocs.instant(doc, CREATED_AT) }

@@ -7,7 +7,10 @@ Usage: python3 -I scripts/merge_ready.py [--wait] [--approval <comment-id>] <N> 
                      fail-closed since #15 comment 7058755858: any other path is owner-only
         owner-batch  any paths, but only a PR the owner's batch approval lists (--approval, the id of that comment on the state issue; D1 and D2 of #229)
   --wait  while required checks are pending or not reported yet, poll them (WAIT_POLL s, up to WAIT_SECONDS) instead of refusing; anything else in the
-          first evaluation refuses at once. The full evaluation runs again when the checks stop pending, and before any merge
+          first evaluation refuses at once, a lone `unknown` state (below) excepted. The full evaluation runs again when the checks stop pending, and before
+          any merge
+  GitHub reports mergeable_state `unknown` for some seconds after another merge. While that is the only reason, the full evaluation runs again every
+  UNKNOWN_POLL s for at most UNKNOWN_SECONDS, with and without --wait (never past --wait's own limit); then it refuses.
 
 Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
   * the PR head is exactly <sha>;
@@ -41,7 +44,8 @@ Refuses (exit 1, one reason per line, nothing merged) unless ALL hold:
     two parents (`git merge-tree --write-tree`, no conflicts, run in this checkout after fetching main and pull/N/head, deepening a shallow checkout;
     R1-02 of #245). A hand-resolved conflict, an edit or an extra file in the merge commit refuses (a fresh owner approval is needed). A record whose
     note says low-risk is the orchestrator's own and must carry exactly the one note `approve_facts.py --low-risk` prints when it passes (7680868799),
-    or a Dependabot bump's 7412178313 item 2 note; its paths, labels and general's content checks run again. The run's other facts are not re-derived.
+    or a Dependabot bump's 7412178313 item 2 note; its paths, labels and general's content checks run again. For the first note that script runs
+    again too, on the approved commit, and every FAIL line or unreadable answer refuses (M2-297; low_risk_fact_problems).
 Otherwise it squash-merges via REST with <sha> pinned (GitHub refuses if the head moved) and the checked title and body as commit text.
 After a successful merge it closes, as completed, each issue the PR body names as `Closes #N`, `Fixes #N` or `Resolves #N` (the words GitHub closes
 issues for) or as `see #N` on a line of its own, when that issue is open, labelled `follow-up` and not titled `[owner]`
@@ -79,6 +83,8 @@ STATE_PAGE, STATE_MAX_PAGES = 100, 20  # items per page of the issues list, and 
 TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 # --wait: how long to wait for required checks, and the poll interval. A foreground call is cut off at 600 s (#1023), so the script gives up first.
 WAIT_SECONDS, WAIT_POLL = 480, 30  # the rest of the 600 s is for the full evaluation before a merge
+# M2-291: how long to wait while `mergeable_state is unknown` is the only reason (GitHub computes it for some seconds after a merge), and how often.
+UNKNOWN_SECONDS, UNKNOWN_POLL = 60, 5
 MERGE_TREE_TIMEOUT = 120  # seconds for one git fetch or merge-tree
 
 # An explicit list of working drafts (R3-01): naming, docs/reviews/ and other owner-decided or gate docs are owner-only. A new draft needs an owner merge here.
@@ -716,11 +722,16 @@ def general_content_problems(api, repo, base, sha, files):
             + sign_off_problems(api, repo, base, sha, "general", files) + res_xml_problems(api, repo, sha, files))
 
 
+def approval_notes(body):
+    """The (notes) of a record's first non-empty line."""
+    first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+    return [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
+
+
 def low_risk_problems(body, labels=(), files=(), content=None):
     """7680868799 (#884): an orchestrator's own note is approve_facts.py --low-risk's line or a Dependabot bump's 7412178313 item 2 note, and its scope and
     labels hold at merge (low_risk_scope); any other low-risk or orchestrator-session note refuses (`owner approval in orchestrator session` is the owner's)."""
-    first = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    notes = [x.strip() for x in re.findall(r"\(([^()]*)\)", first)]
+    notes = approval_notes(body)
     own = [x for x in notes if re.search(r"low.?risk", x, re.I) or re.search(r"orchestrator session", x, re.I)
            and not re.match(r"owner approval in orchestrator session", x, re.I)]  # the owner-relayed form (7378458193 item 2) is not its own
     if not own:
@@ -733,7 +744,47 @@ def low_risk_problems(body, labels=(), files=(), content=None):
 
 
 class MergeCheckError(Exception):
-    """git could not tell what the automatic merge is (fetch or merge-tree failed): the check refuses rather than guesses."""
+    """git or a check script could not answer (fetch, merge-tree or the run failed): the check refuses rather than guesses."""
+
+
+APPROVE_FACTS_TIMEOUT = 90  # seconds for the run; a --wait call is cut off at 600 s, of which WAIT_SECONDS may be spent waiting
+# The facts that must appear in the run's answer, and the two this script judges itself: the head (an update-branch head is not the approved commit,
+# update_branch_problems) and the required checks (check_problems, which --wait waits for).
+FACTS_REQUIRED = ("goldens", "task rows", "round", "veto")
+FACTS_OWN = ("head", "checks")
+FACT_RE = re.compile(r"^  \S+ ([^:\n]+): (PASS|FAIL|INFO) (.*)$", re.M)
+
+
+def approve_facts_run(n, sha):
+    """(exit status, stdout, stderr) of this checkout's `approve_facts.py --low-risk` for PR n at sha: a process of its own, as the
+    DOCUMENT_CHECKS scripts are, from the clean checkout of origin/main the guard requires. It reads no cache file from __pycache__: git
+    ignores those, so that check does not see a forged one."""
+    try:
+        with tempfile.TemporaryDirectory(prefix="merge-ready-") as cache:
+            argv = [sys.executable, "-I", "-X", "utf8", "-X", f"pycache_prefix={cache}", os.path.join(SCRIPTS_DIR, "approve_facts.py"),
+                    "--low-risk", "--pr", str(n), "--sha", sha]
+            res = subprocess.run(argv, cwd=os.path.dirname(SCRIPTS_DIR), capture_output=True, encoding="utf-8", timeout=APPROVE_FACTS_TIMEOUT)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise MergeCheckError(f"scripts/approve_facts.py failed to run: {type(e).__name__}") from e
+    return res.returncode, res.stdout, res.stderr
+
+
+def low_risk_fact_problems(n, sha, run):
+    """Reasons the facts the orchestrator's record stands on do not hold at merge (M2-297, #897): a note typed without a passing run, or a veto,
+    round, golden note or task row that changed since. `run` is approve_facts_run. Fail closed: an answer for another PR or commit, one that
+    lacks a fact of FACTS_REQUIRED, or an exit status that does not fit its lines refuses."""
+    try:
+        code, out, err = run(n, sha)
+    except MergeCheckError as e:
+        return [f"low-risk record: {e}"]
+    facts = FACT_RE.findall(out)
+    unread = any(line.startswith("  ") and not FACT_RE.match(line) for line in out.split("\n"))
+    failed = [(label, text) for label, status, text in facts if status == "FAIL"]
+    missing = [x for x in FACTS_REQUIRED if x not in {label for label, _, _ in facts}]
+    if code not in (0, 1) or code != bool(failed) or unread or out.split("\n", 1)[0] != f"PR #{n} @ {sha}" or missing:
+        said = (err or "").strip().replace("\n", " | ")[:200]
+        return [f"low-risk record: approve_facts.py --low-risk gave no readable answer for {sha[:7]} (exit {code}{': ' + said if said else ''})"]
+    return [f"low-risk record: {label} fails on {sha[:7]}: {text}" for label, text in failed if label not in FACTS_OWN]
 
 
 class GitMergeTree:
@@ -901,7 +952,7 @@ def veto_state_issues(api, repo, since):
     return issues + tuple(later)
 
 
-def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=(), content=None):
+def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, labels=(), files=(), content=None, facts_run=approve_facts_run):
     """Reasons PR n is not covered by the owner's batch approval (the comment on the state issue), see the module header."""
     try:
         issues = find_state_issues(api, repo)
@@ -931,6 +982,8 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, l
     if len(approved) != 1:
         return [f"approved sha {prefix} is not exactly one of the commits of PR {n}"]
     problems = []
+    if any(LOW_RISK_NOTE_RE.fullmatch(x) for x in approval_notes(comment.get("body") or "")):
+        problems += low_risk_fact_problems(n, approved[0], facts_run)
     for earlier in numbers[: numbers.index(n)]:
         if not api.get(f"repos/{repo}/pulls/{earlier}").get("merged"):
             problems.append(f"PR {earlier} comes earlier in the batch and is not merged yet (the batch is merged in order)")
@@ -939,7 +992,7 @@ def batch_problems(api, repo, n, head, base, commits, approval_id, merge_tree, l
     return problems
 
 
-def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, docs_merge=None):
+def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, docs_merge=None, facts_run=approve_facts_run):
     """(the PR, all reasons it must not be merged); no reasons means ready."""
     pr = api.get(f"repos/{repo}/pulls/{n}")
     problems = []
@@ -964,7 +1017,7 @@ def evaluate(api, repo, n, sha, kind, resolve, approval=None, merge_tree=None, d
     if kind == "owner-batch" and pr["head"]["sha"] == sha:  # a moved head is already refused above
         problems += batch_problems(api, repo, n, sha, pr["base"]["ref"], commits, approval, merge_tree or GitMergeTree(n),
                                    [x.get("name") for x in pr.get("labels") or []], files,
-                                   lambda: general_content_problems(api, repo, pr["base"]["ref"], sha, files))
+                                   lambda: general_content_problems(api, repo, pr["base"]["ref"], sha, files), facts_run)
     if pr["head"]["sha"] == sha and pr["base"]["ref"] == BASE:  # a moved head or another base is refused above, with nothing to compare
         # the default builds the git helper only when a shared document needs it
         problems += race_problems(api, repo, BASE, sha, files, docs_merge or (lambda head, tip, docs: GitMergeTree(n).document_problems(head, tip, docs)))
@@ -1019,11 +1072,17 @@ KINDS = {"working-draft-docs", "tasks-sync", "dependabot", "general", "owner-bat
 
 PENDING_RE = re.compile(r"^required check .*: (?:pending|missing)")
 STATE_WAIT_RE = re.compile(r"^mergeable_state is (?:blocked|unknown|unstable),")
+UNKNOWN_RE = re.compile(r"^mergeable_state is unknown,")
 
 
 def only_waiting(problems):
     """True if every reason is a required check that is pending or not reported yet (the state is blocked meanwhile): worth waiting for."""
     return any(PENDING_RE.match(p) for p in problems) and all(PENDING_RE.match(p) or STATE_WAIT_RE.match(p) for p in problems)
+
+
+def only_unknown(problems):
+    """True if GitHub has not computed mergeable_state yet and nothing else is wrong: worth evaluating again (M2-291)."""
+    return bool(problems) and all(UNKNOWN_RE.match(p) for p in problems)
 
 
 def pending_only(api, repo, sha):
@@ -1050,7 +1109,8 @@ def parse_args(argv):
     return wait, approval, int(rest[0]), rest[1], rest[2]
 
 
-def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=time.sleep, clock=time.monotonic, merge_tree=None, repo=None, docs_merge=None):
+def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=time.sleep, clock=time.monotonic, merge_tree=None, repo=None, docs_merge=None,
+         facts_run=approve_facts_run):
     args = parse_args(argv)
     if args is None:
         print("usage: merge_ready.py [--wait] [--approval <comment-id>] <N> <40-hex head sha> <kind>", file=err)
@@ -1069,10 +1129,27 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
         return 1
     api = api or GhApi()
     resolve = resolver or ls_remote_resolver()
+
+    def full():
+        return evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge, facts_run)
+
     try:
         deadline = clock() + WAIT_SECONDS
-        pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)
-        while problems and wait and only_waiting(problems):
+        pr, problems = full()
+        unknown_until = None  # set while `unknown` is the only reason
+        while problems:
+            if only_unknown(problems):
+                if unknown_until is None:
+                    unknown_until = min(clock() + UNKNOWN_SECONDS, deadline)
+                if clock() >= unknown_until:
+                    problems.append("timed out waiting for GitHub to compute mergeable_state")
+                    break
+                sleep(max(0, min(UNKNOWN_POLL, unknown_until - clock())))
+                pr, problems = full()
+                continue
+            if not (wait and only_waiting(problems)):
+                break
+            unknown_until = None  # a later `unknown`, after the checks, gets its own minute
             if clock() >= deadline:
                 problems.append(f"timed out after {WAIT_SECONDS}s waiting for the required checks")
                 break
@@ -1081,7 +1158,7 @@ def main(argv, api=None, out=sys.stdout, err=sys.stderr, resolver=None, sleep=ti
             if pending:  # the state reason of the last full evaluation stays with them
                 problems = [p for p in problems if STATE_WAIT_RE.match(p)] + pending
             else:  # nothing pending any more: everything again before any merge
-                pr, problems = evaluate(api, repo, n, sha, kind, resolve, approval, merge_tree, docs_merge)
+                pr, problems = full()
         if problems:
             for p in problems:
                 print(f"merge_ready: refused PR {n}: {p}", file=err)
