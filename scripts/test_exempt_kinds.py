@@ -493,6 +493,8 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             ("an annotation argument", ("@Test(expected = Old.Failure::class) fun other() { Kept() }",)),
             ("a context after the test", (other("Kept()"), "context(Kept)", "private fun drive() = Old()")),
             ("after the braces", ("@Test fun other() = runTest { Kept() }.also { Old() }",)),
+            ("after a line that ends in `this`", ("private fun me() = this", other("Kept().go()"))),  # R1-01 of #1556: no label
+            ("after `this` and a comment", ("private fun me() = this/**/" + other("Kept().go()"),)),
         )
         self.refused("not every test", [(what, old_test(*members)) for what, members in cases])
         code = gone(MAIN + "Old.kt", "package x\n\nfun go() = 1")
@@ -521,8 +523,12 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
         self.refused("a way the script cannot read", cases)
 
     def test_an_import_that_gives_a_deleted_name_to_something_else_fails(self):
-        self.refused("import alias", [(x, old_test(head=x)) for x in ("import y.Kept as Old", "import y.Test as Check")])
-        self.refused("another package", [("another package", old_test(head="import y.Old"))])
+        # R1-02 of #1556: what may stand before an import hides none
+        for before in ("", "@file:OptIn(X::class)\n", "@file:Config(sdk = [34])\n", "import a.B;\n", ";"):
+            self.refused("import alias", [(before + x, old_test(head=before + x)) for x in ("import y.Kept as Old", "import y.Test as Check")])
+            self.refused("another package", [(before + x, old_test(head=before + x)) for x in ("import y.Old", "import y.`Old`")])
+        self.passes(old_test(head="@file:Config(sdk = [34])\nimport x.Old;\nimport a.*"))
+        self.refused("cannot judge", [("a file annotation", old_test(head="@file:Stress\nimport x.Old"))])
 
     def test_what_could_bring_a_test_that_is_not_seen_is_refused(self):
         base = "private val n = 1"
@@ -567,6 +573,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
                 ("glued to another", old_test("@Rule@Stress fun x() { Kept() }")),
                 ("a label like an annotation", old_test(other("Old@ for (i in all) Old.go()"))),
                 ("a module that replaces another", old_test("@TestInstallIn private val x = 1")),
+                ("on the line after `this`", old_test("private val s = this\n@Stress fun x() { Kept() }")),
             ),
         )
         self.refused("annotation the script cannot read", [("a list", old_test("@[Test Ignore] fun x() { Kept() }"))])
