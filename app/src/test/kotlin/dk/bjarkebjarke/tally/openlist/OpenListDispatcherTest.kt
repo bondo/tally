@@ -6,14 +6,20 @@ import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.LostAfterRestart
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.QueuedChange
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakePinnedLists
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
+import dk.bjarkebjarke.tally.testing.FakeServerCopy
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -30,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -215,6 +222,9 @@ class OpenListDispatcherTest {
     @Test
     fun theAppsModelWorksOnTheDefaultDispatcher() =
         runTest {
+            // trace: M2-213 SYNC-02.7
+            val store = FakeQueuedChangeStore().apply { changes = listOf(QueuedChange("old/1", "l", "i", Wanted())) }
+            val lost = LostAfterRestart(QueuedRecord(store, backgroundScope), FakeServerCopy()).also { it.run() }
             val pins = FakePinnedLists().apply { ids = setOf("l1") } // shows that the model got these pins
             val model =
                 OpenListViewModel(
@@ -222,7 +232,7 @@ class OpenListDispatcherTest {
                     opened,
                     me,
                     details,
-                    OpenListAsks(UpdateRechecks(), pins),
+                    OpenListAsks(UpdateRechecks(), pins, lost),
                     AppDispatchers(default = background),
                 )
             val seen = states(model)
@@ -231,6 +241,11 @@ class OpenListDispatcherTest {
             background.run()
             seen.names() shouldBe listOf("Brød", "Smør")
             (seen.last() as OpenListUiState.Loaded).pinned shouldBe true
+            model.homeNotice.value?.notice shouldBe OpenListNotice.ChangesLost
+            store.changes.size shouldBe 1
+            checkNotNull(model.homeNotice.value).onOver()
+            runCurrent()
+            store.changes shouldBe emptyList()
         }
 
     private companion object {
