@@ -47,7 +47,7 @@ purpose = "Undo and redo of my own changes in each list, also after a conflict, 
 [[milestone]]
 id = "M4"
 title = "Packing lists and trips"
-purpose = "(After M3.) Packing rules and templates, create a trip, trip checklist and one-off items."
+purpose = "(After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people."
 
 [[milestone]]
 id = "M5"
@@ -4784,7 +4784,7 @@ status = "todo"
 assignee = "process"
 risk = "normal"
 depends_on = ["M4-01", "milestone:M3"]
-notes = "No M4 work starts before M3 (undo and redo, 7959054333) is done. Set to done by the orchestrator only when the R8 quality review of M3 (M3-22) is done and a fresh plan review of docs/milestones/M4.md, with the owner's answers in it, is clean"
+notes = "No M4 work but M4-03, M4-04, M4-05 and M4-05.1 (8069065022) starts before M3 (undo and redo, 7959054333) is done. Set to done by the orchestrator only when the R8 quality review of M3 (M3-22) is done and a fresh plan review of docs/milestones/M4.md, with the owner's answers in it, is clean"
 
 [[task]]
 id = "M4-03"
@@ -4798,7 +4798,7 @@ notes = "M4.md section 1, K14, K15. Light and dark, en and da: the create dialog
 
 [[task]]
 id = "M4-O2"
-title = "Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TRIP-01 and TRIP-02"
+title = "Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-01 and TRIP-02, and the M4 drafts LIST-07.6, LIST-02.1 and OQ-7"
 milestone = "M4"
 status = "todo"
 assignee = "owner"
@@ -4810,12 +4810,23 @@ notes = "Design sign-off; the stories are drafts until then"
 id = "M4-04"
 title = "PLAN and stories follow the M4 plan and the answers: data model, rules rows, sync, cost, stories (docs)"
 milestone = "M4"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-O1"]
+notes = "area:security-rules. Before M3 is built (8069065022), so without its first step and the measured reads: those are M4-04.1. The edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row"
+
+[[task]]
+id = "M4-04.1"
+title = "The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs)"
+milestone = "M4"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-O1", "M4-02"]
-notes = "area:security-rules. First step: compare M4.md with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed) and correct M4.md. Then the edits of M4.md section 7 in docs/PLAN.md, docs/product/stories.md (acceptance ids for M4) and docs/TESTING.md, with the allow and deny tests per rules row, and the reads of a change as M3-22 measured them in the table of M4.md section 2: if four trips a day do not fit, a planner adds a row for M3's first cut before M4-13"
+depends_on = ["M4-02", "M4-04"]
+notes = "area:security-rules. From M4-04, which came before M3 was built (8069065022). Compare docs/milestones/M4.md, the parts of docs/PLAN.md marked 'rests on M3's plan' and stories section 4.1 with what M3 really built (entry fields, the calls of a batch, item writes without an entry still allowed: K8) and correct them. The reads of a change as M3-22 measured them go into the table of M4.md section 2 and PLAN 3.3: if four trips a day do not fit, a planner adds a row for M3's next cut before M4-13. Newer than the plan (M4.md section 7): the log of changes (LIST-08) with a number, a packed line and a trip's start; My order (ITEM-08) follows M2.md K19. A new acceptance line needs the owner's approval, as in M4-O2"
 
 [[task]]
 id = "M4-05"
@@ -4847,8 +4858,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-04", "M4-05"]
-notes = "area:security-rules. M4.md section 2. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Counted writes and the 2,000 limit hold for both types. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
+depends_on = ["M4-04.1", "M4-05"]
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the three fields go into the data-model block of PLAN 3. Before M4-06.1, so the lists are seeded with the rules off and no real one exists yet. Allow: an item with amount at 1 and at its limit (999, 9,999), with and without perNights (1, 365) and perPerson; an edit of each and the removal of perNights and perPerson; a tick on a trip; an Undo create; by the creator and by a member. Deny, one condition each: amount missing, 0, 1,000, 10,000, not whole, or on a plain or collection list; perNights 0, 366 or not whole; perNights or perPerson on a trip; perPerson false; a year on either type; have true or a tick in a packing list; a non-member, a tombstone member, an unverified token. Every update shape keeps amount and perNights whole numbers (PLAN 3.1): deny either sent again as a double in an edit of the name, a tick and an anonymise. Counted writes and the 2,000 limit hold for both types: allow the 2,000th; deny the 2,001st, and a create, a delete and a trip's tick without its counter write. No new get() or exists(): ADR 0002 (e) says so. In the same PR model.ts, fuzz.ts (seeded lists of both types), and fuzz-mutants.ts and compat-run.test.ts, which quote the rules of the years and the item keys and must match them. Every compat fixture still passes. PACK-01.2 to .4. Split point, above 400 lines: first a packing list's items, then a trip's"
 
 [[task]]
 id = "M4-06.1"
@@ -4859,7 +4870,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06"]
-notes = "area:security-rules. M4.md section 2. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
+notes = "area:security-rules. M4.md section 2 and the M4 rows of PLAN 3.1; the kinds, nights and people go into the data-model block of PLAN 3. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; either sent again as a double in each shape of Update list, which all check that they are still whole numbers (as listInts, PLAN 3.1); an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
 
 [[task]]
 id = "M4-07"
@@ -4870,7 +4881,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-06.1"]
-notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
+notes = "area:security-rules. M3 H7: an entry's before and after may hold amount, perNights and perPerson, checked against the item after the batch; deny a wrong type, a value outside the limits, one that differs from the item, a key of before that after lacks and the item still has, a numbers-only edit without name (M3 H18), and one on a type that does not have it. A write without an entry still passes for both types (K8, a named test). In the same PR the model, the fuzz cases and the mutants of these entries. TRIP-02.4"
 
 [[task]]
 id = "M4-08"
@@ -4880,7 +4891,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-04", "M4-05"]
+depends_on = ["M4-04.1", "M4-05"]
 notes = "area:sync-merge. ListKind gets two values; every place in core/domain and :app that treats not plain as collection, or the other way round, is corrected first (sortItems in ListOrder.kt, ListValidation.years, the item sheet, the icon and word of the type). TallyList has nights and people, ListItem has the three fields; the documents are read. A document whose number is missing or wrong reads as 1, never as a crash. Until M4-08.2 ListsRepository.create and every item write (add, save, tick, remove, Undo, Redo) refuse both types before anything is queued; create refuses a trip for good (M4-10 makes those). Emulator tests on seeded lists: both types on the overview and open, with a wrong and a missing number"
 
 [[task]]
@@ -4936,7 +4947,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-09", "M4-O2"]
-notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+notes = "As the approved wireframe: the line sheet with number, per night and per person, the line's text, no check box and no filter, the number of things on the Lists screen, icon and word; the Undo, Redo and conflict messages for a number, per night and per person. The type is not offered yet (K15). Plurals, en and da, TalkBack labels. PACK-01.2 to .5, TRIP-02.6. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
 
 [[task]]
 id = "M4-12"
@@ -4947,7 +4958,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-11"]
-notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4. Plurals, en and da, TalkBack labels. Goldens as M4-11"
+notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4, .6, .7. Plurals, en and da, TalkBack labels. Goldens as M4-11"
 
 [[task]]
 id = "M4-13"
@@ -4958,7 +4969,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-10", "M4-12", "M4-14", "M4-15"]
-notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list. It opens from the Lists screen, as the approved wireframe. PACK-01.1, TRIP-01.1, .5 to .8. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
+notes = "K6, K10, K13, K15: the first build in which people see any of M4, so after the export (M4-14). The screen to pick one list and type name, nights and people; its errors, the messages for a connection, for the phone's copy, no packing list yet, the message about an unfinished trip; typed text survives a process death; a second tap on the button makes no second trip. The create dialog offers Packing list, and the type filter both types. It opens from the Lists screen, as the approved wireframe. PACK-01.1, TRIP-01.1, .5 to .8, LIST-07.6. An androidTest step on the flow harness. Goldens as M4-11. Split point, above 400 lines: first the screen, then the two ways into it"
 
 [[task]]
 id = "M4-14"
@@ -4979,7 +4990,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M4-04"]
+depends_on = ["M4-04.1"]
 notes = "docs/privacy section 2: what a trip stores (name, nights, number of people, the things and their numbers) and that it stays until someone deletes it. No dates, places or names of travellers. Approver (RA1); merged before M4-13"
 
 [[task]]
@@ -5255,7 +5266,7 @@ notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its sp
 id = "M3-04.2.1"
 title = "Emulator tests, step 1: undo and redo with a second phone, and across a share"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6428,12 +6439,12 @@ notes = "Same recipe as M6-05.20: re-rank the whole tree first, leave out the fi
 id = "M6-05.22"
 title = "ruff format, chunk 22: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "dropped"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.21"]
-notes = "Same recipe as M6-05.21: re-rank the whole tree first, leave out the files of M6-05.1.1.5 and M6-05.1.1.6, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. Run the pre-push guard on the committed reformat before pushing (M6-05.21 found a file it refuses). If every remaining eligible file would put the PR above 500 counted lines or is in an open PR, stop and report instead. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+notes = "Dropped: M2-294 replaces the chunk chain (owner decision 8065516845 on #1542)."
 
 [[task]]
 id = "M6-03"
@@ -7117,12 +7128,23 @@ notes = "Second part of owner decision 8031249234 on #1430. The result XML of ea
 id = "M2-260.1.1"
 title = "Tooling: shorten the slow tests of the app part of the `ui` job without losing a check"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-260.1"]
 notes = "Found by M2-260.1: this part was the longest in 5 of 7 green runs of 2026-12-25 (14.1 to 22.3 minutes, median 18.2; data halves 12.7 to 19.3). Its slowest tests (a report of a failed run of 2026-12-24, :app and :processdeath): processdeath 162 s in 13 tests; HouseholdManagementTest 50 s, ItemCapListTest 58 s in 2, AccountFlowTest 54 s in 5, JourneyStepsTimeoutTest 51 s in 5 (waits it makes on purpose), ExportListsTest 35 s. MT1: minutes of the app part of ui-part, before and after."
+
+[[task]]
+id = "M2-260.1.2"
+title = "Tooling: the app part of `ui` builds its APKs before the emulator tests and names its slowest tests"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-260.1.1"]
+notes = "Found by M2-260.1.1; needs ci-slow.yml (tooling env, release area). In job 160048024719 :app:minifyBenchmarkWithR8 ran for about 4 minutes beside the :app emulator tests on the same runner, and a green run prints no time per test of this part (scripts/ui_halves.py reads the data halves only). Most of the other test time is UI steps of the flow tests, each with its accessibility check, so shortening those would drop checks; :processdeath (162 s in 13 tests) was left, its time going on a fresh start and sign-in per test. MT1: minutes of the app part of ui-part, before and after, over several runs."
 
 [[task]]
 id = "M2-290"
@@ -7544,14 +7566,25 @@ notes = "M2.md section 9. 9.1, 9.4, 9.6, 9.7. Wireframes, light and dark, en and
 
 [[task]]
 id = "M2-270.2"
-title = "Rules: the order document of a list and the list's sort"
+title = "Rules: the start of a list's order document, and the list's sort"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-O5"]
+notes = "area:security-rules. M2.md section 9. K8, K14, K15, K19, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt; the start, once, with no places and only with sort HAND after the batch; the get; the delete while the list is deleting. The moves are M2-270.2.1 (split for size). PLAN: the data model, 3.1, 3.3 (9.5 but the move), ADR 0002 (e). fuzz.test.ts asks for a model row and a template of each new path, so a small one is in; M2-270.3 widens it. Tag ITEM-08.2, .3, .12"
+
+[[task]]
+id = "M2-270.2.1"
+title = "Rules: moves in a list's order document"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-O5"]
-notes = "area:security-rules. M2.md section 9. K8, K12, K14, K15, 9.5. match /order/hand, never a recursive match; the list's update shape sort + updatedAt. Allow: start by the creator and by a member, a start with no ids (an empty list), sort alone afterwards both ways, one place, two in one write, a place taken out, an id that starts with a digit, exactly 2,000 ids and 4,000 places, delete with the list while deleting. Deny: a second start (also with the same start text), sort without the document, another sort value, start or startedAt changed, another key, an empty or too long place, one that ends in 0 or has another character, 2,001 ids, 4,001 places, a write or delete on a list not in the right state, a stranger, a former member, a tombstone member, an unverified token, a list query of the collection. PLAN: the data model, 3.1 (reads, Update list, a row for the document, Delete list), 3.3 (the table of 9.5), ADR 0002 (e). An added line in the data model also adds the path to the harness's own deny tests. Not between M3-08 and M3-10 (same files). Tag ITEM-08.2, .3, .12. About 400 lines"
+depends_on = ["M2-270.2"]
+notes = "area:security-rules. Split from M2-270.2 for size. M2.md section 9. K1, K7, K10, K12, K14. Written and mutation-tested at commit 9aa655e9 (branch m2/order-rules-270-2, also in the history of M2-270.2's PR): start from main and take movesItems, validPlaces and allow update from its firestore.rules, validPlaces and the update row from model.ts, the two moves of the fuzz template 'list: order', and 'Move an item' and the move of REQUESTS from order.test.ts. The update of placed alone, by the people of Update list, not while deleting, whichever order the list shows. Allow: one place, two in one write, one taken out, an id that starts with a digit, a place of 50 characters, the 4,000th. Deny: start or startedAt changed, another key, a place that is empty, of 51 characters, ends in 0 or has another character, a key that is no item id, places that are an empty text or an empty list (9aa655e9 has no test of these), the 4,001st, a list deleting or gone, a stranger, a former member, a tombstone member, an unverified token. PLAN 3.1 (Order of a list), 3.3 (the move of 9.5), ADR 0002 (e): 3 of 10. Not between M3-08 and M3-10. Tag ITEM-08.4, .9, .12. About 150 lines"
 
 [[task]]
 id = "M2-270.3"
@@ -7561,8 +7594,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M2-270.2"]
-notes = "area:security-rules. M2.md section 9. K14, K15. model.ts and fuzz.ts: the order document and sort in random batches beside items, shares and deletes; the model and the rules agree; fuzz cases renewed. compat-run: every supported fixture passes on a list with sort and an order document, its list delete too, as only the order document stays behind. Same files as M3-10. Tag ITEM-08.6, .12. About 250 lines"
+depends_on = ["M2-270.2.1"]
+notes = "area:security-rules. M2.md section 9. K14, K15. model.ts and fuzz.ts: the order document and sort in random batches beside items, shares and deletes; the model and the rules agree; a fuzz mutant for each new condition; sort in fuzz.ts KEYS and STORED; fuzz cases renewed. compat-run: every supported fixture passes on a list with sort and an order document, its list delete too, as only the order document stays behind. Same files as M3-10. Tag ITEM-08.6, .12. About 250 lines"
 
 [[task]]
 id = "M2-270.4"
@@ -7572,8 +7605,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
+depends_on = ["M2-270.1", "M2-270.4.1"]
+notes = "Part 2 of M2-270.4; part 1 is M2-270.4.1. M2.md section 9. K3 to K6, K12, K16. Left to do: move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo; the new places of unconfirmed adds; their tests. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.4, .5, .6, .7, .9, .10. First written in commit 24e22272 (code, tests, handoff file, corrected K4 figure): git fetch origin refs/pull/1583/head. About 515 counted lines, over the 500 limit: split it or decide on big-pr before review"
+
+[[task]]
+id = "M2-270.4.1"
+title = "Domain: places and the order of My order"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
 depends_on = ["M2-270.1"]
-notes = "M2.md section 9. K1 to K6, K10, K12, K16. Pure Kotlin, BigInteger or digit arithmetic, no floating point; nothing calls it yet. Waits for the lines of ITEM-08 in the stories file (M2-270.1), which its tags name, not for M2-O5. HandOrder(start, placed) with the order of items, tolerant of an unknown or malformed entry; move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; an item not in start is last by createdAt; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.1, .4, .5, .6, .7, .9, .10. About 400 lines"
+notes = "Part 1 of M2-270.4, split for size. M2.md section 9. K1, K2, K5, K10. Places (the arithmetic, BigInteger, no floating point) and HandOrder(start, placed).sort, tolerant of an unknown or malformed entry. The moves are M2-270.4. Tag ITEM-08.6, .7, .9"
 
 [[task]]
 id = "M2-270.5"
@@ -7583,8 +7627,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.2", "M2-270.4"]
-notes = "Merge after the owner approved the deploy of M2-270.2. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
+depends_on = ["M2-270.2.1", "M2-270.4"]
+notes = "Merge after the owner approved the deploys of M2-270.2 and M2-270.2.1. M2.md section 9. K2, K5, K13, K15. TallyList.sort, unknown or missing as today's order; a port of its own with its fake in core/testing, not Items; the third listener only while sort is HAND, through UnansweredListens and with hasPendingWrites reported as the other two do (L19); whether an item's createdAt is still this phone's estimate. HAND without the document in the copy: today's order, no moves. Emulator tests: another phone's choice and move arrive; back to today's order ends the listener; no read of the document for a list in today's order. ReadEstimate gets the new line. Tag ITEM-08.2, .6, .11. About 350 lines"
 
 [[task]]
 id = "M2-270.6"
@@ -8032,6 +8076,29 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-302"
+title = "A failed processdeath launch names what was in front (#1567)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so the cause is not known and nothing about the launch changed: the failure now names the resumed activity, the focused window, the app's process, the recent tasks, the system log and the screen. The fix itself is M2-302.1"
+
+[[task]]
+id = "M2-302.1"
+title = "Fix the cause of the flaky processdeath launch from the next failure's message (#1567)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-302"]
+issue = 1567
+notes = "Start only when processdeath has failed again at launchFresh with M2-302's message; until then there is nothing to read. The whole system log is in the test report and the logcat in the connected-test-reports artifact"
+
+[[task]]
 id = "M2-292"
 title = "Tooling: the wake digest knows the last review round of every open PR"
 milestone = "M2"
@@ -8413,7 +8480,7 @@ notes = "Plan 7865240221 on #1088, picked by the owner; finding T7 of docs/revie
 id = "M2-293.2"
 title = "Tooling: pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card names it"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8951,12 +9018,122 @@ notes = "Follow-up #1432 (finding R1-03 of #1428, with part (b) of its second re
 id = "M2-294"
 title = "Tooling: format the remaining Python files in about ten mechanical PRs, then check it in CI (issue 40)"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T9 of docs/reviews/tooling-review-1.md. Replaces the chain of about 400 lines per PR: when this row starts, its first PR sets the open chunk row (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1) dropped, so the two never run side by side. 46 files, 12,657 changed lines; the guard allows 1,500 per PR with big-pr, so about three PRs for the 11 files that are not process files (4,323 lines) and seven for the 35 process files (8,334; owner merge), one derived row each, with nothing but the output of ruff format and, for scripts/merge_ready.py, its line in scripts/hooks/guard.pins. scripts/hooks/test_guards_sh.py alone is 1,645 lines: format it in two PRs with ruff format --range. Test first: a script compares the syntax trees before and after and fails on any difference (tried on 2026-12-24: no difference in 46 files). The last PR wires ruff format --check. M6-05.1.1.5 (one file that guards.sh refuses) stays parked and is left out unless the owner decides it. Start when few PRs that change scripts/ are open. Tooling env"
+notes = "First PR done (owner decision 8065516845 on #1542): scripts/format_same_tree.py and rows M2-294.1 to M2-294.10. Tooling env"
+
+[[task]]
+id = "M2-294.1"
+title = "ruff format, PR 1 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1375 lines: scripts/{test_ci_scope,test_approve_facts,test_agent_definitions,test_ui_halves}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line."
+
+[[task]]
+id = "M2-294.2"
+title = "ruff format, PR 2 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1298 lines: scripts/{test_agent_metrics,test_orch_wake,test_process_docs}.py. test_orch_wake: one noqa E731 comment moves; move it back. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.3"
+title = "ruff format, PR 3 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1375 lines: scripts/hooks/{test_guards_cli_flags,test_guards_runner_options}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.4"
+title = "ruff format, PR 4 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1399 lines: scripts/test_merge_ready.py, scripts/hooks/test_settings_permissions.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.5"
+title = "ruff format, PR 5 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1389 lines: scripts/merge_ready.py, scripts/hooks/{pretooluse_guard,test_guard_pathname,test_guard_unevaluated,test_context_guard}.py. Also set the merge_ready.py line of scripts/hooks/guard.pins to the new hash (the reviewer recomputes it). approve_facts.py fails test-first here (comments move); the approver applies kind 4 by hand. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: merge only with the guard command of ORCHESTRATION 7.1; in a conflicted file take main's version (git show origin/main:FILE > FILE), format again, check the pin and the status line. Tooling env"
+
+[[task]]
+id = "M2-294.6"
+title = "ruff format, PR 6 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1338 lines: scripts/hooks/{test_prepush_scope,test_guard_mark_ready,test_guards_yaml_fold,test_guard_round2,test_stop_verify_guard,test_guard_runners}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.7"
+title = "ruff format, PR 7 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 817 lines: first half of scripts/hooks/test_guards_sh.py (1645, above the limit). Use ruff format --range=1-2650 (moved so the halves stay about equal); no --check on this half. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.8"
+title = "ruff format, PR 8 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294.7"]
+notes = "About 828 lines: the rest of scripts/hooks/test_guards_sh.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.9"
+title = "ruff format, PR 9 of 9 (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294"]
+notes = "About 1354 lines: scripts/hooks/{test_guard_merge_ready,test_guard_pins,test_guards_annotations,test_guard_forms,test_pretooluse_guard,test_guard_actionlint,test_guard_hardening,test_golden_label,test_guard_round1,test_guard_update_branch,test_guard_hardening2,test_guard_hardening4,test_settings_hooks,test_guard_hardening6,test_gitenv_isolation,test_run_parallel,test_prepush_hook}.py. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+
+[[task]]
+id = "M2-294.10"
+title = "Check ruff format on the whole tree in CI (issue 40)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-294.1", "M2-294.2", "M2-294.3", "M2-294.4", "M2-294.5", "M2-294.6", "M2-294.7", "M2-294.8", "M2-294.9"]
+notes = "Test first: verify.sh and ci.yml python-lint run ruff format --check on every tracked .py file except scripts/test_check_pit_config.py (M6-05.1.1.5) and scripts/test_check_build_guards.py (M6-05.1.1.6), named in the check and not in ruff.toml; an unformatted file or a third exception fails. It replaces scripts/test_ruff_format_chunk6.py (also its mypy.ini section and test_lint_python.py entry). Format what drifted, in its own commit, and update the header comment of ruff.toml. Tooling env"
 
 [[task]]
 id = "M2-244"
@@ -10516,8 +10693,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
+depends_on = ["M2-127.2.1"]
+notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata); the build compiles against 37.1 (Conventions.kt). Compose 1.13 also deprecates VisualTransformation, used by the four password screens in app/ main sources (-Werror; the test source sets are not compiled against 1.13 yet). Re-check the screenshot goldens"
+
+[[task]]
+id = "M2-127.2.1"
+title = "Password fields move to OutlinedSecureTextField before the Compose 1.13 bump"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = []
-notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and deprecates VisualTransformation, used by the four password screens in app/ (-Werror). Re-check the screenshot goldens"
+notes = "Compose 1.13 deprecates VisualTransformation and PasswordVisualTransformation (-Werror): ChangePasswordScreen, DeleteAccountDialogs, CreateAccountScreen and EmailSignInScreen in app/. OutlinedSecureTextField is already in material3 1.4.0, so this lands without the bump; it takes a TextFieldState, so the screens' value and callback state changes too. Set textObfuscationMode explicitly: Hidden while the password is hidden (today's behaviour) and Visible when the show button is on; the default, RevealLastTyped, shows the last typed character. Never rememberTextFieldState for a password (it saves the text in instance state): test that no password survives recreation and that the fields still clear on reopen (M2-180.2). Re-check the screenshot goldens"
 
 [[task]]
 id = "M2-127.3"
@@ -11273,7 +11461,7 @@ notes = "Split from M2-269.1.1 (size). The state only, nothing drawn: ListsUiSta
 id = "M2-269.1.1"
 title = "UI: the notice that some lists could not be loaded, with Try again (#1284)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -11351,7 +11539,7 @@ notes = "Split into M2-199.1.2.1 (write shapes) and M2-199.1.2.2 (repository); d
 id = "M2-199.1.2.1"
 title = "Data: the write shapes for archive and bring back"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -11367,7 +11555,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-199.1.2.1"]
-notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
+notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. Label test:upgrade (the orchestrator sets it). M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
 
 [[task]]
 id = "M2-199.1.3"
@@ -11378,7 +11566,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-199.1.2.2"]
-notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
+notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. Unlike 412e1b7, the fake's unarchive takes off the pin too, as its archive does (LIST-06.4). M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
 
 [[task]]
 id = "M2-199.2"

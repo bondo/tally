@@ -128,10 +128,15 @@ test.each(FIELDS)("denied: the 501st %s, by arrayUnion; they stay as they were",
     expect(await stored()).toEqual({ householdId: null, [field]: ids(500) });
 });
 
-// N13: archiving a list takes its pin off in the same write; "Bring back" does not restore the pin.
+// N13: archiving a list takes its pin off in the same write; "Bring back" does not restore the pin, and takes off one that
+// a second phone left (M2-199.1.2.1).
 describe("archive and bring back", () => {
     const archive = (lid: string): object => ({
         ...add(lid)("archived"),
+        ...remove(lid)("pinned"),
+    });
+    const bringBack = (lid: string): object => ({
+        ...remove(lid)("archived"),
         ...remove(lid)("pinned"),
     });
 
@@ -155,7 +160,13 @@ describe("archive and bring back", () => {
         [
             "a list brought back",
             { pinned: [B], archived: [A, C] },
-            remove(A)("archived"),
+            bringBack(A),
+            { pinned: [B], archived: [C] },
+        ],
+        [
+            "a list brought back that is pinned too",
+            { pinned: [A, B], archived: [A, C] },
+            bringBack(A),
             { pinned: [B], archived: [C] },
         ],
         // Two phones can leave both marks; the app lets archived win, the rules allow it.
