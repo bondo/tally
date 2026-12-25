@@ -104,8 +104,8 @@ private fun ErrorDialog(
         title = { Text(stringResource(R.string.account_delete)) },
         text = {
             DialogText {
-                if (state.busy) DeleteAccountRunning()
-                Messages(state)
+                // A retry keeps the error it follows, which would contradict the running line.
+                if (state.running) DeleteAccountRunning() else Messages(state)
             }
         },
         confirmButton = {
@@ -127,7 +127,7 @@ private fun DeleteAccountConfirmDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                if (state.busy) DeleteAccountRunning() else Text(stringResource(R.string.delete_account_body))
+                if (state.running) DeleteAccountRunning() else Text(stringResource(R.string.delete_account_body))
                 Messages(state)
             }
         },
@@ -148,9 +148,10 @@ private fun PasswordDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             DialogText {
-                // An error takes the note's place at every font size: with both, a large one hides the last line. It
-                // stays away while typing clears the error, so that the field does not move under the user.
-                if (state.busy) {
+                // The running line, or an error, takes the note's place at every font size: with both, a large one
+                // hides the last line. It stays away while typing clears the error, so that the field does not move
+                // under the user.
+                if (state.running) {
                     DeleteAccountRunning()
                 } else if (!state.hasFailed && state.error == null) {
                     Text(stringResource(R.string.delete_account_password_note))
@@ -241,6 +242,8 @@ private fun Messages(state: DeleteAccountUiState) {
         }
     }
 }
+
+private val DeleteAccountUiState.running get() = busy && deleting
 
 @StringRes
 private fun DeleteAccountError.text(): Int =

@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun restoreOrOffer(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
-            // Started afresh from Recents, the intent is the old one: its link was dealt with then (M2-316).
+            // Started afresh from Recents, the intent is the old one, so its link is not opened again (M2-316).
             val old = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
             if (!old) pendingInvite.offer(intent.dataString)
         } else {

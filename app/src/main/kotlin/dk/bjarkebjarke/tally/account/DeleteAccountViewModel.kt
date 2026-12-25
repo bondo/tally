@@ -156,7 +156,7 @@ internal fun DeleteAccountUiState.finished(
     run: DeleteAccountRun,
     submitted: DeleteAccountUiState,
 ): DeleteAccountUiState {
-    val ended = ended(run.result, submitted)
+    val ended = ended(run.result, submitted).copy(deleting = false)
     val error = ended.error
     return if (error != null) ended.failed(error).copy(finishesAtNextStart = run.resumes) else ended
 }
