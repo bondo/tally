@@ -380,35 +380,148 @@ class ItemStepsEmulatorTest {
         }
     }
 
-    /**
-     * I untick "Alien", then remove "Dune" offline, which the server refuses after [theirs]. A tap on Undo waits till
-     * [answer] ends the check of that, and is not of my untick.
-     */
+    // trace: M2-321 ITEM-07.3
+    @Test // R1-01 and S1-01 of #1620: it removed Alien once more
+    fun aRedoWhileARefusedUndoIsCheckedLeavesTheStepBeforeIt() {
+        val undone: suspend Screen.(String) -> Unit = { alien ->
+            items.setHave(listId, id, true)
+            items.delete(listId, alien)
+            undo()
+            db.waitForPendingWrites().await()
+            db.disableNetwork().await()
+            undo()
+        }
+        whileChecked(undone, { goneElsewhere(left = 1) }) { alien, check ->
+            assertEquals(ItemStep.ChangedSince("Dune"), waits(check) { redo() })
+            assertTrue(stored(alien).exists())
+        }
+    }
+
+    // trace: M2-321 ITEM-06.3
+    @Test // R1-02 and S1-02 of #1620
+    fun anUndoThatWaitsLeavesAChangeMadeAfterTheTap() =
+        whileChecked { alien, check ->
+            val tapped = waits(check, meanwhile = { items.setHave(listId, alien, true) }) { undo() }
+            assertEquals(ItemStep.Nothing, tapped)
+            db.waitForPendingWrites().await()
+            assertEquals(true, stored(alien)["have"])
+            on.assertCountsEqualARecount(listId, 1, 1)
+        }
+
+    // trace: M2-321 ITEM-06.3
+    @Test // R1-03 and S1-03 of #1620
+    fun aRefusedTickThatITookBackDoesNotStopTheUndoOfTheStepBeforeIt() {
+        val takenBack: suspend Screen.(String) -> Unit = {
+            db.disableNetwork().await()
+            items.setHave(listId, id, true)
+            undo()
+        }
+        whileChecked(takenBack) { _, check ->
+            assertEquals("Alien", (withTimeout(TAP_MS) { undo() } as ItemStep.Done).name)
+            check.setResult(Unit)
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 2, 1)
+        }
+    }
+
+    // trace: M2-321 ITEM-06.3 ITEM-06.5
+    @Test // R1-04 of #1620: a check that is not answered, as with no connection
+    fun aStepAfterTheRefusedChangeIsUndoneAtOnceAndTheWaitForThatChangeHasAnEnd() =
+        whileChecked { alien, check ->
+            items.setHave(listId, alien, true)
+            assertEquals("Alien", (withTimeout(TAP_MS) { undo() } as ItemStep.Done).name)
+            assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
+            check.setResult(Unit)
+            assertEquals(ItemStep.ChangedSince("Dune"), withTimeout(WAIT_MS) { undo() })
+            db.waitForPendingWrites().await()
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
+    // trace: M2-321 ITEM-06.3
+    @Test // R1-05 of #1620
+    fun aCheckThatStartsAndEndsWhileTheTapReadsTheCopyIsNoticed() =
+        withOpen {
+            val alien = add("Alien")
+            items.delete(listId, id)
+            db.waitForPendingWrites().await()
+            val history = checkNotNull(on.session.histories.of(uid, listId))
+            val removal = checkNotNull(history.removal(id)).id
+            val refusedAfterTheList =
+                resumed(2) {
+                    history.denied(removal)
+                    history.waits.checking(removal)
+                    Handler(Looper.getMainLooper()).post {
+                        Thread.sleep(BUSY_MS) // till the tap asked for the item, whose answer then comes after this
+                        history.waits.checked(removal)
+                    }
+                }
+            assertEquals(ItemStep.ChangedSince("Dune"), withContext(refusedAfterTheList) { undo() })
+            assertTrue(stored(alien).exists())
+        }
+
+    /** I untick "Alien", then remove "Dune", which is refused after [theirs]; a tap on Undo waits till [answer]. */
     private fun undoWhileChecked(
         theirs: Screen.() -> Unit,
         answer: TaskCompletionSource<Unit>.() -> Unit,
         after: suspend Screen.() -> Unit,
-    ) = withOpen {
-        val new = add("Alien")
-        assertEquals(ItemTick.Queued, items.setHave(listId, new, false))
+    ) = whileChecked(theirs = theirs) { alien, check ->
+        assertEquals(ItemStep.ChangedSince("Dune"), waits(check, answer) { undo() })
         db.waitForPendingWrites().await()
-        db.disableNetwork().await()
-        items.delete(listId, id) as ItemDelete.Deleted
+        assertEquals(false, stored(alien)["have"])
+        after()
+    }
+
+    /** I untick "Alien", then change "Dune" ([mine]), refused after [theirs]; [block] runs while that is checked. */
+    private fun whileChecked(
+        mine: suspend Screen.(alien: String) -> Unit = {
+            db.disableNetwork().await()
+            items.delete(listId, id)
+        },
+        theirs: Screen.() -> Unit = { elsewhere(have = true) },
+        block: suspend Screen.(alien: String, check: TaskCompletionSource<Unit>) -> Unit,
+    ) = withOpen {
+        val alien = add("Alien")
+        items.setHave(listId, alien, false)
+        db.waitForPendingWrites().await()
+        mine(alien)
         theirs()
         val checking = CompletableDeferred<Unit>()
         val check = TaskCompletionSource<Unit>()
         onCheck = { check.task.also { checking.complete(Unit) } }
         db.enableNetwork().await()
         withTimeout(WAIT_MS) { checking.await() }
+        block(alien, check)
+    }
+
+    /** What [tap] answers, which waits, also through [meanwhile], till [answer] ends the [check]. */
+    private suspend fun waits(
+        check: TaskCompletionSource<Unit>,
+        answer: TaskCompletionSource<Unit>.() -> Unit = { setResult(Unit) },
+        meanwhile: suspend () -> Unit = {},
+        tap: suspend () -> ItemStep,
+    ): ItemStep =
         coroutineScope {
-            val tap = async(start = CoroutineStart.UNDISPATCHED) { undo() }
-            assertNull(withTimeoutOrNull(TAP_MS) { tap.await() })
+            val tapped = async(start = CoroutineStart.UNDISPATCHED) { tap() }
+            assertNull(withTimeoutOrNull(TAP_MS) { tapped.await() })
+            meanwhile()
             check.answer()
-            assertEquals(ItemStep.ChangedSince("Dune"), withTimeout(WAIT_MS) { tap.await() })
+            withTimeout(WAIT_MS) { tapped.await() }
         }
-        db.waitForPendingWrites().await()
-        assertEquals(false, stored(new)["have"])
-        after()
+
+    /** Runs [act] before what runs on it is resumed for the [time]th time, its start being the first. */
+    private fun resumed(
+        time: Int,
+        act: () -> Unit,
+    ) = object : CoroutineDispatcher() {
+        private var resumed = 0
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            if (++resumed == time) act()
+            block.run()
+        }
     }
 
     // trace: M3-04.2 ITEM-06.8
@@ -451,23 +564,13 @@ class ItemStepsEmulatorTest {
     @Test // R1-05 of #1516: between its two reads of the copy
     fun aTapThatASignOutOvertakesFails() =
         withOpen {
-            var resumed = 0
-            val signsOut =
-                object : CoroutineDispatcher() {
-                    override fun dispatch(
-                        context: CoroutineContext,
-                        block: Runnable,
-                    ) {
-                        if (++resumed == 2) db.terminate()
-                        block.run()
-                    }
-                }
-            assertEquals(ItemStep.Failed, withContext(signsOut) { undo() })
+            assertEquals(ItemStep.Failed, withContext(resumed(2) { db.terminate() }) { undo() })
         }
 
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val BUSY_MS = 300L
         const val TAP_MS = 1_000L // a tap that does not wait is answered long before
     }
 }
