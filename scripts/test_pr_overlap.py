@@ -274,7 +274,7 @@ class Refusals(Base):
                 self.tip = tip
                 self.refused(needle)
         self.tip = None
-        for answer in ([], {"object": None}):
+        for answer in (["a list"], {"object": None}):
             with self.subTest(answer=answer), mock.patch.object(self, "get", return_value=answer):
                 self.refused("tip of main")
 

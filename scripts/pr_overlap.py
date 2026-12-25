@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Which ready PRs (open, non-draft, base main) share files with main and with each other, and which of them conflict (M2-293).
-Run it before an approver starts and before a merge: python3 -I scripts/pr_overlap.py
-Read only: main and refs/pull/N/head are fetched, no branch or file of the checkout changes (a shallow checkout is deepened). A file counts as
-for merge_ready.py: a rename under both names, its DOCUMENTS not while both sides only edit them in place and git can merge them. A pair is
-CONFLICT when git cannot merge the second onto main plus the first. Not checked: merge_ready.py's checks on a merged document.
+"""Which ready PRs (open, non-draft, base main) share files with main and with each other, and which conflict (M2-293).
+Run it before an approver starts and before a merge: python3 -I scripts/pr_overlap.py (read only: it fetches, no branch or file changes).
+A file counts as for merge_ready.py: a rename under both names, its DOCUMENTS not while both sides only edit them in place and git can merge
+them. A pair is CONFLICT when git cannot merge the second onto main plus the first. Not checked: merge_ready.py's checks on a merged document.
 Exit status: 0 printed, 1 `PROBLEM: ...` (no partial report), 2 bad usage.
 """
 
