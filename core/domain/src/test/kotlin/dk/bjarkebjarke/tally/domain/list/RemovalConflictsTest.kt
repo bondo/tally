@@ -66,6 +66,50 @@ class RemovalConflictsTest :
             }
         }
 
+        test("H4: offline I remove, undo and redo, and she only ticked it before the Redo: her name is still shown") {
+            val world = World()
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(REMOVAL)
+            world.offline(Add(SEEN), undoes = mine)
+            world.by(ANNA, MILK, SetHave(true))
+            world.offline(REMOVAL, redoes = mine)
+            repeat(2) {
+                world.all() shouldBe listOf(OAT)
+                world.values(MILK).have shouldBe false // her tick, which the late Redo replaced, is for M3-11.1.3
+                world.all(undo = false) shouldBe listOf("(removed)")
+            }
+        }
+
+        test("H8: an item that I added and she renamed, removed unseen, comes back with me as its adder") {
+            val world = World()
+            world.by(ME, "new", Add(SEEN))
+            val seen = world.clock
+            world.by(ANNA, "new", rename(MILK, OAT))
+            world.by(ME, "new", Remove(SEEN, mine = true), seen)
+            world.tap()
+            world.items.getValue("new").let { it.name to it.createdBy } shouldBe (OAT to ME)
+        }
+
+        test("H5: an early Undo of a removal lands after a later change of mine: that one is still undone first") {
+            val world = World(MILK, "Bread")
+            world.by(ANNA, MILK, rename(MILK, OAT))
+            val mine = world.offline(REMOVAL)
+            world.by(ME, "Bread", SetHave(true))
+            world.offline(Add(SEEN), undoes = mine)
+            world.all() shouldBe listOf(MILK, OAT)
+            world.values("Bread").have shouldBe false
+        }
+
+        test("H5: her name and both years are one step after an early Undo, and Redo walks back over it") {
+            val world = World()
+            world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(OAT, 1979, 2003)))
+            world.offline(Add(SEEN), undoes = world.offline(REMOVAL))
+            world.all() shouldBe listOf(OAT)
+            world.all(undo = false) shouldBe listOf(MILK, "(removed)")
+            world.all() shouldBe listOf(OAT)
+            world.values(MILK).fields shouldBe ItemFields(OAT, 1979, 2003)
+        }
+
         test("H4: offline I remove the item and undo that, she renames it again: her tick is shown all the same") {
             val world = World()
             world.by(ANNA, MILK, rename(MILK, OAT))
