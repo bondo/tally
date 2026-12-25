@@ -909,6 +909,17 @@ class DiffChecks(GuardsCase):
         self.assertFails("screenshot references changed", GUARD_BASE="origin/main")
         self.assertPasses(GOLDEN_UPDATE="1")
 
+    def test_a_golden_renamed_out_of_the_screenshots_folder_needs_the_label(self):
+        """trace: M2-300 (#899). With rename detection `diff --name-only` lists only the new name, which is no golden."""
+        self.repo.write("app/src/test/screenshots/Home_light.png", "png1")
+        self.repo.commit()
+        self.repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        os.makedirs(os.path.join(self.repo.dir, "docs", "screens"))
+        self.repo.git("mv", "app/src/test/screenshots/Home_light.png", "docs/screens/home.png")
+        self.repo.commit()
+        self.assertFails("screenshot references changed", GUARD_BASE="origin/main")
+        self.assertPasses(GOLDEN_UPDATE="1")
+
     def test_diff_size_limit_is_enforced_only_in_ci(self):
         self.repo.write("notes.txt", "x\n" * 50)
         self.repo.commit()
