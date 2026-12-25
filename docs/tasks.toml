@@ -8292,6 +8292,7 @@ id = "M2-293"
 title = "Tooling: one command shows which ready PRs share files with main and with each other"
 milestone = "M2"
 status = "done"
+pr = 1560
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -8306,7 +8307,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-293"]
-notes = "The order was built and tested in commit bd5c826 of M2-293's PR (git fetch origin pull/N/head), taken out for size: a largest set of PRs that need no update first, then one update for each other PR. agents/prompts/orchestrator-card.md gets one sentence: the orchestrator runs the script before it starts an approver and before it merges. Tooling env"
+notes = "The order was built and tested in commit bd5c826 of PR #1560 (git fetch origin pull/1560/head), taken out for size: a largest set of PRs that need no update first, then one update for each other PR. agents/prompts/orchestrator-card.md gets one sentence: the orchestrator runs the script before it starts an approver and before it merges. Tooling env"
 [[task]]
 id = "M2-233"
 title = "The lists show without a tap after a new email account is verified"
