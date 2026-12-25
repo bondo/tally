@@ -376,6 +376,11 @@ internal class ItemCommits(
         val entries = backs.flatMap { it.changes }.map { (sent, _) -> sent.entry } + own
         val sure = backs.map { back -> back.sure(Sent::unsent) }
         val due = CountedWrites.replayed(sure).map { (sent, _) -> sent }
+        session.keptLists.leftOut(
+            by.listId,
+            backs.flatMap { it.changes }.map { it.first.number },
+            due.map { it.number },
+        )
         if (due.isEmpty() || !session.current(auth, by.uid, db)) return entries.forEach(session::followed)
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
@@ -415,8 +420,11 @@ internal class ItemCommits(
     ) {
         val (listId, itemId) = by.listId to by.batch.change.itemId
         val planned = CountedWrites.replayed(backs) { record.after(listId, itemId, it.number) }
-        val left = backs.flatMap { it.changes }.map { it.first.number } - planned.map { it.first.number }.toSet()
-        left.forEach { session.keptLists.settled(listId, it, landed = false) }
+        session.keptLists.leftOut(
+            listId,
+            backs.flatMap { it.changes }.map { it.first.number },
+            planned.map { it.first.number },
+        )
         if (planned.isEmpty() || !session.current(auth, by.uid, db)) return
         planned.forEach { (sent, batch) ->
             val edit = batch.change as? ItemChange.Edit
@@ -524,6 +532,13 @@ private fun KeptLists.denied(
     DeniedWrite.Benign, DeniedWrite.Superseded -> settled(listId, number, landed = false)
     else -> lost(listId, number, change)
 }
+
+/** Tells [KeptLists] that the changes numbered [held], but for [due], are not needed. */
+private fun KeptLists.leftOut(
+    listId: String,
+    held: List<Long>,
+    due: List<Long>,
+) = (held - due.toSet()).forEach { settled(listId, it, landed = false) }
 
 /** Whether [write] queued; false on the instance a sign-out terminated (nothing in it suspends). */
 private inline fun queued(write: () -> Unit): Boolean =
