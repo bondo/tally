@@ -1,0 +1,48 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import kotlinx.coroutines.flow.Flow
+
+/** What came of an archive or a bring back (LIST-06). */
+enum class Archiving {
+    /** Queued on the phone: it shows at once and is sent later when offline (LIST-06.6). */
+    Sent,
+
+    /** [MAX_ARCHIVED] lists are archived already: nothing was queued (LIST-06.6). */
+    Full,
+
+    /** Nobody is signed in, or a sign-out is under way. */
+    Failed,
+}
+
+/** The lists I archived, kept in my own record (M2.md 8.2): put away for me only, and they follow me. */
+interface ArchivedLists {
+    /** The archived list ids, again at every change; empty while signed out or unreadable. */
+    fun archived(): Flow<Set<String>>
+
+    /** Archives [listId] and takes its pin off in the same write (M2.md N13). */
+    suspend fun archive(listId: String): Archiving
+
+    /** Brings [listId] back; it is not pinned again. */
+    suspend fun unarchive(listId: String): Archiving
+}
+
+/** How many lists one user can archive, the limit of the rules (LIST-06.6, M2.md N1). */
+const val MAX_ARCHIVED = 500
+
+/** Whether [listId] can be archived when [archived] already are. */
+fun canArchive(
+    archived: Set<String>,
+    listId: String,
+): Boolean = listId in archived
+
+/** The stored `archived` field as list ids. */
+fun archivedIds(stored: Any?): Set<String> = (stored as? Set<*>)?.filterIsInstance<String>().orEmpty().toSet()
+
+/** The lists split by the archive mark, each part in the order it came in. */
+data class ByArchive(
+    val current: List<TallyList>,
+    val archived: List<TallyList>,
+)
+
+/** These lists split into those in [archived] and the others (LIST-06.2). */
+fun List<TallyList>.byArchive(archived: Set<String>): ByArchive = ByArchive(this, filter { it.id in archived })

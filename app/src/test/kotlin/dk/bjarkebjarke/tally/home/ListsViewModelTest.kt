@@ -14,6 +14,7 @@ import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeEmailVerification
@@ -82,7 +83,7 @@ class ListsViewModelTest {
         shown: Boolean = true, // the Lists screen shows (M3-24.6)
     ) = ListsViewModel(
         source,
-        ListViewSources(opened, sortStore, FakePinnedLists()),
+        ListViewSources(opened, sortStore, FakePinnedLists(), FakeArchivedLists()),
         ListsAccount(me, verification),
         details,
         banners,

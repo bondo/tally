@@ -34,6 +34,14 @@ class PayloadsTest {
         UserPayloads.unpin("l") shouldBe mapOf("pinned" to Sentinel.ArrayRemove("l"))
     }
 
+    // trace: M2-199.1 LIST-06.4
+    @Test
+    fun `an archive takes the pin off in the same write, a bring back only removes the archive mark`() {
+        UserPayloads.archive("l") shouldBe
+            mapOf("archived" to Sentinel.ArrayUnion("l"), "pinned" to Sentinel.ArrayRemove("l"))
+        UserPayloads.unarchive("l") shouldBe mapOf("archived" to Sentinel.ArrayRemove("l"))
+    }
+
     // trace: M2-197.1.2
     @Test
     fun `toFirestore turns an array union and remove into the SDK's values`() {

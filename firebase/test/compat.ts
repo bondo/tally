@@ -234,6 +234,8 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "user.delete": { [P.alice]: NO_HOME },
     "user.pin": {},
     "user.unpin": { [P.alice]: { ...BASE[P.alice], pinned: [LIST] } },
+    "user.archive": {},
+    "user.unarchive": { [P.alice]: { ...BASE[P.alice], archived: [LIST] } },
     "household.create": { [P.alice]: NO_HOME },
     "invite.create.window": { [P.home]: household() },
     "invite.create.counted": {
@@ -301,6 +303,7 @@ export interface Form {
     adds?: Record<string, Fields>;
 }
 const PINS_499 = Array.from({ length: 499 }, (_x, i) => `pin${String(i).padStart(17, "0")}`);
+const ARCHIVED_499 = Array.from({ length: 499 }, (_x, i) => `old${String(i).padStart(17, "0")}`);
 const NO_YEAR: Fields = { releaseYear: undefined };
 const NO_REISSUE: Fields = { reReleaseYear: undefined };
 const NO_YEARS: Fields = { ...NO_YEAR, ...NO_REISSUE };
@@ -538,7 +541,7 @@ export const FORMS: Form[] = [
     { name: "by a member, not the owner", groups: ["user.rename"], as: BOB },
     {
         name: "by someone without a household",
-        groups: ["user.saveName", "user.pin", "user.unpin"],
+        groups: ["user.saveName", "user.pin", "user.unpin", "user.archive", "user.unarchive"],
         world: { [P.alice]: { householdId: null } },
     },
     // Every other users-doc write an installed app sends goes over the pins it has stored (M2.md N3).
@@ -550,6 +553,16 @@ export const FORMS: Form[] = [
         ],
         world: Object.fromEntries(
             [ALICE, BOB, CAROL].map((uid) => [`users/${uid}`, { pinned: [LIST] }]),
+        ),
+    },
+    {
+        name: "of someone with archived lists",
+        groups: [
+            ...["user.saveName", "user.rename", "user.clearHousehold", "user.delete"],
+            ...["household.create", "household.join", "household.leave"],
+        ],
+        world: Object.fromEntries(
+            [ALICE, BOB, CAROL].map((uid) => [`users/${uid}`, { archived: [LIST] }]),
         ),
     },
     {
@@ -707,6 +720,17 @@ export const FORMS: Form[] = [
         name: "onto 499 pins, the last the limit allows",
         groups: ["user.pin"],
         world: { [P.alice]: { pinned: PINS_499 } },
+    },
+    {
+        name: "onto 499 archived lists, the last the limit allows",
+        groups: ["user.archive"],
+        world: { [P.alice]: { archived: ARCHIVED_499 } },
+    },
+    // The write that takes the pin off (M2.md N13).
+    {
+        name: "of a pinned list",
+        groups: ["user.archive"],
+        world: { [P.alice]: { pinned: [LIST] } },
     },
 ];
 

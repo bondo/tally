@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data.household
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
+import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -10,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
+import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
@@ -174,6 +176,25 @@ class OldShapesEmulatorTest {
             assertEquals(emptyList<String>(), read("users/$ann")["pinned"])
         }
 
+    // trace: M2-199.1 LIST-06.4
+    @Test
+    fun aUsersDocWithoutArchivedReadsAsNoneAndTakesTheArchiveAndTheBringBack() =
+        fixture {
+            val ann = signIn("Ann")
+            val listId = hid()
+            userWithoutArchived(ann, listId).seed()
+            val archive = FirestoreArchivedLists(session, auth)
+
+            assertEquals(emptySet<String>(), archive.archived().first())
+            assertEquals(Archiving.Sent, archive.archive(listId))
+            assertEquals(setOf(listId), archive.archived().first { it.isNotEmpty() })
+            assertEquals(Archiving.Sent, archive.unarchive(listId))
+            assertEquals(emptySet<String>(), archive.archived().first { it.isEmpty() })
+            session.firestore().waitForPendingWrites().await()
+            assertEquals(emptyList<String>(), read("users/$ann")["archived"])
+            assertEquals(emptyList<String>(), read("users/$ann")["pinned"])
+        }
+
     @Test
     fun everyCatalogueShapeListsItsDocsAndHasAUniqueId() {
         val shapes =
@@ -186,6 +207,7 @@ class OldShapesEmulatorTest {
                 wrongTypeUser("h", "a"),
                 wrongTypeName("h", "a"),
                 userWithoutPinned("a"),
+                userWithoutArchived("a", "b"),
             )
         assertEquals(shapes.size, shapes.map { it.id }.toSet().size)
         assertTrue(shapes.all { it.docs.isNotEmpty() && it.since.isNotBlank() })

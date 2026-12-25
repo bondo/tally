@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRow
@@ -60,6 +61,8 @@ sealed interface ListsUiState {
         val allHidden: Boolean = false,
         /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
         val stale: Boolean = false,
+        /** The archived lists, in the chosen order and whatever their type (LIST-06.2). */
+        val archived: List<ListRow> = emptyList(),
     ) : ListsUiState
 }
 
@@ -78,6 +81,7 @@ class ListViewSources
         val lastOpened: LastOpenedStore,
         val choices: ListSortStore,
         val pins: PinnedLists,
+        val archive: ArchivedLists,
     )
 
 /** The Lists screen's state (LIST-01; wireframes 02 and 03). */

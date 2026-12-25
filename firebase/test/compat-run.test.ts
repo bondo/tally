@@ -260,6 +260,30 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M2-199.1
+test(
+    "compat-3's archive and bring back are sent, and rules from before archived fail their rows",
+    async () => {
+        const sets = ALL.filter((s) => s.shapeSet === "compat-3");
+        const only = ["user.archive", "user.unarchive"];
+        expect(sets.flatMap((s) => c.sentWrites(s))).toEqual(expect.arrayContaining(only));
+        expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
+        const keys = "affectedKeys().hasOnly(['householdId', 'name', 'pinned', 'archived'])";
+        expect(h.RULES.split(keys)).toHaveLength(2);
+        const rules = h.RULES.replace(keys, keys.replace(", 'archived'", ""));
+        const failures = await c.runCompat(rules, sets, { only });
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-3 user.archive as its actor",
+            "compat-3 user.archive by someone without a household",
+            "compat-3 user.archive onto 499 archived lists, the last the limit allows",
+            "compat-3 user.archive of a pinned list",
+            "compat-3 user.unarchive as its actor",
+            "compat-3 user.unarchive by someone without a household",
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
@@ -709,7 +733,7 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "to users docs with a household, where it does not change",
         "return after == before\n        || (before == null",
         "return (after == before && before is string)\n        || (before == null",
-        ["user.saveName", "user.pin", "user.unpin"],
+        ["user.saveName", "user.pin", "user.unpin", "user.archive", "user.unarchive"],
     ],
     [
         FOUNDERS,
@@ -813,6 +837,31 @@ const NARROWED: [string, string, string, string, string[]][] = [
         "ids.size() <= 500",
         "ids.size() <= 499",
         ["user.pin"],
+    ],
+    // trace: M2-199.1
+    [
+        "onto 499 archived lists, the last the limit allows",
+        "to 499 archived lists",
+        "ids.size() <= 500",
+        "ids.size() <= 499",
+        ["user.archive"],
+    ],
+    [
+        "of a pinned list",
+        "to writes that leave the pins alone",
+        "&& householdIdChange(resource.data.householdId, request.resource.data.householdId);",
+        "&& householdIdChange(resource.data.householdId, request.resource.data.householdId)\n        && (!('pinned' in resource.data) || resource.data.pinned.size() == 0 || request.resource.data.pinned == resource.data.pinned);",
+        ["user.archive"],
+    ],
+    [
+        "of someone with archived lists",
+        "to users docs without archived lists",
+        "return request.auth != null && request.auth.uid == uid;",
+        "return request.auth != null && request.auth.uid == uid && (resource == null || !('archived' in resource.data));",
+        [
+            ...["user.saveName", "user.rename", "user.clearHousehold", "user.delete"],
+            ...["household.create", "household.join", "household.leave"],
+        ],
     ],
     [
         "of someone with pins",

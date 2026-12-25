@@ -50,6 +50,10 @@ internal object UserPayloads {
     fun pin(listId: String) = mapOf("pinned" to Sentinel.ArrayUnion(listId))
 
     fun unpin(listId: String) = mapOf("pinned" to Sentinel.ArrayRemove(listId))
+
+    fun archive(listId: String) = mapOf("archived" to Sentinel.ArrayUnion(listId))
+
+    fun unarchive(listId: String) = mapOf("archived" to Sentinel.ArrayUnion(listId))
 }
 
 /** Households, members, invites and the removed marker. */
