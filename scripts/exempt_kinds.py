@@ -121,13 +121,13 @@ def without_versions(path: str, text: str) -> Any:
     return data
 
 
-def installed(packages: Mapping[str, Any], key: str, name: str) -> bool:
-    """Whether the lock holds a `name` that the package at `key` would load: in its own node_modules or a parent's."""
+def resolve(packages: Mapping[str, Any], key: str, name: str) -> str | None:
+    """Where in the lock the package at `key` would load `name` from, its own node_modules or a parent's; None when the lock has none."""
     while True:
-        if (f"{key}/node_modules/{name}" if key else f"node_modules/{name}") in packages:
-            return True
+        if (path := f"{key}/node_modules/{name}" if key else f"node_modules/{name}") in packages:
+            return path
         if not key:
-            return False
+            return None
         key = key.rpartition("/node_modules/")[0]
 
 
@@ -137,14 +137,26 @@ def needed(entry: Mapping[str, Any]) -> set[str]:
     return {n for section in NPM_SECTIONS[:4] for n in entry.get(section, {}) if section != "peerDependencies" or n not in optional}
 
 
+def reached(packages: Mapping[str, Any]) -> set[str]:
+    """The lock entries that loading from the root leads to: an entry that only itself, or another that nothing loads, asks for is none."""
+    found, todo = {""}, [""]
+    while todo:
+        key = todo.pop()
+        for name in needed(packages.get(key, {})):
+            if (path := resolve(packages, key, name)) is not None and path not in found:
+                found.add(path)
+                todo.append(path)
+    return found
+
+
 def unflagged(entry: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in entry.items() if k not in FLAGS}
 
 
 def from_registry(before: str, after: str) -> None:
-    """An npm lock keeps its root but for versions and every dependency it had installed; every package it gains is one something needs,
-    and every one it gains or changes comes from the registry, under the name it is installed as, with its checksum. A version it already
-    had of a package differs only in FLAGS, wherever the lock puts it."""
+    """An npm lock keeps its root but for versions and every dependency it had installed; every package it gains is one the root reaches (a
+    bumped package's own dependencies are not checked against the registry), and every one it gains or changes comes from the registry, under
+    the name it is installed as, with its checksum. A version it already had of a package differs only in FLAGS, wherever the lock puts it."""
     a, b = json.loads(before), json.loads(after)
     old, new = a["packages"], b["packages"]
     roots = [without_versions(NPM_MANIFEST, json.dumps(x.get("", {}))) for x in (old, new)]
@@ -153,18 +165,17 @@ def from_registry(before: str, after: str) -> None:
     had: dict[tuple[str, Any], list[dict[str, Any]]] = {}  # (name, version) -> what the old lock says of it
     for key, entry in old.items():
         had.setdefault((entry.get("name") or key.rsplit("node_modules/", 1)[-1], entry.get("version")), []).append(unflagged(entry))
-    wanted = set().union(*(needed(entry) for entry in new.values()))
+    loaded = reached(new)
     for key, entry in new.items():
         for name in needed(entry):
-            if installed(old, key, name) and not installed(new, key, name):
+            if resolve(old, key, name) is not None and resolve(new, key, name) is None:
                 raise Unproven(f"{NPM_LOCK}: {name}, which {key or 'the root'} needs, is gone")
         prior = old.get(key)
         if not key or entry == prior:
             continue
-        base = key.rsplit("node_modules/", 1)[-1]
-        if not prior and base not in wanted:
+        if not prior and key not in loaded:
             raise Unproven(f"{NPM_LOCK}: nothing needs the new {key}")
-        name = (prior or {}).get("name") or base  # an alias keeps the name it had
+        name = (prior or {}).get("name") or key.rsplit("node_modules/", 1)[-1]  # an alias keeps the name it had
         same = had.get((name, entry.get("version")))
         if same and unflagged(entry) not in same:
             raise Unproven(f"{NPM_LOCK}: {key} changes at the same version")
@@ -175,7 +186,8 @@ def from_registry(before: str, after: str) -> None:
 
 
 def pinned_bump(path: str, before: str, after: str) -> None:
-    """A pip requirements file or the wrapper's properties: the same text but for versions and their checksums, which change only together.
+    """A pip requirements file or the wrapper's properties: the same text but for versions and their checksums; a checksum changes only with its
+    version (a version with a stale checksum passes: the download fails on it).
     A version or checksum becomes "\\0" in the compared text, which neither side may hold itself."""
     if before == after or "\0" in before + after:
         raise Unproven(f"{path} has no change of text, or a NUL character")
