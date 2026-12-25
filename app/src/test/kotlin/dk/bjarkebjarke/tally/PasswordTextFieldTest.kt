@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally
 
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -9,10 +11,12 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
@@ -40,6 +44,23 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowKeyCharacterMap
+
+/**
+ * A device's key map for letters: no character while Ctrl is down. Robolectric's types the letter instead, and the
+ * field then takes a chord for typing.
+ */
+@Implements(KeyCharacterMap::class)
+class CharacterlessKeys : ShadowKeyCharacterMap() {
+    @Implementation
+    fun get(
+        keyCode: Int,
+        metaState: Int,
+    ): Int = if (metaState and KeyEvent.META_CTRL_ON != 0) 0 else 'a'.code + keyCode - KeyEvent.KEYCODE_A
+}
 
 /** What a text field draws, which for a hidden password is not what its semantics hold. */
 internal fun SemanticsNodeInteraction.drawnText(): String {
@@ -125,6 +146,30 @@ class PasswordTextFieldTest {
         compose.onNode(hasSetTextAction()).performTextInputSelection(TextRange(0, 4))
         compose.waitForIdle()
         edits shouldBe emptyList<String>()
+    }
+
+    /**
+     * A hardware keyboard's undo and redo change a text field without running its InputTransformation, so the view
+     * model would keep a password that the field no longer shows.
+     */
+    @Test
+    @Config(shadows = [CharacterlessKeys::class])
+    fun undoAndRedoKeepTheFieldAndTheValueInStep() {
+        visible = true
+        showField()
+        compose.onNode(hasSetTextAction()).performTextInput("correct horse")
+        val chords = listOf(listOf(Key.Z), listOf(Key.Y), listOf(Key.ShiftLeft, Key.Z))
+        for (chord in chords) {
+            compose.onNode(hasSetTextAction()).performKeyInput {
+                keyDown(Key.CtrlLeft)
+                chord.forEach { keyDown(it) }
+                chord.reversed().forEach { keyUp(it) }
+                keyUp(Key.CtrlLeft)
+            }
+            compose.waitForIdle()
+            drawn() shouldBe "correct horse"
+            value shouldBe "correct horse"
+        }
     }
 
     @Test
