@@ -176,7 +176,7 @@ class OldShapesEmulatorTest {
             assertEquals(emptyList<String>(), read("users/$ann")["pinned"])
         }
 
-    // trace: M2-199.1 LIST-06.4
+    // trace: M2-199.1.2.2 LIST-06.4
     @Test
     fun aUsersDocWithoutArchivedReadsAsNoneAndTakesTheArchiveAndTheBringBack() =
         fixture {

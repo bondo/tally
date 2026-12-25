@@ -42,7 +42,7 @@ class FirestoreCurrentMembership(
     /** The app's membership (M1-19.3): on the default Firebase app's Auth, the session's. */
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    // distinct: the users doc also holds what the lists do not depend on (a name, the pins), and every screen that
+    // distinct: the users doc also holds what the lists do not depend on (a name, my list ids), and every screen that
     // follows the membership starts its listeners again at a new value (M2.md N11).
     override fun current(): Flow<CurrentUser?> =
         usersDoc(session, auth) { uid, doc -> CurrentUser(uid, doc.stringOrNull(HOUSEHOLD_ID)) }

@@ -9,11 +9,14 @@ import dk.bjarkebjarke.tally.domain.export.ExportRead
 import dk.bjarkebjarke.tally.domain.list.Archiving
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.MAX_ARCHIVED
 import dk.bjarkebjarke.tally.domain.list.Pinning
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-199.1.2.2 M2-199.1 LIST-06.3 LIST-06.4 LIST-06.5 LIST-06.6
+// trace: M2-199.1.2.2 LIST-06.3 LIST-06.4 LIST-06.5 LIST-06.6
 
 /**
  * M2-199.1 against the Auth and Firestore emulators (`ui` job) with the project's rules: my archived lists in my own
@@ -163,6 +166,22 @@ class ArchivedListsEmulatorTest {
             assertEquals(emptyList<String>(), stored(ann, "pinned"))
         }
 
+    @Test
+    fun anArchiveQueuedBeforeTheAccountIsDeletedDoesNotBringTheDocBack() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            archive.archived().first()
+            db.disableNetwork().await()
+            assertEquals(Archiving.Sent, archive.archive(one))
+            EmulatorRest.commitAsAdmin(
+                JSONObject().put("delete", EmulatorRest.document("users/$ann")),
+                idempotent = true,
+            )
+            db.enableNetwork().await()
+            synced()
+            assertFalse(on.read("users/$ann").exists())
+        }
+
     // N5: the id stays in my record while the list is not shared with me.
     @Test
     fun anArchivedListNoLongerSharedIsStillArchivedWhenSharedAgain() =
@@ -187,6 +206,7 @@ class ArchivedListsEmulatorTest {
             assertEquals(ListSharing.Done, lists.stopSharing(listId))
             on.signIn("Bob")
             sees(false)
+            assertEquals(setOf(listId), archive.archived().first { it.isNotEmpty() })
             on.signIn("Ann")
             assertEquals(ListSharing.Done, lists.share(listId))
             on.signIn("Bob")
@@ -234,7 +254,7 @@ class ArchivedListsEmulatorTest {
             assertEquals(Archiving.Sent, archive.archive(listId))
             synced()
             on.signIn("Ann")
-            lists.rename(listId, "Films to see")
+            assertEquals(ListRename.Renamed, lists.rename(listId, "Films to see"))
             synced()
             on.signIn("Bob")
             lists.overview().first { read -> read?.lists.orEmpty().any { it.name == "Films to see" } }
