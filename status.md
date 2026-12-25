@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 423/462 (91%) | 39 |
+| M2 | Inventory lists | 424/462 (91%) | 38 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 423/462 done (91%), 39 open.
+**Progress:** 424/462 done (91%), 38 open.
 
 ### Tasks
 
@@ -882,7 +882,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-197.2 | Stories, flow, wireframes and privacy text for pinned lists (docs) | done | none | implementer |  |
 | M2-197.3 | UI&#58; the open list's view model pins and unpins, with the messages | done | M2-197.1, M2-197.2, MO-O24 | implementer |  |
 | M2-197.4 | UI&#58; the pin on a pinned list's row | done | M2-197.1, M2-197.2, MO-O24 | implementer |  |
-| M2-197.5 | UI&#58; Pin and Unpin in the open list's menu, with PinListTest | in progress | M2-197.3, M2-197.4, MO-O24 | implementer | [#1555](https://github.com/bondo/tally/issues/1555) |
+| M2-197.5 | UI&#58; Pin and Unpin in the open list's menu, with PinListTest | done | M2-197.3, M2-197.4, MO-O24 | implementer |  |
 | M2-167 | An app test leaves a real Firestore open, whose failure hits a random later test (#1295) | done | none | implementer |  |
 | M2-147 | Data&#58; a changed list no longer ends the owner's unshare (#1191), and a Leave unshares once more a… | done | M2-22, M2-23 | implementer |  |
 | M2-137 | Testers get a build only after main is green (review T-06) | done | none | implementer |  |
@@ -997,23 +997,22 @@ flowchart LR
     n24["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
     n25["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
     n26["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
-    n27["M2-197.5 UI: Pin and Unpin in the open list's m… (in progress)"]:::progress
-    n28["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n29["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n30["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n31["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n32["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n33["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
-    n34["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n35["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n36["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n37["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n38["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
-    n39["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n40["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n41["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n28["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n29["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n30["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n31["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n32["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n33["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
+    n34["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n35["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n36["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n37["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n38["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n39["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n40["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n38 --> n1
     n39 --> n1
-    n40 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1048,7 +1047,6 @@ flowchart LR
     n35 --> n6
     n36 --> n6
     n37 --> n6
-    n38 --> n6
     n26 --> n9
     n9 --> n10
     n9 --> n12
@@ -1060,13 +1058,12 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n41 --> n17
+    n40 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
-    n28 --> n30
-    n34 --> n35
-    n27 --> n35
+    n27 --> n29
+    n33 --> n34
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1629,7 +1626,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 87 | 26 |
-| Class B | 58 | 12 |
+| Class B | 59 | 12 |
 | Class C | 74 | 106 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1641,7 +1638,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 | START | no | 1 |
 | AUTH | yes | 12 |
 | HH | no | 6 |
-| LIST | no | 7 |
+| LIST | yes | 7 |
 | ITEM | no | 8 |
 | VIS | no | 4 |
 | SYNC | yes | 4 |
@@ -1649,7 +1646,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 5 | 37 | 2 |
+| Stories | 6 | 36 | 2 |
 
 ## Blockers
 
@@ -1668,11 +1665,12 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1549](https://github.com/bondo/tally/issues/1549): M2-269.1.2&#58; when the notice that some lists could not be loaded shows, and how a retry ends
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
 - **task** M2-270.2: waits on M2-O5
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
@@ -1684,4 +1682,4 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-199.3: waits on M2-199.1, M2-197.5
+- **task** M2-199.3: waits on M2-199.1
