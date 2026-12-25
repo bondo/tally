@@ -1,9 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
-/**
- * An item with the place it is ordered by. [open] is an add the server has not confirmed (K5): it is last, and its
- * place is only good until then.
- */
+/** An item with the place it is ordered by. [open] is an add the server has not confirmed (K5): it is last. */
 private data class Row(
     val item: ListItem,
     val place: String,
@@ -40,19 +37,7 @@ class HandOrder(
                     val stored = placed[item.id]?.takeIf(Places::valid) ?: startIndex[item.id]?.let(Places::ofStart)
                     Row(item, stored ?: Places.ofCreation(item.createdAt), stored == null && item.id in unconfirmed)
                 }.partition { it.open }
-        val rows = set.sortedWith(byPlace).toMutableList()
         // An unconfirmed add stays after everything, also when this phone's clock is behind.
-        for (row in open.sortedWith(byPlace)) {
-            val last = rows.lastOrNull()?.place
-            rows +=
-                if (last == null ||
-                    row.place > last
-                ) {
-                    row
-                } else {
-                    row.copy(place = Places.between(last, null, 1)?.single() ?: last)
-                }
-        }
-        return rows
+        return set.sortedWith(byPlace) + open.sortedWith(byPlace)
     }
 }
