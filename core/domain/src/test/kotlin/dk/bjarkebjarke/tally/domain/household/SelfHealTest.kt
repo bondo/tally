@@ -350,6 +350,24 @@ class SelfHealTest :
             }
         }
 
+        // trace: M2-269.1.1 LIST-01.15
+        test("held says what is pending, to the signed-in user alone, and runs no check") {
+            runTest {
+                val start = FakeStart(removed())
+                val notices = SelfHealNotices(start, FakeNames(), backgroundScope)
+                notices.held.first() shouldBe null
+                runCurrent()
+                start.calls shouldBe emptyList()
+                notices.startCheck()
+                notices.held.first() shouldBe HouseholdNotice.Removed("Home")
+                start.uid = "owner"
+                notices.held.first() shouldBe null
+                start.uid = null
+                notices.held.first() shouldBe null
+                start.calls shouldBe READ_TWICE
+            }
+        }
+
         test("a removal's notice takes the copy's name; its acknowledgement unshares, clears, deletes the copy (P8)") {
             runTest {
                 val start = FakeStart(removed())

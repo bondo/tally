@@ -47,6 +47,9 @@ class FakeLists(
     var ownUnreadable = false // as [unreadable], for the query of the own lists alone
     var householdUnreadable = false // and for the query of the household's lists alone
 
+    /** A new [overview] collector's answers are the phone's copy, not the server's (LIST-01.10). */
+    var fromPhone = false
+
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
         stored.value = stored.value + list
