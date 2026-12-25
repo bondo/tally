@@ -93,13 +93,15 @@ class AppDriver {
 /** M2-302 (#1567): what was in front instead, and what the system logged about the start. */
 private fun AppDriver.launchFailure(started: Long): String {
     val front = summarizeFront(shell("dumpsys activity activities"), shell("dumpsys window"))
+    val log = shell(logcatSince(started))
     val state =
         LaunchState(
             front = front,
             pid = pid(),
             tasks = recentsTasks(),
-            log = summarizeSystemLog(shell(logcatSince(started)), AppDriver.PACKAGE, LAUNCH_LOG_MAX),
+            log = summarizeSystemLog(log, AppDriver.PACKAGE, LAUNCH_LOG_MAX),
             screen = device.screenSummary(),
+            fullLog = log.trim(),
         )
     return launchFailureMessage(AppDriver.PACKAGE, AppDriver.LAUNCH_MS, state)
 }

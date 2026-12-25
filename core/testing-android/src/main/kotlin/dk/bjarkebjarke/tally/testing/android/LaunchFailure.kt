@@ -26,6 +26,7 @@ data class LaunchState(
     val tasks: String,
     val log: String,
     val screen: String,
+    val fullLog: String,
 )
 
 /** One line each, as [returnFailureMessage]: `failing_tests.py` keeps 5 lines and cuts each at 300 characters. */

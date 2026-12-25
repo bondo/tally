@@ -41,15 +41,18 @@ class LaunchFailureTest {
     }
 
     @Test
-    fun theFailureHasFiveLinesWithWhatWasInFront() {
-        val state = LaunchState(front = "f", pid = null, tasks = "t", log = "l", screen = "s")
+    fun theFailureStartsWithFiveLinesAndEndsWithTheWholeLog() {
+        val state = LaunchState(front = "f", pid = null, tasks = "t", log = "l", screen = "s", fullLog = "a\nb")
         assertEquals(
             listOf(
                 "$pkg did not come to the front within 20000 ms",
-                "In front: f; app process: none",
+                "App process: none; in front: f",
                 "Recents tasks: t",
                 "System log: l",
                 "The device showed: s",
+                "Whole system log:",
+                "a",
+                "b",
             ),
             launchFailureMessage(pkg, 20_000, state).lines(),
         )
@@ -57,7 +60,15 @@ class LaunchFailureTest {
 
     @Test
     fun theFailureNamesTheProcessWhenThereIsOne() {
-        val state = LaunchState(front = "f", pid = "4242", tasks = "t", log = "l", screen = "s")
-        assertEquals("In front: f; app process: 4242", launchFailureMessage(pkg, 1, state).lines()[1])
+        val state = LaunchState(front = "f", pid = "4242", tasks = "t", log = "l", screen = "s", fullLog = "")
+        assertEquals("App process: 4242; in front: f", launchFailureMessage(pkg, 1, state).lines()[1])
+    }
+
+    /** `failing_tests.py` and the summary cut from the start: the reason a start was refused must survive whole. */
+    @Test
+    fun aLongLogLineIsKeptWhole() {
+        val line = "W/ActivityTaskManager(1): Background activity launch blocked " + "x".repeat(600)
+        val state = LaunchState(front = "f", pid = null, tasks = "t", log = "l", screen = "s", fullLog = line)
+        assertEquals(line, launchFailureMessage(pkg, 1, state).lines().last())
     }
 }
