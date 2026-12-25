@@ -23,7 +23,6 @@ import java.time.Instant
 
 // trace: M2-213
 
-/** M2-213: the unanswered changes survive a restart, in ids only, and a file that fails never throws. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataStoreQueuedChangeStoreTest {
     @get:Rule val folder = TemporaryFolder()

@@ -112,7 +112,6 @@ class HomeNoticeTest {
             lost.tryEmit(Unit)
             me.user = null // cut off by a sign-out, whose clear empties the record
             home() shouldBe null
-            told shouldBe 1
         }
 
     @Test

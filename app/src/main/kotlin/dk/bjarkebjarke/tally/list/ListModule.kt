@@ -101,7 +101,6 @@ object ListStartModule {
         store: LastOpenedStore,
     ) = LastOpenedPrune(lists, store)
 
-    /** One record of the unanswered changes per process (M2-213), and one check of it. */
     @Provides
     @Singleton
     fun queuedRecord(

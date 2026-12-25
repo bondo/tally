@@ -19,7 +19,6 @@ import org.junit.Test
 
 // trace: M2-213 SYNC-02.7
 
-/** M2-213: a signed-in start checks once what an earlier process left unanswered, when the connection is there. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartLostAfterRestartTest {
     private val scope = TestScope()
