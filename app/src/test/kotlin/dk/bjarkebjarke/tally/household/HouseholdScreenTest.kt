@@ -17,6 +17,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -292,6 +293,34 @@ class HouseholdScreenTest {
         invited shouldBe 1
         compose.onNodeWithText("Revoke").performScrollTo().performClick()
         revoked shouldBe listOf("c1")
+    }
+
+    /** M2-312 (A-07): two invites of the same day are told apart by their place, and each button ends its own. */
+    @Test
+    @Config(qualifiers = "en")
+    fun eachRevokeButtonSaysWhichInviteItEnds() {
+        show(live.copy(invites = listOf(InviteRow("c1", 6), InviteRow("c2", 6))))
+        compose
+            .onNodeWithContentDescription("Revoke invite link 2 of 2, expires in 6 days")
+            .performScrollTo()
+            .performClick()
+        compose.onNodeWithContentDescription("Revoke invite link 1 of 2, expires in 6 days").assertExists()
+        revoked shouldBe listOf("c2")
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishRevokeButtonOfTheOnlyInviteHasNoNumber() {
+        show(live.copy(invites = listOf(InviteRow("c1", 1))))
+        compose.onNodeWithContentDescription("Tilbagekald invitationslink, udløber om 1 dag").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishRevokeButtonsOfTwoInvitesAreNumbered() {
+        show(live.copy(invites = listOf(InviteRow("c1", 3), InviteRow("c2", 1))))
+        compose.onNodeWithContentDescription("Tilbagekald invitationslink 1 af 2, udløber om 3 dage").assertExists()
+        compose.onNodeWithContentDescription("Tilbagekald invitationslink 2 af 2, udløber om 1 dag").assertExists()
     }
 
     @Test
