@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -38,6 +39,8 @@ private const val LIMIT_END = 1_800_000_000_000L
 // trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-06.3 LANG-01.1
 
 // trace: M1-48.2 AUTH-12.5
+
+// trace: M2-312 HH-02.3
 
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -295,6 +298,21 @@ class HouseholdScreenTest {
     fun aMessageShowsUnderTheMembers() {
         show(live.copy(message = HouseholdMessage.NeedsConnection))
         compose.onNodeWithText("This needs a connection").assertExists()
+    }
+
+    /** M2-312 (A-02): with a household of four the end of the page is off screen; the error must still be seen. */
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp-xhdpi")
+    fun anErrorOfAFullHouseholdIsOnTheScreenWithoutScrolling() {
+        val others = listOf(HouseholdMember("mikkel", "Mikkel"), HouseholdMember("bo", "Bo"))
+        show(
+            live.copy(
+                members = live.members + others,
+                invites = listOf(InviteRow("c1", 6), InviteRow("c2", 1)),
+                message = HouseholdMessage.RevokeFailed,
+            ),
+        )
+        compose.onNodeWithText("The invite could not be revoked. Try again.").assertIsDisplayed()
     }
 
     @Test
