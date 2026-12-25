@@ -3,5 +3,5 @@
 # A legitimate edit of one of them updates its line in the same reviewed tooling PR.
 46d5fd1175334beb5fd02e7c9b2028127b51f2867ddb8a69cb6cf7adca9ff17a  scripts/mark-ready.sh
 8fbb1e07e55c3ae4522daa907b06373fb7d55f11924cb6936a39055b184ad8be  scripts/update-branch.sh
-1c051804a4a0e311d28fbd30e348bde67e601ad20ab5d1c6bd74e96028b49160  scripts/merge_ready.py
+9275c1e1c29c9c6689593e0a3bc5585aac5595dd9815e444a1d5ca5bc491c93b  scripts/merge_ready.py
 35190f42ffe779d2b8412a3515ab09c0da66a61c17d5d87bb7067832ba3e5585  scripts/repo_slug.py
