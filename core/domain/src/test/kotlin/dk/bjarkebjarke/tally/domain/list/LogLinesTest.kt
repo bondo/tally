@@ -98,9 +98,9 @@ private fun world(rnd: Random): List<LoggedChange> {
                 n,
                 if (n < 3 && rnd.nextInt(4) == 0) null else at,
                 what,
-                if (rnd.nextInt(8) == 0) Who.Nobody else Who.Me,
-                if (rnd.nextInt(12) == 0) StepMark.Undo else null,
-            )
+                listOf(Who.Me, Who.Me, Who.Me, Who.Me, Who.Me, Who.Me, Who.Nobody, Who.Member("anna")).random(rnd),
+                if (rnd.nextInt(12) == 0) listOf(StepMark.Undo, StepMark.Redo).random(rnd) else null,
+            ).copy(logId = if (rnd.nextBoolean()) "a" else "b")
         if (rnd.nextInt(15) == 0) made.unnamedItem() else made
     }.sortedByDescending { it.entry.at ?: Instant.MAX }
 }
@@ -354,9 +354,18 @@ class LogLinesTest :
                     run.lines.take(old.size) shouldBe old
                     tail.forEach {
                         when (it) {
-                            is LogRow.Single -> it.who shouldBe run.who
-                            is LogRow.Run -> (it.who to it.kind) shouldBe (run.who to run.kind)
-                            is LogRow.Day, is LogRow.OnlyYou -> error("a heading changed: $it")
+                            is LogRow.Single -> {
+                                it.who shouldBe run.who
+                            }
+
+                            is LogRow.Run -> {
+                                (it.who to it.kind) shouldBe (run.who to run.kind)
+                                it.complete shouldBe false
+                            }
+
+                            is LogRow.Day, is LogRow.OnlyYou -> {
+                                error("a heading changed: $it")
+                            }
                         }
                     }
                 }
