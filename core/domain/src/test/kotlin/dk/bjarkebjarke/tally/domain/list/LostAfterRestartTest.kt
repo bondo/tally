@@ -232,13 +232,13 @@ class LostAfterRestartTest :
                         }
                     val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
                     val record = QueuedRecord(slow, scope)
-                    record.queued("l", "j", Wanted())
+                    record.queued("l", "i", Wanted()) // in place of the earlier one
                     runCurrent() // it is being written, and what follows waits for it
                     if (end == "an end before it") scope.cancel()
                     val left = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.left() } }
                     val cleared = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.clear() } }
                     if (end == "an end after it") scope.cancel()
-                    left.await().map { it.id } shouldBe listOf("earlier/1")
+                    left.await().map { it.id } shouldBe if (end == "no end") emptyList() else listOf("earlier/1")
                     cleared.await() shouldBe true
                     delay(5) // a change that did not go first would be written by now
                     store.changes shouldBe emptyList()
