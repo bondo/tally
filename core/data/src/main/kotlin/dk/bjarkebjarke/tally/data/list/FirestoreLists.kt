@@ -24,10 +24,12 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListKind
-import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.ListsOverview
+import dk.bjarkebjarke.tally.domain.list.OverviewReads
+import dk.bjarkebjarke.tally.domain.list.QueryRead
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -71,35 +73,42 @@ class FirestoreLists internal constructor(
         session: FirestoreSession,
     ) : this(session, FirebaseAuth.getInstance(), FirestoreCurrentMembership(session))
 
+    private val reads = OverviewReads()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun overview(): Flow<List<TallyList>?> =
+    override fun overview(): Flow<ListsOverview?> =
         membership.current().flatMapLatest { user ->
             if (user == null) {
-                flowOf(emptyList())
+                flowOf(ListsOverview(emptyList()))
             } else {
-                val own = listener(OWN) { it.whereEqualTo(CREATED_BY, user.uid) }
+                val own = listener(OWN, "$OWN/${user.uid}") { it.whereEqualTo(CREATED_BY, user.uid) }
                 val shared =
-                    user.householdId?.let { hid -> listener(SHARED) { it.whereEqualTo(SHARED_WITH, hid) } }
-                        ?: flowOf(emptyList())
-                combine(own, shared, ListOverview::readable)
+                    user.householdId?.let { hid ->
+                        listener(SHARED, "$SHARED/$hid") { it.whereEqualTo(SHARED_WITH, hid) }
+                    } ?: flowOf(null)
+                combine(own, shared, reads::overview)
             }
         }
 
     /**
-     * One query's lists; null when the listener failed (access lost, or a server error) or a sign-out terminated the
-     * instance: it then says no more. [key] is one per query: every registration of it reads the same copy, so a later
-     * one overwrites what an earlier one left (a detach keeps a pending write seen, L19), and one's close never erases
-     * another's.
+     * One query's reads; a failed one (access lost, a server error, or a sign-out terminated the instance) has no
+     * lists, and the listener then says no more. [key] is one per query: every registration of it reads the same copy,
+     * so a later one overwrites what an earlier one left (a detach keeps a pending write seen, L19), and one's close
+     * never erases another's. [read] names the query of this user or household, for its mark.
      */
     private fun listener(
         key: String,
+        read: String,
         query: (Query) -> Query,
-    ): Flow<List<TallyList>?> =
+    ): Flow<QueryRead> =
         session
             .reportedSnapshots(key, QuerySnapshot::getMetadata) {
                 query(session.firestore().collection(LISTS)).addSnapshotListener(MetadataChanges.INCLUDE, it)
-            }.map<QuerySnapshot, List<TallyList>?> { it.documents.mapNotNull(ListDocs::toList) }
-            .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
+            }.map { QueryRead(read, it.documents.mapNotNull(ListDocs::toList), !it.metadata.isFromCache) }
+            .catch { error ->
+                if (error !is FirebaseFirestoreException) throw error
+                emit(QueryRead(read, null, fromServer = false))
+            }
 
     override suspend fun create(
         kind: ListKind,
