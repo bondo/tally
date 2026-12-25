@@ -70,7 +70,6 @@ fun OpenListScreenNoOps(
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
-    onStep: (Boolean) -> Unit = {},
 ) = OpenListScreen(
     state,
     onBack,
@@ -84,7 +83,6 @@ fun OpenListScreenNoOps(
     onPin,
     onUndo,
     onDismissNotice,
-    onStep,
     modifier,
     banner,
     snackbar,

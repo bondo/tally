@@ -5264,14 +5264,36 @@ notes = "area:sync-merge. Split from M3-04.2 for size (about 210 lines). A new t
 
 [[task]]
 id = "M3-05"
+title = "UI, step 1: androidTest of Undo and Redo"
+milestone = "M3"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-05.2"]
+notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed; never run on a device. ITEM-06.1, ITEM-07.1"
+
+[[task]]
+id = "M3-05.1"
+title = "UI, step 1: the texts and buttons of Undo and Redo"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M3-04.2", "M3-O4", "M2-170", "M2-170.1"]
+notes = "Not on a screen yet. Wireframes 46 to 49, flow.md 5.1"
+
+[[task]]
+id = "M3-05.2"
 title = "UI, step 1: Undo and Redo on the open list"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M3-04.2", "M3-O4", "M2-170", "M2-170.1"]
-notes = "Calls ItemSteps.close (M3-04.3) when the screen leaves the list. Files of open PRs #1256, #1308, #1309, #1330 and #1331 (OpenListScreen, strings): start after they merge, and after M2-170.1, which changes the same screen. As the approved wireframe: the buttons, off when there is nothing to do and absent on a read-only list, the messages for what was undone and for a step someone else changed since, en and da, TalkBack labels. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. An androidTest step on the M2-57 harness. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label"
+depends_on = ["M3-05.1"]
+notes = "Branch m3/undo-redo-wiring-05-2. From 70d12ed: OpenListViewModel, Screen, Route, ItemFilterChips, NoOpCallbacks, UndoRedoScreenTest, ScreenshotTest cases; calls ItemSteps.close on leaving. A tap keeps a SYNC-02 message, then says nothing. Needs-a-connection and conflict texts: M3-18. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. Goldens last (golden-update is the orchestrator's): the editable open-list ones change (two buttons), 6 new OpenListUndone_*; wireframes 46, 47"
 
 [[task]]
 id = "M3-06"

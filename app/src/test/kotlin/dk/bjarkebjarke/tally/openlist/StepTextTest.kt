@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// trace: M3-05 ITEM-06.1 ITEM-07.1
+// trace: M3-05.1 ITEM-06.1 ITEM-07.1
 
 private val heart = ItemValues(ItemFields("Heart"), have = false, createdAt = null)
 
@@ -29,7 +29,7 @@ private fun edit(
     to: ItemFields,
 ) = done(HistoryChange.Edit(from, to), from.name)
 
-/** M3-05: every message of flow.md 5.1 that step 1 can give, in both languages. */
+/** M3-05.1: every message of flow.md 5.1 that step 1 can give, in both languages. */
 @RunWith(RobolectricTestRunner::class)
 class StepTextTest {
     @get:Rule
