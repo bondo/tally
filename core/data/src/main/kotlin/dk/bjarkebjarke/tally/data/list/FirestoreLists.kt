@@ -51,8 +51,9 @@ import java.time.Instant
  *
  * Create and rename are queued and not awaited: offline they would never answer, and the change shows at once (M2.md
  * L4); [ListCommits] follows one the rules deny. Delete queues its flag the same way, so
- * the list leaves the overview at once, then awaits it and runs [ListDeletePass], which [ListDeleteResume] runs on
- * every flagged list (at each signed-in start from M2-21.2); share and stop sharing await their write (SYNC-03).
+ * the list leaves the overview at once, then awaits it and runs [ListDeletePass] ([ListDelete], which also follows a
+ * refused flag), which [ListDeleteResume] runs on every flagged list (at each signed-in start from M2-21.2); share and
+ * stop sharing await their write (SYNC-03).
  */
 class FirestoreLists internal constructor(
     private val session: FirestoreSession,
@@ -193,11 +194,19 @@ class FirestoreLists internal constructor(
         val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
         val snapshot = user?.let { visible(listId) }
         val document = snapshot?.reference ?: if (refused) session.list(listId) else null
-        return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
-            ListDeletion.ReadOnly // M2-80: nothing queued
-        } else {
-            if (document != null) commits.deleted(listId)
-            ListWrites.flagged(document, afterStep)
+        return when {
+            snapshot != null && ListDocs.toList(snapshot)?.editable == false -> {
+                ListDeletion.ReadOnly // M2-80: nothing queued
+            }
+
+            user == null || document == null -> {
+                ListDeletion.Failed
+            }
+
+            else -> {
+                commits.deleted(listId)
+                ListDelete(document, user.uid, session, auth, afterStep).run()
+            }
         }
     }
 

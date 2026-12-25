@@ -43,8 +43,12 @@ internal class LostElsewhere(
      */
     private val known = mutableSetOf<String>()
 
+    /** The lists the user deleted here and has not opened since. */
+    private val deletedHere = mutableSetOf<String>()
+
     fun opened(listId: String) {
         known -= listId
+        deletedHere -= listId
     }
 
     /** The list [listId] is lost: said once, however many of its unsent changes are denied after it. */
@@ -55,7 +59,12 @@ internal class LostElsewhere(
     /** The user deletes the list [listId] here: its loss is not told of, but other late denials are (#920). */
     fun deletedHere(listId: String) {
         known += listId
+        deletedHere += listId
     }
+
+    /** [denial] is of the user's own delete of a list, which can still be leaving the screen (M2-324). */
+    fun isOfDelete(denial: ItemDenial): Boolean =
+        denial.itemId == null && denial.kind == DeniedWrite.Rejected && denial.listId in deletedHere
 
     fun denied(denial: ItemDenial) {
         when (denial.kind) {

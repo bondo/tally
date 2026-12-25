@@ -437,7 +437,7 @@ internal fun FirestoreSession.follows(
 ): Boolean = (read.isSuccessful || read.exception.isDenial()) && current(auth, uid, db)
 
 /** Whether [uid] is still signed in, on the same instance [db]: no sign-out came between. */
-private fun FirestoreSession.current(
+internal fun FirestoreSession.current(
     auth: FirebaseAuth,
     uid: String,
     db: FirebaseFirestore,

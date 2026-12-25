@@ -221,8 +221,8 @@ interface Items {
      * The lost changes the user is told of ([ItemDenial], M2-20.2.1): the denied writes, each once it is classified,
      * and a [save] answered [ItemSave.Removed] (M2-128.3); hot, so a denial while nobody collects is not kept. One per
      * denied batch, so several queued writes on one list tell of several: the open list shows one message per kind
-     * (M2-33), the home one per kind, or per name, for all other lists (M2-128.1, M2-266). The new lists and renames of
-     * [Lists] denied too come here (M2-128.2).
+     * (M2-33), the home one per kind, or per name, for all other lists (M2-128.1, M2-266). The new lists, renames
+     * and deletes of [Lists] denied too come here (M2-128.2, M2-324).
      */
     val denials: Flow<ItemDenial>
 

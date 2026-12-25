@@ -257,7 +257,9 @@ class OpenListViewModel(
             items.denials.collect { denial ->
                 // V4 (M2-79): a change the live rules rejected may mean the app is too old: the update gate reads again
                 if (denial.kind == DeniedWrite.Rejected) work.rechecks.ask()
-                if (denial.listId != request.value?.id) return@collect elsewhere.denied(denial)
+                if (denial.listId != request.value?.id || elsewhere.isOfDelete(denial)) {
+                    return@collect elsewhere.denied(denial)
+                }
                 when (denial.kind) {
                     DeniedWrite.ItemRemoved -> {
                         forHome.say(info, OpenListNotice.ItemRemoved, seenNames.notice(denial))
