@@ -39,7 +39,6 @@ import java.time.Instant
 
 // trace: M2-269.1.2 LIST-01.9 LIST-01.10 LIST-01.11 LIST-01.12 LIST-01.13 LIST-01.14 LIST-01.15
 
-/** M2-269.1.2: when the view model shows the notice that some lists could not be loaded, and how a retry ends. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListsPartialNoticeTest {
     private val lists = FakeLists("sam", "h1")
@@ -105,8 +104,10 @@ class ListsPartialNoticeTest {
             lists.householdUnreadable = false
             model.shown(false)
             advanceTimeBy(6_000)
+            model.deletedHere("a") // half read with nothing left is the full error (LIST-01.13)
+            state().run { failed to partialNotice } shouldBe (true to null)
             model.shown(true)
-            state().partialNotice shouldBe null
+            state().run { failed to partialNotice } shouldBe (false to null)
         }
 
     @Test
@@ -137,14 +138,14 @@ class ListsPartialNoticeTest {
         runTest(main) {
             halfRead()
             val state = model().second
-            state().partialNotice.shouldNotBeNull()
+            val first = state().partialNotice.shouldNotBeNull().told
             notices.notice = HouseholdNotice.HouseholdDeleted(null)
             state().partialNotice shouldBe null
             notices.acknowledge(HouseholdNotice.HouseholdDeleted(null))
             state().partialNotice shouldBe null
             lists.householdId = "h2"
             me.user = CurrentUser("sam", "h2")
-            state().partialNotice.shouldNotBeNull()
+            state().partialNotice.shouldNotBeNull().told shouldNotBe first
         }
 
     @Test
@@ -166,7 +167,6 @@ class ListsPartialNoticeTest {
     @Test
     fun aRetryThatGetsNoServerAnswerEndsAfterTenSecondsOrOneWithoutANetwork() =
         runTest(main) {
-            seed("a")
             lists.ownUnreadable = true
             seed("b", by = "anna", shared = "h1")
             val (model, state) = model()
@@ -174,6 +174,8 @@ class ListsPartialNoticeTest {
             lists.ownUnreadable = false
             lists.fromPhone = true // the phone's copy is no answer
             model.retry()
+            advanceTimeBy(500)
+            model.retry() // a second tap waits its own 10 s
             advanceTimeBy(9_999)
             state().partialNotice?.retrying shouldBe true
             advanceTimeBy(1)
@@ -203,6 +205,7 @@ class ListsPartialNoticeTest {
         runTest(main) {
             halfRead()
             val check = CompletableDeferred<Unit>().also { notices.check = it }
+            notices.heldQuiet = true // the overview that ends the check arrives before the check's notice
             val state = model(RefusalCheckedLists(lists, notices, backgroundScope)).second
             state()
             notices.notice = HouseholdNotice.Removed(null)
@@ -237,9 +240,6 @@ class ListsPartialNoticeTest {
             model.shown(false)
             advanceTimeBy(6_000)
             me.user = CurrentUser("sam", "h2") // another household's failed read says nothing here
-            state().partialNotice shouldBe null
-            me.user = CurrentUser("sam", "h1")
-            model.deletedHere("a") // half read with nothing left is the full error (LIST-01.13)
             state().partialNotice shouldBe null
         }
 }
