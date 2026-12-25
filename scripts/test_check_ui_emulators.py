@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_jobs_fixture as fixture  # noqa: E402  # justified: must follow the sys.path insert above
 import check_ui_emulators as c  # noqa: E402  # justified: must follow the sys.path insert above
+import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
 import coverage_impact  # noqa: E402  # justified: must follow the sys.path insert above
 import yaml_load  # noqa: E402  # justified: must follow the sys.path insert above
 
@@ -185,7 +186,7 @@ class Wiring(unittest.TestCase):
     # trace: M2-242.1
     def test_a_failed_part_uploads_the_logcat_of_every_output_directory_it_runs(self) -> None:
         # Read from the real workflow, not from EXPECTED_PART: a module added to a part must add its logcat too.
-        _name, text, _placed = c.ci_jobs.find(c.ci_jobs.read(ROOT), "ui-part")
+        _name, text, _placed = ci_jobs.find(ci_jobs.read(ROOT), "ui-part")
         job = yaml_load.safe_load(text)["jobs"]["ui-part"]
         uploads = [s for s in job["steps"] if s.get("name") == "connected test reports"]
         self.assertEqual([s.get("if") for s in uploads], ["failure()"])
