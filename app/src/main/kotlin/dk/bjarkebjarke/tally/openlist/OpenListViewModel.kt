@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
@@ -24,6 +25,7 @@ import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
+import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
@@ -92,7 +94,10 @@ sealed interface OpenListUiState {
     ) : OpenListUiState
 }
 
-/** A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05). */
+/**
+ * A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05) or of
+ * a tap on Undo or Redo (M3-05).
+ */
 sealed interface OpenListNotice {
     /** [item] was removed from this phone: shown with Undo. */
     data class Removed(
@@ -320,16 +325,17 @@ class OpenListViewModel(
 
     /**
      * Takes back ([redo]: puts on again) my newest change of the list shown (ITEM-06, ITEM-07). The tap replaces the
-     * message of an earlier tap or pin at once, and the Undo of a removal, which takes back the same removal as this
-     * button. A message of something lost is not replaced (SYNC-02), so the step is then not said.
+     * message of an earlier tap or pin at once. The snackbar of a removal stays, unless the step puts that item back
+     * (flow.md 5.1). A message of something lost is not replaced (SYNC-02), so the step is then not said.
      */
     fun step(redo: Boolean) {
         val asked = request.value ?: return
-        undoable.value = null
         info.update { it.takeIf { shown -> shown !is OpenListNotice.Here } }
         viewModelScope.launch {
             val step = if (redo) items.steps.redo(asked.id) else items.steps.undo(asked.id)
-            if (step.said && request.value == asked) {
+            if (request.value != asked) return@launch
+            if (undoable.value?.let(step::putsBack) == true) undoable.value = null
+            if (step.said) {
                 val message = OpenListNotice.Stepped(step, redo, ++taps)
                 info.update { if (it == null || it is OpenListNotice.Here) message else it }
             }
@@ -524,6 +530,12 @@ private fun Pinning.notice(pinned: Boolean): OpenListNotice.OfPin? =
 /** Whether a message says what came of the tap: the rest leave nothing to say. */
 private val ItemStep.said: Boolean
     get() = this is ItemStep.Done || this is ItemStep.ChangedSince || this == ItemStep.ListFull
+
+/** Whether this step put [removed] back, so the snackbar of its removal has nothing left to undo. */
+private fun ItemStep.putsBack(removed: ListItem): Boolean {
+    val added = (this as? ItemStep.Done)?.change as? HistoryChange.Add ?: return false
+    return added.item.fields == removed.fields && added.item.have == removed.have
+}
 
 private const val STOP_TIMEOUT_MS = 5_000L
 

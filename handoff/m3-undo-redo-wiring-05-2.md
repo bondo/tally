@@ -25,7 +25,14 @@ Expected (compared before the merge of `main`), 39 files:
 - The failing-test commit also holds the screen's `onStep` and buttons: the pre-commit hook compiles the tests.
 
 ## Open findings
-- none
+- none above nit
+
+## For the PR body
+- `scripts/verify.sh --fast` on 2bd0491: all steps passed, 1008 s wall-clock. Unit tests: the `OpenList*`, `Step*Test` and
+  `UndoRedoScreenTest` classes passed at the head; the full unit run is CI's `unit` job. No full local run.
+- Self-review (verifier): 2 minors, both fixed (the snackbar of a removal stays on an unrelated step; more screen tests;
+  an answer arriving after the list was left has no test of its own). Nits not changed: `said` and the null branch of
+  `stepText` state one rule twice; `listState()` is now part of `uiState`; ITEM-06.7 and .8 are not tagged.
 
 ## Waiting on the owner
 - none
