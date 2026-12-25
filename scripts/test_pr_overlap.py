@@ -275,6 +275,24 @@ class Order(Base):
         self.main({PLAN: edit(35), TASKS: edit(35)})
         self.assertEqual(self.order(), (0, [(1, "as it is"), (2, "as it is")]))
 
+    def test_only_the_prs_merged_before_are_named(self) -> None:
+        for number, line in ((1, 2), (2, 20), (3, 35)):
+            self.pr(number, {"a.txt": edit(line)})
+        second, third = "update first: shares files with #1", "update first: shares files with #1, #2"
+        self.assertEqual(self.order(), (2, [(1, "as it is"), (2, second), (3, third)]))
+
+    def test_a_conflict_with_main_without_a_shared_name_needs_an_update(self) -> None:
+        self.pr(1, {"x/y": "a directory\n"})
+        self.main({"x": "a file\n"})
+        self.assertEqual(self.order(), (1, [(1, "update first: conflicts with main")]))
+
+    def test_a_pr_that_main_and_an_earlier_pr_both_hold_back_names_both(self) -> None:
+        self.pr(2, {"b.txt": edit(20, "two")})
+        self.pr(1, {"a.txt": edit(30), "b.txt": edit(20, "one")})
+        self.main({"a.txt": edit(2)})
+        why = "update first: shares files with main, conflicts with #2"
+        self.assertEqual(self.order(), (1, [(2, "as it is"), (1, why)]))
+
 
 class Largest(unittest.TestCase):
     def test_every_graph_of_five_prs_gets_a_largest_set_without_a_pair(self) -> None:
