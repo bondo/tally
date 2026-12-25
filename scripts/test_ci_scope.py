@@ -1763,6 +1763,12 @@ class LintConfigGradleScope(unittest.TestCase):
                 jobs[job]["steps"].append({"run": run})
                 self.assertEqual(self.lint_config_reads(jobs), {(job, name)})
 
+    def test_a_gate_input_that_names_one_is_seen(self):
+        inputs = ["scripts/lint_python.sh", "scripts/test_lint_python.py"]  # one read as plain text, one as code; both name both
+        with mock.patch.object(self, "gate_inputs", return_value=inputs):
+            reads = self.lint_config_reads(yaml_load.safe_load(ci_text())["jobs"])
+        self.assertEqual(reads, {(p, name) for p in inputs for name in LINT_CONFIGS})
+
     def test_a_script_that_a_gate_step_names_is_read(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]
         jobs["selftests"]["steps"].append({"run": "scripts/lint_python.sh"})
