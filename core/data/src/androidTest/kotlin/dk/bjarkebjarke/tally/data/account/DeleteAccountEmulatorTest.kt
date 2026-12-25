@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -367,16 +368,14 @@ class DeleteAccountEmulatorTest {
         )
     }
 
-    /** Signed out; the Auth user and users doc of [uid] and each of [paths] are gone, read with the rules off. */
-    private suspend fun HouseholdsEmulatorTest.assertGone(
+    /** Signed out; the Auth user and users doc of [uid] and each of [paths] are gone, read past the rules. */
+    private fun HouseholdsEmulatorTest.assertGone(
         uid: String,
         paths: List<String> = emptyList(),
     ) {
         assertNull(auth.currentUser)
         assertFalse(uid, AuthEmulator.accountExists(uid))
-        withoutRules {
-            for (path in listOf("users/$uid") + paths) assertFalse(path, read(path).exists())
-        }
+        for (path in listOf("users/$uid") + paths) assertFalse(path, EmulatorAdminReads.exists(path))
     }
 
     /** [read] with allow-all rules, which a test of what is gone needs once nobody is signed in. */

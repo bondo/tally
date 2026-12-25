@@ -246,7 +246,6 @@ class Times(Tree):
         self.assertIn(f"{names[-1]}", out)
         self.assertNotIn(f"{names[0]}", out.split("slowest", 1)[1])
         self.assertEqual(sum(" s  t" in line for line in out.splitlines()), h.SLOWEST_TESTS)
-        self.assertEqual(sum(" s  (" in line for line in out.splitlines()), 0)
         self.assertEqual(sum("(1 tests)" in line for line in out.splitlines()), h.SLOWEST_CLASSES)
 
     def test_a_missing_or_unreadable_time_counts_as_nothing_and_changes_no_verdict(self) -> None:

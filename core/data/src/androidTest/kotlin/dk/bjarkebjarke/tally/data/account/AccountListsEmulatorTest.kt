@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -101,7 +102,7 @@ class AccountListsEmulatorTest {
         return List(count) { (items.add(listId, ItemFields("$name $it")) as ItemAdd.Added).id }.also { synced() }
     }
 
-    /** [block] with the rules off: another phone's write, or a read of what the server holds. */
+    /** [block] with the rules off: another phone's write. */
     private suspend fun <T> rulesOff(block: suspend () -> T): T {
         FirebaseEmulator.loadAllowAllRules()
         try {
@@ -118,17 +119,15 @@ class AccountListsEmulatorTest {
     ) = rulesOff { (fields?.let { db.document(path).update(it) } ?: db.document(path).delete()).await() }
 
     /** Each item's `createdBy` and `updatedBy` on the server, by id, past the rules; none when the list is gone. */
-    private suspend fun stored(listId: String): Map<String, List<String?>> =
-        rulesOff {
-            db.collection("lists/$listId/items").get(Source.SERVER).await().associate {
-                it.id to listOf(it.getString("createdBy"), it.getString("updatedBy"))
-            }
+    private fun stored(listId: String): Map<String, List<String?>> =
+        EmulatorAdminReads.ids("lists/$listId/items").associateWith { item ->
+            listOf("createdBy", "updatedBy").map { EmulatorAdminReads.stringField("lists/$listId/items/$item", it) }
         }
 
-    /** Whether [listId] is on the server, read past the rules. */
-    private suspend fun exists(listId: String) = rulesOff { on.read("lists/$listId").exists() }
+    /** Whether [listId] is on the server, read past the rules and the phone's Firestore. */
+    private fun exists(listId: String) = EmulatorAdminReads.exists("lists/$listId")
 
-    private suspend fun assertGone(listId: String) {
+    private fun assertGone(listId: String) {
         assertFalse(exists(listId))
         assertEquals(emptyMap<String, Any>(), stored(listId))
     }

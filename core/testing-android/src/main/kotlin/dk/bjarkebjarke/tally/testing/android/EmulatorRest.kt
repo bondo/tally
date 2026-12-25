@@ -42,20 +42,27 @@ object EmulatorRest {
         requireReachable(HOST, FIRESTORE_PORT, "Firestore")
     }
 
-    /** Replaces the Firestore emulator's rules with [rules] (the text of a `firestore.rules` file). */
+    private val rulesLoads = RulesLoads()
+
+    /**
+     * Replaces the Firestore emulator's rules with [rules] (the text of a `firestore.rules` file), unless this process
+     * sent that text last ([RulesLoads]).
+     */
     fun putRules(
         rules: String,
         port: Int = FIRESTORE_PORT,
-    ) = send(
-        "PUT",
-        URL("http://$HOST:$port/emulator/v1/projects/$PROJECT_ID:securityRules"),
-        JSONObject().put(
-            "rules",
-            JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
-        ),
-        "Loading rules",
-        Caller("Firestore"),
-    )
+    ) = rulesLoads.load(port, rules) {
+        send(
+            "PUT",
+            URL("http://$HOST:$port/emulator/v1/projects/$PROJECT_ID:securityRules"),
+            JSONObject().put(
+                "rules",
+                JSONObject().put("files", JSONArray().put(JSONObject().put("name", RULES_FILE).put("content", rules))),
+            ),
+            "Loading rules",
+            Caller("Firestore"),
+        )
+    }
 
     /**
      * Commits [writes] (REST `Write` objects, each naming its document by [document]) past the rules, as another
