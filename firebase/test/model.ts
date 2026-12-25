@@ -269,7 +269,7 @@ function startsOrder(x: At, lid: string): boolean {
     return keys && ids && startedAt === NOW && none && hand;
 }
 // The places after a move (M2-270.2.1, M2.md K1, K14): at most 4,000, each 1-50 letters or digits and no 0 at
-// the end, under an item id. (The rules also take "a,b" or true as a place; no case here writes one.)
+// the end, under an item id. (The rules also take true as a place; no case here writes one.)
 function validPlaces(placed: Value | undefined): boolean {
     const places = placed instanceof Places ? Object.entries(placed.of) : undefined;
     const valid = ([iid, place]: [string, string]): boolean =>
