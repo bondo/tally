@@ -39,7 +39,8 @@ class RefusedChangeAfterRestartTest {
         app.killProcess()
         network(on = true)
         EmulatorRest.commitAsAdmin(JSONObject().put("delete", item), idempotent = true)
-        app.returnToTask() // back on the open list, which says it
+        app.returnToTask()
+        app.text("Add item") // back on the open list, which says it
         val lost = By.text("Some changes could not be saved")
         checkNotNull(app.device.wait(Until.findObject(lost), LOST_MS)) { app.device.windowSummary() }
     }

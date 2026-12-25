@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
@@ -41,6 +42,7 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -84,7 +86,10 @@ class OpenListRouteTest {
     private val opened = FakeLastOpenedStore()
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val rechecks = UpdateRechecks()
-    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), OpenListWork(rechecks)) { 9_000L }
+    private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var told = 0
+    private val work = OpenListWork(rechecks, lost = lost) { told++ }
+    private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), work) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
 
@@ -525,6 +530,36 @@ class OpenListRouteTest {
         compose.waitForIdle()
         reading.cancel()
         reads shouldBe 1 // the first read only
+    }
+
+    // trace: M2-213 SYNC-02.7
+    @Test
+    fun whatARestartLostWaitsUntilNoSheetIsOverTheList() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText("Milk").performClick()
+        lost.tryEmit(Unit)
+        compose.mainClock.advanceTimeBy(20_000)
+        told shouldBe 0
+        sheet.close()
+        compose.mainClock.advanceTimeBy(20_000)
+        told shouldBe 1
+    }
+
+    @Test
+    fun aMessageThatEndsInTheBackgroundDoesNotTakeANewerOneWithIt() {
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        lost.tryEmit(Unit)
+        compose.waitForIdle()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.Rejected))
+        compose.mainClock.advanceTimeBy(20_000)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        compose.onNodeWithText("1 change could not be saved").assertIsDisplayed()
+        told shouldBe 1
     }
 
     // SYNC-02.4/02.5 outrank SYNC-02.6: a dropped change that comes with the loss of the list does not hide the loss.

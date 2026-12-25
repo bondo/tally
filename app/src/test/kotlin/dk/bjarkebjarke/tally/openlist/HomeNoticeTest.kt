@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -13,6 +14,7 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -84,8 +86,8 @@ class HomeNoticeTest {
         return home()
     }
 
-    private fun TestScope.openList() {
-        items.seed(list())
+    private fun TestScope.openList(vararg rows: ListItem) {
+        items.seed(list(), rows.toList())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         model.open("l1")
     }
@@ -136,38 +138,29 @@ class HomeNoticeTest {
 
     /** R1-03 of #1496: a start that Android restores is back on the open list, not on the home. */
     @Test
-    fun changesLostOverARestartAreToldOnTheOpenListOnceAndAfterItsOtherMessages() =
+    fun changesLostOverARestartAreToldOnceOnTheOpenListOrTheHomeAfterOtherMessagesAndBeforeAnUndo() =
         runTest {
-            openList()
+            openList(ListItem("1", "Milk", false, null, null, "sam", Instant.EPOCH, Instant.EPOCH, "sam"))
+            model.remove("1")
             denied(DeniedWrite.Rejected, "l1")
             lost.tryEmit(Unit)
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
             model.dismissNotice()
-            model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
+            model.notice.value shouldBe OpenListNotice.ChangesLost
             denied(DeniedWrite.Rejected, "l1") // goes ahead of it, not in its place
             lost.tryEmit(Unit) // found again, as the app came to the front
             model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
             model.dismissNotice()
             model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
             model.dismissNotice()
-            model.notice.value to told shouldBe (null to 1)
-            model.close()
-            home() shouldBe null
-        }
-
-    @Test
-    fun changesLostOverARestartFollowTheUserBetweenTheListAndTheHomeUntilShownToTheEnd() =
-        runTest {
-            openList()
+            model.notice.value.shouldBeInstanceOf<OpenListNotice.Removed>()
+            told shouldBe 1
             lost.tryEmit(Unit)
-            model.close()
+            model.close() // not shown to its end: the home says it, or the list opened next
             model.notice.value to home() shouldBe (null to OpenListNotice.ChangesLost)
             model.open("l1")
-            model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
-            model.close()
-            lost.tryEmit(Unit)
-            home() shouldBe OpenListNotice.ChangesLost
-            next() to told shouldBe (null to 1)
+            model.dismissNotice()
+            home() to told shouldBe (null to 2)
         }
 
     @Test
