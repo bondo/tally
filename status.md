@@ -14,7 +14,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 52/56 (92%) | 4 |
-| MO | Owner backlog | 20/35 (57%) | 15 |
+| MO | Owner backlog | 21/35 (60%) | 14 |
 
 ## M0 Foundation and process
 
@@ -1017,7 +1017,6 @@ flowchart LR
     n54["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n55["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n56["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
-    n57["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::ext
     n54 --> n1
     n55 --> n1
     n3 --> n2
@@ -1089,7 +1088,6 @@ flowchart LR
     n36 --> n49
     n49 --> n50
     n38 --> n50
-    n57 --> n50
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1561,7 +1559,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 20/35 done (57%), 15 open.
+**Progress:** 21/35 done (60%), 14 open.
 
 ### Tasks
 
@@ -1596,7 +1594,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O22 | Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… | owner to-do | M2-78 | owner |  |
 | MO-O24 | Approve the pinned-list line of the privacy text (en, da) | done | M2-197.2 | owner |  |
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
-| MO-O35 | Approve the archived-list words of the privacy text (en, da) | owner to-do | M2-199.2 | owner | [#1531](https://github.com/bondo/tally/issues/1531) |
+| MO-O35 | Approve the archived-list words of the privacy text (en, da) | done | M2-199.2 | owner |  |
 | MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
@@ -1622,10 +1620,9 @@ flowchart LR
     n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n11["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
-    n13["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::owner
-    n14["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
+    n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n2 --> n5
-    n14 --> n6
+    n13 --> n6
     n7 --> n9
     n8 --> n9
     n5 --> n10
@@ -1718,4 +1715,4 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
 - **task** M2-199.1: waits on M2-199, M2-197.1
-- **task** M2-199.3: waits on M2-199.1, M2-197.3, MO-O35
+- **task** M2-199.3: waits on M2-199.1, M2-197.3
