@@ -24,6 +24,10 @@ data class OtherSide(
 ) {
     /** Nothing of theirs is left to show. */
     val isEmpty get() = changed.isEmpty() && have == null
+
+    /** What it says something about, null for the check, and the item with that. */
+    val theirs: Set<ItemField?> get() = if (have == null) changed else changed + null
+    val item get() = ItemValues(fields, have ?: false, createdAt = null)
 }
 
 /** The other side of a conflict (M3.md H3), and what the two steps of its Undo reverse (H5). */
@@ -113,44 +117,6 @@ internal object Conflicts {
     /** My phone had seen [entry] on the server when I made this one. */
     fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
 
-    /** What the step that shows [side] reverses on the item as I [left] it: its Undo writes the other version. */
-    fun other(
-        left: ItemFields,
-        side: OtherSide,
-    ) = HistoryChange.Edit(left.with(side.changed, side.fields), left)
-
-    /**
-     * What a part of the step of a removal that shows [side] reverses on the item as I [left] it: while it is [gone],
-     * that, with the other version, so its Undo brings the item back with it. Else the name and years, or the [check].
-     */
-    fun back(
-        left: ItemValues,
-        gone: HistoryChange.Remove?,
-        side: OtherSide,
-        check: Boolean,
-    ): HistoryChange? {
-        val shown = left.copy(fields = left.fields.with(side.changed, side.fields), have = side.have ?: left.have)
-        return when {
-            gone != null -> gone.copy(item = shown).takeIf { !check }
-            check -> HistoryChange.SetHave(left.have).takeIf { shown.have != left.have }
-            else -> other(left.fields, side)
-        }
-    }
-
-    /**
-     * What the step below it reverses, once [side] is shown: its Undo gives the values from before both, of the fields
-     * that someone else wrote and of those that [edit] still has on the list, [there]. What I wrote myself has its own
-     * step.
-     */
-    fun before(
-        edit: HistoryChange.Edit,
-        side: OtherSide,
-        there: Set<ItemField>,
-    ): HistoryChange.Edit {
-        val after = edit.after.with(side.changed, side.fields)
-        return HistoryChange.Edit(after.with(there + side.changed - side.mine, edit.before), after)
-    }
-
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
     private const val GONE = ""
 }
@@ -164,7 +130,7 @@ internal fun HistoryChange.written(): Set<ItemField?> =
     }
 
 /** The value of [field]; null is the check. */
-private operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
+internal operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
 
 /** This item after [change]; after a removal as it was removed. */
 internal fun ItemValues.after(change: HistoryChange): ItemValues =

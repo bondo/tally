@@ -4,11 +4,10 @@ import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
 
 /**
  * [mine], my entries in order, folded into the two stacks of [History.stacks]. An edit in conflict has two steps on the
- * undo stack, [ConflictHalf.Other] above [ConflictHalf.Before] (M3.md H5), and is still one change for an Undo or Redo
- * without a half, made before my phone had seen the other version: that one leaves the two steps where they are.
- * A removal in conflict has only the first, in two parts, as one write cannot do both once an Undo without a half has
- * brought the item back: its name and years, and below that its check ([Key.check]). While the item is gone, the first
- * part brings it back as a whole.
+ * undo stack, [ConflictHalf.Other] above [ConflictHalf.Before] (M3.md H5), and a removal in conflict only the first, or
+ * two of it. Which steps those are, and what they write, follows from how my entries about the change left the item and
+ * from what they have shown ([Conflict]); so an Undo or Redo made before my phone had seen the other version needs no
+ * rule of its own.
  */
 internal class StackFold(
     private val mine: List<HistoryEntry>,
@@ -22,212 +21,77 @@ internal class StackFold(
 
     /** The changes whose other version an Undo of mine has shown: my own log says so, also when nobody has looked. */
     private val shown = mine.filter { it.half == ConflictHalf.Other }.mapNotNull { it.undoes }.toSet()
-    private val sides = mutableMapOf<String, OtherSide>()
-
-    /** The last entry that removed the item, of each removal in conflict: the removal or its Redo. */
-    private val removals = mutableMapOf<String, HistoryEntry>()
+    private val conflicts = mutableMapOf<String, Conflict>()
 
     /** Each item as my entries left it; only the values that they wrote mean anything. */
     private val left = mutableMapOf<String, ItemValues>()
 
     /** My last entry so far that wrote each field of each item. */
     private val last = mutableMapOf<Pair<String, ItemField?>, HistoryEntry>()
-    private val undoable = LinkedHashMap<Key, HistoryStep>()
-    private val redoable = LinkedHashMap<Key, HistoryStep>()
 
-    /** Whether each change, or half of a conflict, stands or is undone. */
-    private val stands = mutableMapOf<Key, Boolean>()
+    /** By change; one in conflict stays, as its steps come from [conflicts]. */
+    private val undoable = LinkedHashMap<String, HistoryStep>()
+    private val redoable = mutableListOf<Undone>()
 
-    /** The fields that each edit in conflict, or its last Redo without a half, wrote; none after such an Undo. */
-    private val there = mutableMapOf<String, Set<ItemField>>()
-
-    /** The fields of the other version of each edit that an Undo of mine has put on the list, till its Redo. */
-    private val put = mutableMapOf<String, Set<ItemField>>()
+    /** Whether each change without a conflict stands or is undone. */
+    private val stands = mutableMapOf<String, Boolean>()
 
     init {
         mine.forEach(::add)
     }
 
-    /**
-     * What the steps of a conflict write follows from the item as I left it, also after an Undo without a half. But the
-     * lower one, once it was put on again, reverses what that Redo wrote.
-     */
     val undo: List<HistoryStep>
         get() =
-            undoable.mapNotNull { (key, step) ->
-                val side = sides[key.id].takeIf { key.half != null } ?: return@mapNotNull step
-                val item = left.getValue(step.last.itemId)
-                if (key.id in removals) {
-                    val gone = last[step.last.itemId to null]?.change as? HistoryChange.Remove
-                    val back = Conflicts.back(item, gone, side, key.check) ?: return@mapNotNull null
-                    val plain = step.copy(half = null, reverses = back)
-                    return@mapNotNull if (side.isEmpty) plain else step.copy(reverses = back, by = side.by)
-                }
-                val now = item.fields
-                val edit = byId.getValue(key.id).change as HistoryChange.Edit
-                when {
-                    key.half == ConflictHalf.Other -> step.copy(reverses = Conflicts.other(now, side), by = side.by)
-                    step.last.half == ConflictHalf.Before -> step
-                    else -> step.copy(reverses = Conflicts.before(edit, put(key.id, now), there.getValue(key.id)))
-                }
+            undoable.flatMap { (id, step) ->
+                conflicts[id]?.undo(left.getValue(step.last.itemId)) ?: listOf(step)
             }
 
-    /** The Undo of a removal in conflict is reversed on the item as I left it, as my other phone may write a part. */
     val redo: List<HistoryStep>
         get() =
-            redoable.values.map { step ->
-                val now = HistoryChange.Add(left.getValue(step.last.itemId))
-                val other = step.id in removals && step.last.change is HistoryChange.Add && step.last.change != now
-                if (other) step.copy(reverses = now) else step
+            redoable.map { undone ->
+                val last = redoable.first { it.step.id == undone.step.id } === undone
+                conflicts[undone.step.id]?.redo(undone, last) ?: undone.step
             }
-
-    /** The other version of the edit [id] as far as I put it on the list, else what I [left] there (H4). */
-    private fun put(
-        id: String,
-        left: ItemFields,
-    ) = sides.getValue(id).let { it.copy(fields = left.with(put[id].orEmpty(), it.fields)) }
-
-    /** An Undo or Redo about [key] leaves [mine] of my edit on the list, or [theirs] of the other version. */
-    private fun leaves(
-        key: Key,
-        mine: Set<ItemField>,
-        theirs: Set<ItemField>,
-    ) {
-        when (key.half) {
-            null -> there[key.id] = mine
-            ConflictHalf.Other -> put[key.id] = theirs
-            ConflictHalf.Before -> Unit
-        }
-    }
 
     private fun add(entry: HistoryEntry) {
         val change = entry.change
         val start = ItemValues((change as? HistoryChange.Edit)?.after ?: ItemFields(""), have = false, createdAt = null)
         val id = entry.undoes ?: entry.redoes ?: entry.id
         if (id == entry.id) forget(entry)
-        left[entry.itemId] = (left[entry.itemId] ?: start).after(change)
+        val before = left[entry.itemId] ?: start
+        left[entry.itemId] = before.after(change)
         change.written().forEach { last[entry.itemId to it] = entry }
-        val wrote = change.written().filterNotNull().toSet()
-        val key = key(id, entry)
-        val step = step(id, entry)
+        val conflict = conflicts[id]
+        // An entry that wrote the whole item replaced all before it, so without a conflict only what is later counts.
+        val first = conflict?.from ?: byId[id].takeIf { change.written().size <= ItemField.entries.size }
+        val step = HistoryStep(id, entry, entry.half, first = first.takeIf { entry.half != null })
         when {
-            id in removals && change.written().size > ItemField.entries.size -> { // an add or a removal
-                whole(key, step)
-            }
-
-            entry.undoes != null -> {
-                if (stands[key] == true) {
-                    stands[key] = false
-                    leaves(key, mine = emptySet(), theirs = wrote)
-                    undoable -= key
-                    redoable[key] = step
-                }
-            }
-
-            entry.redoes != null -> {
-                if (stands[key] == false) {
-                    stands[key] = true
-                    leaves(key, mine = wrote, theirs = emptySet())
-                    redoable -= key
-                    redone(key, step)
-                }
-            }
-
-            else -> {
-                redoable.clear()
-                changed(key, step)
-            }
+            id == entry.id -> changed(step)
+            conflict == null -> plain(step)
+            entry.undoes != null -> conflict.undone(step, before, redoable)
+            else -> redone(conflict, entry)
         }
     }
 
-    /** An [entry] that wrote the whole item replaced all before it, so without a conflict only what is later counts. */
-    private fun step(
-        id: String,
-        entry: HistoryEntry,
-    ): HistoryStep {
-        val whole = entry.change is HistoryChange.Add || entry.change is HistoryChange.Remove
-        val first = removals[id] ?: byId[id].takeIf { !whole }
-        return HistoryStep(id, entry, entry.half, first = first.takeIf { entry.half != null })
+    /** An Undo or Redo of a change without a conflict; a second one is the same once more (H2). */
+    private fun plain(step: HistoryStep) {
+        val undone = step.last.undoes != null
+        if (stands[step.id] != undone) return
+        stands[step.id] = !undone
+        undoable -= step.id
+        redoable.removeAll { it.step.id == step.id }
+        if (undone) redoable += Undone(step, left.getValue(step.last.itemId)) else undoable[step.id] = step
     }
 
-    /** The step of [id] that [entry] is about. */
-    private fun key(
-        id: String,
-        entry: HistoryEntry,
-    ): Key {
-        // No conflict found (her log is gone, or nobody looked): a half stands for the change, which is one step then.
-        val half = entry.half.takeIf { id in sides }
-        return Key(id, half, check = half != null && entry.change is HistoryChange.SetHave)
-    }
-
-    /**
-     * An Undo or a Redo of a removal in conflict that wrote the whole item. An Undo that showed the other version
-     * leaves nothing of it to show, one without a half all of it, also when an Undo had shown it before. A Redo makes
-     * it one step again, a plain one if nothing of the other version [remains].
-     */
-    private fun whole(
-        key: Key,
-        step: HistoryStep,
-    ) {
-        val (id, entry) = key.id to step.last
-        val (item, parts) = Key(id, null) to parts(id)
-        val undone = entry.undoes != null
-        val shows = undone && key.half != null
-        if (stands[item] != undone && parts.none { stands[it] == shows }) return // the same once more (H2)
-        stands[item] = !undone
-        parts.forEach { stands[it] = !shows }
-        redoable -= redoable.keys.filter { it.id == id }.toSet()
-        if (undone) {
-            redoable[item] = step
-        } else {
-            removals[id] = entry
-            sides[id] = remains(id, entry)
-        }
-        if (shows || !undone) undoable -= parts.toSet()
-        val removal = HistoryStep(id, removals.getValue(id), ConflictHalf.Other)
-        if (!shows) parts.forEach { undoable.putIfAbsent(it, removal) }
-    }
-
-    /**
-     * The other version of the removal [id] without what someone else wrote between it and its Redo, [redo]: that is
-     * not their last value any more (H4).
-     */
-    private fun remains(
-        id: String,
-        redo: HistoryEntry,
-    ): OtherSide {
-        val log = logs.getValue(redo.itemId)
-        val since = log.subList(log.indexOf(null to byId.getValue(id)), log.indexOf(null to redo))
-        val wrote = since.filter { it.first != null }.flatMap { it.second.change.written() }.toSet()
-        val side = sides.getValue(id)
-        val changed = side.changed.filter { it !in wrote }.toSet()
-        return side.copy(changed = changed, have = side.have.takeIf { null !in wrote })
-    }
-
-    /** The two parts of the step of a removal in conflict, the lower one first. */
-    private fun parts(id: String) = listOf(true, false).map { Key(id, ConflictHalf.Other, check = it) }
-
-    /**
-     * A Redo without a half, made before the other version was shown, makes the edit my newest change again, and so its
-     * two steps; the one that shows the other version stays dropped if it was, unless the Redo wrote some of it (H4).
-     */
+    /** A Redo that counts makes the change in [conflict] my newest one again, with what is left of its steps. */
     private fun redone(
-        key: Key,
-        step: HistoryStep,
+        conflict: Conflict,
+        entry: HistoryEntry,
     ) {
-        if (key.half != null || Key(key.id, ConflictHalf.Other) !in undoable) {
-            undoable[key] = step
-            return
-        }
-        val halves = undoable.filterKeys { it.id == key.id }
-        undoable -= halves.keys
-        val wrote =
-            step.last.change
-                .written()
-                .any { it in sides.getValue(key.id).changed }
-        for ((of, old) in halves) {
-            val again = wrote || of.half == ConflictHalf.Before
-            undoable[of] = if (again) step.copy(half = of.half, first = byId[key.id]) else old
+        val landed = logs.getValue(entry.itemId).takeWhile { it.second != entry }
+        if (conflict.redone(entry, redoable, landed)) {
+            val id = conflict.write.id
+            undoable.remove(id)?.let { undoable[id] = it }
         }
     }
 
@@ -250,38 +114,209 @@ internal class StackFold(
                 .written()
                 .filterNotNull()
                 .filter { seen[it] != now[it] && last[entry.itemId to it]?.let { mine -> entry.saw(mine) } == true }
-                .toSet()
-        for ((id, side) in sides) {
-            if (byId.getValue(id).itemId != entry.itemId) continue
-            sides[id] = side.copy(changed = side.changed - (theirs - put[id].orEmpty()))
+        conflicts.values.filter { it.write.itemId == entry.itemId }.forEach {
+            it.replaced(
+                theirs.toSet().intersect(it.shows),
+            )
         }
     }
 
-    /** A new change of mine: one step, or the two of a conflict. */
-    private fun changed(
-        key: Key,
-        step: HistoryStep,
-    ) {
-        val (entry, edit) = step.last to step.last.change as? HistoryChange.Edit
-        val looked = others != null || key.id in shown
-        val side = if (looked) Conflicts.otherSide(entry, logs.getValue(entry.itemId)) else null
-        stands[key] = true
-        if (side == null) {
-            undoable[key] = step
-            return
-        }
-        sides[key.id] = side
-        if (edit == null) removals[key.id] = entry else there[key.id] = edit.fields
-        val halves = listOf(ConflictHalf.Before, ConflictHalf.Other).map { Key(key.id, it) }
-        for (of in if (edit == null) parts(key.id) else halves) {
-            stands[of] = true
-            undoable[of] = step.copy(half = of.half)
-        }
+    /** A new change of mine: one step, or those of a conflict. */
+    private fun changed(step: HistoryStep) {
+        val entry = step.last
+        val log = logs.getValue(entry.itemId)
+        val looked = others != null || step.id in shown
+        val side = if (looked) Conflicts.otherSide(entry, log) else null
+        redoable.clear()
+        stands[step.id] = true
+        undoable[step.id] = step
+        if (side != null) conflicts[step.id] = Conflict(entry, side, log.takeWhile { it.second != entry })
     }
-
-    private data class Key(
-        val id: String,
-        val half: ConflictHalf?,
-        val check: Boolean = false,
-    )
 }
+
+/** What my [write], an edit or a removal, replaced unseen, and how far my Undos and Redos of it have come. */
+private class Conflict(
+    val write: HistoryEntry,
+    private var side: OtherSide,
+    private val before: List<Pair<String?, HistoryEntry>>,
+) {
+    private val edit = write.change as? HistoryChange.Edit
+
+    /** The write, or its last Redo as a whole: what others wrote from here on stops its steps (H4). */
+    var from = write
+        private set
+
+    /** The item as my last entry about this change left it; [gone]: not there. */
+    private var now = ItemValues(edit?.after ?: ItemFields(""), have = false, createdAt = null).after(write.change)
+    private var gone = edit == null
+
+    /** What of the other version no Undo of mine has shown yet, null for the check. */
+    var shows = side.theirs
+        private set
+
+    /** The first Undo of this change that is on the redo stack, with how the item was before it. */
+    private var start: Undone? = null
+
+    /** The fields that the step below has still to take back: what was left alone (H4) is done. */
+    private var there = edit?.fields.orEmpty()
+
+    /** The entries that last put on what the two steps take back. */
+    private var lasts = mapOf(ConflictHalf.Other to write, ConflictHalf.Before to write)
+
+    /** The steps on the undo stack, the next one last, on the item as I [left] it. */
+    fun undo(left: ItemValues): List<HistoryStep> {
+        val fields = left.fields.with(shows.filterNotNull(), side.fields)
+        val have = if (null in shows) side.item.have else left.have
+        val other = { reverses: HistoryChange -> step(ConflictHalf.Other, reverses).copy(by = side.by) }
+        if (gone) {
+            val back = (from.change as HistoryChange.Remove).copy(item = left.copy(fields = fields, have = have))
+            return listOf(if (side.isEmpty) HistoryStep(write.id, from, reverses = back) else other(back))
+        }
+        val lower =
+            if (edit != null) {
+                val old = now.fields.with(there - side.mine, edit.before)
+                step(ConflictHalf.Before, HistoryChange.Edit(old, now.fields))
+            } else {
+                other(HistoryChange.SetHave(left.have)).takeIf { have != left.have }
+            }
+        return listOfNotNull(lower, other(HistoryChange.Edit(fields, left.fields)))
+    }
+
+    private fun step(
+        half: ConflictHalf,
+        reverses: HistoryChange,
+    ) = HistoryStep(write.id, lasts.getValue(half), half, reverses, first = from)
+
+    /** The Redo of [undone], from the item as this change left it to how it was; the [last] one goes to the start. */
+    fun redo(
+        undone: Undone,
+        last: Boolean,
+    ): HistoryStep {
+        val (_, was, gone) = if (last) start ?: undone else undone
+        val of = (if (last) write else undone.step.last).change.written()
+        val fields = now.fields.with(of.filterNotNull(), was.fields)
+        val reverses =
+            when {
+                gone -> HistoryChange.Add(now)
+                fields == now.fields && null in of && was.have != now.have -> HistoryChange.SetHave(now.have)
+                else -> HistoryChange.Edit(fields, now.fields)
+            }
+        return undone.step.copy(reverses = reverses)
+    }
+
+    /** An Undo of this change, [step], on the item as I [left] it; the same once more is no new Redo step (H2). */
+    fun undone(
+        step: HistoryStep,
+        left: ItemValues,
+        redoable: MutableList<Undone>,
+    ) {
+        val undo = step.last
+        val old = Undone(step, now.with(undo.change.written(), left), gone)
+        now = now.after(undo.change)
+        gone = false
+        if (redoable.none { it.step.id == write.id }) start = old
+        if (step.half == ConflictHalf.Other) {
+            shows -= shows.filter { undo.showed(it) }.toSet()
+            there += undo.change.written().filterNotNull()
+        } else {
+            there = emptySet()
+            if (edit == null) shows = side.theirs // it wrote the whole item, so nothing of theirs is there any more
+        }
+        if (old.gone || now != old.was) redoable += old
+    }
+
+    /**
+     * This Undo, which was to show the other version, wrote [field] of it, or my phone had seen the last of it and left
+     * it alone, as someone had written the field since (H4). Not when it knew only an older one.
+     */
+    private fun HistoryEntry.showed(field: ItemField?) =
+        when (field) {
+            in change.written() -> now[field] == side.item[field]
+            null -> false
+            else -> change is HistoryChange.Edit && before.all { (_, it) -> field !in it.change.written() || saw(it) }
+        }
+
+    /**
+     * [entry], a Redo of this change, takes its Undo off [redoable]; false when it is the same once more (H2).
+     * [landed]: all that was written before it.
+     */
+    fun redone(
+        entry: HistoryEntry,
+        redoable: MutableList<Undone>,
+        landed: List<Pair<String?, HistoryEntry>>,
+    ): Boolean {
+        val (old, wrote) = now to entry.change.written()
+        val removed = entry.change is HistoryChange.Remove
+        now = now.after(entry.change)
+        if (gone || (!removed && now == old)) return false
+        gone = removed
+        there += wrote.filterNotNull()
+        if (removed || entry.half == null) putOn(entry, landed)
+        if (entry.half != null || wrote.any { it in side.theirs }) lasts += (entry.half ?: ConflictHalf.Other) to entry
+        if (removed) {
+            shows = side.theirs
+            redoable.removeAll { it.step.id == write.id }
+        } else {
+            if (entry.half !=
+                null
+            ) {
+                shows = shows - wrote + side.theirs.filter { it in wrote && now[it] != side.item[it] }
+            }
+            takeOff(entry, redoable)
+        }
+        return true
+    }
+
+    /** Takes the Undo that [redo] is about off [redoable]. */
+    private fun takeOff(
+        redo: HistoryEntry,
+        redoable: MutableList<Undone>,
+    ) {
+        val undone = redoable.lastOrNull { it.step.id == write.id && it.redoneBy(redo) }
+        // My other phone had put a part of it on again and this Redo did not know: the rest is still to redo.
+        val rest = redo.change.written().any { now[it] != start?.was?.get(it) }
+        if (!rest || redoable.count { it.step.id == write.id } > 1) redoable.removeAll { it === undone }
+    }
+
+    /**
+     * [redo] put on the whole change again: what others wrote before that, in [landed], replaced the other version, so
+     * no step shows it (H4), and what they write from here on stops the steps.
+     */
+    private fun putOn(
+        redo: HistoryEntry,
+        landed: List<Pair<String?, HistoryEntry>>,
+    ) {
+        val since = landed.dropWhile { it.second != from }.filter { it.first != null }
+        replaced(since.flatMap { it.second.change.written() }.toSet())
+        from = redo
+        lasts += ConflictHalf.Before to redo
+    }
+
+    /** Someone wrote [fields] after the other version, null for the check: that is not to be shown any more. */
+    fun replaced(fields: Set<ItemField?>) {
+        side =
+            side.copy(
+                changed = side.changed - fields.filterNotNull().toSet(),
+                have = side.have.takeIf { null !in fields },
+            )
+        shows -= fields
+    }
+}
+
+/** An Undo on the redo stack, [step]; of a change in conflict also how the item [was] before it, or if [gone]. */
+private data class Undone(
+    val step: HistoryStep,
+    val was: ItemValues,
+    val gone: Boolean = false,
+) {
+    fun redoneBy(entry: HistoryEntry) =
+        !gone && step.half == entry.half &&
+            step.last.change
+                .written()
+                .any { it in entry.change.written() }
+}
+
+private fun ItemValues.with(
+    wrote: Set<ItemField?>,
+    from: ItemValues,
+) = copy(fields = fields.with(wrote.filterNotNull(), from.fields), have = if (null in wrote) from.have else have)
