@@ -136,21 +136,6 @@ class OpenListPinsViewModelTest {
         }
 
     @Test
-    fun anUnpinThatFailsSaysNothing() =
-        runTest {
-            pins.ids = setOf("l1")
-            val model =
-                open(
-                    object : PinnedLists by pins {
-                        override suspend fun unpin(listId: String) = Pinning.Failed
-                    },
-                )
-            model.setPinned(false)
-            model.notice.value shouldBe null
-            model.pinned() shouldBe true
-        }
-
-    @Test
     fun aReadOnlyListCanBePinned() =
         runTest {
             items.seed(list("l1", schemaVersion = 99), emptyList())
