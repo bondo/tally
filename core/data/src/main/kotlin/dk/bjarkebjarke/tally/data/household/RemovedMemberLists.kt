@@ -3,7 +3,7 @@ package dk.bjarkebjarke.tally.data.household
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
-import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.list.listsSharedWith
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.REMOVE_UNSHARE_PAGE
@@ -77,14 +77,7 @@ private suspend fun unshareRemovedMembersLists(
     householdId: String,
     target: String,
 ) {
-    val listed =
-        started {
-            db
-                .collection("lists")
-                .whereEqualTo("sharedWith", householdId)
-                .whereEqualTo("createdBy", target)
-                .get(Source.SERVER)
-        }.await()
+    val listed = listsSharedWith(db, creator = target, householdId)
     for (page in listed.documents.chunked(REMOVE_UNSHARE_PAGE)) {
         started {
             db

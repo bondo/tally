@@ -87,6 +87,11 @@ CHUNK = [
     "test_exempt_kinds",
     # chunk 17 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1)
     "tasks",
+    # chunk 18 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1)
+    "test_tasks",
+    # chunk 19 (M6-05.19)
+    "check_screenshots",
+    "test_state_body",
 ]
 
 
