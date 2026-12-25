@@ -141,7 +141,7 @@ the field. Deleting the doc is allowed only when `householdId` is `null`, never 
   a removal, or under a tombstone once the user's own member doc is gone: P6 deletes it first or in the same batch,
   and the owner's cleanup deletes the owner's). The owner never writes another user's doc: a removed member's or a
   deleted household's former member's app sees the stale value at start and clears it itself (self-heal; the tombstone's own owner clears it after the cleanup instead, see Delete household).
-  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it.
+  The start does not wait for that check: it runs behind the home (M2-46). While the app runs it checks again when it comes to the front or a household read is refused (M2-117). Either check shows a notice only after two server reads that both give it. A removal also needs `users/{uid}`, read in a transaction, to still hold that household, as a `get()` can be answered by a listener that lags (M2-299).
   OK on a notice reads the membership once more and writes only if that read gives the same notice, so a notice left open on a second device does not undo a rejoin made before the OK; another notice (removed, then deleted) is shown instead once a second read gives it too, and a failed read writes nothing, so the next check raises the notice again (M2-156).
   Self-heal order: first set `sharedWith = null` on the user's own lists shared with the stale `hid` (all
   pages; M2), then, for a tombstone, delete the user's own invites (#281) and member doc (P6, Delete household row), then clear `householdId`. Join needs a cleared value, so the person cannot rejoin, and so
@@ -597,8 +597,8 @@ enforce the rules rather than goodwill.
      with accessibility checks turned on (`enableAccessibilityChecks`: touch target
      size, contrast, content descriptions). On a PR that cannot affect these tests (every changed path on the safe list of
      `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121).
-     The tests run in two parallel parts (job `ui-part`): `data` (`:core:data`), and `app` (`:app` with `:processdeath`). `ui` only
-     passes when both did (M2-260)
+     The tests run in three parallel parts (job `ui-part`): two halves of `:core:data`, and `:app` with `:processdeath`. `ui` only
+     passes when all three did (M2-260)
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
      `screenshot-diffs` artifact. It runs only the screenshot tests (M2-209): a class that compares a golden is named `*ScreenshotTest`

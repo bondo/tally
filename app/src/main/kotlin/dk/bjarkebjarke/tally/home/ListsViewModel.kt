@@ -243,7 +243,7 @@ private class Sources(
     fun overview(last: LastRead): Flow<Overview?> =
         showing.flatMapLatest { shown ->
             if (shown) {
-                lists.overview().map { read -> Overview(read).also { last.overview.value = it } }
+                lists.overview().map { read -> Overview(read?.lists).also { last.overview.value = it } }
             } else {
                 last.overview.map { it?.copy(stale = true) }
             }
