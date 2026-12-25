@@ -462,9 +462,9 @@ service cloud.firestore {
             && countsChange(itemDoc(lid, after.countedItem), before, after))
           || (changed.hasOnly(['deleting', 'updatedAt']) && after.deleting == true
             && followsList(before))
-          || (changed.hasOnly(['sort', 'updatedAt']) && after.sort in ['HAND', 'KIND']
-            && !deleting(before) && ('sort' in before || existsAfter(orderDoc(lid)))
-            && followsList(before)));
+          || (!deleting(before) && changed.hasOnly(['sort', 'updatedAt'])
+            && after.sort in ['HAND', 'KIND']
+            && ('sort' in before || existsAfter(orderDoc(lid))) && followsList(before)));
     }
 
     // The owner's unshare in Remove member (PLAN 3.1 Remove member, OQ-5; M2-14): sharedWith from
