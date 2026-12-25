@@ -80,7 +80,7 @@ class OpenListAccessEmulatorTest {
         }
     }
 
-    private suspend fun MutableStateFlow<OpenList>.untilItems(vararg names: String) =
+    internal suspend fun MutableStateFlow<OpenList>.untilItems(vararg names: String) =
         until("the items ${names.toList()}") { state ->
             (state as? OpenList.Open)?.items?.map { it.name }?.toSet() == names.toSet()
         }
