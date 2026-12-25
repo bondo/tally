@@ -5997,6 +5997,17 @@ depends_on = ["M6-05.1.1"]
 notes = "Found in M6-05.1.1.1.1: `ruff format` changes 62 lines of scripts/test_check_pit_config.py, and the pre-push guard (scripts/guards.sh, the removed-check-setting rule) refuses two of them: the three-element `MutationCoverageReport`/`--testPlugin=junit5`/`--mutationThreshold` list that ruff splits one element per line, and the `pitest { ... mutationThreshold.set(80) }` fixture string that ruff joins into one concatenation line. Parked until the owner decides that guards.sh accepts a formatter's rewrap of these two shapes, as M1-205 did for the shape of M6-05.1.1.2; that guards.sh change (a process path: tooling env, owner merge) is its own task, and this row then depends on it and goes back to todo. Formatting this file is not itself a process-path edit. Do not work around it by rewording the fixtures or with a suppression."
 
 [[task]]
+id = "M6-05.1.1.6"
+title = "ruff format scripts/test_check_build_guards.py once the pre-push guard accepts its reflowed fixture lines (issue 40; 394 changed lines)"
+milestone = "M6"
+status = "parked"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.1"]
+notes = "Found in M6-05.21: `ruff format` gives the same AST, but the pre-push guard (the removed-check-setting rule) refuses two fixture lines holding `minBound(80)`, whose quote style ruff swaps. The reformat exemption in scripts/hooks/guards_reformat.py does not cover the file because ruff also adds trailing commas to exploded tuples and drops backslashes before quotes inside f-strings, neither of which it sets aside. Parked until the owner decides that the exemption accepts these; that change (a process path: tooling env, owner merge) is its own task, and this row then depends on it and goes back to todo. Do not work around it by rewording the fixtures or with a suppression."
+
+[[task]]
 id = "M6-05.1.1.2"
 title = "ruff format scripts/hooks/test_guards_mentions.py once guards.sh accepts its reflowed fixture lines (issue 40; 23 changed lines)"
 milestone = "M6"
@@ -6271,12 +6282,23 @@ notes = "Same recipe as M6-05.19: re-rank the whole tree first, leave out the fi
 id = "M6-05.21"
 title = "ruff format, chunk 21: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.20"]
 notes = "Same recipe as M6-05.20: re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.22"
+title = "ruff format, chunk 22: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.21"]
+notes = "Same recipe as M6-05.21: re-rank the whole tree first, leave out the files of M6-05.1.1.5 and M6-05.1.1.6, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. Run the pre-push guard on the committed reformat before pushing (M6-05.21 found a file it refuses). If every remaining eligible file would put the PR above 500 counted lines or is in an open PR, stop and report instead. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-03"
