@@ -163,9 +163,9 @@ class ItemStepsTwoPhonesEmulatorTest {
     fun hisTickStaysWhenMyRenameGoesBack() = renamedThenTicked(offline = false)
 
     @Test
-    fun hisTickStaysWhenMyRenameGoesBackOfflineBeforeISawIt() = renamedThenTicked(offline = true)
+    fun hisTickAndYearStayWhenMyRenameGoesBackOfflineBeforeISawThem() = renamedThenTicked(offline = true)
 
-    /** M3.md H4 (a). */
+    /** M3.md H4 (a). [offline]: Bob sets the year too, and my Undo must not write the one my phone still shows. */
     private fun renamedThenTicked(offline: Boolean) =
         onTwoPhones {
             ann.edit("Dune", ItemFields("Arrakis", 1984))
@@ -173,11 +173,12 @@ class ItemStepsTwoPhonesEmulatorTest {
             ann.sent()
             if (offline) ann.offline()
             bob.tick("Arrakis")
+            if (offline) bob.edit("Arrakis", ItemFields("Arrakis", 2021))
             bob.sent()
             ann.sees(film("Arrakis", have = !offline))
             assertEquals("Arrakis", (ann.undo() as ItemStep.Done).name)
             ann.sees(film("Dune", have = !offline))
-            both(film("Dune", have = true))
+            both(film("Dune", if (offline) 2021 else 1984, have = true))
         }
 
     @Test // M3.md H4 (b)
