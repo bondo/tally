@@ -331,23 +331,29 @@ Of these messages only those of a conflict show a name (M3 H10); the log of chan
 
 ### 5.2 The log of changes
 
-For M3, **a draft until the owner approves it** (M3-O9). Wireframes 57 to 70; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
+For M3, **a draft until the owner approves it** (M3-O9). Wireframes 57 to 71; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
 changes: nothing on it changes the list, and Undo and Redo stay on the open list (section 5.1).
 
 ```mermaid
 flowchart TD
     open["Open list, menu, also on a read-only list<br>LIST-08.11, wireframe 57"] -- "Changes" --> held{"Online, or changes on this phone?"}
     held -- "no" --> nothing["Not on this phone yet, needs a connection; loads by itself when online<br>LIST-08.9, wireframe 67"]
-    held -- "yes" --> any{"Any change to show?"}
-    any -- "no" --> none["No changes recorded yet<br>LIST-08.10, wireframe 68"]
-    any -- "yes" --> log["Changes, newest first, under a heading for each day<br>LIST-08.1 to LIST-08.4, LIST-08.8, wireframes 58, 63, 64, 69"]
+    held -- "yes" --> any{"What does the first page give?"}
+    any -- "a read failed" --> failed["Could not read the changes, Try again<br>LIST-08.12, wireframe 71"] -- "Try again" --> any
+    any -- "no change to show" --> none["No changes recorded yet<br>LIST-08.10, wireframe 68"]
+    any -- "changes" --> log["Changes, newest first, under a heading for each day<br>LIST-08.1 to LIST-08.4, LIST-08.8, wireframes 58, 63, 64, 69"]
+    any -- "only moves so far" --> looked["Says how far back it has looked<br>LIST-08.6, wireframe 65"]
     log -- "tap a line for many in a row" --> unfold["All of them, each with its time; a tap folds them again<br>LIST-08.5, wireframe 59"]
-    log -- "Show older" --> net{"Network?"}
-    net -- "no" --> conn["Message: this needs a connection; nothing changes<br>LIST-08.9, wireframe 66"] --> log
-    net -- "yes" --> found{"A new line to show?"}
-    found -- "yes, up to 20 changes" --> log
-    found -- "no, only moves" --> looked["Says how far back it has looked<br>LIST-08.6, wireframe 65"] -- "Show older" --> net
-    found -- "the first change is reached" --> last["Where the log starts, instead of Show older<br>LIST-08.6, LIST-08.7, wireframes 60 to 62"]
+    log --> first{"Is the first change reached?"}
+    first -- "yes" --> last["Below the last line: where the log starts<br>LIST-08.6, LIST-08.7, wireframes 60 to 62"]
+    first -- "no" --> older["Below the last line: Show older"]
+    looked --> older
+    older -- "tap" --> net{"Network?"}
+    net -- "no" --> conn["Message: this needs a connection; nothing changes<br>LIST-08.9, wireframe 66"] --> older
+    net -- "yes" --> found{"What does the page give?"}
+    found -- "up to 20 more changes, or the end of the log" --> log
+    found -- "only moves so far" --> looked
+    found -- "a read failed" --> nofetch["Message: could not read older changes; the lines stay<br>LIST-08.12"] --> older
     log -- "back" --> open
 ```
 
@@ -357,15 +363,20 @@ flowchart TD
 * **Who:** "You", the name my household sees, or nobody. A line without a name never says why, as "someone who left" would be wrong after stop sharing (LIST-08.8).
 * **Undo and Redo** have a line of their own with their own icon and "With Undo" or "With Redo" after the time. An item that Undo or Redo brings back was "put back", not "added".
 * **A change of a kind this version does not know** says only that the item was changed; without an item's name, that something in the list was.
-* **A year:** the line says "changed", or "renamed" when the name changed too, and under it what happened to each year. An added item shows its years as on its row in the list, and "Ticked" when it was added with "I have it".
+* **A year:** the line says "changed", or "renamed" when the name changed too, and under it what happened to each year. An added item shows its years, and "Ticked" when it was added
+  with "I have it". Its release year is named ("Release year 1989"), as a bare year right above a time is easy to misread.
 * **Many in a row:** three or more ticks, unticks, adds or removals by one person on one day. The names are the three newest. When older ones may still be to come, the line says "several" and gives no number;
-  it adds "and more" only when more than three are loaded.
+  it adds "and more" only when more than three are loaded. Unfolded, each item has its name and its time, and an added one also its years and "Ticked" under the name, as a line of its own has.
 * **Days** are the phone's; "Today" and "Yesterday", then the weekday and the date, with the year when it is not this one. Days, dates and times have the format of the app's language, times in 12 or 24 hours as the phone is set.
 * **Not sent yet:** my own changes that wait for a connection come first under this heading, without a time: they get it when they are sent. For "many in a row" the heading counts as a day.
+  A line follows its change while the log is open: once it is sent it gets its time and moves under its day, and if it is refused it goes. That is no extra read, as the open list listens to my own changes anyway.
 * **Loading:** nothing under the top bar, as on the open list. While older ones load, "Show older" is off; the lines stay and do not jump. When the first page is only moves,
   "No changes to show back to …" stands there alone, above "Show older".
 * **Offline:** the bar at the top says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes.
-* **What others change** while the log is open shows when it is opened again. When I lose the list, the log and the list close with the message there is today (SYNC-02).
+* **A read that fails** while the phone is online: refused also the second time (M3 H20), a server error, or no answer in 10 seconds, which is all that a used-up daily limit shows. One person's changes that cannot be
+  read fail the whole page, as the others alone could have gaps nobody sees. On the first page, also the one read again after being offline, it is a full screen with "Try again", like the full error of Lists (section 8);
+  "No changes recorded yet" never shows then. At "Show older" it is a message, the lines stay and the button works again.
+* **What others change** while the log is open shows when it is opened again, and so does what I change on another phone. When I lose the list, the log and the list close with the message there is today (SYNC-02).
 * **TalkBack:** the day headings and "Not sent yet" are headings; a line is read as one: what was done, the years, the time. A line for many in a row says whether it is folded, in the system's words. After "Show older"
   the focus goes to the first new line. "No changes to show back to …" is a polite live region.
 
@@ -404,7 +415,9 @@ The words for a tick are those of the messages in section 5.1 ("ticked", "fluebe
 | the same for the other year | Re-release year changed from 2015 to 2016 | Genudgivelsesår ændret fra 2015 til 2016 |
 | | Re-release year set to 2021 | Genudgivelsesår sat til 2021 |
 | | Re-release year 2021 removed | Genudgivelsesår 2021 fjernet |
-| Added with "I have it" | Ticked | Flueben sat |
+| Under an added item: its release year | Release year 1989 | Udgivelsesår 1989 |
+| its re-release year (the existing string) | Re-released 2015 | Genudgivet 2015 |
+| added with "I have it" | Ticked | Flueben sat |
 | After the time | With Undo | Med Fortryd |
 | | With Redo | Med Gentag |
 | Headings | Today | I dag |
@@ -412,17 +425,21 @@ The words for a tick are those of the messages in section 5.1 ("ticked", "fluebe
 | | Not sent yet | Ikke sendt endnu |
 | Button | Show older | Vis ældre |
 | Only moves found | No changes to show back to 3 December, 14:05. | Ingen ændringer at vise tilbage til 3. december kl. 14.05. |
-| The end, for a member who did not create the shared list | The list was shared on 1 December 2026. You see only changes made since then. | Listen blev delt 1. december 2026. Du ser kun ændringer, der er lavet siden. |
+| The end, for a member who did not create the list, when it had recorded changes before the share (`historyPrivate`, M3 H19) | The list was shared on 1 December 2026. You see only changes made since then. | Listen blev delt 1. december 2026. Du ser kun ændringer, der er lavet siden. |
 | The end, for everyone else | The log starts on 20 November 2026. Nothing older was recorded. | Loggen begynder 20. november 2026. Der er ikke registreret noget ældre. |
 | After either, and when there are no changes | Changes made in an older version of Tally can be missing. | Ændringer, der er lavet i en ældre version af Tally, kan mangle. |
 | The creator's divider | Only you can see the changes below. They were made before the list was shared on 1 December 2026. | Kun du kan se ændringerne herunder. De er lavet, før listen blev delt 1. december 2026. |
 | Offline bar | Offline: some changes may be missing | Offline: nogle ændringer kan mangle |
 | Show older while offline (the existing string) | This needs a connection | Det kræver internetforbindelse |
-| Offline, nothing on the phone | The changes of this list are not on this phone yet. It needs a connection. | Listens ændringer er ikke hentet til denne telefon endnu. Det kræver internetforbindelse. |
+| Offline, nothing on the phone | The changes of this list are not on this phone yet. Loading them needs a connection. | Listens ændringer er ikke hentet til denne telefon endnu. Det kræver internetforbindelse. |
+| The first page could not be read | Could not read the changes | Kunne ikke hente ændringerne |
+| its button (the existing string) | Try again | Prøv igen |
+| Older ones could not be read | Could not read older changes. Try again. | Kunne ikke hente ældre ændringer. Prøv igen. |
 | No changes, title | No changes recorded yet | Ingen ændringer registreret endnu |
 | No changes, text | Here you will see what is added, renamed, ticked or removed, who did it and when. | Her kan du se, hvad der bliver tilføjet, omdøbt, får flueben eller bliver fjernet, hvem der gjorde det og hvornår. |
 
-With no changes, a member who did not create the shared list also sees the sentence about the share, before the one about older versions.
+With no changes, whoever would see the sentence about the share at the end sees it here too, before the one about older versions. A list that was shared before anything was recorded has no such sentence: its
+log starts for everyone at the first record, and an empty one names no date.
 Every text is one whole string per language and case. Only separate facts stand side by side with a middle dot: years, "Ticked", the time and "With Undo".
 
 ## 6. Offline and sync
@@ -531,7 +548,7 @@ flowchart LR
         m9["Email not verified yet<br>AUTH-06"]
         m10["On check your email: if you already have an account,<br>no new email is sent, sign in the way you created it<br>AUTH-06, AUTH-10"]
         m11["Undo and Redo: what was undone, the other version, changed by someone else,<br>needs a connection: the texts are in section 5.1<br>ITEM-06, ITEM-07, SYNC-04, M3"]
-        m12["Changes: some may be missing offline, Show older needs a connection: section 5.2<br>LIST-08, M3"]
+        m12["Changes: some may be missing offline, Show older needs a connection, a read failed: section 5.2<br>LIST-08, M3"]
     end
     subgraph read ["Lists could not be read"]
         r1{"Any list to show<br>from the other read?"}
@@ -578,6 +595,8 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
   when it shows, the text, "Try again", the lists.
 * **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
   (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
+
+The log of changes (M3, section 5.2) has the same full error with "Try again" when its first page cannot be read (LIST-08.12, wireframe 71).
 
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
