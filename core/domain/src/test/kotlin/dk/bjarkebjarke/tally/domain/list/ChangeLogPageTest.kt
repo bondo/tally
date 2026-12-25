@@ -264,6 +264,8 @@ class ChangeLogPageTest :
                 page.shown.size shouldBe minOf(n, 20)
                 page.older shouldBe (n > 20)
                 page.next shouldBe null
+                // Two reads are enough without moves (H20).
+                if (n >= 20) phone.got["a"] shouldBe 20
                 if (n > 20) phone.older().run { shown.size to older } shouldBe (n to false)
             }
         }
@@ -272,6 +274,28 @@ class ChangeLogPageTest :
             val nothing = ChangeLogPage(emptyList(), null, false, null)
             LogReader(PRIVATE, emptyList()).load() shouldBe nothing
             LogReader(PRIVATE, listOf(Stored("a", ME, emptyList()))).load() shouldBe nothing
+        }
+
+        test("my log is read on only down to the share, which I see") {
+            val anna = LogViewer("anna", ME, t(50), emptyMap())
+
+            fun page(oldest: Long) =
+                ChangeLog.page(anna, listOf(ReadLog("a", "anna", listOf(entry(1, oldest)), more = true)))
+            page(49) shouldBe ChangeLogPage(emptyList(), null, false, null)
+            page(50).run { next to older } shouldBe ("a" to true)
+        }
+
+        test("a closed log is read only if it closed since the share") {
+            val anna = LogViewer("anna", ME, t(50), emptyMap())
+
+            fun next(until: Long) = ChangeLog.page(anna, listOf(ReadLog("a", null, emptyList(), t(until), true))).next
+            next(49) shouldBe null
+            next(50) shouldBe "a"
+        }
+
+        test("nothing read of an open log: it is next, and no time has been looked to") {
+            val page = ChangeLog.page(PRIVATE, listOf(ReadLog("a", ME, emptyList(), more = true)))
+            page shouldBe ChangeLogPage(emptyList(), "a", true, null)
         }
 
         test("a log of moves only shows nothing and ends") {

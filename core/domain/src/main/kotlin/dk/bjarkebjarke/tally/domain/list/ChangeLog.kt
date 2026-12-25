@@ -19,7 +19,7 @@ data class ReadLog(
 /**
  * The log of changes as far as it can be shown: [shown], newest first; [next], the log to read for this page, null when
  * the page is done; [older], whether there may be more than [shown]; [lookedTo], the time down to which the logs have
- * been looked through, when one of them is still unread below it.
+ * been looked through, when one of them is still unread below it (null also while no such time is known).
  */
 data class ChangeLogPage(
     val shown: List<LoggedChange>,
@@ -95,7 +95,7 @@ object ChangeLog {
         if (!log.more || viewer.range(log.uid, log.until) == LogRange.None) return null
         val oldest = log.entries.minOfOrNull { Place(log.id, it) }
         return when {
-            oldest == null -> Place(log.until?.takeIf { log.uid == null } ?: Instant.MAX, AFTER_EVERY_ID, "")
+            oldest == null -> Place(log.until ?: Instant.MAX, AFTER_EVERY_ID, "")
 
             // My own log is read whole, but the rest of it is from before the share: none of it is shown.
             viewer.sees(oldest.at.takeIf { it != Instant.MAX }) -> oldest
