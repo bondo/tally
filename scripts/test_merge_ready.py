@@ -1328,6 +1328,15 @@ class OwnerBatchTests(unittest.TestCase):
         self.refused(self.with_pr(self.LR_OK, [self.FAKE, golden]), r"low-risk record: .*golden-update")
         self.merged(self.with_pr(self.LR_OK, [self.FAKE, golden], ("golden-update",)))
 
+    def test_a_golden_renamed_away_needs_the_label_too(self):  # trace: M2-300 (#899)
+        away = file_entry("docs/screens/home.png", status="renamed", patch="", previous="app/src/test/screenshots/Home_light.png")
+        why = "a changed golden has no `golden-update` label"
+        self.assertIn(why, merge_ready.low_risk_scope([away], set()))
+        self.assertNotIn(why, merge_ready.low_risk_scope([away], {"golden-update"}))
+        other = file_entry("docs/screens/new.png", status="renamed", patch="", previous="docs/screens/old.png")
+        self.assertNotIn(why, merge_ready.low_risk_scope([other], set()))
+        self.refused(self.with_pr(self.LR_OK, [self.FAKE, away]), r"low-risk record: .*golden-update")
+
     def test_a_rename_is_checked_by_both_names(self):  # R3-01 of #894: a process file renamed away is a delete of it
         for old in ("REVIEW.md", "docs/ORCHESTRATION.md", "scripts/guards.sh"):
             with self.subTest(old):
