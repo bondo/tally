@@ -97,16 +97,19 @@ async function seed(docs: Record<string, Fields>): Promise<void> {
         for (const [p, data] of Object.entries(docs)) await admin.firestore().doc(p).set(data);
     });
 }
-// Every list in My order, as after a start, with `fields` on the list and `order` as its document.
-const started = (fields: Fields = {}, order = STORED): Promise<void> =>
+// Every list with `fields` too; and in My order, as after a start, with `order` as its document, if any.
+type State = (fields?: Fields) => Promise<void>;
+const lists: State = (fields = {}) =>
     seed(
         Object.fromEntries(
-            Object.entries(LISTS).flatMap(([lid, l]) => [
-                [listDoc(lid), { ...l, sort: "HAND", ...fields }],
-                [orderDoc(lid), order],
-            ]),
+            Object.entries(LISTS).map(([lid, l]) => [listDoc(lid), { ...l, ...fields }]),
         ),
     );
+async function started(fields: Fields = {}, order: Fields | null = STORED): Promise<void> {
+    await lists({ sort: "HAND", ...fields });
+    if (order === null) return;
+    await seed(Object.fromEntries(Object.keys(LISTS).map((lid) => [orderDoc(lid), order])));
+}
 
 beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });
@@ -128,8 +131,8 @@ beforeEach(async () => {
         [member(HOME, CAROL)]: membership("member"),
         [member(AWAY, EVE)]: membership("owner"),
         [member(TOMB, DAN)]: membership("member"),
-        ...Object.fromEntries(Object.entries(LISTS).map(([lid, l]) => [listDoc(lid), l])),
     });
+    await lists();
 });
 
 const PEOPLE: [string, string, string][] = [
@@ -161,8 +164,8 @@ describe("Start My order", () => {
         ["an id with a _", { ...START, start: `${I1.slice(1)}_` }],
         ["the ids in a list, not a text", { ...START, start: [I1, I2] }],
         ["startedAt not the request time", { ...START, startedAt: T0 }],
-        ["a place that is none", { ...START, placed: { [I1]: "" } }],
-        ["places that are no map", { ...START, placed: "" }],
+        ["a place", { ...START, placed: { [I1]: "V" } }],
+        ["places that are no map", { ...START, placed: [] }],
         ["another key", { ...START, by: CAROL }],
         ["no start", { startedAt: NOW, placed: {} }],
         ["no startedAt", { start: I1, placed: {} }],
@@ -257,6 +260,7 @@ describe("Move an item", () => {
         ["a place that ends in 0", move("aliceShared", [I1, "V0"])],
         ["a place with a space", move("aliceShared", [I1, "V V"])],
         ["a good place and a bad one", move("aliceShared", [I1, "V"], [I2, "V0"])],
+        ["a bad place and a good one", move("aliceShared", [I1, "V0"], [I2, "V"])],
         ["a place of an id of 19 characters", move("aliceShared", [I1.slice(1), "V"])],
         ["a place of an id with a _", move("aliceShared", [`${I1.slice(1)}_`, "V"])],
         ["places that are no map", change("aliceShared", { placed: "V" })],
@@ -294,18 +298,19 @@ describe("Read and delete the order", () => {
     });
 });
 
-// Who may not: each request is one that PEOPLE may send in the same state of the list.
-const REQUESTS: [string, Fields | null, (lid: string) => Request][] = [
-    ["start", null, (lid) => start(lid)],
-    ["sort", {}, (lid) => choose(lid)],
-    ["move", {}, (lid) => move(lid)],
-    ["read", {}, read],
-    ["delete", { deleting: true }, drop],
+// Who may not: each request is one that PEOPLE may send in the same state of the list. The document of a start
+// alone, on a list that says HAND and has none (no app leaves one so), isolates the document's own rule from
+// the list's, which denies the rest of a start.
+const REQUESTS: [string, State, (lid: string) => Request][] = [
+    ["start", lists, (lid) => start(lid)],
+    ["start's document", (fields) => started(fields, null), (lid) => start(lid, START, null)],
+    ["sort", started, (lid) => choose(lid, { sort: "KIND", updatedAt: NOW })],
+    ["move", started, (lid) => move(lid)],
+    ["read", started, read],
+    ["delete", (fields) => started({ deleting: true, ...fields }), drop],
 ];
 describe.each(REQUESTS)("The %s", (what, state, request) => {
-    beforeEach(async () => {
-        if (state !== null) await started(state);
-    });
+    beforeEach(() => state());
 
     test.each(OTHERS)("denied: by %s", async (_what, uid, lid) => {
         await assertFails(request(lid)(c(uid).verified));
@@ -324,10 +329,10 @@ describe.each(REQUESTS)("The %s", (what, state, request) => {
         await assertFails(request("alicePrivate")(c(ALICE).verified));
     });
 
-    if (what === "start" || what === "sort" || what === "move")
-        test("denied: while the list is deleting", async () => {
-            const flagged = { ...LISTS.aliceShared, ...state, deleting: true };
-            await seed({ [listDoc("aliceShared")]: flagged });
-            await assertFails(request("aliceShared")(c(CAROL).verified));
-        });
+    const flagged = what === "read" || what === "delete" ? "allowed" : "denied";
+    test(`${flagged}: while the list is deleting`, async () => {
+        await state({ deleting: true });
+        if (flagged === "denied") await assertFails(request("aliceShared")(c(CAROL).verified));
+        else await h.verifiedOnly(c(CAROL), request("aliceShared"));
+    });
 });

@@ -256,25 +256,25 @@ const deleting = (list: Doc | undefined): boolean => list?.deleting === true;
 const followsList = (x: Ctx, list: Doc | undefined): boolean =>
     x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
 const follows = (x: Ctx, lid: string): boolean => followsList(x, x.before.get(`lists/${lid}`));
-// The order document of a list (M2-270.2, M2.md K14): start, at most 2,000 item ids of 20 letters or digits
-// in one text; placed, a map of at most 4,000 places, each 1-50 letters or digits and no 0 at the end,
-// under an item id. (The rules also take "a,b" or true as a place; no case here writes one.)
 export const order = (lid: string): string => `lists/${lid}/order/hand`;
-function validOrder(d: Doc): boolean {
-    const { start, placed } = d;
-    const ids = typeof start === "string" && /^([A-Za-z0-9]{20})*$/.test(start);
-    if (!ids || start.length > 40_000 || !(placed instanceof Places)) return false;
-    const places = Object.entries(placed.of);
+// The start of My order (M2-270.2, M2.md K8, K14): the three keys (P4): start, at most 2,000 item ids of 20
+// letters or digits in one text; startedAt now; no places; on a list in My order after the request.
+function startsOrder(x: At, lid: string): boolean {
+    const { start, startedAt, placed } = x.doc;
+    const ids = typeof start === "string" && /^([A-Za-z0-9]{20}){0,2000}$/.test(start);
+    const none = placed instanceof Places && Object.keys(placed.of).length === 0;
+    const list = x.after.get(`lists/${lid}`);
+    const hand = list?.sort === "HAND" && !deleting(list) && followsList(x, list);
+    const keys = keysAre(x.doc, ["start", "startedAt", "placed"]);
+    return keys && ids && startedAt === NOW && none && hand;
+}
+// The places after a move (M2.md K1, K14): at most 4,000, each 1-50 letters or digits and no 0 at the end,
+// under an item id. (The rules also take "a,b" or true as a place; no case here writes one.)
+function validPlaces(placed: Value | undefined): boolean {
+    const places = placed instanceof Places ? Object.entries(placed.of) : undefined;
     const valid = ([iid, place]: [string, string]): boolean =>
         /^[A-Za-z0-9]{20}$/.test(iid) && /^[0-9A-Za-z]{0,49}[1-9A-Za-z]$/.test(place);
-    return places.length <= 4000 && places.every(valid);
-}
-// The start (K8): the three keys (P4), startedAt now, on a list that is in My order after the request.
-function startsOrder(x: At, lid: string): boolean {
-    const list = x.after.get(`lists/${lid}`);
-    const shape = keysAre(x.doc, ["start", "startedAt", "placed"]) && validOrder(x.doc);
-    const hand = list?.sort === "HAND" && !deleting(list);
-    return shape && x.doc.startedAt === NOW && hand && followsList(x, list);
+    return !!places && places.length <= 4000 && places.every(valid);
 }
 export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
 export const YEARS = ["releaseYear", "reReleaseYear"];
@@ -573,7 +573,7 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
         create: startsOrder,
         update: (x, lid) =>
             only(x.old, x.doc, ["placed"]) &&
-            validOrder(x.doc) &&
+            validPlaces(x.doc.placed) &&
             !deleting(x.before.get(`lists/${lid}`)) &&
             follows(x, lid),
         delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
