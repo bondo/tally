@@ -8359,12 +8359,12 @@ notes = "The file was 1,047,453 bytes at c84a3a576e4c and scripts/guards.sh refu
 id = "M2-303.1"
 title = "Tooling: docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an early warning)"
 milestone = "M2"
-status = "parked"
+status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-303"]
-notes = "A proposal, parked until the owner picks it. M2-303 bought about 130 KB; the file grows with every row. Way 1: finished rows move to a second file that is read together with the live one, as ids, depends_on and trace tags still name them. Way 2, smaller: tasks.py validate warns from about 1,000,000 bytes and asks for a one-line note on a row set to done. Read docs/tasks.toml today: scripts/tasks.py (validate, ready, next-id, drift), trace_check.py, coverage_model.py, spawn_msg.py, defer.py, orch_wake.py, approve_facts.py, merge_ready.py (its row checks and the clean-merge rule), status_visual.py with .github/workflows/status.yml, and tests that read the real file (among others test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks). Way 1 touches process files (merge_ready.py, test_merge_ready.py, test_process_docs.py, .github/): tooling env, owner merge, and a split before review."
+notes = "Unparked (comment 8069065022 on #1542). Way 2 is done (validate warns above 950,000 bytes); way 1 waits for the orchestrator's answer. M2-303 bought about 130 KB; the file grows with every row. Way 1: finished rows move to a second file that is read together with the live one, as ids, depends_on and trace tags still name them. Way 2, smaller: tasks.py validate warns from about 1,000,000 bytes and asks for a one-line note on a row set to done. Read docs/tasks.toml today: scripts/tasks.py (validate, ready, next-id, drift), trace_check.py, coverage_model.py, spawn_msg.py, defer.py, orch_wake.py, approve_facts.py, merge_ready.py (its row checks and the clean-merge rule), status_visual.py with .github/workflows/status.yml, and tests that read the real file (among others test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks). Way 1 touches process files (merge_ready.py, test_merge_ready.py, test_process_docs.py, .github/): tooling env, owner merge, and a split before review."
 
 [[task]]
 id = "M2-293"
