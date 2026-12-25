@@ -138,7 +138,8 @@ def anr_section(rc: int, log: str) -> str:
     """The log's `ANR in` lines, the latest ones (the log was cleared just before the start)."""
     if rc != 0:
         return _failed("ANR lines", rc, log)
-    return _section("ANR lines", [line for line in log.splitlines() if ANR.search(line)][-DEATH_LINES:], "none since the log was cleared, just before the start")
+    lines = [line for line in log.splitlines() if ANR.search(line)]
+    return _section("ANR lines", lines[-DEATH_LINES:], "none since the log was cleared, just before the start")
 
 
 def _pidof(adb: Adb, package: str) -> tuple[bool, str]:
