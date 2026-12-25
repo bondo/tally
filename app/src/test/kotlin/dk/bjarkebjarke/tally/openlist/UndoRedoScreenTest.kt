@@ -18,6 +18,9 @@ import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemStep
+import dk.bjarkebjarke.tally.domain.list.ItemSteps
+import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
@@ -30,6 +33,7 @@ import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -39,7 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 
-// trace: M3-05.2 ITEM-06.1 ITEM-06.3 ITEM-06.4 ITEM-06.9 ITEM-07.1 ITEM-07.2 ITEM-07.4
+// trace: M3-05.2 ITEM-06.1 ITEM-06.3 ITEM-06.4 ITEM-06.8 ITEM-06.9 ITEM-07.1 ITEM-07.2 ITEM-07.4
 
 private fun list(
     count: Int,
@@ -71,7 +75,20 @@ class UndoRedoScreenTest {
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
     private val work = OpenListWork(pins = FakePinnedLists())
-    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 9_000L }
+
+    /** Holds an Undo back until a test completes it; completed for every other test. */
+    private var gate = CompletableDeferred(Unit)
+    private val gated =
+        object : Items by items {
+            override val steps =
+                object : ItemSteps by items.steps {
+                    override suspend fun undo(listId: String): ItemStep {
+                        gate.await()
+                        return items.steps.undo(listId)
+                    }
+                }
+        }
+    private val model = OpenListViewModel(gated, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 9_000L }
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
     private var shown by mutableStateOf(true)
 
@@ -157,6 +174,37 @@ class UndoRedoScreenTest {
         compose.runOnIdle { model.dismissNotice() }
         compose.waitForIdle()
         says("“Milk” removed")
+    }
+
+    @Test
+    fun anUndoThatBringsBackAnotherItemKeepsTheSnackbarOfTheRemoval() {
+        show()
+        runBlocking { items.add("l1", ItemFields("Bread"), false) }
+        remove()
+        runBlocking { items.delete("l1", items.open("l1").first().idOf("Bread")) }
+        compose.waitForIdle()
+        tap("Undo")
+        says("“Bread” is back")
+        compose.runOnIdle { model.dismissNotice() }
+        compose.waitForIdle()
+        says("“Milk” removed")
+    }
+
+    @Test
+    fun theTapClearsTheMessageAtOnceAndALateAnswerSaysNothingOnAnotherList() {
+        show()
+        tick()
+        compose.runOnIdle { model.setPinned(true) }
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.Pinned
+        gate = CompletableDeferred()
+        tap("Undo")
+        model.notice.value shouldBe null
+        items.seed(list(0).copy(id = "l2"))
+        compose.runOnIdle { model.open("l2") }
+        gate.complete(Unit)
+        compose.waitForIdle()
+        model.notice.value shouldBe null
     }
 
     @Test
