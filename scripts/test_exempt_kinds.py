@@ -515,7 +515,8 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "take(Old)",
         )
         cases = [(body, old_test(other(body))) for body in bodies]
-        declared = ("private class Old", "private fun Old() = Kept()", "private fun <T> Old(x: T) = x", "fun a(Old: Kept) {}", "private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
+        declared = ("private class Old", "private fun Old() = Kept()", "private fun <T> Old(x: T) = x", "fun a(Old: Kept) {}")
+        declared += ("private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
         cases += [(member, old_test(member)) for member in declared]
         self.refused("a way the script cannot read", cases)
 
