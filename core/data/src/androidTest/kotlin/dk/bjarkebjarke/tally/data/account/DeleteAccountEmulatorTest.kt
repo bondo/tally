@@ -61,7 +61,7 @@ import org.junit.runner.RunWith
  * M1-32.3 against the Auth and Firestore emulators (`ui` job) with the project's rules: Delete account (AUTH-04, PLAN
  * 3.1 Account deletion) as [DeleteAccount] runs it over [FirebaseAccountDeletion] and the household classes, with the
  * users and helpers of [HouseholdsEmulatorTest] as the fixture. The recent sign-in is the Google picker's fake token of
- * the signed-in account (the emulator takes any). What is gone is read with the rules off, once nobody is signed in.
+ * the signed-in account (the emulator takes any). What is gone is read past the rules as administrator.
  * M2-24 adds the list steps: the own-uid anonymise before the leave, the own lists' delete after it.
  */
 @RunWith(AndroidJUnit4::class)
@@ -378,7 +378,7 @@ class DeleteAccountEmulatorTest {
         for (path in listOf("users/$uid") + paths) assertFalse(path, EmulatorAdminReads.exists(path))
     }
 
-    /** [read] with allow-all rules, which a test of what is gone needs once nobody is signed in. */
+    /** [read] with allow-all rules, for what stays that its user may not read. */
     private suspend fun <T> withoutRules(read: suspend () -> T): T {
         FirebaseEmulator.loadAllowAllRules()
         try {

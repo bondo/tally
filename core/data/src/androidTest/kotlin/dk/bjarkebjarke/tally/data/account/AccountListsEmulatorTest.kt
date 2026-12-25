@@ -120,8 +120,10 @@ class AccountListsEmulatorTest {
 
     /** Each item's `createdBy` and `updatedBy` on the server, by id, past the rules; none when the list is gone. */
     private fun stored(listId: String): Map<String, List<String?>> =
-        EmulatorAdminReads.ids("lists/$listId/items").associateWith { item ->
-            listOf("createdBy", "updatedBy").map { EmulatorAdminReads.stringField("lists/$listId/items/$item", it) }
+        EmulatorAdminReads.documents("lists/$listId/items").associate { item ->
+            val fields = item.getJSONObject("fields")
+            val uids = listOf("createdBy", "updatedBy").map { fields.optJSONObject(it)?.opt("stringValue") as String? }
+            item.getString("name").substringAfterLast('/') to uids
         }
 
     /** Whether [listId] is on the server, read past the rules and the phone's Firestore. */
