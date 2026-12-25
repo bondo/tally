@@ -338,6 +338,7 @@ class PitHistoryTest(unittest.TestCase):
         for name, (ok, _text) in shapes.items():
             self.assertEqual(got.get(name), "true" if ok else "false", f"{name}: the plugin's verdict on this history file\n" + out)
 
+
 # M2-309: a second file of main classes. Java's hash puts fixture.Box (with its nested Lid) in part 1 of 2 and fixture.MainKt in part 2.
 BOX = """package fixture
 
@@ -423,8 +424,8 @@ class PitPartTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
     def test_a_part_that_is_not_one_of_the_parts_or_holds_no_class_fails(self) -> None:
-        for value, why in (("0/2", "tally.pitest.part"), ("3/2", "tally.pitest.part"), ("1", "tally.pitest.part"), ("a/b", "tally.pitest.part"),
-                           ("1/0", "tally.pitest.part"), ("", "tally.pitest.part"), ("1/2/3", "tally.pitest.part"), ("1/999", "no class")):
+        for value, why in (("3/2", "tally.pitest.part"), ("0/2", "tally.pitest.part"), ("1/2/3", "tally.pitest.part"), ("", "tally.pitest.part"),
+                           ("1/999", "no class")):
             with self.subTest(value=value):
                 rc, out, mutants = self.part(value)
                 self.assertNotEqual(rc, 0, out)

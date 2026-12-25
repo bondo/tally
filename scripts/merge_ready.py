@@ -547,9 +547,10 @@ PART_RES = {name: re.compile(rf"{name}-part(?: \(|$)") for name in ("pit", "ui")
 
 def settled(r: dict, runs: list) -> dict:
     """<r>, or a pending copy of it when it is a finished `pit` or `ui` that is older than one of its parts (M2-260). GitHub creates the check run
-    of a job with `needs` only when those jobs end, so until then the latest such check is the answer of an earlier run (a draft's skip, a failure that is run again).
-    A part is newer unless it ended by the time the check started. Times, not ids: "Re-run failed jobs" copies every other job of the run to a new id, in
-    no fixed order, and the copies keep their times. A part without an end (it runs) is newer."""
+    of a job with `needs` only when those jobs end, so until then the latest such check is the answer of an earlier
+    run (a draft's skip, a failure that is run again). A part is newer unless it ended by the time the check started. Times, not ids: "Re-run
+    failed jobs" copies every other job of the run to a new id, in no fixed order, and the copies keep their times. A part without an end (it
+    runs) is newer."""
     part = PART_RES.get(str(r.get("name")))
     if part is None or r.get("status") != "completed" or (r.get("app") or {}).get("id") != ACTIONS_APP_ID:
         return r

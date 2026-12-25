@@ -10,7 +10,7 @@ Used by CI (checkout of the PR merge commit, fetch-depth 2; the jobs may have no
                                                                      and for a skip writes why to the job summary
     python3 -I scripts/ci_scope.py documents                         the screenshots and release-smoke jobs (M2-278): the same, as
                                                                      `documents=skip|run`
-    python3 -I scripts/ci_scope.py pit                               the pit job (M2-207.1): the same, as `pit=skip|run`
+    python3 -I scripts/ci_scope.py pit                               the pit-part jobs (M2-207.1): the same, as `pit=skip|run`
     python3 -I scripts/ci_scope.py hooks                             the guards job's hook tests (M2-207.1): the same, as `hooks=skip|run`
 Used by verify.sh (issue 216, owner decision 7003898899):
     python3 -I scripts/ci_scope.py local-scope                       prints `skip` or `run`
@@ -87,7 +87,7 @@ SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
 # M2-121 (review T-04 on #1207): the `ui-part` job boots the emulator unless every changed path is in one of these places, where no emulator
 # test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
-# M2-207.3: also the root settings of the Python linters. The ui-part and pit jobs and their builds do not read them; python-lint and guards.sh do.
+# M2-207.3: also the root settings of the Python linters. The ui-part and pit-part jobs and their builds do not read them; python-lint and guards.sh do.
 EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
 # Files in those places that the ui-part job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
 # It does not follow imports: these scripts import the standard library only.
@@ -157,7 +157,7 @@ def hilt_in(paths: list[str], trees: Sequence[tuple[str, ...]], top: str | None 
     return False
 
 
-# M2-207.1 (owner decision 7985599125): the `pit` job's Gradle step runs `:core:domain:pitest`, which compiles and runs core/domain and
+# M2-207.1 (owner decision 7985599125): the `pit-part` jobs' Gradle step runs `:core:domain:pitest`, which compiles and runs core/domain and
 # core/testing with build-logic, gradle/, config/ and the Gradle files. It is skipped only for paths in these places, none of which it
 # reads. test_ci_scope.PitInputs holds the modules, the tests' file reads and the files the job and its build name.
 PIT_SAFE_PREFIXES = EMULATOR_SAFE_PREFIXES + (

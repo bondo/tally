@@ -575,7 +575,8 @@ class CiWiring(unittest.TestCase):
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
             *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {SLOW_IFS[n]}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            ("ui: not skipped on a draft only", f"    name: ui\n    if: {SLOW_IFS['ui']}\n", f"    name: ui\n    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
+            # skipped, so green, after a failed part
+            ("ui: not skipped on a draft only", f"    name: ui\n    if: {SLOW_IFS['ui']}\n", f"    name: ui\n    if: {DRAFT_IF}\n"),
             ("ui: needs", "    needs: [ui-part]\n", ""),
             ("ui: needs", "    needs: [ui-part]\n", "    needs: [pit]\n"),
             *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
@@ -673,7 +674,8 @@ class CiWiring(unittest.TestCase):
             ("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-", restore, ""),
             ("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-", restore, "          restore-keys: pit-history-\n"),
             ("pit-part: cache restore-keys is not pit-history-${{ matrix.part }}-", restore, "          restore-keys: other-\n"),
-            ("pit-part: cache step has if or continue-on-error", step, "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n"),
+            ("pit-part: cache step has if or continue-on-error", step,
+             "      - if: github.event_name == 'pull_request'\n        uses: " + PIT_CACHE_USES + "\n"),
             ("pit-part: cache step has if or continue-on-error", restore, restore + "        continue-on-error: true\n"),
             ("pit-part: if or continue-on-error", restore, restore + "        if: github.event_name == 'pull_request'\n"),
         ]

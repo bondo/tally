@@ -51,7 +51,11 @@ class Wiring(unittest.TestCase):
         path = self.root / name
         text = path.read_text()
         self.assertIn(old, text, f"{name} no longer contains {old!r}: update the test")
-        path.write_text(text.replace(old, new, count))
+        # M2-309: `pit-part` and `pit`, above, share lines with `ui-part` and `ui`, so a workflow is changed from `ui-part` on.
+        start = max(text.find("  ui-part:\n"), 0)
+        if old not in text[start:]:
+            start = 0
+        path.write_text(text[:start] + text[start:].replace(old, new, count))
         return c.problems(self.root)
 
     def test_the_repository_wiring_is_complete(self) -> None:
