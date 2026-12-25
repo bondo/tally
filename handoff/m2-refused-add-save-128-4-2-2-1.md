@@ -3,33 +3,29 @@
 Delete this file in the PR's final commit (squash merge keeps it off `main`).
 
 ## Goal
-Row M2-128.4.2.2.1 of `docs/tasks.toml` as #1590 has it: an item added to a refused new list, or a Save of one of its
-items, is kept and sent once the list is there. Closes #1518. Started from 562ffc8d, the reviewed head of #1590.
+Row M2-128.4.2.2.1 of `docs/tasks.toml`: `KeptLists` is told of every state, change and end. Started from 562ffc8d, the
+reviewed head of #1590. The row was split in three when it was written (orchestrator #235): .1, .5 and .6.
 
 ## Done
-- af423f99, 208ac45e: Add and Save plan on what is kept (`PlannedOn.kt`), are held (`ItemCommits.hold`), and `KeptLists`
-  is told of every state, change and end.
-- 2460318a, 161b3474: R1-04 of #1590 (`GivenBack.sure`), only for a change held here and never sent.
-- 19a75b90, 31e09bcb: a change left out of a give-back is told to `KeptLists`, else its list is kept for the session.
-- 6602bc13, a8e5aad6: the findings of the self-review (1 major, 2 minor, 2 nits), each fixed, with a failing test first.
+- .1: the tree of 2f9ef5b9, about 150 counted lines; the head of this branch, with the rows of all three.
+- .5, an add and a Save on a refused list (#1518): `git diff 2f9ef5b9 3acf58c8 -- core`, 411 lines.
+- .6, an untick over a held tick, and R1-04 of #1590: `git diff 3acf58c8 9ac3d4ff -- core`, 329 lines.
+  Each of the three trees was tested on its own. .5 and .6 are on this branch only, taken off its head again: the
+  implementer may push to no other branch, so nobody made the two asked for (the same name with -b and -c at the end).
+- The commits before 2f9ef5b9 show the test-first order of all three. Self-review: 1 major, 2 minor, 2 nits, all fixed.
 
 ## Next (in order)
-1. The orchestrator decides the split: the diff counts about 850 lines, above the 500 a PR may have. Proposal, in order:
-   (a) `KeptLists` on the session, told of every state, change and end: about 200 lines (its calls in `ItemCommits`,
-   `ListCommits`, `OpenListSnapshots.kt`, the KeptLists part of `FirestoreSession`, the test of a tick and its untick).
-   (b) Add and Save planned on what is kept, and held: about 450 (#1518). (c) A change held here is not left out on the
-   have its item was found with: about 200 (`GivenBack.sure`, `ItemCommits.back`, tests; R1-04 of #1590).
-2. Once #1590 is in `main`: merge `main` (a merge commit), then open the draft PR; `see #1518` on a line of its own.
+1. Wait till #1590 and the property test M2-128.4.2.2.4 are in `main`; no PR before that.
+2. Merge `main` (a merge commit), run the full `scripts/verify.sh`, open the draft PR of .1.
 3. Set the row to `done` and delete this file in the final commit.
+4. .5 and .6 the same way, each from `main` once the one before is merged: apply its diff above.
 
-## Decisions made
-- "Sent whatever its item was found with" holds only for a change never sent, not for a denied one (implementer): two
-  tests of `QueuedWritesRulesEmulatorTest` (#1326, #1327) want a denied tick and untick left out, and still pass.
-- A flip the copy has already is held too when something holds (the row: only numbered), so that its entry takes the
-  place of the held tick's in the session's record; else the next start would tell of that tick as lost (implementer).
-- A flip sent behind an add still queued, as the row wants, can show a have count of -1 on the home for the moment that
-  add is not answered: a known limit, to say in the PR.
-- The row in #1590 depends on M2-128.4.2.2.4, which is still `todo`; the orchestrator started this one all the same.
+## Decisions made (implementer)
+- .6: "sent whatever its item was found with" holds only for a change never sent, not for a denied one: two tests of
+  `QueuedWritesRulesEmulatorTest` (#1326, #1327) want a denied tick and untick left out, and still pass.
+- .6: a flip the copy has already is held too when something holds (the row said only numbered), so that its entry takes
+  the place of the held tick's in the session's record; else the next start would tell of that tick as lost.
+- .6: known limit, to say in its PR: the have count on the home can show as -1 while the add of the item is queued.
 
 ## Open findings
 - none yet: no review round
@@ -48,6 +44,7 @@ scripts/verify.sh
   tests cannot pass there, before this change either: `aFailedRoundCanReadTheSdksConnectionLines` (logcat) and
   `aCheckThatIsNeverAnsweredOnACopyOfTheKnownVersionGivesBack` (a clock that stands still).
 - `kspDebugKotlin` that fails with "Number of loaded files in snapshots differs": delete the build folder of `app`.
+- Full `scripts/verify.sh` takes 40 minutes; with other builds running its mutation step dies for lack of memory.
 
 ## Waiting on the owner
 - none
