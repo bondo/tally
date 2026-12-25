@@ -8324,12 +8324,22 @@ notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, ar
 id = "M2-293"
 title = "Tooling: one command shows which ready PRs share files with main and with each other"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T7 of docs/reviews/tooling-review-1.md. For the open non-draft PRs it prints the files each shares with main since its merge base (without the two documents merge_ready.py merges itself), the pairs that conflict by git merge-tree, and a merge order with the fewest updates. The orchestrator runs it before it starts an approver and before it merges. Read only. Tests first on a small made-up repository: no overlap, an overlap without a conflict, a conflict, a renamed file, a PR behind by a moved head. Metric (MT1): approval records at a second head, 39 of 360 from 2026-12-18 to 24. Tooling env"
+notes = "Plan 7865240221 on #1088, picked by the owner; finding T7 of docs/reviews/tooling-review-1.md. scripts/pr_overlap.py: for the open non-draft PRs with base main, the files each shares with main since its merge base (without the two documents merge_ready.py merges itself) and the pairs that share a file or conflict by git merge-tree. Read only. The merge order is M2-293.2 (size). Metric (MT1): approval records at a second head, 39 of 360 from 2026-12-18 to 24. Tooling env"
+[[task]]
+id = "M2-293.2"
+title = "Tooling: pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card names it"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-293"]
+notes = "The order was built and tested in commit bd5c826 of PR #1560 (git fetch origin pull/1560/head), taken out for size: a largest set of PRs that need no update first, then one update for each other PR. agents/prompts/orchestrator-card.md gets one sentence: the orchestrator runs the script before it starts an approver and before it merges. Tooling env"
 [[task]]
 id = "M2-233"
 title = "The lists show without a tap after a new email account is verified"
