@@ -26,8 +26,9 @@ round (null when the PR has no round comment: orch_wake.py reads all its comment
 (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
-approvals (`batch approval:` records naming the PR, oldest first: [{id, head, stands}], `stands` true when the PR head is `head` plus update-branch
-merges of main only by merge_ready.py's rule, false or absent when that is not shown), batch_round (the round's number within its batch, null: `round`; the
+approvals (`batch approval:` records naming the PR: [{id, head, stands}]; `stands` true when the record covers the PR head although it names an
+older one (the head is `head` plus update-branch merges of main only, by merge_ready.py's rule, and the record is not the orchestrator's low-risk
+one), false or absent when that is not shown, always offline), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
 (null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3),
@@ -117,10 +118,10 @@ def _delta_step(f: dict[str, Any]) -> str:
 
 
 def _approved(f: dict[str, Any]) -> str | None:
-    """The id of the batch approval record that covers the head: the one that names it, else the newest one that stands (D2)."""
+    """The id of the batch approval record that covers the head: one that names it, else the newest one (highest comment id) that stands (D2)."""
     records = [a for a in f["approvals"] if len(a["head"]) >= 7]
     exact = next((a["id"] for a in records if f["head"].startswith(a["head"])), None)
-    return exact if exact is not None else next((a["id"] for a in reversed(records) if a.get("stands") is True), None)
+    return exact if exact is not None else max((a["id"] for a in records if a.get("stands") is True), default=None)
 
 
 def _owner_step(f: dict[str, Any]) -> str | None:

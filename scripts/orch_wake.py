@@ -6,7 +6,7 @@ body check (state_body.py validate), the ready, review and drift lists (tasks.py
 (collab_inbox.py), per open PR its draft or ready state, head SHA, check-run conclusions and mergeable state, and the light
 accident check (a) to (e) (accident_check.py), and a `## PR next` section: one `#N NEXT: <step>` line per open PR from pr_next.py
 (M1-263.1; files and the reviewed..head compare come from the `follow` api: unknown offline, so a ready PR is
-then a full reviewer).
+then a full reviewer; so is whether a batch approval of an older head stands).
 It calls those scripts and copies none of their logic. It only reports: no revert, no label or branch change.
 A NEXT line knows the last review round of its PR (M2-292): for an open PR with no round comment since `Inbox since:`, all of that PR's
 comments are read (`## PR results` stays with the comments since the cursor). An accident hit prints first, as `ACCIDENT:` lines, and the exit status is 3.
@@ -781,9 +781,12 @@ def _only_main(follow, number, reviewed, head):
     return not merge_ready.update_branch_problems(api, repo, merge_ready.BASE, head, approved[0], commits, merge_tree)
 
 
-def _stands(follow, number, approved, head):
-    """Whether a batch approval of the commit `approved` stands for the later `head` (ORCHESTRATION 7.5 D2). False for the head itself (the record
-    names it), offline, and when a read fails."""
+def _stands(follow, number, body, approved, head):
+    """Whether the batch approval `body`, of the commit `approved`, stands for the later `head` (ORCHESTRATION 7.5 D2). False for the head itself (the
+    record names it), offline, when a read fails, and for the orchestrator's own low-risk record: merge_ready.py runs its facts at `approved`, where the
+    round of the re-check no longer passes."""
+    if any(merge_ready.LOW_RISK_NOTE_RE.fullmatch(x) for x in merge_ready.approval_notes(body)):
+        return False
     if not (follow or {}).get("api") or len(approved) < 7 or head.startswith(approved):
         return False
     return bool(_try(lambda: _only_main(follow, number, approved, head)))
@@ -865,16 +868,15 @@ def pr_facts(pr, comments, checks, state, state_comments, follow, history):
     row = next((b for b in state.get("branches", []) if b.get("pr") == n or b.get("name") == ref), {})
     running = {s.get("id") for s in state.get("sessions", []) if s.get("status") == "running"}
     reviewed = facts["reviewed"] or (None if facts["round"] else row.get("reviewed_through"))
-    approvals = [
-        {"id": c["id"], "head": sha}
+    records = [
+        (c, sha)
         for c in state_comments
         if isinstance(c, dict) and c.get("author_association") == "OWNER" and isinstance(c.get("id"), int) and isinstance(c.get("body"), str)
         for num, sha in merge_ready.approval_entries(c["body"])
         if num == n
     ]
+    approvals = [{"id": c["id"], "head": sha, "stands": _stands(follow, n, c["body"], sha, head)} for c, sha in records]
     api, repo = (follow or {}).get("api"), (follow or {}).get("repo")
-    for a in approvals:
-        a["stands"] = _stands(follow, n, a["head"], head)
     files = _try(lambda: api.pages(f"repos/{repo}/pulls/{n}/files")) if api else None
     delta = _try(lambda: _delta(follow, n, reviewed, head)) if api and facts["round"] and reviewed and not head.startswith(reviewed) else None
     labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
