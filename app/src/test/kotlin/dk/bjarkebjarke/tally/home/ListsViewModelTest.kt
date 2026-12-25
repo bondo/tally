@@ -21,6 +21,8 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -45,6 +48,8 @@ import java.time.Instant
 // trace: M2-152 LIST-01.3
 // trace: M2-198.1 LIST-07.1 LIST-07.2 LIST-07.3 LIST-07.5
 // trace: M2-233 LIST-01.1 AUTH-06.2
+
+private const val PAST_GRACE_MS = 5_001L
 
 private fun list(
     id: String,
@@ -74,9 +79,16 @@ class ListsViewModelTest {
     private fun viewModel(
         source: Lists = lists,
         verification: EmailVerification = email,
-    ) = ListsViewModel(source, opened, ListsAccount(me, verification), details, banners, sortStore)
+        shown: Boolean = true, // the Lists screen shows (M3-24.6)
+    ) = ListsViewModel(
+        source,
+        ListViewSources(opened, sortStore, FakePinnedLists()),
+        ListsAccount(me, verification),
+        details,
+        banners,
+    ).also { if (shown) it.shown(true) }
 
-    private fun kotlinx.coroutines.test.TestScope.states(model: ListsViewModel): List<ListsUiState> {
+    private fun TestScope.states(model: ListsViewModel): MutableList<ListsUiState> {
         val seen = mutableListOf<ListsUiState>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
         return seen
@@ -505,5 +517,178 @@ class ListsViewModelTest {
             val seen = states(model)
             model.showType(ListTypeFilter.COLLECTION)
             ids(seen.last()) shouldBe listOf("b")
+        }
+
+    // trace: M3-24.6
+    private fun TestScope.cover(model: ListsViewModel) {
+        model.shown(false)
+        advanceTimeBy(PAST_GRACE_MS)
+    }
+
+    private fun List<ListsUiState>.latest() = last() as ListsUiState.Loaded
+
+    private fun List<ListsUiState>.ids() = latest().rows.map { it.id }
+
+    private fun seedTwo() {
+        lists.seed(list("a", "sam", updated = 2))
+        lists.seed(list("b", "anna", "h1", updated = 1))
+        details.members.value = listOf(HouseholdMember("sam", "Sam"), HouseholdMember("anna", "Anna"))
+    }
+
+    @Test
+    fun coveredThereIsNoOverviewNorMemberListenerAndShownAgainThereIsOneOfEach() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            states(model)
+            lists.listening shouldBe 1
+            details.members.subscriptionCount.value shouldBe 1
+            cover(model)
+            lists.listening shouldBe 0
+            details.members.subscriptionCount.value shouldBe 0
+            model.shown(true)
+            lists.listening shouldBe 1
+            details.members.subscriptionCount.value shouldBe 1
+        }
+
+    @Test
+    fun aQuickReturnKeepsTheListener() =
+        runTest {
+            val model = viewModel(shown = false)
+            model.shown(true)
+            states(model)
+            model.shown(false)
+            advanceTimeBy(PAST_GRACE_MS - 2)
+            lists.listening shouldBe 1
+            model.shown(true)
+            advanceTimeBy(PAST_GRACE_MS)
+            lists.listening shouldBe 1
+        }
+
+    @Test
+    fun aScreenLeavingAfterTheNextOneShowedKeepsTheListener() =
+        runTest {
+            val model = viewModel(shown = false)
+            model.shown(true) // the home behind a notice
+            states(model)
+            model.shown(true) // the home itself
+            cover(model)
+            lists.listening shouldBe 1
+        }
+
+    @Test
+    fun aStartCollectsBeforeTheHomeReportsAndAttachesOnce() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            states(model)
+            advanceTimeBy(1_000)
+            model.shown(true)
+            advanceTimeBy(PAST_GRACE_MS)
+            lists.attaches shouldBe 1
+        }
+
+    @Test
+    fun neverShownAsWithAListRestoredOpenItListensForTheGraceAndNoLonger() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            val seen = states(model)
+            advanceTimeBy(PAST_GRACE_MS)
+            lists.listening shouldBe 0
+            seen.ids() shouldBe listOf("a", "b") // Back shows rows, and the start knows what is unsent
+            seen.latest().stale shouldBe true
+        }
+
+    @Test
+    fun aListDeletedOnThisPhoneWhileCoveredLeavesTheKeptRows() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val seen = states(model)
+            cover(model)
+            model.deletedHere("a")
+            seen.ids() shouldBe listOf("b")
+        }
+
+    @Test
+    fun aListRenamedMeanwhileIsRightOnReturnWithNoLoadingAndNoNamelessRow() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val seen = states(model)
+            cover(model)
+            seen.clear()
+            lists.rename("a", "Weekend")
+            model.shown(true)
+            seen.latest().rows.map { it.name } shouldBe listOf("Weekend", "nb")
+            seen.latest().stale shouldBe false
+            seen shouldNotContain ListsUiState.Loading
+            seen.forEach { state ->
+                (state as ListsUiState.Loaded).rows.single { it.id == "b" }.sharing shouldBe Sharing.Shared("Anna")
+            }
+        }
+
+    @Test
+    fun coveredTheRowsStillMoveForTheListJustOpenedAndAreMarkedAsOfAnEarlierRead() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val seen = states(model)
+            seen.ids() shouldBe listOf("a", "b")
+            cover(model)
+            opened.save("b", 9_000)
+            seen.ids() shouldBe listOf("b", "a")
+            seen.latest().stale shouldBe true
+        }
+
+    @Test
+    fun aReturnAfterTheScreenWasNotCollectedKeepsTheRowsAndDoesNotListen() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val first = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
+            cover(model)
+            first.cancel()
+            advanceTimeBy(PAST_GRACE_MS)
+            val seen = states(model)
+            lists.listening shouldBe 0
+            seen shouldNotContain ListsUiState.Loading
+            seen.ids() shouldBe listOf("a", "b")
+        }
+
+    @Test
+    fun coveredAHouseholdChangeKeepsOnlyTheOwnRowsAndNoLoading() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val seen = states(model)
+            cover(model)
+            seen.clear()
+            me.user = CurrentUser("sam", null) // left the household
+            seen.ids() shouldBe listOf("a")
+            seen shouldNotContain ListsUiState.Loading
+            lists.listening shouldBe 0
+        }
+
+    @Test
+    fun coveredSignedOutAndAnotherUserSeeNoneOfTheOldRows() =
+        runTest {
+            val model = viewModel(shown = false)
+            seedTwo()
+            model.shown(true)
+            val seen = states(model)
+            cover(model)
+            me.user = null
+            seen.last() shouldBe ListsUiState.Loading
+            me.user = CurrentUser("eve", null)
+            seen.last() shouldBe ListsUiState.Loading
+            lists.listening shouldBe 0
         }
 }

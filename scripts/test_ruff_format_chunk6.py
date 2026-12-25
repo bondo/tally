@@ -89,6 +89,11 @@ CHUNK = [
     "tasks",
     # chunk 18 (M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1)
     "test_tasks",
+    # chunk 19 (M6-05.19)
+    "check_screenshots",
+    "test_state_body",
+    # chunk 20 (M6-05.20)
+    "agent_metrics",
 ]
 
 

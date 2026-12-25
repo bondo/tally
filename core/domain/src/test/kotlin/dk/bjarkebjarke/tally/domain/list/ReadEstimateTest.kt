@@ -20,6 +20,14 @@ class ReadEstimateTest :
             ReadEstimate.overviewOpen(own = 3, shared = 0, inHousehold = false) shouldBe 3
         }
 
+        // trace: M3-24.6
+        test("a change costs each phone on the Lists screen the list doc and two rules reads, 3,000 a day") {
+            ReadEstimate.overviewChange(phones = 0) shouldBe 0
+            ReadEstimate.overviewChange(phones = 1) shouldBe 3
+            // M3.md section 2: two phones with the list open and not listening save 6 of a change's reads
+            500 * ReadEstimate.overviewChange(phones = 2) shouldBe 3_000
+        }
+
         test("an open list reads the list doc, its items and the rules' reads of the list") {
             ReadEstimate.openList(items = 300, shared = false) shouldBe 1 + 300 + 1
             ReadEstimate.openList(items = 300, shared = true) shouldBe 1 + 300 + 3

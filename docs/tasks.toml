@@ -5292,7 +5292,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-O3", "M3-O8"]
-notes = "area:security-rules. First step: run the script of M3-06.1 and M3-24.9 (firebase/test/history-try.ts) against the project of M3-O8 (never tally-c1a15) with two made-up accounts: another log from historyFrom on is allowed, an earlier start or none denied, my own newest first, a window and a next page allowed; the result goes into ADR 0006. If production refuses it, stop: a path per sharing period changes H7, H10 and the rows after this one. Open PRs #1263, #1289, #1318 and #1323 change docs/PLAN.md: start after they merge. M3.md H2 to H4, H7 to H13, H15, H16 and H18 to H20 into PLAN 3 (lists/{lid}/history/{log}, a random id, with the account id in its document, and its changes/{cid}, historyFrom, historyPrivate, historyCleared), 3.1 rows with allow and deny tests, 3.2, 3.3 (reads per open, reads of a change as in M3.md section 2, which 3.3 leaves out today, reads of the log of changes, the one write that closes a log, H9, and deletes with their budget). The paths are described in text only: M3-08 adds them to the data-model block of PLAN 3 together with their rules, because the default-deny harness reads that block"
+notes = "area:security-rules. From M3-24.9 (R1-01 on #1523): reading my own log is 1 rules read and another's 4, so M3.md H10, H15, H20 and section 2 and the row M3-08 change with it. First step: run the script of M3-06.1 and M3-24.9 (firebase/test/history-try.ts) against the project of M3-O8 (never tally-c1a15) with two made-up accounts: another log from historyFrom on is allowed, an earlier start or none denied, my own newest first, a window and a next page allowed; the result goes into ADR 0006. If production refuses it, stop: a path per sharing period changes H7, H10 and the rows after this one. Open PRs #1263, #1289, #1318 and #1323 change docs/PLAN.md: start after they merge. M3.md H2 to H4, H7 to H13, H15, H16 and H18 to H20 into PLAN 3 (lists/{lid}/history/{log}, a random id, with the account id in its document, and its changes/{cid}, historyFrom, historyPrivate, historyCleared), 3.1 rows with allow and deny tests, 3.2, 3.3 (reads per open, reads of a change as in M3.md section 2, which 3.3 leaves out today, reads of the log of changes, the one write that closes a log, H9, and deletes with their budget). The paths are described in text only: M3-08 adds them to the data-model block of PLAN 3 together with their rules, because the default-deny harness reads that block"
 
 [[task]]
 id = "M3-08"
@@ -5350,6 +5350,17 @@ depends_on = ["M3-11"]
 notes = "area:sync-merge. H3 to H5, H4 per field, on M3-11's Conflicts.otherSide: History.stacks takes the others' logs (none given, as in M3-04: no conflict is found) and gives the step of the other version above the one from before both. SYNC-04.1 to .3, .5 and .6. Named tests: two offline renames after an unseen one, Undo shows the other version once (H3); after an unseen rename, a rename and its Undo, both offline (H5), the next Undo shows the other version, then the value before both; we both wrote the same name, one Undo gives the value from before both; my other phone's version has only the first step (H5); her log is gone (H9). Negative: a write without an entry (older version) is not called a conflict. Cases: 7978532697 on #1299. Worked-out code and tests for this row and M3-11.1.1, 615 counted lines together, so split; this part about 370: 0845bc97 (git fetch origin refs/pull/1423/head; ConflictsTest, History, StepPlans, Conflicts, but take Conflicts.otherSide from main, as review round 1 of #1423 corrected it)"
 
 [[task]]
+id = "M3-11.1.2"
+title = "Domain: Undo and Redo taken before the other version was seen, and a later name without an entry"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-11.1"]
+notes = "area:sync-merge. Closes #1478 (R1-01, R1-02, S1-02, S1-03 and the nit S1-04 of PR #1461). H3 to H5, SYNC-04.1 to .3, .5 and .6. After an early Undo and Redo the two steps are on top again; the step to the value from before both follows what an early Undo took back; a Redo that writes the item can be undone also when both halves were dropped; a later name without an entry, which I saw and then changed or removed, is not replaced by the earlier version. The patch with its tests, about 150 lines, is in comment 8038898480 on #1461: commit the tests first. Before M3-11.1.1, which changes the same functions"
+
+[[task]]
 id = "M3-11.1.1"
 title = "Domain: a removal, a late Undo and a late Redo through a conflict"
 milestone = "M3"
@@ -5357,8 +5368,8 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-11.1"]
-notes = "area:sync-merge. H3 to H5: what is not shown yet stays, whichever write of mine landed on it. SYNC-04.1 to .6. Named tests, all offline after an unseen rename (H5): a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version; an item removed that she renamed and ticked comes back as she left it, also when only the tick was unseen; an Undo that was to show her name lands on a newer one, the next Undo shows that; the fields shown only in part; my other phone's unseen name that it has undone since, where the late Undo lands last, does not come back for good (found in M3-11.1's self-review: Undo shows it and then is off). An Undo of my removal that knew only Bo's tick, which he had taken back: the next Undo takes the tick off again; Conflicts.otherSide gives no check then, so that needs a change too (R2-01 (b) of #1423). Random: undoing all shows her last name that a write of mine replaced unseen (for a plain edit or removal, not when it was the value I had seen: H3); the worked-out test lacks that exception and fails about 1 run in 8. Worked-out code and tests, the rest of M3-11.1's, about 250 lines: 0845bc97 (git fetch origin refs/pull/1423/head; Conflicts.otherSide from main; the fold is in StackFold.kt since M3-11.1). Take along: the six test cases of S3-01 and the one of R3-01 for OtherSideTest, in comments 8026566339 and 8026700403 on #1423, worked out in b99bea98 (git fetch origin refs/pull/1461/head; an early commit of the PR of M3-11.1)"
+depends_on = ["M3-11.1.2"]
+notes = "area:sync-merge. H3 to H5: what is not shown yet stays, whichever write of mine landed on it. SYNC-04.1 to .6. Named tests, all offline after an unseen rename (H5): a removal and its Undo, and an Undo and its Redo of an earlier change of mine, the next Undo shows the other version; an item removed that she renamed and ticked comes back as she left it, also when only the tick was unseen; an Undo that was to show her name lands on a newer one, the next Undo shows that; the fields shown only in part; my other phone's unseen name that it has undone since, where the late Undo lands last, does not come back for good (found in M3-11.1's self-review: Undo shows it and then is off). An Undo of my removal that knew only Bo's tick, which he had taken back: the next Undo takes the tick off again; Conflicts.otherSide gives no check then, so that needs a change too (R2-01 (b) of #1423). From review round 1 of #1501 (8045611532): (a) R1-04, as before M3-11.1.2: both my phones wrote the same value offline and one undid its own; online Undo says changed since, Redo writes it, and then Undo is off, as the lower step leaves out what my other phone wrote too (OtherSide.mine); taking that field back there gives a needless changed since in the more common order, so choose. (b) As before M3-11.1.2: I rename Milk to Oat milk, Anna renames that to Soy milk unseen, offline I rename Oat milk to Rye milk and tap Undo twice: undoing all must not end on Oat milk, which I had undone. (c) An Undo of mine lands on a newer name of hers, then Redo: the next Undo says changed since twice and leaves my name there (a history for a named test: comment 8045317082 on #1501). The worked-out code has its own redone: merge its rules with those of M3-11.1.2. Random: undoing all shows her last name that a write of mine replaced unseen (for a plain edit or removal, not when it was the value I had seen: H3); the worked-out test lacks that exception and fails about 1 run in 8. Worked-out code and tests, the rest of M3-11.1's, about 250 lines: 0845bc97 (git fetch origin refs/pull/1423/head; Conflicts.otherSide from main; the fold is in StackFold.kt since M3-11.1). Take along: the six test cases of S3-01 and the one of R3-01 for OtherSideTest, in comments 8026566339 and 8026700403 on #1423, worked out in b99bea98 (git fetch origin refs/pull/1461/head; an early commit of the PR of M3-11.1)"
 
 [[task]]
 id = "M3-11.2"
@@ -5457,7 +5468,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-17"]
-notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited or ticked it; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The base of an Undo that shows the other version covers the entries it read for that (H3; test: after a removal, with no other item changed since). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6. Its emulator tests are also the integration level of the class A rows M3-11, M3-11.1, M3-11.1.1 and M3-11.2, whose conflicts nothing in core/data runs whole before: tag them trace: M3-11, trace: M3-11.1, trace: M3-11.1.1 and trace: M3-11.2 too"
+notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H3, H5, H8: the two steps of a conflict with their step field and the typed answer that names whose version is shown; an item removed while someone edited or ticked it; a late Undo that landed on a newer value; a rename and its Undo, a removal and its Undo, an Undo and its Redo, each pair offline (H5); a conflict sent after the app was closed and opened again, and one made on my other phone (H3). The base of an Undo that shows the other version covers the entries it read for that (H3; test: after a removal, with no other item changed since). The snackbar Undo writes an entry too and keeps the adder (7000527780). SYNC-04.1 to .4, .6. Its emulator tests are also the integration level of the class A rows M3-11, M3-11.1, M3-11.1.1, M3-11.1.2 and M3-11.2, whose conflicts nothing in core/data runs whole before: tag them trace: M3-11, trace: M3-11.1, trace: M3-11.1.1, trace: M3-11.1.2 and trace: M3-11.2 too"
 
 [[task]]
 id = "M3-18"
@@ -5630,7 +5641,7 @@ notes = "As the approved wireframes: the view model and the screen on the port o
 id = "M3-24.6"
 title = "UI: the Lists screen stops listening while a list is open"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -5663,7 +5674,7 @@ notes = "Owner decision 8046639211 on #1430. M3.md H7 to H11, H15, H19 to H21, I
 id = "M3-24.9"
 title = "Spike, part 3: logs under a random id that one write closes, in the rules block and the script"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -6238,12 +6249,34 @@ notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process p
 id = "M6-05.19"
 title = "ruff format, chunk 19: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1"]
 notes = "Same recipe as M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 (chunk 18): re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 320 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (a short free M6 id: the chunk-18 chain of ids is past the 30 characters scripts/spawn_msg.py takes, so it is not continued); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.20"
+title = "ruff format, chunk 20: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.19"]
+notes = "Same recipe as M6-05.19: re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines (after chunk 19 every eligible file is above the earlier 320 budget), extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
+
+[[task]]
+id = "M6-05.21"
+title = "ruff format, chunk 21: the smallest still-unformatted files by a fresh whole-tree ranking (issue 40; about 400 changed lines or less)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.20"]
+notes = "Same recipe as M6-05.20: re-rank the whole tree first, leave out the files of M6-05.1.1.5, every process file and the files changed by open PRs, take the smallest remaining files up to about 400 changed lines, extend the CHUNK list of scripts/test_ruff_format_chunk6.py (commit the extension first, failing), then format. Where the smallest eligible file alone is above 400 changed lines but its PR stays at or below 500 counted lines, take that one file. This PR adds the next chunk's row (the next free short M6-05.x id); the PR that formats the last file adds the row that wires `ruff format --check` on the whole tree."
 
 [[task]]
 id = "M6-03"
@@ -7457,12 +7490,12 @@ notes = "M2.md section 9. K25. M3-25 changes the same view model: the later one 
 id = "M2-291"
 title = "Tooling: merge_ready.py waits out mergeable_state unknown"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T5 of docs/reviews/tooling-review-1.md. GitHub reports unknown for some seconds after another merge and merge_ready.py refuses; 16 of 54 handovers say to call again. When unknown is the only reason, evaluate again every few seconds, for at most one minute, also without --wait; every check runs again before a merge. Tests first in scripts/test_merge_ready.py: unknown then clean merges; unknown to the end refuses; unknown beside any other reason refuses at once (except a pending required check under --wait, which waits as today); a head that moves during the wait refuses. Owner merge (process file). Tooling env"
+notes = "Picked by the owner (8046639482 on #1430); plan 7865240221 on #1088. Finding T5 of docs/reviews/tooling-review-1.md. GitHub reports unknown for some seconds after another merge and merge_ready.py refuses; 16 of 54 handovers say to call again. When unknown is the only reason, evaluate again every few seconds, for at most one minute, also without --wait; every check runs again before a merge. Tests first in scripts/test_merge_ready.py: unknown then clean merges; unknown to the end refuses; unknown beside any other reason refuses at once (except a pending required check under --wait, which waits as today); a head that moves during the wait refuses. Owner merge (process file). Tooling env"
 
 [[task]]
 id = "M2-251"
@@ -8738,7 +8771,7 @@ notes = "Finding C-08 of the code review on #1207 (comment 7929133630), the list
 id = "M2-214.1"
 title = "One paged unshare: unshareListsOf and unshareRemovedMembersLists share their query and write (review C-08, second half)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
@@ -9185,11 +9218,11 @@ notes = "Follow-up #790 of PR #781 (R1-06, R2-04). area:sync-merge. M2-176 close
 id = "MO-O35"
 title = "Approve the archived-list words of the privacy text (en, da)"
 milestone = "MO"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M2-199.2"]
-notes = "Section 2 of docs/privacy, the line on pinned lists, which now says pinned or archived, and the Export sentence, which now names archived lists, or say what to change. M2.md 8.3 N8: in before the first build that offers Archive, so M2-199.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
+notes = "Section 2 of docs/privacy, the line on pinned lists, which now says pinned or archived, and the Export sentence, which now names archived lists, or say what to change. M2.md 8.3 N8: in before the first build that offers Archive, so M2-199.3 waits for this. The PR that records the approval dates it in the header and footer of both files. Done: the owner approved the words unchanged 2026-12-24 (comment 8049233651 on #1430)"
 
 [[task]]
 id = "M2-215"
@@ -9932,6 +9965,16 @@ depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
 # slot 7
+[[task]]
+id = "M2-297"
+title = "M2-FU batch: merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk record (#897)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+notes = "Follow-up #897 (R1-01 remainder of PR #894). Tooling env. For the orchestrator's own note (7680868799) merge_ready.py runs approve_facts.py --low-risk again on the approved commit, from its clean checkout of origin/main, and refuses on any FAIL but the head and check facts, which it judges itself, and on an unreadable answer. approve_facts.py is unchanged. Renamed goldens (#899) are a separate PR"
 
 [[task]]
 id = "M2-287"
@@ -10047,7 +10090,7 @@ notes = "area:security-rules. M2.md 8.2 and N1 to N3; replaces the start with pi
 id = "M2-197.1"
 title = "Data: pin and unpin a list; pinned lists come first in both orders"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -10080,7 +10123,7 @@ notes = "The rest of M2-197.1 (its row has the details), split again above 500 l
 id = "M2-197.1.3"
 title = "Data: the Lists screen's order from my pins, and a pin does not reload the lists"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -10423,7 +10466,7 @@ notes = "Owner decision 8046639482 on #1430, item 3; finding T10 of docs/reviews
 id = "M2-288"
 title = "Tooling: from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs at high effort"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"

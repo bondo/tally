@@ -44,26 +44,29 @@ function timeIn(doc: firebase.firestore.DocumentSnapshot, field: string): Time {
     throw new Error(`no ${field}`);
 }
 
-// Alice makes a list and entry 0, shares the list with bob, then makes entries 1 to 20 offline.
+// Alice makes a list and entry 0, shares the list with bob, then makes entries 1 to 20 offline; bob makes 21
+// and 22 in a log of his own.
 export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> {
     const { FieldValue, Timestamp } = firebase.firestore;
     const NOW = FieldValue.serverTimestamp();
     const home = alice.db.collection("households").doc();
     const list = alice.db.collection("lists").doc();
     const item = list.collection("items").doc();
-    const log = list.collection("history").doc(alice.uid);
+    const log = list.collection("history").doc();
     const own = log.collection("changes");
+    const bobs = bob.db.doc(list.path).collection("history").doc();
     await home.set({ deleted: false });
-    for (const { uid } of [alice, bob]) await home.collection("members").doc(uid).set({});
+    for (const { uid } of [alice, bob])
+        await home.collection("members").doc(uid).set({ joinedAt: NOW });
     await list.set({ createdBy: alice.uid, sharedWith: null, historyFrom: NOW });
-    await log.set({ since: NOW });
-    const change = (n: number): Promise<void> => {
+    await log.set({ uid: alice.uid, since: NOW });
+    const change = (n: number, by = alice, into = own): Promise<void> => {
         const after = { name: `n${String(n)}` };
         const entry = { item: item.id, before: null, after, at: NOW, base: null };
-        return alice.db
+        return by.db
             .batch()
-            .set(item, after)
-            .set(own.doc(id(n)), entry)
+            .set(by.db.doc(item.path), after)
+            .set(into.doc(id(n)), entry)
             .commit();
     };
     await change(0);
@@ -72,6 +75,8 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
     const queued = Array.from({ length: 20 }, (_, i) => change(i + 1));
     await alice.db.enableNetwork();
     await Promise.all(queued);
+    await bobs.set({ uid: bob.uid, since: NOW });
+    for (const n of [21, 22]) await change(n, bob, bobs.collection("changes"));
 
     const results: Result[] = [];
     // Notes the names a query gives, in its order, or its error code; returns its documents.
@@ -100,6 +105,9 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
         "n0",
     ]);
 
+    const his = bobs.collection("changes").orderBy("at", "desc");
+    await ask("my own log, a member's, without a range", his, ["n22", "n21"]);
+
     const hers = bob.db.collection(own.path);
     const start = hers.where("at", ">=", from);
     await ask("another log from historyFrom on", start, shared);
@@ -120,17 +128,14 @@ export async function tryHistory(alice: Person, bob: Person): Promise<Result[]> 
     const earlier = Timestamp.fromMillis(from.toMillis() - 1);
     await ask("denied: a start 1 ms earlier", hers.where("at", ">=", earlier), "permission-denied");
 
-    // A delete of my own entry makes no call. Calls that repeat may count once, so 21 deletes alone would
-    // not show it; with the list gone, a rule that reads it is refused. No query after this one.
-    const deleteAll = async (): Promise<string> => {
+    // Closing my own log makes no call: with the list gone, a rule that reads it is refused. No query after this one.
+    const closeMine = async (): Promise<string> => {
         await list.delete();
-        const batch = alice.db.batch();
-        for (const d of mine) batch.delete(d.ref);
-        await batch.commit();
-        return `${String(mine.length)} deleted`;
+        await log.update({ uid: null, until: NOW });
+        return "closed";
     };
-    const check = "my own 21 entries deleted in one batch, their list gone";
-    results.push({ check, expected: "21 deleted", got: await deleteAll().catch(code) });
+    const check = "my own log closed, its list gone";
+    results.push({ check, expected: "closed", got: await closeMine().catch(code) });
     return results;
 }
 
@@ -164,7 +169,7 @@ export async function run(args: string[], make = person): Promise<ReturnType<typ
     try {
         return report(await tryHistory(await make(config, "alice"), await make(config, "bob")));
     } catch (e) {
-        // tryHistory notes a refused query or delete as a result, so this is not the answer of one.
+        // tryHistory notes a refused query or closing as a result, so this is not the answer of one.
         return { lines: [`FAIL the setup, before any check: ${String(e)}`], exitCode: 1 };
     }
 }
