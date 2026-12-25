@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Sequence
+from itertools import pairwise
 
 WORDS = re.compile(r"\w+").findall
 TEST_ANNOTATIONS = ("Test", "ParameterizedTest", "RepeatedTest")
@@ -19,6 +20,7 @@ OTHER_ANNOTATIONS = WORDS(
 RUNNERS = ("AndroidJUnit4", "RobolectricTestRunner", "ParameterizedRobolectricTestRunner", "Parameterized")  # they run annotated tests only
 MODIFIERS = WORDS("private internal public protected override open final abstract sealed data value inline suspend const lateinit companion inner")
 DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
+LABELLED = ("return", "break", "continue", "this", "super")
 CLOSERS = {"(": ")", "[": "]", "{": "}", "${": "}"}
 
 
@@ -33,7 +35,13 @@ def is_name(token: str) -> bool:
 class Source:
     def __init__(self, tokens: Sequence[str]) -> None:
         """`tokens`: the code of kotlin_tokens, with its spaces and line breaks."""
-        self.code = [t for t in tokens if t not in (" ", "\n")]
+        self.code: list[str] = []
+        self.labels: set[int] = set()  # the "@" of return@forEach or this@Old: it touches the word; after a space or a line break it annotates
+        for before, token in pairwise(["", *tokens]):
+            if token == "@" and before in LABELLED:
+                self.labels.add(len(self.code))
+            if token not in (" ", "\n"):
+                self.code.append(token)
         self.end = len(self.code)
         self.code += [""] * 4  # so that looking past either end finds nothing
         self.pair: dict[int, int] = {}
@@ -69,10 +77,10 @@ class Source:
             raise Refused("has an annotation the script cannot read")
         return code[j], j, self.pair[j + 1] + 1 if code[j + 1] == "(" else j + 1
 
-    def test_class(self, start: int) -> int:
+    def test_class(self) -> int:
         """The "{" of the one class the file declares; beside it stand only private top-level functions and values."""
         code = self.code
-        keywords = [i for i in range(start, self.end) if code[i] in DECLARING and code[i - 1] != ":"]  # not Old::class
+        keywords = [i for i in range(self.end) if code[i] in DECLARING and code[i - 1] != ":"]  # not Old::class
         top = [i for i in keywords if self.parent[i] == -1]
         classes = [i for i in top if code[i] == "class"]
         body = 0
@@ -123,19 +131,19 @@ def test_names(path: str, tokens: Sequence[str], deleted: Collection[str], packa
     """Proves that every test of the deleted test file names one of `deleted`, the top-level names of the deleted code of `package`; returns the
     names by which another file could use the test file."""
     src = Source(tokens)
-    code, i = src.code, 0
-    while code[i] in ("package", "import"):
-        first, parts, i = code[i], [code[i + 1]], i + 2
+    code = src.code
+    for i in (i for i in range(src.end) if code[i] == "import"):  # wherever it stands: a file annotation or a ";" may come before it
+        parts, i = [code[i + 1].strip("`")], i + 2
         while code[i] == ".":
-            parts, i = [*parts, code[i + 1]], i + 2
+            parts, i = [*parts, code[i + 1].strip("`")], i + 2
         if code[i] == "as":
             raise Refused(f"has an import alias: {code[i + 1]}")
-        if first == "import" and parts[-1] in deleted and ".".join(parts[:-1]) != package:
+        if parts[-1] in deleted and ".".join(parts[:-1]) != package:
             raise Refused(f"imports {parts[-1]} from another package than the deleted code's")
-    body = src.test_class(i)
+    body = src.test_class()
 
     functions: set[int] = set()  # the "fun" of each test
-    for j in (j for j in range(i, src.end) if code[j] == "@" and code[j - 1] not in ("return", "break", "continue", "this", "super")):
+    for j in (j for j in range(src.end) if code[j] == "@" and j not in src.labels):
         name, at, after = src.annotation(j)
         if name not in TEST_ANNOTATIONS and name not in OTHER_ANNOTATIONS:
             raise Refused(f"has an annotation the script cannot judge: @{name}")
@@ -154,7 +162,7 @@ def test_names(path: str, tokens: Sequence[str], deleted: Collection[str], packa
         raise Refused("has no test the script can read")
 
     used: set[int] = set()
-    for j in (j for j in range(i, src.end) if is_name(code[j]) and code[j].strip("`") in deleted):
+    for j in (j for j in range(src.end) if is_name(code[j]) and code[j].strip("`") in deleted):
         if code[j - 1] == "." or code[j - 2 : j] == [":", ":"]:  # a member of something, which the search of its file covers
             continue
         if not src.use(j):
@@ -164,5 +172,5 @@ def test_names(path: str, tokens: Sequence[str], deleted: Collection[str], packa
         opening, closing = src.test_body(fun)
         if not used.intersection(range(opening, closing)):
             raise Refused(f"has a test the script cannot read as one of the deleted code: not every test mentions it ({code[fun + 1]})")
-    name = next(code[j + 1] for j in range(i, body) if code[j] == "class" and src.parent[j] == -1 and code[j - 1] != ":")
+    name = next(code[j + 1] for j in range(body) if code[j] == "class" and src.parent[j] == -1 and code[j - 1] != ":")
     return {path.rsplit("/", 1)[-1].rsplit(".", 1)[0], name.strip("`")}
