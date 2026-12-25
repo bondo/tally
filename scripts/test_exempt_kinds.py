@@ -737,6 +737,7 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             ("app/src/main/kotlin/" + HOME[4:] + "A.kt", "added"),
             (HOME + "FooTest.kt", "modified"),
             (HOME + "Hold.java", "added"),
+            ("processdeath/src/main/kotlin/x/ItemSurvivalTest.kt", "modified"),
             (UNIT + "MovedTest.kt", "renamed"),
             ("docs/old.md", "removed"),
         ):

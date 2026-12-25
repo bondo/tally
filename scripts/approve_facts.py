@@ -62,6 +62,8 @@ SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guar
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
+TEST_SET_RE = re.compile(r"(?:test|androidTest)(?:[A-Z]\w*)?")  # testDebug too: the Android plugin allows no build type or flavor of such a name
+TEST_MODULE = "processdeath/"  # a com.android.test module: its tests are in src/main, told by their names
 BUILD_FILE, CATALOG, METADATA = "build.gradle.kts", "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
 # 7804682580 (ORCHESTRATION §2.0): the only lines an added test-only dependency brings, each matched whole.
 TEST_DEPENDENCY_RE = re.compile(
@@ -114,14 +116,15 @@ def counted_lines(files: Sequence[File]) -> int:
 def source_set(path: str) -> str:
     """`main`, `test`, `release` ...: the folder after the first `src/`, which is the module's own; "" outside one. A later `src/test/` or a
     folder `test` below it is a package folder, compiled into that same source set."""
-    _, found, inner = f"/{path}".partition("/src/")
-    return inner.split("/")[0] if found else ""
+    folder, below, _ = f"/{path}".partition("/src/")[2].partition("/")
+    return folder if below else ""
 
 
 def kind_of(path: str) -> str:
     name, parts = path.rsplit("/", 1)[-1], path.split("/")[:-1]
-    folders = {source_set(path)} if source_set(path) else set(parts)
-    if name.startswith("test_") or name.endswith(TEST_SUFFIXES) or TEST_DIRS & folders:
+    if source_set(path) and not TEST_SET_RE.fullmatch(source_set(path)) and not path.startswith(TEST_MODULE):
+        return "code"  # shipped, whatever its name says
+    if name.startswith("test_") or name.endswith(TEST_SUFFIXES) or TEST_DIRS & set(parts):
         return "test"
     if path.startswith(("docs/", "handoff/")) or name.endswith(".md") or path == "docs/tasks.toml" or path.startswith(WIRING):
         return "doc"  # docs and the wiring of a test are neither the test nor the code
@@ -203,8 +206,9 @@ def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt
         raise exempt_kinds.Unproven("the dependency lines do not add a new library with a test of its module, or the file list may be cut off")
     try:
         had, has = (tomllib.loads(read(CATALOG, side)).get("libraries", {}) for side in (False, True))
-        if again := [k for k, v in has.items() if k not in had and module_of(v) in map(module_of, had.values())]:
-            raise exempt_kinds.Unproven(f"the catalog already has the module of {again[0]}: no new library")
+        modules, aliases = {module_of(v) for v in had.values()}, {re.sub(r"[-_]", ".", k) for k in had}  # Gradle reads a_b and a-b as one alias
+        if again := [k for k, v in has.items() if k not in had and (module_of(v) in modules or re.sub(r"[-_]", ".", k) in aliases)]:
+            raise exempt_kinds.Unproven(f"the catalog already has the module or the alias of {again[0]}: no new library")
     except (ValueError, AttributeError, TypeError) as e:
         raise exempt_kinds.Unproven(f"{CATALOG} cannot be parsed ({type(e).__name__})") from e
     names: set[str] = set()
