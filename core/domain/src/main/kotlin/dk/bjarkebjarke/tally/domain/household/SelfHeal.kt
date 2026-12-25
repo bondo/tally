@@ -248,7 +248,11 @@ class SelfHealNotices(
     private val lock = Mutex()
     private val holding = MutableStateFlow<Held?>(null)
 
-    override val held: Flow<HouseholdNotice?> = flow { emit(null) }
+    override val held: Flow<HouseholdNotice?> =
+        flow {
+            val uid = start.signedInUid()
+            emitAll(holding.map { it?.takeIf { held -> held.uid == uid }?.notice })
+        }
 
     private var healed: String? = null // the user whose self-heal finished; read and written under lock
     private val checking = AtomicReference<Job?>() // the last start's check a collection began

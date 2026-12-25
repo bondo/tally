@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -140,15 +138,16 @@ fun HomeScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             (state as? ListsUiState.Loaded)?.let { ListsHeader(it, actions.onShowType) }
+            val heard = rememberTold()
             Box(Modifier.weight(1f)) {
                 when (state) {
                     ListsUiState.Loading -> {}
 
                     is ListsUiState.Loaded -> {
                         when {
-                            state.rows.isNotEmpty() -> Rows(state.rows, onOpenList, PaddingValues())
+                            state.rows.isNotEmpty() -> Rows(state, heard, actions.onRetry, onOpenList)
                             state.failed -> UnreadLists(actions.onRetry)
-                            state.allHidden -> NoListOfType(state.type) { actions.onShowType(ListTypeFilter.ALL) }
+                            state.allHidden -> HiddenLists(state, heard, actions)
                             else -> EmptyLists()
                         }
                     }
@@ -196,24 +195,9 @@ private fun SortMenu(
     }
 }
 
-@Composable
-private fun Rows(
-    rows: List<ListRow>,
-    onOpenList: (String) -> Unit,
-    padding: PaddingValues,
-) {
-    LazyColumn(
-        Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Sizes.fab * 2),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
-        items(rows, key = { it.id }) { row -> ListRowCard(row) { onOpenList(row.id) } }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ListRowCard(
+internal fun ListRowCard(
     row: ListRow,
     onClick: () -> Unit,
 ) {

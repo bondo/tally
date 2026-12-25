@@ -5,3 +5,41 @@ data class PartialNotice(
     val told: Int,
     val retrying: Boolean = false,
 )
+
+/**
+ * When the notice shows for one user and household (LIST-01.15): from the first overview that is partial with no check
+ * running, for as long as it stays partial; never once a household notice has been pending. [next] numbers what is new
+ * to read out.
+ */
+internal class NoticeEpisode(
+    private val next: () -> Int,
+) {
+    var told: Int? = null
+        private set
+    private var blocked = false
+
+    fun update(
+        partial: Boolean,
+        checking: Boolean,
+        pending: Boolean,
+    ): Int? {
+        blocked = blocked || pending
+        if (blocked || !partial) {
+            told = null
+        } else if (told == null && !checking) {
+            told = next()
+        }
+        return told
+    }
+
+    /** A "Try again" ended: a notice still showing is read out again (LIST-01.14). */
+    fun retryEnded() {
+        told = told?.let { next() }
+    }
+}
+
+/** The [PartialNotice] TalkBack has had: [told] is the last whose card left the screen; [leaves] records it. */
+internal class Told(
+    val told: Int,
+    val leaves: (Int) -> Unit,
+)
