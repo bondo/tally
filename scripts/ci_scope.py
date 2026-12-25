@@ -86,7 +86,8 @@ SKIP_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
 # M2-121 (review T-04 on #1207): the `ui-part` job boots the emulator unless every changed path is in one of these places, where no emulator
 # test and no build input lives. A short list on purpose: app, core, gradle, firebase, workflow and unknown paths are not on it.
 EMULATOR_SAFE_PREFIXES = ("docs/", "handoff/", "agents/", "scripts/", ".claude/", ".githooks/")
-EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md"}
+# M2-207.3: also the root settings of the Python linters. The ui-part and pit jobs and their builds do not read them; python-lint and guards.sh do.
+EMULATOR_SAFE_FILES = {"README.md", "CLAUDE.md", "REVIEW.md", "mypy.ini", "ruff.toml"}
 # Files in those places that the ui-part job or the build names, so they run it. test_ci_scope.EmulatorInputs scans both and wants this set.
 # It does not follow imports: these scripts import the standard library only.
 EMULATOR_READS = {

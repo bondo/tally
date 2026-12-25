@@ -1867,7 +1867,7 @@ class FixroundTest(Base):
 class ReviewerProfileTest(Base):
     R1 = [comment(11, 1, findings=ROUND1, head=MID)]
 
-    def go(self, role="reviewer", labels=(), comments=(), paths=("docs/tasks.toml",), **extra):
+    def go(self, role="reviewer", labels=(), comments=(), paths=("docs/tasks.toml",), extra=()):
         pr = dict(pr_json(), labels=[{"name": n} for n in labels])
         write_review_dir(self.dir, comments=comments, files=[{"filename": p, "patch": STATUS_PATCH} for p in paths])
         (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
@@ -1881,12 +1881,59 @@ class ReviewerProfileTest(Base):
         self.assertIn("profile: reviewer-sonnet model=sonnet effort=high ", out)
         self.assertTrue(out.endswith("pr:7,round:R2\n"), out)
 
-    def test_the_first_reviewer_of_a_security_or_sync_pr_runs_at_max_in_every_round(self):
-        for label in ("area:security-rules", "area:sync-merge"):
-            for comments in ((), self.R1):
-                code, out, _ = self.go(labels=("risk:high", label), comments=comments)
-                self.assertEqual(code, 0)
-                self.assertIn("profile: reviewer model=opus effort=max ", out, (label, comments))
+    MAX_LABELS = ("area:security-rules", "area:sync-merge")
+
+    def assert_effort(self, effort, labels=MAX_LABELS, **kw):
+        for label in labels:
+            code, out, err = self.go(labels=("risk:high", label), **kw)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertIn(f"profile: reviewer model=opus effort={effort} ", out, (label, kw))
+
+    def test_round_1_of_a_security_or_sync_pr_runs_the_first_reviewer_at_max(self):  # owner decision 8046639482 item 2
+        self.assert_effort("max")
+
+    def test_from_round_2_on_the_first_reviewer_of_a_security_or_sync_pr_runs_at_high(self):
+        self.assert_effort("high", comments=self.R1)
+        self.assert_effort("high", comments=[*self.R1, comment(12, 2, findings=ROUND1, head=MID)])
+
+    def test_the_first_round_of_a_new_batch_is_at_max_again(self):
+        self.assert_effort("max", comments=self.R1, extra=("--new-batch",))
+
+    def test_the_round_after_a_new_batch_is_at_high_again(self):
+        marked = dict(comment(13, 3, findings=ROUND1, head=MID))
+        marked["body"] += "batch: 1\n"
+        self.assert_effort("high", comments=[*self.R1, marked])
+
+    def test_a_round_that_only_the_second_reviewer_finished_is_still_the_first_reviewers_round_1(self):
+        second = comment(11, 1, findings=[finding("S1-01")], head=MID)
+        self.assert_effort("max", comments=[second])
+        marked = dict(comment(14, 2, findings=[finding("S2-01")], head=MID))
+        marked["body"] += "batch: 1\n"
+        self.assert_effort("max", comments=[*self.R1, marked])
+
+    def test_an_unfinished_round_does_not_lower_the_effort(self):
+        self.assert_effort("max", comments=[comment(11, 1, findings=ROUND1, head=MID, prefix="ROUND IN PROGRESS")])
+
+    def test_the_short_prompt_carries_the_later_round_effort(self):
+        pr = dict(pr_json(), labels=[{"name": "area:sync-merge"}])
+        write_review_dir(self.dir, comments=self.R1)
+        (self.dir / "pr.json").write_text(json.dumps(pr), encoding="utf-8")
+        args = ("reviewer", "--short", "--offline", str(self.dir), "--orchestrator", ORCH)
+        for extra, effort in (((), "high"), (("--new-batch",), "max")):
+            code, out, err = run(*args, *extra)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertIn(f"profile: reviewer model=opus effort={effort} ", out, extra)
+
+    def test_an_unlabelled_pr_is_unchanged_in_every_round(self):
+        for kw in ({}, {"comments": self.R1}, {"comments": self.R1, "extra": ("--new-batch",)}):
+            code, out, _ = self.go(labels=("risk:high",), **kw)
+            self.assertIn("profile: reviewer-sonnet model=sonnet effort=high ", out, kw)
+
+    def test_the_second_reviewer_stays_at_high_in_every_round(self):
+        for kw in ({}, {"comments": self.R1}, {"comments": self.R1, "extra": ("--new-batch",)}):
+            code, out, err = self.go(role="second", labels=("area:sync-merge",), **kw)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertIn("profile: second-reviewer model=opus effort=high ", out, kw)
 
     def test_a_release_pr_is_the_opus_reviewer_at_high(self):
         code, out, _ = self.go(labels=("area:release",))
@@ -2156,6 +2203,34 @@ class SonnetTrialRemovedTest(Base):
             self.assertNotIn("7928611659", block, name)
         self.assertIn("max_effort_when:", blocks["reviewer"])
         self.assertNotIn("max_effort_when:", blocks["reviewer-sonnet"])
+
+    def test_the_process_texts_give_max_effort_to_round_1_only(self):  # owner decision 8046639482 item 2 (amends 7158603054 item 1)
+        root = Path(__file__).resolve().parent.parent
+        anchors = (  # each anchor is the start of the one line that states the rule
+            ("agents/roles.yaml", "- the first reviewer of a PR labelled"),
+            ("agents/prompts/reviewer.md", "You are a REVIEWER"),
+            ("docs/ORCHESTRATION.md", "**Effort and size (owner decision 7153510972"),
+            ("docs/ORCHESTRATION.md", "4. **Reviewer effort**"),
+            ("docs/reviews/README.md", "| R7 | Security / rules review"),
+            ("docs/reviews/README.md", "| R7 | Opus worker"),
+            ("docs/PLAN.md", "in `Mx.md`. Their implementers run at high effort"),
+            ("docs/TESTING.md", "exactly `risk = \"high\"` (PLAN 9.1)"),
+            ("docs/ORCHESTRATION.md", "| **Reviewer** | Opus / high"),  # R1-01 of #1519
+            ("docs/ORCHESTRATION.md", "risk = \"high\"             # normal | high"),
+            ("docs/ORCHESTRATION.md", "`python3 -I scripts/spawn_msg.py reviewer --pr N"),
+            ("docs/PLAN.md", "| **Reviewer** | Opus / high"),
+            ("docs/milestones/M1.md", "(fresh reviewer, max effort"),
+        )
+        for name, anchor in anchors:
+            text = (root / name).read_text(encoding="utf-8")
+            start = text.index(anchor)
+            rule = text[start : text.index("\n", start)]
+            if name == "docs/TESTING.md":  # the sentence wraps onto the next line
+                rule = text[start : text.index("\n", start + len(rule) + 1)]
+            self.assertIn("round 1", rule, (name, anchor))
+            self.assertNotIn("in every round (owner decision 7158603054", rule, (name, anchor))
+        roles = (root / "agents" / "roles.yaml").read_text(encoding="utf-8")
+        self.assertIn("8046639482", roles)
 
 
 if __name__ == "__main__":
