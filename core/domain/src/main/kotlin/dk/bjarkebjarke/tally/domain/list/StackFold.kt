@@ -336,7 +336,8 @@ private class EditConflict(
             shows -= shows.filter { undo.passed(it) }.toSet()
             there += undo.change.fields()
         } else {
-            there = emptySet()
+            // What a Redo that this phone did not know has put on again is still there.
+            there = if (undo.saw(lasts.getValue(ConflictHalf.Before))) emptySet() else there - undo.change.fields()
         }
         if (now != old.was) undos += old
     }
@@ -364,7 +365,9 @@ private class EditConflict(
         there += wrote
         if (redo.half == null) {
             val since = landed.dropWhile { it.second != from }.filter { it.first != null }
-            replaced(since.flatMap { it.second.change.fields() }.toSet())
+            val theirs = since.flatMap { it.second.change.fields() }.toSet()
+            replaced(theirs)
+            there -= theirs - wrote
             from = redo
             lasts += ConflictHalf.Before to redo
             if (wrote.any { it in side.changed }) lasts += ConflictHalf.Other to redo
