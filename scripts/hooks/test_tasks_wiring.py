@@ -157,7 +157,7 @@ class NoOwnerDriftGate(unittest.TestCase):
 
     def test_tasks_job_reads_nothing_from_github(self) -> None:
         text = job(read(".github", "workflows", "ci.yml"), "tasks")
-        assert text is not None
+        assert text is not None, "ci.yml needs a `tasks` job"
         reads = github_reads(text)
         self.assertEqual(reads, [], "M2-136: GitHub state in the tasks job turns unrelated PRs red; see ORCHESTRATION 4.4")
 
