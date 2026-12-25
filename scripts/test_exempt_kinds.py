@@ -112,7 +112,10 @@ REGISTRY = "https://registry.npmjs.org/"
 
 
 def lock(resolved=f"{REGISTRY}@types/node/-/node-22.20.7.tgz", **entry):
-    old = {"": {}, "node_modules/react-is-18": {"name": "react-is", "resolved": "an alias the change leaves as it was"}}
+    old = {
+        "": {"dependencies": {"@types/node": "^22.0.0"}},
+        "node_modules/react-is-18": {"name": "react-is", "resolved": "an alias the change leaves as it was"},
+    }
     packages = {**old, "node_modules/@types/node": {"version": "22.20.7", "resolved": resolved, "integrity": "sha512-ab", **entry}}
     return file("firebase/package-lock.json", before=json.dumps({"packages": old}), after=json.dumps({"packages": packages}))
 
@@ -1010,7 +1013,7 @@ PINS_BUMP = PINS.replace("0.17.7", "0.17.8").replace("a" * 64, "c" * 64)
 WRAPPER = "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip\ndistributionSha256Sum=" + "a" * 64 + "\nx=1\n"
 
 
-class DependencyGaps(Case):  # kind 1, M2-219.2
+class DependencyGaps(Case):  # kind 1, M2-219.2.1
     def changes(self, name, before, *afters):
         for after in afters:
             with self.subTest(name=name, after=after[-90:]):
@@ -1114,7 +1117,66 @@ class DependencyGaps(Case):  # kind 1, M2-219.2
         self.changes("scripts/requirements-lint.txt", PINS, PINS_BUMP.split("ruff")[0] + "ruff==VERSION HASHES\n    # via -r x.in\n")
         self.changes(wrapper, WRAPPER, bumped + "\0")
         self.changes("firebase/package.json", PACKAGE, PACKAGE.replace('"10.15.0"', '"VERSION"'))
-        self.changes(CATALOG, TOML, TOML.replace('"35.2.0"', '"VERSION"'))
+        self.changes(CATALOG, TOML, TOML.replace('"35.2.0"', '"VERSION"'), TOML.replace('"35.2.0"', '"\\u0000"'))
+        self.changes("firebase/package.json", PACKAGE, PACKAGE.replace('"10.15.0"', '"\\u0000"'))
+        self.changes("scripts/requirements-lint.txt", PINS, "#\n# pip-compile\n#\nruff==\0\0\n    # via -r x.in\n")
+
+    def test_a_lock_entry_that_moves_keeps_what_it_runs(self):
+        deep, up = "node_modules/a/node_modules/c", "node_modules/c"
+        root = {"": ROOT[""], "node_modules/a": entry(dependencies={"c": "1"})}
+        self.passes([lock_of({**root, deep: entry(name="c")}, {**root, up: entry(name="c", dev=True)})], kind=1)  # a plain hoist
+        for more in ({"bin": {"c": "x"}}, {"hasInstallScript": True}, {"integrity": "sha512-evil"}):
+            for old, new in ((deep, up), (up, deep)):
+                with self.subTest(more=more, new=new):
+                    self.fails([lock_of({**root, old: entry(name="c")}, {**root, new: entry(name="c", **more)})])
+
+    def test_a_new_lock_entry_is_one_that_something_needs(self):
+        needs = {"": ROOT[""], "node_modules/a": entry("1.0.1", dependencies={"c": "1"}), "node_modules/c": entry(name="c")}
+        before = {"": ROOT[""], "node_modules/a": entry()}
+        bumped = {"devDependencies": {"a": "1.0.1"}}
+        self.passes([lock_of(before, {**needs, "": bumped})], kind=1)
+        self.fails([lock_of(before, {**needs, "": bumped, "node_modules/zz": entry(name="zz", bin={"zz": "x"})})])
+
+    def test_a_dependency_is_needed_from_where_it_loads_and_only_if_it_was_installed(self):
+        a, b, c = "node_modules/a", "node_modules/a/node_modules/b", "node_modules/a/node_modules/c"
+        old = {"": ROOT[""], a: entry(), b: entry(name="b"), c: entry(name="c", dependencies={"b": "1"})}
+        self.fails([lock_of(old, {k: v for k, v in old.items() if k != b})])  # found between the package and the root
+        absent = {"": ROOT[""], a: entry(dependencies={"x": "1"})}
+        self.passes([lock_of(absent, {"": {"devDependencies": {"a": "1.0.1"}}, a: entry("1.0.1", dependencies={"x": "1"})})], kind=1)
+
+    def test_an_optional_peer_may_go_with_the_package_that_brought_it(self):
+        peer = {"peerDependencies": {"b": "1"}}
+        optional = {**peer, "peerDependenciesMeta": {"b": {"optional": True}}}
+        for more, outcome in ((optional, self.passes), (peer, self.fails)):
+            old = {"": ROOT[""], "node_modules/a": entry(), "node_modules/b": entry(name="b"), "node_modules/c": entry(name="c", **more)}
+            outcome([lock_of(old, {k: v for k, v in old.items() if k != "node_modules/b"})])
+
+    def test_a_merge_commits_checksum_is_not_hidden_by_a_test_only_dependency(self):
+        line = "    testImplementation(libs.turbine)"
+        alias = 'turbine = { module = "a:turbine", version = "1.0" }'
+        build = file("app/build.gradle.kts", "+" + line, before="a()\n", after=f"a()\n{line}\n")
+        catalog = file(CATALOG, "+" + alias, before=BUMPED, after=BUMPED.replace("[libraries]\n", f"[libraries]\n{alias}\n"))
+        lines = ('+      <component group="a" name="turbine" version="1.0">', "+      </component>")
+        checksums = file(METADATA, *lines)
+        test = [file(UNIT + "ATest.kt", "+class ATest"), build, catalog, checksums]
+        swapped = file(METADATA, *lines, '+            <sha256 value="ee" origin="merge"/>')
+        bump = [file("firebase/package.json", before=PACKAGE, after=PACKAGE_BUMP)]
+        pr = [bump[0], test[0], build, catalog, checksums]
+        self.passes(bump, test, merged={}, pr_files=pr)
+        for what, commits in (("beside a bump", (bump, test)), ("alone", (test,))):
+            with self.subTest(what):
+                files = [*(pr[1:-1] if what == "alone" else pr[:-1]), swapped]
+                self.assertIn("merge commit", self.fails(*commits, merged={}, pr_files=files))
+
+    def test_a_second_copy_of_a_brought_line_is_still_proven(self):
+        line = "    testImplementation(libs.turbine)"
+        build = file("app/build.gradle.kts", "+" + line, before="a()\n", after=f"a()\n{line}\n")
+        test = [file(UNIT + "ATest.kt", "+class ATest"), build]
+        bump = [patched(CATALOG, TOML, BUMPED)]  # its removed lines: the PR as a whole adds no test-only dependency
+        twice = file("app/build.gradle.kts", "+" + line, "+" + line, before="a()\n", after=f"a()\n{line}\n{line}\n")
+        pr = [bump[0], test[0], twice]
+        text = self.fails(bump, test, merged={"app/build.gradle.kts": twice["_after"]}, pr_files=pr)
+        self.assertIn("app/build.gradle.kts changes more than", text)
 
     def test_a_merge_commit_swaps_no_checksum_of_a_lock_a_pin_or_the_wrapper(self):
         bumped = {**ROOT, "": {"devDependencies": {"a": "1.0.1"}}, "node_modules/a": entry("1.0.1", dependencies={"b": "1"})}
