@@ -2199,6 +2199,14 @@ class MainOnlyRecheckTest(Base):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("HTTP 502", err)
 
+    def test_the_focus_starts_at_the_primary_reviewers_head_not_a_later_second_reviewers(self):
+        self.take_main()
+        merged = self.git("rev-parse", "feat")
+        self.publish(later=[comment(12, 1, head=merged, verdict="ready", role="second-reviewer")])
+        code, out, err = self.recheck()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn(f"whole diff {BASE}..{merged}, focus since {self.reviewed}.\n", out)
+
     def test_an_open_finding_needs_no_commits_and_keeps_its_line(self):
         self.commit("d.txt", "the fix\n")
         self.publish(findings_=[finding("R1-01", title="Bad exit code")], commits=False)
