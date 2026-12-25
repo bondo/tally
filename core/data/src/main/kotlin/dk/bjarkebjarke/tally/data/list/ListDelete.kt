@@ -11,6 +11,7 @@ import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -26,14 +27,24 @@ internal class ListDelete(
     private val auth: FirebaseAuth,
     private val after: suspend (PassStep) -> Unit,
 ) {
+    /** The delete; its list is on [FirestoreSession.deletes] until it ended. */
+    suspend fun run(): ListDeletion {
+        session.deletes.update { it + list.id }
+        return try {
+            send(1)
+        } finally {
+            session.deletes.update { it - list.id }
+        }
+    }
+
     /** [sends]: how often the flag is sent with this one. Failed also on the instance a sign-out terminated. */
-    suspend fun run(sends: Int = 1): ListDeletion {
+    private suspend fun send(sends: Int): ListDeletion {
         val flag = flag() ?: return ListDeletion.Failed
         after(PassStep.FLAG)
         val ended = ListDeletePass(list, after).run { flag.await() }
         val refused = ended == ListDeletion.Failed || ended == ListDeletion.ReadOnly
         if (refused) after(PassStep.REFUSED)
-        return if (refused && again(ended, sends)) run(sends + 1) else ended
+        return if (refused && again(ended, sends)) send(sends + 1) else ended
     }
 
     /** Whether the flag, refused after [sends] sends, is sent again; if it is given up, the user is told. */

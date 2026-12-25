@@ -172,7 +172,7 @@ enum class ItemUndo {
  * longer there ([gone], M2-128.3): [kind] is [DeniedWrite.ItemRemoved], [DeniedWrite.ListFull],
  * [DeniedWrite.AccessLost] or [DeniedWrite.Rejected] (dropped after its resend, M2-79, or not resent as the
  * list is read-only for this app, #1137), the kinds [CountedWrites.after] shows, of [itemId] on [listId], or of the
- * list itself, a new list or a rename, when [itemId] is null (M2-128.2).
+ * list itself, a new list, a rename or its delete, when [itemId] is null (M2-128.2, M2-324).
  */
 data class ItemDenial(
     val listId: String,

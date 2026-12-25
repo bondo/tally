@@ -9112,7 +9112,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.2"]
-notes = "area:sync-merge. Finding 7 of comment 8075952607 on #1207 (SYNC-02.6). ListDelete queues the flag of a list delete again after its first refusal, not on a list a newer app wrote (LIST-01.8), and then tells of it on the denials the items use; neither after a sign-out. A connection lost just while the refusal is checked still ends without a message, as finding 1 there; a rename the rules refuse too, made before the delete, is not counted (ListChanges: superseded)"
+notes = "area:sync-merge. Finding 7 of comment 8075952607 on #1207 (SYNC-02.6). ListDelete queues the flag of a list delete again after its first refusal, not on a list a newer app wrote (LIST-01.8), and then tells of it on the denials the items use; neither after a sign-out. The list stays hidden while it is followed. A connection lost just while the refusal is checked still ends without a message, and a sign-out then does not ask, as findings 1 and 2 there; a rename the rules refuse too, made before the delete, is not counted (ListChanges: superseded)"
 
 [[task]]
 id = "M2-294"

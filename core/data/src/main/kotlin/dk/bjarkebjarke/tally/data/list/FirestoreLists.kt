@@ -87,9 +87,14 @@ class FirestoreLists internal constructor(
                     user.householdId?.let { hid ->
                         listener(SHARED, "$SHARED/$hid") { it.whereEqualTo(SHARED_WITH, hid) }
                     } ?: flowOf(null)
-                combine(own, shared, reads::overview)
+                combine(own, shared, session.deletes) { mine, theirs, deletes ->
+                    reads.overview(mine.without(deletes), theirs?.without(deletes))
+                }
             }
         }
+
+    /** This read without the lists being deleted here, which a refused flag would show for a moment (M2-324). */
+    private fun QueryRead.without(deletes: Set<String>) = copy(lists = lists?.filterNot { it.id in deletes })
 
     /**
      * One query's reads; a failed one (access lost, a server error, or a sign-out terminated the instance) has no

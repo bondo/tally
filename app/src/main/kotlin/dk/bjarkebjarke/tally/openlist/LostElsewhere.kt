@@ -62,9 +62,8 @@ internal class LostElsewhere(
         deletedHere += listId
     }
 
-    /** [denial] is of the user's own delete of a list, which can still be leaving the screen (M2-324). */
-    fun isOfDelete(denial: ItemDenial): Boolean =
-        denial.itemId == null && denial.kind == DeniedWrite.Rejected && denial.listId in deletedHere
+    /** The user deleted the list [listId] here: what is denied of it is the home's, also while it is still leaving. */
+    fun isDeletedHere(listId: String): Boolean = listId in deletedHere
 
     fun denied(denial: ItemDenial) {
         when (denial.kind) {
