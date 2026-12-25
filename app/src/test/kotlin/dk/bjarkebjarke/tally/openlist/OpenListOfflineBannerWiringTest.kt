@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -36,6 +37,7 @@ import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
+import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
@@ -69,6 +71,7 @@ import dk.bjarkebjarke.tally.testing.FakeNameState
 import dk.bjarkebjarke.tally.testing.FakePasswordAuthentication
 import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import dk.bjarkebjarke.tally.testing.FakeProfileRepository
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import kotlinx.coroutines.flow.flowOf
@@ -172,6 +175,9 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val lastOpened: LastOpenedStore = FakeLastOpenedStore()
+
+    @BindValue @JvmField
+    val queuedChanges: QueuedChangeStore = FakeQueuedChangeStore()
 
     @BindValue @JvmField
     val listSort: ListSortStore = sortStore
@@ -294,6 +300,23 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         compose.onNodeWithText(GONE).assertIsDisplayed()
+    }
+
+    // trace: M2-213 SYNC-02.7
+    @Test
+    fun whatARestartLostWaitsWhileADialogIsOverTheOpenList() {
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        val model = ViewModelProvider(compose.activity)[OpenListViewModel::class.java]
+        listOf("Rename list", "Share with household", "Delete list").forEach { entry ->
+            compose.onNodeWithContentDescription("List menu").performClick()
+            compose.onNodeWithText(entry).performClick()
+            compose.runOnIdle { model.elsewhere.lostAfterRestart {} } // one message, however often it is found
+            compose.mainClock.advanceTimeBy(SHOWN_MS)
+            compose.onNodeWithText("Cancel").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Some changes could not be saved").assertIsDisplayed()
+        }
     }
 
     // trace: M3-24.6 LIST-01.1
