@@ -4,7 +4,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** An open list in the phone's copy: its [items] also while it has no list; [synced]: read from the server. */
+/**
+ * An open list in the phone's copy: its [items] also while it has no list; [synced]: list and items were read from the
+ * server, with no write of the list pending. An item found there may leave for a moment when the list is read first.
+ */
 data class ListCopy(
     val state: OpenList,
     val items: List<ListItem>,
@@ -19,8 +22,8 @@ data class ListCopy(
  * an open change made here set: its add may be sent again behind that change, or before it.
  *
  * It is told of each state of the copy ([seen]); of each change made here, before it is queued or held ([changed]); and
- * once that is open no more, also after it was sent again: it landed or is not needed ([settled]), or is [lost]. Only
- * while the process lives.
+ * once that is open no more, also after it was sent again: it landed or is not needed ([settled]), or is [lost], also
+ * when no read-back could tell; not of a tick or edit [DeniedCreates.back] left out. Only while the process lives.
  */
 class KeptLists {
     private val lists = HashMap<String, Kept>()
@@ -47,7 +50,8 @@ class KeptLists {
 
         /**
          * Shows the items of [copy] with what the open changes set, and those not in it that [stays] says. While an add
-         * of an item is open, all that was changed here: that add may be sent again behind an Undo that landed.
+         * of an item is open it stays, as the copy may be older, with all that was changed here: that add may be sent
+         * again behind an Undo that landed.
          */
         fun show(stays: (String) -> Boolean) {
             val adding = open.values.filterIsInstance<ItemChange.Create>().mapTo(HashSet()) { it.itemId }
@@ -57,7 +61,7 @@ class KeptLists {
                     val set = entry.made.filterValues { item.id in adding || it in open }.keys
                     item.id to entry.copy(item = item.with(entry.item, set))
                 }
-            entries = there + entries.filterKeys { it !in there && stays(it) }
+            entries = there + entries.filterKeys { it !in there && (it in adding || stays(it)) }
         }
 
         /** Whether [copy], read from the server, is all there is to show, with nothing open nor [waiting]. */
