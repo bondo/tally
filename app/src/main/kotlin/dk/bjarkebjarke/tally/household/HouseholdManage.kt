@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.household
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -114,7 +116,8 @@ internal fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = manage.onCancel,
         title = { Text(title) },
-        text = { Text(body) },
+        // At a large font size the explanation is taller than the dialog; the buttons stay below it.
+        text = { Text(body, Modifier.verticalScroll(rememberScrollState())) },
         dismissButton = { TextButton(manage.onCancel) { Text(stringResource(R.string.household_cancel)) } },
         confirmButton = {
             val danger = confirm !is ManageConfirm.MakeOwner
