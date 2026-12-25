@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which ready PRs (open, non-draft, base main) share files with main and each other, and the merge order with the fewest updates (M2-293).
+"""Which ready PRs (open, non-draft, base main) share files with main and with each other, and which of them conflict (M2-293).
 Run it before an approver starts and before a merge: python3 -I scripts/pr_overlap.py
 Read only: main and refs/pull/N/head are fetched, no branch or file of the checkout changes (a shallow checkout is deepened). A file counts as
 for merge_ready.py: a rename under both names, its DOCUMENTS not while both sides only edit them in place and git can merge them. A pair is
@@ -81,10 +81,6 @@ class Pr:
     many: int  # main's files since then when the compare API could not list them all (merge_ready then refuses), else 0
     tree: str | None  # main with this PR merged, None on a conflict
 
-    @property
-    def stale(self) -> bool:
-        return bool(self.shared or self.many) or self.tree is None
-
 
 def counted(mine: Changes, theirs: Changes, conflict: bool) -> tuple[str, ...]:
     """The names both sides change that count: a document only when git cannot merge the two, or one side does more than edit it in place."""
@@ -136,50 +132,8 @@ def overlapping(git: Git, main_sha: str, prs: list[Pr]) -> Pairs:
     return pairs
 
 
-def independent(nodes: set[int], edges: Iterable[frozenset[int]]) -> set[int]:
-    """A largest subset of `nodes` with no edge inside it."""
-    near: dict[int, set[int]] = {n: set() for n in nodes}
-    for edge in edges:
-        if edge <= nodes:
-            a, b = edge
-            near[a].add(b)
-            near[b].add(a)
-
-    def solve(left: set[int]) -> set[int]:
-        chosen: set[int] = set()
-        # a node with at most one neighbour is always in some largest set: take it without branching
-        while (easy := next((n for n in sorted(left) if len(near[n] & left) <= 1), None)) is not None:
-            chosen.add(easy)
-            left = left - near[easy] - {easy}
-        if not left:
-            return chosen
-        pick = max(sorted(left), key=lambda n: len(near[n] & left))
-        return chosen | max({pick} | solve(left - near[pick] - {pick}), solve(left - {pick}), key=len)
-
-    return solve(set(nodes))
-
-
 def listed(numbers: Iterable[int]) -> str:
     return ", ".join(f"#{n}" for n in sorted(numbers))
-
-
-def merge_order(prs: list[Pr], pairs: Pairs) -> list[tuple[Pr, str]]:
-    """(PR, what it needs) in merge order: the PRs that merge as they are, then one update for each of the others."""
-    clean = independent({p.number for p in prs if not p.stale}, pairs)
-    order = [(p, "as it is") for p in prs if p.number in clean]
-    merged = set(clean)
-    for pr in (p for p in prs if p.number not in clean):
-        before = {n: conflict for edge, (_, conflict) in pairs.items() if pr.number in edge for n in edge - {pr.number} if n in merged}
-        conflicts = [n for n, conflict in before.items() if conflict]
-        if pr.tree is None:
-            why = "conflicts with main"
-        elif conflicts:
-            why = f"conflicts with {listed(conflicts)}"
-        else:
-            why = "shares files with " + ("main" if pr.stale else listed(before))
-        order.append((pr, f"update first: {why}"))
-        merged.add(pr.number)
-    return order
 
 
 def shown(files: tuple[str, ...]) -> str:
@@ -209,12 +163,9 @@ def report(git: Git, main_sha: str, ready: list[tuple[int, str]]) -> str:
     git.fetch(n for n, _ in ready)
     prs = [read_pr(git, main_sha, n, sha) for n, sha in ready]
     pairs = overlapping(git, main_sha, prs)
-    order = merge_order(prs, pairs)
     broken = {p.number for p in prs if p.tree is None}
     lines = [f"## shared with main since the merge base ({' and '.join(merge_ready.DOCUMENTS)} left out)", *map(main_line, prs), ""]
     lines += ["## pairs", *([pair_line(sorted(edge), *pairs[edge], broken) for edge in sorted(pairs, key=sorted)] or ["none"]), ""]
-    lines += [f"## merge order (updates: {sum(what != 'as it is' for _, what in order)})"]
-    lines += [f"{i}. #{pr.number} @{pr.head[:7]}: {what}" for i, (pr, what) in enumerate(order, 1)]
     return head + "\n" + "\n".join(lines) + "\n"
 
 
