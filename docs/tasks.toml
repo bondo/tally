@@ -8569,12 +8569,12 @@ notes = "Bug #1465, found by the ui job of #1447. The overview is not read while
 id = "M2-213"
 title = "One general message at the next start when changes were refused after a restart (review D-03)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128", "M2-213.1", "M2-213.2", "M2-213.3", "MO-O25"]
-notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In three parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keep it here until the message was shown. Danish string proposed for the message: 'Nogle ændringer kunne ikke gemmes'"
+notes = "Finding D-03 of the whole-codebase review (comment 7929355211 on #1207); owner decision 7929668571 item 3 on #1088: one general message at the next start, 'Some changes could not be saved', not one that names each change. area:sync-merge. The phone keeps, per item or list with an unanswered write, its ids and what the write wants, no names; the next start compares it with the server once the queue is sent, and it is cleared with the other local user data. In four parts, for size: M2-213.1 the domain half, M2-213.2 the data layer, M2-213.4 what is refused but never shown, this row the app: the DataStore file, the start and the home message in en and da. Its own docs PR adds the line SYNC-02.7 to stories.md with the owner's wording of 7929668571, which the tests here then tag, and docs/privacy section 2 names the record before this ships (the owner approves that text). The entry of a refused change now leaves the record when its message is sent, so one never shown goes untold (S1-01 of #1428, KDoc of QueuedRecord): keeping it until then is M2-213.4, for size. Danish string proposed for the message: 'Nogle ændringer kunne ikke gemmes'"
 
 [[task]]
 id = "M2-213.1"
@@ -8608,6 +8608,17 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-213.2"]
 notes = "Docs only. stories.md SYNC-02.7 with the wording of 7929668571 item 3; docs/privacy section 2 (en and da) names the record that M2-213.2 writes; owner row MO-O25 approves that text"
+
+[[task]]
+id = "M2-213.4"
+title = "A refused change stays on the record until its message was shown, so one never shown is told at the next start"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-213", "M2-128.4.2"]
+notes = "area:sync-merge. S1-01 of #1428, split from M2-213 for size: a change refused while the process lives leaves the record as its denial is emitted, so when the process ends before the home or the open list showed the message (the phone reconnects in the background, or no screen collects the denials) nothing tells of it. Data: each ItemDenial carries what to forget once its message was shown, outside its equality, as tests compare denials: the entry of the change; for a lost add all of its item, for a lost new list all of the list (the two dropped calls); in giveBack on a read-only list the entries it was given. What is dropped or sent again is forgotten at once, as now. App: LostElsewhere and the notice of the open list keep these with the message and run them when it is over (onOver, dismissNotice), hand them on in close(), and run none when a sign-out or another open cuts it off; a denial that needs no message as its list's loss is already told of joins that message, or is forgotten if that was shown. LostAfterRestart then tells of the rest at the next process start. A change made after a refused one, still kept, must not inherit its have or was (Wanted.after), or its landing reads as a loss told twice: domain test. M2-213 checks again at each home and each time the app comes to the front, so a message not shown to its end is told again in the same process. To do here: a check that started offline with nothing left to send ends after its five tries, so a phone that gets its network later, with the app in front all the time, is told only when the app next comes to the front; let LostAfterRestart.run wait for the network instead, with a domain test. Tests tag SYNC-02.6 and SYNC-02.7; split it if it passes the size rule. Mend the KDoc of QueuedRecord (accepted: a loss whose message was never shown). Emulator tests: the record keeps a refused edit, add with its tick, rename and new list until shown, then is empty; the tests of LostAfterRestartEmulatorTest that expect it empty after a denial mark the message shown first"
 
 [[task]]
 id = "M2-203"
