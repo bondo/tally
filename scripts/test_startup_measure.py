@@ -420,6 +420,33 @@ class EveryOtherDumpFails(FakeDevice):
         return super().__call__(args)
 
 
+class WrongCharacter(FakeDevice):
+    """`input text` into the email field changes the first character: the length is right, the text is not."""
+
+    def __call__(self, args):
+        answer = super().__call__(args)
+        if args[:3] == ["shell", "input", "text"] and self.focus == "email_signin_email":
+            self.fields[self.focus] = "X" + self.fields[self.focus][1:]
+        return answer
+
+
+class DumpsFailAfterTyping(LosingCharacters):
+    """After the first text is typed, `working` dumps work and every later one fails."""
+
+    def __init__(self, suite, working):
+        super().__init__(suite, "email_signin_email")
+        self.working = working
+        self.typed = False
+
+    def __call__(self, args):
+        if "uiautomator" in args and self.typed:
+            if not self.working:
+                return 1, "ERROR: null root node returned by UiTestAutomationBridge."
+            self.working -= 1
+        self.typed = self.typed or args[:3] == ["shell", "input", "text"]
+        return super().__call__(args)
+
+
 class SlowField(FakeDevice):
     """The typed text shows only from the third dump after it was typed."""
 
@@ -488,6 +515,34 @@ class SettledTapAndReadBack(unittest.TestCase):
         message = self.failure(device)
         self.assertIn("the field tagged 'email_signin_email' does not hold the typed text", message)
         self.assertEqual(self.taps(device, 410), [])  # it did not go on to the password
+        self.assertIn("tags on screen: email_signin_email", message)
+
+    def test_an_email_field_with_a_wrong_text_of_the_same_length_fails(self):
+        message = self.failure(WrongCharacter(self.suite))
+        self.assertIn("the field tagged 'email_signin_email' does not hold the typed text", message)
+
+    def test_a_node_that_never_shows_is_named_as_missing_with_the_tags_on_screen(self):
+        device = FakeDevice(self.suite)
+        device.screen = "email"  # no signin_email_button here
+        message = self.failure(device)
+        self.assertIn("no node tagged 'signin_email_button' within 30 s", message)
+        self.assertIn("tags on screen: email_signin_email", message)
+
+    def test_a_wait_for_a_tap_that_ends_on_a_failed_dump_reads_the_device_state(self):
+        device = DumpsFailAfterTyping(self.suite, working=0)
+        device.typed = True
+        self.assertIn("; device state: ", self.failure(device))
+
+    def test_a_failed_dump_at_the_end_does_not_hide_what_the_field_showed(self):
+        message = self.failure(DumpsFailAfterTyping(self.suite, working=1))
+        self.assertIn(f"it shows {len(self.seed.email) - 1} characters, {len(self.seed.email)} were typed", message)
+        self.assertNotIn("not on screen", message)
+        self.assertIn("; device state: ", message)
+
+    def test_a_read_back_with_no_working_dump_says_so(self):
+        message = self.failure(DumpsFailAfterTyping(self.suite, working=0))
+        self.assertIn("no dump worked", message)
+        self.assertNotIn("not on screen", message)
 
     def test_a_password_field_that_lost_a_character_fails_and_the_password_is_not_printed(self):
         device = LosingCharacters(self.suite, "email_signin_password")

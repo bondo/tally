@@ -9372,7 +9372,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Issue #1204, study in its last comment: tap only once the bounds are the same in two dumps in a row and read a typed field back; no second tap, no longer wait. #1204 stays open for its other sightings. Tooling env"
+notes = "Issue #1204, study in its last comment: tap only once the bounds are the same in two dumps in a row and read a typed field back; no second tap, no longer wait. #1204 stays open for its other sightings."
 
 [[task]]
 id = "M2-285"
