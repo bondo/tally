@@ -264,6 +264,7 @@ class MainActivity : ComponentActivity() {
         RenameListRoute(renameListModel, id)
         DeleteListRoute(deleteListModel, id) {
             openListModel.elsewhere.deletedHere(id)
+            listsModel.deletedHere(id)
             onBack()
         }
         ShareListRoute(shareListModel, id, snackbar)

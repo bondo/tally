@@ -4,6 +4,7 @@ import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -33,6 +34,7 @@ import dk.bjarkebjarke.tally.domain.household.leaveRefusal
 import dk.bjarkebjarke.tally.domain.household.membershipRefusal
 import dk.bjarkebjarke.tally.domain.household.writeTries
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
 import java.time.Instant
 
@@ -199,40 +201,55 @@ class FirestoreHouseholds(
      * left, the household-name copy is deleted; one that could not be stays a copy of a household the user is no longer
      * in, which no HH-06 state shows (their `householdId` is null). Then the leaver's lists are unshared once more
      * ([unshareLateShares]); the outcome stays [Leaving.Left] when that fails.
+     *
+     * The unshares and the batch are of the membership read first ([notJoinedAgain], M2-156.1.1): a phone that lost the
+     * connection undoes no rejoin, new household or share made on another device. It ends [Leaving.Failed], also when
+     * the batch landed and only its answer was lost (the users-doc listener shows it). They go past the write queue, so
+     * what it holds is sent first, in [QUEUED_MS]: after the Leave the rules deny a change to another's list.
      */
     override suspend fun leave(householdId: String): Leaving {
         val uid = auth.currentUser?.uid ?: return Leaving.Failed
-        val outcome = writeTries(Leaving.Failed) { leaveOnce(uid, householdId) }
-        if (outcome == Leaving.Left) {
-            names.delete()
-            unshareLateShares(session.firestore(), uid, householdId)
+        val db = session.firestore()
+        return try {
+            val member = started { db.document(memberPath(householdId, uid)).get(Source.SERVER) }.await()
+            val meant = notJoinedAgain(uid, householdId, member)
+            val sent = withTimeoutOrNull(QUEUED_MS) { session.awaitPendingWrites() } ?: false
+            val outcome =
+                writeTries(Leaving.Failed) { if (sent) leaveOnce(uid, householdId, meant) else Leaving.Failed }
+            if (outcome == Leaving.Left) {
+                names.delete()
+                unshareLateShares(db, uid, householdId, meant)
+            }
+            outcome
+        } catch (expected: FirebaseFirestoreException) {
+            Leaving.Failed
         }
-        return outcome
     }
 
     /**
      * One try, as [leaveRefusal] allows it; null when a write was denied, to be tried again. The caller's invites
      * to [householdId] (the plain member's query, PLAN 3.1 Query invites), those beyond [LEAVE_BATCH_INVITES]
-     * deleted first in pages, then one batch (ADR 0002 (e)): the own member doc, the rest of the invites and the
-     * users-doc clear, which the rules allow once the member doc is gone after the batch (M1-08). The leaver's lists
-     * are unshared before all that ([unshareListsOf]), so an interrupted Leave never leaves shared lists behind.
+     * deleted first in pages, then one batch (ADR 0002 (e)), sent as a transaction that is never queued
+     * ([sendIfStillMeant]): the own member doc, the rest of the invites and the users-doc clear, which the rules allow
+     * once the member doc is gone after the batch (M1-08). The leaver's lists are unshared before all that
+     * ([unshareListsOf]), so an interrupted Leave leaves no list shared but one being deleted (M2-173.1).
      */
     private suspend fun leaveOnce(
         uid: String,
         householdId: String,
+        meant: StillMeant,
     ): Leaving? =
         leaveRefusal(householdForWrite(session, names, householdId), uid) ?: try {
             val db = session.firestore()
-            unshareListsOf(db, uid, householdId)
+            unshareListsOf(db, uid, householdId, meant)
             val inBatch = deleteInvitesBeyond(db, householdId, uid, LEAVE_BATCH_INVITES)
-            started {
-                db
-                    .batch()
-                    .delete(db.document("$HOUSEHOLDS/$householdId/members/$uid"))
-                    .apply { inBatch.forEach { delete(db.document("$INVITES/$it")) } }
-                    .update(db.document("users/$uid"), UserPayloads.userHousehold(null).toFirestore())
-                    .commit()
-            }.await()
+            val user = db.document("users/$uid")
+            val deleted = inBatch.map { db.document("$INVITES/$it") } + db.document(memberPath(householdId, uid))
+            sendIfStillMeant(db, meant) { transaction ->
+                deleted.forEach(transaction::delete)
+                transaction.update(user, UserPayloads.userHousehold(null).toFirestore())
+            }
+            cacheFromServer(user)
             Leaving.Left
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) null else Leaving.Failed
@@ -256,6 +273,7 @@ class FirestoreHouseholds(
 }
 
 private const val MESSAGE_CHARS = 200
+private const val QUEUED_MS = 5_000L
 
 internal const val INVITE_WINDOW = "inviteWindow"
 internal const val INVITES_IN_WINDOW = "invitesInWindow"
@@ -293,10 +311,15 @@ internal suspend fun <T> serverTransaction(
     val user = db.document("users/$uid")
     started { user.get(Source.SERVER) }.await()
     val result = started { db.runTransaction(body) }.await()
+    cacheFromServer(user)
+    return result
+}
+
+/** [doc] read again after a transaction that wrote it, into the phone's cache unless an open listener answers. */
+internal suspend fun cacheFromServer(doc: DocumentReference) {
     try {
-        started { user.get(Source.SERVER) }.await()
+        started { doc.get(Source.SERVER) }.await()
     } catch (expected: FirebaseFirestoreException) {
         // committed; the listener brings the cache up to date once the server answers
     }
-    return result
 }
