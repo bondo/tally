@@ -82,6 +82,7 @@ class KeptListsTest :
             screen.copy(EGGS, list = false) shouldBe keptOpen(listOf(EGGS, MILK))
             screen.copy(list = false)
             screen.seen(OpenList.AccessLost) shouldBe keptOpen(listOf(EGGS, MILK))
+            screen.lists.shown("l", null, OpenList.Loading) shouldBe keptOpen(listOf(EGGS, MILK)) // opened again
             screen.copy(keptItem("ale"), list = false) // added while the copy has no list
             val films = screen.copy(name = "Films") // sent again, renamed and still empty
             films shouldBe keptOpen(listOf(keptItem("ale"), EGGS, MILK), "Films")
@@ -194,7 +195,9 @@ class KeptListsTest :
             val lists = screen.lists
             screen.copy()
             lists.changed("l", 1, Create("milk", false), MILK)
-            screen.refused(MILK)
+            screen.copy(synced = true) // read before the add was in it
+            screen.create = Held
+            screen.copy(list = false) shouldBe keptOpen(listOf(MILK))
             lists.changed("l", 2, SetHave("milk", true), TICKED)
             lists.changed("l", 3, Delete("milk"), TICKED)
             lists.changed("l", 4, Create("milk", true), TICKED)
@@ -209,6 +212,7 @@ class KeptListsTest :
         test("an item whose last add is lost leaves, also when the copy still has it for a moment") {
             val screen = KeptScreen()
             screen.refused(MILK, EGGS)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED) // its tick goes with it
             screen.lists.lost("l", 1, Create("milk", false))
             screen.shown shouldBe listOf(EGGS)
             screen.copy(MILK, list = false)
