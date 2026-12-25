@@ -326,7 +326,8 @@ function former(x: At, uid: Value | undefined, list: Doc | undefined): boolean {
 }
 // The anonymise (M2-12, M2-13, L6, AUTH-04): only createdBy and updatedBy change, each kept, or
 // set to null from the caller's own uid or a former member's (a missing one fails, as its read
-// does in the rules), by someone who follows the list, never while it is deleting.
+// does in the rules), by someone who follows the list, never while it is deleting; a whole year
+// stays whole (M2-308), as only() takes -0 for 0.
 function anonymises(x: At, lid: string): boolean {
     const list = x.before.get(`lists/${lid}`);
     const nulls = (k: string): boolean =>
@@ -336,7 +337,9 @@ function anonymises(x: At, lid: string): boolean {
         (x.doc[k] === x.old[k] ||
             (x.doc[k] === null && (x.old[k] === x.uid || former(x, x.old[k], list))));
     const keys = only(x.old, x.doc, ["createdBy", "updatedBy"]);
-    return keys && nulls("createdBy") && nulls("updatedBy") && !deleting(list) && follows(x, lid);
+    const years = YEARS.every((k) => whole(x.doc[k]) || !whole(x.old?.[k]));
+    const uids = nulls("createdBy") && nulls("updatedBy");
+    return keys && years && uids && !deleting(list) && follows(x, lid);
 }
 // The list's counter write (M2-10, Update list shape 3): the item countedItem names changes in the
 // request, created (itemCount +1, haveCount +1 when it is had), deleted (the same down, for the

@@ -597,6 +597,7 @@ service cloud.firestore {
           || (flips && !changed.hasAny(['name', 'releaseYear', 'reReleaseYear'])
             && flipsIn(item, iid, get(listDoc(lid)).data, getAfter(listDoc(lid)).data))))
         || (changed.hasOnly(['createdBy', 'updatedBy'])
+          && yearsStayWhole(resource.data, item)
           && anonymises(resource.data, item, get(listDoc(lid)).data));
     }
 
@@ -610,6 +611,14 @@ service cloud.firestore {
     function anonymises(before, after, list) {
       return !deleting(list) && nullsUid(before.createdBy, after.createdBy, list)
         && nullsUid(before.updatedBy, after.updatedBy, list) && followsList(list);
+    }
+
+    // The years in an anonymise (M2-308, #1602): affectedKeys() takes an int resent as a double of
+    // the same value for no change (as listInts), and a double year denies every later tick. A
+    // double stored before this check may stay, so it blocks no account deletion (AUTH-04). Makes no call.
+    function yearsStayWhole(before, after) {
+      return (after.get('releaseYear', 0) is int || !(before.releaseYear is int))
+        && (after.get('reReleaseYear', 0) is int || !(before.reReleaseYear is int));
     }
 
     // A uid kept, or set to null: the caller's own, with no call; or a former member's, one call

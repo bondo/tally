@@ -237,7 +237,8 @@ merging, "Expired invites" below), so there is no `firestore.indexes.json`; a ta
 only at creation), `amount` on `items` (required in both types), `perNights` and `perPerson` on `items` (optional, `PACKING` only). They add no `get` or `exists`: the item rules read the
 list document already, and its `kind` is in it. Every older write still passes. The rules go out before the app that writes the new shapes, and M4-06 before M4-06.1, so no list of a new type can ever get an item without its number.
 **Whole after every update:** `affectedKeys()` takes a whole number that is sent again as a double of the same value for no change, so naming the allowed keys does not keep it whole. So every update shape also checks that the
-stored numbers of the document are still whole numbers after it, as `listInts` does today for a list's counts and `schemaVersion`.
+stored numbers of the document are still whole numbers after it, as `listInts` does today for a list's counts and `schemaVersion`. An anonymise keeps
+an item's whole years whole (M2-308, #1602), but lets a year already stored as a double stay, so that year never blocks an account deletion.
 
 | Write | Rule and tests |
 |---|---|
