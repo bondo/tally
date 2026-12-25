@@ -225,7 +225,7 @@ PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
 # M2-309: each of the two `pit-part` jobs mutates half of the classes and holds the threshold on its half.
 PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/2"
-PIT_STRATEGY = "    strategy:\n      fail-fast: false\n      matrix:\n        part: [1, 2]\n"
+PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2]}}
 # The whole required `pit` job (parsed), as check_ui_emulators.py freezes `ui`: it passes only when every part succeeded.
 EXPECTED_PIT = {
     "name": "pit",
@@ -301,10 +301,11 @@ def pit_job_problems(text):
     """M1-213.5, M2-309: PIT runs in the pit-part jobs and nowhere else; `pit` is the frozen job that waits for them; the unit job leaves
     PIT out of koverVerify with `-x`, and only that job does."""
     problems = []
-    if (yaml_load.safe_load(text) or {}).get("jobs", {}).get("pit") != EXPECTED_PIT:
+    jobs = (yaml_load.safe_load(text) or {}).get("jobs", {})
+    if jobs.get("pit") != EXPECTED_PIT:
         problems.append("pit: the job is not EXPECTED_PIT")
     pit = uncommented(job_in(text, "pit-part") or "")
-    if PIT_STRATEGY not in pit + "\n" or pit.count("strategy:") != 1:
+    if (jobs.get("pit-part") or {}).get("strategy") != PIT_STRATEGY:
         problems.append("pit-part: the matrix is not the parts 1 and 2 with fail-fast off")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit-part: does not run {PIT_RUN}")
@@ -574,7 +575,7 @@ class CiWiring(unittest.TestCase):
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
             *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {SLOW_IFS[n]}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
-            ("ui: not skipped on a draft only", f"    if: {SLOW_IFS['ui']}\n", f"    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
+            ("ui: not skipped on a draft only", f"    name: ui\n    if: {SLOW_IFS['ui']}\n", f"    name: ui\n    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
             ("ui: needs", "    needs: [ui-part]\n", ""),
             ("ui: needs", "    needs: [ui-part]\n", "    needs: [pit]\n"),
             *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],

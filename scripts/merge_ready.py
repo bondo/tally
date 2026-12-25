@@ -541,18 +541,20 @@ def newest(runs: list) -> dict:
     return max(later, key=lambda r: r["id"]) if later else chosen
 
 
-UI_PART_RE = re.compile(r"ui-part(?: \(|$)")  # M2-260: the job `ui` waits for; GitHub adds the matrix values in brackets
+# M2-260, M2-309: the job each of these required checks waits for; GitHub adds the matrix values in brackets
+PART_RES = {name: re.compile(rf"{name}-part(?: \(|$)") for name in ("pit", "ui")}
 
 
 def settled(r: dict, runs: list) -> dict:
-    """<r>, or a pending copy of it when it is a finished `ui` that is older than one of its parts (M2-260). GitHub creates the check run of a job
-    with `needs` only when those jobs end, so until then the latest `ui` is the answer of an earlier run (a draft's skip, a failure that is run again).
-    A part is newer unless it ended by the time `ui` started. Times, not ids: "Re-run failed jobs" copies every other job of the run to a new id, in
+    """<r>, or a pending copy of it when it is a finished `pit` or `ui` that is older than one of its parts (M2-260). GitHub creates the check run
+    of a job with `needs` only when those jobs end, so until then the latest such check is the answer of an earlier run (a draft's skip, a failure that is run again).
+    A part is newer unless it ended by the time the check started. Times, not ids: "Re-run failed jobs" copies every other job of the run to a new id, in
     no fixed order, and the copies keep their times. A part without an end (it runs) is newer."""
-    if r.get("name") != "ui" or r.get("status") != "completed" or (r.get("app") or {}).get("id") != ACTIONS_APP_ID:
+    part = PART_RES.get(str(r.get("name")))
+    if part is None or r.get("status") != "completed" or (r.get("app") or {}).get("id") != ACTIONS_APP_ID:
         return r
     mine = workflow_run(r) or 0
-    newer = [p for p in runs if isinstance(p, dict) and UI_PART_RE.match(str(p.get("name"))) and (p.get("app") or {}).get("id") == ACTIONS_APP_ID
+    newer = [p for p in runs if isinstance(p, dict) and part.match(str(p.get("name"))) and (p.get("app") or {}).get("id") == ACTIONS_APP_ID
              and p.get("conclusion") != "skipped" and (workflow_run(p) or mine) >= mine
              and not "" < (p.get("completed_at") or "") <= (r.get("started_at") or "")]
     return {**r, "status": "in_progress", "conclusion": None} if newer else r
