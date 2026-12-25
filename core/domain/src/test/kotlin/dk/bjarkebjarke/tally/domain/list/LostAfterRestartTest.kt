@@ -218,6 +218,17 @@ class LostAfterRestartTest :
             phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true))
         }
 
+        // trace: M2-213.4.1 SYNC-02.6
+        phoneTest("only the refused change is marked, and forgotten once its message was shown") { phone ->
+            val other = phone.record.queued("l", "j", Wanted())
+            val forget = phone.record.refused(setOf(phone.queued(tick)))
+            runCurrent()
+            phone.store.changes.map { it.refused } shouldBe listOf(false, true)
+            forget()
+            runCurrent()
+            phone.store.changes.map { it.id } shouldBe listOf(other)
+        }
+
         // trace: M2-213.4.1 SYNC-02.7
         phoneTest("a loss found but not shown is told of again without a network") { phone ->
             phone.queued(tick)
