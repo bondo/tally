@@ -11446,6 +11446,17 @@ depends_on = ["M2-219.1.1"]
 notes = "A deleted Kotlin test goes only with the code it tests. Start from commit 8641023 of PR #1504 (git fetch origin pull/1504/head; class_members, local_names, kotlin_test_uses and their tests). Its wrong PASSes to fix, tests first: the test file's stem counts as deleted though the code never declared it; `Kept::load` counts as a call of a helper; lambda parameters with a trailing comma, a type or destructuring still hide nothing; helpers count inside apply/with/run of a kept object and across classes; a local or lambda parameter hides a function helper; unannotated or inherited tests of a custom base class are not seen; a class-level @Test; `context(..)` ends no member; an import alias to a deleted name; the test file's other top-level names are not searched; guards of these with no failing input. A deleted Python test stays by hand. Tooling env"
 
 [[task]]
+id = "M2-219.1.3"
+title = "Tooling: approve_facts.py follows helpers and private fakes in a deleted test"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-219.1.2"]
+notes = "deleted_tests.py refuses a test that reaches the deleted code only through a helper, and a file with a private top-level class: 15 of 152 paired Kotlin test files pass. The first try (PR of M2-219.1.2, its second commit) passed tests of kept code (implicit receivers, merged members, lambda parameters, nested base classes). Only worth it if the approver sees such FAILs. Tooling env"
+
+[[task]]
 id = "M2-219.2"
 title = "Tooling: approve_facts.py proves test-first kind 2"
 milestone = "M2"

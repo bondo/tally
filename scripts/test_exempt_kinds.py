@@ -463,6 +463,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "private class Fake : Port {\n    override fun send() = Unit\n}",
             "private data class Row(val n: Int)",
             "private fun Old.state() = 1",
+            "@Test fun w() { when (n) { 1 -> Old() } }",
             "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
             "val port = object : Port {}",
             "@Test fun a() = runTest { Old().go() }",
