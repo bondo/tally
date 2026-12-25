@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.SetHave
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -309,6 +310,26 @@ class RemovalConflictsTest :
                 }
                 world.all() shouldBe listOf(if (more) MILK else OAT)
                 world.all(undo = false) shouldBe listOf("(removed)")
+            }
+        }
+
+        test("H4: a late Redo left only a value of hers that is the one I had: Undo and Redo still walk the removal") {
+            for ((second, third) in listOf(
+                ItemFields(OAT) to rename(MILK, "Soy milk"),
+                ItemFields(MILK, 1979) to Edit(ItemFields(MILK), ItemFields(MILK, 1985)),
+            )) {
+                val world = World()
+                world.by(ANNA, MILK, Edit(ItemFields(MILK), ItemFields(OAT, 1979)))
+                world.by(ANNA, MILK, Edit(ItemFields(OAT, 1979), second))
+                val mine = world.offline(REMOVAL)
+                world.offline(Add(SEEN), undoes = mine)
+                val seen = world.clock
+                world.by(ANNA, MILK, third)
+                world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
+                repeat(2) {
+                    world.all() shouldBe listOf(MILK)
+                    withClue("$third") { world.all(undo = false) shouldBe listOf("(removed)") }
+                }
             }
         }
     })
