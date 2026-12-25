@@ -41,7 +41,7 @@ Donut = tuple[str, str, list[Slice]]  # id, title, slices
 
 
 def _label(text: str, n: int) -> str:
-    return str(status_visual.label(text, n))
+    return status_visual.label(text, n)
 
 
 def slice_degrees(counts: list[int]) -> list[int]:
