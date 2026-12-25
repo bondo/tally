@@ -11,8 +11,9 @@ import java.time.Instant
  * list's snapshots: the fields that change without a write of this phone, my other phone's too, and all of them when
  * only the time of someone else's write moved. Its limits: what the phone never saw, such as a change below a later
  * write of mine; and a value that only the earlier of two snapshots showed that both waited for a write of mine
- * ([settled]), or only one that waited for an add of mine. A removal is not lost that way as long as the snapshots
- * after it come too. What I did to an item that others had just put back may count as from before that.
+ * ([settled]), or only one that waited for an add of mine. A removal is seldom lost that way when the snapshots after
+ * it come too, but it can be when my other phone had put the item back just before. What I did to an item that others
+ * had just removed or put back may count as from before that, so that its step is dropped.
  * A write of mine that the server refused is told of ([denied]), as no snapshot may show it, and so is one sent again
  * ([resent]). Every entry's `at` is null: one phone's changes are in the order of their ids.
  *
@@ -172,11 +173,10 @@ class OpenHistory(
             reached = step ?: 0
             held = Shown.of(now)
         } else {
-            val before = held // came before now, so it is without that write too
-            // So what went or came back before now was not by the writes that wait.
-            if (reached > 0) compare(shown, whole = true)
+            // What waited came before now, so it is without that write too: an item that went or came back in it
+            // did so by someone else.
+            compare(held ?: shown, whole = reached > 0)
             reached = 0
-            before?.let { compare(it) }
             compare(Shown.of(now))
         }
     }
@@ -215,7 +215,10 @@ class OpenHistory(
         val others = HashMap<ItemField?, String>()
         var held: Shown? = null
 
-        /** How far in [unsettled] the last snapshot that waited is at least ([look]): two steps for each write. */
+        /**
+         * How far in [unsettled] the last snapshot that waited is at least ([look]), two steps for each write; 0 after
+         * one that did not wait.
+         */
         var reached = 0
     }
 
