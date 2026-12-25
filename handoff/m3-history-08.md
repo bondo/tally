@@ -13,7 +13,7 @@ M3.md H7, H8, H10, H13, H15). The entries are M3-08.1; closing and deleting logs
   variants pinned in `fuzz.test.ts`, 14 mutants in `fuzz-mutants.ts`, case numbers renewed. PLAN 3: the path of a log and `historyFrom`.
 - Self-review (verifier subagent): no blocker or major, 2 minors and 6 nits; all fixed but the row's `done`, which is step 3 below.
 - Scratch mutation pass on `history-log.test.ts`: 25 of 25 weakened versions of the new rules fail a test.
-- Full `scripts/verify.sh` on 83af104f, 76m16s: `verify: all steps passed (some skipped)` (skipped: `hook-tests`, inputs unchanged); `firebase-rules` 349s (2,238 of 2,238), `mutation` 1786s. Only this file changed since.
+- Full `scripts/verify.sh` on 83af104f, 76m16s: `verify: all steps passed (some skipped)` (skipped, inputs unchanged: `hook-tests` and the Gradle gate tests); `firebase-rules` 349s (2,238 of 2,238), `mutation` 1786s. Only this file changed since.
 
 ## Next (in order)
 1. Wait until the orchestrator writes that #1573 is in main; open no PR before that.
