@@ -223,12 +223,18 @@ class OpenListViewModel(
     private val seenNames = SeenNames()
     private val forHome = ForHome()
 
-    /** The message to show, null for none (M2-33). */
-    val notice: StateFlow<OpenListNotice?> =
-        combine(info, undoable) { message, removed -> message ?: removed?.let { OpenListNotice.Removed(it) } }
+    internal val elsewhere = LostElsewhere(seenNames)
+
+    /** What a restart lost, while a list is open: a start that Android restores is back on it, not on the home. */
+    private val overRestart: StateFlow<HomeNotice?> =
+        combine(request, elsewhere.overRestart) { open, lost -> lost.takeIf { open != null } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    internal val elsewhere = LostElsewhere(seenNames)
+    /** The message to show, null for none (M2-33). */
+    val notice: StateFlow<OpenListNotice?> =
+        combine(info, overRestart, undoable) { message, lost, removed ->
+            message ?: lost?.notice ?: removed?.let { OpenListNotice.Removed(it) }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** What the home says of lost changes (#964): that the open list is gone, and those of the lists not open. */
     val homeNotice: StateFlow<HomeNotice?> = elsewhere.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -303,7 +309,12 @@ class OpenListViewModel(
 
     /** Clears the message shown: a message over an Undo brings the Undo back. */
     fun dismissNotice() {
-        if (info.value != null) info.value = null else undoable.value = null
+        val lost = overRestart.value
+        when {
+            info.value != null -> info.value = null
+            lost != null -> lost.onOver()
+            else -> undoable.value = null
+        }
     }
 
     /** Shows [id]'s list with the filter it was left with; every call reads it afresh, also after it ended as Gone. */
