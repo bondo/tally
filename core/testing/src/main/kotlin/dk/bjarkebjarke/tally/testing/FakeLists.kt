@@ -9,6 +9,9 @@ import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.ListsOverview
+import dk.bjarkebjarke.tally.domain.list.OverviewReads
+import dk.bjarkebjarke.tally.domain.list.QueryRead
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
 import kotlinx.coroutines.awaitCancellation
@@ -16,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
@@ -32,12 +36,16 @@ class FakeLists(
     private val stored = MutableStateFlow<List<TallyList>>(emptyList())
     private val household = MutableStateFlow(householdId)
     private var tick = 0L
+    private val reads = OverviewReads()
     val unsent = UnsentChanges()
 
     var householdId: String? by household::value
 
     /** An [overview] collected while true is refused: it says null once and, as a dead listener, nothing more. */
     var unreadable = false
+
+    var ownUnreadable = false // as [unreadable], for the query of the own lists alone
+    var householdUnreadable = false // and for the query of the household's lists alone
 
     /** A list as the server holds it, for a test's starting state. */
     fun seed(list: TallyList) {
@@ -61,12 +69,27 @@ class FakeLists(
     /** While true a new [overview] collector hears nothing, as before the first snapshot. */
     var silent = false
 
-    override fun overview(): Flow<List<TallyList>?> =
+    override fun overview(): Flow<ListsOverview?> =
         flow {
-            when {
-                silent -> awaitCancellation()
-                unreadable -> emit(null)
-                else -> emitAll(combine(stored, household, ::visible))
+            if (silent) awaitCancellation()
+            val ownFailed = unreadable || ownUnreadable
+            val householdFailed = unreadable || householdUnreadable
+
+            fun read(
+                all: List<TallyList>,
+                hid: String?,
+            ) = reads.overview(
+                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer = true),
+                hid?.let { id ->
+                    val shared = all.filter { it.sharedWith == id }.takeUnless { householdFailed }
+                    QueryRead("shared/$id", shared, fromServer = true)
+                },
+            )
+
+            if (unreadable) {
+                emit(read(stored.value, household.value))
+            } else {
+                emitAll(combine(stored, household, ::read))
             }
         }.onStart {
             listening++
@@ -178,3 +201,6 @@ class FakeLists(
         const val OVERVIEW = "overview"
     }
 }
+
+/** The lists [Lists.overview] shows now; fails when it could not be read. */
+suspend fun Lists.shown(): List<TallyList> = checkNotNull(overview().first()) { "the lists could not be read" }.lists

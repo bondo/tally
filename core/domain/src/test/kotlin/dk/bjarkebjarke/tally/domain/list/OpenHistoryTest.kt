@@ -125,6 +125,22 @@ private class OpenPhone(
         written(change).forEach { hers[id to it] = clock }
     }
 
+    /** Milk, which I ticked, settled and seen. */
+    fun ticked(): ListItem {
+        mine(MILK, SetHave(true))
+        deliver()
+        return items.getValue(MILK)
+    }
+
+    /** Snapshots of Milk, null: without it. */
+    fun seen(vararg milk: ListItem?) = milk.forEach { now -> history.seen { listOfNotNull(now) } }
+
+    /** Anna removes Milk and I add it again, ticked or not, before my phone shows that it was gone. */
+    fun removedAndAddedAgain(have: Boolean) {
+        anna(MILK, Remove(items.getValue(MILK).values, mine = true))
+        mine(MILK, Add(ItemValues(ItemFields(MILK), have, null)))
+    }
+
     /** One tap on Undo or Redo, which the phone answers after what is queued; null: the button is off. */
     fun tap(redo: Boolean = false): StepPlan? {
         deliver()
@@ -512,6 +528,285 @@ class OpenHistoryTest :
             phone.undo() shouldBe listOf(step)
             val back = phone.history.plan(step, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
             back.change to back.createdBy shouldBe (Add(milk) to ME)
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // Random(-5214685618231853231) of the random test: the snapshot without the item waits with my removal.
+        test("a tick from before her removal stays, though I added the item again and removed it before I saw that") {
+            val phone = OpenPhone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            phone.removedAndAddedAgain(have = true)
+            phone.anna(MILK, rename(MILK, OAT))
+            phone.mine(MILK, Remove(phone.items.getValue(MILK).values, mine = true))
+            phone.tap().shouldBeInstanceOf<StepPlan.Write>()
+            listOf(phone.tap(), phone.tap()) shouldBe List(2) { StepPlan.ChangedSince }
+            phone.items.getValue(MILK).let { it.name to it.have } shouldBe (OAT to true)
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // Random(-1169922139683565770), the same cause: here she renames it only once it is back.
+        test("an untick from before her removal stays, also when she changes the item only after my Undo") {
+            val phone = OpenPhone()
+            phone.anna(MILK, SetHave(true))
+            phone.mine(MILK, SetHave(false))
+            phone.deliver()
+            phone.removedAndAddedAgain(have = false)
+            phone.mine(MILK, SetHave(true))
+            phone.mine(MILK, Remove(phone.items.getValue(MILK).values, mine = true))
+            phone.tap().shouldBeInstanceOf<StepPlan.Write>()
+            phone.anna(MILK, rename(MILK, OAT))
+            phone.tap().shouldBeInstanceOf<StepPlan.Write>() // my tick of the item I added
+            listOf(phone.tap(), phone.tap()) shouldBe List(2) { StepPlan.ChangedSince }
+            phone.items.getValue(MILK).let { it.name to it.have } shouldBe (OAT to false)
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before her removal stays, also when I removed the item I added and added it once more") {
+            val phone = OpenPhone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            phone.removedAndAddedAgain(have = true)
+            val added = phone.items.getValue(MILK).values
+            phone.mine(MILK, Remove(added, mine = true))
+            phone.mine(MILK, Add(added))
+            phone.anna(MILK, rename(MILK, OAT))
+            List(4) { phone.tap() } shouldBe List(4) { StepPlan.ChangedSince } // the last one: the old tick
+            phone.items.getValue(MILK).have shouldBe true
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("my own removal and add, not seen yet, leave my older tick a step") {
+            val phone = OpenPhone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val milk = phone.items.getValue(MILK).values
+            phone.mine(MILK, Remove(milk, mine = false))
+            phone.mine(MILK, Add(milk))
+            repeat(3) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
+            phone.items.getValue(MILK).have shouldBe false
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before a removal stays, also when my other phone put the item back before I removed it") {
+            val phone = OpenPhone()
+            val history = phone.history
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val ticked = phone.items.getValue(MILK)
+            val removal = history.note(MILK, ticked, Remove(ticked.values, mine = false))
+            listOf(null, ticked.copy(updatedAt = time(9)), null).forEach { now -> history.seen { listOfNotNull(now) } }
+            history.settled(removal)
+            val (tick, removed) = phone.undo()
+            val back = history.plan(removed, null, null, 0).shouldBeInstanceOf<StepPlan.Write>()
+            history.settled(history.note(MILK, null, back.change, undoes = removed.id))
+            history.plan(tick, ticked, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before a removal stays, also when a rename of mine waited too when that removal was seen") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val changes = listOf(rename(MILK, OAT), Remove(ticked.values, mine = false))
+            val (named, removal) = changes.map { phone.history.note(MILK, ticked, it) }
+            phone.seen(null)
+            phone.history.settled(named)
+            phone.seen(ticked, null) // back by my other phone, then my removal
+            phone.history.settled(removal)
+            phone.history.settled(phone.history.note(MILK, null, Add(ticked.values), undoes = removal))
+            phone.history.plan(phone.undo().first(), ticked, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a denied add sent again counts as changed since, also when the denial came before it was settled") {
+            val phone = OpenPhone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            val milk = phone.items.getValue(MILK)
+            val add = phone.history.note(MILK, null, Add(milk.values))
+            phone.history.denied(add)
+            phone.seen(null) // her removal from before it
+            phone.history.settled(add)
+            phone.history.resent(add)
+            phone.history.plan(phone.undo().last(), milk, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // R1-01 of #1514. Back by my other phone, or by her below a write of mine that is not confirmed yet.
+        test("a tick from before a removal stays, also when I removed the item that came back and added it again") {
+            val phone = OpenPhone()
+            val history = phone.history
+            val ticked = phone.ticked()
+            val removal = history.note(MILK, ticked, Remove(ticked.values, mine = false))
+            val add = history.note(MILK, null, Add(ticked.values))
+            phone.seen(null, ticked, null)
+            history.settled(removal)
+            phone.seen(ticked)
+            history.settled(add)
+            phone.undo().map { history.plan(it, ticked, null, 1) }.first() shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("an item that went and came back twice before my removal: what I did after that is still a step") {
+            val phone = OpenPhone()
+            val history = phone.history
+            val ticked = phone.ticked()
+            val remove = Remove(ticked.values, mine = false)
+            val ids = listOf(remove, Add(ticked.values), remove).map { history.note(MILK, ticked, it) }
+            phone.seen(null, ticked, null, ticked)
+            listOf(null, ticked, null).zip(ids).forEach { (now, id) ->
+                phone.seen(now)
+                history.settled(id)
+            }
+            for (now in listOf(null, ticked, null)) {
+                val step = phone.undo().last()
+                val undo = history.plan(step, now, null, 0).shouldBeInstanceOf<StepPlan.Write>()
+                history.settled(history.note(MILK, now, undo.change, undoes = step.id))
+            }
+            history.plan(phone.undo().single(), ticked, null, 1) shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // S1-01 of #1514: nobody else wrote.
+        test("my add of an item I removed is a step, also when no snapshot came between its answer and my next tick") {
+            val phone = OpenPhone()
+            val history = phone.history
+            val milk = phone.items.getValue(MILK).copy(updatedBy = ME)
+            val changes = listOf(Remove(milk.values, mine = false), Add(milk.values), SetHave(true))
+            val (removal, add, tick) = changes.map { history.note(MILK, milk, it) }
+            phone.seen(null)
+            history.settled(removal)
+            history.settled(add)
+            phone.seen(milk.copy(have = true))
+            history.settled(tick)
+            history.plan(phone.undo().last(), milk.copy(have = true), null, 1).shouldBeInstanceOf<StepPlan.Write>()
+            history.settled(history.note(MILK, milk, SetHave(false), undoes = tick))
+            history.plan(phone.undo().last(), milk, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // S1-02 of #1514, (a) and (b), and a snapshot of another item's change between.
+        test("my older step stays when the snapshots of two waiting writes of mine come before the first is settled") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val both = { first: HistoryChange, second: HistoryChange, seen: List<ListItem?> ->
+                val ids = listOf(first, second).map { phone.history.note(MILK, ticked, it) }
+                phone.seen(*seen.toTypedArray())
+                ids.forEach {
+                    phone.history.settled(it)
+                    phone.seen(ticked) // again, with a change of another item
+                }
+                phone.history.plan(phone.undo().first(), ticked, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+            }
+            both(Remove(ticked.values, mine = false), Add(ticked.values), listOf(null, null, ticked, ticked))
+            both(SetHave(false), SetHave(true), listOf(ticked.copy(have = false), ticked))
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("my older steps stay when I remove an item once more and a snapshot from before that comes late") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val remove = Remove(ticked.values, mine = false)
+            phone.mine(MILK, remove)
+            phone.mine(MILK, Add(ticked.values))
+            phone.deliver()
+            phone.mine(MILK, remove)
+            phone.seen(ticked)
+            repeat(4) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("my add of an item that she removed is still a step when I removed and added it once more") {
+            val phone = OpenPhone()
+            phone.ticked()
+            phone.removedAndAddedAgain(have = true)
+            val removal = Remove(phone.items.getValue(MILK).values, mine = true)
+            phone.mine(MILK, removal)
+            phone.deliver(1) // her removal, with mine waiting
+            phone.mine(MILK, Add(removal.item))
+            repeat(3) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
+            phone.tap() shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before her removal stays when no snapshot showed that removal, only my add") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val add = phone.history.note(MILK, null, Add(ticked.values))
+            phone.seen(ticked)
+            phone.history.settled(add)
+            val hers = ticked.copy(name = OAT, updatedAt = time(9), updatedBy = ANNA)
+            phone.undo().map { phone.history.plan(it, hers, null, 1) } shouldBe List(2) { StepPlan.ChangedSince }
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("my add of an item I removed is a step, also when no snapshot showed the add at all") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val changes = listOf(Remove(ticked.values, mine = false), Add(ticked.values))
+            val ids = changes.map { phone.history.note(MILK, ticked, it) }
+            phone.seen(null)
+            ids.forEach(phone.history::settled)
+            phone.history.plan(phone.undo().last(), ticked, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // R1-02 of #1514
+        test("my add of an item that she removed unseen is still a step, the tick from before it is not") {
+            val phone = OpenPhone()
+            phone.mine(MILK, SetHave(true))
+            phone.deliver()
+            phone.removedAndAddedAgain(have = true)
+            phone.mine(MILK, Remove(phone.items.getValue(MILK).values, mine = true))
+            repeat(2) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() } // my removal, then my add
+            phone.tap() shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // R2-01 and S2-01 of #1514: added again without the tick, and with it.
+        for (have in listOf(false, true)) {
+            test("my tick after her removal and add is a step when I removed and added it again, ticked: $have") {
+                val phone = OpenPhone()
+                val milk = phone.items.getValue(MILK).values
+                phone.anna(MILK, Remove(milk, mine = true))
+                phone.anna(MILK, Add(milk))
+                phone.mine(MILK, SetHave(true))
+                phone.mine(MILK, Remove(milk.copy(have = true), mine = false))
+                phone.mine(MILK, Add(milk.copy(have = have)))
+                repeat(3) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
+            }
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // S2-01 of #1514, a shorter order
+        test("my tick after her removal and add is a step when I removed it and the tick was answered early") {
+            val phone = OpenPhone()
+            val milk = phone.items.getValue(MILK)
+            val ticked = milk.copy(have = true, updatedAt = time(3), updatedBy = ME)
+            val changes = listOf(SetHave(true), Remove(ticked.values, mine = false))
+            val (tick, removal) = changes.map { phone.history.note(MILK, milk, it) }
+            phone.seen(null, milk.copy(updatedAt = time(2)))
+            phone.history.settled(tick)
+            phone.seen(ticked, null)
+            phone.history.settled(removal)
+            phone.history.settled(phone.history.note(MILK, null, Add(ticked.values), undoes = removal))
+            phone.history.plan(phone.undo().first(), ticked, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        // R2-01 of #1514: the item came back below a write of mine, so only the change of hers tells that it was gone.
+        test("a tick from before a removal stays, also when she changed the item that came back before I removed it") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val hers = ticked.copy(name = OAT, updatedAt = time(9), updatedBy = ANNA)
+            val changes = listOf(Remove(hers.values, mine = false), Add(hers.values))
+            val (removal, add) = changes.map { phone.history.note(MILK, hers, it) }
+            phone.seen(null, ticked, hers, null)
+            phone.history.settled(removal)
+            val mine = hers.copy(updatedAt = time(10), updatedBy = ME)
+            phone.seen(mine)
+            phone.history.settled(add)
+            phone.history.plan(phone.undo().first(), mine, null, 1) shouldBe StepPlan.ChangedSince
         }
 
         // OpenPhone.tap checks each write against the record of hers.
