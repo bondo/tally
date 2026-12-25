@@ -96,59 +96,49 @@ class SameTree(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("1 Python file", output)
 
-    def test_a_changed_value_fails(self) -> None:
-        self.refused("x = 1\n", "x = 2\n", "syntax tree")
-
-    def test_a_tuple_made_by_a_trailing_comma_fails(self) -> None:
-        self.refused("x = (1)\n", "x = (1,)\n", "syntax tree")
-
-    def test_a_string_joined_with_another_text_fails(self) -> None:
-        self.refused('x = "a " "b"\n', 'x = "ab"\n', "syntax tree")
-
-    def test_a_changed_docstring_fails(self) -> None:
-        self.refused('def f():\n    """Doc.  """\n', 'def f():\n    """Doc."""\n', "syntax tree")
-
-    def test_a_removed_comment_fails(self) -> None:
-        self.refused("x = 1  # why\n", "x = 1\n", "comments")
-
-    def test_a_changed_comment_fails(self) -> None:
-        self.refused("x = 1  # type: int\n", "x = 1  # type: str\n", "comments")
-
-    def test_swapped_comments_fail(self) -> None:
-        self.refused("# one\n# two\nx = 1\n", "# two\n# one\nx = 1\n", "comments")
-
-    def test_a_broken_shebang_fails(self) -> None:
-        self.refused("#!/bin/sh\nx = 1\n", "# !/bin/sh\nx = 1\n", "comments")
+    def test_changed_code_or_a_changed_comment_fails(self) -> None:
+        cases = {
+            "a changed value": ("x = 1\n", "x = 2\n", "syntax tree"),
+            "a tuple made by a trailing comma": ("x = (1)\n", "x = (1,)\n", "syntax tree"),
+            "another string": ('x = "a " "b"\n', 'x = "ab"\n', "syntax tree"),
+            "a changed docstring": ('def f():\n    """Doc.  """\n', 'def f():\n    """Doc."""\n', "syntax tree"),
+            "a removed comment": ("x = 1  # why\n", "x = 1\n", "comments"),
+            "a changed comment": ("x = 1  # type: int\n", "x = 1  # type: str\n", "comments"),
+            "swapped comments": ("# one\n# two\nx = 1\n", "# two\n# one\nx = 1\n", "comments"),
+            "a comment moved to another statement": ("import os  # why\nimport re\n", "import os\nimport re  # why\n", "comments"),
+            "a reworded shebang": ("#!/bin/sh\nx = 1\n", "# !/bin/sh\nx = 1\n", "shebang"),
+            "a shebang below the first line": ("#!/bin/sh\nx = 1\n", "\n#!/bin/sh\nx = 1\n", "shebang"),
+            "a shebang with a carriage return": ("#!/bin/sh\nx = 1\n", "#!/bin/sh\r\nx = 1\n", "shebang"),
+            "a shebang behind a byte order mark": ("#!/bin/sh\nx = 1\n", "\ufeff#!/bin/sh\nx = 1\n", "shebang"),
+            "a file that does not parse": ("x = 1\n", "x = (\n", "cannot be parsed"),
+        }
+        for name, (before, after, why) in cases.items():
+            with self.subTest(name):
+                code, output = self.result(before, after)
+                self.assertEqual(code, 1, output)
+                self.assertIn(why, output)
+                self.assertIn("scripts/a.py", output)
 
     def test_a_comment_moved_back_to_its_line_passes(self) -> None:
         # A reformat can move a linter's line comment off the line it belongs to; moving it back changes no comment and no code.
         code, output = self.result("x = [1,  # why\n     2]\n", "x = [\n    1,\n    2,  # why\n]\n")
         self.assertEqual(code, 0, output)
 
-    def test_a_file_that_does_not_parse_fails(self) -> None:
-        self.refused("x = 1\n", "x = (\n", "cannot be parsed")
-
-    def test_an_added_python_file_fails(self) -> None:
-        repo = self.repo({"scripts/a.py": "x = 1\n"})
-        repo.commit({"scripts/b.py": "y = 1\n"})
-        code, output = repo.run()
-        self.assertEqual(code, 1, output)
-        self.assertIn("scripts/b.py", output)
-
-    def test_a_deleted_python_file_fails(self) -> None:
-        repo = self.repo({"scripts/a.py": "x = 1\n", "scripts/b.py": "y = 1\n"})
-        repo.commit({"scripts/a.py": "x = 1\n\n", "scripts/b.py": None})
-        code, output = repo.run()
-        self.assertEqual(code, 1, output)
-        self.assertIn("scripts/b.py", output)
-
-    def test_a_renamed_python_file_fails(self) -> None:
-        repo = self.repo({"scripts/a.py": "x = 1\n"})
-        repo.commit({"scripts/a.py": None, "scripts/b.py": "x = 1\n"})
-        code, output = repo.run()
-        self.assertEqual(code, 1, output)
-        self.assertIn("scripts/a.py", output)
-        self.assertIn("scripts/b.py", output)
+    def test_an_added_deleted_or_renamed_python_file_fails(self) -> None:
+        cases: dict[str, dict[str, str | None]] = {
+            "added": {"scripts/b.py": "y = 1\n"},
+            "deleted": {"scripts/a.py": None},
+            "renamed": {"scripts/a.py": None, "scripts/b.py": "x = 1\n"},
+            "added under handoff": {"handoff/b.py": "y = 1\n"},
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                repo = self.repo({"scripts/a.py": "x = 1\n"})
+                repo.commit(change)
+                code, output = repo.run()
+                self.assertEqual(code, 1, output)
+                for path in change:
+                    self.assertIn(path, output)
 
     def test_a_changed_file_mode_fails(self) -> None:
         repo = self.repo({"scripts/a.py": "x = 1\n"})
@@ -172,6 +162,8 @@ class SameTree(unittest.TestCase):
         repo.commit({"scripts/a.py": AFTER, "docs/tasks.toml": "two\n", "scripts/hooks/guard.pins": "two\n", "handoff/new.md": "one\n", "handoff/old.md": None})
         code, output = repo.run()
         self.assertEqual(code, 0, output)
+        for name in ("docs/tasks.toml", "scripts/hooks/guard.pins", "handoff/new.md"):
+            self.assertIn(f"not compared: {name}", output)
 
     def test_no_python_change_proves_nothing(self) -> None:
         repo = self.repo({"docs/tasks.toml": "one\n"})
