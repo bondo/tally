@@ -19,8 +19,8 @@ data class ListCopy(
  * M2-128.4.2.2: what is shown of a new list the server refused, and what a change of it is planned on, till all of it
  * was sent again. Its items leave the phone's copy one by one meanwhile. One shown before stays while the list's create
  * is denied ([DeniedLists.creates]) or its own is ([DeniedCreates.waiting]), and then till the copy has it or the
- * server's items were read since; not one removed here or [lost]. One in the copy is shown as it is there, but for what
- * an open change made here set: its add may be sent again behind that change, or before it.
+ * server's items were read since with no change of it open; not one removed here or [lost]. One in the copy is shown as
+ * it is there, but for what an open change made here set: its add may be sent again behind that change, or before it.
  *
  * It is told of each state of the copy ([seen]); of each refusal of a list, also when no screen listens ([refused]); of
  * each change made here, before it is queued or held ([changed]); and once that is open no more, also after it was sent
@@ -42,8 +42,8 @@ class KeptLists {
     )
 
     /**
-     * The copy last read, what is shown, the changes [open], the last removal or loss of each item, and those that the
-     * copy lacks as they are [away] from the server: only an open change keeps one of them.
+     * The copy last read, what is shown, the changes [open], the last removal or loss of each item, and the items
+     * [away]: not in the copy and with no more reason to stay than an open change.
      */
     private class Kept {
         var copy = ListCopy(OpenList.Loading, emptyList())
@@ -52,7 +52,7 @@ class KeptLists {
         var entries: Map<String, Entry> = emptyMap()
         val open = HashMap<Long, ItemChange>()
         val removed = HashMap<String, Long>()
-        val away = HashSet<String>()
+        var away = emptySet<String>()
 
         /**
          * Shows the items of [copy] with what the open changes set, and those not in it but for [away]. While an add
@@ -95,13 +95,13 @@ class KeptLists {
         val refused = create == ListDenial.Held
         if (!refused && (create != null || copy.state == OpenList.AccessLost)) return gone(listId)
         val list = lists.getOrPut(listId, ::Kept)
-        val unread = !copy.synced || copy == list.copy // the server's items were not read since
+        val again = copy == list.copy // the server's items were not read since
         list.refused = list.refused || refused
         list.list = (copy.state as? OpenList.Open)?.list ?: list.list
         list.copy = copy
-        val waits = { id: String -> refused || unread || waiting(id) }
-        list.away.clear()
-        list.entries.keys.filterNotTo(list.away) { list.refused && it !in list.removed && waits(it) }
+        val waits = { id: String -> refused || waiting(id) || if (again) id !in list.away else !copy.synced }
+        val stays = { id: String -> list.refused && id !in list.removed && waits(id) }
+        list.away = (list.entries.keys - copy.items.map { it.id }.toSet()).filterNot(stays).toSet()
         list.show()
         if (!refused && list.isCopied(waiting)) lists -= listId
         publish(listId)
@@ -160,8 +160,9 @@ class KeptLists {
     }
 
     /**
-     * The change numbered [number] on [listId] [landed], and shows till the copy is read again, which may be older; or
-     * it is not needed, as the server has it or a later one says it: then what the copy has shows, as it may be newer.
+     * The change numbered [number] on [listId] [landed], and shows till the copy is told of again ([seen]), as it may
+     * be older; or it is not needed, as the server has it or a later one says it: then what the copy has shows, as it
+     * may be newer (a removed item stays away till it is told of again).
      */
     @Synchronized
     fun settled(
