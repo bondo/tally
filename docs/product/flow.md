@@ -8,6 +8,7 @@ OQ-23 to OQ-33, the two list types; state issue #15). This document adds no prod
 open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions). New questions this flow raised are in
 [section 10](#10-new-open-questions).
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430).
+The log of changes, also M3 (section 5.2), is a draft until M3-O9.
 
 ## How to read this
 
@@ -18,7 +19,7 @@ Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes 
 * Screen names are working names for M0.5-03: **Sign-in** (Google first, then "Use email and password", AUTH-01),
   **Email sign-in** (sign in, create account, reset password: AUTH-05, AUTH-07, AUTH-08), **Verify email** (AUTH-06),
   **Lists** (all lists I can see and have not archived, LIST-01), **Archived** (the lists I put away, LIST-06), **Open list**
-  (one list and its items, ITEM-05), **Household** (HH-04), **Join** (HH-03), **Account** (sign out, delete account,
+  (one list and its items, ITEM-05), **Changes** (the log of changes of one list, LIST-08, M3), **Household** (HH-04), **Join** (HH-03), **Account** (sign out, delete account,
   two-step verification, change password; no language switch, OQ-12).
 * A dotted arrow is something that happens later, not a tap. A step marked OQ-n is not decided: the diagram shows
   where the answer plugs in, not the answer. A step marked **proposed** is the planner's recommended answer to an open
@@ -215,6 +216,7 @@ flowchart TD
     arfull -- "no" --> arch["Back on Lists without it, a message says where it is; pin removed; only for me, also offline<br>LIST-06"] --> lists
     lists -- "Archived row" --> arlist["Archived lists<br>LIST-06"] -- "tap a list" --> open
     open -- "Bring back (archived list, which has no Pin)" --> back["Stays on the list, with a message; on Lists again, not pinned<br>LIST-06"]
+    open -- "Changes (also a read-only list)" --> chlog["The log of changes: section 5.2<br>LIST-08, M3"]
     open -- "Delete (creator or shared with me)" --> del["Confirm, naming the list and its items<br>LIST-04, OQ-10"]
     del -- "cancel" --> open
     del -- "final" --> dgone["List and items gone, also for members<br>LIST-04"] --> lists
@@ -329,7 +331,128 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
 | The list is full (as today) | This list is full | Listen er fuld |
 
-A name is shown only in a conflict (M3 H10). Every row is one whole string per language, never put together from parts.
+Of these messages only those of a conflict show a name (M3 H10); the log of changes (section 5.2) shows names too. Every row is one whole string per language, never put together from parts.
+
+### 5.2 The log of changes
+
+For M3, **a draft until the owner approves it** (M3-O9). Wireframes 57 to 71; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
+changes: nothing on it changes the list, and Undo and Redo stay on the open list (section 5.1).
+
+```mermaid
+flowchart TD
+    open["Open list, menu, also on a read-only list<br>LIST-08.11, wireframe 57"] -- "Changes" --> held{"Online, or changes on this phone?"}
+    held -- "no" --> nothing["Not on this phone yet, needs a connection; loads by itself when online<br>LIST-08.9, wireframe 67"]
+    held -- "yes" --> any{"What does the first page give?"}
+    any -- "a read failed" --> failed["Could not read the changes, Try again<br>LIST-08.12, wireframe 71"] -- "Try again" --> any
+    any -- "no change to show" --> none["No changes recorded yet<br>LIST-08.10, wireframe 68"]
+    any -- "changes" --> log["Changes, newest first, under a heading for each day<br>LIST-08.1 to LIST-08.4, LIST-08.8, wireframes 58, 63, 64, 69"]
+    any -- "only moves so far" --> looked["Says how far back it has looked<br>LIST-08.6, wireframe 65"]
+    log -- "tap a line for many in a row" --> unfold["All of them, each with its time; a tap folds them again<br>LIST-08.5, wireframe 59"]
+    log --> first{"Is the first change reached?"}
+    first -- "yes" --> last["Below the last line: where the log starts<br>LIST-08.6, LIST-08.7, wireframes 60 to 62"]
+    first -- "no" --> older["Below the last line: Show older"]
+    looked --> older
+    older -- "tap" --> net{"Network?"}
+    net -- "no" --> conn["Message: this needs a connection; nothing changes<br>LIST-08.9, wireframe 66"] --> older
+    net -- "yes" --> found{"What does the page give?"}
+    found -- "up to 20 more changes, or the end of the log" --> log
+    found -- "only moves so far" --> looked
+    found -- "a read failed" --> nofetch["Message: could not read older changes; the lines stay<br>LIST-08.12"] --> older
+    log -- "online again, but that read failed" --> kept["The lines stay, under a notice with Try again<br>LIST-08.12, drawn as wireframe 54"]
+    kept -- "Try again, and it works" --> log
+    log -- "back" --> open
+```
+
+* **Where:** "Changes" in the list's menu, after Pin and Archive, which only I see, and before what changes the list for everyone. On a read-only list the menu has Pin,
+  Archive and Changes. Not an icon in the top bar: the list name needs that room.
+* **A line** says what was done and by whom, then the years it was about, then the time. It is not a link: only a line for many in a row can be tapped. The icon shows the kind and is silent for TalkBack.
+* **Who:** "You", the name my household sees, or nobody. A line without a name never says why, as "someone who left" would be wrong after stop sharing (LIST-08.8).
+* **Undo and Redo** have a line of their own with their own icon and "With Undo" or "With Redo" after the time. An item that Undo or Redo brings back was "put back", not "added".
+* **A change of a kind this version does not know** says only that the item was changed; without an item's name, that something in the list was.
+* **A year:** the line says "changed", or "renamed" when the name changed too, and under it what happened to each year. An added item shows its years, and "Ticked" when it was added
+  with "I have it". Its release year is named ("Release year 1989"), as a bare year right above a time is easy to misread.
+  Beside each other, these break to a new line only between two of them, never inside one ("Re-released 2015", also not at its hyphen).
+* **Many in a row:** three or more ticks, unticks, adds or removals by one person on one day. The names are the three newest. When older ones may still be to come, the line says "several" and gives no number;
+  it adds "and more" only when more than three are loaded. Unfolded, each item has its name and its time, and an added one also its years and "Ticked" under the name, as a line of its own has.
+* **Days** are the phone's; "Today" and "Yesterday", then the weekday and the date, with the year when it is not this one. Days, dates and times have the format of the app's language, times in 12 or 24 hours as the phone is set.
+* **Not sent yet:** my own changes that wait for a connection come first under this heading, without a time: they get it when they are sent. For "many in a row" the heading counts as a day.
+  A line follows its change while the log is open: once it is sent it gets its time and moves under its day, and if it is refused it goes. That is no extra read, as the open list listens to my own changes anyway.
+* **Loading:** nothing under the top bar, as on the open list. While older ones load, "Show older" is off; the lines stay and do not jump. When the first page is only moves,
+  "No changes to show back to …" stands there alone, above "Show older".
+* **Offline:** the bar at the top says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes. The lines stay until the answer is there.
+* **A read that fails** while the phone is online: refused also the second time (M3 H20), a server error, or no answer in 10 seconds, which is all that a used-up daily limit shows. One person's changes that cannot be
+  read fail the whole page, as the others alone could have gaps nobody sees. Lines that are on the screen always stay:
+  * *Nothing on the screen yet:* a full screen with "Try again" (71). It works like the full error of Lists (section 8), drawn as the empty states are. "No changes recorded yet" never shows then.
+  * *The read after being offline:* the lines stay, my unsent ones too. In place of the offline bar a notice stands above them, "Some changes could not be loaded" with "Try again", which looks and retries like the
+    one on Lists (54, 55). The offline bar is fixed, but the notice is the first item of the scrolling log, above the list's name, and scrolls away with the lines as on Lists (owner, 8060436741). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
+  * *"Show older":* a message, and the button works again.
+* **What others change** while the log is open shows when it is opened again, and so does what I change on another phone. When I lose the list, the log and the list close with the message there is today (SYNC-02).
+* **TalkBack:** the day headings and "Not sent yet" are headings; a line is read as one: what was done, the years, the time. A line for many in a row says whether it is folded, in the system's words. After "Show older"
+  the focus goes to the first new line. "No changes to show back to …", the text of 71 and the notice are polite live regions.
+
+The words for a tick are those of the messages in section 5.1 ("ticked", "flueben"), which are approved. One line of the table is three texts in each language: for me, with a name, and without one.
+
+| Change | English: me / with a name / no name | Danish: me / with a name / no name |
+|---|---|---|
+| Added | You added “Milk” / Anna added “Milk” / “Milk” was added | Du tilføjede »Mælk« / Anna tilføjede »Mælk« / »Mælk« blev tilføjet |
+| Put back with Undo or Redo | You put “Milk” back / Anna put “Milk” back / “Milk” was put back | Du lagde »Mælk« tilbage / Anna lagde »Mælk« tilbage / »Mælk« blev lagt tilbage |
+| Removed | You removed “Milk” / Anna removed “Milk” / “Milk” was removed | Du fjernede »Mælk« / Anna fjernede »Mælk« / »Mælk« blev fjernet |
+| Ticked | You ticked “Milk” / Anna ticked “Milk” / “Milk” was ticked | Du satte flueben ved »Mælk« / Anna satte flueben ved »Mælk« / Der blev sat flueben ved »Mælk« |
+| Unticked | You unticked “Milk” / Anna unticked “Milk” / “Milk” was unticked | Du fjernede fluebenet ved »Mælk« / Anna fjernede fluebenet ved »Mælk« / Fluebenet ved »Mælk« blev fjernet |
+| Renamed, also with a year | You renamed “Milk” to “Oat milk” / Anna renamed “Milk” to “Oat milk” / “Milk” was renamed to “Oat milk” | Du omdøbte »Mælk« til »Havremælk« / Anna omdøbte »Mælk« til »Havremælk« / »Mælk« blev omdøbt til »Havremælk« |
+| A year only, or an unknown kind | You changed “Heart” / Anna changed “Heart” / “Heart” was changed | Du ændrede »Heart« / Anna ændrede »Heart« / »Heart« blev ændret |
+| An unknown kind without an item's name | You changed something in the list / Anna changed something in the list / Something in the list was changed | Du ændrede noget på listen / Anna ændrede noget på listen / Noget på listen blev ændret |
+| The list renamed | You renamed the list from “Food” to “Shopping” / Anna renamed the list from “Food” to “Shopping” / The list was renamed from “Food” to “Shopping” | Du omdøbte listen fra »Mad« til »Indkøb« / Anna omdøbte listen fra »Mad« til »Indkøb« / Listen blev omdøbt fra »Mad« til »Indkøb« |
+| Many ticks (plural) | You ticked 12 items / Anna ticked 12 items / 12 items were ticked | Du satte flueben ved 12 ting / Anna satte flueben ved 12 ting / Der blev sat flueben ved 12 ting |
+| Many unticks (plural) | You unticked 12 items / Anna unticked 12 items / 12 items were unticked | Du fjernede fluebenet ved 12 ting / Anna fjernede fluebenet ved 12 ting / Fluebenet blev fjernet ved 12 ting |
+| Many added (plural) | You added 12 items / Anna added 12 items / 12 items were added | Du tilføjede 12 ting / Anna tilføjede 12 ting / 12 ting blev tilføjet |
+| Many removed (plural) | You removed 12 items / Anna removed 12 items / 12 items were removed | Du fjernede 12 ting / Anna fjernede 12 ting / 12 ting blev fjernet |
+| Many ticks, not all loaded | You ticked several items / Anna ticked several items / Several items were ticked | Du satte flueben ved flere ting / Anna satte flueben ved flere ting / Der blev sat flueben ved flere ting |
+| Many unticks, not all loaded | You unticked several items / Anna unticked several items / Several items were unticked | Du fjernede fluebenet ved flere ting / Anna fjernede fluebenet ved flere ting / Fluebenet blev fjernet ved flere ting |
+| Many added, not all loaded | You added several items / Anna added several items / Several items were added | Du tilføjede flere ting / Anna tilføjede flere ting / Flere ting blev tilføjet |
+| Many removed, not all loaded | You removed several items / Anna removed several items / Several items were removed | Du fjernede flere ting / Anna fjernede flere ting / Flere ting blev fjernet |
+
+| Where | English | Danish |
+|---|---|---|
+| Menu entry and title | Changes | Ændringer |
+| Under many in a row: exactly three | “Milk”, “Bread”, “Eggs” | »Mælk«, »Brød«, »Æg« |
+| more than three (plural) | “Milk”, “Bread”, “Eggs” and 9 more | »Mælk«, »Brød«, »Æg« og 9 til |
+| more than three, not all loaded | “Milk”, “Bread”, “Eggs” and more | »Mælk«, »Brød«, »Æg« og flere |
+| their time, when the first and the last differ | 08:40–08:52 | 08.40–08.52 |
+| Under a line: a year changed | Release year changed from 1968 to 1986 | Udgivelsesår ændret fra 1968 til 1986 |
+| a year that was not there | Release year set to 1986 | Udgivelsesår sat til 1986 |
+| a year taken away | Release year 1991 removed | Udgivelsesår 1991 fjernet |
+| the same for the other year | Re-release year changed from 2015 to 2016 | Genudgivelsesår ændret fra 2015 til 2016 |
+| | Re-release year set to 2021 | Genudgivelsesår sat til 2021 |
+| | Re-release year 2021 removed | Genudgivelsesår 2021 fjernet |
+| Under an added item: its release year | Release year 1989 | Udgivelsesår 1989 |
+| its re-release year (the existing string) | Re-released 2015 | Genudgivet 2015 |
+| added with "I have it" | Ticked | Flueben sat |
+| After the time | With Undo | Med Fortryd |
+| | With Redo | Med Gentag |
+| Headings | Today | I dag |
+| | Yesterday | I går |
+| | Not sent yet | Ikke sendt endnu |
+| Button | Show older | Vis ældre |
+| Only moves found | No changes to show back to 3 December, 14:05. | Ingen ændringer at vise tilbage til 3. december kl. 14.05. |
+| The end, for a member who did not create the list, when it had recorded changes before the share (`historyPrivate`, M3 H19) | The list was shared on 1 December 2026. You see only changes made since then. | Listen blev delt 1. december 2026. Du ser kun ændringer, der er lavet siden. |
+| The end, for everyone else | The log starts on 20 November 2026. Nothing older was recorded. | Loggen begynder 20. november 2026. Der er ikke registreret noget ældre. |
+| After either, and when there are no changes | Changes made in an older version of Tally can be missing. | Ændringer, der er lavet i en ældre version af Tally, kan mangle. |
+| The creator's divider | Only you can see the changes below. They were made before the list was shared on 1 December 2026. | Kun du kan se ændringerne herunder. De er lavet, før listen blev delt 1. december 2026. |
+| Offline bar | Offline: some changes may be missing | Offline: nogle ændringer kan mangle |
+| Show older while offline (the existing string) | This needs a connection | Det kræver internetforbindelse |
+| Offline, nothing on the phone | The changes of this list are not on this phone yet. Loading them needs a connection. | Listens ændringer er ikke hentet til denne telefon endnu. Det kræver internetforbindelse. |
+| The first page could not be read | Could not read the changes | Kunne ikke hente ændringerne |
+| its button (the existing string) | Try again | Prøv igen |
+| The read after being offline failed, lines on the screen | Some changes could not be loaded | Nogle ændringer kunne ikke hentes |
+| its button (the existing string) | Try again | Prøv igen |
+| Older ones could not be read | Could not read older changes. Try again. | Kunne ikke hente ældre ændringer. Prøv igen. |
+| No changes, title | No changes recorded yet | Ingen ændringer registreret endnu |
+| No changes, text | Here you will see what is added, renamed, ticked or removed, who did it and when. | Her kan du se, hvad der bliver tilføjet, omdøbt, får flueben eller bliver fjernet, hvem der gjorde det og hvornår. |
+
+With no changes, whoever would see the sentence about the share at the end sees it here too, before the one about older versions. A list that was shared before anything was recorded has no such sentence: its
+log starts for everyone at the first record, and an empty one names no date.
+Every text is one whole string per language and case. Only separate facts stand side by side with a middle dot: years, "Ticked", the time and "With Undo".
 
 ### 5.3 My order
 
@@ -470,6 +593,7 @@ flowchart LR
         e1["Lists: explains lists, offers Create list<br>LIST-01"]
         e2["Open list: offers Add item<br>ITEM-05"]
         e3["Household, none yet: create one or use an invite link<br>HH-01, HH-03"]
+        e4["Changes: no changes recorded yet; offline, not on this phone yet<br>wireframes 67, 68<br>LIST-08, M3"]
     end
     subgraph field ["Field errors, nothing saved"]
         f1["Household name empty<br>HH-01"]
@@ -490,6 +614,7 @@ flowchart LR
         m9["Email not verified yet<br>AUTH-06"]
         m10["On check your email: if you already have an account,<br>no new email is sent, sign in the way you created it<br>AUTH-06, AUTH-10"]
         m11["Undo and Redo: what was undone, the other version, changed by someone else,<br>needs a connection: the texts are in section 5.1<br>ITEM-06, ITEM-07, SYNC-04, M3"]
+        m12["Changes: some may be missing offline, Show older needs a connection, a read failed: section 5.2<br>LIST-08, M3"]
     end
     subgraph read ["Lists could not be read"]
         r1{"Any list to show<br>from the other read?"}
@@ -537,6 +662,9 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 * **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
   (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
 
+The log of changes (M3, section 5.2) does the same: a full error with "Try again" when there is nothing to show, drawn as the empty states are (wireframe 71), and a
+notice like this one above the changes that are already on the screen (LIST-08.12).
+
 No error is shown when the account picker is cancelled (AUTH-01). Danish text must fit on every screen (LANG-01) and
 30 or more items must scroll with nothing cut off (ITEM-05).
 
@@ -549,11 +677,11 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | 1. Screen map | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, START-01, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, LIST-01, LIST-06, ITEM-05, VIS-03 |
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
-| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04 |
-| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, SYNC-04 |
+| 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04; M3: LIST-08 |
+| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, LIST-08, SYNC-02, SYNC-04 |
 | 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04 |
 | 7. Language | LANG-01, LANG-02 |
-| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, SYNC-04 |
+| 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, LIST-08, SYNC-04 |
 
 The questions that blocked M0.5-03 (OQ-8, OQ-9, OQ-10, OQ-14, OQ-20) are decided and drawn in sections 1 and 4 to 6.
 

@@ -14,6 +14,26 @@
       "mcp__claude-code-remote__list_triggers",
       "mcp__claude-code-remote__get_trigger",
       "mcp__claude-code-remote__send_later"
+    ],
+    "deny": [
+      "mcp__claude-artifacts__*",
+      "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__*",
+      "mcp__claude-code-remote__create_environment",
+      "mcp__claude-code-remote__update_environment",
+      "mcp__claude-code-remote__switch_environment",
+      "mcp__claude-code-remote__get_environment",
+      "mcp__claude-code-remote__request_credential",
+      "mcp__claude-code-remote__list_computer_folders",
+      "mcp__claude-code-remote__request_computer_folder",
+      "mcp__claude-code-remote__confirm_repository_trust",
+      "mcp__claude-code-remote__watch_url",
+      "mcp__claude-code-remote__unwatch_url",
+      "SearchPlugins",
+      "SuggestPluginInstall",
+      "SuggestSkills",
+      "ShowOnboardingRolePicker",
+      "Workflow",
+      "ScheduleWakeup"
     ]
   },
   "statusLine": {

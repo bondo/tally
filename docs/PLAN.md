@@ -774,8 +774,8 @@ Escalation rules (written down so agents don't decide on their own):
   metrics retro (section 9.4) or an owner decision, never ad hoc.
 
 Role definitions are checked in, so they get reviewed and versioned like code:
-* `.claude/agents/explorer.md` and `.claude/agents/ci-triage.md`: subagent definitions,
-  with model and effort in their frontmatter.
+* `.claude/agents/`: subagent definitions, with model, effort and the only tools each may call in their frontmatter (`explorer`, `ci-triage`, and the
+  orchestrator's helpers `session-sweep`, `session-archive`, `section-lookup`, `rules-check` and `ci-red-check`).
 * `agents/prompts/{orchestrator,planner,implementer,reviewer,design-reviewer}.md`, plus `second-reviewer.md`, `escalation-reviewer.md` and `verifier.md`: opening prompts for the sessions.
 * `agents/roles.yaml`: the single source of truth for each role's model and effort.
 
