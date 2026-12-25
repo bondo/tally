@@ -1,6 +1,6 @@
 """Tests for scripts/pr_overlap.py (M2-293, M2-293.2). Run: python3 -I scripts/test_pr_overlap.py"""
 
-# trace: M2-293 M2-293.2
+# trace: M2-293
 
 from __future__ import annotations
 
@@ -233,6 +233,7 @@ class Listing(Base):
         self.assertIn("#1 #3: CONFLICT, share 'x\\n## pairs'", self.report()[1])
 
 
+# trace: M2-293.2
 class Order(Base):
     """M2-293.2: a largest set of PRs that need no update first, then one update for each other PR."""
 
@@ -294,6 +295,7 @@ class Order(Base):
         self.assertEqual(self.order(), (1, [(2, "as it is"), (1, why)]))
 
 
+# trace: M2-293.2
 class Largest(unittest.TestCase):
     def test_every_graph_of_five_prs_gets_a_largest_set_without_a_pair(self) -> None:
         nodes = {1, 2, 3, 4, 5}
@@ -309,6 +311,7 @@ class Largest(unittest.TestCase):
         self.assertEqual(pr_overlap.independent({1, 2}, [frozenset((2, 9))]), {1, 2})
 
 
+# trace: M2-293.2
 class Card(unittest.TestCase):
     def test_the_merge_step_has_the_script_run_before_an_approver_and_a_merge(self) -> None:
         card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
