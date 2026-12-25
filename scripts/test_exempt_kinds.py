@@ -521,10 +521,13 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "each(fun(Old) { Old.go() })",
             "Kept() Old 1",
             "take(Old)",
+            "check(size() < Old)",
         )
         cases = [(body, old_test(other(body))) for body in bodies]
         declared = ("private class Old", "private fun Old() = Kept()", "private fun <T> Old(x: T) = x", "fun a(Old: Kept) {}")
         declared += ("private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
+        declared += ("private class Old(val n: Int)", "private object Old { fun go() = 1 }", "private interface Old<T>")  # R2-01 of #1556
+        declared += ("private class Box<Old>(val old: Old)",)
         declared += (  # R1-03 of #1556: an extension with a deleted name
             "private fun Kept.Old() = go()",
             "private fun x.Kept<List<Int>>?.Old() = go()",
@@ -558,6 +561,8 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
                 ("a second class", old_test(top=("private class Other : Contract()",))),
                 ("a top-level object", old_test(top=("private object Other",))),
                 ("a public top-level function", old_test(top=("fun shared() = 1",))),
+                ("a public top-level value", old_test(top=("val shared = 1",))),
+                ("a public top-level variable", old_test(top=("var shared = 1",))),
                 ("a typealias", old_test(top=("private typealias Check = Test",))),
             ),
         )
@@ -594,13 +599,14 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             ),
         )
         self.refused("annotation the script cannot read", [("a list", old_test("@[Test Ignore] fun x() { Kept() }"))])
-        self.refused("runner", [(x, old_test(head=x)) for x in ("@RunWith(KeptRunner::class)", "@RunWith(value = Parameterized::class)")])
+        runners = ("@RunWith(KeptRunner::class)", "@RunWith(value = Parameterized::class)", "@RunWith(Parameterized.Kept::class)")
+        self.refused("runner", [(x, old_test(head=x)) for x in runners])
 
     def test_a_test_it_cannot_tell_fails(self):
         bodies = ("@Test fun x() = Kept().apply { Old() }", "@Test fun x() = Old()", "@Test fun Kept.x() { Old() }")
         self.refused("cannot read", [(x, old_test(x)) for x in bodies])
         self.refused("no function of the test class", [("a context", old_test("@Test context(Kept) fun x() { Old() }"))])
-        self.refused("brackets", [(x, old_test(x)) for x in ("fun a() {", "val a = listOf(1]")])
+        self.refused("brackets", [(x, old_test(x)) for x in ("fun a() {", "val a = listOf(1]", "}}")])
         empty = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    fun helper() = Old()\n}")
         self.refused("no test", [("no test", [*DELETION, empty])])
 
