@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 430/470 (91%) | 40 |
+| M2 | Inventory lists | 431/471 (91%) | 40 |
 | M3 | Undo, redo and a log of changes | 29/64 (45%) | 35 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 430/470 done (91%), 40 open.
+**Progress:** 431/471 done (91%), 40 open.
 
 ### Tasks
 
@@ -705,7 +705,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-210.1 | Remove the Recents return helpers that no test calls since M2-210 | done | M2-210 | implementer |  |
 | M2-270 | Plan&#58; reorder the items of a list by hand, "My order" (docs) | done | none | planner |  |
 | M2-270.1 | Design&#58; My order on the open list, with the handle, its menu and dragging (docs) | done | M2-270 | planner |  |
-| M2-270.2 | Rules&#58; the order document of a list and the list's sort | ready | M2-O5 | implementer |  |
+| M2-270.2 | Rules&#58; the order document of a list and the list's sort | in progress | M2-O5 | implementer | [#1575](https://github.com/bondo/tally/issues/1575) |
 | M2-270.3 | Rules&#58; the fuzz model knows a list's order, and older write shapes pass on a list in My order | blocked | M2-270.2 | implementer |  |
 | M2-270.4 | Domain&#58; places, My order and moves | ready | M2-270.1 | implementer |  |
 | M2-270.5 | Data&#58; read a list's sort and its order | blocked | M2-270.2, M2-270.4 | implementer |  |
@@ -819,7 +819,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.2 | Tooling&#58; the CI checks read the parallel runner's command list as one step per command | done | M2-224.1 | implementer |  |
 | M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | done | M2-224 | implementer |  |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
-| M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | parked | none | implementer | [#1564](https://github.com/bondo/tally/issues/1564) |
+| M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | done | none | implementer |  |
+| M2-295.1 | Tooling&#58; pr_next.py names the recheck for a head that only took main | ready | M2-295 | implementer |  |
 | M2-225 | Data&#58; an open list ends at AccessLost when the member is removed or the household is deleted, a… | done | M2-176 | implementer |  |
 | M2-215 | Rules tests&#58; the three states the app can leave a list or an item in that no compatibility row s… | done | M2-182 | implementer |  |
 | M2-195 | Tooling&#58; the startup measurement and orch_wake tests stop waiting and starting Python | done | none | implementer |  |
@@ -970,7 +971,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | done | M2-219.1.1 | implementer |  |
 | M2-219.1.3 | Tooling&#58; approve_facts.py follows helpers and private fakes in a deleted test | ready | M2-219.1.2 | implementer |  |
 | M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 | done | M2-219.1.1 | implementer |  |
-| M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | ready | M2-219.2 | implementer |  |
+| M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | in progress | M2-219.2 | implementer | [#1574](https://github.com/bondo/tally/issues/1574) |
 
 ### Open tasks and what blocks them
 
@@ -987,7 +988,7 @@ flowchart LR
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
     n7["M2-260.1.1 Tooling: shorten the slow tests of the… (ready)"]:::ready
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
-    n9["M2-270.2 Rules: the order document of a list an… (ready)"]:::ready
+    n9["M2-270.2 Rules: the order document of a list an… (in progress)"]:::progress
     n10["M2-270.3 Rules: the fuzz model knows a list's … (blocked)"]:::blocked
     n11["M2-270.4 Domain: places, My order and moves (ready)"]:::ready
     n12["M2-270.5 Data: read a list's sort and its order (blocked)"]:::blocked
@@ -1002,7 +1003,7 @@ flowchart LR
     n21["M2-293.2 Tooling: pr_overlap.py prints the merg… (ready)"]:::ready
     n22["M2-213 One general message at the next start … (in progress)"]:::progress
     n23["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n24["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
+    n24["M2-295.1 Tooling: pr_next.py names the recheck … (ready)"]:::ready
     n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n26["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
@@ -1017,7 +1018,7 @@ flowchart LR
     n36["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n38["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n39["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n39["M2-219.2.1 Tooling: approve_facts.py closes the ga… (in progress)"]:::progress
     n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n42["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
@@ -1047,6 +1048,7 @@ flowchart LR
     n20 --> n6
     n21 --> n6
     n22 --> n6
+    n24 --> n6
     n25 --> n6
     n26 --> n6
     n27 --> n6
@@ -1643,7 +1645,7 @@ flowchart LR
 |---|---|---|
 | Class A | 90 | 24 |
 | Class B | 62 | 12 |
-| Class C | 77 | 107 |
+| Class C | 78 | 107 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
@@ -1685,7 +1687,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +32
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +33
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
