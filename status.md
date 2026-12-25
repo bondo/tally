@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 419/460 (91%) | 41 |
-| M3 | Undo, redo and a log of changes | 25/63 (39%) | 38 |
+| M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 58/63 (92%) | 5 |
@@ -1083,7 +1083,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 25/63 done (39%), 38 open.
+**Progress:** 26/63 done (41%), 37 open.
 
 ### Tasks
 
@@ -1134,7 +1134,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-21 | R12 screens vs wireframes for M3 (issue 65 review catalogue) | blocked | M3-05, M3-18, M3-24.7 | process |  |
 | M3-22 | R8 milestone quality review for M3 (issue 65 review catalogue) | blocked | M3-14, M3-19.1, M3-20, M3-21, M3-23, M3-24.7, M2-270.10, M3-25.2 | process |  |
 | M3-23 | A monthly look at the stored size (docs) | blocked | M3-15.1 | process |  |
-| M3-O9 | Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08 | owner to-do | M3-24.1 | owner |  |
+| M3-O9 | Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08 | done | M3-24.1 | owner |  |
 | M3-24 | Plan&#58; a screen with the log of changes of a list (docs) | done | M3-01 | planner |  |
 | M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | done | M3-24.8 | planner |  |
 | M3-24.2 | Domain&#58; a logged change, and what a viewer reads and names in the log | done | M3-24.8 | implementer |  |
@@ -1186,25 +1186,24 @@ flowchart LR
     n24["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
     n25["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n26["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n27["M3-O9 Approve the wireframes and texts of t… (owner to-do)"]:::owner
-    n28["M3-24.2.2 Domain: the log of changes a page at a… (ready)"]:::ready
-    n29["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
-    n30["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
-    n31["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n32["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
-    n33["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n34["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n35["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n36["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n37["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n38["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n39["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n27["M3-24.2.2 Domain: the log of changes a page at a… (ready)"]:::ready
+    n28["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
+    n29["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
+    n30["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n31["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
+    n32["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n33["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n34["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n35["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n36["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n37["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n38["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n7 --> n0
     n12 --> n1
     n13 --> n1
     n20 --> n2
     n22 --> n2
-    n33 --> n2
+    n32 --> n2
     n4 --> n5
     n3 --> n6
     n6 --> n7
@@ -1234,65 +1233,63 @@ flowchart LR
     n20 --> n23
     n5 --> n24
     n20 --> n24
-    n33 --> n24
+    n32 --> n24
     n14 --> n25
     n22 --> n25
     n23 --> n25
     n24 --> n25
     n26 --> n25
-    n33 --> n25
-    n38 --> n25
+    n32 --> n25
     n37 --> n25
+    n36 --> n25
     n16 --> n26
+    n27 --> n28
     n28 --> n29
-    n27 --> n29
+    n17 --> n30
     n29 --> n30
-    n17 --> n31
-    n30 --> n31
+    n29 --> n31
+    n19 --> n32
+    n22 --> n32
     n30 --> n32
-    n27 --> n32
+    n31 --> n32
+    n4 --> n33
+    n5 --> n33
+    n6 --> n33
+    n7 --> n33
+    n8 --> n33
+    n9 --> n33
+    n10 --> n33
+    n11 --> n33
+    n12 --> n33
+    n13 --> n33
+    n14 --> n33
+    n15 --> n33
+    n16 --> n33
+    n17 --> n33
+    n18 --> n33
     n19 --> n33
+    n20 --> n33
+    n21 --> n33
     n22 --> n33
+    n23 --> n33
+    n24 --> n33
+    n25 --> n33
+    n26 --> n33
+    n27 --> n33
+    n28 --> n33
+    n29 --> n33
+    n30 --> n33
     n31 --> n33
     n32 --> n33
+    n34 --> n33
+    n35 --> n33
+    n36 --> n33
+    n38 --> n34
     n4 --> n34
-    n5 --> n34
-    n6 --> n34
-    n7 --> n34
-    n8 --> n34
-    n9 --> n34
-    n10 --> n34
-    n11 --> n34
-    n12 --> n34
-    n13 --> n34
-    n14 --> n34
-    n15 --> n34
-    n16 --> n34
-    n17 --> n34
-    n18 --> n34
-    n19 --> n34
-    n20 --> n34
-    n21 --> n34
-    n22 --> n34
-    n23 --> n34
-    n24 --> n34
-    n25 --> n34
-    n26 --> n34
-    n28 --> n34
-    n29 --> n34
-    n30 --> n34
-    n31 --> n34
-    n32 --> n34
-    n33 --> n34
-    n35 --> n34
-    n36 --> n34
-    n37 --> n34
-    n39 --> n35
-    n4 --> n35
+    n34 --> n35
+    n21 --> n35
     n35 --> n36
-    n21 --> n36
-    n36 --> n37
-    n19 --> n37
+    n19 --> n36
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
