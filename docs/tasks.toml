@@ -11448,6 +11448,17 @@ depends_on = ["M2-156"]
 notes = "Follow-up #1306 (R2-02 of #1289). area:sync-merge. An open listener on users/{uid} that has not heard of the other phone's clear answered both reads of recheck() with the old householdId, so the refused household looked like a removal. FirestoreHouseholdStart now takes a refused household without an own member doc only when a transaction read (ended before its commit) of users/{uid} still has that household; none reads as no household, another one as no answer. That choice is pastTheListener (core/domain, table test). So the start's check and the OK get it too. Emulator tests with a listener that loses the server's change (SlowLink.loseFromServer). No rules, domain or string changes"
 
 [[task]]
+id = "M2-308"
+title = "Rules: the anonymise shape checks that an item's years stay whole numbers"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-13"]
+notes = "Follow-up #1602 (beside R1-01 of #1584). area:security-rules. affectedKeys() takes an int resent as a double of the same value for no change, so an anonymise could store releaseYear or reReleaseYear as a double, and every later tick of the item was denied. The shape now refuses a whole year that becomes a double. A double already stored may stay, so it blocks no account deletion (AUTH-04). Deny tests send the doubles over REST, as the JS SDK cannot"
+
+[[task]]
 id = "M2-289"
 title = "Tooling: the orchestrator helpers get agent definitions with only the tools they need"
 milestone = "M2"
