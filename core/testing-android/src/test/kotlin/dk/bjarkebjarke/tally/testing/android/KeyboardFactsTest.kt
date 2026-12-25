@@ -20,7 +20,7 @@ class KeyboardFactsTest {
     fun readsTheKeyboardLogFromTheGivenTimeOn() {
         assertEquals(
             "logcat -d -v brief -T 12.005 InputMethodManager:V InputMethodManagerService:V ImeTracker:V " +
-                "InsetsController:V ActivityManager:E *:S",
+                "InsetsController:V ActivityManager:I AndroidRuntime:E *:S",
             keyboardLogSince(12_005),
         )
     }
@@ -30,11 +30,11 @@ class KeyboardFactsTest {
         val log = "--------- beginning of main\nI/ImeTracker( 1): onFailed at PHASE_CLIENT_VIEW_SERVED\n\n"
         assertEquals(
             "keyboard host: window focus false\n" +
-                "input_method: mCurMethodId=com.google.android.inputmethod.latin/.LatinIME mShowRequested=false " +
-                "mShowExplicitlyRequested=false mShowForced=false mInputShown=false\n" +
+                "input_method: mShowRequested=false mShowExplicitlyRequested=false mShowForced=false " +
+                "mInputShown=false mCurMethodId=com.google.android.inputmethod.latin/.LatinIME\n" +
                 "windows: mCurrentFocus=Window{1 u0 Application Not Responding: com.android.systemui} | " +
                 "mFocusedApp=ActivityRecord{2 u0 dk.bjarkebjarke.tally/androidx.activity.ComponentActivity t9}\n" +
-                "keyboard log:\n" +
+                "keyboard log: I/ImeTracker( 1): onFailed at PHASE_CLIENT_VIEW_SERVED\n" +
                 "I/ImeTracker( 1): onFailed at PHASE_CLIENT_VIEW_SERVED",
             keyboardFacts("window focus false", inputMethod, windows, log),
         )
@@ -43,9 +43,30 @@ class KeyboardFactsTest {
     @Test
     fun saysWhenNothingWasFound() {
         assertEquals(
-            "keyboard host: h\ninput_method: nothing found\nwindows: nothing found\nkeyboard log:\nno line",
+            "keyboard host: h\ninput_method: nothing found\nwindows: nothing found\nkeyboard log: no line",
             keyboardFacts("h", "mUnrelated=1", "other", "--------- beginning of main\n"),
         )
+    }
+
+    @Test
+    fun theShowStateComesFirstOnceAndSurvivesALongMethodId() {
+        val dump =
+            "mCurMethodId=${"m".repeat(400)}\n" +
+                "mRequestedShowExplicitly=true mInputShown=false\nmInputShown=false\n"
+        val state = keyboardFacts("h", dump, "", "").lines()[1]
+        assertTrue(
+            state.startsWith("input_method: mRequestedShowExplicitly=true mInputShown=false mCurMethodId="),
+            state,
+        )
+    }
+
+    // The CI summary keeps a failure's first lines only, so the log's newest lines are on the fourth.
+    @Test
+    fun theLogsNewestLinesAreOnTheSummaryLine() {
+        val log = "I/ImeTracker( 1): old " + "o".repeat(500) + "\nI/ImeTracker( 1): one\nI/ImeTracker( 1): two\n"
+        val line = keyboardFacts("h", "", "", log).lines()[3]
+        assertTrue(line.startsWith("keyboard log: I/ImeTracker( 1): two | I/ImeTracker( 1): one | "), line)
+        assertTrue(line.length <= 300, line)
     }
 
     @Test
@@ -61,7 +82,7 @@ class KeyboardFactsTest {
         val long = "x".repeat(400)
         val log = "I/ImeTracker( 1): old " + "o".repeat(5_000) + "\nI/ImeTracker( 1): newest\n"
         val facts = keyboardFacts(long, "mCurMethodId=$long", "mCurrentFocus=$long", log)
-        assertTrue(facts.lines().take(3).all { it.length <= 300 }, facts.lines().take(3).toString())
+        assertTrue(facts.lines().take(4).all { it.length <= 300 }, facts.lines().take(4).toString())
         assertTrue(facts.endsWith("\nI/ImeTracker( 1): newest"), facts.takeLast(100))
         assertTrue(facts.length < 5_000, "${facts.length}")
     }
