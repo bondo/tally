@@ -477,6 +477,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "@Test @Config(sdk = [34]) fun d() { assertFailsWith<Old> { fail() } }",
             "@org.junit.Test fun `two words`() { val x: Old = make() }",
             "@Test fun e() { listOf(1).forEach { if (it > 0) return@forEach else use(Old::class) } }",
+            "@Test fun g() { this@OldTest.run { Old() } }",
             "@ParameterizedTest @Test internal fun f() { x.Old\n Old { 1 } }",
         )
         head = "@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"
@@ -531,6 +532,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "private fun <T : (Int) -> Kept> T.Old() = go()",
             "private fun (() -> Kept).Old() = go()",
             "private val Kept.Old get() = go()",
+            "private var Kept.Old: Int\n get() = 1\n set(x) {}",
             other("fun Kept.Old() = go(); Old()"),
         )
         cases += [(member, old_test(member)) for member in declared]

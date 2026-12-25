@@ -11454,7 +11454,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.1.2"]
-notes = "deleted_tests.py refuses a test that reaches the deleted code only through a helper, and a file with a private top-level class: 15 of 152 paired Kotlin test files pass. The first try (PR of M2-219.1.2, its second commit) passed tests of kept code (implicit receivers, merged members, lambda parameters, nested base classes). Only worth it if the approver sees such FAILs. Tooling env"
+notes = "deleted_tests.py refuses a test that reaches the deleted code only through a helper, and a file with a private top-level class: 14 of 152 paired Kotlin test files pass. The first try (PR of M2-219.1.2, its second commit) passed tests of kept code (implicit receivers, merged members, lambda parameters, nested base classes). Only worth it if the approver sees such FAILs. Tooling env"
 
 [[task]]
 id = "M2-219.2"
