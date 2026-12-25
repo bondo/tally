@@ -170,15 +170,20 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 14
+      # M2-242.1 (#1466): androidTest-results holds the per-test logcat, which shows the crash of an earlier test's coroutine. An
+      # artifact name is used once per run, so the attempt is in it: a failed re-run keeps its own, beside the first one's.
       - name: connected test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: connected-test-reports-${{ matrix.part }}
+          name: connected-test-reports-${{ matrix.part }}-${{ github.run_attempt }}
           path: |
             app/build/reports/androidTests
             core/data/build/reports/androidTests
             processdeath/build/reports/androidTests
+            app/build/outputs/androidTest-results
+            core/data/build/outputs/androidTest-results
+            processdeath/build/outputs/androidTest-results
           if-no-files-found: ignore
           retention-days: 14
 

@@ -18,7 +18,8 @@ A file is bare JSON or one <other-session nonce="N"> block around it (#906; the 
                                         a posted row (`identical to` for the same figures) and exits 1 for a lower cost or token count (M1-268.1)
   session_sweep.py plan --state BODY --dir DIR --issue N [--repo O/N] [--previous-issue N] [--date D]   Mode: archive (M1-262, M1-262.2): from the state body,
                                         the rows whose `expects` starts with `archive`; role, env, batch, PR and tasks from the row and its tags,
-                                        the result from its status, a primary reviewer's round from round_rows.py. Writes DIR/spec.json and prints
+                                        the result from its status, a primary reviewer's round from round_rows.py. An approver with several pr:
+                                        tags gets no pr and `pr:N` per PR in its tasks (M2-296). Writes DIR/spec.json and prints
                                         `ID | session-row FLAGS [| round_rows FLAGS] [| reply saved]` per session (fetch each ID with get_session,
                                         except a `reply saved` one (no orchestrator row): the newest in another DIR/../sweep.* is at most 10 minutes old, not
                                         working, and was copied to DIR/ID.json unchanged, #1020); a row it
@@ -478,6 +479,17 @@ def single_tag(sid, tags, key, problems):
     return values[0] if len(values) == 1 else None
 
 
+def approver_prs(r, values, problems):
+    """`pr:N` for each pr: tag of an approver of several PRs: a session row holds one pr, so it is left empty and the PRs go into its
+    tasks (M2-296). A tag that is no PR number, or a row pr that none of the tags names, is a problem."""
+    sid, bad = r["id"], [v for v in values if not agent_metrics.INT.match(v)]
+    if bad:
+        problems.append(f"{sid}: pr: tag {', '.join(map(repr, bad))} is not a PR number")
+    if r.get("pr") is not None and str(r["pr"]) not in values:
+        problems.append(f"{sid}: the row's pr {r['pr']} is none of its pr: tags {', '.join(values)}")
+    return [f"pr:{v}" for v in values]
+
+
 def planned_session(r, date, problems):
     """One spec entry from a state row: the fields it holds, its tags and its status; every gap or disagreement is a problem."""
     sid, tags, found = r["id"], r["tags"], len(problems)
@@ -490,14 +502,17 @@ def planned_session(r, date, problems):
     env = single_tag(sid, tags, "env", problems)
     if env is not None and env not in ENVS:
         problems.append(f"{sid}: env: tag {env} is not one of {', '.join(ENVS)}")
-    pr_tag = single_tag(sid, tags, "pr", problems)
+    pr_values = tag_values(tags, "pr")
+    several = r["role"] == "approver" and len(pr_values) > 1
+    pr_refs = approver_prs(r, pr_values, problems) if several else []
+    pr_tag = None if several else single_tag(sid, tags, "pr", problems)
     if pr_tag is not None and r.get("pr") is not None and pr_tag != str(r["pr"]):
         problems.append(f"{sid}: pr: tag {pr_tag} disagrees with the row's pr {r['pr']}")
     result = RESULTS.get(r["status"])
     if result is None:
         problems.append(f"{sid}: status {r['status']} cannot be archived (idle-with-result, idle-no-result or failed)")
-    pr = str(r["pr"]) if r.get("pr") is not None else pr_tag
-    tasks = list(dict.fromkeys([*r["tasks"], *tag_values(tags, "task")]))
+    pr = None if several else str(r["pr"]) if r.get("pr") is not None else pr_tag
+    tasks = list(dict.fromkeys([*r["tasks"], *tag_values(tags, "task"), *pr_refs]))
     entry = {"id": sid, "date": date, "batch": batch, "role": r["role"], "result": result}
     entry.update({k: v for k, v in (("pr", pr), ("tasks", tasks), ("env", env)) if v})
     return entry

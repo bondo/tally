@@ -5548,11 +5548,11 @@ notes = "M3.md section 1: a full free database refuses every user's new data. Ad
 id = "M3-O9"
 title = "Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-24.1"]
-notes = "Design sign-off, as M3-O4: the screens, the texts in both languages, where the log is opened from and what it is called. LIST-08 is a draft in docs/product/stories.md until then. Does not wait for M3-O8"
+notes = "Design sign-off, as M3-O4: the screens, the texts in both languages, where the log is opened from and what it is called. LIST-08 is a draft in docs/product/stories.md until then. Does not wait for M3-O8. Owner answer: comment 8060436741 on #1542, approved"
 
 
 [[task]]
@@ -5593,7 +5593,7 @@ notes = "Not in the security-rules, sync-merge or release area: it only reads. M
 id = "M3-24.2.1"
 title = "Domain: the changes of several people in one order"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -6306,12 +6306,23 @@ notes = "Done: hooks/test_tasks_wiring, test_failing_tests, test_pages_deploy (t
 id = "M6-05.1.10"
 title = "mypy --strict, step 2u: the next three modules, one per-module section each (issue 40; about 300 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.9"]
-notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.9: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_run_parallel 99, test_check_nix_shell 99, status_visual 100, which many modules import; test_process_docs 96 comes first once the open PR #1512 has merged, check_ci_hardening 98 once #1539 has); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: hooks/test_run_parallel, test_check_nix_shell, status_visual (test_process_docs and check_ci_hardening left out: PRs #1512 and #1539 were open when the modules were picked). Planned as: Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.9: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (hooks/test_run_parallel 99, test_check_nix_shell 99, status_visual 100, which many modules import; test_process_docs 96 comes first once the open PR #1512 has merged, check_ci_hardening 98 once #1539 has); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+
+[[task]]
+id = "M6-05.1.11"
+title = "mypy --strict, step 2v: the next three modules, one per-module section each (issue 40; about 300 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.10"]
+notes = "Tooling env (mypy.ini is owner-controlled; scripts/hooks is a process path), owner merge. Same method as M6-05.1.10: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts` and take the next smallest modules (check_ci_hardening 98, test_process_docs 98, test_play_upload 101); about 400 changed lines or fewer. Leave out modules changed or deleted by open PRs. hooks/test_guards_mentions and hooks/test_guards_yaml_fold are strict already; the errors the global --strict run still shows there (6 and 4 lines) go when test_guards_sh is typed. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
@@ -7968,12 +7979,12 @@ notes = "Flaky test fix (MG8), #1466: useEmulator() after initialization, thrown
 id = "M2-242.1"
 title = "Tooling: the ui job uploads the per-test logcat of a failed run (#1466)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = []
-notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui job). After M2-260, which splits that job: add it to depends_on once its row is on main"
+depends_on = ["M2-260"]
+notes = "Found by M2-242: the connected-test-reports artifact holds only build/reports, so a crash from a coroutine of an earlier test cannot be traced to its test. Also upload build/outputs/androidTest-results (the logcat-*.txt files) on failure. Tooling env, process file (.github/workflows/ci-slow.yml, the ui-part job). Done: each part's connected-test-reports artifact also holds androidTest-results of the three modules, and its name carries the run attempt, so a failed re-run keeps its own. Gate: check_ui_emulators.py"
 
 [[task]]
 id = "M2-222"
@@ -9708,12 +9719,12 @@ notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and t
 id = "M2-296"
 title = "Tooling: session_sweep.py plan accepts an approver of several PRs"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. An approver row with two pr: tags makes plan refuse the whole archive run (8 of 54 handovers). For the role approver only, several pr: tags give a row with an empty pr column and the PRs in tasks or batch as agent_metrics.py allows. Tests first in scripts/test_session_sweep_plan.py: two tags on an approver pass, two on a reviewer or implementer still refuse, one row with a problem names only itself. Tooling env"
+notes = "Picked by the owner (comment 8060776413 on #1542; plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. An approver row with two pr: tags makes plan refuse the whole archive run (8 of 54 handovers). For the role approver only, several pr: tags give a row with an empty pr column and the PRs in tasks or batch as agent_metrics.py allows. Tests first in scripts/test_session_sweep_plan.py: two tags on an approver pass, two on a reviewer or implementer still refuse, one row with a problem names only itself. Tooling env"
 [[task]]
 id = "M2-266"
 title = "The messages on the Lists screen name the item and the list (#1341)"
