@@ -70,7 +70,6 @@ TEST_DEPENDENCY_RE = re.compile(
 )
 # §2.0 kind 2: the same lines, or those of a new library the production code gets.
 LIBRARY_LINE_RE = re.compile(TEST_DEPENDENCY_RE.pattern.replace("(testImplementation|", "(implementation|api|testImplementation|"))
-TEST_SOURCE_RE = re.compile(r"(^|/)src/(test|androidTest)/")
 LIBRARY_RE = re.compile(
     r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
     r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
@@ -112,9 +111,17 @@ def counted_lines(files: Sequence[File]) -> int:
     return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]))
 
 
+def source_set(path: str) -> str:
+    """`main`, `test`, `release` ...: the folder after the first `src/`, which is the module's own; "" outside one. A later `src/test/` or a
+    folder `test` below it is a package folder, compiled into that same source set."""
+    _, found, inner = f"/{path}".partition("/src/")
+    return inner.split("/")[0] if found else ""
+
+
 def kind_of(path: str) -> str:
     name, parts = path.rsplit("/", 1)[-1], path.split("/")[:-1]
-    if name.startswith("test_") or name.endswith(TEST_SUFFIXES) or TEST_DIRS & set(parts):
+    folders = {source_set(path)} if source_set(path) else set(parts)
+    if name.startswith("test_") or name.endswith(TEST_SUFFIXES) or TEST_DIRS & folders:
         return "test"
     if path.startswith(("docs/", "handoff/")) or name.endswith(".md") or path == "docs/tasks.toml" or path.startswith(WIRING):
         return "doc"  # docs and the wiring of a test are neither the test nor the code
@@ -207,12 +214,12 @@ def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt
             removed, added = exempt_kinds.changed_lines(f)  # the whole change, or Unproven
             if path not in deps and (removed or not all(exempt_kinds.LICENCE_RE.fullmatch(x) for x in added)):
                 raise exempt_kinds.Unproven(f"{path} does more than add licence lines")
-        elif f.get("status") == "added" and "/src/main/" in path and path.endswith(".kt"):
+        elif f.get("status") == "added" and source_set(path) == "main" and path.endswith(".kt"):
             names |= exempt_kinds.stub_names(path, read(path, True))
         elif not (
             f.get("status") in ("added", "modified")
             and harmless(f)
-            and (TEST_SOURCE_RE.search(path) or "src" not in path.split("/") and kind_of(path) == "doc")
+            and (source_set(path) in ("test", "androidTest") or "src" not in path.split("/") and kind_of(path) == "doc")
         ):
             raise exempt_kinds.Unproven(f"{path} is no new source file, test, document or dependency file")
     if not names:

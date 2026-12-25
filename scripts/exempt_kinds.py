@@ -358,7 +358,7 @@ def stub_names(path: str, text: str) -> set[str]:
         return m
 
     # In another package it could take a library class's place, which no search for its name shows.
-    folder = re.search(r"/src/main/(?:kotlin|java)/(dk/bjarkebjarke/tally(?:/\w+)*)/[^/]+$", path)
+    folder = re.match(r"(?:(?!src/)[^/]+/)*src/main/(?:kotlin|java)/(dk/bjarkebjarke/tally(?:/\w+)*)/[^/]+$", path)
     if not folder or not take("package " + folder.group(1).replace("/", r" \. ") + r" (?!\. )"):
         raise Unproven(f"{path} is not in the app's package of its folder")
     while take(r"import (?:\w+ \. )*\w+ "):
