@@ -370,7 +370,7 @@ private class EditConflict(
             if (wrote.any { it in side.changed }) lasts += ConflictHalf.Other to redo
         } else {
             lasts += redo.half to redo
-            // What had its value from before both has something for the lower step again.
+            // A field that was back at its value from before both is on the list again: the lower step counts as new.
             if (wrote.any { old[it] == edit.before[it] }) lasts += ConflictHalf.Before to redo
         }
         // The lower step leaves out what my other phone wrote, so the other version there is always to be shown again.
