@@ -17,16 +17,20 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +59,8 @@ private fun list(
 
 private val milk = ListItem("1", "Milk", false, null, null, "sam", Instant.EPOCH, Instant.EPOCH, "sam")
 
+private fun OpenList.idOf(name: String) = (this as OpenList.Open).items.single { it.name == name }.id
+
 /** M3-05.2: Undo and Redo on the open list, over the fake's [dk.bjarkebjarke.tally.domain.list.ItemSteps]. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
@@ -64,7 +70,8 @@ class UndoRedoScreenTest {
 
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
-    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails()) { 9_000L }
+    private val work = OpenListWork(pins = FakePinnedLists())
+    private val model = OpenListViewModel(items, FakeLastOpenedStore(), me, FakeHouseholdDetails(), work) { 9_000L }
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
     private var shown by mutableStateOf(true)
 
@@ -131,9 +138,58 @@ class UndoRedoScreenTest {
         tap("Undo")
         compose.onNodeWithText("“Milk” removed").assertDoesNotExist()
         says("“Milk” is back")
+        compose.runOnIdle { model.dismissNotice() }
+        model.notice.value shouldBe null
         tap("Redo")
         says("Redone: “Milk” removed")
         compose.onNodeWithText("This list is empty").assertIsDisplayed()
+    }
+
+    @Test
+    fun anUndoOfSomethingElseKeepsTheSnackbarOfTheRemoval() {
+        show()
+        runBlocking { items.add("l1", ItemFields("Bread"), false) }
+        remove()
+        runBlocking { items.setHave("l1", items.open("l1").first().idOf("Bread"), true) }
+        compose.waitForIdle()
+        tap("Undo")
+        says("Undone: “Bread” ticked")
+        compose.runOnIdle { model.dismissNotice() }
+        compose.waitForIdle()
+        says("“Milk” removed")
+    }
+
+    @Test
+    fun undoTakesBackAnAddAndARename() {
+        show()
+        runBlocking { items.save("l1", milk, ItemFields("Oat milk"), false) }
+        compose.waitForIdle()
+        tap("Undo")
+        says("Undone: “Milk” renamed to “Oat milk”")
+        runBlocking { items.add("l1", ItemFields("Bread"), false) }
+        compose.waitForIdle()
+        tap("Undo")
+        says("Undone: “Bread” added")
+    }
+
+    @Test
+    fun aStepAndAPinReplaceEachOthersMessage() {
+        show()
+        tick()
+        compose.runOnIdle { model.setPinned(true) }
+        tap("Undo")
+        says("Undone: “Milk” ticked")
+        compose.runOnIdle { model.setPinned(false) }
+        compose.waitForIdle()
+        model.notice.value shouldBe OpenListNotice.Unpinned
+    }
+
+    @Test
+    fun aStepWithNothingToTakeSaysNothing() {
+        show()
+        compose.runOnIdle { model.step(redo = false) }
+        compose.waitForIdle()
+        model.notice.value shouldBe null
     }
 
     @Test
