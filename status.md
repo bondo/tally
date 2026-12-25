@@ -11,7 +11,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 448/502 (89%) | 54 |
 | M3 | Undo, redo and a log of changes | 34/70 (48%) | 36 |
-| M4 | Packing lists and trips | 4/28 (14%) | 24 |
+| M4 | Packing lists and trips | 5/29 (17%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 61/65 (93%) | 4 |
 | MO | Owner backlog | 21/35 (60%) | 14 |
@@ -1218,7 +1218,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | blocked | M3-12, M3-O4 | implementer |  |
-| M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | ready | M3-07 | implementer |  |
+| M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | in progress | M3-07 | implementer | [#1618](https://github.com/bondo/tally/issues/1618) |
 | M3-15 | Data&#58; the write shapes of the history entries | blocked | M3-10, M3-12 | implementer |  |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-15, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1 | implementer |  |
@@ -1271,7 +1271,7 @@ flowchart LR
     n11["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n12["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
     n13["M3-13 Data: a person who leaves, is removed… (blocked)"]:::blocked
-    n14["M3-14 Privacy text en and da: the history say… (ready)"]:::ready
+    n14["M3-14 Privacy text en and da: the history say… (in progress)"]:::progress
     n15["M3-15 Data: the write shapes of the history … (blocked)"]:::blocked
     n16["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n17["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
@@ -1395,7 +1395,7 @@ flowchart LR
 
 (After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people.
 
-**Progress:** 4/28 done (14%), 24 open.
+**Progress:** 5/29 done (17%), 24 open.
 
 ### Tasks
 
@@ -1408,10 +1408,11 @@ flowchart LR
 | M4-O2 | Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-… | owner to-do | M4-03, M4-04 | owner |  |
 | M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | done | M4-O1 | implementer |  |
 | M4-04.1 | The M4 plan, PLAN and the stories follow what M3 really built, with the measured reads (docs) | blocked | M4-02, M4-04 | implementer |  |
-| M4-05 | Test&#58; a list of a type this app does not know harms nothing | in progress | M4-02 | implementer | [#1591](https://github.com/bondo/tally/issues/1591) |
+| M4-05 | Test&#58; a list of a type this app does not know harms nothing | done | none | implementer |  |
 | M4-05.1 | Domain&#58; how many of each thing a trip needs | in progress | M4-04 | implementer | [#1607](https://github.com/bondo/tally/issues/1607) |
+| M4-05.2 | Test&#58; the history of a list of a type this app does not know harms nothing | blocked | M4-02, M4-05 | implementer |  |
 | M4-06 | Rules 1&#58; the items of packing lists and trips, with their number fields | blocked | M4-04.1, M4-05 | implementer |  |
-| M4-06.1 | Rules 2&#58; creating a packing list and a trip | blocked | M4-06 | implementer |  |
+| M4-06.1 | Rules 2&#58; creating a packing list and a trip | blocked | M4-05.2, M4-06 | implementer |  |
 | M4-07 | Rules 3&#58; the number fields in the history | blocked | M4-06.1 | implementer |  |
 | M4-08 | Data 1&#58; packing lists, trips and their numbers in the domain, and reading them | blocked | M4-04.1, M4-05 | implementer |  |
 | M4-08.1 | Data 2&#58; the write shapes of packing lists, trips and their numbers; a new write fixture | blocked | M4-07, M4-08 | implementer |  |
@@ -1427,7 +1428,7 @@ flowchart LR
 | M4-O3 | R10 device notes for M4 (docs/reviews/README.md 3.5) | owner to-do | M4-13 | owner |  |
 | M4-17 | R12 screens vs wireframes for M4 (issue 65 review catalogue) | blocked | M4-13 | process |  |
 | M4-18 | R8 milestone quality review for M4 (issue 65 review catalogue) | blocked | M4-14, M4-16, M4-17 | process |  |
-| M4-FU | Follow-up burn-down for M4 | blocked | M4-01, M4-02, M4-03, M4-04, M4-04.1, M4-05, M4-05.1, M4-06, M4-06.1, M4-07, M4-08, M4-08.1, M4-08.2, M4-09, M4-10, M4-11, M4-12, M4-13, M4-14, M4-15, M4-16, M4-17, M4-18, M4-27 | implementer |  |
+| M4-FU | Follow-up burn-down for M4 | blocked | M4-01, M4-02, M4-03, M4-04, M4-04.1, M4-05, M4-05.1, M4-05.2, M4-06, M4-06.1, M4-07, M4-08, M4-08.1, M4-08.2, M4-09, M4-10, M4-11, M4-12, M4-13, M4-14, M4-15, M4-16, M4-17, M4-18, M4-27 | implementer |  |
 | M4-27 | Tooling&#58; drop the actionlint ignore for the call of ci-slow.yml once a release reads $/ | blocked | all of M3 | implementer |  |
 
 ### Open tasks and what blocks them
@@ -1439,8 +1440,8 @@ flowchart LR
     n0["M4-02 Start gate: M3 is done and the review… (blocked)"]:::blocked
     n1["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
     n2["M4-04.1 The M4 plan, PLAN and the stories foll… (blocked)"]:::blocked
-    n3["M4-05 Test: a list of a type this app does no… (in progress)"]:::progress
-    n4["M4-05.1 Domain: how many of each thing a tri… (in progress)"]:::progress
+    n3["M4-05.1 Domain: how many of each thing a tri… (in progress)"]:::progress
+    n4["M4-05.2 Test: the history of a list of a type t… (blocked)"]:::blocked
     n5["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
     n6["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
     n7["M4-07 Rules 3: the number fields in the hist… (blocked)"]:::blocked
@@ -1463,18 +1464,17 @@ flowchart LR
     n24["all of M3"]:::ext
     n24 --> n0
     n0 --> n2
-    n0 --> n3
+    n0 --> n4
     n2 --> n5
-    n3 --> n5
+    n4 --> n6
     n5 --> n6
     n6 --> n7
     n2 --> n8
-    n3 --> n8
     n7 --> n9
     n8 --> n9
     n9 --> n10
     n10 --> n11
-    n4 --> n12
+    n3 --> n12
     n10 --> n12
     n11 --> n13
     n1 --> n13
@@ -1720,7 +1720,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 94 | 25 |
+| Class A | 95 | 25 |
 | Class B | 69 | 12 |
 | Class C | 86 | 107 |
 
@@ -1762,6 +1762,7 @@ Apart, in no slice: 474 done rows without a class, 13 docs-only rows.
 - **PR to merge** [#1578](https://github.com/bondo/tally/issues/1578): M6-05.1.13&#58; mypy --strict, step 2x (three modules)
 - **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
 - **PR to merge** [#1609](https://github.com/bondo/tally/issues/1609): M2-295.2&#58; pr_next.py keeps a batch approval that stands after update-branch merges (tooling)
+- **PR to merge** [#1610](https://github.com/bondo/tally/issues/1610): M2-308&#58; an anonymise keeps an item's whole years whole (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49

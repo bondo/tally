@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3282" viewBox="0 0 880 3282" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 448/502; M3 Undo, redo and a log of changes 34/70; M4 Packing lists and trips 4/28; M5 Barcode scanning 0/0; M6 Release 61/65; MO Owner backlog 21/35), 11 PRs waiting, 45 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3282" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3282" viewBox="0 0 880 3282" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 448/502; M3 Undo, redo and a log of changes 34/70; M4 Packing lists and trips 5/29; M5 Barcode scanning 0/0; M6 Release 61/65; MO Owner backlog 21/35), 10 PRs waiting, 46 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3282" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 21:49 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 22:02 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 10. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -168,12 +168,12 @@
 <text x="60" y="1408" class="muted">+24 more open tasks</text>
 <rect x="24" y="1432" width="832" height="498" rx="6" class="card"/>
 <text x="40" y="1456" class="fg h">M4 Packing lists and trips</text>
-<text x="840" y="1456" class="fg" text-anchor="end">14%  4/28</text>
+<text x="840" y="1456" class="fg" text-anchor="end">17%  5/29</text>
 <text x="40" y="1474" class="muted s">(After M3.) Packing lists, and trips made from one, with the numbers worked out by nights and people.</text>
 <rect x="40" y="1486" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="1486" width="91" height="8" rx="3" class="bar"/>
+<rect x="40" y="1486" width="110" height="8" rx="3" class="bar"/>
 <polyline points="40,1514 43,1517 48,1510" class="tick mk-done"/>
-<text x="60" y="1518" class="ok">4 done</text>
+<text x="60" y="1518" class="ok">5 done</text>
 <rect x="40" y="1530" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1538" class="warn">blocked</text>
 <text x="180" y="1538" class="fg h">M4-02</text>
@@ -189,24 +189,24 @@
 <text x="262" y="1592" class="fg">The M4 plan, PLAN and the stories follow what M3 really built, with the m…</text>
 <text x="262" y="1606" class="muted s">waits on M4-02</text>
 <polygon points="39,1626 49,1626 44,1617" class="info mk-progress"/>
-<text x="60" y="1626" class="info">in progress #1591</text>
-<text x="180" y="1626" class="fg h">M4-05</text>
-<text x="262" y="1626" class="fg">Test: a list of a type this app does not know harms nothing</text>
-<text x="262" y="1640" class="muted s">waits on M4-02</text>
-<polygon points="39,1660 49,1660 44,1651" class="info mk-progress"/>
-<text x="60" y="1660" class="info">in progress #1607</text>
-<text x="180" y="1660" class="fg h">M4-05.1</text>
-<text x="262" y="1660" class="fg">Domain: how many of each thing a trip needs</text>
+<text x="60" y="1626" class="info">in progress #1607</text>
+<text x="180" y="1626" class="fg h">M4-05.1</text>
+<text x="262" y="1626" class="fg">Domain: how many of each thing a trip needs</text>
+<rect x="40" y="1638" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1646" class="warn">blocked</text>
+<text x="180" y="1646" class="fg h">M4-05.2</text>
+<text x="262" y="1646" class="fg">Test: the history of a list of a type this app does not know harms nothing</text>
+<text x="262" y="1660" class="muted s">waits on M4-02</text>
 <rect x="40" y="1672" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1680" class="warn">blocked</text>
 <text x="180" y="1680" class="fg h">M4-06</text>
 <text x="262" y="1680" class="fg">Rules 1: the items of packing lists and trips, with their number fields</text>
-<text x="262" y="1694" class="muted s">waits on M4-04.1, M4-05</text>
+<text x="262" y="1694" class="muted s">waits on M4-04.1</text>
 <rect x="40" y="1706" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1714" class="warn">blocked</text>
 <text x="180" y="1714" class="fg h">M4-06.1</text>
 <text x="262" y="1714" class="fg">Rules 2: creating a packing list and a trip</text>
-<text x="262" y="1728" class="muted s">waits on M4-06</text>
+<text x="262" y="1728" class="muted s">waits on M4-05.2, M4-06</text>
 <rect x="40" y="1740" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1748" class="warn">blocked</text>
 <text x="180" y="1748" class="fg h">M4-07</text>
@@ -216,7 +216,7 @@
 <text x="60" y="1782" class="warn">blocked</text>
 <text x="180" y="1782" class="fg h">M4-08</text>
 <text x="262" y="1782" class="fg">Data 1: packing lists, trips and their numbers in the domain, and reading the…</text>
-<text x="262" y="1796" class="muted s">waits on M4-04.1, M4-05</text>
+<text x="262" y="1796" class="muted s">waits on M4-04.1</text>
 <rect x="40" y="1808" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1816" class="warn">blocked</text>
 <text x="180" y="1816" class="fg h">M4-08.1</text>
@@ -344,15 +344,15 @@
 <text x="24" y="2814" class="fg h">#1590</text>
 <text x="80" y="2814" class="fg">M2-128.4.2.2: what an open list shows of a refused new …</text>
 <text x="856" y="2814" class="bad" text-anchor="end">CI failing</text>
-<text x="24" y="2836" class="fg h">#1591</text>
-<text x="80" y="2836" class="fg">M4-05: test that a list of a type this app does not know …</text>
+<text x="24" y="2836" class="fg h">#1597</text>
+<text x="80" y="2836" class="fg">M2-260.1.2: the app part of ui prints its slowest tests</text>
 <text x="856" y="2836" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2858" class="fg h">#1597</text>
-<text x="80" y="2858" class="fg">M2-260.1.2: the app part of ui prints its slowest tests</text>
-<text x="856" y="2858" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2880" class="muted">+3 more</text>
+<text x="24" y="2858" class="fg h">#1598</text>
+<text x="80" y="2858" class="fg">M2-304: Lists rows: a dot wraps with the part after it …</text>
+<text x="856" y="2858" class="ok" text-anchor="end">CI passing</text>
+<text x="24" y="2880" class="muted">+2 more</text>
 <text x="24" y="2914" class="fg h">BLOCKERS</text>
-<text x="856" y="2914" class="muted s" text-anchor="end">45 open</text>
+<text x="856" y="2914" class="muted s" text-anchor="end">46 open</text>
 <line x1="24" y1="2922" x2="856" y2="2922" class="rule"/>
 <text x="24" y="2946" class="bad">owner to-do</text>
 <text x="120" y="2946" class="fg h">#688</text>
@@ -408,5 +408,5 @@
 <text x="24" y="3232" class="info">PR to merge</text>
 <text x="120" y="3232" class="fg h">#1339</text>
 <text x="190" y="3232" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
-<text x="24" y="3254" class="muted">+31 more</text>
+<text x="24" y="3254" class="muted">+32 more</text>
 </svg>
