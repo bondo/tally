@@ -149,9 +149,8 @@ class Split(Tree):
                 self.assertTrue(any("data-1" in p and "numShards" in p for p in h.problems(self.root, [first, HALVES[1]])))
 
 
-# trace: M2-260.2
-class Ran(Tree):
-    """After a half: its result files hold exactly the tests that the arguments give it."""
+class Results(Tree):
+    """A half with result files."""
 
     def ran(self, names: list[str] | None, tasks: str = HALVES[0]["tasks"]) -> tuple[int, str]:
         path = self.root / RESULTS
@@ -167,6 +166,11 @@ class Ran(Tree):
 
     def share(self, index: int) -> list[str]:
         return [t for t in h.tests(self.root) if h.runs(t, 2, index)]
+
+
+# trace: M2-260.2
+class Ran(Results):
+    """After a half: its result files hold exactly the tests that the arguments give it."""
 
     def test_exactly_its_share_passes(self) -> None:
         for index in (0, 1):
@@ -210,14 +214,11 @@ class Ran(Tree):
                 self.assertEqual(done.returncode, 2, done.stderr)
 
 # trace: M2-260.1
-class Times(Tree):
+class Times(Results):
     """After a half: its log names what the time went on, and the report never changes the verdict."""
 
-    ran = Ran.ran
-    share = Ran.share
-
-    def times(self, seconds: dict[str, str | None], names: list[str] | None = None) -> tuple[int, str]:
-        self.ran(names if names is not None else list(seconds))
+    def times(self, seconds: dict[str, str | None]) -> tuple[int, str]:
+        self.ran(list(seconds))
         path = self.root / RESULTS
         text = path.read_text()
         for name, value in seconds.items():
