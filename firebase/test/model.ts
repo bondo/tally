@@ -9,7 +9,14 @@ import { createHash } from "node:crypto";
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
 type Entry = string | number | boolean | null; // of a list; the SDK takes no request time in one
-export type Value = Entry | Date | typeof NOW | readonly Entry[];
+// The one map a document holds, the places of a list's order (M2-270.2); sdk() in fuzz.ts unwraps it.
+export class Places {
+    constructor(readonly of: Readonly<Record<string, string>>) {}
+    toString(): string {
+        return JSON.stringify(this.of);
+    }
+}
+export type Value = Entry | Date | typeof NOW | readonly Entry[] | Places;
 export type Doc = Readonly<Record<string, Value>>;
 export type World = ReadonlyMap<string, Doc>;
 export type Caller = {
@@ -249,10 +256,21 @@ function createsList(x: Ctx, d: Doc, lid: string): boolean {
 // A list being deleted (M2-11, L4): its deleting flag is true.
 const deleting = (list: Doc | undefined): boolean => list?.deleting === true;
 // Items follow their list (M2-09): its creator, or a member of its live sharedWith household.
-const follows = (x: Ctx, lid: string): boolean => {
-    const list = x.before.get(`lists/${lid}`);
-    return x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
-};
+const followsList = (x: Ctx, list: Doc | undefined): boolean =>
+    x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
+const follows = (x: Ctx, lid: string): boolean => followsList(x, x.before.get(`lists/${lid}`));
+export const order = (lid: string): string => `lists/${lid}/order/hand`;
+// The start of My order (M2-270.2, M2.md K8, K14): the three keys (P4): start, at most 2,000 item ids of 20
+// letters or digits in one text; startedAt now; no places; on a list in My order after the request.
+function startsOrder(x: At, lid: string): boolean {
+    const { start, startedAt, placed } = x.doc;
+    const ids = typeof start === "string" && /^([A-Za-z0-9]{20}){0,2000}$/.test(start);
+    const none = placed instanceof Places && Object.keys(placed.of).length === 0;
+    const list = x.after.get(`lists/${lid}`);
+    const hand = list?.sort === "HAND" && !deleting(list) && followsList(x, list);
+    const keys = keysAre(x.doc, ["start", "startedAt", "placed"]);
+    return keys && ids && startedAt === NOW && none && hand;
+}
 // Find a list's logs (M3-08, H10): by whoever follows it those not older than the list, `since` the log's or
 // the query's start; so not another's that was left behind under the id of a deleted list.
 function seesLogs(x: Ctx, lid: string, since: Value | undefined): boolean {
@@ -490,8 +508,10 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
-    // (M2-11): by the same people, only while it is deleting. The start of its history (shape 6, M3-08):
-    // historyFrom now, once, and updatedAt, by the people of shape 1, never while it is deleting.
+    // (M2-11): by the same people, only while it is deleting. The order (shape 5, M2-270.2): sort HAND or KIND
+    // and updatedAt, by the people of shape 1, never while deleting, the first time with the order document.
+    // The start of its history (shape 6, M3-08): historyFrom now, once, and updatedAt, by the people of shape 1,
+    // never while it is deleting.
     "lists/{lid}": {
         get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
         list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
@@ -520,11 +540,15 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 !deleting(x.old) &&
                 countsChange(x, lid);
             const shape4 = only(x.old, x.doc, ["deleting", "updatedAt"]) && x.doc.deleting === true;
+            const known = (!!x.old && "sort" in x.old) || x.after.has(order(lid));
+            const sort = x.doc.sort === "HAND" || x.doc.sort === "KIND";
+            const shape5 =
+                only(x.old, x.doc, ["sort", "updatedAt"]) && sort && known && !deleting(x.old);
             const first = !!x.old && !("historyFrom" in x.old) && x.doc.historyFrom === NOW;
             const shape6 =
                 only(x.old, x.doc, ["historyFrom", "updatedAt"]) && first && !deleting(x.old);
             const people = own || shares(x, x.old?.sharedWith);
-            const shapes = rename || shape3 || shape4 || shape6;
+            const shapes = rename || shape3 || shape4 || shape5 || shape6;
             return x.signedIn && now && ((shapes && people) || shape2);
         },
         delete: (x) =>
@@ -556,6 +580,13 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const counted = have && counts(x, lid, iid, -1, x.old?.have === true ? -1 : 0);
             return follows(x, lid) && (flagged || counted);
         },
+    },
+    // The order of a list (M2-270.2, K14): read by whoever follows the list, no query; the start, no
+    // update; deleted only while the list is deleting, also when missing.
+    "lists/{lid}/order/hand": {
+        get: follows,
+        create: startsOrder,
+        delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
     },
     // The logs of a list (M3-08): one's own always; the others' by whoever follows the list (seesLogs). A
     // log is made (makesLog), and never changed or deleted until M3-09.

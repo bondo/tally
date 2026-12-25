@@ -82,9 +82,25 @@ internal class LostElsewhere(
             }
         }
 
-    private fun entry(notice: OpenListNotice): HomeNotice {
+    /** The message of [lostAfterRestart] while it waits, whatever its turn: the open list shows it too. */
+    val overRestart: Flow<HomeNotice?> = waiting.map { it.ofRestart() }
+
+    /** SYNC-02.7: changes an earlier process left were refused; found again until told, but said once. [over]: told. */
+    fun lostAfterRestart(over: () -> Unit) =
+        waiting.update { if (it.ofRestart() == null) it + entry(OpenListNotice.ChangesLost, over) else it }
+
+    private fun List<HomeNotice>.ofRestart() = firstOrNull { it.notice == OpenListNotice.ChangesLost }
+
+    private fun entry(
+        notice: OpenListNotice,
+        over: () -> Unit = {},
+    ): HomeNotice {
         lateinit var told: HomeNotice
-        told = HomeNotice(notice) { waiting.update { it - told } }
+        told =
+            HomeNotice(notice) {
+                waiting.update { it - told }
+                over()
+            }
         return told
     }
 

@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 // checkJdkRelease (ModuleChecks.kt) check the result for every compile task.
 
 private const val COMPILE_SDK = 37
+private const val COMPILE_SDK_MINOR = 1
 private const val MIN_SDK = 26
 private const val JDK_RELEASE = 17
 private const val TEST_SUPPORT = ":core:testing"
@@ -148,7 +149,9 @@ internal fun Project.configureJvmModule(jdkRelease: Boolean) {
 internal fun Project.configureAndroidModule(pluginId: String) {
     pluginManager.apply(pluginId)
     extensions.configure<CommonExtension> {
-        compileSdk = COMPILE_SDK
+        compileSdk {
+            version = release(COMPILE_SDK) { minorApiLevel = COMPILE_SDK_MINOR }
+        }
         defaultConfig.minSdk = MIN_SDK
         defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         compileOptions.sourceCompatibility = JavaVersion.VERSION_17
