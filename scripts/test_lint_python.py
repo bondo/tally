@@ -203,6 +203,10 @@ STRICT_MODULES = [
     "test_play_gate",
     "test_settings_permissions",
     "test_startup_measure_phone",
+    "test_startup_upgrade",
+    "test_run_hook_tests",
+    "status_graph",
+    "test_dependency_floors",
 ]
 
 
