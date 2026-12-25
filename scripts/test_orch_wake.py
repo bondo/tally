@@ -1866,7 +1866,7 @@ class SlowJobCiTests(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(orch_wake._ci(self.runs(*ui), draft), want)
                 self.assertEqual(orch_wake.pr_facts({"number": 12, "head": {"sha": HEAD12}, "draft": draft}, [], {"12": self.runs(*ui)},
-                                                    STATE, [], None)["ci"], want)
+                                                    STATE, [], None, {"12": []})["ci"], want)
 
     def test_a_skipped_label_run_does_not_hide_an_earlier_startup_failure(self):  # R1-04 on #1304
         startup = [{"name": "startup", "status": "completed", "conclusion": c, "id": i} for c, i in (("failure", 10), ("skipped", 20))]
@@ -1909,7 +1909,7 @@ class PrNextSectionTests(unittest.TestCase):
         prs = [acc.pr(12)]
         _, facts = orch_wake.results_parts(prs[0], [])
         self.assertLessEqual(set(facts), set(pr_next.KEYS))
-        self.assertEqual(set(orch_wake.pr_facts(prs[0], [], {"ci": []}, STATE, [], None)), set(pr_next.KEYS))
+        self.assertEqual(set(orch_wake.pr_facts(prs[0], [], {"ci": []}, STATE, [], None, {"12": []})), set(pr_next.KEYS))
 
     def test_a_clean_round_at_the_head_with_green_ci_and_docs_only_merges_as_general(self):
         out = self.one([self.clean()], api=FakeApi())
@@ -2131,14 +2131,25 @@ class PrHistoryTests(unittest.TestCase):
         self.assertTrue(out.startswith("merge:"), out)
         self.assertEqual(self.older(self.clean(rnd=2), comments=[result_text(needs="buy a domain")]), "owner: buy a domain")
 
-    def test_a_marker_older_than_the_last_round_is_over_and_a_newer_one_counts(self):
-        running, unread = "ROUND IN PROGRESS\nRound 3", "WORKER-RESULT\nrole: reviewer\n"  # no status: unreadable
-        for stale in (running, unread):
+    RUNNING, UNREAD = "ROUND IN PROGRESS\nRound 2", "WORKER-RESULT\nrole: reviewer\n"  # no status: unreadable
+    IN_PROGRESS, CANNOT_READ = "wait: a reviewer round is in progress", "reviewer (full): a round comment cannot be read"
+
+    def test_a_marker_is_over_only_when_a_later_round_than_it_can_belong_to_is_finished(self):
+        for stale in (self.RUNNING, self.UNREAD):
             with self.subTest(stale=stale):
-                self.assertTrue(self.older(stale, self.clean(rnd=2)).startswith("merge:"))
-        self.assertEqual(self.older(self.clean(rnd=2), running), "wait: a reviewer round is in progress")
-        self.assertEqual(self.older(running), "wait: a reviewer round is in progress")
-        self.assertTrue(self.older(self.clean(rnd=2), unread).startswith("reviewer (full): a round comment cannot be read"))
+                self.assertTrue(self.older(stale, self.clean(rnd=1), self.clean(rnd=2)).startswith("merge:"))
+                self.assertTrue(self.older(self.clean(rnd=1), stale, self.clean(rnd=2), self.clean(rnd=3)).startswith("merge:"))
+
+    def test_a_marker_that_can_belong_to_the_newest_round_counts(self):  # two reviewers post their own comment for one round
+        for marker, want in ((self.RUNNING, self.IN_PROGRESS), (self.UNREAD, self.CANNOT_READ)):
+            for history in ((self.clean(rnd=1), marker, self.clean(rnd=2)), (self.clean(rnd=2), marker), (marker,)):
+                with self.subTest(marker=marker, comments=len(history)):
+                    out = self.older(*history)
+                    self.assertTrue(out.startswith(want), out)
+
+    def test_a_question_for_the_owner_after_the_last_round_stays(self):
+        out = self.older(self.clean(rnd=1), self.clean(rnd=2), result_text(needs="buy a domain"))
+        self.assertEqual(out, "owner: buy a domain")
 
     def test_an_older_escalation_ruling_is_read(self):
         ruling = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "ruling: fix")
@@ -2210,6 +2221,12 @@ class PrHistoryFetchTests(unittest.TestCase):
         pr = dict(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked"), comments=3)
         with self.assertRaises(orch_wake.FetchError):
             self.fetch(FakeGh({f"repos/{SLUG}/pulls/331": json.dumps(pr)}))
+
+    def test_a_comment_posted_while_the_fetch_ran_does_not_stop_it(self):  # the PR object was read before the comments
+        pr = dict(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked"), comments=0)
+        new = api_comment(3, "bondo", 1, "OWNER", "just posted", issue=331)
+        self.fetch(FakeGh({f"repos/{SLUG}/pulls/331": json.dumps(pr), f"repos/{SLUG}/issues/331/comments": json.dumps([new])}))
+        self.assertEqual(self.history()["331"], [new])
 
     def test_a_failed_read_prints_a_problem_and_no_next_line(self):
         with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("issues/331/comments",))), \
