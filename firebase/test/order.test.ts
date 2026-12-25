@@ -249,6 +249,13 @@ describe("Move an item", () => {
         ],
         ["the only place taken out", [[I1, GONE]]],
         ["a place of 50 characters", [[I1, `${"0".repeat(49)}1`]]],
+        [
+            "two places of 50 characters",
+            [
+                [I1, "1".repeat(50)],
+                [I2, "1".repeat(50)],
+            ],
+        ],
     ])("verified only: %s", async (_what, places) => {
         await h.verifiedOnly(c(CAROL), move("aliceShared", ...places));
     });
@@ -277,6 +284,10 @@ describe("Move an item", () => {
     test.each<[string, Request]>([
         ["an empty place", move("aliceShared", [I1, ""])],
         ["a place of 51 characters", move("aliceShared", [I1, "1".repeat(51)])],
+        ["a second place of 51 characters", move("aliceShared", [I2, "V"], [I1, "1".repeat(51)])],
+        ["a first place of 51 characters", move("aliceShared", [I2, "1".repeat(51)], [I1, "V"])],
+        ["two places in one entry", move("aliceShared", [I1, "V,W"])],
+        ["10,000 places in one entry", move("aliceShared", [I1, "V,".repeat(9999) + "V"])],
         ["a place that ends in 0", move("aliceShared", [I1, "V0"])],
         ["a place with a space", move("aliceShared", [I1, "V V"])],
         ["a good place and a bad one", move("aliceShared", [I1, "V"], [I2, "V0"])],
