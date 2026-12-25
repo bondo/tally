@@ -10476,6 +10476,30 @@ risk_class = "A"
 depends_on = []
 notes = "Flaky test #1293. Two faults: the tests ran on real time, and reregisteredUntilFirst cancelled a silent listener at the end of the wait, so an answer slower than the wait was thrown away and a source always slower than the wait never answered. Silent listeners now stay until one answers; the tests run on virtual time (kotlinx-coroutines-test, already used by core/domain)"
 
+[[task]]
+id = "M2-306"
+title = "Flaky AddItemSheetKeyboardTest warm-up (#1587): report the keyboard state at the next failure"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+issue = 1587
+notes = "Issue #1587 (MG8). The one failed run (51619836799) holds only `inset 0` after the 15 s wait and no logcat, so the cause is not proved. A failing warm-up now says the window focus, the input method and window manager state and the keyboard's log. The cause fix is M2-306.1"
+
+[[task]]
+id = "M2-306.1"
+title = "Fix the cause of the flaky AddItemSheetKeyboardTest warm-up (#1587) from its report"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-306"]
+issue = 1587
+notes = "Starts when the warm-up fails again (#1587 stays open until then): read the report of M2-306, reproduce that cause test-first and fix it, not with a longer wait or a retry. Not proved: the field asks for focus before the window has it, so the show request is dropped; another window (a not-responding dialog) holds the focus; the keyboard process does not start"
+
 # slot 7
 [[task]]
 id = "M2-297"
