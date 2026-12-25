@@ -47,7 +47,7 @@ private class LogReader(
                 when (val range = viewer.range(ReadLog(log.id, log.uid, log.until?.let(::t), emptyList(), true))) {
                     LogRange.Whole -> log.newestFirst
                     is LogRange.Since -> log.newestFirst.filter { it.at == null || !it.at.isBefore(range.from) }
-                    LogRange.Nothing -> emptyList()
+                    LogRange.None -> emptyList()
                 }
             val n = got.getValue(log.id)
             ReadLog(log.id, log.uid, log.until?.let(::t), readable.take(n), n < readable.size)
@@ -318,6 +318,17 @@ class ChangeLogTest :
             phone.older().shown.size shouldBe 26
         }
 
+        test(
+            "a closed log that may hold an entry at its until, the same time as another's, is read before that shows",
+        ) {
+            val logs =
+                listOf(
+                    ReadLog("a", ME, null, listOf(entry(1, 5)), false),
+                    ReadLog("b", null, t(5), emptyList(), true),
+                )
+            ChangeLog.page(PRIVATE, logs).run { shown.size to next } shouldBe (0 to "b")
+        }
+
         test("two logs of mine are both named You") {
             val logs = listOf(Stored("a", ME, listOf(entry(1, 1))), Stored("b", ME, listOf(entry(1, 2))))
             LogReader(PRIVATE, logs).load().shown.map { it.who } shouldBe listOf(Who.Me, Who.Me)
@@ -358,8 +369,8 @@ class ChangeLogTest :
             anna.range(log("anna")) shouldBe LogRange.Whole
             anna.range(log(ME)) shouldBe LogRange.Since(t(10))
             anna.range(log(null, until = 10)) shouldBe LogRange.Since(t(10))
-            anna.range(log(null, until = 9)) shouldBe LogRange.Nothing
-            anna.copy(historyFrom = null).range(log(ME)) shouldBe LogRange.Nothing
+            anna.range(log(null, until = 9)) shouldBe LogRange.None
+            anna.copy(historyFrom = null).range(log(ME)) shouldBe LogRange.None
             PRIVATE.range(log("anna")) shouldBe LogRange.Whole
             PRIVATE.range(log(null, until = -1)) shouldBe LogRange.Whole
         }

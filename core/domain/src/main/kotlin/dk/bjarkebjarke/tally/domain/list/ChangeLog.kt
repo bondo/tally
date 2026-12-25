@@ -71,7 +71,8 @@ data class LoggedChange(
 
 /**
  * What is read of one log so far (H7, H9, H20): its document's [uid] (null: closed) and [until], the [entries] read,
- * the newest of the log, and whether it has [more].
+ * the newest of the log, and whether it has [more]. A log with [more] holds back the lines it may still have something
+ * above, all of them while nothing of it is read: pass false for one that cannot be read now (offline, refused).
  */
 data class ReadLog(
     val id: String,
@@ -90,7 +91,7 @@ sealed interface LogRange {
         val from: Instant,
     ) : LogRange
 
-    data object Nothing : LogRange
+    data object None : LogRange
 }
 
 /**
@@ -109,13 +110,13 @@ data class LogViewer(
             // My own open log is read whole, without a range, so that what is not sent yet is in it (H10).
             me == creator || log.uid == me -> LogRange.Whole
 
-            from == null || (log.uid == null && log.until?.isBefore(from) == true) -> LogRange.Nothing
+            from == null || (log.uid == null && log.until?.isBefore(from) == true) -> LogRange.None
 
             else -> LogRange.Since(from)
         }
     }
 
-    /** Whether this viewer is shown a change made at [at] (H19: the creator all, another member since the share). */
+    /** Whether a change at [at] is shown, of a log that [range] lets me read (H19). */
     internal fun sees(at: Instant?): Boolean = me == creator || at == null || !at.isBeforeShare()
 
     fun who(
@@ -206,7 +207,7 @@ object ChangeLog {
         log: ReadLog,
     ): Place? {
         val range = viewer.range(log)
-        if (!log.more || range == LogRange.Nothing) return null
+        if (!log.more || range == LogRange.None) return null
         val oldest = log.entries.minOfOrNull { Place(it.at ?: Instant.MAX, log.id, it.id) }
         return when {
             oldest == null -> {
