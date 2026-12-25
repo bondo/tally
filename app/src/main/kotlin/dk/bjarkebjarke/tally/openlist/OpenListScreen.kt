@@ -104,7 +104,6 @@ fun OpenListScreen(
     notice: OpenListNotice? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
-    onPin.hashCode()
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
     val notices = remember { SnackbarHostState() }
     // The home the screen leaves to says that the list is gone
@@ -126,7 +125,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.takeIf { !it.readOnly }?.let { ListMenu(it, onRename, onDelete, onShare) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -183,8 +182,9 @@ private fun Body(
 }
 
 /**
- * The list's menu (wireframe 10): rename, Share (disabled with the reason while in no household, OQ-20) or, for the
- * creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ * The list's menu (wireframe 10): Pin or Unpin (LIST-05), rename, Share (disabled with the reason while in no
+ * household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ * A read-only list has Pin or Unpin alone, as that writes nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
@@ -192,6 +192,7 @@ private fun ListMenu(
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
+    onPin: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -199,6 +200,11 @@ private fun ListMenu(
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.open_list_menu))
         }
         DropdownMenu(open, { open = false }) {
+            PinEntry(list.pinned) {
+                open = false
+                onPin(!list.pinned)
+            }
+            if (list.readOnly) return@DropdownMenu
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {

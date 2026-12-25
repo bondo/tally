@@ -79,7 +79,7 @@ fun OpenListRoute(
         onDelete = onDelete,
         banner = banner,
         onShare = onShare,
-        onPin = {},
+        onPin = model::setPinned,
         snackbar = snackbar,
     )
     ItemSheetRoute(
