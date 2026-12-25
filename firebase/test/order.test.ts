@@ -93,8 +93,10 @@ const lists: State = (fields = {}) =>
     );
 async function started(fields: Fields = {}, order: Fields | null = STORED): Promise<void> {
     await lists({ sort: "HAND", ...fields });
-    if (order === null) return;
-    await seed(Object.fromEntries(Object.keys(LISTS).map((lid) => [orderDoc(lid), order])));
+    await env.withSecurityRulesDisabled(async (admin) => {
+        for (const doc of Object.keys(LISTS).map((lid) => admin.firestore().doc(orderDoc(lid))))
+            await (order === null ? doc.delete() : doc.set(order));
+    });
 }
 
 beforeAll(async () => {
@@ -147,6 +149,7 @@ describe("Start My order", () => {
     test.each<[string, Fields]>([
         ["2,001 ids", { ...START, start: many(2001).join("") }],
         ["an id of 19 characters", { ...START, start: I1.slice(1) }],
+        ["an id of 21 characters", { ...START, start: `${I1}x` }],
         ["an id with a _", { ...START, start: `${I1.slice(1)}_` }],
         ["the ids in a list, not a text", { ...START, start: [I1, I2] }],
         ["startedAt not the request time", { ...START, startedAt: T0 }],
@@ -206,6 +209,9 @@ describe("Choose the order again", () => {
         ["updatedAt not the request time", { sort: "KIND", updatedAt: T0 }],
         ["a rename", { ...HAND, sort: "KIND", name: "Food" }],
         ["the flag", { ...HAND, sort: "KIND", deleting: true }],
+        ["the sharing", { ...HAND, sort: "KIND", sharedWith: null }],
+        ["a count", { ...HAND, sort: "KIND", itemCount: 3 }],
+        ["another creator", { ...HAND, sort: "KIND", createdBy: CAROL }],
     ])("denied: sort with %s", async (_what, data) => {
         await assertFails(choose("aliceShared", data)(c(CAROL).verified));
     });

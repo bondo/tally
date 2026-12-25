@@ -86,7 +86,7 @@ update ("Update the app" screen, which links to the Play listing); a sideloaded 
 2026-11-18) is the last time *I* opened the list, kept on the device only (no Firestore reads or writes); lists never
 opened on this device follow `updatedAt`. The overview progress counts (OQ-9) are stored on the list doc, `itemCount` and
 `haveCount` (M2 plan L2, `docs/milestones/M2.md`; section 3.3). `updatedAt` is the list's "last change" (LIST-01): it moves with a share
-change, a rename and every counted item write, not with an item's name or year edit.
+change, a rename, a choice of order and every counted item write, not with an item's name or year edit.
 
 ### 3.1 Security rules (no Cloud Functions, so everything is enforced here)
 
