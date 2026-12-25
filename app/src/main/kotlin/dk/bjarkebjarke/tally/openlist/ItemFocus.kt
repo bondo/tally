@@ -25,8 +25,9 @@ internal class ItemFocus(
     private var pending = true
     private val requesters = ItemField.entries.associateWith { FocusRequester() }
 
-    fun modifier(of: ItemField): Modifier =
-        Modifier.focusRequester(requesters.getValue(of)).onFocusChanged { if (it.isFocused) field.value = of }
+    /** Makes this the field [of]: it can be asked for the cursor, and is remembered while it has it. */
+    fun Modifier.itemField(of: ItemField): Modifier =
+        focusRequester(requesters.getValue(of)).onFocusChanged { if (it.isFocused) field.value = of }
 
     fun moveToName() {
         requesters.getValue(ItemField.NAME).requestFocus()

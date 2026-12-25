@@ -95,7 +95,7 @@ private fun NameField(
             value = it
             actions.onName(it.text)
         },
-        Modifier.fillMaxWidth().then(focus.modifier(ItemField.NAME)).semantics { if (error != null) error(error) },
+        with(focus) { Modifier.fillMaxWidth().itemField(ItemField.NAME) }.semantics { if (error != null) error(error) },
         label = { Text(stringResource(R.string.item_sheet_name)) },
         isError = error != null,
         trailingIcon = error?.let { { ErrorIcon() } },
@@ -150,7 +150,7 @@ private fun YearField(
             value = it
             if (reRelease) actions.onReReleaseYear(it.text) else actions.onReleaseYear(it.text)
         },
-        modifier.then(focus.modifier(field)).semantics { if (errorText != null) error(errorText) },
+        with(focus) { modifier.itemField(field) }.semantics { if (errorText != null) error(errorText) },
         label = { Text(stringResource(label)) },
         isError = errorText != null,
         trailingIcon = errorText?.let { { ErrorIcon() } },
