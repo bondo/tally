@@ -199,6 +199,17 @@ class Loop(unittest.TestCase):
         self.assertIn("STATUS_CODE: -2", (self.out / "instrument.txt").read_text())
         self.assertEqual(waits, [60] * 4)
 
+    def test_a_hung_log_clear_keeps_the_count_of_passed_repeats(self) -> None:  # R1-03
+        fake = FakeAdb()
+
+        def hangs_on_the_second_clear(args: list[str], timeout: int) -> tuple[int, bytes]:
+            if args[-1] == "-c" and fake.instrumented():
+                raise subprocess.TimeoutExpired(args, timeout)
+            return fake(args, timeout)
+
+        outcome = r.loop(self.config, hangs_on_the_second_clear, self.out, clock=lambda: 0.0)
+        self.assertEqual((outcome.passed, outcome.broken), (1, True))
+
     def test_it_stops_cleanly_before_the_job_times_out(self) -> None:
         now = [0.0]
 
