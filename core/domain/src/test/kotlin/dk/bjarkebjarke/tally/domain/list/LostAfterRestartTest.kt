@@ -2,7 +2,6 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeServerCopy
-import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -14,14 +13,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.time.Instant
 
 // trace: M2-213.1 SYNC-02.5
@@ -215,31 +215,32 @@ class LostAfterRestartTest :
         }
 
         // trace: M2-213
-        // A sign-out's clear waits for its step and cannot be cancelled, so it must end when the steps no longer run.
-        listOf("asked for", "running", "asked for after it").forEach { step ->
-            test("a clear and a check $step when the record's scope is cancelled end, and nothing is cleared") {
+        // R4-01 of #1496: a sign-out's clear cannot be cancelled, so one that waits for what no longer runs never ends.
+        listOf(true, false).forEach { asked ->
+            test(
+                "a check and a clear asked for ${if (asked) "before" else "after"} the record's scope ends still work",
+            ) {
                 runTest {
                     val store = FakeQueuedChangeStore()
                     store.changes = listOf(QueuedChange("earlier/1", "l", "i", Wanted()))
-                    val stuck =
-                        object : QueuedChangeStore {
-                            override suspend fun all() = awaitCancellation()
-
-                            override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>) =
-                                awaitCancellation()
+                    val slow =
+                        object : QueuedChangeStore by store {
+                            override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
+                                delay(1)
+                                return store.update(change)
+                            }
                         }
-                    listOf<suspend (QueuedRecord) -> Any>({ it.clear() }, { it.left() }).map { ask ->
-                        val steps = CoroutineScope(StandardTestDispatcher(testScheduler))
-                        val record = QueuedRecord(if (step == "running") stuck else store, steps)
-                        if (step == "asked for after it") steps.cancel()
-                        val answer = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { ask(record) }
-                        if (step == "running") runCurrent()
-                        steps.cancel()
-                        runCurrent()
-                        withClue("ended") { answer.isCompleted shouldBe true }
-                        answer.await()
-                    } shouldBe listOf(false, emptyList<QueuedChange>())
-                    store.changes.size shouldBe 1
+                    val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+                    val record = QueuedRecord(slow, scope)
+                    record.queued("l", "j", Wanted())
+                    runCurrent() // it is being written, and what follows waits for it
+                    if (!asked) scope.cancel()
+                    val left = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.left() } }
+                    val cleared = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.clear() } }
+                    scope.cancel()
+                    left.await().map { it.id } shouldBe listOf("earlier/1")
+                    cleared.await() shouldBe true
+                    store.changes shouldBe emptyList()
                 }
             }
         }
