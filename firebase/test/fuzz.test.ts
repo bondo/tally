@@ -104,7 +104,7 @@ test.each<[string, number, "allowed" | "denied"]>([
 test.each<["allowed" | "denied", number[]]>([
     ["allowed", [0, 1, 2, 3, 5, 12, 13]],
     ["denied", [4, 6, 7, 8, 9, 10, 11, 14, 15]],
-])("the model on pins: %s, users doc: name %j", (want, variants) => {
+])("the model on pins and archived lists: %s, users doc: name %j", (want, variants) => {
     for (const n of variants) {
         const { world, caller, request } = build({
             template: "users doc: name",

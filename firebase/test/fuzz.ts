@@ -218,7 +218,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     "users doc: clear": () =>
         draft(DAN, { ...HOME, [m.user(DAN)]: points(H1) }, up(m.user(DAN), points(null))),
     "users doc: create": () => draft(BOB, {}, set(m.user(BOB), { householdId: null, name: "B" })),
-    // carol's name, with PINS stored; or (M2-197) her pins, by n % 16: the name (0); the
+    // carol's name, with PINS and an archived list stored; or (M2-197) her pins, by n % 16: the name (0); the
     // first pin (1) or one more (2); 500 ids (3) or 501 (4); none left (5); ids of 19 and 21
     // characters (6), one with a `_` (7), an entry of two ids (8), an empty text for a list (9); a
     // pin that also clears her household, of which she is a member (10); by alice (11); a create of
@@ -230,10 +230,10 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
             ...[[L3], [...PINS, L3], many(500), many(501), [], [L1.slice(1), `${L2}x`]],
             ...[[`${L1.slice(1)}_`], [`${L1},${L2}`], "", [L3], [L3], [L3]],
         )[v - 1];
-        const archived = [[L1], many(501), [`${L1},${L2}`]][v - 13];
+        const archived = [[L3, L1], many(501), [`${L1},${L2}`]][v - 13];
         const marks: m.Doc = archived ? { archived, pinned: [L2] } : { name: "C" };
         const data: m.Doc = pins === undefined ? marks : { pinned: pins };
-        const hers = v === 1 ? points(H1) : { ...points(H1), pinned: PINS };
+        const hers = v === 1 ? points(H1) : { ...points(H1), pinned: PINS, archived: [L3] };
         const world = { ...SEEN, [m.user(CAROL)]: hers };
         if (v === 10) return draft(CAROL, world, up(m.user(CAROL), { ...data, ...points(null) }));
         if (v === 12) return draft(CAROL, CAROLS, set(m.user(CAROL), { ...points(null), ...data }));

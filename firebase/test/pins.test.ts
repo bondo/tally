@@ -129,7 +129,10 @@ test.each(FIELDS)("denied: the 501st %s, by arrayUnion; they stay as they were",
 
 // N13: archiving a list takes its pin off in the same write; "Bring back" does not restore the pin.
 describe("archive and bring back", () => {
-    const archive = (id: string): object => ({ ...add(id)("archived"), ...remove(id)("pinned") });
+    const archive = (lid: string): object => ({
+        ...add(lid)("archived"),
+        ...remove(lid)("pinned"),
+    });
 
     test.each<[string, object, object, object]>([
         ["a pinned list", { pinned: [A, B] }, archive(A), { pinned: [B], archived: [A] }],
@@ -141,6 +144,12 @@ describe("archive and bring back", () => {
             { pinned: [...ids(499), A], archived: ids(499) },
             archive(A),
             { pinned: ids(499), archived: [...ids(499), A] },
+        ],
+        [
+            "the 500th archived, with 500 other pins, so both lists are full",
+            { pinned: ids(500), archived: ids(499) },
+            archive(A),
+            { pinned: ids(500), archived: [...ids(499), A] },
         ],
         [
             "a list brought back",
@@ -239,19 +248,19 @@ test.each(FIELDS)("denied: another user's read and write of my %s, any client", 
     }
 });
 
-test.each<[string, string | null, object]>([
-    ["moves to a household I am no member of", null, { householdId: AWAY }],
-    ["moves from one household to another", HOME, { householdId: AWAY }],
-    ["clears the household I am a member of", HOME, { householdId: null }],
-    ["drops householdId", null, { householdId: FieldValue.delete() }],
-    ["adds an unknown field", null, { role: "owner" }],
-    ["sets a blank name", null, { name: " " }],
-])("denied: a pin that also %s", async (_what, householdId, data) => {
-    for (const field of FIELDS) {
+describe.each(FIELDS)("%s", (field) => {
+    test.each<[string, string | null, object]>([
+        ["moves to a household I am no member of", null, { householdId: AWAY }],
+        ["moves from one household to another", HOME, { householdId: AWAY }],
+        ["clears the household I am a member of", HOME, { householdId: null }],
+        ["drops householdId", null, { householdId: FieldValue.delete() }],
+        ["adds an unknown field", null, { role: "owner" }],
+        ["sets a blank name", null, { name: " " }],
+    ])("denied: a pin that also %s", async (_what, householdId, data) => {
         await seed({ [user()]: { householdId, [field]: [A] } });
         await assertFails(dbs.verified.doc(user()).update({ ...add(B)(field), ...data }));
         await assertSucceeds(dbs.verified.doc(user()).update(add(B)(field)));
-    }
+    });
 });
 
 // N2: update(), never set(merge), so a pin sent late does not bring back a deleted account's document.
