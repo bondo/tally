@@ -59,7 +59,7 @@ internal class StackFold(
     val redo: List<HistoryStep>
         get() =
             redoable.values.map { step ->
-                edits[step.id]?.let { return@map it.redo(step) }
+                edits[step.id]?.let { return@map it.redo(step, left.getValue(step.last.itemId).fields) }
                 val now = HistoryChange.Add(left.getValue(step.last.itemId))
                 val other = step.id in removals && step.last.change is HistoryChange.Add && step.last.change != now
                 if (other) step.copy(reverses = now) else step
@@ -232,7 +232,7 @@ internal class StackFold(
         key: Key,
         step: HistoryStep,
     ) {
-        edits.values.forEach { it.undos.clear() }
+        edits.values.forEach { it.ended() }
         val (entry, edit) = step.last to step.last.change as? HistoryChange.Edit
         val looked = others != null || key.id in shown
         val log = logs.getValue(entry.itemId)
@@ -292,6 +292,12 @@ private class EditConflict(
     val undos = mutableListOf<Undone>()
     private var start: Undone? = null
 
+    /** A new change of mine ends the redo (H1), also for a Redo that lands later. */
+    fun ended() {
+        undos.clear()
+        start = null
+    }
+
     /** The step of [half] on the item as I [left] it. */
     fun undo(
         half: ConflictHalf,
@@ -303,9 +309,17 @@ private class EditConflict(
         return HistoryStep(write.id, lasts.getValue(half), half, reverses, from, if (other) side.by else emptySet())
     }
 
-    /** The Redo of [step], one of [undos]: back to how it was before that; the last one puts on again all of mine. */
-    fun redo(step: HistoryStep): HistoryStep {
+    /**
+     * The Redo of [step], one of [undos], on the item as I [left] it: back to how it was before that; the last one puts
+     * on again all of mine. Another change of mine may have put back what that Undo had left: it starts from that then.
+     */
+    fun redo(
+        step: HistoryStep,
+        left: ItemFields,
+    ): HistoryStep {
         val undone = undos.first { it.step == step }
+        val undo = now.after(step.last)
+        val now = now.with(undone.fields.filter { left[it] == undo[it] }, undo)
         val first = start.takeIf { undone === undos.first() }
         val back = if (first == null) now.with(undone.fields, undone.was) else now.with(edit.fields, first.was)
         return step.copy(reverses = HistoryChange.Edit(back, now))
@@ -318,7 +332,7 @@ private class EditConflict(
         if (undos.isEmpty()) start = old
         if (undo.half == ConflictHalf.Other) {
             showed = undo
-            shownBy(undo)
+            shownBy(undo.change.fields())
             shows -= shows.filter { undo.passed(it) }.toSet()
             there += undo.change.fields()
         } else {
@@ -327,9 +341,8 @@ private class EditConflict(
         if (now != old.was) undos += old
     }
 
-    /** Of what [entry] wrote, the other version is shown now where that is on the list, and not where it is not. */
-    private fun shownBy(entry: HistoryEntry) {
-        val wrote = entry.change.fields()
+    /** Of the fields I [wrote], the other version is shown now where that is on the list, not where it is not. */
+    private fun shownBy(wrote: Set<ItemField>) {
         shows = shows - wrote + side.changed.filter { it in wrote && now[it] != side.fields[it] }
     }
 
@@ -357,8 +370,12 @@ private class EditConflict(
             if (wrote.any { it in side.changed }) lasts += ConflictHalf.Other to redo
         } else {
             lasts += redo.half to redo
+            // What had its value from before both has something for the lower step again.
+            if (wrote.any { old[it] == edit.before[it] }) lasts += ConflictHalf.Before to redo
         }
-        if (redo.half != null || showed?.let { redo.saw(it) } == true) shownBy(redo)
+        // The lower step leaves out what my other phone wrote, so the other version there is always to be shown again.
+        val knew = redo.half != null || showed?.let { redo.saw(it) } == true
+        shownBy(if (knew) wrote else wrote.intersect(side.mine))
         takeOff(redo)
         return true
     }
