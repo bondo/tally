@@ -147,6 +147,34 @@ class PartlyShownConflictsTest :
                     "5 Milk>Oat/1980 R3 Before; 6 Oat>Mine R3 Other; 5 Mine>Oat R3 Before",
                 "Milk",
             ),
+            Case(
+                "H5: offline I undo and redo the other version: the next Undo shows it again",
+                "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 3 Oat>Mine R3 Other",
+                "Oat/1980, Milk",
+            ),
+            Case(
+                "H5: her name was shown, then my other phone undoes and redoes the whole edit: it is shown again",
+                "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 3 Mine/1980>Milk U3; 5 Milk>Mine/1980 R3",
+                "Oat/1980, Milk",
+            ),
+            Case(
+                "H5: my other phone undoes the year without having seen my Redo: my name can still be undone",
+                "Anna Milk>Milk/1979; 1 Milk>Mine/1980; 1 Mine/1980>Milk U3; 4 Milk>Milk/1979 U3 Other; " +
+                    "4 Milk>Mine/1980 R3; 5 Milk/1979>Milk U3 Before",
+                "Milk",
+            ),
+            Case(
+                "H4: she renames it away and back after an Undo showed her name: a Redo of my year leaves it hers",
+                "$EARLY; 4 Milk>Oat U3 Other; Anna Oat>Soy; Anna Soy>Oat",
+                "Oat",
+                "Oat/1980",
+            ),
+            Case(
+                "H4: she writes her name again before my Undo to it lands: it stays hers",
+                "$EARLY; Anna Milk>Oat; 4 Milk>Oat U3 Other",
+                "Oat",
+                "Oat/1980",
+            ),
         ).forEach { case ->
             test(case.name) {
                 val world = World().play(case.history)
