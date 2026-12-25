@@ -38,6 +38,8 @@ class PlacesTest :
         test("between two places come the middle of the shortest texts, and none where there is no room") {
             Places.between("1", "3", 1) shouldBe listOf("2")
             Places.between("1", "2", 1) shouldBe listOf("1V")
+            // Exactly one text of this length is between them.
+            Places.between("1V", "3", 1) shouldBe listOf("2")
             Places.between("1", "1", 1) shouldBe null
             Places.between(null, LOWEST, 1) shouldBe null
             Places.between("1", "2", 0) shouldBe emptyList()

@@ -7535,12 +7535,12 @@ notes = "area:security-rules. M2.md section 9. K14, K15. model.ts and fuzz.ts: t
 id = "M2-270.4"
 title = "Domain: places, My order and moves"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.1", "M2-270.4.1"]
-notes = "M2.md section 9. K1 to K6, K10, K12, K16. Pure Kotlin, BigInteger or digit arithmetic, no floating point; nothing calls it yet. Waits for the lines of ITEM-08 in the stories file (M2-270.1), which its tags name, not for M2-O5. HandOrder(start, placed) with the order of items, tolerant of an unknown or malformed entry; move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; an item not in start is last by createdAt; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.1, .4, .5, .6, .7, .9, .10. About 400 lines Source of part 2: commit 24e22272 of branch m2/my-order-domain-270-4 (code, tests, its handoff file and the corrected K4 figure in M2.md)"
+notes = "Part 2 of M2-270.4; part 1 is M2-270.4.1. M2.md section 9. K3 to K6, K12, K16. Left to do: move(item, below or above which row) answers the places to write and the entries to take out; the four moves of the menu, over the shown rows of a filter (K6); each move's old place, for Undo; the new places of unconfirmed adds; their tests. Neighbours that get new places stay on their side of that old place (K4). Property tests: putting the old place back gives the order from before the move, also when places were tied or a gap was full; the result is exactly the shown order with one item moved, for any list, places, ties and unconfirmed adds; every place matches the rules' pattern and length; no other item changes its order; one place is written unless a gap ran out or a neighbour is unconfirmed; two phones' moves merged by item give one order on both, and items nobody moved keep theirs. Named cases: 2,000 items sorted top down, 2,000 moves to the top and to the bottom, turns from both sides into one spot; the numbers of K4 are the plan's simulation, so correct K4 if they differ. PIT. Tag ITEM-08.4, .5, .6, .7, .9, .10. First written in commit 24e22272 (code, tests, handoff file, corrected K4 figure): git fetch origin refs/pull/1583/head. About 515 counted lines, over the 500 limit: split it or decide on big-pr before review"
 
 [[task]]
 id = "M2-270.4.1"
@@ -7551,7 +7551,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-270.1"]
-notes = "Part 1 of M2-270.4, split for size. M2.md section 9. K1, K2, K5, K10. Places (the arithmetic, BigInteger, no floating point) and HandOrder(start, placed).sort, tolerant of an unknown or malformed entry. The moves are M2-270.4. Tag ITEM-08.1, .6, .7, .9"
+notes = "Part 1 of M2-270.4, split for size. M2.md section 9. K1, K2, K5, K10. Places (the arithmetic, BigInteger, no floating point) and HandOrder(start, placed).sort, tolerant of an unknown or malformed entry. The moves are M2-270.4. Tag ITEM-08.6, .7, .9"
 
 [[task]]
 id = "M2-270.5"

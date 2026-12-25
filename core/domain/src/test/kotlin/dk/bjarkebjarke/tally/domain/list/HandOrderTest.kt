@@ -8,7 +8,7 @@ import io.kotest.property.checkAll
 import java.time.Instant
 import kotlin.random.Random
 
-// trace: M2-270.4.1 ITEM-08.1 ITEM-08.6 ITEM-08.7 ITEM-08.9
+// trace: M2-270.4.1 ITEM-08.6 ITEM-08.7 ITEM-08.9
 
 internal fun handItem(
     id: String,

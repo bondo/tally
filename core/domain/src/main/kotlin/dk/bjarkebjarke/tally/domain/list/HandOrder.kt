@@ -51,7 +51,7 @@ private const val KEPT_ORPHANS = 500
 
 /**
  * An item with the place it is ordered by. [open] is an add the server has not confirmed (K5): it is last, and its
- * place is only good until then.
+ * place is only good until then. A move gives it a place after the row above ([stepped]).
  */
 private data class Row(
     val item: ListItem,
@@ -61,6 +61,20 @@ private data class Row(
 
 private val byPlace =
     compareBy<Row> { it.place }.thenBy { it.item.createdAt }.thenBy { it.item.id }
+
+/**
+ * The rows a move works with: an unconfirmed add's place is a step after the row above, never made from this phone's
+ * guess of the time. The guess only orders the adds among themselves; a move writes these places, and a clock that is
+ * ahead must not get into them (K5).
+ */
+private fun stepped(rows: List<Row>): List<Row> {
+    val out = mutableListOf<Row>()
+    for (row in rows) {
+        val last = out.lastOrNull()?.place
+        out += if (row.open) row.copy(place = Places.between(last, null, 1)?.single() ?: checkNotNull(last)) else row
+    }
+    return out
+}
 
 /**
  * A list's My order (M2.md section 9) as `order/hand` holds it: the [start] ids and the [placed] items. An entry that
@@ -89,14 +103,8 @@ class HandOrder(
                     val stored = placed[item.id]?.takeIf(Places::valid) ?: startIndex[item.id]?.let(Places::ofStart)
                     Row(item, stored ?: Places.ofCreation(item.createdAt), stored == null && item.id in unconfirmed)
                 }.partition { it.open }
-        val rows = set.sortedWith(byPlace).toMutableList()
-        // An unconfirmed add stays after everything, also when this phone's clock is behind. Its guess only orders the
-        // adds among themselves: a move writes these places, and a clock that is ahead must not get into them (K5).
-        for (row in open.sortedWith(byPlace)) {
-            val last = rows.lastOrNull()?.place
-            rows += row.copy(place = Places.between(last, null, 1)?.single() ?: checkNotNull(last))
-        }
-        return rows
+        // An unconfirmed add stays after everything, also when this phone's clock is behind.
+        return set.sortedWith(byPlace) + open.sortedWith(byPlace)
     }
 
     /** The write that puts [id] at [drop] among all [items]; null when that changes nothing. */
@@ -106,7 +114,7 @@ class HandOrder(
         drop: Drop,
         unconfirmed: Set<String> = emptySet(),
     ): HandMove? {
-        val rows = rows(items, unconfirmed)
+        val rows = stepped(rows(items, unconfirmed))
         val from = rows.indexOfFirst { it.item.id == id }
         val others = rows.filter { it.item.id != id }
         val anchor = others.indexOfFirst { it.item.id == drop.anchor }
