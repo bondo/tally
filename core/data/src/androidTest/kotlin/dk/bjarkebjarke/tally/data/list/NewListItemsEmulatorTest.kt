@@ -67,9 +67,17 @@ class NewListItemsEmulatorTest {
     private val late = TaskCompletionSource<Unit>()
     private var holding = false
 
-    @Volatile private var readBacks = 0 // of items
+    /** The read-backs of the items made once this is set wait for its answer, and fail with it. */
+    @Volatile internal var read: TaskCompletionSource<Unit>? = null
+
+    @Volatile internal var readBacks = 0 // of items
+        private set
     internal val items by lazy {
-        val readBack: ReadBack = { db, list, item -> on.session.serverView(db, list, item).also { readBacks++ } }
+        val readBack: ReadBack = { db, list, item ->
+            readBacks++
+            val real = { on.session.serverView(db, list, item) }
+            read?.task?.onSuccessTask { real() } ?: real()
+        }
         val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
         FirestoreItems(on.session, on.auth, { YEAR }, FirestoreFormerMembers(on.session, on.auth), seams) {
             kinds.trySend(it)
@@ -294,15 +302,6 @@ class NewListItemsEmulatorTest {
         assertEquals(emptyList<ItemDenial>(), told)
     }
 
-    /** The one thing told of is that a change of [itemId] on [id] was not saved; forgotten then. */
-    internal fun assertToldOfAsNotSaved(
-        id: String,
-        itemId: String,
-    ) {
-        assertEquals(listOf(ItemDenial(id, itemId, DeniedWrite.Rejected)), told)
-        told.clear()
-    }
-
     /**
      * [block] with Ann signed in and what is told of collected into [told], on [dispatcher], Unconfined for the reason
      * of `collectToldOf` in [CountedRacesEmulatorTest] (#928).
@@ -350,7 +349,7 @@ class NewListItemsEmulatorTest {
         private const val YEAR = 2026
         private const val MANY = 80
         private val LONG = "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1) // a name only the stricter rules deny
-        private val FILMS = ListChange("Films", ListKind.PLAIN)
+        internal val FILMS = ListChange("Films", ListKind.PLAIN)
         val OFFLINE = FirebaseFirestoreException("offline", Code.UNAVAILABLE)
     }
 }
