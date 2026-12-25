@@ -789,6 +789,7 @@ class OpenHistoryTest :
             phone.history.settled(tick)
             phone.seen(ticked, null)
             phone.history.settled(removal)
+            phone.history.settled(phone.history.note(MILK, null, Add(ticked.values), undoes = removal))
             phone.history.plan(phone.undo().first(), ticked, null, 1).shouldBeInstanceOf<StepPlan.Write>()
         }
 
@@ -802,9 +803,10 @@ class OpenHistoryTest :
             val (removal, add) = changes.map { phone.history.note(MILK, hers, it) }
             phone.seen(null, ticked, hers, null)
             phone.history.settled(removal)
-            phone.seen(hers.copy(updatedAt = time(10), updatedBy = ME))
+            val mine = hers.copy(updatedAt = time(10), updatedBy = ME)
+            phone.seen(mine)
             phone.history.settled(add)
-            phone.history.plan(phone.undo().first(), hers, null, 1) shouldBe StepPlan.ChangedSince
+            phone.history.plan(phone.undo().first(), mine, null, 1) shouldBe StepPlan.ChangedSince
         }
 
         // OpenPhone.tap checks each write against the record of hers.
