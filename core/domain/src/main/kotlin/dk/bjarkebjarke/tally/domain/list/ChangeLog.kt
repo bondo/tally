@@ -5,8 +5,8 @@ import java.time.Instant
 /**
  * What is read of one log so far (H7, H9, H20): its document's [uid] (null: closed) and [until], the [entries] read,
  * the newest of the log, in any order, and whether it has [more]. A log with [more] holds back the lines it may still
- * have something above, all of them while nothing of it is read: pass false for one that cannot be read now (offline,
- * refused).
+ * have something above, all of them while nothing of it is read. Pass false for one that has more only to show what the
+ * phone holds offline (H22): the caller then sets [ChangeLogPage.older] itself and says that changes may be missing.
  */
 data class ReadLog(
     val id: String,
@@ -98,7 +98,7 @@ object ChangeLog {
             oldest == null -> Place(log.until ?: Instant.MAX, AFTER_EVERY_ID, "")
 
             // My own log is read whole, but the rest of it is from before the share: none of it is shown.
-            viewer.sees(oldest.at.takeIf { it != Instant.MAX }) -> oldest
+            viewer.sees(oldest.at) -> oldest
 
             else -> null
         }
