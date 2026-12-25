@@ -63,8 +63,9 @@ data class HistoryEntry(
  * names, and [last], the entry that wrote it last (the change, its Undo or its Redo; of two Undos or two Redos in a
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
- * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. [reverses]: what the next step
- * reverses when that is not [last]'s change. [first]: the edit in conflict, null while that is still [last].
+ * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
+ * step. [reverses]: what the next step reverses when that is not [last]'s change. [first]: for a half, the change in
+ * conflict or its last Redo without a half, null while that is still [last].
  */
 data class HistoryStep(
     val id: String,
@@ -77,13 +78,13 @@ data class HistoryStep(
     val change: HistoryChange get() = reverses ?: last.change
 
     /**
-     * What others wrote from here on stops the step (H4): for a half of a conflict from the edit on, also after an Undo
-     * or Redo of it, which may have landed on a newer value of theirs unseen. So those need a lookup, or notes.
+     * What others wrote from here on stops the step (H4): for a half of a conflict from [first] on, also after an Undo
+     * or Redo of that half, which may have landed on a newer value of theirs unseen. So those need a lookup, or notes.
      */
     val since: Instant? get() = (first ?: last).at
 
-    /** What a dropped step is known by: the halves of a conflict can have the same [last]. */
-    val key: String get() = if (half == null) last.id else "${last.id} $half"
+    /** What a dropped step is known by: the steps of conflicts can have the same [last]. */
+    val key: String get() = if (half == null) last.id else "$id ${last.id} $half"
 }
 
 /**
@@ -121,10 +122,11 @@ object History {
      * as it wrote the item. [dropped]: the [HistoryStep.key]s of the steps with nothing left to take back (H4), left
      * out till a newer entry of mine that counts (not a second Undo or Redo) writes the change again.
      *
-     * [others]: the other members' logs of the list by uid, at least from each edit's base to the edit; null when
+     * [others]: the other members' logs of the list by uid, at least from each entry's base to the entry; null when
      * nobody has looked: then no conflict is found, not with my other phone either, but one that an Undo of mine has
-     * shown. What an edit of mine replaced unseen is a step above it, and below that one the step to the value from
-     * before both (H5). For M3-11.1.1: what a removal, a late Undo or a late Redo of mine replaced.
+     * shown. What an edit or a removal of mine replaced unseen is a step above it, till an Undo has shown it, and for
+     * an edit there is one below that, to the value from before both (H5). For M3-11.1.3: what a late Undo or Redo of
+     * mine replaced.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,

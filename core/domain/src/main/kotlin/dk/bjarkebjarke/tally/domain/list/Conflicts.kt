@@ -11,9 +11,9 @@ enum class ConflictHalf {
 
 /**
  * What an edit or a removal of mine replaced unseen (M3.md H3): the values in [fields] of those it [changed], and the
- * check, [have], if I removed an item whose check was not as I saw it, else null. [mine]: the fields that I had
- * changed myself on another phone, also to the same value; [by]: the uids of who else wrote the rest and the check, as
- * far as their logs are still there.
+ * check, [have], if I removed an item whose check was not as I saw it, or as my Undo put it back, else null. [mine]:
+ * the fields that I had changed myself on another phone, also to the same value; [by]: the uids of who else wrote the
+ * rest and the check, as far as their logs are still there.
  */
 data class OtherSide(
     val fields: ItemFields,
@@ -21,7 +21,11 @@ data class OtherSide(
     val have: Boolean? = null,
     val mine: Set<ItemField> = emptySet(),
     val by: Set<String> = emptySet(),
-)
+) {
+    /** What it says something about, null for the check, and the item with that. */
+    val theirs: Set<ItemField?> get() = if (have == null) changed else changed + null
+    val item get() = ItemValues(fields, have ?: false, createdAt = null)
+}
 
 /** The other side of a conflict (M3.md H3), and what the two steps of its Undo reverse (H5). */
 internal object Conflicts {
@@ -56,7 +60,8 @@ internal object Conflicts {
         val found = differ + theirs.filter { field -> all || undos.any { seen.after(it)[field] != seen[field] } }
         val same = wrote.filter { change is HistoryChange.Edit && now.fields[it] == change.after[it] }
         val changed = found - same.filter { field -> undos.none { field in it.written() } }.toSet()
-        val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
+        val checks = undos.map { seen.after(it).have } + now.have
+        val have = now.have.takeIf { change is HistoryChange.Remove && checks.any { check -> check != seen.have } }
         val mine = differ.filter { writers[it] == null }.toSet()
         val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE
         return OtherSide(now.fields, changed, have, mine, by)
@@ -110,11 +115,24 @@ internal object Conflicts {
     /** My phone had seen [entry] on the server when I made this one. */
     fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
 
-    /** What the step that shows [side] reverses on the item as I [left] it: its Undo writes the other version. */
+    /**
+     * What the step that has yet to show [shows] of [side] reverses on the item as I [left] it: its Undo writes that.
+     * After my [removal] it brings the item back so; when an early Undo has done that, the check comes last, by itself.
+     */
     fun other(
-        left: ItemFields,
+        left: ItemValues,
         side: OtherSide,
-    ) = HistoryChange.Edit(left.with(side.changed, side.fields), left)
+        shows: Set<ItemField?>,
+        removal: HistoryChange.Remove?,
+    ): HistoryChange {
+        val fields = left.fields.with(shows.filterNotNull(), side.fields)
+        val have = if (null in shows) side.item.have else left.have
+        return when {
+            removal != null -> removal.copy(item = left.copy(fields = fields, have = have))
+            fields == left.fields && have != left.have -> HistoryChange.SetHave(left.have)
+            else -> HistoryChange.Edit(fields, left.fields)
+        }
+    }
 
     /**
      * What the step below it reverses, once [side] is shown: its Undo gives the values from before both, of the fields
@@ -143,7 +161,7 @@ internal fun HistoryChange.written(): Set<ItemField?> =
     }
 
 /** The value of [field]; null is the check. */
-private operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
+internal operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
 
 /** This item after [change]; after a removal as it was removed. */
 internal fun ItemValues.after(change: HistoryChange): ItemValues =
