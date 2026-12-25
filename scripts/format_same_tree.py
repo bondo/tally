@@ -46,16 +46,20 @@ def shebang(source: bytes) -> bytes:
     return first if first.startswith(b"#!") else b""
 
 
-def read(source: bytes) -> tuple[str, list[tuple[int, str]]]:
-    """The syntax tree without positions, and each comment in order with the number of the innermost statement around it."""
+def read(source: bytes) -> tuple[str, list[tuple[int, int, str]]]:
+    """The syntax tree without positions, and each comment in order with where it stands: the number of the innermost statement around
+    it, and how many statements start on its line or above."""
     tree = ast.parse(source)
     spans = [(n.lineno, n.end_lineno or n.lineno) for n in ast.walk(tree) if isinstance(n, ast.stmt)]
 
     def statement(line: int) -> int:
         return max(((first, number) for number, (first, last) in enumerate(spans) if first <= line <= last), default=(0, -1))[1]
 
+    def started(line: int) -> int:
+        return sum(first <= line for first, _ in spans)
+
     tokens = tokenize.tokenize(io.BytesIO(source).readline)
-    return ast.dump(tree), [(statement(t.start[0]), comment(t.string)) for t in tokens if t.type == tokenize.COMMENT]
+    return ast.dump(tree), [(statement(t.start[0]), started(t.start[0]), comment(t.string)) for t in tokens if t.type == tokenize.COMMENT]
 
 
 def difference(path: str, before: bytes, after: bytes) -> str | None:
@@ -68,7 +72,7 @@ def difference(path: str, before: bytes, after: bytes) -> str | None:
     if shebang(before) != shebang(after):
         return f"{path} has another shebang line"
     if old_comments != new_comments:
-        return f"{path} has other comments: one was added, removed, reworded, reordered or moved to another statement"
+        return f"{path} has other comments: one was added, removed, reworded, reordered or moved past a statement"
     return None
 
 
