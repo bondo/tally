@@ -117,6 +117,15 @@ class OpenListAccessibilityTest {
         announced("Du har dem alle")
     }
 
+    @Test
+    @Config(qualifiers = "da-w640dp-h360dp-land-xhdpi", fontScale = 2.0f)
+    fun theFilteredEmptyMessageOfAReadOnlyListCanBeScrolledTo() {
+        show(state(emptyList(), ItemFilter.MISSING, readOnly = true), BannerState.Offline)
+        compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).performScrollToNode(hasText("Du har dem alle"))
+        announced("Du har dem alle")
+        compose.onNodeWithText("Mangler").assertIsDisplayed()
+    }
+
     private companion object {
         // a row is about 96 dp at 200 % text (issue #1207)
         val MIN_ROOM = 96.dp

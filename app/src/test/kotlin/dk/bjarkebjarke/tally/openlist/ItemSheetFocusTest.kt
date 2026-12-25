@@ -150,6 +150,15 @@ class ItemSheetFocusTest {
         field("Re-release year").assertIsFocused()
     }
 
+    @Test
+    @Config(qualifiers = "da-w640dp-h360dp-land-xhdpi", fontScale = 2.0f)
+    fun theAnnouncementIsInViewSidewaysAtLargeText() {
+        show()
+        addFromTheLastField("Klokke", "Navn", "Udgivelsesår", "Genudgivelsesår")
+        field("Navn").assertIsFocused()
+        announced("»Klokke« er tilføjet")
+    }
+
     private fun rotate() {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
