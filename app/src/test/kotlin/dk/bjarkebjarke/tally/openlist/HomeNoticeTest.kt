@@ -4,6 +4,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -13,8 +14,10 @@ import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -40,6 +43,9 @@ private fun list() = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Ins
 class HomeNoticeTest {
     private val items = FakeItems("sam")
     private val me = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }
+    private val lost = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var told = 0
+    private val work = OpenListWork(lost = lost) { told++ }
     private var shown: MutableStateFlow<OpenList>? = null // what the open list is, in place of the fake's
     private val source =
         object : Items by items {
@@ -51,6 +57,7 @@ class HomeNoticeTest {
             FakeLastOpenedStore(),
             me,
             FakeHouseholdDetails(),
+            work,
         ) { 5_000L }
     }
 
@@ -79,8 +86,8 @@ class HomeNoticeTest {
         return home()
     }
 
-    private fun TestScope.openList() {
-        items.seed(list())
+    private fun TestScope.openList(vararg rows: ListItem) {
+        items.seed(list(), rows.toList())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         model.open("l1")
     }
@@ -112,6 +119,58 @@ class HomeNoticeTest {
             next() shouldBe null
             denied(DeniedWrite.Rejected)
             home() shouldBe OpenListNotice.ChangesDropped(1)
+        }
+
+    // trace: M2-213 SYNC-02.7
+    @Test
+    fun changesLostOverARestartWaitTheirTurnAreForgottenOnceShownAndNotToldToTheNextUser() =
+        runTest {
+            denied(DeniedWrite.ItemRemoved)
+            lost.tryEmit(Unit)
+            home() shouldBe OpenListNotice.ItemRemoved
+            next() to told shouldBe (OpenListNotice.ChangesLost to 0)
+            next() to told shouldBe (null to 1)
+            lost.tryEmit(Unit)
+            home() shouldBe OpenListNotice.ChangesLost
+            me.user = null // cut off by a sign-out, whose clear empties the record
+            home() shouldBe null
+        }
+
+    /** R1-03 of #1496: a start that Android restores is back on the open list, not on the home. */
+    @Test
+    fun changesLostOverARestartAreToldOnceOnTheOpenListOrTheHomeAfterOtherMessagesAndBeforeAnUndo() =
+        runTest {
+            openList(ListItem("1", "Milk", false, null, null, "sam", Instant.EPOCH, Instant.EPOCH, "sam"))
+            model.remove("1")
+            denied(DeniedWrite.Rejected, "l1")
+            lost.tryEmit(Unit)
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            model.dismissNotice()
+            model.notice.value shouldBe OpenListNotice.ChangesLost
+            denied(DeniedWrite.Rejected, "l1") // goes ahead of it, not in its place
+            lost.tryEmit(Unit) // found again, as the app came to the front
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            model.dismissNotice()
+            model.notice.value to told shouldBe (OpenListNotice.ChangesLost to 0)
+            model.dismissNotice()
+            model.notice.value.shouldBeInstanceOf<OpenListNotice.Removed>()
+            told shouldBe 1
+            lost.tryEmit(Unit)
+            model.close() // not shown to its end: the home says it, or the list opened next
+            model.notice.value to home() shouldBe (null to OpenListNotice.ChangesLost)
+            model.open("l1")
+            model.dismissNotice()
+            home() to told shouldBe (null to 2)
+        }
+
+    @Test
+    fun aMessageThatIsOverLeavesTheNewerOne() =
+        runTest {
+            openList()
+            denied(DeniedWrite.ItemRemoved, "l1")
+            denied(DeniedWrite.Rejected, "l1")
+            model.dismissNotice(OpenListNotice.ItemRemoved)
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
         }
 
     @Test
