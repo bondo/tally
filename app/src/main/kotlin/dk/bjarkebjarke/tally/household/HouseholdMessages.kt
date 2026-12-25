@@ -18,6 +18,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import dk.bjarkebjarke.tally.R
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 
 /**
@@ -61,7 +64,10 @@ internal fun messageText(
 ): String =
     if (message == HouseholdMessage.InviteLimitReached && limitResetsAt != null) {
         val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(limitResetsAt))
-        stringResource(R.string.household_invite_limit, time)
+        // The window runs 24 hours from its first invite, so its end is often tomorrow.
+        val tomorrow = dateOf(limitResetsAt) == LocalDate.now().plusDays(1)
+        val text = if (tomorrow) R.string.household_invite_limit_tomorrow else R.string.household_invite_limit
+        stringResource(text, time)
     } else {
         stringResource(message.text())
     }
@@ -77,3 +83,6 @@ private fun HouseholdMessage.text(): Int =
         HouseholdMessage.TransferFirst -> R.string.household_transfer_first
         HouseholdMessage.ManageFailed -> R.string.household_manage_failed
     }
+
+private fun dateOf(epochMs: Long): LocalDate =
+    Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
