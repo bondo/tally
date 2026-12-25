@@ -1388,7 +1388,7 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-166", "M1-173"]
 pr = 509
-notes = "verify.sh runs hook-tests, prompt-rules-tests and firebase-rules in the background (step_launch, step_join): 1270 s to 603 s on 4 cores. firebase-rules starts only after the firebase steps and nix-shell-live, which write in firebase/. CI wiring is M1-174. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "verify.sh runs hook-tests and firebase-rules in the background (step_launch, step_join; prompt-rules-tests too until M2-135): 1270 s to 603 s on 4 cores then. firebase-rules starts only after the firebase steps and nix-shell-live, which write in firebase/. CI wiring is M1-174. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-168"
@@ -1756,7 +1756,7 @@ assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-166"]
 pr = 502
-notes = "Owner decision 7337055374: ci_scope.py local-steps skips firebase-rules, hook-tests and prompt-rules-tests in a local verify.sh when their inputs did not change; CI always runs them. 1366 s to 265 s on a docs-only change. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7337055374: ci_scope.py local-steps skips firebase-rules and hook-tests (prompt-rules-tests too until M2-135) in a local verify.sh when their inputs did not change; main runs both, a PR can skip the hook tests (M2-207.1). 1366 s to 265 s on a docs-only change then. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-175"
@@ -2080,7 +2080,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-32.8"]
-notes = "ResumeDeletion is wired into the start: StartUiState.FinishDeletion shows the finish dialogs, Ready can carry transferFirst (wireframe 38, once). The Account screen's dialogs are M1-32.6.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "ResumeDeletion is wired into the start: StartUiState.FinishDeletion shows the finish dialogs, Ready can carry transferFirst (wireframe 38, once). The Account screen's dialogs are M1-32.6.2, their goldens M1-32.6.1. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-23"
@@ -5238,7 +5238,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04.3"]
-notes = "area:sync-merge. Items.steps with FirestoreItemSteps and OpenHistories: undo and redo of my own changes since the list was opened. Refused and resent writes, the snackbar's Undo, a full list and the two-phone tests went to M3-04.2. An Undo after a conflict gives the value before both until M3-17.1 (M3.md section 5). Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "area:sync-merge. Items.steps with FirestoreItemSteps and OpenHistories: undo and redo of my own changes since the list was opened. Refused and resent writes, the snackbar's Undo and a full list went to M3-04.2, the two-phone tests to M3-04.2.1. An Undo after a conflict gives the value before both until M3-17.1 (M3.md section 5). Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M3-04.2"
@@ -6246,7 +6246,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.2.2.1.1.1.1.1.1.1.1.1.1.1"]
-notes = "mypy --strict, step 2n: five more modules by a fresh ranking. From here the steps use the first free M6-05.1.x id, because the derived ids grew past the 30 characters spawn_msg.py accepts. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "mypy --strict, step 2n: five more modules by a fresh ranking. From here the steps use the first free M6-05.1.x id, because the derived ids grew past the 30 characters spawn_msg.py accepted then. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M6-05.1.4"
@@ -6410,7 +6410,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M6-01", "M6-02", "M6-05"]
-notes = "play-internal.yml: main pushes build and upload the signed AAB (versionCode = run number), a dispatch keeps it as a one-day artifact; off until the secrets and variables exist. Frozen by scripts/check_play_internal.py. Owner decision 7436548042. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "play-internal.yml builds and uploads the signed AAB (versionCode = run number) for a commit of main whose checks are green, started by dispatch with that commit (M2-137, M2-208); a manual run without one uploads nothing and keeps a one-day artifact; off until the secrets and variables exist. Frozen by scripts/check_play_internal.py. Owner decision 7436548042. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M6-06"
@@ -7880,7 +7880,7 @@ status = "done"
 assignee = "implementer"
 risk = "high"
 depends_on = ["M1-228", "M1-229", "M1-230"]
-notes = "Owner request on #808: merge_ready.py lets a docs/tasks.toml change on main through when it merges cleanly and tasks.py validate passes on the merged file; a conflict or any other shared file still refuses. ORCHESTRATION 7.5. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner request on #808: merge_ready.py lets a docs/tasks.toml change on main through when it merges cleanly and tasks.py validate passes on the merged file; a conflict still refuses. Widened by M2-205 to docs/PLAN.md, with docs_check and trace_check. ORCHESTRATION 7.5. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-191"
@@ -8347,12 +8347,13 @@ notes = "Follow-ups #1281 and #1282 of PR #1273 (R1-02, S1-03). Risk class A, ar
 id = "M2-303"
 title = "docs/tasks.toml back under the 1 MB guard: long notes of done rows become one line (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "The file was 1,047,453 bytes at c84a3a576e4c and scripts/guards.sh refuses more than 1,048,576, so every PR that added rows failed (seen on #1534). The notes of 87 done rows are one line each now, with the command that shows the full text. No other field and no open row changed. The lasting fix is M2-303.1."
+pr = 1576
+notes = "The file was 1,047,453 bytes at c84a3a576e4c and scripts/guards.sh refuses more than 1,048,576, so a PR that added more than about 1,100 bytes failed (seen on #1534). The notes of 87 done rows are one line each now, with the command that shows the full text (in a shallow clone first: git fetch --depth=1 origin c84a3a576e4c6e9710a3873441c69012056c320d). No other field and no open row changed. The lasting fix is M2-303.1."
 
 [[task]]
 id = "M2-303.1"
@@ -8363,7 +8364,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-303"]
-notes = "A proposal, parked until the owner picks it. M2-303 bought about 130 KB; the file grows with every row. Way 1: finished rows move to a second file that is read together with the live one, as ids, depends_on and trace tags still name them. Way 2, smaller: tasks.py validate warns from about 900 KB and asks for a one-line note on a row set to done. Read docs/tasks.toml today: scripts/tasks.py (validate, ready, next-id, drift), trace_check.py, coverage_model.py, spawn_msg.py, defer.py, orch_wake.py, approve_facts.py, merge_ready.py (its row checks and the clean-merge rule), status_visual.py with .github/workflows/status.yml, and the tests that read the real file (test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks). Way 1 touches process files (merge_ready.py, .github/): tooling env, owner merge, and a split before review."
+notes = "A proposal, parked until the owner picks it. M2-303 bought about 130 KB; the file grows with every row. Way 1: finished rows move to a second file that is read together with the live one, as ids, depends_on and trace tags still name them. Way 2, smaller: tasks.py validate warns from about 1,000,000 bytes and asks for a one-line note on a row set to done. Read docs/tasks.toml today: scripts/tasks.py (validate, ready, next-id, drift), trace_check.py, coverage_model.py, spawn_msg.py, defer.py, orch_wake.py, approve_facts.py, merge_ready.py (its row checks and the clean-merge rule), status_visual.py with .github/workflows/status.yml, and tests that read the real file (among others test_process_docs, test_agent_metrics, test_build_site, test_merge_ready, test_orch_delegation, test_play_gate, test_session_sweep, test_tasks). Way 1 touches process files (merge_ready.py, test_merge_ready.py, test_process_docs.py, .github/): tooling env, owner merge, and a split before review."
 
 [[task]]
 id = "M2-293"
@@ -8593,7 +8594,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-263"]
-notes = "Owner decision 7861921972: orch_wake.py prints a PR next section, one NEXT line per open PR from pr_next.py; a PR with unusable inputs gets a full reviewer, never nothing. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7861921972: orch_wake.py prints a PR next section, one NEXT line per open PR from pr_next.py; a PR whose facts cannot be read gets a full reviewer, one whose older rounds are unknown says not read (M2-292), never a missing line. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-263.1.1"
@@ -8667,7 +8668,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-228", "M1-229", "M1-230", "M1-231"]
-notes = "Owner decision 7624685995 item 2: scripts/approve_facts.py prints approver items 1, 3, 5, 6 and 7 and the deferral records as facts, and the record line with a checked session id. The judgement of items 2 and 4 stays with the approver. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7624685995 item 2: scripts/approve_facts.py prints the approver's mechanical items (today 1, 3, 5 and 6) and the deferral records as facts, and the record line with a checked session id. The judgement of items 2 and 4 stays with the approver. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-213"
@@ -8698,7 +8699,7 @@ assignee = "implementer"
 risk = "normal"
 depends_on = []
 pr = 740
-notes = "Owner decision 7521575637: the rules tests run in three jest workers, one emulator project id each from JEST_WORKER_ID (harness.ts); the 61 mutant tests are split over three files and a count check keeps them complete. docs/proposals/check-speed.md item 2. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7521575637: the rules tests run in three jest workers, one emulator project id each from JEST_WORKER_ID (harness.ts); the mutant tests (61 then) are split over three files and a count check keeps them complete. docs/proposals/check-speed.md item 2. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-213.3"
@@ -8718,7 +8719,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7521575637: PRs restore main's PIT history read-only, main keeps the full run, the threshold stays 80. The cache steps rely on GitHub's per-ref cache scoping. docs/proposals/check-speed.md item 4. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7521575637: a PR reuses the latest PIT history of its own ref or of main, main reads none and runs every mutant, the threshold stays 80. GitHub's per-ref cache scoping keeps a PR's entry from main. docs/proposals/check-speed.md item 4. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-213.5"
@@ -8739,7 +8740,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M1-213.2"]
-notes = "Owner decision 7521575637: the Nix check has its own CI job and the firebase job's setup runs beside its rules tests. Owner step M1-O25 added the job to the ruleset. docs/proposals/check-speed.md item 7. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7521575637: the CI job firebase-tooling runs the TypeScript checks and the Nix check beside the rules tests in firebase. Owner step M1-O25 is its ruleset entry. docs/proposals/check-speed.md item 7. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-203"
@@ -9117,7 +9118,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = []
-notes = "Owner decision 7610874705 item 3 (a): agent_metrics.py pacing follows the replaces chain of state issues over the 7-day window; an identical duplicate row counts once, a different cost for the same session fails. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Owner decision 7610874705 item 3 (a): agent_metrics.py pacing follows the replaces chain of state issues over the 7-day window; an identical duplicate row counts once; a later, higher row of a re-archived session replaces the earlier one, a lower one fails (M1-268). Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M1-O24"
@@ -9249,7 +9250,7 @@ status = "done"
 assignee = "implementer"
 risk = "normal"
 depends_on = ["M2-94.4"]
-notes = "Emulator test for bug #958: real clock, no Compose test rule, the IME inset and the sheet's bounds sampled per frame; the sheet only moves up and is never below the keyboard. The test turns the animation scales on itself. docs/proposals/animation-testing.md. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Emulator test for bug #958: real clock, no Compose test rule, the IME inset and the sheet's bounds sampled per frame; the sheet only moves up, never sits still under the keyboard and ends above it. The host is a plain ComponentActivity. The test turns the animation scales on itself. docs/proposals/animation-testing.md. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M2-94.6"
@@ -9909,7 +9910,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-176"]
-notes = "Sync-merge. Firestore client bug (27.2.0): a listener removed before the server's denial is not counted as answered, so the list stays on Loading when opened again. Three cases: closed early, refused then shared, and the server read of a Share. Reproductions: R1-02 and R2-02 of #1324. Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Sync-merge. Fixed: a listener removed before the server's answer was not counted as answered (Firestore client 27.2.0), so a list stayed on Loading when opened again. UnansweredListens keeps it registered until the answer or a time limit; Lists.sharing uses it too. Tests: ClosedBeforeAnswerEmulatorTest. Reproductions: R1-02 and R2-02 of #1324. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M2-136"
@@ -10936,7 +10937,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M1-268", "M1-261"]
-notes = "Part 2 of #1136 (PR #1159): check-archive --posted flags a session that already has a posted row. post reads only the current state issue's comments; the previous one's are given as a second file (R1-02). Full notes: git show c84a3a576e4c:docs/tasks.toml"
+notes = "Part 2 of #1136 (PR #1159): check-archive --posted flags a session that already has a posted row and refuses a lower one. post read only the current state issue then; since #1160 and M1-289 also the previous one and the metrics issues. Full notes: git show c84a3a576e4c:docs/tasks.toml"
 
 [[task]]
 id = "M2-108"
