@@ -7028,12 +7028,23 @@ notes = "First part of M2-260 (owner decision 8031249234 on #1430); no job chang
 id = "M2-260.1"
 title = "Tooling: time each :core:data emulator test and shorten the slow ones without losing a check"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-260"]
 notes = "Second part of owner decision 8031249234 on #1430. The result XML of each half (core/data/build/outputs/androidTest-results) has the time of every test; scripts/ui_halves.py already reads those files. List the slowest, then shorten them (waits, repeated set-up) with every check kept. MT1: minutes of the two data parts of ui-part, before and after."
+
+[[task]]
+id = "M2-260.1.1"
+title = "Tooling: shorten the slow tests of the app part of the `ui` job without losing a check"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-260.1"]
+notes = "Found by M2-260.1: `ui` mostly waits for this part (18.1 to 22.3 minutes in three green runs; data 12.7 to 18.4). Its slowest tests (a report of 2026-12-24, job step :app and :processdeath): processdeath 162 s in 13 tests; HouseholdManagementTest 50 s, ItemCapListTest 58 s in 2, AccountFlowTest 54 s in 5, JourneyStepsTimeoutTest 51 s in 5 (waits it makes on purpose), ExportListsTest 35 s. MT1: minutes of the app part of ui-part, before and after."
 
 [[task]]
 id = "M2-290"
