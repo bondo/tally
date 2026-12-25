@@ -1,10 +1,23 @@
 package dk.bjarkebjarke.tally.testing.android
 
-/** What has the screen: the resumed activity and the focused window. */
+private val RESUMED = Regex("""ResumedActivity[=:] ?ActivityRecord\{\w+ u\d+ (\S+)""")
+private val FOCUSED = Regex("""mCurrentFocus=Window\{\w+ u\d+ ([^}]+)\}""")
+
+/**
+ * M2-302 (#1567): what has the screen, from `dumpsys activity activities` and `dumpsys window`: the resumed activity
+ * and the focused window. The window names what no activity does: a system dialog such as "Application Not Responding".
+ */
 fun summarizeFront(
     activities: String,
     windows: String,
-): String = activities + windows
+): String = "resumed ${RESUMED.names(activities)}; focused ${FOCUSED.names(windows)}"
+
+private fun Regex.names(dump: String): String =
+    findAll(dump)
+        .map { it.groupValues[1] }
+        .distinct()
+        .joinToString(", ")
+        .ifEmpty { "none" }
 
 /** What the device held when the launch failed. */
 data class LaunchState(
@@ -15,9 +28,14 @@ data class LaunchState(
     val screen: String,
 )
 
-/** The message of a launch that did not reach the front. */
+/** One line each, as [returnFailureMessage]: `failing_tests.py` keeps 5 lines and cuts each at 300 characters. */
 fun launchFailureMessage(
     pkg: String,
     waitedMs: Long,
     state: LaunchState,
-): String = "$pkg $waitedMs ${state.front}"
+): String =
+    "$pkg did not come to the front within $waitedMs ms\n" +
+        "In front: ${state.front}; app process: ${state.pid ?: "none"}\n" +
+        "Recents tasks: ${state.tasks}\n" +
+        "System log: ${state.log}\n" +
+        "The device showed: ${state.screen}"

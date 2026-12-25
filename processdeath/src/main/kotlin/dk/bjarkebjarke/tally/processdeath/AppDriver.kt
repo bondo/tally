@@ -8,12 +8,17 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dk.bjarkebjarke.tally.testing.android.LaunchState
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
+import dk.bjarkebjarke.tally.testing.android.launchFailureMessage
+import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.readFresh
+import dk.bjarkebjarke.tally.testing.android.summarizeFront
 import dk.bjarkebjarke.tally.testing.android.summarizeLabels
 import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
+import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
 /**
  * M2-64 (F13): drives the benchmark build of the app from this module's own process, so the app's process can die
@@ -32,10 +37,9 @@ class AppDriver {
         shell("am force-stop $PACKAGE")
         shell("pm clear $PACKAGE")
         device.pressHome()
+        val started = System.currentTimeMillis()
         startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        check(
-            device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), LAUNCH_MS),
-        ) { "$PACKAGE did not come to the front" }
+        check(device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), LAUNCH_MS)) { launchFailure(started) }
     }
 
     fun tag(tag: String): UiObject2 = await(By.res(tag), "the node tagged $tag")
@@ -86,6 +90,20 @@ class AppDriver {
     }
 }
 
+/** M2-302 (#1567): what was in front instead, and what the system logged about the start. */
+private fun AppDriver.launchFailure(started: Long): String {
+    val front = summarizeFront(shell("dumpsys activity activities"), shell("dumpsys window"))
+    val state =
+        LaunchState(
+            front = front,
+            pid = pid(),
+            tasks = recentsTasks(),
+            log = summarizeSystemLog(shell(logcatSince(started)), AppDriver.PACKAGE, LAUNCH_LOG_MAX),
+            screen = device.screenSummary(),
+        )
+    return launchFailureMessage(AppDriver.PACKAGE, AppDriver.LAUNCH_MS, state)
+}
+
 /** The launcher's own intent for the app, with [flags]. */
 internal fun startApp(flags: Int) {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -119,6 +137,7 @@ private fun UiDevice.screenLabels(): List<NodeLabel> =
 // failing_tests.py keeps 5 lines of a message, 300 characters each. The screen labels have a line of their own
 // (Lifecycle.kt) that starts with about 60 characters (its name, the foreground package); 170 leaves a margin.
 private const val SUMMARY_MAX = 170
+private const val LAUNCH_LOG_MAX = 270
 
 internal object RealClock : PollClock {
     override fun now() = System.currentTimeMillis()

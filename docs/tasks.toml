@@ -7976,6 +7976,18 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-302"
+title = "Fix the cause of the flaky CreateAccountSurvivalTest launch: the app did not come to the front (#1567)"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+issue = 1567
+notes = "Issue #1567. The two failed runs hold no logcat and no screen state, so the cause is not known and nothing about the launch changed: the failure now names the resumed activity, the focused window, the app's process, the recent tasks, the system log and the screen. #1567 stays open for the next failure"
+
+[[task]]
 id = "M2-292"
 title = "Tooling: the wake digest knows the last review round of every open PR"
 milestone = "M2"
