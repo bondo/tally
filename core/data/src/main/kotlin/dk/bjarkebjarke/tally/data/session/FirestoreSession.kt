@@ -82,6 +82,8 @@ class FirestoreSession(
         }
     }
 
+    override suspend fun awaitRefusedChanges() = Unit
+
     /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
     internal val unsent = UnsentChanges()
 

@@ -70,6 +70,12 @@ interface LocalUserData {
     /** Suspends until the server has acknowledged every write made before the call; false when the wait failed. */
     suspend fun awaitPendingWrites(): Boolean
 
+    /**
+     * Suspends until what follows each write's answer is done (M2-323): a change the server refused is checked there,
+     * then sent again and answered, or given up. Apart from [awaitPendingWrites], to which a refusal is an answer.
+     */
+    suspend fun awaitRefusedChanges()
+
     /** Whether an active listener's latest snapshot had a write not yet sent. Picks the question's wording only. */
     fun unsentChangesSeen(): Boolean
 
