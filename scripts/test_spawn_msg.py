@@ -2076,7 +2076,7 @@ class MainOnlyRecheckTest(Base):
         rows = [line.split() for line in log.splitlines()]
         return [{"sha": sha, "commit": {"tree": {"sha": tree}}, "parents": [{"sha": p} for p in parents]} for sha, tree, *parents in rows]
 
-    def publish(self, reviewed=None, findings_=None, commits=True):
+    def publish(self, reviewed=None, findings_=None, commits=True, later=()):
         """The offline dir and the clone the script's git calls run in, as they are once the fixture's commits are made."""
         head = self.git("rev-parse", "feat")
         self.git("update-ref", "refs/pull/7/head", head)
@@ -2087,7 +2087,7 @@ class MainOnlyRecheckTest(Base):
         files = {"pr.json": json.dumps(pr)}
         if commits:
             files["commits.json"] = json.dumps(self.pr_commits())
-        write_review_dir(self.dir, comments=[round1], **files)
+        write_review_dir(self.dir, comments=[round1, *later], **files)
         return head
 
     def recheck(self, *extra, api=None):
@@ -2105,6 +2105,7 @@ class MainOnlyRecheckTest(Base):
         self.assertEqual((code, out), (1, ""))
         self.assertTrue(err.startswith("PROBLEM: recheck:"), err)
         self.assertIn(text, err)
+        self.assertIn("use `reviewer` for a full round", err)
 
     def test_a_head_that_only_took_main_gets_the_recheck_message(self):
         self.take_main()
@@ -2154,6 +2155,25 @@ class MainOnlyRecheckTest(Base):
         self.git("checkout", "-q", "feat")
         self.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
         self.refused("is not an update-branch merge of main")
+
+    def test_a_disputed_finding_is_not_no_finding(self):
+        self.take_main()
+        self.refused("still disputed: R1-01", findings_=[finding("R1-01", status="disputed")])
+
+    def test_a_commit_that_only_a_second_reviewer_saw_is_refused(self):
+        code = self.commit("d.txt", "new work\n")
+        second = comment(12, 1, head=code, verdict="ready", role="second-reviewer")
+        self.take_main()
+        self.refused("is not an update-branch merge of main", later=[second])
+
+    def test_without_a_primary_reviewers_round_it_is_refused(self):
+        self.take_main()
+        head = self.publish()
+        second = comment(11, 1, head=self.reviewed, verdict="ready", role="second-reviewer")
+        (self.dir / "comments.json").write_text(json.dumps([second]), encoding="utf-8")
+        code, out, err = self.recheck()
+        self.assertEqual((code, out), (1, ""), head)
+        self.assertIn("no primary reviewer", err)
 
     def test_an_unchanged_head_has_nothing_to_re_check(self):
         self.refused("nothing new since the reviewed head")
