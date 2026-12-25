@@ -1,8 +1,8 @@
 {
-  "blockers": 38,
+  "blockers": 39,
   "current_milestone": "M2",
   "followups": 11,
-  "generated_at": "2026-12-25T04:52:30Z",
+  "generated_at": "2026-12-25T05:03:51Z",
   "milestones": [
     {
       "done": 28,
@@ -47,10 +47,10 @@
       "total": 0
     },
     {
-      "done": 55,
+      "done": 56,
       "id": "M6",
       "title": "Release",
-      "total": 60
+      "total": 61
     },
     {
       "done": 21,
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 7
+  "owner_queue": 9
 }
