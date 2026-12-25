@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeServerCopy
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -9,9 +10,15 @@ import io.kotest.property.arbitrary.boolean
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -205,6 +212,36 @@ class LostAfterRestartTest :
             phone.store.changes shouldBe emptyList()
             phone.store.writeFails = true
             phone.record.clear() shouldBe false
+        }
+
+        // trace: M2-213
+        // A sign-out's clear waits for its step and cannot be cancelled, so it must end when the steps no longer run.
+        listOf("asked for", "running", "asked for after it").forEach { step ->
+            test("a clear and a check $step when the record's scope is cancelled end, and nothing is cleared") {
+                runTest {
+                    val store = FakeQueuedChangeStore()
+                    store.changes = listOf(QueuedChange("earlier/1", "l", "i", Wanted()))
+                    val stuck =
+                        object : QueuedChangeStore {
+                            override suspend fun all() = awaitCancellation()
+
+                            override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>) =
+                                awaitCancellation()
+                        }
+                    listOf<suspend (QueuedRecord) -> Any>({ it.clear() }, { it.left() }).map { ask ->
+                        val steps = CoroutineScope(StandardTestDispatcher(testScheduler))
+                        val record = QueuedRecord(if (step == "running") stuck else store, steps)
+                        if (step == "asked for after it") steps.cancel()
+                        val answer = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { ask(record) }
+                        if (step == "running") runCurrent()
+                        steps.cancel()
+                        runCurrent()
+                        withClue("ended") { answer.isCompleted shouldBe true }
+                        answer.await()
+                    } shouldBe listOf(false, emptyList<QueuedChange>())
+                    store.changes.size shouldBe 1
+                }
+            }
         }
 
         test("property: over any restarts, what lands is silent, and what the server refused is told of") {
