@@ -129,6 +129,7 @@ class KeptListsTest :
             screen.copy(EGGS, synced = true) shouldBe keptOpen(listOf(EGGS)) // and deleted there
             screen.copy(synced = true) shouldBe keptOpen(listOf(EGGS)) // refused, and to be sent again
             screen.waiting = emptySet()
+            screen.copy(synced = true) shouldBe keptOpen(listOf(EGGS)) // found, but not read since
             screen.copy(EGGS)
             screen.lists.kept.value.keys shouldBe setOf("l")
             screen.copy(EGGS, synced = true)
@@ -219,6 +220,7 @@ class KeptListsTest :
             screen.refused(MILK, EGGS)
             screen.create = null
             lists.changed("l", 5, Delete("milk"), MILK)
+            screen.shown shouldBe listOf(EGGS)
             screen.copy(MILK, EGGS, synced = true) // found on the server
             screen.shown shouldBe listOf(EGGS)
             screen.copy(EGGS, synced = true) // the removal is queued, not landed: the list is still kept
@@ -255,6 +257,7 @@ class KeptListsTest :
         test("an item whose last add is lost leaves, also when the copy still has it for a moment") {
             val screen = KeptScreen()
             screen.refused(MILK, EGGS)
+            screen.lists.changed("l", 1, Create("milk", false), MILK)
             screen.lists.changed("l", 2, SetHave("milk", true), TICKED) // its tick goes with it
             screen.lists.lost("l", 1, Create("milk", false))
             screen.shown shouldBe listOf(EGGS)
