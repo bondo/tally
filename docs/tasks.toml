@@ -9332,12 +9332,23 @@ notes = "Plan: comment 7865240221 on #1088. Report: docs/reviews/tooling-review-
 id = "M2-295"
 title = "Tooling: spawn_msg.py prints the three messages the orchestrator still writes by hand"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
 notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. Three refusals: a task id longer than 30 characters (TASK_ID_RE; the live ruff chunk row has 41), a re-check of a head that only took main when no finding is open, and one approver message for several PRs (today only with --profile). Tests first in scripts/test_spawn_msg.py, one failing case per refusal; negative cases: an id with a space or a quote, a re-check whose delta holds more than a merge of main, a security-rules, sync-merge or release PR inside an approver batch (7368963250 item 2). Tooling env"
+
+[[task]]
+id = "M2-295.1"
+title = "Tooling: pr_next.py names the recheck for a head that only took main"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-295"]
+notes = "Found by M2-295. spawn_msg.py recheck now takes a head that only took main, but pr_next.py _delta_step still answers a full reviewer for any merge commit in reviewed..head, and ORCHESTRATION 7.2.3 item 2 and the recheck-reviewer session line of agents/roles.yaml name only a small fix-only or docs-only commit. Decide whether that head needs a round at all, then make the three agree; tests first in scripts/test_pr_next.py, with the negative case of a merge beside new work. Tooling env"
 
 [[task]]
 id = "M3-25"
