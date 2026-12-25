@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 406/455 (89%) | 49 |
+| M2 | Inventory lists | 407/455 (89%) | 48 |
 | M3 | Undo, redo and a log of changes | 21/63 (33%) | 42 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 406/455 done (89%), 49 open.
+**Progress:** 407/455 done (89%), 48 open.
 
 ### Tasks
 
@@ -917,7 +917,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4 | Domain&#58; what is denied behind a refused new list is held and given back once the list is there (… | done | M2-128.2 | implementer |  |
 | M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | done | M2-128.4.1 | implementer |  |
-| M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | in progress | M2-128.4.2 | implementer | [#1528](https://github.com/bondo/tally/issues/1528) |
+| M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | done | M2-128.4.2 | implementer |  |
 | M2-128.4.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be changed, while the list … | ready | M2-128.4.2 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
@@ -1003,20 +1003,19 @@ flowchart LR
     n37["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n38["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n39["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n40["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
-    n41["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n42["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n43["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
-    n44["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n45["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n46["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n47["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n48["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n49["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n50["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n51["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n40["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n41["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
+    n42["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n43["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
+    n44["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n45["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n46["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n47["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n48["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n49["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n50["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n48 --> n1
     n49 --> n1
-    n50 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1052,13 +1051,12 @@ flowchart LR
     n38 --> n6
     n39 --> n6
     n40 --> n6
-    n41 --> n6
+    n42 --> n6
     n43 --> n6
     n44 --> n6
     n45 --> n6
     n46 --> n6
     n47 --> n6
-    n48 --> n6
     n8 --> n7
     n7 --> n9
     n31 --> n12
@@ -1073,14 +1071,14 @@ flowchart LR
     n15 --> n19
     n17 --> n20
     n19 --> n20
-    n51 --> n20
+    n50 --> n20
     n18 --> n21
     n20 --> n21
     n21 --> n22
     n11 --> n31
     n36 --> n38
-    n44 --> n45
-    n35 --> n45
+    n43 --> n44
+    n35 --> n44
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1653,7 +1651,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 78 | 29 |
+| Class A | 79 | 29 |
 | Class B | 50 | 11 |
 | Class C | 71 | 102 |
 
@@ -1669,12 +1667,12 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 | LIST | no | 6 |
 | ITEM | no | 7 |
 | VIS | no | 4 |
-| SYNC | no | 4 |
+| SYNC | yes | 4 |
 | LANG | no | 2 |
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 4 | 37 | 1 |
+| Stories | 5 | 36 | 1 |
 
 ## Blockers
 
@@ -1694,12 +1692,13 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
+- **PR to merge** [#1514](https://github.com/bondo/tally/issues/1514): M3-04.1.1&#58; another person's removal that a later snapshot hides
 - **PR to merge** [#1517](https://github.com/bondo/tally/issues/1517): M2-289&#58; the orchestrator helpers get agent definitions with only the tools they need
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +35
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +34
 - **task** M2-260: waits on M2-260.3
 - **task** M2-260.1: waits on M2-260
 - **task** M2-270.2: waits on M2-O5
