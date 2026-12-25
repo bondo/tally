@@ -1,6 +1,6 @@
 """Tests for scripts/pr_overlap.py (M2-293, M2-293.2). Run: python3 -I scripts/test_pr_overlap.py"""
 
-# trace: M2-293, M2-293.2
+# trace: M2-293 M2-293.2
 
 from __future__ import annotations
 
