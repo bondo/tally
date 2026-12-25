@@ -57,7 +57,7 @@ def _attempt(repo: str, svg: str, js: str, remote: str, branch: str, md: str | N
         old = git(repo, "show", f"{parent}:status.svg", ok=(0, 128))
         if (
             old.returncode == 0
-            and status_visual.same_ignoring_stamp(old.stdout, svg)  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
+            and status_visual.same_ignoring_stamp(old.stdout, svg)
             and all(_same(repo, parent, name, content) for name, content in (("status.md", md), ("status-graph.svg", graph), ("status-tests.svg", tests)))
         ):
             return "unchanged"
