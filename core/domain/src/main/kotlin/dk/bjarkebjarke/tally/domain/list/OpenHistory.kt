@@ -53,7 +53,9 @@ class OpenHistory(
     ): String {
         val entry = HistoryEntry(id(entries.size + 1), null, itemId, change, undoes, redoes)
         entries += entry
-        items.getOrPut(itemId) { Noted(Shown.of(item)) }.unsettled += entry
+        val noted = items.getOrPut(itemId) { Noted(Shown.of(item)) }
+        noted.unsettled += entry
+        if (change is HistoryChange.Add) noted.beforeAdd = noted.others.toMap()
         allSettled.value = false
         steps.value = stacks().offered
         return entry.id
@@ -79,17 +81,25 @@ class OpenHistory(
      * no step, and an Undo or Redo gives its step back. What it wrote counts as changed by others since all the same:
      * the server may hold someone else's value there, which looks like mine if I wrote the item again (S1-01 of #1420).
      * So an older step of mine of the same field, or the one given back, is dropped at its tap, also when nobody did.
+     * Not after an add refused as the list was [full], told of once the server answered that it holds no such item:
+     * nobody else wrote it then, so the removal it took back can be, when there is room. That does not hold when I
+     * wrote the item again after that add.
      */
     @Synchronized
     fun denied(
         id: String,
         full: Boolean = false,
     ) {
-        if (full) return // a stub
         denied += id
         val entry = entries.first { it.id == id }
-        val others = items.getValue(entry.itemId).others
-        entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
+        items.getValue(entry.itemId).run {
+            if (full && entry == entries.last { it.itemId == entry.itemId }) {
+                others.clear()
+                others += beforeAdd
+            } else {
+                entry.change.written().forEach { others[it] = maxOf(others[it] ?: id, id) }
+            }
+        }
         steps.value = stacks().offered
     }
 
@@ -218,6 +228,9 @@ class OpenHistory(
         val unsettled = mutableListOf<HistoryEntry>()
         val others = HashMap<ItemField?, String>()
         var held: Shown? = null
+
+        /** [others] when I last added the item, for a list that is full ([denied]). */
+        var beforeAdd = emptyMap<ItemField?, String>()
 
         /**
          * How far in [unsettled] the last snapshot that waited is at least ([look]), two steps for each write; 0 after
