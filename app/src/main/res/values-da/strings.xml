@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Tally</string>
     <!-- The app's tagline under its name on sign-in (wireframe 01). -->
     <string name="app_tag">Samlinger og lister, delt med din husstand</string>
@@ -288,8 +288,8 @@
     <string name="open_list_pinned">Listen er fastgjort</string>
     <string name="open_list_unpinned">Listen er frigjort</string>
     <plurals name="open_list_pins_full">
-        <item quantity="one">Du kan højst fastgøre %1$d liste</item>
-        <item quantity="other">Du kan højst fastgøre %1$d lister</item>
+        <item quantity="one">Du kan højst fastgøre <xliff:g id="max" example="500">%1$d</xliff:g> liste</item>
+        <item quantity="other">Du kan højst fastgøre <xliff:g id="max" example="500">%1$d</xliff:g> lister</item>
     </plurals>
     <string name="open_list_rename">Omdøb liste</string>
     <string name="rename_list_confirm">Omdøb</string>

@@ -347,8 +347,8 @@
     <string name="open_list_pinned">List pinned</string>
     <string name="open_list_unpinned">List unpinned</string>
     <plurals name="open_list_pins_full">
-        <item quantity="one">You cannot pin more than %1$d list</item>
-        <item quantity="other">You cannot pin more than %1$d lists</item>
+        <item quantity="one">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
+        <item quantity="other">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
