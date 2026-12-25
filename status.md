@@ -675,7 +675,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-260.2 | Tooling&#58; prove that the two halves of the &#58;core&#58;data tests run every test, and wait for a &#96;ui&#96; be… | done | M2-206.1 | implementer |  |
 | M2-260.1 | Tooling&#58; time each &#58;core&#58;data emulator test and shorten the slow ones without losing a check | done | M2-260 | implementer |  |
 | M2-260.1.1 | Tooling&#58; shorten the slow tests of the app part of the &#96;ui&#96; job without losing a check | done | M2-260.1 | implementer |  |
-| M2-260.1.2 | Tooling&#58; the app part of &#96;ui&#96; builds its APKs before the emulator tests and names its slowest te… | ready | M2-260.1.1 | implementer |  |
+| M2-260.1.2 | Tooling&#58; the app part of &#96;ui&#96; builds its APKs before the emulator tests and names its slowest te… | in progress | M2-260.1.1 | implementer | [#1597](https://github.com/bondo/tally/issues/1597) |
 | M2-290 | Tooling&#58; session_sweep.py takes the get_session replies from the transcript, nobody retypes them | done | none | implementer |  |
 | M2-220 | Flaky test&#58; sharing a new list no longer races its own create in the list emulator tests (#1434) | done | none | implementer |  |
 | M2-170 | Missing and Have, part 1&#58; wireframes, docs, the filter and its per-list store | done | M2-169 | implementer |  |
@@ -761,7 +761,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
 | M2-303 | docs/tasks.toml back under the 1 MB guard&#58; long notes of done rows become one line (docs) | done | none | implementer | [#1576](https://github.com/bondo/tally/issues/1576) |
-| M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | parked | M2-303 | implementer |  |
+| M2-303.1 | Tooling&#58; docs/tasks.toml stops growing towards the 1 MB guard (finished rows move out, or an … | parked | M2-303 | implementer | [#1592](https://github.com/bondo/tally/issues/1592) |
 | M2-293 | Tooling&#58; one command shows which ready PRs share files with main and with each other | done | none | implementer |  |
 | M2-293.2 | Tooling&#58; pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card… | in progress | M2-293 | implementer | [#1582](https://github.com/bondo/tally/issues/1582) |
 | M2-233 | The lists show without a tap after a new email account is verified | done | none | implementer |  |
@@ -823,7 +823,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | done | M2-224 | implementer |  |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
 | M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | done | none | implementer |  |
-| M2-295.1 | Tooling&#58; pr_next.py names the recheck for a head that only took main | ready | M2-295 | implementer |  |
+| M2-295.1 | Tooling&#58; pr_next.py names the recheck for a head that only took main | in progress | M2-295 | implementer | [#1593](https://github.com/bondo/tally/issues/1593) |
 | M2-225 | Data&#58; an open list ends at AccessLost when the member is removed or the household is deleted, a… | done | M2-176 | implementer |  |
 | M2-215 | Rules tests&#58; the three states the app can leave a list or an item in that no compatibility row s… | done | M2-182 | implementer |  |
 | M2-195 | Tooling&#58; the startup measurement and orch_wake tests stop waiting and starting Python | done | none | implementer |  |
@@ -928,7 +928,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | done | M2-128.4.1 | implementer |  |
 | M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | done | M2-128.4.2 | implementer |  |
-| M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | ready | M2-128.4.2 | implementer |  |
+| M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | in progress | M2-128.4.2 | implementer | [#1590](https://github.com/bondo/tally/issues/1590) |
 | M2-128.4.2.2.1 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | blocked | M2-128.4.2.2, M3-04.2 | implementer |  |
 | M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.1 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | blocked | M2-128.4.2.2.1 | implementer |  |
@@ -992,7 +992,7 @@ flowchart LR
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
     n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
     n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-260.1.2 Tooling: the app part of #96;ui#96; builds it… (ready)"]:::ready
+    n7["M2-260.1.2 Tooling: the app part of #96;ui#96; builds it… (in progress)"]:::progress
     n8["M2-120.1 Tooling: the ui job reaches the Firebas… (ready)"]:::ready
     n9["M2-270.2 Rules: the order document of a list an… (in progress)"]:::progress
     n10["M2-270.3 Rules: the fuzz model knows a list's … (blocked)"]:::blocked
@@ -1010,12 +1010,12 @@ flowchart LR
     n22["M2-293.2 Tooling: pr_overlap.py prints the merg… (in progress)"]:::progress
     n23["M2-213 One general message at the next start … (in progress)"]:::progress
     n24["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n25["M2-295.1 Tooling: pr_next.py names the recheck … (ready)"]:::ready
+    n25["M2-295.1 Tooling: pr_next.py names the recheck … (in progress)"]:::progress
     n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n27["M2-127.2 Dependency bump left out of M2-127: C… (in progress)"]:::progress
     n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n29["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n30["M2-128.4.2.2 Domain: what an open list shows of a… (ready)"]:::ready
+    n30["M2-128.4.2.2 Domain: what an open list shows of a… (in progress)"]:::progress
     n31["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
     n32["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
     n33["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
@@ -1150,7 +1150,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1 | Domain&#58; the two steps of Undo and Redo through a conflict of an edit | done | M3-11 | implementer |  |
 | M3-11.1.2 | Domain&#58; Undo and Redo taken before the other version was seen, and a later name without an entry | done | M3-11.1 | implementer |  |
 | M3-11.1.1 | Domain&#58; a removal through a conflict | done | M3-11.1.2 | implementer |  |
-| M3-11.1.1.1 | Domain&#58; an other version that an Undo showed only in part, and an Undo or Redo tapped too early | ready | M3-11.1.1 | implementer |  |
+| M3-11.1.1.1 | Domain&#58; an other version that an Undo showed only in part, and an Undo or Redo tapped too early | in progress | M3-11.1.1 | implementer | [#1599](https://github.com/bondo/tally/issues/1599) |
 | M3-11.1.3 | Domain&#58; a late Undo and a late Redo through a conflict | blocked | M3-11.1.1.1 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3 | implementer |  |
 | M3-12 | Data&#58; deleting a list clears its logs within a daily budget, sharing hides the earlier ones | blocked | M3-09 | implementer |  |
@@ -1174,7 +1174,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.2 | Domain&#58; a logged change, and what a viewer reads and names in the log | done | M3-24.8 | implementer |  |
 | M3-24.2.1 | Domain&#58; the changes of several people in one order | done | M3-24.2 | implementer |  |
 | M3-24.2.2 | Domain&#58; the log of changes a page at a time | done | M3-24.2.1 | implementer |  |
-| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | ready | M3-24.2.2, M3-O9 | implementer |  |
+| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | in progress | M3-24.2.2, M3-O9 | implementer | [#1594](https://github.com/bondo/tally/issues/1594) |
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
@@ -1202,7 +1202,7 @@ flowchart LR
     n6["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n7["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
     n8["M3-10 Rules 3: the fuzz model covers the his… (blocked)"]:::blocked
-    n9["M3-11.1.1.1 Domain: an other version that an Undo … (ready)"]:::ready
+    n9["M3-11.1.1.1 Domain: an other version that an Undo … (in progress)"]:::progress
     n10["M3-11.1.3 Domain: a late Undo and a late Redo th… (blocked)"]:::blocked
     n11["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n12["M3-12 Data: deleting a list clears its logs … (blocked)"]:::blocked
@@ -1220,7 +1220,7 @@ flowchart LR
     n24["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
     n25["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n26["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n27["M3-24.3 Domain: the lines of the log: kinds, d… (ready)"]:::ready
+    n27["M3-24.3 Domain: the lines of the log: kinds, d… (in progress)"]:::progress
     n28["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
     n29["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n30["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
@@ -1343,7 +1343,7 @@ flowchart LR
 | M4-03 | Wireframes and flow for packing lists and trips (docs) | in progress | M4-O1, M4-02 | planner | [#1586](https://github.com/bondo/tally/issues/1586) |
 | M4-O2 | Approve the packing and trip wireframes (M4-03), their Danish words and the stories PACK-01, TR… | owner to-do | M4-03, M4-04 | owner |  |
 | M4-04 | PLAN and stories follow the M4 plan and the answers&#58; data model, rules rows, sync, cost, stori… | in progress | M4-O1, M4-02 | implementer | [#1584](https://github.com/bondo/tally/issues/1584) |
-| M4-05 | Test&#58; a list of a type this app does not know harms nothing | blocked | M4-02 | implementer |  |
+| M4-05 | Test&#58; a list of a type this app does not know harms nothing | in progress | M4-02 | implementer | [#1591](https://github.com/bondo/tally/issues/1591) |
 | M4-05.1 | Domain&#58; how many of each thing a trip needs | blocked | M4-04 | implementer |  |
 | M4-06 | Rules 1&#58; the items of packing lists and trips, with their number fields | blocked | M4-04, M4-05 | implementer |  |
 | M4-06.1 | Rules 2&#58; creating a packing list and a trip | blocked | M4-06 | implementer |  |
@@ -1375,7 +1375,7 @@ flowchart LR
     n1["M4-03 Wireframes and flow for packing list… (in progress)"]:::progress
     n2["M4-O2 Approve the packing and trip wirefram… (owner to-do)"]:::owner
     n3["M4-04 PLAN and stories follow the M4 plan a… (in progress)"]:::progress
-    n4["M4-05 Test: a list of a type this app does no… (blocked)"]:::blocked
+    n4["M4-05 Test: a list of a type this app does no… (in progress)"]:::progress
     n5["M4-05.1 Domain: how many of each thing a tri… (blocked)"]:::blocked
     n6["M4-06 Rules 1: the items of packing lists an… (blocked)"]:::blocked
     n7["M4-06.1 Rules 2: creating a packing list and a … (blocked)"]:::blocked
@@ -1701,8 +1701,14 @@ Apart, in no slice: 474 done rows without a class, 11 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
+- **PR to merge** [#1572](https://github.com/bondo/tally/issues/1572): M3-04.2.1&#58; emulator tests of undo and redo with a second phone and across a share
+- **PR to merge** [#1573](https://github.com/bondo/tally/issues/1573): M3-07&#58; the history in PLAN 3 to 3.3, and its queries tried on a real project (docs)
 - **PR to merge** [#1575](https://github.com/bondo/tally/issues/1575): M2-270.2&#58; the start of a list's own order, and the list's sort (rules)
+- **PR to merge** [#1578](https://github.com/bondo/tally/issues/1578): M6-05.1.13&#58; mypy --strict, step 2x (three modules)
+- **PR to merge** [#1579](https://github.com/bondo/tally/issues/1579): M2-302&#58; a failed processdeath launch names what was in front (#1567)
+- **PR to merge** [#1580](https://github.com/bondo/tally/issues/1580): M2-127.2&#58; compileSdk 37.1 for Compose 1.13
 - **PR to merge** [#1582](https://github.com/bondo/tally/issues/1582): M2-293.2&#58; pr_overlap.py prints the merge order with the fewest updates, and the card names it
+- **PR to merge** [#1583](https://github.com/bondo/tally/issues/1583): M2-270.4.1&#58; domain for places and the order of My order
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
