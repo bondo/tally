@@ -21,8 +21,8 @@ import org.robolectric.annotation.GraphicsMode
 // trace: M2-269.1.1 LIST-01.9 LIST-01.10
 
 /**
- * Goldens of the Lists screen with the notice that some lists could not be loaded (wireframes 54 and 56) in the six
- * cases of [GoldenCases.online], and while it retries (wireframe 55).
+ * Goldens of the Lists screen with the notice that some lists could not be loaded (wireframes 54 and 56) and while it
+ * retries (wireframe 55), each in the six cases of [GoldenCases.online].
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,6 +58,6 @@ class ListsPartialScreenshotTest(
         @JvmStatic
         @Parameters(name = "{0} retrying={1}")
         fun parameters(): List<Array<Any>> =
-            GoldenCases.online.map { arrayOf<Any>(it, false) } + listOf(arrayOf<Any>(GoldenCases.online.first(), true))
+            listOf(false, true).flatMap { retrying -> GoldenCases.online.map { arrayOf<Any>(it, retrying) } }
     }
 }
