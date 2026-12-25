@@ -140,8 +140,8 @@ jobs:
       - name: does this change need the emulator? (M2-121)
         id: scope
         run: python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"
-      # M2-260.1.2: R8 ran for minutes beside the first emulator tests on the same runner: one class took 91 to 140 s, and 31 s in a run without
-      # it (#1577). The connected tasks below then find every APK built.
+      # M2-260.1.2: R8 ran for minutes beside the first emulator tests on the same runner: AccountFlowTest took 61 to 140 s (18 runs), and 32 to
+      # 43 s in the 3 runs that had R8's output from the build cache. The connected tasks below then find every APK built.
       - name: build the APKs of the app part before the emulator boots (M2-260.1.2)
         if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'
         run: ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBenchmark :processdeath:assembleBenchmark

@@ -158,7 +158,7 @@ def report(directories: Iterable[str]) -> int:
     for name in directories:
         try:
             cases = _cases(Path(name))
-        except (OSError, ET.ParseError) as e:
+        except (OSError, ValueError, LookupError, ET.ParseError) as e:  # LookupError: an unknown encoding
             print(f"ui_halves: {name}: no times: {e}")
             continue
         if cases:
