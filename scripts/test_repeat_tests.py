@@ -34,9 +34,10 @@ PASSED = output((FIRST, 0), (SECOND, 0))
 class FakeAdb:
     """Records every call; `am instrument` answers the next of `runs` (the last one again when they are used up)."""
 
-    def __init__(self, *runs: str | BaseException, install: int = 0, on_run: Callable[[], None] | None = None) -> None:
+    def __init__(self, *runs: str | BaseException, install: int = 0, state: int = 0, on_run: Callable[[], None] | None = None) -> None:
         self.runs = list(runs) or [PASSED]
         self.install = install
+        self.state = state
         self.on_run = on_run
         self.calls: list[list[str]] = []
 
@@ -51,6 +52,8 @@ class FakeAdb:
             if isinstance(next_run, BaseException):
                 raise next_run
             return 0, next_run.encode()
+        if args == ["get-state"]:
+            return self.state, b"device\n" if self.state == 0 else b"error: no devices/emulators found\n"
         return 0, f"output of {' '.join(args)}".encode()
 
     def instrumented(self) -> list[list[str]]:
@@ -161,6 +164,25 @@ class Loop(unittest.TestCase):
         self.assertNotIn("Caught", r.summary(self.config, outcome))
         self.assertIn("No verdict", r.summary(self.config, outcome))
         self.assertTrue((self.out / "logcat.txt").is_file())
+
+    def test_a_run_that_never_ran_the_pair_is_broken_not_a_flake(self) -> None:  # R1-01
+        missing = "INSTRUMENTATION_STATUS: Error=Unable to find instrumentation info\nINSTRUMENTATION_STATUS_CODE: -1\nINSTRUMENTATION_FAILED: x/y\n"
+        cases = {
+            "no such instrumentation": missing,
+            "no test": output(),
+            "the other order": output((SECOND, 0), (FIRST, 0)),
+            "an ignored test": output((FIRST, 0), (SECOND, -3)),
+        }
+        for name, text in cases.items():
+            self.assertTrue(r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0).broken, name)
+        gone = FakeAdb(status(FIRST, 1), state=1)
+        self.assertTrue(r.loop(self.config, gone, self.out, clock=lambda: 0.0).broken)
+
+    def test_a_crash_or_a_failed_test_stays_a_caught_failure(self) -> None:  # R1-01
+        crash = "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n"
+        for text in (crash, status(FIRST, 1) + crash, output((FIRST, -2)), output((SECOND, 0), (FIRST, -1))):
+            outcome = r.loop(self.config, FakeAdb(text), self.out, clock=lambda: 0.0)
+            self.assertEqual((outcome.broken, outcome.problem is None), (False, False), text)
 
     def test_it_stops_cleanly_before_the_job_times_out(self) -> None:
         now = [0.0]
