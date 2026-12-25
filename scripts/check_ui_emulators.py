@@ -91,6 +91,12 @@ EXPECTED_PART = {
             "run": 'python3 -I scripts/ci_scope.py emulator >> "$GITHUB_OUTPUT"',
         },
         {
+            # M2-260.1.2: no compiler and no R8 beside the emulator tests.
+            "name": "build the APKs of the app part before the emulator boots (M2-260.1.2)",
+            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'",
+            "run": "./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBenchmark :processdeath:assembleBenchmark",
+        },
+        {
             "uses": "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d",
             "if": "steps.scope.outputs.emulator != 'skip'",
             # M2-190.1 (#1209): the Node emulators (Auth) keep an idle connection longer than Android does (M2-190).
@@ -117,6 +123,11 @@ EXPECTED_PART = {
             "if": "steps.scope.outputs.emulator != 'skip' && matrix.part != 'app'",
             "env": {"TASKS": "${{ matrix.tasks }}"},
             "run": "python3 -I scripts/ui_halves.py ${{ matrix.outputs }}",
+        },
+        {
+            "name": "what the time of the app part went on (M2-260.1.2)",
+            "if": "steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'",
+            "run": "python3 -I scripts/ui_halves.py --times ${{ matrix.outputs }}",
         },
         {
             "name": ":core:data coverage of this half (M2-260)",
