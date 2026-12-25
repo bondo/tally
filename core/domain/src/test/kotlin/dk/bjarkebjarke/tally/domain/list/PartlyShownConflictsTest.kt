@@ -93,6 +93,7 @@ class PartlyShownConflictsTest :
                     "4 Mine/1979>Mine/1980 R3 Other; 4 Mine/1979>Milk U3 Before; 4 Milk>Mine/1979 R3 Before",
                 "Milk",
             ),
+            // That Mine stays, though my other phone has undone it, is for M3-11.1.3.
             Case(
                 "H5: an early Undo of my other phone's name lands on mine: Redo goes back over it",
                 "Anna Milk>Oat; 2 Oat>Mine; 1 Milk>B; 3 Mine>Oat U3",
@@ -109,6 +110,42 @@ class PartlyShownConflictsTest :
                 "Anna Milk>Soy; 2 Soy>A; 2 Soy>Mine; 2 Mine>Soy U4; 3 A>Soy U3; 3 Soy>A R3; 5 Soy>A U4 Other",
                 "Soy",
                 "Mine",
+            ),
+            Case(
+                "H4: both steps were dropped, then Redo puts my year on again: the next Undo takes that off",
+                "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 4 Oat/1980>Milk U3 Before; " +
+                    "Anna Milk>Soy; 4 Oat>Mine R3 Other",
+                "Mine, Mine",
+            ),
+            Case(
+                "H1: I rename it after both steps were undone, then my other phone's Redo of one lands: Redo stays off",
+                "Anna Milk>Oat; 1 Milk>Mine; 3 Mine>Oat U3 Other; 4 Oat>Milk U3 Before; 5 Milk>Rye; " +
+                    "5 Milk>Oat R3 Before",
+                "Milk, Milk",
+                "Oat",
+            ),
+            Case(
+                "H5: my other phone's name was shown, then my early Undo and Redo land: mine can be undone",
+                "1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Milk U3; 3 Milk>Mine R3",
+                "Rye, Milk",
+                "Mine",
+            ),
+            Case(
+                "H5: both steps were undone, knowing an older name, and one redone: her last name comes first",
+                "$OLDER; 2 Mine>Oat U4 Other; 2 Oat/1980>Milk U4 Before; 2 Milk>Oat/1980 R4 Before",
+                "Soy/1980, Milk",
+            ),
+            Case(
+                "H2: the same Redo from my other phone lands after my next change: that one is undone first",
+                "Anna Milk>Oat; 1 Milk>Mine; 3 Mine>Oat U3 Other; 4 Oat>Mine R3 Other; 5 Mine>Mine/1980; " +
+                    "4 Oat>Mine R3 Other",
+                "Mine, Oat, Milk",
+            ),
+            Case(
+                "H5: my other phone redoes the lower step after I had redone all: Redo still brings mine",
+                "Anna Milk>Oat; 1 Milk>Mine/1980; 3 Mine>Oat U3 Other; 4 Oat/1980>Milk U3 Before; " +
+                    "5 Milk>Oat/1980 R3 Before; 6 Oat>Mine R3 Other; 5 Mine>Oat R3 Before",
+                "Milk",
             ),
         ).forEach { case ->
             test(case.name) {
@@ -137,12 +174,26 @@ class PartlyShownConflictsTest :
             world.text() shouldBe "Soy"
         }
 
+        test("H4: the lower step is dropped: a Redo of the other version's year does not bring it back") {
+            val world = World().play("1 Milk>Milk/1979; 2 Milk/1979>Milk U2; 2 Milk/1979>Oat/1985; Anna Oat>Rye")
+            world.all()
+            world.all(undo = false) shouldBe listOf("Rye")
+            world.all() shouldBe listOf("Rye")
+        }
+
         test("H4: the step with the rest of her version is dropped: Redo still puts mine back") {
             val world = World().play(PART)
             world.dropped += world.stacks().undo.map { it.key }
             world.stacks().offered shouldBe StepsOffered(undo = false, redo = true)
             world.all(undo = false) shouldBe listOf("Mine")
             World().play(TWICE).all(undo = false) shouldBe listOf("Mine") // two phones at once count once (H2)
+        }
+
+        // The second Undo all goes one step further, on main too, so this is no row of the table.
+        test("H5: offline I rename it again and undo both, over an unseen name of hers: Redo all brings my second") {
+            val world = World().play("1 Milk>Rye; Anna Rye>Oat; 2 Rye>Mine; 2 Mine>Rye U4; 2 Rye>Milk U2")
+            world.all() shouldBe listOf("Oat", "Rye")
+            world.all(undo = false).last() shouldBe "Mine"
         }
 
         // She writes first, then nobody but me; each phone of mine knows all of mine and only the first of hers.
