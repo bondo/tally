@@ -18,12 +18,18 @@ internal class NoticeEpisode(
         private set
     private var blocked = false
 
+    /** A household notice is pending (LIST-01.15). */
+    fun block() {
+        blocked = true
+        told = null
+    }
+
     fun update(
         partial: Boolean,
         checking: Boolean,
         pending: Boolean,
     ): Int? {
-        blocked = blocked || pending
+        if (pending) block()
         if (blocked || !partial) {
             told = null
         } else if (told == null && !checking) {

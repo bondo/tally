@@ -274,8 +274,10 @@ class ListsPartialNoticeTest {
             lists.householdUnreadable = true
             val (model, state) = model()
             state()
-            seed("a")
+            val answer = CompletableDeferred<Unit>().also { gate = it }
             model.retry()
+            seed("a") // only the new read sees it
+            answer.complete(Unit)
             val told = state().partialNotice.shouldNotBeNull().told
             advanceTimeBy(1_000)
             state().partialNotice?.told shouldBe told
