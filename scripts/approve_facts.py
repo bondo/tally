@@ -283,7 +283,7 @@ def low_risk_facts(
         )
     ]
     out.append(("2", "low-risk labels", "FAIL" if bad else "PASS", f"{bad[0]} (the approver's)" if bad else "no risk:high or area label"))
-    goldens = [f["filename"] for f in files if f["filename"].startswith(merge_ready.GOLDENS)]
+    goldens = [f["filename"] for f in files if any((x or "").startswith(merge_ready.GOLDENS) for x in (f["filename"], f.get("previous_filename")))]
     notes = [c.get("id") for c in [*state_comments, *comments] if golden_note(c, n, sha)]
     wanted = f"an unedited comment with first line `golden-update: #{n} at {sha[:7]}, round R`"
     why = ([] if "golden-update" in labels else ["no `golden-update` label"]) + ([] if notes else [f"no golden-update note names #{n} at {sha[:7]} ({wanted})"])

@@ -710,7 +710,7 @@ def low_risk_scope(files, labels, bump=False):
     names = [(f, x) for f in files for x in dict.fromkeys((f["filename"], f.get("previous_filename"))) if x]  # a rename's old name too (R3-01)
     wide = sorted(x for f, x in names if owner_only(x) and not fits(f, x))
     bad = sorted(set(labels) & NOT_LOW_RISK_LABELS)
-    golden = any(f["filename"].startswith(GOLDENS) for f in files) and "golden-update" not in labels
+    golden = any(x.startswith(GOLDENS) for _, x in names) and "golden-update" not in labels
     return ([f"owner-only paths that are not low-risk: {', '.join(wide)}"] if wide else []) + ([f"labelled {', '.join(bad)}"] if bad else []) + (
         ["a changed golden has no `golden-update` label"] if golden else [])
 
