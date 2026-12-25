@@ -36,10 +36,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.ZonedDateTime
 import java.util.Date
 
-private const val LIMIT_END = 1_800_000_000_000L
 private const val SNACKBAR_GONE_MS = 30_000L
+
+/** A window that ends today; the message of one that ends tomorrow says so. */
+private val LIMIT_END = System.currentTimeMillis()
+private val LIMIT_END_TOMORROW =
+    ZonedDateTime
+        .now()
+        .plusDays(1)
+        .toInstant()
+        .toEpochMilli()
 
 // trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-06.3 LANG-01.1
 
@@ -223,6 +232,32 @@ class HouseholdScreenTest {
             ).assertExists()
         compose.onNodeWithText("Prøv igen", substring = true).assertDoesNotExist()
     }
+
+    /** M2-312 (A-08): the window runs 24 hours, so its end can be a time of day that has already passed today. */
+    @Test
+    @Config(qualifiers = "en")
+    fun theEnglishInviteLimitMessageSaysTomorrowWhenTheWindowEndsThen() {
+        show(limitReached(LIMIT_END_TOMORROW))
+        compose
+            .onNodeWithText(
+                "The invite limit for this household is reached. " +
+                    "You can invite again tomorrow at ${timeOf(LIMIT_END_TOMORROW)}.",
+            ).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theDanishInviteLimitMessageSaysTomorrowWhenTheWindowEndsThen() {
+        show(limitReached(LIMIT_END_TOMORROW))
+        compose
+            .onNodeWithText(
+                "Husstandens grænse for invitationer er nået. " +
+                    "Du kan invitere igen i morgen kl. ${timeOf(LIMIT_END_TOMORROW)}.",
+            ).assertExists()
+    }
+
+    private fun limitReached(resetsAt: Long) =
+        live.copy(message = HouseholdMessage.InviteLimitReached, inviteLimitResetsAt = resetsAt)
 
     private fun timeOf(ms: Long): String =
         DateFormat.getTimeFormat(ApplicationProvider.getApplicationContext<Application>()).format(Date(ms))
