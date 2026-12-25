@@ -143,6 +143,7 @@ class FakeDevice:
         self.cold_start_deletes = cold_start_deletes
         self.fail_next_dump = False
         self.fail_dump_after_tap = False
+        self.refused = False
 
     TAGS = {"signin_email_button": 10, "email_signin_email": 210, "email_signin_password": 410, "email_signin_button": 610, "home": 810}
 
@@ -155,6 +156,7 @@ class FakeDevice:
                 return 1, "ERROR: null root node returned by UiTestAutomationBridge."
             tags = {"welcome": ["signin_email_button"], "email": ["email_signin_email", "email_signin_password", "email_signin_button"]}
             xml = "".join(node(t, self.TAGS[t], self.shown(t)) for t in tags.get(self.screen, [])) if self.screen != "home" or not self.owner_path else node("home", 810)
+            xml += node("", 900, "Wrong email or password") if self.refused and self.screen == "email" else ""
             return 0, f"<?xml version='1.0'?><hierarchy>{xml}</hierarchy>\nUI hierchary dumped to: /dev/tty"
         if "input tap" in joined:
             x = int(args[-2])
@@ -168,6 +170,7 @@ class FakeDevice:
                 if self.signin_deletes_marker and self.owner_path:
                     self.drop_markers()
             if tag == "email_signin_button":
+                self.refused = not self.signed_in
                 self.fail_next_dump = self.fail_dump_after_tap
             return 0, ""
         if "input text" in joined:
@@ -392,6 +395,30 @@ class LosingCharacters(FakeDevice):
         return answer
 
 
+class LosingSignInTap(MovingButton):
+    """The sign-in tap does nothing; `after` moves the button as MovingButton does (None: it never moves)."""
+
+    def __call__(self, args):
+        if args[:3] == ["shell", "input", "tap"] and int(args[3]) > 600:
+            self.calls.append(list(args))
+            return 0, ""
+        return super().__call__(args)
+
+
+class EveryOtherDumpFails(FakeDevice):
+    def __init__(self, suite):
+        super().__init__(suite)
+        self.dumps = 0
+
+    def __call__(self, args):
+        if "uiautomator" in args:
+            self.dumps += 1
+            if self.dumps % 2 == 0:
+                self.calls.append(list(args))
+                return 1, "ERROR: null root node returned by UiTestAutomationBridge."
+        return super().__call__(args)
+
+
 class SlowField(FakeDevice):
     """The typed text shows only from the third dump after it was typed."""
 
@@ -467,6 +494,20 @@ class SettledTapAndReadBack(unittest.TestCase):
         self.assertIn("the field tagged 'email_signin_password' does not hold the typed text", message)
         self.assertNotIn(self.seed.password[:-1], message)
         self.assertEqual(self.taps(device, 610), [])
+
+    def test_a_lost_sign_in_tap_is_not_reported_as_a_refused_sign_in(self):
+        for after in (None, 3):  # 3: the button moves after the two dumps that agreed, so the tap misses it
+            with self.subTest(after=after):
+                device = LosingSignInTap(self.suite, after=after)
+                message = self.failure(device)
+                self.assertIn("the tap had no effect, or the sign-in never finished", message)
+                self.assertNotIn("rejected credentials", message)
+                self.assertEqual(len([c for c in device.calls if c[:3] == ["shell", "input", "tap"] and int(c[3]) > 600]), 1)
+
+    def test_dumps_that_fail_in_between_do_not_count_as_a_move(self):
+        device = EveryOtherDumpFails(self.suite)
+        self.sign_in(device)
+        self.assertTrue(device.signed_in)
 
     def test_text_that_shows_late_is_waited_for(self):
         device = SlowField(self.suite)
