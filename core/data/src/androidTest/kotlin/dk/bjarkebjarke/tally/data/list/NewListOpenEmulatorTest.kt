@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 import kotlin.coroutines.CoroutineContext
 
 // trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
+// trace: M2-128.4.2.2
 
 /**
  * M2-128.4.2 on the emulators, with the steps of [NewListItemsEmulatorTest]: the new list the server refuses is open,
@@ -88,7 +89,7 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Milk", "Another")
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     // Neither the list nor Milk is in the phone's copy. A Save that changes nothing sends nothing.
     @Test
     fun anAddAndASaveWhileTheListIsRefusedAreThereOnceItIsSentAgain() =
@@ -102,7 +103,7 @@ class NewListOpenEmulatorTest {
             shown.untilItems("Oat milk", "Brown eggs")
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     @Test // the copy has the list again, not yet Milk
     fun aSaveWhileTheListIsSentAgainAndThePhoneIsOfflineIsThereInTheEnd() =
         openWhileRefused { id, _, answer ->
@@ -120,7 +121,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     // Milk landed as it was made; its rename and tick, held, wait for the check of the list as the connection is lost.
     @Test
     fun aSaveOverHeldChangesWhoseCheckIsOfflineWinsOverThem() =
@@ -141,7 +142,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Soy milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     // The untick read Milk's copy before the held tick was given back into it, and goes on after.
     @Test
     fun aSaveThatTakesBackATickGivenBackSinceTheCopyWasReadIsPlannedAgain() =
@@ -181,7 +182,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     // The held tick and rename alone: with no connection for the check they are sent as any change made offline.
     @Test
     fun aHeldSaveWhoseCheckIsOfflineIsSentAllTheSame() =
@@ -192,7 +193,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     // #1518: the list landed, its answer was lost; found, its items wait for read-backs of their own.
     @Test
     fun aSaveWhileTheItemOfAListFoundOnTheServerIsReadBackIsThereInTheEnd() =
@@ -205,7 +206,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     // Offline once the list was found: Milk is queued again, and in the copy without its tick, which is held.
     @Test
     fun aSaveThatTakesAHeldTickBackWhileTheItemIsQueuedAgainLeavesItUnticked() =
@@ -222,7 +223,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // trace: M2-128.4.2.2.1 SYNC-01.2
     @Test // denied with the list, and left out as the item is so already
     fun aTickAndItsUntickOfARefusedListAreNotKeptOnceItIsSentAgain() =
         madeOffline { id, _ ->
@@ -233,7 +234,7 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Milk"), have = 0)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-02.6
+    // trace: M2-128.4.2.2.1 SYNC-02.6
     @Test // one message, "3 changes could not be saved": the list, Milk and Eggs, not the Saves
     fun ofAListRefusedForGoodAnAddMadeMeanwhileIsToldOfAndASaveIsNot() =
         openWhileRefused(listens = true) { id, shown, answer ->
@@ -250,7 +251,7 @@ class NewListOpenEmulatorTest {
             assertEquals(listOf(null, milk.id, eggs).map { ItemDenial(id, it, DeniedWrite.Rejected) }, new.told)
         }
 
-    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-02.3
+    // trace: M2-128.4.2.2.1 SYNC-02.3
     @Test
     fun aSaveOfAnItemSomeoneRemovedFromAListRefusedBeforeStillSaysSo() =
         openWhileRefused { id, shown, answer ->
