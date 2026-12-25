@@ -24,10 +24,6 @@ data class OtherSide(
 ) {
     /** Nothing of theirs is left to show. */
     val isEmpty get() = changed.isEmpty() && have == null
-
-    /** What it says something about, null for the check, and the item with that. */
-    val theirs: Set<ItemField?> get() = if (have == null) changed else changed + null
-    val item get() = ItemValues(fields, have ?: false, createdAt = null)
 }
 
 /** The other side of a conflict (M3.md H3), and what the two steps of its Undo reverse (H5). */
@@ -154,7 +150,7 @@ internal fun HistoryChange.written(): Set<ItemField?> =
     }
 
 /** The value of [field]; null is the check. */
-internal operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
+private operator fun ItemValues.get(field: ItemField?): Any? = if (field == null) have else fields[field]
 
 /** This item after [change]; after a removal as it was removed. */
 internal fun ItemValues.after(change: HistoryChange): ItemValues =
