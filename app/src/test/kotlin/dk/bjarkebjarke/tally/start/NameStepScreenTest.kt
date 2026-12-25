@@ -155,4 +155,15 @@ class NameStepScreenTest {
     }
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    // trace: M2-314
+    @Test
+    @Config(qualifiers = "da")
+    fun theFieldsErrorForTalkBackIsTheLimit() {
+        show(NameStepUiState(nameError = NameError.TooLong))
+        compose
+            .onNode(
+                hasSetTextAction(),
+            ).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Brug højst 50 tegn"))
+    }
 }
