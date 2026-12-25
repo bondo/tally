@@ -259,6 +259,7 @@
     <string name="join_unusable">It has expired, was already used or was revoked. Ask someone in the household for a new link.</string>
     <string name="join_already_title">You are already in a household</string>
     <string name="join_already">Leave it first to join another.</string>
+    <string name="join_member_title">You are already a member of this household</string>
     <string name="join_needs_connection">Joining needs a connection</string>
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_read_failed">The invite could not be read</string>

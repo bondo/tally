@@ -218,6 +218,7 @@
     <string name="join_unusable">Det er udløbet, allerede brugt eller tilbagekaldt. Bed en i husstanden om et nyt link.</string>
     <string name="join_already_title">Du er allerede med i en husstand</string>
     <string name="join_already">Forlad den først for at blive medlem af en anden.</string>
+    <string name="join_member_title">Du er allerede medlem af denne husstand</string>
     <string name="join_needs_connection">Du skal have forbindelse for at blive medlem</string>
     <string name="join_failed">Du kunne ikke blive medlem. Prøv igen.</string>
     <string name="join_read_failed">Invitationen kunne ikke læses</string>
