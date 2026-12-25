@@ -655,6 +655,7 @@ def results_parts(pr, comments):
         "escalation": None,
         "accepted": accepted,
         "disputed": 0,
+        "held": {},
     }
     if not (results or rounds or progress or unparsed):
         return None, facts
@@ -790,7 +791,8 @@ def _with_history(pr, facts, history):
     M2-292). HistoryError, never no rounds, when the file holds no list for the PR.
     A question for the owner posted before the newest round is over; one of that round or after it still holds. A ROUND IN PROGRESS or
     unreadable comment can belong to the round after the last one finished before it, or to that last one (two reviewers): it is over only
-    when a later round than that is finished. Otherwise it holds the NEXT line, also when its reviewer died (fail closed)."""
+    when a later round than that is finished. Otherwise it holds the NEXT line, also when its reviewer died (fail closed); `held` then names
+    the ids of those a finished round comment followed, so the orchestrator can read them (R1-01 of #1561)."""
     found = history.get(str(pr["number"]))
     if not isinstance(found, list):
         raise HistoryError(f"{HISTORY_FILE} does not hold the comments of PR {pr['number']}: its older review rounds are not known")
@@ -798,12 +800,16 @@ def _with_history(pr, facts, history):
     read = [(c, results_parts(pr, [c])[1]) for c in comments]
     top = max((f["round"] for _, f in read if f["round"] is not None), default=0)
     live, done, start = [], 0, None  # done: the highest round finished so far; start: where the newest round's comments begin
+    markers, followed = [], 0  # the held comments with no round; followed: how many of them a finished round comment came after
     for c, f in read:
         if f["round"] is not None:
             done = max(done, f["round"])
             start = len(live) if start is None and f["round"] == top else start
-        elif (f["progress"] or f["unparsed"]) and top > done + 1:
-            continue
+            followed = len(markers)
+        elif f["progress"] or f["unparsed"]:
+            if top > done + 1:
+                continue
+            markers.append((c.get("id", "?"), f))
         live.append(c)
     older = results_parts(pr, live)[1]
     asked = results_parts(pr, live[start or 0 :])[1]["needs_owner"]
@@ -812,6 +818,7 @@ def _with_history(pr, facts, history):
         "needs_owner": list(dict.fromkeys([*facts["needs_owner"], *asked])),
         "progress": facts["progress"] or older["progress"],
         "unparsed": facts["unparsed"] or older["unparsed"],
+        "held": {kind: [cid for cid, f in markers[:followed] if f[kind]] for kind in ("progress", "unparsed")},
     }
 
 

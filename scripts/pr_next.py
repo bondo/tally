@@ -28,7 +28,8 @@ needs_owner (list), files (the PR's changed files, null if unknown), delta (revi
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
-(null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3).
+(null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3),
+held ({progress|unparsed: [comment id]}, or {}: the comments behind that flag that a finished round comment followed, named on the line).
 `above_nit` counts only findings that are not deferred; disputed counts those of them the author disputed after the reviewed round (REVIEW.md item 5).
 """
 
@@ -68,6 +69,7 @@ KEYS = (
     "escalation",
     "accepted",
     "disputed",
+    "held",
 )
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
@@ -151,14 +153,20 @@ def _open_step(f: dict[str, Any]) -> str:
     return f"fix round ({why}): {who}"
 
 
+def _held(f: dict[str, Any], kind: str) -> str:
+    """The comments to read when the `kind` flag may come from a dead reviewer's comment (R1-01 of #1561), else nothing."""
+    ids = f["held"].get(kind)
+    return f" (comment {', '.join(map(str, ids))}, a finished round comment followed it: read it)" if ids else ""
+
+
 def next_step(f: dict[str, Any]) -> str:
     """The next step of one open PR as text (no `NEXT: ` prefix)."""
     if f["needs_owner"]:
         return "owner: " + "; ".join(str(x) for x in f["needs_owner"])
     if f["progress"]:
-        return "wait: a reviewer round is in progress"
+        return "wait: a reviewer round is in progress" + _held(f, "progress")
     if f["unparsed"]:
-        return _full("a round comment cannot be read (unparsed)")
+        return _full("a round comment cannot be read (unparsed)") + _held(f, "unparsed")
     if f["round"] is None or not f["verdicts"]:
         return _full("round 1, no round comment found" if not f["reviewed"] else "no round comment on the PR, so the verdict is unknown")
     kinds = {v.split(":", 1)[-1] for v in f["verdicts"]}
