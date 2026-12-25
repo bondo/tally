@@ -17,7 +17,7 @@
 <path d="M162 794 H179" class="edge s5" data-from="M2-199.1" data-to="M2-199.3" marker-end="url(#ah5)"/>
 <path d="M308 795 H312 V778 H1035 V602 H1046" class="edge s1" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M162 519 H166 V534 H1034 V584 H1046" class="edge s0" data-from="M2-213" data-to="M2-FU" marker-end="url(#ah0)"/>
-<path d="M162 731 H166 V714 H1033 V598 H1046" class="edge s5" data-from="M2-219.1.2" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M162 731 H166 V714 H1033 V598 H1046" class="edge s5" data-from="M2-219.1.3" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M162 763 H166 V746 H1034 V600 H1046" class="edge s2" data-from="M2-219.2.1" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M162 591 H166 V618 H1029 V588 H1046" class="edge s2" data-from="M2-228" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M162 423 H166 V438 H1031 V578 H1046" class="edge s4" data-from="M2-260.1.1" data-to="M2-FU" marker-end="url(#ah4)"/>
@@ -142,7 +142,7 @@
 <path d="M1025 1179 H1031 V1120 H1046" class="edge s4 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac4)"/>
 <path d="M162 1076 H179" class="edge s5 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac5)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 427/463 done, 36 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 428/464 done, 36 open</text>
 <text x="34" y="938" class="fg h">M3 Undo, redo and a log of changes: 26/63 done, 37 open</text>
 <text x="34" y="1224" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1436" class="fg h">M6 Release: 59/64 done, 5 open</text>
@@ -178,12 +178,12 @@
 <g data-id="M2-127.2" data-state="ready"><title>M2-127.2: Dependency bump left out of M2-127: Compose BOM 2026.12.00 (ready)</title><rect x="34" y="538" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="550" r="4.5" class="ok mk-ready"/><text x="54" y="555" class="fg n">M2-127.2</text></g>
 <g data-id="M2-127.4" data-state="blocked"><title>M2-127.4: Dependency bump left out of M2-127: compose-rules detekt 0.7.0 with a matching detekt (blocked)</title><rect x="180" y="378" width="128" height="24" rx="4" class="nd-blocked"/><rect x="186" y="386" width="8" height="8" class="warn mk-blocked"/><text x="200" y="395" class="fg n">M2-127.4</text></g>
 <g data-id="M2-228" data-state="ready"><title>M2-228: Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) (ready)</title><rect x="34" y="570" width="128" height="40" rx="4" class="nd-ready"/><circle cx="44" cy="590" r="4.5" class="ok mk-ready"/><text x="54" y="595" class="fg n">M2-228</text></g>
-<g data-id="M2-128.4.2.2" data-state="ready"><title>M2-128.4.2.2: Data: the items of a refused new list stay on the open list, and can be changed, while the list … (ready)</title><rect x="34" y="622" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="634" r="4.5" class="ok mk-ready"/><text x="54" y="639" class="fg n">M2-128.4.2…</text></g>
+<g data-id="M2-128.4.2.2" data-state="review"><title>M2-128.4.2.2: Data: the items of a refused new list stay on the open list, and can be changed, while the list … (in progress)</title><rect x="34" y="622" width="128" height="24" rx="4" class="nd-review"/><polygon points="39,638 49,638 44,629" class="info mk-progress"/><text x="54" y="639" class="fg n">M2-128.4.2…</text></g>
 <g data-id="M2-269.1.1" data-state="ready"><title>M2-269.1.1: UI: the notice that some lists could not be loaded, with Try again (#1284) (ready)</title><rect x="34" y="654" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="666" r="4.5" class="ok mk-ready"/><text x="54" y="671" class="fg n">M2-269.1.1</text></g>
 <g data-id="M2-199.1" data-state="ready"><title>M2-199.1: Data: archive a list and bring it back (ready)</title><rect x="34" y="782" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="794" r="4.5" class="ok mk-ready"/><text x="54" y="799" class="fg n">M2-199.1</text></g>
 <g data-id="M2-199.3" data-state="blocked"><title>M2-199.3: UI: Archive, the Archived row with its screen, and Bring back (blocked)</title><rect x="180" y="782" width="128" height="24" rx="4" class="nd-blocked"/><rect x="186" y="790" width="8" height="8" class="warn mk-blocked"/><text x="200" y="799" class="fg n">M2-199.3</text></g>
 <g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="686" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="698" r="4.5" class="ok mk-ready"/><text x="54" y="703" class="fg n">M2-99.1</text></g>
-<g data-id="M2-219.1.2" data-state="review"><title>M2-219.1.2: Tooling: approve_facts.py proves test-first kind 3 with the deleted tests (in progress)</title><rect x="34" y="718" width="128" height="24" rx="4" class="nd-review"/><polygon points="39,734 49,734 44,725" class="info mk-progress"/><text x="54" y="735" class="fg n">M2-219.1.2</text></g>
+<g data-id="M2-219.1.3" data-state="ready"><title>M2-219.1.3: Tooling: approve_facts.py follows helpers and private fakes in a deleted test (ready)</title><rect x="34" y="718" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="730" r="4.5" class="ok mk-ready"/><text x="54" y="735" class="fg n">M2-219.1.3</text></g>
 <g data-id="M2-219.2.1" data-state="ready"><title>M2-219.2.1: Tooling: approve_facts.py closes the gaps of test-first kind 1 (ready)</title><rect x="34" y="750" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="762" r="4.5" class="ok mk-ready"/><text x="54" y="767" class="fg n">M2-219.2.1</text></g>
 <g data-id="M3-O5" data-state="owner"><title>M3-O5: One console setting: stop indexing the history fields Tally never searches (owner to-do)</title><rect x="468" y="1064" width="128" height="24" rx="4" class="nd-owner"/><polygon points="473,1076 478,1071 483,1076 478,1081" class="bad mk-owner"/><text x="488" y="1081" class="fg n">M3-O5</text></g>
 <g data-id="M3-O6" data-state="owner"><title>M3-O6: Raise the minimum app version to the build that can share and delete lists with a history (owner to-do)</title><rect x="897" y="1166" width="128" height="24" rx="4" class="nd-owner"/><polygon points="902,1178 907,1173 912,1178 907,1183" class="bad mk-owner"/><text x="917" y="1183" class="fg n">M3-O6</text></g>
@@ -288,5 +288,5 @@
 <text x="24" y="2000" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2020" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2040" class="muted s">76 transitive arrows hidden.</text>
-<text x="24" y="2060" class="muted s">Also not drawn: 719 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2060" class="muted s">Also not drawn: 720 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 427/463 (92%) | 36 |
+| M2 | Inventory lists | 428/464 (92%) | 36 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 427/463 done (92%), 36 open.
+**Progress:** 428/464 done (92%), 36 open.
 
 ### Tasks
 
@@ -923,7 +923,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | done | M2-128.4.1 | implementer |  |
 | M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | done | M2-128.4.2 | implementer |  |
-| M2-128.4.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be changed, while the list … | ready | M2-128.4.2 | implementer |  |
+| M2-128.4.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be changed, while the list … | in progress | M2-128.4.2 | implementer | [#1568](https://github.com/bondo/tally/issues/1568) |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
@@ -961,7 +961,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219 | Tooling&#58; four kinds of commit need no test-first exception | done | none | implementer |  |
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
 | M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 for deleted code files | done | M2-219.1 | implementer |  |
-| M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | in progress | M2-219.1.1 | implementer | [#1556](https://github.com/bondo/tally/issues/1556) |
+| M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | done | M2-219.1.1 | implementer |  |
+| M2-219.1.3 | Tooling&#58; approve_facts.py follows helpers and private fakes in a deleted test | ready | M2-219.1.2 | implementer |  |
 | M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 | done | M2-219.1.1 | implementer |  |
 | M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | ready | M2-219.2 | implementer |  |
 
@@ -1000,12 +1001,12 @@ flowchart LR
     n26["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n28["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n29["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n29["M2-128.4.2.2 Data: the items of a refused new list… (in progress)"]:::progress
     n30["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
     n31["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
     n32["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n34["M2-219.1.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n34["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
     n35["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
     n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
@@ -1625,7 +1626,7 @@ flowchart LR
 |---|---|---|
 | Class A | 87 | 26 |
 | Class B | 60 | 12 |
-| Class C | 75 | 106 |
+| Class C | 76 | 106 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
