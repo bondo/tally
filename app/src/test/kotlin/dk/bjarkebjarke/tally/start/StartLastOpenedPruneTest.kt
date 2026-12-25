@@ -33,7 +33,7 @@ class StartLastOpenedPruneTest {
         object : Lists by FakeLists("me") {
             override suspend fun finishDeletes(): FinishedDeletes = awaitCancellation()
         }
-    private val start = StartListDeletes(lists, prune, scope)
+    private val start = StartListDeletes(lists, prune, noneLost(), scope)
 
     /** A resume that ends unanswered (M2-173), so each later home runs it again; [resumes] counts the runs. */
     private val unanswered =
@@ -71,7 +71,7 @@ class StartLastOpenedPruneTest {
                 override suspend fun finishDeletes() =
                     FinishedDeletes(emptyMap(), answered = true).also { resumed = true }
             }
-        StartListDeletes(resuming, prune, scope).shown(StartUiState.Ready(StartStep.Home))
+        StartListDeletes(resuming, prune, noneLost(), scope).shown(StartUiState.Ready(StartStep.Home))
         scope.runCurrent()
         resumed shouldBe true
     }
@@ -92,7 +92,7 @@ class StartLastOpenedPruneTest {
     // trace: M2-173
     @Test
     fun aResumeThatRunsAgainStartsNoSecondPruneAndASignOutStillEndsTheFirst() {
-        val start = StartListDeletes(unanswered, prune, scope)
+        val start = StartListDeletes(unanswered, prune, noneLost(), scope)
         repeat(2) {
             start.shown(StartUiState.Ready(StartStep.Home))
             scope.runCurrent()
@@ -111,7 +111,7 @@ class StartLastOpenedPruneTest {
     // trace: M2-173
     @Test
     fun aResumeThatRunsAgainAfterThePruneEndedDoesNotPruneAgain() {
-        val start = StartListDeletes(unanswered, prune, scope)
+        val start = StartListDeletes(unanswered, prune, noneLost(), scope)
         server.answer = setOf("kept", "gone")
         start.shown(StartUiState.Ready(StartStep.Home))
         scope.runCurrent()
