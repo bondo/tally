@@ -41,7 +41,7 @@ Donut = tuple[str, str, list[Slice]]  # id, title, slices
 
 
 def _label(text: str, n: int) -> str:
-    return str(status_visual.label(text, n))  # type: ignore[no-untyped-call]  # justified: status_visual is not typed yet
+    return str(status_visual.label(text, n))
 
 
 def slice_degrees(counts: list[int]) -> list[int]:
