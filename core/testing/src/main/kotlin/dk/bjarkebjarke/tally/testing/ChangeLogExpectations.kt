@@ -18,6 +18,9 @@ internal const val LIST = "l1"
 internal const val PART = ChangeLog.PAGE / 4
 private const val WAIT_MS = 10_000L
 
+/** How the tests that tick and untick by turns tell of change [i]. */
+internal fun ticked(i: Int) = if (i % 2 == 0) "Checked" else "Unchecked"
+
 internal fun item(name: String) = ItemValues(ItemFields(name, null, null), false, null)
 
 internal fun expect(
@@ -49,15 +52,28 @@ internal suspend fun OpenChangeLog.shows(vararg expected: String) = showsAll(exp
 internal suspend fun OpenChangeLog.showsAll(wanted: List<String>) {
     var last: List<String>? = null
     val met = withTimeoutOrNull(WAIT_MS) { lines.first { text -> told(text).also { last = it } == wanted } }
-    expect(met != null || last == wanted) { "shows $last, not $wanted" }
+    expect(met != null) { "shows $last, not $wanted" }
 }
 
 private fun told(text: LogText?): List<String>? =
     text?.rows?.mapNotNull { row ->
         when (row) {
-            is LogRow.Day -> null
-            is LogRow.OnlyYou -> "only you"
-            is LogRow.Single -> "${name(row.who)} ${words(row.line.what)}" + if (row.line.at == null) " unsent" else ""
+            is LogRow.Day -> {
+                "not sent".takeIf { row.date == null }
+            }
+
+            is LogRow.OnlyYou -> {
+                "only you"
+            }
+
+            is LogRow.Single -> {
+                listOfNotNull(
+                    name(row.who),
+                    words(row.line.what),
+                    row.line.mark?.name,
+                    "unsent".takeIf { row.line.at == null },
+                ).joinToString(" ")
+            }
         }
     }
 
@@ -73,7 +89,7 @@ private fun words(what: LineWhat) =
         is LineWhat.Added -> "Added ${what.item.fields.name}"
         is LineWhat.PutBack -> "PutBack ${what.item.fields.name}"
         is LineWhat.Removed -> "Removed ${what.name}"
-        is LineWhat.Checked -> "Checked ${what.name}"
+        is LineWhat.Checked -> "${if (what.have) "Checked" else "Unchecked"} ${what.name}"
         is LineWhat.Renamed -> "Renamed ${what.from}>${what.to}"
         is LineWhat.Changed -> "Changed ${what.name}"
         is LineWhat.ListRenamed -> "ListRenamed ${what.from}>${what.to}"

@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.LoggedChange
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
 import dk.bjarkebjarke.tally.domain.list.OpenChangeLog
 import dk.bjarkebjarke.tally.domain.list.ReadLog
+import dk.bjarkebjarke.tally.domain.list.StepMark
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -74,8 +75,9 @@ class FakeChangeLogs(
         uid: String,
         what: LoggedWhat,
         itemName: String?,
+        mark: StepMark?,
     ) {
-        add(uid, clock.now(), what, itemName)
+        add(uid, clock.now(), what, itemName, mark)
     }
 
     override suspend fun unsent(
@@ -115,9 +117,10 @@ class FakeChangeLogs(
         at: Instant?,
         what: LoggedWhat,
         itemName: String?,
+        mark: StepMark? = null,
     ): String {
         val id = clock.id()
-        server.update { it.copy(written = it.written + Written(uid, LogEntry(id, at, what, itemName))) }
+        server.update { it.copy(written = it.written + Written(uid, LogEntry(id, at, what, itemName, mark))) }
         return id
     }
 

@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.testing
 
 import dk.bjarkebjarke.tally.domain.list.ChangeLogs
 import dk.bjarkebjarke.tally.domain.list.LoggedWhat
+import dk.bjarkebjarke.tally.domain.list.StepMark
 
 /**
  * One list and its logs, as the contract of [ChangeLogs] needs them: of the fake, or of Firestore on the emulators
@@ -27,11 +28,12 @@ interface ChangeLogWorld {
     /** The list is now of a newer version: read-only here (LIST-01.8). */
     suspend fun readOnly()
 
-    /** A change of [uid], confirmed by the server, later than every one before. */
+    /** A change of [uid], confirmed by the server, later than every one before; [mark]: an Undo or a Redo. */
     suspend fun write(
         uid: String,
         what: LoggedWhat,
         itemName: String?,
+        mark: StepMark? = null,
     )
 
     /** A change [uid]'s offline phone holds. */
@@ -52,6 +54,7 @@ interface ChangeLogWorld {
         fail: Boolean,
     )
 
+    /** Both bring the phone online, which sends what it holds. */
     interface Unsent {
         suspend fun send()
 
