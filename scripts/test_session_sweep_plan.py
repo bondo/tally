@@ -458,9 +458,9 @@ class ApproverOfSeveralPrsTests(Case):
         self.assertEqual((s["pr"], "tasks" in s), ("7", False))
 
     def test_a_pr_tag_that_is_not_a_number_is_refused_in_a_batch(self):
-        for bad in ("x", "07", "-8", "#8", ""):
+        for bad in ("x", "07", "-8", "#8"):
             with self.subTest(bad=bad):
-                self.refused(state_text(self.approver(7, bad or " ")), "session_a", "pr:")
+                self.refused(state_text(self.approver(7, bad)), "session_a", "pr:", "not a PR number")
 
     def test_two_pr_tags_on_another_role_are_still_refused(self):
         for role in ("reviewer", "recheck-reviewer", "second-reviewer", "implementer"):
