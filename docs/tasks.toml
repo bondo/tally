@@ -5501,8 +5501,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
-depends_on = ["M3-14"]
-notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once it is recorded by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The orchestrator asks for the approval. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only"
+depends_on = ["M3-14", "M3-O10"]
+notes = "From R1-01 of PR 1618. The words on the history of a list in docs/privacy sections 2, 3 and 7 (M3-14) are published marked as awaiting approval. The approval is of the words, as for My order (M2-O5): a merge approval of a docs/privacy change is not one (as MO-04.1). Once M3-O10 records it by a comment id, this row cites it, removes the mark from the header and footer of both files and dates the words there. The owner is asked in M3-O10. M3-15.1 waits for this row, so no build writes a history under unapproved words. Docs only"
 
 [[task]]
 id = "M3-15"
@@ -7112,6 +7112,16 @@ notes = "docs/FOLLOW-UPS.md section 8"
 # * A planning PR adds its milestone's rows (numbered above its existing ids) in that milestone's section above.
 # Rows here sort after the rows above, by id. A status or notes edit stays where the row is. Burn-down rows stay above.
 # slot 0
+
+[[task]]
+id = "M3-O10"
+title = "Approve the words on the history of a list in the privacy text (M3-14), or say what to change"
+milestone = "M3"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M3-14"]
+notes = "The words on the history of a list in docs/privacy sections 2, 3 and 7, en and da. Record the decision by comment id; M3-14.1 then removes the awaiting-approval mark and dates header and footer. Before M3-15.1. The orchestrator creates the issue (4.5)"
 
 [[task]]
 id = "M2-260"

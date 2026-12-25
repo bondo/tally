@@ -157,9 +157,9 @@ Firebase. Tally uses the result only for this check.
 - If you are the last member, the household is deleted too.
 - The history of the lists you created is deleted with them. A long history takes days to delete, because of the limits
   of the service that stores it. Meanwhile the lists are hidden from everyone. The deletion only goes on when you open
-  Tally again on the same phone on a later day (after a reinstall or on another phone you must choose **Delete account**
-  again); until it is finished, the rest of the history and your account are still stored. On the last day you sign in
-  once more, and then your account is deleted.
+  Tally again on the same phone on a later day (after signing out, after a reinstall or on another phone you must choose
+  **Delete account** again); until it is finished, the rest of the history and your account are still stored. On the
+  last day you sign in once more, and then your account is deleted.
 - What you did on other people's lists **stays in their history, without your name, also after you delete your
   account**, until the list is deleted. The same happens when you leave the household, are removed, or a list stops
   being shared with you. Your name is gone from the log at once. When you delete your account in the app, the app
