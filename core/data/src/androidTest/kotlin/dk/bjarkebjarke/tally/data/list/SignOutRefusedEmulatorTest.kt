@@ -94,28 +94,19 @@ class SignOutRefusedEmulatorTest {
         }
 
     @Test
-    fun whileARefusedDeleteIsCheckedSignOutAsksAndSignsOutOnceItIsSent() {
-        val check = TaskCompletionSource<Unit>()
-        val items =
-            itemsWith(
-                CommitSeams({ db, list, item -> check.task.onSuccessTask { session.serverView(db, list, item) } }),
-            )
-        deletedMeanwhileTicked(items) { id ->
-            db.enableNetwork().await()
-            assertAsks()
-            check.setResult(Unit)
-            assertSignedOut()
-            assertServerHas(id)
-        }
-    }
+    fun whileARefusedDeleteIsCheckedSignOutAsksAndSignsOutOnceItIsSent() =
+        asksUntil { done -> CommitSeams({ db, list, id -> done.onSuccessTask { session.serverView(db, list, id) } }) }
 
     @Test // Firestore had the refusal, the phone's code not yet: nothing is checked so far
-    fun aRefusalThePhoneHasNotFollowedYetMakesSignOutAsk() {
-        val answer = TaskCompletionSource<Unit>()
-        deletedMeanwhileTicked(itemsWith(CommitSeams(gate = { answer.task }))) { id ->
+    fun aRefusalThePhoneHasNotFollowedYetMakesSignOutAsk() = asksUntil { done -> CommitSeams(gate = { done }) }
+
+    /** Signing out after a refused delete asks until the task that [seams] waits for is done, then signs out. */
+    private fun asksUntil(seams: (Task<Unit>) -> CommitSeams) {
+        val done = TaskCompletionSource<Unit>()
+        deletedMeanwhileTicked(itemsWith(seams(done.task))) { id ->
             db.enableNetwork().await()
             assertAsks()
-            answer.setResult(Unit)
+            done.setResult(Unit)
             assertSignedOut()
             assertServerHas(id)
         }

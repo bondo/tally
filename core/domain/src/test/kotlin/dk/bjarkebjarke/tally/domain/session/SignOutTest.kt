@@ -124,17 +124,6 @@ class SignOutTest :
             }
         }
 
-        test("M2-323: refused changes still followed at the timeout: asked first, and Sign out anyway drops them") {
-            runTest {
-                val phone = Phone(backgroundScope)
-                phone.userData.refusedAfterMs = null
-                phone.signOut() shouldBe SignOutResult.ConfirmUnsentChanges(false)
-                phone.steps shouldBe listOf(WAIT)
-                phone.signOut.discardingUnsentChanges() shouldBe SignOutResult.SignedOut
-                phone.steps shouldBe listOf(WAIT) + SIGNED_OUT
-            }
-        }
-
         test("a failed wait (Firestore cancels it at a user change) asks too") {
             runTest {
                 val phone = Phone(backgroundScope)

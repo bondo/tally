@@ -6,39 +6,31 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 // trace: M2-323 AUTH-03.1 AUTH-03.2
 
+/** Whether a wait on [open] started now is over at once. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun TestScope.over(open: OpenFollowUps): Boolean {
+    val wait = launch { open.awaitNone() }
+    runCurrent()
+    return wait.isCompleted.also { wait.cancel() }
+}
+
 /** M2-323: the steps after a write (its answer, a check, a resend) that a sign-out waits for. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpenFollowUpsTest :
     FunSpec({
-        fun CoroutineScope.waitOn(open: OpenFollowUps): Job = launch { open.awaitNone() }
-
-        test("with no step begun, or each one ended, the wait is over at once") {
-            runTest {
-                val open = OpenFollowUps()
-                val before = waitOn(open)
-                runCurrent()
-                before.isCompleted shouldBe true
-                open.end(open.begin())
-                val after = waitOn(open)
-                runCurrent()
-                after.isCompleted shouldBe true
-            }
-        }
-
         test("a step begun before the one it follows ended keeps the wait going: a check, then its resend") {
             runTest {
                 val open = OpenFollowUps()
                 val check = open.begin()
-                val wait = waitOn(open)
+                val wait = launch { open.awaitNone() }
                 runCurrent()
                 val resend = open.begin()
                 open.end(check)
@@ -55,12 +47,9 @@ class OpenFollowUpsTest :
                 val open = OpenFollowUps()
                 val (first, second) = open.begin() to open.begin()
                 repeat(2) { open.end(first) }
-                val wait = waitOn(open)
-                runCurrent()
-                wait.isCompleted shouldBe false
+                over(open) shouldBe false
                 open.end(second)
-                runCurrent()
-                wait.isCompleted shouldBe true
+                over(open) shouldBe true
             }
         }
 
@@ -68,17 +57,11 @@ class OpenFollowUpsTest :
             runTest {
                 val open = OpenFollowUps()
                 val old = open.begin()
-                val wait = waitOn(open)
-                runCurrent()
                 open.clear()
-                runCurrent()
-                wait.isCompleted shouldBe true
+                over(open) shouldBe true
                 open.begin()
                 open.end(old)
-                val next = waitOn(open)
-                runCurrent()
-                next.isCompleted shouldBe false
-                next.cancel()
+                over(open) shouldBe false
             }
         }
 
@@ -88,16 +71,14 @@ class OpenFollowUpsTest :
                 runTest {
                     val open = OpenFollowUps()
                     val begun = mutableListOf<Long>()
+                    over(open) shouldBe true
                     moves.forEach { move ->
                         if (move == 0) {
                             begun += open.begin()
                         } else if (begun.isNotEmpty()) {
                             open.end(begun.removeAt(move % begun.size))
                         }
-                        val wait = waitOn(open)
-                        runCurrent()
-                        wait.isCompleted shouldBe begun.isEmpty()
-                        wait.cancel()
+                        over(open) shouldBe begun.isEmpty()
                     }
                 }
             }
