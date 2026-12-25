@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 428/464 (92%) | 36 |
+| M2 | Inventory lists | 429/465 (92%) | 36 |
 | M3 | Undo, redo and a log of changes | 27/63 (42%) | 36 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 428/464 done (92%), 36 open.
+**Progress:** 429/465 done (92%), 36 open.
 
 ### Tasks
 
@@ -759,7 +759,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-132 | The crash-report choice ends at sign-out and account deletion (review P-02) | done | none | implementer |  |
 | M2-132.1 | Privacy text says the crash-report choice ends when you are signed out (docs) | done | M2-132 | implementer |  |
 | M2-182 | Rules compat suite&#58; the rarer forms and writes at a limit (#1281, #1282) | done | M2-150 | implementer |  |
-| M2-293 | Tooling&#58; one command shows which ready PRs share files with main and with each other | parked | none | implementer | [#1560](https://github.com/bondo/tally/issues/1560) |
+| M2-293 | Tooling&#58; one command shows which ready PRs share files with main and with each other | done | none | implementer |  |
+| M2-293.2 | Tooling&#58; pr_overlap.py prints the merge order with the fewest updates, and the orchestrator card… | ready | M2-293 | implementer |  |
 | M2-233 | The lists show without a tap after a new email account is verified | done | none | implementer |  |
 | M2-213 | One general message at the next start when changes were refused after a restart (review D-03) | in progress | M2-128, M2-213.1, M2-213.2, M2-213.3, MO-O25 | implementer | [#1496](https://github.com/bondo/tally/issues/1496) |
 | M2-213.1 | Domain half of M2-213&#58; keep what the server has not answered, and tell at the next start what … | done | M2-128 | implementer |  |
@@ -993,7 +994,7 @@ flowchart LR
     n18["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::blocked
     n19["M2-270.10 UI: drag an item by its handle (blocked)"]:::blocked
     n20["M2-281 Fix the cause of the flaky release-smo… (ready)"]:::ready
-    n21["M2-293 Tooling: one command shows which re… (parked)"]:::parked
+    n21["M2-293.2 Tooling: pr_overlap.py prints the merg… (ready)"]:::ready
     n22["M2-213 One general message at the next start … (in progress)"]:::progress
     n23["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
     n24["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
@@ -1035,6 +1036,7 @@ flowchart LR
     n18 --> n6
     n19 --> n6
     n20 --> n6
+    n21 --> n6
     n22 --> n6
     n25 --> n6
     n26 --> n6
@@ -1624,7 +1626,7 @@ flowchart LR
 |---|---|---|
 | Class A | 87 | 26 |
 | Class B | 60 | 12 |
-| Class C | 76 | 106 |
+| Class C | 77 | 106 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
@@ -1661,12 +1663,11 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1560](https://github.com/bondo/tally/issues/1560): M2-293&#58; one command shows which ready PRs share files with main and with each other
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +27
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +28
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
