@@ -158,7 +158,7 @@ test("every allow statement of the block requires signedIn()", () => {
 });
 
 describe("reading a log", () => {
-    // On the list and the log alone (H15), so also after leaving, here with the household gone too.
+    // On the log alone, so also after leaving, here with the household gone too.
     test("verified only: my own open log whole, newest first, without a range; not once closed", async () => {
         await seed({ [`households/${HOME}`]: { deleted: true } });
         for (const [name, who] of Object.entries({ [OLD]: bob, [RITA]: rita })) {
@@ -445,6 +445,7 @@ describe("closing a log (H9)", () => {
         expect(await stored(log(OLD))).toMatchObject({ uid: null, since: at(-1000) });
         expect(numbers(await inOrder(alice.verified, OLD).get())).toEqual([1, 2, 3, 4]);
         await env.withSecurityRulesDisabled((a) => a.firestore().doc(`lists/${LIST}`).delete());
+        await assertSucceeds(changes(rita.verified, RITA).get()); // no read of the list either
         await h.verifiedOnly(rita, (db) => close(db, RITA));
     });
 
@@ -592,8 +593,8 @@ describe("the try on a real project (M3-O8, M3-07): history-try.rules and histor
         ],
         [
             "a member's own log needs a range too",
-            "|| get(logDoc(lid, log)).data.uid == request.auth.uid",
-            "",
+            "get(logDoc(lid, log)).data.uid == request.auth.uid || readsEntry",
+            "readsEntry",
             ["my own log, a member's, without a range"],
         ],
     ])(
