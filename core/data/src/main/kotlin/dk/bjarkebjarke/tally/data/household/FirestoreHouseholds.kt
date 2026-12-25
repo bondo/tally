@@ -68,7 +68,8 @@ class FirestoreHouseholds(
      * (P1) with the `displayName` copied from `users/{uid}.name` (P9), and `users/{uid}` set to it (the one-household
      * check), as [membershipRefusal] allows. What the phone has queued is sent first
      * ([FirestoreSession.queuedSent]): the name of the name step can still be on its way (M2-228). A create that is not
-     * made logs why (M2-228, #1453): the screen says only that it failed.
+     * made logs why (M2-228, #1453): the screen says only that it failed. One whose answer was lost is run again by
+     * Firestore and finds the user in this very household: it is made (M2-315).
      */
     override suspend fun create(name: String): Membership {
         val uid = auth.currentUser?.uid
@@ -79,8 +80,10 @@ class FirestoreHouseholds(
         val db = session.firestore()
         return try {
             val household = db.collection(HOUSEHOLDS).document()
+            val created = Membership.Member(household.id)
             val unsent: () -> Unit = { Log.w(LOG_TAG, "create household: queued writes not sent") }
             userTransaction(db, uid, unsent) { tx, user ->
+                if (user.stringOrNull(HOUSEHOLD_ID) == household.id) return@userTransaction created
                 val refusal = membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name"))
                 refusal?.also { Log.w(LOG_TAG, "create household: refused before writing: $it") } ?: run {
                     val displayName = checkNotNull(user.stringOrNull("name"))
@@ -90,7 +93,7 @@ class FirestoreHouseholds(
                         HouseholdPayloads.ownerMember(displayName).toFirestore(),
                     )
                     tx.update(user.reference, UserPayloads.userHousehold(household.id).toFirestore())
-                    Membership.Member(household.id)
+                    created
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
@@ -158,7 +161,9 @@ class FirestoreHouseholds(
      * copied from `users/{uid}.name` (P9), the invite's delete (single use), and `users/{uid}` set to its household
      * (the one-household check), as [membershipRefusal] allows. The rules deny it for an expired, used, revoked or
      * never-made invite, one whose creator left, and under a tombstone: then nothing was written. What the phone has
-     * queued is sent first, as before a [create].
+     * queued is sent first, as before a [create]. A user already in the invite's household, with a member doc there,
+     * has joined, and nothing is written: Firestore runs a join whose answer was lost again (M2-315). Without that doc
+     * the `householdId` is one a removal left.
      */
     override suspend fun join(code: String): Membership {
         val uid = auth.currentUser?.uid
@@ -175,17 +180,18 @@ class FirestoreHouseholds(
     ): Membership {
         val db = session.firestore()
         val householdId = Invites.householdId(code)
+        val joined = Membership.Member(householdId)
         return try {
             userTransaction(db, uid) { tx, user ->
-                membershipRefusal(user.stringOrNull(HOUSEHOLD_ID), user.stringOrNull("name")) ?: run {
+                val current = user.stringOrNull(HOUSEHOLD_ID)
+                val member = db.document(memberPath(householdId, uid))
+                if (current == householdId && tx.get(member).exists()) return@userTransaction joined
+                membershipRefusal(current, user.stringOrNull("name")) ?: run {
                     val displayName = checkNotNull(user.stringOrNull("name"))
-                    tx.set(
-                        db.document("$HOUSEHOLDS/$householdId/members/$uid"),
-                        HouseholdPayloads.joinMember(displayName, code).toFirestore(),
-                    )
+                    tx.set(member, HouseholdPayloads.joinMember(displayName, code).toFirestore())
                     tx.delete(db.document("$INVITES/$code"))
                     tx.update(user.reference, UserPayloads.userHousehold(householdId).toFirestore())
-                    Membership.Member(householdId)
+                    joined
                 }
             }
         } catch (expected: FirebaseFirestoreException) {
