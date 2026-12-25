@@ -78,7 +78,7 @@ class Pr:
     head: str
     changes: Changes  # its own, since its merge base with main
     shared: tuple[str, ...]  # with main's changes since that merge base
-    many: int  # main's files since then when the compare API could not list them all (merge_ready then refuses), else 0
+    many: int  # main's files since then (a rename is one, as for the compare API) when merge_ready.py refuses for their number, else 0
     tree: str | None  # main with this PR merged, None on a conflict
 
 
@@ -113,20 +113,21 @@ def read_pr(git: Git, main_sha: str, number: int, head: str) -> Pr:
     base = git.run("merge-base", main_sha, head).strip()
     changes, since = git.changes(base, head), git.changes(base, main_sha)
     tree = git.merged(main_sha, head)
-    many = len(since) if len(since) >= merge_ready.COMPARE_FILES_CAP else 0
+    files = git.run("diff", "--name-only", "-z", "-M", base, main_sha).count("\0")
+    many = files if files >= merge_ready.COMPARE_FILES_CAP else 0
     return Pr(number, head, changes, counted(changes, since, tree is None), many, tree)
 
 
 def overlapping(git: Git, main_sha: str, prs: list[Pr]) -> Pairs:
     pairs: Pairs = {}
     for a, b in itertools.combinations(prs, 2):
-        conflict = False
-        if a.tree is not None and b.tree is not None:  # a conflict with main would show up as one of the pair
-            # a commit no ref points to: main plus the first PR, so the second is merged as it would be after the first
+        conflict, unchecked = False, a.tree is None or b.tree is None  # a conflict with main would show up as one of the pair
+        if a.tree is not None and b.tree is not None:
+            # a commit no ref points to: main plus the first PR, squashed as merge_ready.py merges it, so main is its only parent
             who = {f"GIT_{role}_{what}": "pr_overlap" for role in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
-            after = git.run("commit-tree", a.tree, "-p", main_sha, "-p", a.head, "-m", "pr_overlap", env=who).strip()
+            after = git.run("commit-tree", a.tree, "-p", main_sha, "-m", "pr_overlap", env=who).strip()
             conflict = git.merged(after, b.head) is None
-        shared = counted(a.changes, b.changes, conflict)
+        shared = counted(a.changes, b.changes, conflict or unchecked)  # unchecked: nothing says git can merge the documents
         if shared or conflict:
             pairs[frozenset((a.number, b.number))] = (shared, conflict)
     return pairs
@@ -145,14 +146,14 @@ def shown(files: tuple[str, ...]) -> str:
 
 def main_line(pr: Pr) -> str:
     parts = (["CONFLICT"] if pr.tree is None else []) + ([shown(pr.shared)] if pr.shared else [])
-    many = f"; main changed {pr.many} files or more since its base" if pr.many else ""
+    many = f"; main changed {pr.many} files since its base, merge_ready.py takes under {merge_ready.COMPARE_FILES_CAP}" if pr.many else ""
     return f"#{pr.number} @{pr.head[:7]}: {', '.join(parts) or 'none'}{many}"
 
 
 def pair_line(numbers: list[int], shared: tuple[str, ...], conflict: bool, broken: set[int]) -> str:
     text = ", ".join((["CONFLICT"] if conflict else []) + ([f"share {shown(shared)}"] if shared else []))
     if unchecked := broken.intersection(numbers):
-        text += f" (not merge-checked: {listed(unchecked)} conflicts with main)"
+        text += f" (not merge-checked: {listed(unchecked)} conflict{'s' if len(unchecked) == 1 else ''} with main)"
     return f"#{numbers[0]} #{numbers[1]}: {text}"
 
 
@@ -177,12 +178,14 @@ def main(argv: list[str], api: Any = None, cwd: Path | None = None, out: TextIO 
     api = api or merge_ready.GhApi()
     try:
         repo = repo or repo_slug.resolve(owner=merge_ready.OWNER)
-        main_sha = ((api.get(f"repos/{repo}/git/ref/heads/{merge_ready.BASE}") or {}).get("object") or {}).get("sha")
+        ref = api.get(f"repos/{repo}/git/ref/heads/{merge_ready.BASE}")
+        target = ref.get("object") if isinstance(ref, dict) else None
+        main_sha = target.get("sha") if isinstance(target, dict) else None
         if not isinstance(main_sha, str) or not merge_ready.SHA_RE.fullmatch(main_sha):
             raise OverlapError(f"the tip of {merge_ready.BASE} cannot be read from the API")
         pulls = gh_pages.fetch(api._gh, f"repos/{repo}/pulls?state=open&base={merge_ready.BASE}")  # noqa: SLF001  # justified: the one raw gh call GhApi offers
         text = report(Git(cwd or HERE.parent), main_sha, ready_prs(pulls))
-    except (OverlapError, merge_ready.ApiError, gh_pages.PageError, repo_slug.RepoSlugError) as e:
+    except (OverlapError, merge_ready.ApiError, gh_pages.PageError, repo_slug.RepoSlugError, OSError, ValueError) as e:  # no gh, not JSON
         print(f"PROBLEM: {e}", file=err)
         return 1
     out.write(text)
