@@ -462,6 +462,11 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "@Before fun setUp() { subject = Old() }",
             "private class Fake : Port {\n    override fun send() = Unit\n}",
             "private data class Row(val n: Int)",
+            "private enum class Step { A }",
+            "private annotation class Mark",
+            "private fun <T : Any> make(o: x.Old, t: List<T>): x.Old = o",
+            "private var last: x.Old? = null",
+            "private val (a, b) = Old().pair()",
             "private fun Old.state() = 1",
             "@Test fun w() { when (n) { 1 -> Old() } }",
             "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
@@ -519,8 +524,18 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
         cases = [(body, old_test(other(body))) for body in bodies]
         declared = ("private class Old", "private fun Old() = Kept()", "private fun <T> Old(x: T) = x", "fun a(Old: Kept) {}")
         declared += ("private fun <Old> same() = 1", "var x = 1\n set(Old) {}")
+        declared += (  # R1-03 of #1556: an extension with a deleted name
+            "private fun Kept.Old() = go()",
+            "private fun x.Kept<List<Int>>?.Old() = go()",
+            "private fun <T : Any> T.Old() = go()",
+            "private fun <T : (Int) -> Kept> T.Old() = go()",
+            "private fun (() -> Kept).Old() = go()",
+            "private val Kept.Old get() = go()",
+            other("fun Kept.Old() = go(); Old()"),
+        )
         cases += [(member, old_test(member)) for member in declared]
         self.refused("a way the script cannot read", cases)
+        self.refused("a declaration the script cannot read", [("an annotated receiver", old_test("private fun @Config Kept.Old() = go()"))])
 
     def test_an_import_that_gives_a_deleted_name_to_something_else_fails(self):
         # R1-02 of #1556: what may stand before an import hides none
