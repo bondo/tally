@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 413/459 (89%) | 46 |
+| M2 | Inventory lists | 414/459 (90%) | 45 |
 | M3 | Undo, redo and a log of changes | 23/63 (36%) | 40 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 413/459 done (89%), 46 open.
+**Progress:** 414/459 done (90%), 45 open.
 
 ### Tasks
 
@@ -870,7 +870,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | done | M2-207 | implementer |  |
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
 | M2-207.3 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… | done | M2-207.1 | implementer |  |
-| M2-207.4 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the Gradle ga… | in progress | M2-207.3 | implementer | [#1543](https://github.com/bondo/tally/issues/1543) |
+| M2-207.4 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the Gradle ga… | done | M2-207.3 | implementer |  |
 | M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | done | M2-197.2 | implementer |  |
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | done | M2-197, M2-197.1.1, M2-197.1.2, M2-197.1.3 | implementer |  |
 | M2-197.1.1 | Domain&#58; pinned lists come first in both orders | done | M2-197 | implementer |  |
@@ -998,26 +998,25 @@ flowchart LR
     n28["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
     n29["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
     n30["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
-    n31["M2-207.4 Tooling: a PR that changes only mypy.i… (in progress)"]:::progress
-    n32["M2-197.4 UI: the pin on a pinned list's row (in progress)"]:::progress
-    n33["M2-197.5 UI: Pin and Unpin in the open list's m… (blocked)"]:::blocked
-    n34["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n35["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
-    n36["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n37["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n38["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n39["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n40["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
-    n41["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
-    n42["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n43["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n44["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n45["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
-    n46["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n47["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n48["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n31["M2-197.4 UI: the pin on a pinned list's row (in progress)"]:::progress
+    n32["M2-197.5 UI: Pin and Unpin in the open list's m… (blocked)"]:::blocked
+    n33["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n34["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
+    n35["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n36["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n37["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n38["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
+    n39["M2-269.1.1 UI: the notice that some lists could n… (ready)"]:::ready
+    n40["M2-199.1 Data: archive a list and bring it back (ready)"]:::ready
+    n41["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n42["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n43["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n44["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
+    n45["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n46["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n47["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n45 --> n1
     n46 --> n1
-    n47 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1050,13 +1049,12 @@ flowchart LR
     n35 --> n6
     n36 --> n6
     n37 --> n6
-    n38 --> n6
+    n39 --> n6
     n40 --> n6
     n41 --> n6
     n42 --> n6
     n43 --> n6
     n44 --> n6
-    n45 --> n6
     n28 --> n10
     n10 --> n11
     n9 --> n12
@@ -1069,15 +1067,15 @@ flowchart LR
     n13 --> n17
     n15 --> n18
     n17 --> n18
-    n48 --> n18
+    n47 --> n18
     n16 --> n19
     n18 --> n19
     n19 --> n20
     n9 --> n28
-    n32 --> n33
-    n34 --> n36
-    n41 --> n42
-    n33 --> n42
+    n31 --> n32
+    n33 --> n35
+    n40 --> n41
+    n32 --> n41
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1647,7 +1645,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 87 | 26 |
-| Class B | 51 | 12 |
+| Class B | 52 | 12 |
 | Class C | 72 | 103 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1686,14 +1684,11 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
-- **PR to merge** [#1517](https://github.com/bondo/tally/issues/1517): M2-289&#58; the orchestrator helpers get agent definitions with only the tools they need
-- **PR to merge** [#1543](https://github.com/bondo/tally/issues/1543): M2-207.4&#58; a change of mypy.ini or ruff.toml no longer starts the Gradle gate self-tests
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +32
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +31
 - **task** M2-270.2: waits on M2-O5
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.4: waits on M2-270.1
