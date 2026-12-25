@@ -391,14 +391,15 @@ so that I know why something is there, gone or checked (owner, 8038637539).
   them all; the same for unchecking, adding and removing. <!-- ac: LIST-08.5 M3 -->
 * Given more than 20 changes, when I tap "Show older", then the next ones are added, 20 at a time, down to the first one; below that the log says from which date it starts, that
   nothing older was recorded, and that changes made in an older version of Tally can be missing. <!-- ac: LIST-08.6 M3 -->
-* Given a list was shared, then the other members see only changes since then, and the log says so with the date; its creator also sees the earlier ones, their own and
+* Given a list was shared, then the other members see only changes since then, and when changes were recorded before the share the log says so with its date; its creator also sees the earlier ones, their own and
   from an earlier sharing the others' without a name, below a line that says only they can see those. <!-- ac: LIST-08.7 M3 -->
 * Given someone has left the household, was removed or deleted their account, or the list stopped being shared or its household was deleted, then the changes of that person, or of everyone but
   the creator, stay in the log without a name, from that moment on, also after they come back or the list is shared again; many checks in a row (LIST-08.5) are one line there too (owner, 8046639211). <!-- ac: LIST-08.8 M3 -->
-* Given there is no network, then I see the changes my phone holds, my own unsent ones too, and that some may be missing; when it holds none, the log says that it needs a
+* Given there is no network, then I see the changes my phone holds, my own unsent ones too, first and without a time until they are sent, and that some may be missing; when it holds none, the log says that it needs a
   connection. <!-- ac: LIST-08.9 M3 -->
 * Given a list without recorded changes, then the log says so. <!-- ac: LIST-08.10 M3 -->
 * Given a list that is read-only for this app version (LIST-01.8), then I can still open its log. <!-- ac: LIST-08.11 M3 -->
+* Given a network, when the changes cannot be read, then the log says so and I can try again; it never says then that there are none, and changes already on the screen stay. <!-- ac: LIST-08.12 M3 -->
 
 ## 4. Items
 
