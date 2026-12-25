@@ -9,11 +9,16 @@ import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.captureGolden
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
+import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
+import dk.bjarkebjarke.tally.domain.list.ItemStep
+import dk.bjarkebjarke.tally.domain.list.ItemValues
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -201,6 +206,46 @@ class OpenListScreenshotTest {
     @Config(qualifiers = "en-$DEVICE")
     fun notOnPhoneEnglishDark200() = captureNotOnPhone("OpenListNotOnPhone_en_dark_font200.png", true, FONT_200)
 
+    // M3-05: the message of an Undo (wireframe 47), Undo and Redo on; the other goldens show both off (46).
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun undoneEnglishLight() = captureUndone("OpenListUndone_en_light.png", false)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun undoneEnglishDark() = captureUndone("OpenListUndone_en_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun undoneDanishLight() = captureUndone("OpenListUndone_da_light.png", false)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun undoneDanishDark() = captureUndone("OpenListUndone_da_dark.png", true)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun undoneDanishLight200() = captureUndone("OpenListUndone_da_light_font200.png", false, FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun undoneEnglishDark200() = captureUndone("OpenListUndone_en_dark_font200.png", true, FONT_200)
+
+    private fun captureUndone(
+        fileName: String,
+        dark: Boolean,
+        fontScale: Float = 1f,
+    ) {
+        val back = ItemStep.Done(HistoryChange.Add(ItemValues(ItemFields("Heart"), false, null)), "Heart")
+        captureNotice(
+            fileName,
+            collection().copy(steps = StepsOffered(undo = true, redo = true)),
+            OpenListNotice.Stepped(back, redo = false, n = 1),
+            dark,
+            fontScale,
+        )
+    }
+
     private fun captureNotOnPhone(
         fileName: String,
         dark: Boolean,
@@ -223,16 +268,25 @@ class OpenListScreenshotTest {
         compose.onRoot().captureGolden(fileName)
     }
 
-    /** M2-79.2: the plain list with the message of [DROPPED] changes, once its snackbar shows. */
+    /** M2-79.2: the plain list with the message of [DROPPED] changes. */
     private fun captureDropped(
         fileName: String,
         dark: Boolean,
         fontScale: Float = 1f,
+    ) = captureNotice(fileName, plain(), DROPPED, dark, fontScale)
+
+    /** The screen with a message, once its snackbar shows. */
+    private fun captureNotice(
+        fileName: String,
+        state: OpenListUiState,
+        notice: OpenListNotice,
+        dark: Boolean,
+        fontScale: Float,
     ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                TallyTheme(dark) { OpenListScreenNoOps(plain(), notice = DROPPED) }
+                TallyTheme(dark) { OpenListScreenNoOps(state, notice = notice) }
             }
         }
         compose.waitForIdle() // the snackbar shows once its effect ran

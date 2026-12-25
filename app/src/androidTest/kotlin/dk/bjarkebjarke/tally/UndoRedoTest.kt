@@ -2,7 +2,9 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -64,17 +66,29 @@ class UndoRedoTest {
 
         tap(R.string.open_list_undo)
         await(context.getString(R.string.open_list_undone_ticked, "Milk"))
-        steps.haveBox("Milk").assertIsOff()
+        awaitBox("Milk", on = false)
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_redo)).assertIsEnabled()
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
 
         tap(R.string.open_list_redo)
         await(context.getString(R.string.open_list_redone_ticked, "Milk"))
+        awaitBox("Milk", on = true)
         steps.backToListsFromList()
         steps.signOutFromAccount()
     }
 
     private fun tap(label: Int) = compose.onNodeWithContentDescription(context.getString(label)).performClick()
+
+    /** The box comes back through the Firestore listener, which Compose does not idle for. */
+    private fun awaitBox(
+        name: String,
+        on: Boolean,
+    ) {
+        val box = hasContentDescription(context.getString(R.string.open_list_have_it, name))
+        steps.await("the box of \"$name\" ${if (on) "on" else "off"}") {
+            steps.anyNode(box and if (on) isOn() else isOff())
+        }
+    }
 
     private fun await(text: String) = steps.await("the message \"$text\"") { steps.hasExactText(text) }
 }

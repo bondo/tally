@@ -56,7 +56,7 @@ class StepTextTest {
 
     private fun says(texts: List<String>) {
         compose.setContent {
-            Column { cases.forEach { (step, redo) -> Text(stepText(OpenListNotice.Stepped(step, redo, 0))) } }
+            Column { cases.forEach { (step, redo) -> Text(stepText(OpenListNotice.Stepped(step, redo, 0)).orEmpty()) } }
         }
         texts.distinct().forEach { text -> compose.onNodeWithText(text).assertExists() }
     }

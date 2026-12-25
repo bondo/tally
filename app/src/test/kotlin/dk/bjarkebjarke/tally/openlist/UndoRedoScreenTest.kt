@@ -15,6 +15,8 @@ import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -24,6 +26,7 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -180,6 +183,52 @@ class UndoRedoScreenTest {
         shown = true
         compose.waitForIdle()
         undo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun severalStepsComeBackInTheOppositeOrder() {
+        show()
+        tick()
+        remove()
+        tap("Undo")
+        says("“Milk” is back")
+        tap("Undo")
+        says("Undone: “Milk” ticked")
+        tap("Redo")
+        says("Redone: “Milk” ticked")
+        tap("Redo")
+        says("Redone: “Milk” removed")
+    }
+
+    @Test
+    fun theSameMessageAgainIsANewOne() {
+        show()
+        tick()
+        tap("Undo")
+        val first = model.notice.value
+        tap("Redo")
+        tap("Undo")
+        says("Undone: “Milk” ticked")
+        model.notice.value shouldNotBe first
+    }
+
+    @Test
+    fun aMessageOfSomethingLostIsNotReplacedByAStep() {
+        show()
+        tick()
+        items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ItemRemoved))
+        compose.waitForIdle()
+        tap("Undo")
+        says("This item was removed")
+        redo().assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun theButtonsAreNamedInDanish() {
+        show()
+        compose.onNodeWithContentDescription("Fortryd").assertExists()
+        compose.onNodeWithContentDescription("Gentag").assertExists()
     }
 
     @Test

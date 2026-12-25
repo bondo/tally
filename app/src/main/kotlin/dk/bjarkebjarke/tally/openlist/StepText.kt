@@ -2,8 +2,92 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.stringResource
+import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
+import dk.bjarkebjarke.tally.domain.list.ItemField
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 
 /** The message of flow.md 5.1 for [stepped]. */
 @Composable
 @ReadOnlyComposable
-internal fun stepText(stepped: OpenListNotice.Stepped): String = stepped.step.toString()
+internal fun stepText(stepped: OpenListNotice.Stepped): String? =
+    when (val step = stepped.step) {
+        is ItemStep.Done -> {
+            if (stepped.redo) redoneText(step) else undoneText(step)
+        }
+
+        is ItemStep.ChangedSince -> {
+            val not = if (stepped.redo) R.string.open_list_not_redone else R.string.open_list_not_undone
+            stringResource(not, step.name)
+        }
+
+        ItemStep.ListFull -> {
+            stringResource(R.string.item_sheet_full)
+        }
+
+        // no message (ItemStep.said)
+        ItemStep.ReadOnly, ItemStep.Nothing, ItemStep.Failed -> {
+            null
+        }
+    }
+
+/** [done]'s change is the one an Undo queued: the reverse of what it took back. */
+@Composable
+@ReadOnlyComposable
+private fun undoneText(done: ItemStep.Done): String =
+    when (val change = done.change) {
+        is HistoryChange.Remove -> {
+            stringResource(R.string.open_list_undone_added, change.item.fields.name)
+        }
+
+        is HistoryChange.Add -> {
+            stringResource(R.string.open_list_is_back, change.item.fields.name)
+        }
+
+        is HistoryChange.SetHave -> {
+            val ticked = if (change.have) R.string.open_list_undone_unticked else R.string.open_list_undone_ticked
+            stringResource(ticked, done.name)
+        }
+
+        is HistoryChange.Edit -> {
+            if (change.fields == setOf(ItemField.Name)) {
+                stringResource(R.string.open_list_undone_renamed, change.after.name, change.before.name)
+            } else {
+                stringResource(R.string.open_list_undone_changed, nameAfter(done, change))
+            }
+        }
+    }
+
+/** [done]'s change is the one a Redo queued. */
+@Composable
+@ReadOnlyComposable
+private fun redoneText(done: ItemStep.Done): String =
+    when (val change = done.change) {
+        is HistoryChange.Remove -> {
+            stringResource(R.string.open_list_redone_removed, change.item.fields.name)
+        }
+
+        is HistoryChange.Add -> {
+            stringResource(R.string.open_list_redone_added, change.item.fields.name)
+        }
+
+        is HistoryChange.SetHave -> {
+            val ticked = if (change.have) R.string.open_list_redone_ticked else R.string.open_list_redone_unticked
+            stringResource(ticked, done.name)
+        }
+
+        is HistoryChange.Edit -> {
+            if (change.fields == setOf(ItemField.Name)) {
+                stringResource(R.string.open_list_redone_renamed, change.before.name, change.after.name)
+            } else {
+                stringResource(R.string.open_list_redone_changed, nameAfter(done, change))
+            }
+        }
+    }
+
+/** The name the list shows after [change], whose names mean something only when the name is among its fields. */
+private fun nameAfter(
+    done: ItemStep.Done,
+    change: HistoryChange.Edit,
+) = if (ItemField.Name in change.fields) change.after.name else done.name

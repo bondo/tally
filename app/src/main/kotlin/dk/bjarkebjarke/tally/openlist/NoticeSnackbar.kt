@@ -92,7 +92,7 @@ internal fun NoticeSnackbar(
 
 @Composable
 @ReadOnlyComposable
-private fun hereText(notice: OpenListNotice.Here): String =
+private fun hereText(notice: OpenListNotice.Here): String? =
     when (notice) {
         is OpenListNotice.OfPin -> pinText(notice)
         is OpenListNotice.Stepped -> stepText(notice)
