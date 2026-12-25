@@ -285,6 +285,25 @@ class DeniedCreatesTest :
         // first Undo gives its rename back at its find, the second its tick once the tick is answered, on its have.
         // Negatives: a change queued after a later create was found is that create's, classified, never held by an
         // older one; an older found create still waiting when a later one gives back is kept, and gives back after.
+        // trace: M2-128.4.2.2.1
+        test("a last tick or untick never sent is planned whatever its item was found with, a denied one is not") {
+            val untick = "untick" to SetHave("x", false)
+            val both = listOf("tick" to SetHave("x", true), "name" to Edit("x", setOf(ItemField.Name)), untick)
+            val planned = { have: Boolean, changes: List<Pair<String, ItemChange>>, unsent: String ->
+                CountedWrites.replayed(listOf(GivenBack(have, changes).sure { it == unsent })).map { (made, batch) ->
+                    made to batch.haveCountDelta
+                }
+            }
+            planned(false, listOf(untick), "untick") shouldBe listOf("untick" to -1)
+            planned(true, listOf(untick), "untick") shouldBe listOf("untick" to -1)
+            planned(false, listOf(untick), "") shouldBe emptyList()
+            planned(false, both, "untick") shouldBe listOf("name" to 0, "untick" to -1)
+            planned(false, both, "tick") shouldBe listOf("tick" to 1, "name" to 0, "untick" to -1)
+            planned(false, both.dropLast(1), "tick") shouldBe listOf("tick" to 1, "name" to 0)
+            planned(true, both.dropLast(1), "tick") shouldBe listOf("tick" to 1, "name" to 0)
+            planned(true, listOf(both[1]), "name") shouldBe listOf("name" to 0)
+        }
+
         test("a found create waits only for the changes it owns, and each gives back on its own have") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)

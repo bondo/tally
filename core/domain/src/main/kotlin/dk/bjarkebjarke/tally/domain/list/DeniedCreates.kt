@@ -21,7 +21,13 @@ enum class UpdateDenial {
 data class GivenBack<T>(
     val have: Boolean?,
     val changes: List<Pair<T, ItemChange>>,
-)
+) {
+    /**
+     * R1-04 of #1590: as found with the other have than its last tick or untick sets, when that was [unsent], held here
+     * and never sent, so that it is planned: the item may have been found before an older tick of this phone landed.
+     */
+    fun sure(unsent: (T) -> Boolean): GivenBack<T> = takeUnless { changes.any { (made, _) -> unsent(made) } } ?: this
+}
 
 /**
  * M2-20.4: this client's creates of each item (adds, Undos) by [ChangeRecord] number. While a create is denied its item
