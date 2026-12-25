@@ -1040,7 +1040,7 @@ class RunnerList(unittest.TestCase):
 
     def test_tasks_validate_runs_in_the_list(self):  # trace: M2-224.3
         # In CI's depth-1 checkout it fetches the base and then reads .git/FETCH_HEAD: no other command of the list may `git fetch`
-        # in the checkout. test_merge_ready.py fails a test of its own that does.
+        # in the checkout. test_merge_ready.py fails a test of its own that does so through GitMergeTree.
         (step,) = [r for r in runs((ROOT / CI).read_text()) if r and r.startswith(ci_jobs.RUNNER)]
         self.assertIn("python3 -I scripts/tasks.py validate", step.splitlines())
         self.assertIn("python3 -I scripts/test_merge_ready.py", step.splitlines())

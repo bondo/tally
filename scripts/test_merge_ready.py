@@ -177,7 +177,7 @@ REAL_GIT = merge_ready.GitMergeTree._git
 
 
 def no_git_in_the_checkout(self, *args, **kwargs):
-    """GitMergeTree._git for this module: a test gives it a repository of its own. In the checkout its `git fetch` goes to the network and
+    """GitMergeTree._git for this module: a test gives it a repository of its own, outside the checkout. In the checkout its `git fetch` goes to the network and
     rewrites .git/FETCH_HEAD, which scripts/tasks.py reads while CI's `tasks` job runs both side by side (M2-224.3). Raises what merge_ready
     does not catch, so it is never read as a refusal."""
     if self.cwd is None or Path(self.cwd).resolve().is_relative_to(ROOT):
