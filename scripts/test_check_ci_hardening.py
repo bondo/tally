@@ -1038,16 +1038,14 @@ class RunnerList(unittest.TestCase):
         self.assertGreater(len(commands), 80)
         self.assertEqual(len(commands), len(set(commands)))
         outside = [r for r in runs(ci) if r and r.startswith("python3 -I scripts/") and "\n" not in r]
-        self.assertEqual(outside, [ALONE], "a script test runs outside the list")
+        self.assertEqual(outside, [], "a script test runs outside the list")
 
-    def test_a_command_that_shares_a_file_with_one_in_the_list_runs_alone_before_it(self):
-        # In CI's depth-1 checkout `tasks.py validate` fetches the base and then reads .git/FETCH_HEAD, and test_merge_ready.py's
-        # `git fetch` in the same checkout rewrites that file.
-        steps = runs((ROOT / CI).read_text())
-        listed = next((i for i, r in enumerate(steps) if r and r.startswith(ci_jobs.RUNNER)), None)
-        self.assertIsNotNone(listed, "the tasks job has no runner step")
-        self.assertIn(ALONE, steps[:listed])
-        self.assertNotIn(ALONE, steps[listed].splitlines())
+    def test_tasks_validate_runs_in_the_list(self):  # trace: M2-224.3
+        # In CI's depth-1 checkout it fetches the base and then reads .git/FETCH_HEAD: no other command of the list may `git fetch`
+        # in the checkout. test_merge_ready.py fails a test of its own that does so through GitMergeTree.
+        (step,) = [r for r in runs((ROOT / CI).read_text()) if r and r.startswith(ci_jobs.RUNNER)]
+        self.assertIn("python3 -I scripts/tasks.py validate", step.splitlines())
+        self.assertIn("python3 -I scripts/test_merge_ready.py", step.splitlines())
 
     def test_a_command_taken_out_of_the_list_is_reported(self):
         self.flagged(self.edit_raw(f"          {c.CHECK_CMD}\n", ""), "tasks job has no step running", c.CHECK_CMD)
@@ -1059,9 +1057,6 @@ class RunnerList(unittest.TestCase):
         """Like edit, on ci.yml as it is in the repository (setUp's copy has the list already read)."""
         shutil.copy(ROOT / CI, self.root / CI)
         return self.edit(CI, old, new)
-
-
-ALONE = "python3 -I scripts/tasks.py validate"
 
 
 class SlowWorkflow(unittest.TestCase):
