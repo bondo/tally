@@ -39,6 +39,7 @@ import sys
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 from urllib.parse import quote
@@ -61,14 +62,19 @@ SIZE_EXCLUDES = pr_size.EXCLUDES  # one pathspec: scripts/pr_size.py, which guar
 WIRING = ("scripts/verify.sh", ".github/workflows/")  # the failing test's wiring may sit in the test commit
 TEST_SUFFIXES = ("Test.kt", "Tests.kt", "_test.py", "_test.go", ".test.ts", ".test.js")
 TEST_DIRS = {"test", "tests", "androidTest"}
+TEST_SET_RE = re.compile(r"(?:test|androidTest)(?:[A-Z]\w*)?")  # testDebug too: the Android plugin allows no build type or flavor of such a name
+TEST_MODULE = "processdeath/"  # a com.android.test module: its tests are in src/main, told by their names
 BUILD_FILE, CATALOG, METADATA = "build.gradle.kts", "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
 # 7804682580 (ORCHESTRATION §2.0): the only lines an added test-only dependency brings, each matched whole.
 TEST_DEPENDENCY_RE = re.compile(
     r"\s*(testImplementation|androidTestImplementation)"
     r'\((?:libs\.([\w.]+)|platform\(libs\.([\w.]+)\)|project\("[\w:-]+"\)|testFixtures\(project\("[\w:-]+"\)\))\)\s*(?://.*)?'
 )
+# §2.0 kind 2: the same lines, or those of a new library the production code gets.
+LIBRARY_LINE_RE = re.compile(TEST_DEPENDENCY_RE.pattern.replace("(testImplementation|", "(implementation|api|testImplementation|"))
+# No `_` in the alias: Gradle reads zxing_core as zxing-core, so the new line would silently replace that library where the app uses it.
 LIBRARY_RE = re.compile(
-    r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
+    r'([A-Za-z0-9-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
     r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
 )
 VERSION_RE = re.compile(r'([\w-]+)\s*=\s*"[\w.+-]+"\s*(?:#.*)?')
@@ -108,8 +114,17 @@ def counted_lines(files: Sequence[File]) -> int:
     return sum(f.get("additions", 0) + f.get("deletions", 0) for f in files if not excluded(f["filename"]))
 
 
+def source_set(path: str) -> str:
+    """`main`, `test`, `release` ...: the folder after the first `src/`, which is the module's own; "" outside one. A later `src/test/` or a
+    folder `test` below it is a package folder, compiled into that same source set."""
+    folder, below, _ = f"/{path}".partition("/src/")[2].partition("/")
+    return folder if below else ""
+
+
 def kind_of(path: str) -> str:
     name, parts = path.rsplit("/", 1)[-1], path.split("/")[:-1]
+    if source_set(path) and not TEST_SET_RE.fullmatch(source_set(path)) and not path.startswith(TEST_MODULE):
+        return "code"  # shipped, whatever its name says
     if name.startswith("test_") or name.endswith(TEST_SUFFIXES) or TEST_DIRS & set(parts):
         return "test"
     if path.startswith(("docs/", "handoff/")) or name.endswith(".md") or path == "docs/tasks.toml" or path.startswith(WIRING):
@@ -127,13 +142,14 @@ def dependency_file(name: str) -> bool:
     return name in (CATALOG, METADATA) or name.rsplit("/", 1)[-1] == BUILD_FILE
 
 
-def test_only_dependencies(changed: Sequence[File]) -> set[str]:
+def test_only_dependencies(changed: Sequence[File], line_re: re.Pattern[str] = TEST_DEPENDENCY_RE) -> set[str]:
     """The dependency files among `changed` (one commit's, or the PR's) when together they only add test-only dependencies (7804682580),
     else an empty set. Each added build.gradle.kts line declares a testImplementation or androidTestImplementation dependency, with a test
     of that module and source set in `changed`; each added catalog line is an entry such a line uses; each added verification-metadata line
     is a component or checksum. A removed line, a new file, a patch the API left out or an unprintable character is none of these.
     Not checked: that the test uses the library, and which components the checksums are (transitive ones cannot be told apart).
-    build-logic Kotlin and settings.gradle.kts are no dependency files here."""
+    build-logic Kotlin and settings.gradle.kts are no dependency files here.
+    With LIBRARY_LINE_RE (kind 2) a line may also add a production library, whose catalog entry the change then adds."""
     deps = [f for f in changed if dependency_file(f["filename"])]
     if any(f.get("status") != "modified" or not f.get("patch") or diff_lines(f, "-") for f in deps):
         return set()
@@ -142,32 +158,79 @@ def test_only_dependencies(changed: Sequence[File]) -> set[str]:
         return set()
     added = {name: [x.strip() for x in lines if x.strip()] for name, lines in raw.items()}
     tests = [f["filename"] for f in changed if f.get("status") != "removed" and f["filename"].endswith((".kt", ".java"))]
-    aliases, declared = set(), False
+    aliases, declared, production, defined = set(), False, set(), set()
     for name, lines in added.items():
         if name in (CATALOG, METADATA):
             continue
         for line in lines:
+            if "/*" in line or "*/" in line:  # in a comment line too: inside a block comment it would end or open one
+                return set()
             if line.startswith("//"):
                 continue
-            m = TEST_DEPENDENCY_RE.fullmatch(line)
-            if not m:
+            m = line_re.fullmatch(line)
+            if not m or m.group(3) and m.group(1) in ("implementation", "api"):  # a production platform moves other libraries' versions
                 return set()
-            source = name.removesuffix(BUILD_FILE) + ("src/test/" if m.group(1) == "testImplementation" else "src/androidTest/")
-            if not any(t.startswith(source) for t in tests):
+            sets = {"testImplementation": ("test",), "androidTestImplementation": ("androidTest",)}.get(m.group(1), ("test", "androidTest"))
+            if not any(t.startswith(tuple(f"{name.removesuffix(BUILD_FILE)}src/{x}/" for x in sets)) for t in tests):
                 return set()
             declared = True
             aliases.add(m.group(2) or m.group(3))
+            production |= {m.group(2) or m.group(3)} if m.group(1) in ("implementation", "api") else set()
     versions, referenced = set(), set()
     for line in (x for x in added.get(CATALOG, []) if not x.startswith("#")):
         if (m := LIBRARY_RE.fullmatch(line)) and re.sub(r"[-_]", ".", m.group(1)) in aliases:
             referenced |= {m.group(3)} if m.group(2) else set()
+            defined.add(re.sub(r"[-_]", ".", m.group(1)))
         elif m := VERSION_RE.fullmatch(line):
             versions.add(m.group(1))
         else:
             return set()
-    if not declared or versions - referenced or not all(exempt_kinds.CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
+    if production - defined or not declared or versions - referenced or not all(exempt_kinds.CHECKSUM_RE.fullmatch(x) for x in added.get(METADATA, [])):
         return set()
     return set(added)
+
+
+def module_of(library: Any) -> str:
+    """group:name of a version catalog's library entry, in any of its forms."""
+    if isinstance(library, str):
+        return ":".join(library.split(":")[:2])
+    return str(library.get("module") or f"{library.get('group')}:{library.get('name')}")
+
+
+def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt_kinds.Search) -> None:
+    """ORCHESTRATION §2.0 kind 2, proven strictly: the commit holds only the lines of a library new to the catalog, tests of the test source
+    sets, documents and new src/main files of empty stubs, whose top-level names no other file mentions (a stub could take over a call, as a
+    `require` of its own package would). Not checked: that the module was no transitive dependency, that the tests need the library and fail,
+    and that the later commit fills the stubs."""
+    deps = test_only_dependencies(changed, LIBRARY_LINE_RE)
+    if not deps or len(changed) >= exempt_kinds.FILE_LIMIT:
+        raise exempt_kinds.Unproven("the dependency lines do not add a new library with a test of its module, or the file list may be cut off")
+    try:
+        had, has = (tomllib.loads(read(CATALOG, side)).get("libraries", {}) for side in (False, True))
+        modules, aliases = {module_of(v) for v in had.values()}, {re.sub(r"[-_]", ".", k) for k in had}  # Gradle reads a_b and a-b as one alias
+        if again := [k for k, v in has.items() if k not in had and (module_of(v) in modules or re.sub(r"[-_]", ".", k) in aliases)]:
+            raise exempt_kinds.Unproven(f"the catalog already has the module or the alias of {again[0]}: no new library")
+    except (ValueError, AttributeError, TypeError) as e:
+        raise exempt_kinds.Unproven(f"{CATALOG} cannot be parsed ({type(e).__name__})") from e
+    names: set[str] = set()
+    for f in changed:
+        path = f["filename"]
+        if path in deps or path == exempt_kinds.LICENCES:
+            removed, added = exempt_kinds.changed_lines(f)  # the whole change, or Unproven
+            if path not in deps and (removed or not all(exempt_kinds.LICENCE_RE.fullmatch(x) for x in added)):
+                raise exempt_kinds.Unproven(f"{path} does more than add licence lines")
+        elif f.get("status") == "added" and source_set(path) == "main" and path.endswith(".kt"):
+            names |= exempt_kinds.stub_names(path, read(path, True))
+        elif not (
+            f.get("status") in ("added", "modified")
+            and harmless(f)
+            and (source_set(path) in ("test", "androidTest") or "src" not in path.split("/") and kind_of(path) == "doc")
+        ):
+            raise exempt_kinds.Unproven(f"{path} is no new source file, test, document or dependency file")
+    if not names:
+        raise exempt_kinds.Unproven("no new source file declares a stub")
+    if used := [x for x in search(sorted(names)) if x not in {f["filename"] for f in changed}]:
+        raise exempt_kinds.Unproven(f"{used[0]} already mentions a stub's name")
 
 
 def task_rows(api: Api, repo: str, base: str, sha: str) -> tuple[list[str], list[str]]:
@@ -294,7 +357,8 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     7688187519 item 1 on #910: a failing-test commit may also add a compile stub, so a commit that changes tests and code counts when a later commit
     changes code again (the real code follows); a code-only commit, or a test-and-code commit with no later code commit, still fails.
     Owner decision 7804682580: the build files of a test-only dependency added with its test are no code (test_only_dependencies), and a
-    commit that changes tests and a dependency file in any other way is no stub (a harmless edit there takes an RA6 exception).
+    commit that changes tests and a dependency file in any other way is no stub unless it is proven kind 2 (new_library; a harmless edit there
+    takes an RA6 exception).
     A commit proven one of ORCHESTRATION §2.0's kinds needs no test and counts as none; nor does a commit that only removes one."""
     if not any(kind_of(f["filename"]) == "code" for f in files):
         return "PASS", "no code file in the PR"
@@ -305,15 +369,14 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
     names = [[f["filename"] for f in fs if f["filename"] not in t] for fs, t in zip(changes, test_only, strict=True)]
     kinds = [{kind_of(n) for n in ns} for ns in names]
 
+    def reader(i: int) -> exempt_kinds.Read:
+        sha, parents = own[i]["sha"], own[i].get("parents") or [{}]
+        return lambda path, after: text_at(api, repo, path, sha if after else str(parents[0].get("sha")))
+
     def prove(i: int) -> tuple[str, str]:
         """(the kind of commit `i`, "") or ("", why it is none)."""
-        sha, parents = own[i]["sha"], own[i].get("parents") or [{}]
-
-        def read(path: str, after: bool) -> str:
-            return text_at(api, repo, path, sha if after else str(parents[0].get("sha")))
-
         try:
-            return exempt_kinds.prove(changes[i], kind_of, read, lambda names: search(sha, names)), ""
+            return exempt_kinds.prove(changes[i], kind_of, reader(i), lambda names: search(own[i]["sha"], names)), ""
         except exempt_kinds.Unproven as e:
             return "", str(e)
 
@@ -332,8 +395,15 @@ def test_first(api: Api, repo: str, commits: Sequence[Mapping[str, Any]], files:
                 return "PASS", f"a test commit comes before the first code commit {c['sha'][:7]}{'; '.join(['', *taken])}"
             if wrote_test and any("code" in kinds[j] and not prove(j)[0] for j in range(i + 1, len(own))):
                 if other := [n for n in names[i] if dependency_file(n)]:  # fail closed: no list of the forms a dependency takes
-                    by_hand = "ORCHESTRATION §2.0 kind 2 is not proven yet: an approver may apply the rule by hand"
-                    return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub; {by_hand}"
+                    try:
+                        new_library(changes[i], reader(i), partial(search, c["sha"]))
+                    except exempt_kinds.Unproven as e:
+                        by_hand = f"nor proven kind 2 of ORCHESTRATION §2.0 ({e}): an approver may apply the rule by hand"
+                        return "FAIL", f"commit {c['sha'][:7]} changes tests and {other[0]} beyond a test-only dependency: no compile stub; {by_hand}"
+                    return "PASS", (
+                        f"commit {c['sha'][:7]} is kind 2 (new library with its tests and empty stubs); a later commit brings the behaviour "
+                        f"(that the tests need the library and fail, and that it fills the stubs, is not checked){'; '.join(['', *taken])}"
+                    )
                 return "PASS", (
                     f"commit {c['sha'][:7]} changes tests and a compile stub ({code}); the real code follows in a later commit "
                     "(7688187519 item 1: read it as a stub)"

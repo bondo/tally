@@ -56,6 +56,12 @@ sealed interface OpenList {
      * household or that was deleted (M2-225): the screen leaves it.
      */
     data object AccessLost : OpenList
+
+    /**
+     * The list was made on this phone and the server refused it for good, so nobody else ever had it (M2-128.4.2): the
+     * screen leaves it, and [Items.denials] tells of it and its items as changes that were not saved (SYNC-02.6).
+     */
+    data object NeverSaved : OpenList
 }
 
 sealed interface ItemAdd {
@@ -102,7 +108,8 @@ sealed interface ItemSave {
 
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
-     * sign-out terminated.
+     * sign-out terminated; or the server refused the new list with the item, which is sent again:
+     * [Items.denials] then tells of what the Save changes (M2-128.4.2).
      */
     data object Failed : ItemSave
 }
@@ -216,8 +223,12 @@ interface Items {
      */
     val denials: Flow<ItemDenial>
 
+    /** Undo and Redo of what this user did here while a list is open. */
+    val steps: ItemSteps
+
     /**
-     * [listId]'s list and items with pending local writes, till the collector stops; collect each call once. Its first
+     * [listId]'s list and items with pending local writes, till the collector stops or it ends with
+     * [OpenList.AccessLost] or [OpenList.NeverSaved]; collect each call once. Its first
      * state read from the server also nulls the uids of former members on the items (M2.md L6, Q1 A; M2-25.2).
      */
     fun open(listId: String): Flow<OpenList>

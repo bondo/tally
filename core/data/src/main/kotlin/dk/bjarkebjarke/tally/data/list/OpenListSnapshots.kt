@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
+import dk.bjarkebjarke.tally.domain.list.DeniedLists
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -23,6 +25,21 @@ internal fun openState(
         else -> OpenList.Open(read, snap.documents.mapNotNull(::item))
     }
 }
+
+/**
+ * M2-128.4.2: what the screen gets of [state], an open list's ([openState]), by how this phone's own [create] of the
+ * list stands ([DeniedLists.creates]). While the server refused that and it is sent again, the copy may have no list:
+ * then nothing (null), so the list stays as shown. Refused for good, it ends as a list that was never saved.
+ */
+internal fun shownState(
+    create: ListDenial?,
+    state: OpenList,
+): OpenList? =
+    when {
+        create == ListDenial.Lost -> OpenList.NeverSaved
+        create == ListDenial.Held && state !is OpenList.Open -> null
+        else -> state
+    }
 
 /** The items of [snapshot] without one this phone has a write of unsent: what the server holds (a read shows both). */
 internal fun serverItems(snapshot: QuerySnapshot): List<ListItem> =

@@ -7,9 +7,11 @@ import ast
 import base64
 import contextlib
 import copy
+import importlib.util
 import io
 import itertools
 import os
+import py_compile
 import re
 import subprocess
 import sys
@@ -27,6 +29,8 @@ import ci_jobs_fixture  # noqa: E402  # justified: must follow the sys.path inse
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import repo_slug  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (R1-03)
+import approve_facts  # noqa: E402  # justified: must follow the sys.path insert above
+import test_approve_facts as approve_world  # noqa: E402  # justified: its passing low-risk PR ties the parser to the real output
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "merge_ready.py"
@@ -151,6 +155,9 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
 def go(api, sha=SHA, kind="working-draft-docs", resolver=None, flags=(), **kwargs):
     out, err = io.StringIO(), io.StringIO()
     kwargs.setdefault("repo", REPO)
+    if "sleep" not in kwargs and "clock" not in kwargs:  # no test really sleeps: a lone `unknown` is waited for without --wait too
+        fake = FakeWait(api)
+        kwargs.update(sleep=fake.sleep, clock=fake.clock)
     code = merge_ready.main([*flags, str(N), sha, kind], api=api, out=out, err=err, resolver=resolver or fake_resolver(), **kwargs)
     return code, out.getvalue() + err.getvalue()
 
@@ -164,6 +171,39 @@ TASKS_BASE = ('milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[
               'depends_on = []\n\n[[task]]\nid = "M1-O1"\ntitle = "B"\nstatus = "todo"\nassignee = "owner"\ndepends_on = []\n')
 TASKS_DONE = TASKS_BASE.replace('id = "M1-01"\ntitle = "A"\nstatus = "todo"', 'id = "M1-01"\ntitle = "A"\nstatus = "done"').replace(
     'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"')  # an agent task done, with its pr
+
+
+REAL_GIT = merge_ready.GitMergeTree._git
+
+
+def no_git_in_the_checkout(self, *args, **kwargs):
+    """GitMergeTree._git for this module: a test gives it a repository of its own, outside the checkout. In the checkout its `git fetch` goes to the network and
+    rewrites .git/FETCH_HEAD, which scripts/tasks.py reads while CI's `tasks` job runs both side by side (M2-224.3). Raises what merge_ready
+    does not catch, so it is never read as a refusal."""
+    if self.cwd is None or Path(self.cwd).resolve().is_relative_to(ROOT):
+        raise AssertionError(f"a test runs git {args[0]} in the checkout: give it a docs_merge or merge_tree fake")
+    return REAL_GIT(self, *args, **kwargs)
+
+
+def setUpModule():
+    patched = mock.patch.object(merge_ready.GitMergeTree, "_git", no_git_in_the_checkout)
+    patched.start()
+    unittest.addModuleCleanup(patched.stop)
+
+
+class CheckoutGitGuardTests(unittest.TestCase):
+    """trace: M2-224.3"""
+
+    def test_git_in_the_checkout_fails_the_test(self):
+        for cwd in (None, ROOT, ROOT / "scripts"):
+            with self.subTest(cwd=cwd), self.assertRaisesRegex(AssertionError, "git fetch in the checkout"):
+                merge_ready.GitMergeTree(N, cwd=cwd)._git("fetch", "--quiet", "origin")
+
+    def test_git_in_a_repository_of_the_test_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = merge_ready.GitMergeTree(N, cwd=tmp)
+            git._git("init", "--quiet")
+            self.assertEqual(git._git("rev-parse", "--is-inside-work-tree").stdout.strip(), "true")
 
 
 class HappyPathTests(unittest.TestCase):
@@ -1170,7 +1210,28 @@ def batch_api(listed=None, commits=None, parent_status="behind", comment=None, e
     return api
 
 
+def facts_output(sha, n=N, **over):
+    """What approve_facts.py --low-risk prints, as (exit status, stdout, stderr): every fact PASS unless `over` (label with _ for blanks) says."""
+    rows = {"1 head": "PASS", "3 size": "PASS", "3 test-first": "PASS", "5 checks": "PASS", "6 veto": "PASS", "2 low-risk scope": "PASS",
+            "2 low-risk labels": "PASS", "2 goldens": "PASS", "2 task rows": "PASS", "4 round": "PASS"}
+    for key, status in over.items():
+        label = key.replace("_", " ").replace("test first", "test-first").replace("low risk", "low-risk")
+        rows[next((k for k in rows if k.split(" ", 1)[1] == label), f"4 {label}")] = status
+    text = "".join(f"  {k}: {v} why {k.split(' ', 1)[1]}\n" for k, v in rows.items())
+    return int("FAIL" in rows.values()), f"PR #{n} @ {sha}\n{text}", ""
+
+
+def fake_facts(calls=None, result=None, **over):
+    """Stands in for the approve_facts.py run at merge."""
+    def run_facts(n, sha):
+        if calls is not None:
+            calls.append((n, sha))
+        return result if result is not None else facts_output(sha, n, **over)
+    return run_facts
+
+
 def go_batch(api, sha=M2, flags=("--approval", str(CID)), merge_tree=None, **kwargs):
+    kwargs.setdefault("facts_run", fake_facts())
     return go(api, sha=sha, kind="owner-batch", flags=flags, merge_tree=merge_tree or fake_merge_tree(), **kwargs)
 
 
@@ -1358,6 +1419,112 @@ class OwnerBatchTests(unittest.TestCase):
         api = batch_api()
         api.data[f"repos/{REPO}/pulls/{N}"]["mergeable_state"] = "behind"
         self.refused(api, r"mergeable_state.*behind")
+
+
+# trace: M2-297
+class LowRiskFactsTests(unittest.TestCase):
+    """M2-297 (#897): the orchestrator's own record is re-checked at merge by approve_facts.py --low-risk on the approved commit, so that a typed note
+    does not merge without the round, golden-note and task-row facts."""
+
+    def api(self, note=OwnerBatchTests.LR_OK):
+        api = batch_api(listed=f"#{N}@{C1[:7]} {note}")
+        api.data[f"repos/{REPO}/pulls/{N}/files"] = [OwnerBatchTests.FAKE]
+        api.data[f"repos/{REPO}/pulls/{N}"].update(changed_files=1)
+        return api
+
+    def refused(self, run_facts, reason):
+        api = self.api()
+        code, text = go_batch(api, facts_run=run_facts)
+        self.assertEqual((code, api.merged), (1, []), text)
+        self.assertRegex(text, reason)
+
+    def test_the_run_is_for_the_approved_commit_and_a_passing_one_merges(self):
+        calls, api = [], self.api()
+        code, text = go_batch(api, facts_run=fake_facts(calls))
+        self.assertEqual((code, calls, len(api.merged)), (0, [(N, C1)], 1), text)
+
+    def test_every_failed_fact_refuses(self):
+        for label in ("round", "goldens", "task_rows", "veto", "size", "test_first", "deferral_R1-01", "low_risk_scope", "low_risk_labels"):
+            with self.subTest(label):
+                self.refused(fake_facts(**{label: "FAIL"}), "low-risk record: .*why " + label.replace("_", ".").replace("test.first", "test-first"))
+
+    def test_head_and_checks_are_left_to_merge_ready_itself(self):  # an update-branch head is not the approved sha; --wait waits for the checks
+        code, text = go_batch(self.api(), facts_run=fake_facts(head="FAIL", checks="FAIL"))
+        self.assertEqual(code, 0, text)
+
+    def test_a_run_that_does_not_answer_refuses(self):
+        ok = facts_output(C1)[1]
+        cases = {"API problem": (2, "", "PROBLEM: ApiError: nope"), "crash": (1, "", "Traceback"), "no output": (0, "", ""),
+                 "another commit": facts_output(M2), "another PR": facts_output(C1, 7), "exit 0 with a FAIL line": (0, facts_output(C1, round="FAIL")[1], ""),
+                 "unknown exit status": (-9, ok, ""),
+                 "an unreadable line beside a head FAIL": (1, facts_output(C1, head="FAIL")[1] + "  9: FAIL bad\n", ""),
+                 "exit 1 with every line PASS": (1, ok, "Traceback"), "exit 0 with a head FAIL": (0, facts_output(C1, head="FAIL")[1], "")}
+        cases.update({f"no {label} line": (0, re.sub(rf"(?m)^  . {label}: .*\n", "", ok), "") for label in ("round", "goldens", "task rows", "veto")})
+        for name, result in cases.items():
+            with self.subTest(name):
+                self.refused(fake_facts(result=result), "low-risk record: .*gave no readable answer")
+
+    def test_a_run_that_cannot_start_refuses(self):
+        def boom(n, sha):
+            raise merge_ready.MergeCheckError("scripts/approve_facts.py failed to run: TimeoutExpired")
+        self.refused(boom, "low-risk record: .*TimeoutExpired")
+
+    def test_the_other_records_do_not_run_it(self):
+        bump = "(orchestrator session session_x, low-risk approval, 7412178313 item 2)"
+        for note, files in (("(approver session session_x)", [OwnerBatchTests.FAKE]), (bump, [file_entry("gradle/libs.versions.toml")])):
+            calls, api = [], self.api(note)
+            api.data[f"repos/{REPO}/pulls/{N}/files"] = files
+            code, text = go_batch(api, facts_run=fake_facts(calls))
+            self.assertEqual((code, calls), (0, []), text)
+
+    def test_the_default_run_is_this_checkouts_script_isolated(self):
+        done = subprocess.CompletedProcess([], 0, "out", "err")
+        with mock.patch.object(merge_ready.subprocess, "run", return_value=done) as call:
+            self.assertEqual(merge_ready.approve_facts_run(N, C1), (0, "out", "err"))
+        argv = call.call_args.args[0]
+        self.assertEqual(argv[:4], [sys.executable, "-I", "-X", "utf8"])
+        self.assertEqual(argv[-6:], [str(ROOT / "scripts" / "approve_facts.py"), "--low-risk", "--pr", str(N), "--sha", C1])
+        self.assertRegex(argv[5], r"^pycache_prefix=")
+        self.assertLessEqual(call.call_args.kwargs["timeout"], 600 - merge_ready.WAIT_SECONDS - 30, "a --wait call is cut off at 600 s (#1023)")
+        for error in (OSError("x"), subprocess.TimeoutExpired("x", 1)):
+            with mock.patch.object(merge_ready.subprocess, "run", side_effect=error), self.assertRaises(merge_ready.MergeCheckError):
+                merge_ready.approve_facts_run(N, C1)
+
+    def test_a_cache_file_beside_the_sources_is_not_run(self):  # git ignores __pycache__, so the clean-checkout check does not see it
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            scripts.mkdir()
+            (scripts / "approve_facts.py").write_text("import os, sys\nsys.path.insert(0, os.path.dirname(__file__))\nimport helper\n"
+                                                      "print(helper.WHO)\n", encoding="utf-8")
+            helper, forged = scripts / "helper.py", Path(tmp) / "forged.py"
+            helper.write_text("WHO = 'source'\n", encoding="utf-8")
+            forged.write_text("WHO = 'forged'\n", encoding="utf-8")
+            py_compile.compile(str(forged), cfile=importlib.util.cache_from_source(str(helper)), doraise=True,
+                               invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+            with mock.patch.object(merge_ready, "SCRIPTS_DIR", str(scripts)):
+                self.assertEqual(merge_ready.approve_facts_run(N, C1)[1], "source\n")
+
+    def test_a_task_row_no_round_names_refuses_with_the_real_script(self):
+        rows = approve_world.tasks_at(approve_world.ROWS, approve_world.NEW_ROWS)
+        data = approve_world.lr_world([approve_world.entry("docs/tasks.toml", "+x")], **rows)
+        out = io.StringIO()
+        code = approve_facts.main(["--low-risk", "--pr", "7", "--sha", approve_world.HEAD], api=approve_world.FakeApi(data), repo=approve_world.REPO,
+                                  env_session="", out=out, err=io.StringIO())
+        got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, lambda n, sha: (code, out.getvalue(), ""))
+        self.assertRegex("\n".join(got), r"task rows fails .*new rows no review round names: M1-300")
+
+    def test_the_output_of_the_real_script_is_read(self):  # ties the parser to approve_facts.py's own lines
+        golden = [approve_world.entry("app/src/test/screenshots/A_en_light.png")]
+        for name, data, want in (("clean", approve_world.lr_world(), None), ("golden without note", approve_world.lr_world(golden), "goldens")):
+            with self.subTest(name):
+                out, err = io.StringIO(), io.StringIO()
+                argv = ["--low-risk", "--pr", "7", "--sha", approve_world.HEAD]
+                code = approve_facts.main(argv, api=approve_world.FakeApi(data), repo=approve_world.REPO, env_session="", out=out, err=err)
+                got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, fake_facts(result=(code, out.getvalue(), err.getvalue())))
+                if want is None:
+                    self.assertEqual(got, [])
+                else:
+                    self.assertRegex("\n".join(got), want)
 
 
 # trace: M2-138.1
@@ -1958,6 +2125,185 @@ class WaitTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(wait.sleeps, [], "no waiting while something else is wrong")
                 self.assertEqual(api.merged, [])
+
+
+class UnknownStateTests(unittest.TestCase):
+    """GitHub reports `mergeable_state` as `unknown` for some seconds after another merge (finding T5 of docs/reviews/tooling-review-1.md). While that is
+    the only reason, the script evaluates again for at most a minute, with and without --wait; every check runs again before a merge."""
+
+    # trace: M2-291
+    PULLS = f"repos/{REPO}/pulls/{N}"
+    FLAGS = ((), ("--wait",))
+
+    def go(self, api, wait, flags=()):
+        return go(api, flags=flags, sleep=wait.sleep, clock=wait.clock)
+
+    def script(self, api, *steps):
+        """A FakeWait whose n-th sleep first applies the n-th of `steps` (None: nothing changes) to the API data."""
+        wait = FakeWait(api)
+        sleep = wait.sleep
+
+        def scripted(seconds):
+            sleep(seconds)
+            if len(wait.sleeps) <= len(steps) and steps[len(wait.sleeps) - 1]:
+                steps[len(wait.sleeps) - 1](api.data)
+
+        wait.sleep = scripted
+        return wait
+
+    def state(self, value):
+        return lambda data: data[self.PULLS].update(mergeable_state=value)
+
+    def checks(self, last):
+        return lambda data: data.update({f"repos/{REPO}/commits/{SHA}/check-runs": [run("guards"), run("tasks"), last, *slow_runs()]})
+
+    def takes(self, api, wait, seconds):
+        """Make each full evaluation take `seconds` of the fake clock; returns the times at which the evaluations started."""
+        get, started = api.get, []
+
+        def slow_get(path):
+            if path == self.PULLS:
+                started.append(wait.now)
+                wait.now += seconds
+            return get(path)
+
+        api.get = slow_get
+        return started
+
+    def test_unknown_then_clean_merges_with_the_same_pin(self):
+        for flags in self.FLAGS:
+            with self.subTest(flags=flags):
+                api = make_api(state="unknown")
+                wait = self.script(api, None, None, self.state("clean"))
+                code, text = self.go(api, wait, flags)
+                self.assertEqual(code, 0, text)
+                self.assertEqual(wait.sleeps, [merge_ready.UNKNOWN_POLL] * 3)
+                self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
+
+    def test_every_evaluation_is_a_full_one(self):
+        api = make_api(state="unknown")
+        wait = self.script(api, self.state("clean"))
+        self.assertEqual(self.go(api, wait)[0], 0)
+        for path in (self.PULLS, self.PULLS + "/files", f"repos/{REPO}/compare/{MB}...main", f"repos/{REPO}/commits/{SHA}/check-runs"):
+            self.assertEqual(api.requested.count(path), 2, path)
+
+    def test_the_wait_is_a_few_seconds_at_a_time_and_at_most_a_minute(self):
+        self.assertTrue(1 <= merge_ready.UNKNOWN_POLL <= 10)
+        self.assertLessEqual(merge_ready.UNKNOWN_SECONDS, 60)
+
+    def test_unknown_to_the_end_refuses(self):
+        for flags in self.FLAGS:
+            with self.subTest(flags=flags):
+                api = make_api(state="unknown")
+                wait = FakeWait(api)
+                code, text = self.go(api, wait, flags)
+                self.assertEqual((code, api.merged, wait.now), (1, [], merge_ready.UNKNOWN_SECONDS), text)
+                self.assertRegex(text, r"mergeable_state is unknown(.|\n)*timed out")
+
+    def test_the_time_an_evaluation_takes_counts_toward_the_minute(self):
+        api = make_api(state="unknown")
+        wait = FakeWait(api)
+        started = self.takes(api, wait, 14)  # the minute starts at 14 and ends at 74
+        code, text = self.go(api, wait)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(wait.sleeps, [5, 5, 5, 3])  # the last sleep ends with the minute
+        self.assertEqual(started, [0, 19, 38, 57, 74])
+
+    def test_no_negative_sleep_when_the_minute_ends_between_two_clock_reads(self):
+        api = make_api(state="unknown")
+        wait = FakeWait(api)
+        end = merge_ready.UNKNOWN_SECONDS
+        reads = iter([0, 0, end - 0.1, end + 0.1])
+        wait.clock = lambda: next(reads, end + 1)
+        code, text = self.go(api, wait)
+        self.assertEqual((code, wait.sleeps, api.merged), (1, [0], []), text)
+
+    def test_unknown_beside_any_other_reason_refuses_at_once(self):
+        pending = run("static", status="in_progress", conclusion=None)
+        red = run("tasks", conclusion="failure")
+        cases = {"head moved": dict(sha=OTHER_SHA), "path": dict(files=[file_entry("CLAUDE.md")]), "base": dict(base="release"),
+                 "red check": dict(checks=[run("guards"), red, run("static")]),
+                 "red and pending": dict(checks=[run("guards"), red, pending])}
+        without_wait = {"pending check": dict(checks=[run("guards"), run("tasks"), pending])}  # with --wait it is waited for, see below
+        for flags in self.FLAGS:
+            for name, kwargs in {**cases, **({} if flags else without_wait)}.items():
+                with self.subTest(name, flags=flags):
+                    api = make_api(state="unknown", **kwargs)
+                    wait = FakeWait(api)
+                    code, text = self.go(api, wait, flags)
+                    self.assertEqual((code, wait.sleeps, api.merged), (1, [], []), text)
+
+    def test_a_pending_required_check_beside_unknown_still_waits_under_wait(self):
+        api = pending_api(state="unknown")
+        wait = FakeWait(api, settle=3)
+        self.assertEqual(self.go(api, wait, ("--wait",))[0], 0)
+        self.assertEqual(wait.sleeps, [merge_ready.WAIT_POLL] * 3)
+
+    def test_what_changes_while_waiting_refuses(self):
+        cases = {
+            "head moved": (lambda d: d[self.PULLS].update(head={"sha": OTHER_SHA}), r"head is"),
+            "main moved": (lambda d: d[f"repos/{REPO}/compare/{MB}...main"].update(files=[{"filename": "docs/product/flow.md"}]), r"main changed"),
+            "check red": (self.checks(run("static", conclusion="failure")), r"static: failure"),
+            "behind": (self.state("behind"), r"mergeable_state is behind"),
+            "dirty": (self.state("dirty"), r"mergeable_state is dirty"),
+            "blocked": (self.state("blocked"), r"mergeable_state is blocked"),
+        }
+        for flags in self.FLAGS:
+            for name, (change, reason) in cases.items():
+                with self.subTest(name, flags=flags):
+                    api = make_api(state="unknown")
+
+                    def clean_and_changed(data, change=change):
+                        self.state("clean")(data)
+                        change(data)
+
+                    wait = self.script(api, clean_and_changed)
+                    code, text = self.go(api, wait, flags)
+                    self.assertEqual((code, len(wait.sleeps), api.merged), (1, 1, []), text)
+                    self.assertRegex(text, reason)
+
+    def test_unknown_after_the_wait_for_checks_is_waited_for_too(self):
+        api = pending_api()
+
+        def done(data):  # the checks end as another PR merges
+            self.checks(run("static"))(data)
+            self.state("unknown")(data)
+
+        wait = self.script(api, done, self.state("clean"))
+        code, text = self.go(api, wait, ("--wait",))
+        self.assertEqual(code, 0, text)
+        self.assertEqual(wait.sleeps, [merge_ready.WAIT_POLL, merge_ready.UNKNOWN_POLL])
+        self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
+
+    def test_a_later_unknown_under_wait_has_its_own_minute(self):
+        api = make_api(state="unknown")
+
+        def run_again(data):  # the state is computed, and a check is run again meanwhile
+            self.state("blocked")(data)
+            self.checks(run("static", status="in_progress", conclusion=None))(data)
+
+        def done_and_unknown(data):
+            self.state("unknown")(data)
+            self.checks(run("static"))(data)
+
+        wait = self.script(api, run_again, None, None, done_and_unknown, self.state("clean"))
+        code, text = self.go(api, wait, ("--wait",))
+        self.assertEqual(code, 0, text)
+        self.assertEqual(wait.sleeps, [5, 30, 30, 30, 5])  # the second unknown is seen at 95 s, past the first minute
+        self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
+
+    def test_the_overall_limit_of_wait_ends_the_wait_for_unknown_too(self):
+        api = pending_api()
+        polls = merge_ready.WAIT_SECONDS // merge_ready.WAIT_POLL
+
+        def done_and_unknown(data):
+            self.checks(run("static"))(data)
+            self.state("unknown")(data)
+
+        wait = self.script(api, *[None] * (polls - 1), done_and_unknown)
+        code, text = self.go(api, wait, ("--wait",))
+        self.assertEqual((code, api.merged, wait.now), (1, [], merge_ready.WAIT_SECONDS), text)
+        self.assertRegex(text, r"mergeable_state is unknown(.|\n)*timed out")
 
 
 NO_ALERTS = {"title": "No new alerts in code changed by this pull request", "summary": "Code scanning results / CodeQL", "annotations_count": 0}
@@ -2774,8 +3120,8 @@ class TasksSyncContentTests(unittest.TestCase):
     def api(self, new, base=TASKS_BASE):
         return with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=base, head=new)
 
-    def refused(self, api, reason=r"tasks\.toml"):
-        code, text = go(api, kind="tasks-sync")
+    def refused(self, api, reason=r"tasks\.toml", **kwargs):
+        code, text = go(api, kind="tasks-sync", **kwargs)
         self.assertNotEqual(code, 0, text)
         self.assertEqual(api.merged, [], "a refused PR must not be merged")
         self.assertRegex(text, reason)
@@ -2827,7 +3173,7 @@ class TasksSyncContentTests(unittest.TestCase):
         head = old.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')
         api = self.moved_api(head)
         api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"]  # main has it too
-        self.refused(api, r"M1-O1 is an owner task")
+        self.refused(api, r"M1-O1 is an owner task", docs_merge=lambda h, t, d: [])  # the merge itself is clean: the content refuses
 
     def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
         class Broken(FakeApi):
