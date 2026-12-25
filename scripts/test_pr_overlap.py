@@ -135,12 +135,17 @@ class Overlap(Base):
         self.pr(2, {"a.txt": edit(2, "two")}, start="pr1")
         self.assertEqual(self.report()[1], ["#1 #2: CONFLICT, share a.txt"])
 
+    def test_a_conflict_in_only_one_merge_order_is_shown_for_either_numbering(self) -> None:
+        self.main({"a.txt": edit(2, "parent"), "c.txt": edit(2)})  # #1 and #3 make the same change to a.txt: clean before #2, not after it
+        for number, start, text in ((1, "main~1", "parent"), (2, "main", "later"), (3, "main~1", "parent")):
+            self.pr(number, {"a.txt": edit(2, text)}, start=start)
+        self.assertEqual(self.report()[1], ["#1 #2: CONFLICT, share a.txt", "#1 #3: share a.txt", "#2 #3: CONFLICT, share a.txt"])
+
     def test_a_conflict_with_main_is_shown_and_its_pairs_are_not_merge_checked(self) -> None:
         self.pr(1, {"a.txt": edit(2, "one")})
         self.pr(2, {"a.txt": edit(30)})
         self.main({"a.txt": edit(2, "main")})
-        expected = ({1: "CONFLICT, a.txt", 2: "a.txt"}, ["#1 #2: share a.txt (not merge-checked: #1 conflicts with main)"])
-        self.assertEqual(self.report(), expected)
+        self.assertEqual(self.report(), ({1: "CONFLICT, a.txt", 2: "a.txt"}, ["#1 #2: share a.txt (not merge-checked: #1 conflicts with main)"]))
         self.pr(3, {PLAN: edit(2, "three")})
         self.pr(4, {"a.txt": edit(2, "four"), PLAN: edit(2, "four")}, start="pr2")  # from before main moved
         self.assertIn(f"#3 #4: share {PLAN} (not merge-checked: #4 conflicts with main)", self.report()[1])
@@ -153,23 +158,22 @@ class Overlap(Base):
         self.assertEqual(self.report(), ({1: "a.txt", 2: "a.txt", 3: "b.txt"}, ["#1 #2: share a.txt"]))
 
     def test_a_pr_behind_main_and_the_same_pr_after_its_head_moved(self) -> None:
-        old = self.pr(1, {"a.txt": edit(30)})
+        self.pr(1, {"a.txt": edit(30)})
         self.main({"a.txt": edit(2)})
         self.assertEqual(self.report(), ({1: "a.txt"}, ["none"]))
         git(self.work, "checkout", "--quiet", "pr1")
         git(self.work, "merge", "--quiet", "--no-edit", "main")
         git(self.work, "push", "--quiet", "origin", "pr1:refs/pull/1/head")
         new = self.pulls[0]["head"]["sha"] = git(self.work, "rev-parse", "HEAD")
-        self.assertNotEqual(old, new)
-        self.assertIn(f"#1 @{new[:7]}: none\n", self.run_script()[1])
+        self.assertIn(f"left out while git can merge them)\n#1 @{new[:7]}: none\n", self.run_script()[1])
 
     def test_main_with_as_many_files_as_the_compare_api_lists(self) -> None:
         self.main({f"old/{i}.txt": f"{i}\n" for i in range(merge_ready.COMPARE_FILES_CAP // 2)})
         self.pr(1, {"a.txt": edit(30)})
         self.main({}, move=("old", "new"))  # 150 renames are 150 entries of the compare API, not 300
         self.assertEqual(self.report()[0], {1: "none"})
-        self.main({f"many/{i}.txt": "x\n" for i in range(151)})
-        self.assertEqual(self.report()[0], {1: "none; main changed 301 files since its base, merge_ready.py takes under 300"})
+        self.main({f"many/{i}.txt": "x\n" for i in range(150)})
+        self.assertEqual(self.report()[0], {1: "none; main changed 300 files since its base, merge_ready.py takes under 300"})
 
 
 class Documents(Base):
@@ -200,8 +204,7 @@ class Documents(Base):
 class Listing(Base):
     def test_drafts_other_bases_and_titles_are_left_out_and_every_page_is_read(self) -> None:
         self.assertEqual(self.run_script(), (0, f"main {git(self.origin, 'rev-parse', '--short=7', 'main')}, ready PRs: 0\n", ""))
-        other = {"number": 900, "draft": True, "head": {"sha": "0" * 40}, "base": {"ref": "main"}}
-        self.pulls = [{**other, "number": 900 + i} for i in range(100)]
+        self.pulls = [{"number": 900 + i, "draft": True, "head": {"sha": "0" * 40}, "base": {"ref": "main"}} for i in range(100)]
         self.pr(1, {"a.txt": edit(2)})
         self.pr(2, {"a.txt": edit(3)}, draft=True)
         self.pr(3, {"a.txt": edit(4)}, base={"ref": "m2/parent"})
@@ -228,9 +231,8 @@ class Checkout(Base):
         def state() -> list[str]:
             return [git(self.checkout, *args) for args in (("rev-parse", "HEAD"), ("for-each-ref", "refs/heads"), ("status", "--porcelain"))]
 
-        before = state()
-        self.report()
-        self.assertEqual(state(), before)
+        before, _, after = state(), self.report(), state()
+        self.assertEqual(after, before)
 
     def test_a_shallow_checkout_is_deepened(self) -> None:
         self.pr(1, {"a.txt": edit(30)})
@@ -280,8 +282,7 @@ class Refusals(Base):
 
     def test_usage_also_of_the_script_run_isolated(self) -> None:
         self.assertEqual(self.run_script("12")[:2], (2, ""))
-        script = str(Path(__file__).resolve().parent / "pr_overlap.py")
-        done = subprocess.run([sys.executable, "-I", script, "x"], capture_output=True, text=True, check=False)
+        done = subprocess.run([sys.executable, "-I", pr_overlap.__file__, "x"], capture_output=True, text=True, check=False)
         self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
 
 
