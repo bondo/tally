@@ -6,6 +6,9 @@ private const val LINE_CHARS = 280
 /** The most of the keyboard's log that goes into the report, its newest kept. */
 private const val LOG_CHARS = 3_800
 
+/** The command for the focused window and app. */
+const val WINDOW_DUMP_COMMAND = "dumpsys -t 5 window"
+
 // What says whether a show was asked for and reached the screen, before the rest, so that the cut keeps it. Android
 // versions name the request differently (mShowRequested, mShowExplicitlyRequested, mRequestedShowExplicitly).
 private val SHOW_STATE =

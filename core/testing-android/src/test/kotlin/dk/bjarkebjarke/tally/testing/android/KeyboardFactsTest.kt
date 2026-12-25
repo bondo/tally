@@ -25,6 +25,12 @@ class KeyboardFactsTest {
         )
     }
 
+    // With no argument the window dump starts with the last ANR's saved copy, whose focus lines would come first.
+    @Test
+    fun readsTheWindowsOfTheDisplaysOnlySoNoSavedAnrComesFirst() {
+        assertEquals("dumpsys -t 5 window displays", WINDOW_DUMP_COMMAND)
+    }
+
     @Test
     fun saysTheHostTheInputMethodStateTheFocusedWindowAndTheLog() {
         val log = "--------- beginning of main\nI/ImeTracker( 1): onFailed at PHASE_CLIENT_VIEW_SERVED\n\n"
@@ -53,7 +59,7 @@ class KeyboardFactsTest {
         val dump =
             "mCurMethodId=${"m".repeat(400)}\n" +
                 "mRequestedShowExplicitly=true mInputShown=false\nmInputShown=false\n"
-        val state = keyboardFacts("h", dump, "", "").lines()[1]
+        val state = keyboardFacts("h", dump, "x", "").lines()[1]
         assertTrue(
             state.startsWith("input_method: mRequestedShowExplicitly=true mInputShown=false mCurMethodId="),
             state,
@@ -64,7 +70,7 @@ class KeyboardFactsTest {
     @Test
     fun theLogsNewestLinesAreOnTheSummaryLine() {
         val log = "I/ImeTracker( 1): old " + "o".repeat(500) + "\nI/ImeTracker( 1): one\nI/ImeTracker( 1): two\n"
-        val line = keyboardFacts("h", "", "", log).lines()[3]
+        val line = keyboardFacts("h", "x", "x", log).lines()[3]
         assertTrue(line.startsWith("keyboard log: I/ImeTracker( 1): two | I/ImeTracker( 1): one | "), line)
         assertTrue(line.length <= 300, line)
     }
@@ -75,6 +81,22 @@ class KeyboardFactsTest {
         assertEquals("input_method: not read: denied", lines[1])
         assertEquals("windows: not read: gone", lines[2])
         assertEquals("not read: closed", lines.last())
+    }
+
+    // executeShellCommand does not throw when the command fails.
+    @Test
+    fun anEmptyDumpIsAFailedRead() {
+        val lines = keyboardFacts("h", "", " \n", "").lines()
+        assertEquals("input_method: not read: no output", lines[1])
+        assertEquals("windows: not read: no output", lines[2])
+    }
+
+    @Test
+    fun aDumpThatGaveUpSaysSoBeforeWhatItHadPrinted() {
+        val gaveUp = "*** SERVICE 'window' DUMP TIMEOUT (5000ms) EXPIRED ***"
+        val lines = keyboardFacts("h", "\n$gaveUp\n", "  mCurrentFocus=Window{1}\n$gaveUp\n", "").lines()
+        assertEquals("input_method: $gaveUp", lines[1])
+        assertEquals("windows: $gaveUp mCurrentFocus=Window{1}", lines[2])
     }
 
     @Test
