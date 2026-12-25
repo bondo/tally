@@ -328,16 +328,28 @@ private fun UnreadLists(onRetry: () -> Unit) {
     }
 }
 
-/** The centred column of the screen's states without rows: it scrolls, clear of the Create list button. */
+/**
+ * The centred column of the screen's states without rows: it scrolls, clear of the Create list button. Inside a scroll,
+ * [height] is the room it is centred in, in px.
+ */
 @Composable
 internal fun CentredMessage(
     modifier: Modifier = Modifier,
+    height: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val frame =
+        if (height == null) {
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        } else {
+            Modifier.fillMaxWidth().layout { measurable, constraints ->
+                val placed = measurable.measure(constraints.copy(minHeight = height.coerceAtLeast(0)))
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }
+        }
     Column(
         modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(frame)
             .centredAboveButton(Sizes.fab, Sizes.fab * 2 - Spacing.xl)
             .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),

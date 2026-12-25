@@ -48,10 +48,10 @@ internal fun PartialReadCard(
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = MaterialTheme.shapes.large,
     ) {
-        Column(Modifier.padding(start = Spacing.l, top = Spacing.m, end = Spacing.s, bottom = Spacing.xs)) {
+        Column(Modifier.padding(start = Spacing.l, top = Spacing.m, end = Spacing.l, bottom = Spacing.xs)) {
             val style = MaterialTheme.typography.bodyMedium
             val firstLine = with(LocalDensity.current) { style.lineHeight.toDp() }
-            Row(Modifier.padding(end = Spacing.s)) {
+            Row {
                 Icon(
                     painterResource(R.drawable.ic_error),
                     null,
