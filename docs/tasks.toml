@@ -7600,6 +7600,17 @@ notes = "Follow-up #899 (R4-01 of PR #894). Tooling env. low_risk_scope (merge_r
 # slot 1
 
 [[task]]
+id = "M2-301"
+title = "Tooling: the Claude Docs connector stays switched off under its new name"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-287"]
+notes = "Owner decision 8062603075 on #1542. Owner merge (.claude/). Since 2026-12-25 the docs connector also comes up as `Claude_Docs`, which the id that M2-287 denied does not match, so `mcp__Claude_Docs__*` joins permissions.deny in .claude/settings.json; the old entry stays, as a session can still start with the id. Test first in scripts/hooks/test_settings_permissions.py. Tooling env"
+
+[[task]]
 id = "M2-291"
 title = "Tooling: merge_ready.py waits out mergeable_state unknown"
 milestone = "M2"
