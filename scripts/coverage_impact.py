@@ -262,7 +262,7 @@ def device() -> tuple[str, list[str]]:
         if not any(f.stat().st_size for f in (Path(DEVICE_OUTPUTS) / directory).rglob(pattern)):
             raise CoverageError(f"no execution data of the {kind} under {DEVICE_OUTPUTS}/{directory}: the report does not hold it")
     counts = totals(DEVICE_REPORT)
-    # The files alone do not show what went into the report: two sessions are the JVM tests and one half.
+    # The files alone do not show what went into the report: two sessions are the JVM tests (one fork) and one half.
     if len(read_xml(DEVICE_REPORT, "report").findall("sessioninfo")) < len(DEVICE_DATA):
         raise CoverageError(f"{DEVICE_REPORT} holds fewer than one JaCoCo session of the JVM tests and one of each half of the emulator tests")
     try:

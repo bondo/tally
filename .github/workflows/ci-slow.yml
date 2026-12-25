@@ -185,6 +185,7 @@ jobs:
   # M2-260: the required check. It runs also when a part failed or the run was cancelled (`always()`), because GitHub counts a skipped required
   # check as passed; only on a draft is it skipped, as before. The first step passes only when every part succeeded. Then it checks the floor on
   # :core:data's JVM and emulator tests together (M2-149.1): each half's coverage is downloaded by name, so one that is missing fails here.
+  # The price of `always()`: cancelling the run does not stop this job, so a new push waits until it is done (20 minutes at most).
   ui:
     name: ui
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true)
