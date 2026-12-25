@@ -463,7 +463,7 @@ class ApproverOfSeveralPrsTests(Case):
                 self.refused(state_text(self.approver(7, bad)), "session_a", "pr:", "not a PR number")
 
     def test_two_pr_tags_on_another_role_are_still_refused(self):
-        for role in ("reviewer", "recheck-reviewer", "second-reviewer", "implementer"):
+        for role in ("reviewer", "recheck-reviewer", "second-reviewer", "implementer", "approver-sonnet"):
             with self.subTest(role=role):
                 self.refused(state_text(self.approver(7, 8, role=role)), "session_a", "2 different pr: tags")
 
