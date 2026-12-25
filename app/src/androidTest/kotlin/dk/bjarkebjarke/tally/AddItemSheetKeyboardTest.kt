@@ -47,6 +47,7 @@ import dk.bjarkebjarke.tally.openlist.AddItemSheetActions
 import dk.bjarkebjarke.tally.openlist.AddItemSheetState
 import dk.bjarkebjarke.tally.openlist.ItemFieldsState
 import dk.bjarkebjarke.tally.openlist.ItemSheetText
+import dk.bjarkebjarke.tally.testing.android.WINDOW_DUMP_COMMAND
 import dk.bjarkebjarke.tally.testing.android.keyboardFacts
 import dk.bjarkebjarke.tally.testing.android.keyboardLogSince
 import org.junit.After
@@ -284,7 +285,7 @@ class AddItemSheetKeyboardTest {
         val read = { command: String -> runCatching { shell(command) }.getOrElse { "not read: ${it.message}" } }
         // -t: a dumpsys that hangs gives up after 5 s and cannot hold back the failure.
         val inputMethod = read("dumpsys -t 5 input_method")
-        return keyboardFacts(host, inputMethod, read("dumpsys -t 5 window"), read(keyboardLogSince(since)))
+        return keyboardFacts(host, inputMethod, read(WINDOW_DUMP_COMMAND), read(keyboardLogSince(since)))
     }
 
     private fun hostKeyboardInset(activity: ComponentActivity): Int =
