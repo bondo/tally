@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.HomeScreenNoOps
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.list.ListRow
@@ -25,13 +27,16 @@ import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-269.1.1 LIST-01.9 LIST-01.10 LIST-01.14
 
@@ -155,6 +160,51 @@ class HomeScreenPartialNoticeTest {
         heard = Heard()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText(TEXT).assert(polite)
+    }
+
+    @Test
+    fun aNewNoticeOnACardOnScreenIsReadOutOnANewNode() {
+        show()
+        val before = compose.onNodeWithText(TEXT).fetchSemanticsNode().id
+        state = state.copy(partialNotice = PartialNotice(2))
+        compose
+            .onNodeWithText(TEXT)
+            .assert(polite)
+            .fetchSemanticsNode()
+            .id shouldNotBe before
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(rows.size)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNodeWithText(TEXT).assert(notLive)
+    }
+
+    @Test
+    fun aNoticeThatArrivesOverAListScrolledDownMovesNothing() {
+        state = state.copy(partialNotice = null)
+        show()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+        state = state.copy(partialNotice = PartialNotice(1))
+        compose.onNodeWithText("List 15").assertIsDisplayed()
+        compose.onNodeWithText(TEXT).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text sizes
+    fun showAllStartsClearOfTheCreateListButtonAtLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        state = hidden
+        show()
+        val button = compose.onNodeWithText("Create list").fetchSemanticsNode().boundsInRoot
+        compose
+            .onNodeWithText("Show all")
+            .fetchSemanticsNode()
+            .boundsInRoot.bottom shouldBeLessThanOrEqualTo button.top
+    }
+
+    @Test
+    fun tryAgainEndsAsFarFromTheEdgeAsDrawn() {
+        show()
+        // wireframe 54: the screen's 16 dp, then the card's 16 dp
+        compose.onNodeWithText("Try again").getUnclippedBoundsInRoot().right shouldBe 328.dp
     }
 
     @Test
