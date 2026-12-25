@@ -26,7 +26,6 @@ private fun read(
 /** The oracle: a query is unread while the last thing it said that was not the phone's copy was "failed". */
 private fun unread(history: List<Said>) = history.lastOrNull { it != Said.COPY } == Said.FAILED
 
-/** LIST-01.9 to .13: which of the two queries are unread, over a run of answers, and what the screen is told. */
 class OverviewReadsTest :
     FunSpec({
         test("over any run of answers: the lists read, the marks, and when there is no overview") {

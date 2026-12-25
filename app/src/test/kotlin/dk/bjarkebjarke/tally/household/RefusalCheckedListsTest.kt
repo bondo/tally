@@ -18,7 +18,6 @@ import org.junit.Test
 
 // trace: M2-269.1 LIST-01.15
 
-/** M2-269.1 (R3-03): a failed read of the household's lists asks for the membership check and says when it ended. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RefusalCheckedListsTest {
     private val reads = FakeLists("me", "h1")

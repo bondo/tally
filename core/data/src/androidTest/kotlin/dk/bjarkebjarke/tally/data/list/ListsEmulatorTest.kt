@@ -162,6 +162,7 @@ class ListsEmulatorTest {
         }
 
     // trace: M2-152
+    // trace: M2-269.1 LIST-01.9 LIST-01.10
     @Test
     fun aRefusedQueryWithNothingElseToShowIsNotReadAndWithOwnListsKeepsThem() =
         fixture {
@@ -176,20 +177,15 @@ class ListsEmulatorTest {
             val id = (lists.create(ListKind.PLAIN, "Mine") as ListCreation.Created).id
             val shown = withTimeout(WAIT_MS) { refused.overview().first { !it?.lists.isNullOrEmpty() } }!!
             assertEquals(listOf(id), shown.lists.map { it.id })
-            // The household's query failed: lists may be missing, and a retry has its answer (M2-269.1).
             assertTrue(shown.partial && shown.householdFailed && shown.answered)
             val whole = checkNotNull(withTimeout(WAIT_MS) { lists.overview().first { it?.answered == true } })
             assertFalse(whole.partial || whole.householdFailed)
-            // Without a network the phone's copy answers: not the server's answer.
-            on.session
-                .firestore()
-                .disableNetwork()
-                .await()
+            val db = on.session.firestore()
+            db.disableNetwork().await()
             val copy = checkNotNull(withTimeout(WAIT_MS) { lists.overview().first() })
-            on.session
-                .firestore()
-                .enableNetwork()
-                .await()
+            val again = checkNotNull(withTimeout(WAIT_MS) { refused.overview().first() }) // the mark is kept
+            db.enableNetwork().await()
+            assertTrue(again.partial && !again.householdFailed && again.lists.single().id == id)
             assertFalse(copy.answered)
         }
 
