@@ -3,7 +3,9 @@
 > Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
 > igen 2026-12-23 og i afsnit 2 igen 2026-12-24, ordene om arkiverede lister i det (de gemte id'er og
 > eksporten; opgave MO-O35) godkendt 2026-12-24, og ordene om Min rækkefølge i det (opgave M2-O5) godkendt
-> 2026-12-25), undtagen afsnit 10, et udkast der afventer godkendelse (opgave MO-04). Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
+> 2026-12-25), undtagen ordene om listernes historik i afsnit 2, 3 og 7, der afventer
+> godkendelse (opgave M3-14), og afsnit 10, et udkast der afventer godkendelse (opgave MO-04).
+> Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
 
@@ -45,16 +47,25 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
   ting, også på ting, der siden er fjernet, og hvornår Min rækkefølge først blev valgt. Den siger ikke, hvem der valgte
   den, eller hvem der flyttede hvad. Alle, der kan se listen, kan læse den, og den slettes sammen med listen. Hvis en
   ældre version af appen sletter listen, kan rækkefølgen blive liggende; så kan ingen brugere læse den;
+- historikken for hver liste, også private lister: hver gang du eller en anden tilføjer, omdøber, ændrer årstal på, sætter
+  flueben ved, fjerner fluebenet ved eller fjerner en ting, eller omdøber listen, gemmer Tally ændringen i en log. Den
+  indeholder, hvad der blev gjort, tingens navn, hvad der stod før og efter (altså også gamle navne og fjernede ting),
+  hvornår det blev gjort, om det var Fortryd eller Gentag, og tidspunktet for den nyeste ændring på listen, som telefonen
+  havde set. Hver person har sin egen log på en liste. Den indeholder konto-id'et på den, der lavede ændringerne, ikke
+  navnet, og hvornår den blev startet. Historikken gemmes, indtil listen slettes. I appen kan du hverken slå den fra eller
+  slette en enkelt linje i den. Den bruges til Fortryd og Gentag og til loggen over ændringer (afsnit 3 siger, hvem der kan
+  se den, afsnit 7 hvad der sker, når nogen forsvinder). Ændringer fra før appen gemte en historik er ikke med;
 - hvilke lister du har fastgjort eller arkiveret: de listers tilfældige id'er. Ingen andre brugere kan læse dem, og de slettes sammen med din
   konto. Id'et på en liste, der er slettet, eller som du ikke længere kan se, kan blive stående indtil da.
 
 **Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted,
 du selv vælger på telefonen. Appen læser alle de lister, du kan se, også de arkiverede, og deres ting én gang for
 at lave filen (det kræver en forbindelse); filen indeholder listernes navne og typer, om en liste er delt, og hver
-tings navn, "Jeg har den" og årstal. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en
+tings navn, "Jeg har den" og årstal. Historikken er ikke med. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en
 kopi og sender ikke filen nogen steder hen; hvad du gør med den, er op til dig.
 
-**På din telefon:** en kopi af dine lister, så appen også virker uden net, og navnet på din husstand. Begge dele
+**På din telefon:** en kopi af dine lister og af de dele af deres historik, som appen har læst, så appen også virker
+uden net, og navnet på din husstand. Det hele
 slettes, når du logger ud eller sletter din konto. Telefonen husker også, hvornår du sidst åbnede hver liste på den,
 så listerne kan sorteres; det forlader aldrig telefonen og slettes også, når du logger ud (når du logger ud, ryddes
 alle Tallys data på telefonen for din konto). Det sker også, når Firebase selv logger dig ud, og det gør Firebase,
@@ -79,6 +90,12 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
 - **Din husstand** ser de lister, du deler med den, dit navn og om du er ejer. Den ser aldrig din e-mailadresse.
   Medlemmer af din husstand kan også læse, hvornår du kom med, koden til den invitation, du brugte, og dit tilfældige konto-id; appen viser dem
   ikke.
+- **Historikken for en delt liste:** alle medlemmer af din husstand, også en, der kommer med senere, kan læse, hvem der
+  ændrede hvad, siden listen sidst blev delt: hvad nogen har tilføjet, omdøbt (med det gamle navn), sat flueben ved,
+  fjernet fluebenet ved og fjernet, og dermed også hvornår de gjorde det. Appen viser dem det i listens log over ændringer
+  med personens navn, dato og klokkeslæt. Den viser også et navn, når din ændring og en andens ændring af det samme støder
+  sammen. Det, andre gjorde, før listen sidst blev delt, kan kun den, der har lavet listen, læse, tilbage til da listen blev
+  lavet. Mens en liste ikke er delt, er det kun den, der har lavet den, der kan se listen og dens historik.
 - **Google** driver tjenesterne ovenfor på vegne af Tally (som "databehandler"): Google gemmer og behandler
   e-mailadresser, adgangskoder og listedata, så appen kan fungere. Appen sender ikke dine data til andre tjenester.
 - **GitHub Pages**, der hoster `tally.bjarkebjarke.dk`: invitationslinks, siden til sletning og denne
@@ -132,6 +149,17 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - Er du ejer af en husstand med andre medlemmer, beder appen dig først om at overdrage ejerskabet. Intet bliver
   slettet, før det er sket.
 - Er du det sidste medlem, bliver husstanden også slettet.
+- Historikken for de lister, du har oprettet, slettes sammen med dem. En lang historik tager flere dage at slette på grund
+  af grænserne i den tjeneste, der gemmer den. Imens er listerne skjult for alle, sletningen fortsætter, når du åbner Tally
+  igen en senere dag, og din konto slettes til sidst.
+- Det, du har gjort på andres lister, **bliver i deres historik, uden dit navn, også efter at du har slettet din konto**,
+  indtil listen slettes. Det samme sker, når du forlader husstanden, bliver fjernet, eller en liste ikke længere er delt med
+  dig. Dit navn forsvinder fra loggen med det samme. Dit tilfældige konto-id fjernes fra den, senest når en, der kan se
+  listen, næste gang åbner den, så på en liste, ingen åbner, bliver det stående. Kommer du med igen, eller deles listen med
+  dig igen, før det er sket, bliver det stående, indtil du selv åbner listen, eller indtil du igen er væk og en anden åbner
+  den. Dine tidligere ændringer får ikke dit navn igen.
+- Uden navne hænger en tidligere persons ændringer stadig sammen under et tilfældigt nummer, og loggen viser cirka, hvornår
+  personen forsvandt. Er kun én person forsvundet, ved de andre, hvis ændringer det var.
 - Ting, du har tilføjet til andres lister, bliver på listerne, men dit tilfældige konto-id fjernes fra dem.
   Hvis du allerede havde forladt husstanden, var blevet fjernet, eller listen ikke længere var delt med dig, kan dit
   tilfældige konto-id blive stående på en sådan ting, indtil en, der kan se listen, næste gang åbner den; så fjerner
@@ -188,4 +216,4 @@ ikke nogens alder og stoler derfor på, at du følger det.
   `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
   aftalen som grundlag holder for brugere under 18.]`
 
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-14) og afsnit 10 afventer godkendelse._
