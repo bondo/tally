@@ -23,8 +23,8 @@ interface ArchivedLists {
     suspend fun archive(listId: String): Archiving
 
     /**
-     * Takes the archive mark off and nothing else: [archive] already took the pin off. A pin that another phone set
-     * meanwhile shows again (M2.md N13).
+     * Brings [listId] back, not pinned (LIST-06.4): the same write takes off the archive mark and any pin,
+     * so a pin that another phone had set by then goes too (M2.md N13).
      */
     suspend fun unarchive(listId: String): Archiving
 }
