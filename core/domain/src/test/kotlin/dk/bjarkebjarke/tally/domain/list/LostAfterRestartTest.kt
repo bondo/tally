@@ -216,10 +216,8 @@ class LostAfterRestartTest :
 
         // trace: M2-213
         // R4-01 of #1496: a sign-out's clear cannot be cancelled, so one that waits for what no longer runs never ends.
-        listOf(true, false).forEach { asked ->
-            test(
-                "a check and a clear asked for ${if (asked) "before" else "after"} the record's scope ends still work",
-            ) {
+        listOf("no end", "an end after it", "an end before it").forEach { end ->
+            test("a check and a clear wait for a change being written and work, with $end of the record's scope") {
                 runTest {
                     val store = FakeQueuedChangeStore()
                     store.changes = listOf(QueuedChange("earlier/1", "l", "i", Wanted()))
@@ -234,12 +232,13 @@ class LostAfterRestartTest :
                     val record = QueuedRecord(slow, scope)
                     record.queued("l", "j", Wanted())
                     runCurrent() // it is being written, and what follows waits for it
-                    if (!asked) scope.cancel()
+                    if (end == "an end before it") scope.cancel()
                     val left = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.left() } }
                     val cleared = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(9) { record.clear() } }
-                    scope.cancel()
+                    if (end == "an end after it") scope.cancel()
                     left.await().map { it.id } shouldBe listOf("earlier/1")
                     cleared.await() shouldBe true
+                    delay(1) // a change that did not go first would be written by now
                     store.changes shouldBe emptyList()
                 }
             }
