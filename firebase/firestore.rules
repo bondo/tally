@@ -457,9 +457,9 @@ service cloud.firestore {
             && countsChange(itemDoc(lid, after.countedItem), before, after))
           || (changed.hasOnly(['deleting', 'updatedAt']) && after.deleting == true
             && followsList(before))
-          || (!deleting(before) && changed.hasOnly(['historyFrom', 'updatedAt'])
-            && !('historyFrom' in before) && after.historyFrom == request.time
-            && followsList(before)));
+          || (changed.hasOnly(['historyFrom', 'updatedAt'])
+            && !(deleting(before) || 'historyFrom' in before)
+            && after.historyFrom == request.time && followsList(before)));
     }
 
     // The owner's unshare in Remove member (PLAN 3.1 Remove member, OQ-5; M2-14): sharedWith from
@@ -649,7 +649,7 @@ service cloud.firestore {
       let doc = request.resource.data;
       return log.matches('^[A-Za-z0-9]{20}$') && doc.keys().hasOnly(['uid', 'since'])
         && doc.uid == request.auth.uid && doc.since == request.time
-        && 'historyFrom' in list && !deleting(list) && followsList(list);
+        && !deleting(list) && 'historyFrom' in list && followsList(list);
     }
 
     // Find the logs of a list (M3-08, M3.md H10), closed ones too, by the people of the list read: those not

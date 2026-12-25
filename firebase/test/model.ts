@@ -587,8 +587,7 @@ export function apply(world: World, writes: Write[]): World {
 export function explain(world: World, c: Caller, r: Request): { row: string; allowed: boolean }[] {
     const after = r.op === "commit" ? apply(world, r.writes) : world;
     const signedIn = c.auth === "verified";
-    const where = r.op === "list" ? (r.where ?? {}) : {};
-    const from = r.op === "list" ? r.from : undefined;
+    const { where = {}, from }: { where?: Doc; from?: Date } = r.op === "list" ? r : {};
     const who = { uid: c.uid, authed: c.auth !== "anonymous", signedIn };
     const x = { ...who, before: world, after, where, from };
     const asks =

@@ -18,8 +18,8 @@ type Request = (db: h.Db) => Promise<unknown>;
 let env: RulesTestEnvironment;
 const clients = new Map<string, Record<h.Client, h.Db>>();
 const c = (uid: string): Record<h.Client, h.Db> => {
-    const found = clients.get(uid);
-    if (found === undefined) throw new Error(`no clients for ${uid}`);
+    const found = clients.get(uid) ?? h.connect(env, uid);
+    clients.set(uid, found);
     return found;
 };
 
@@ -33,9 +33,6 @@ const at = (ms: number): firebase.firestore.Timestamp =>
     firebase.firestore.Timestamp.fromMillis(MADE + ms);
 const NOW = firebase.firestore.FieldValue.serverTimestamp();
 const GONE = firebase.firestore.FieldValue.delete();
-const household = (ownerUid: string, deleted: boolean): Fields => ({
-    ...{ name: "Home", createdBy: ownerUid, createdAt: at(0), ownerUid, deleted },
-});
 const plain = (createdBy: string, sharedWith: string | null): Fields => ({
     ...{ kind: "PLAIN", name: "List", createdBy, sharedWith, schemaVersion: 1 },
     ...{ createdAt: at(0), updatedAt: at(0), itemCount: 2, haveCount: 0 },
@@ -64,20 +61,13 @@ async function seed(docs: Record<string, Fields>): Promise<void> {
         await batch.commit();
     });
 }
-// Each list with `more`, historyFrom unless it is taken out.
-const seedLists = (more: Fields = { historyFrom: at(3) }): Promise<void> =>
-    seed(
-        Object.fromEntries(
-            Object.entries(LISTS).map(([lid, l]) => [listDoc(lid), { ...l, ...more }]),
-        ),
-    );
-const drop = (path: string): Promise<void> =>
-    env.withSecurityRulesDisabled((admin) => admin.firestore().doc(path).delete());
+// Each list, with a history unless `more` replaces it.
+async function seedLists(more: Fields = { historyFrom: at(3) }): Promise<void> {
+    for (const [lid, l] of Object.entries(LISTS)) await seed({ [listDoc(lid)]: { ...l, ...more } });
+}
 
 beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules: h.RULES } });
-    for (const uid of [ALICE, BOB, CAROL, RITA, EVE, DAN, LONG])
-        clients.set(uid, h.connect(env, uid));
 }, h.SETUP_TIMEOUT);
 afterAll(async () => {
     await env.cleanup();
@@ -86,8 +76,8 @@ beforeEach(async () => {
     await env.clearFirestore();
     const membership = { role: "member", displayName: "Name", joinedAt: at(0) };
     await seed({
-        [`households/${HOME}`]: household(BOB, false),
-        [`households/${TOMB}`]: household(TOM, true),
+        [`households/${HOME}`]: { name: "Home", ownerUid: BOB, deleted: false },
+        [`households/${TOMB}`]: { name: "", ownerUid: TOM, deleted: true },
         ...Object.fromEntries(
             [ALICE, BOB, CAROL, LONG].map((u) => [`households/${HOME}/members/${u}`, membership]),
         ),
@@ -107,11 +97,11 @@ const OTHERS: [string, string, string][] = [
     ["a removed member", RITA, "shared"],
     ["a member of the creator's household, on a private list", CAROL, "private"],
 ];
-// Denied to dan, a tombstone member; allowed once his household is live, so only LIVE denies it.
-async function onlyWhileLive(request: Request): Promise<void> {
-    await assertFails(request(c(DAN).verified));
-    await seed({ [`households/${TOMB}`]: household(TOM, false) });
-    await h.verifiedOnly(c(DAN), request);
+// Each denied to dan, a tombstone member; allowed once his household is live, so only LIVE denies it.
+async function onlyWhileLive(...requests: Request[]): Promise<void> {
+    for (const request of requests) await assertFails(request(c(DAN).verified));
+    await seed({ [`households/${TOMB}`]: { name: "Home", ownerUid: TOM, deleted: false } });
+    for (const request of requests) await h.verifiedOnly(c(DAN), request);
 }
 
 describe("starting a list's history", () => {
@@ -233,9 +223,8 @@ describe("finding logs", () => {
     beforeEach(async () => {
         await seedLists();
         for (const lid of Object.keys(LISTS))
-            await seed(
-                Object.fromEntries(Object.entries(LOGS).map(([l, d]) => [logDoc(lid, l), d])),
-            );
+            for (const [log, data] of Object.entries(LOGS))
+                await seed({ [logDoc(lid, log)]: data });
     });
 
     // Also the logs from before historyFrom and a closed one.
@@ -261,7 +250,7 @@ describe("finding logs", () => {
     test("verified only: my own by uid, without a start, also when I left or the list is gone", async () => {
         const mine = (db: h.Db): Query => own(logs(db), RITA);
         await h.verifiedOnly(c(RITA), (db) => mine(db).get());
-        await drop(listDoc("shared"));
+        await env.withSecurityRulesDisabled((a) => a.firestore().doc(listDoc("shared")).delete());
         await h.verifiedOnly(c(RITA), (db) => mine(db).get());
         expect(await found(mine(c(RITA).verified))).toEqual([id("rita")]);
         await h.verifiedOnly(c(RITA), (db) => db.doc(logDoc("shared", id("rita"))).get());
@@ -274,11 +263,12 @@ describe("finding logs", () => {
         await assertFails(db.doc(logDoc(lid, id("alice"))).get());
     });
 
-    test.each<[string, Request]>([
-        ["all", (db) => from(logs(db, "toms")).get()],
-        ["another's by uid", (db) => from(own(logs(db, "toms"), ALICE)).get()],
-        ["one", (db) => db.doc(logDoc("toms", id("alice"))).get()],
-    ])("denied: %s, by a tombstone member", (_, request) => onlyWhileLive(request));
+    test("denied: the same, by a tombstone member", () =>
+        onlyWhileLive(
+            (db) => from(logs(db, "toms")).get(),
+            (db) => from(own(logs(db, "toms"), ALICE)).get(),
+            (db) => db.doc(logDoc("toms", id("alice"))).get(),
+        ));
 
     // Someone who knew the id of a deleted list makes it again (P3): its createdAt is new.
     test("denied: any log left behind, on a list made again under the id of a deleted one", async () => {
