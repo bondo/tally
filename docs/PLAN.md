@@ -628,7 +628,7 @@ enforce the rules rather than goodwill.
      size, contrast, content descriptions). On a PR that cannot affect these tests (every changed path on the safe list of
      `scripts/ci_scope.py emulator`: docs, scripts, prompts) the job reports without starting the emulator; always on `main` (M2-121).
      The tests run in three parallel parts (job `ui-part`): two halves of `:core:data`, and `:app` with `:processdeath`. `ui` only
-     passes when all three did (M2-260). The `:app` part builds its APKs before its emulator boots and prints its slowest tests (M2-260.1.2)
+     passes when all three did (M2-260). The `:app` part prints its slowest tests (M2-260.1.2)
    * `screenshots` (`scripts/screenshots.sh verify`, M1-03): Roborazzi screenshot tests (JVM), exact-match goldens in
      light/dark × en/da plus one 200 % font-scale Danish light golden per screen; a failing run uploads the diffs as the
      `screenshot-diffs` artifact. It runs only the screenshot tests (M2-209): a class that compares a golden is named `*ScreenshotTest`
