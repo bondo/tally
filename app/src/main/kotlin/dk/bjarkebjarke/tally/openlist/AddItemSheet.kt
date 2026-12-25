@@ -13,7 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,15 +74,19 @@ internal fun AddItemSheet(
     val focus = rememberItemFocus()
     // Only an add made while the sheet is shown moves the cursor, not one already there when the screen is recreated
     var seenAdds by rememberSaveable { mutableIntStateOf(state.addedCount) }
-    SideEffect(state.addedCount) {
-        if (state.addedCount > seenAdds) focus.moveToName()
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.addedCount) {
+        if (state.addedCount > seenAdds) {
+            focus.moveToName()
+            scroll.scrollTo(0) // the line saying what was added is above the name
+        }
         seenAdds = state.addedCount
     }
     ItemSheet(stringResource(R.string.item_sheet_add_title), actions.onDone) {
         Column(
             Modifier
                 .testTag(ADD_ITEM_SHEET_TAG)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .navigationBarsPadding()
                 .padding(horizontal = Spacing.l)
                 .padding(bottom = Spacing.l),
@@ -93,12 +97,6 @@ internal fun AddItemSheet(
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
-            ItemFields(
-                state.fields,
-                ItemFieldsActions(actions.onName, actions.onReleaseYear, actions.onReReleaseYear, actions.onAdd),
-                focus,
-            )
-            HaveBox(state.have, actions.onHave)
             state.addedName?.let {
                 Text(
                     stringResource(R.string.item_sheet_added, it),
@@ -107,6 +105,12 @@ internal fun AddItemSheet(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            ItemFields(
+                state.fields,
+                ItemFieldsActions(actions.onName, actions.onReleaseYear, actions.onReReleaseYear, actions.onAdd),
+                focus,
+            )
+            HaveBox(state.have, actions.onHave)
             if (state.listFull) {
                 Text(
                     stringResource(R.string.item_sheet_full),

@@ -338,8 +338,9 @@
     <string name="item_sheet_full">This list is full</string>
     <!-- Screen reader label of the dimmed area behind the add and edit item sheets; a tap on it closes the sheet. -->
     <string name="item_sheet_close">Close sheet</string>
-    <!-- Buttons side by side in the add item sheet: Done closes it, Add saves the item. -->
+    <!-- Add item sheet: shown and read out after an add; the placeholder is the added item's name. -->
     <string name="item_sheet_added">“<xliff:g id="item_name" example="Volume 3">%1$s</xliff:g>” added</string>
+    <!-- Buttons side by side in the add item sheet: Done closes it, Add saves the item. -->
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
     <!-- Screen reader label of the menu button on an open list. -->

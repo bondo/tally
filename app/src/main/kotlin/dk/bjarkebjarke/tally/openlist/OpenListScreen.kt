@@ -148,9 +148,10 @@ fun OpenListScreen(
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
-                // On a read-only list with rows the update prompt scrolls away with them, or they get almost no room
-                // with large text or sideways (issue #1207, A-10)
-                val scrolls = loaded.readOnly && loaded.rows.isNotEmpty()
+                // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
+                // room with large text or sideways (issue #1207, A-10). The same for no rows under a filter, so a
+                // chip keeps its focus
+                val scrolls = loaded.readOnly && !loaded.empty
                 if (!scrolls) {
                     if (loaded.readOnly) ReadOnlyPrompt()
                     // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
@@ -159,14 +160,12 @@ fun OpenListScreen(
                     Header(loaded, onFilter, Modifier.zIndex(1f))
                 }
                 val top: LazyListScope.() -> Unit = {
-                    if (scrolls) {
-                        promptAndHeader {
-                            val opaque = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                            Header(loaded, onFilter, opaque)
-                        }
+                    promptAndHeader {
+                        val opaque = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                        Header(loaded, onFilter, opaque)
                     }
                 }
-                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f), top)
+                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f), top.takeIf { scrolls })
             }
         }
     }
@@ -179,20 +178,20 @@ private fun Body(
     onSetHave: (String, Boolean) -> Unit,
     onEditItem: (String) -> Unit,
     modifier: Modifier = Modifier,
-    top: LazyListScope.() -> Unit = {},
+    top: (LazyListScope.() -> Unit)? = null,
 ) {
+    val none = if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
     if (loaded.empty) {
         EmptyList(loaded.kind, loaded.readOnly, modifier)
-    } else if (loaded.rows.isEmpty()) {
-        val none =
-            if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
+    } else if (loaded.rows.isEmpty() && top == null) {
         Message(none, modifier)
     } else {
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
             contentPadding = PaddingValues(bottom = Sizes.fab * 2),
         ) {
-            top()
+            top?.invoke(this)
+            if (loaded.rows.isEmpty()) item { Message(none) }
             items(loaded.rows, key = { it.id }) { row ->
                 ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
             }
@@ -393,7 +392,10 @@ private fun EmptyList(
     }
 }
 
-/** One line in the middle of the space under the summary. */
+/**
+ * One line in the middle of the space under the summary. It takes the place of the rows (or of the list not shown yet),
+ * so TalkBack is told.
+ */
 @Composable
 internal fun Message(
     text: Int,
@@ -402,7 +404,6 @@ internal fun Message(
     Box(modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
         Text(
             stringResource(text),
-            // It takes the rows' place, so TalkBack is told (the last row ticked under Missing)
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,

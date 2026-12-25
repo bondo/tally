@@ -43,7 +43,7 @@ sealed interface ItemSheetTarget {
 
 /**
  * [target] null is no sheet; [errors] are the ones shown, from the last Add or Save. [addedName] is the item the last
- * Add added, until the next edit; [addedCount] counts the sheet's adds.
+ * Add added, until a text field is edited or the next Add; [addedCount] counts the sheet's adds.
  */
 data class ItemSheetUiState(
     val target: ItemSheetTarget? = null,
