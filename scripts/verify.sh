@@ -204,6 +204,7 @@ step session-sweep-post-tests python3 -I scripts/test_session_sweep_post.py
 step session-sweep-plan-tests python3 -I scripts/test_session_sweep_plan.py
 step session-sweep-collect-tests python3 -I scripts/test_session_sweep_collect.py
 step orch-delegation-tests python3 -I scripts/test_orch_delegation.py
+step agent-definition-tests python3 -I scripts/test_agent_definitions.py
 step orchestrator-skill-tests python3 -I scripts/test_orchestrator_skill.py
 step orchestrator-skill python3 -I scripts/orchestrator_skill.py
 step repo-slug-tests python3 -I scripts/test_repo_slug.py

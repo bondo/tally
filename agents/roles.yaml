@@ -115,15 +115,17 @@ roles:
     session: subagent
     definition: .claude/agents/ci-triage.md
   # M1-207 (owner decision 7464932794 on #663): the orchestrator's own get_session reads cost about calls x context, so it starts this subagent
-  # with its Agent tool (model haiku, general-purpose, no .claude/agents definition) and gets one line per session back. Haiku: the job is calling
+  # with its Agent tool (model haiku; its definitions give it only the tools it calls, M2-289) and gets one line per session back. Haiku: the job is calling
   # get_session / list_sessions, copying fields into a fixed line and running scripts/agent_metrics.py session-row, which takes every number from
   # the saved reply, so nothing here needs judgment; the retro moves it to sonnet if its rows or lines show errors.
   session-sweep:
     model: haiku
     effort: medium
-    session: subagent, started by the orchestrator per sweep (modes usage, sweep and archive); calls get_session, list_sessions and archive_session itself
+    session: subagent, started by the orchestrator per sweep (modes usage, sweep and archive); agent type session-sweep calls get_session and list_sessions itself, session-archive (mode archive) get_session and archive_session
     prompt: agents/prompts/session-sweep.md
-  # M1-255 (owner decision 7778294128 item 1 on #910): three more read-only subagents the orchestrator starts with its Agent tool (general-purpose, no agent definition file),
+    definition: .claude/agents/session-sweep.md
+    archive_definition: .claude/agents/session-archive.md
+  # M1-255 (owner decision 7778294128 item 1 on #910): three more read-only subagents the orchestrator starts with its Agent tool (each with its own definition: Bash, Read and Grep, M2-289),
   # each returning ONE `PROPOSAL:` line; the orchestrator decides, and keeps every merge, approval record, low-risk record and accident answer.
   # ci-red-check and rules-check weigh evidence against a rule (sonnet); section-lookup only finds a heading and copies a sentence (haiku). The retro moves a role
   # up when its lines show errors.
@@ -132,16 +134,19 @@ roles:
     effort: medium
     session: subagent, started by the orchestrator for a red check (whose it is, the next step); reads check runs and job logs with GET calls only
     prompt: agents/prompts/ci-red-check.md
+    definition: .claude/agents/ci-red-check.md
   rules-check:
     model: sonnet
     effort: medium
     session: subagent, started by the orchestrator to check a worker's split proposal or a findings comment against the rules (modes split and findings)
     prompt: agents/prompts/rules-check.md
+    definition: .claude/agents/rules-check.md
   section-lookup:
     model: haiku
     effort: medium
     session: subagent, started by the orchestrator to find the ORCHESTRATION section that governs a situation
     prompt: agents/prompts/section-lookup.md
+    definition: .claude/agents/section-lookup.md
   retro:
     model: opus
     effort: high
