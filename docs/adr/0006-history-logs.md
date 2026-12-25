@@ -1,6 +1,6 @@
 # ADR 0006: the history of a list is one log per person, guarded by a time range
 
-Status: accepted for the emulator (M3-06, 2026-12-23; logs under a random id that one write closes, M3-24.9, 2026-12-24); open until M3-07 has tried the query on a real project (M3-O8). Firestore emulator 1.22.0 (firebase-tools 15.38.1), Firebase JS SDK 12.19.0. Re-check when the emulator is upgraded.
+Status: accepted (M3-06, 2026-12-23; logs under a random id that one write closes, M3-24.9, 2026-12-24; the queries tried on a real project, M3-07, 2026-12-25). Firestore emulator 1.22.0 (firebase-tools 15.38.1), Firebase JS SDK 12.19.0. Re-check when the emulator is upgraded.
 
 ## Context
 [M3](../milestones/M3.md) gives each person undo and redo of their own changes in a list, with no limit and on every phone, and shows the other side of a conflict. Four designs were compared (comment 7964533042 on #1299):
@@ -16,7 +16,7 @@ Status: accepted for the emulator (M3-06, 2026-12-23; logs under a random id tha
 | Finding my own changes | Newest first in my log | In memory | In memory | Needs a composite index, whose absence the emulator does not show, or reading everyone's |
 | Someone leaves | Their log is found and closed: one write takes the account id out, the entries stay | Nothing to do | Old value stays | Search for their entries |
 | Writes per change (20,000 a day, all users) | +1 (tick 2 to 3, edit 1 to 2) | 0 | 0 | +1 |
-| Reads (50,000 a day, all users) | about +30 per list open; up to 4 per change (M3.md section 2 says 6, with 2 rules reads for my own log; it is 1 now, M3-07 corrects that); 4 per other member after my edit or removal, and per Undo of an item written again since | 0 | 0 | +23 per open, +1 per change on each open phone |
+| Reads (50,000 a day, all users) | about +30 per list open; 3 per change (the log document for the rules, the new entry on my phone, 1 rules read of its listener); at least 5 per other member after my edit or removal, and per Undo of an item written again since (4 rules reads and at least 1 entry) | 0 | 0 | +23 per open, +1 per change on each open phone |
 | Deletes (20,000 a day, all users) | 1 per entry when the list or its creator's account goes. Needs a daily cap (H16) | 0 | 0 | As A, after a search for the person's entries |
 | Privacy | Who changed what is stored, and household members can read it from the share on; the app shows names in a conflict and in the log of changes (M3.md H17) | Stays on the phone | One old value per item | As A |
 | Complexity | Medium | Low | Medium | Medium, more with the index |
@@ -28,7 +28,7 @@ Status: accepted for the emulator (M3-06, 2026-12-23; logs under a random id tha
 
 ## Results
 `firebase/test/history.test.ts` puts the history block of `firebase/test/history-try.rules` on top of `firestore.rules`; it was never deployed.
-The whole file is what M3-O8 pastes into the throwaway project, and `firebase/test/history-try.ts` asks that project the main ones of the queries below, a queue of 20 offline, a member's own log without a range, and closing a log with its list gone (M3-07); `history.test.ts` runs the script on the emulator too.
+The whole file is what M3-O8 pastes into the throwaway project, and `firebase/test/history-try.ts` asks that project the main ones of the queries below, a queue of 20 offline, a member's own log without a range, and closing a log with its list gone; `history.test.ts` runs the script on the emulator too.
 
 | Question | Result in the emulator |
 |---|---|
@@ -40,6 +40,18 @@ The whole file is what M3-O8 pastes into the throwaway project, and `firebase/te
 | An entry with its change | A counted add, tick, removal and Undo pass with their entry. An entry in another's log is denied with its edit; a denied second tick leaves no entry. An offline Undo or Redo of a change that was refused is refused too, so Anna's tick stays (ruling 7978532697 on #1299). **This holds only when the change itself was refused.** When my change is in my log and a later step is refused, the step after it still passes and overwrites the other person's tick: a Redo after a refused Undo, an Undo after a refused Redo, as both name the change (H2). When each step names the entry it reverses (a Redo the Undo's, the next Undo the Redo's), the same block refuses both, with no call more. M3-08 decides, before any entry is stored. |
 | Two blind renames | The later one wins, and its writer finds the other name in the other log. |
 | The offline queue (JS SDK) | 50 changes made offline arrive in their order. Entries of one millisecond sort by the running number their id starts with (H7), so a page must go on after the last document: after its time alone it skips the others of that millisecond. Pending entries sort after all confirmed ones, also after one from an hour ahead of the phone's clock. A pending entry is in a query without a range and **not in one with a range on `at`**, so my own log is read without one (H10). |
+
+### On a real project (M3-07)
+2026-12-25, 12:29 UTC, the throwaway project of M3-O8 with the rules of `history-try.rules`, never Tally's own: `history-try.ts` ran twice, each time with two new made-up accounts and a new list. All nine checks passed both times, so production answers as the emulator does.
+
+| Check | Production |
+|---|---|
+| My own log newest first, the list's creator's; a member's own without a range | allowed, all entries |
+| Another's log from `historyFrom` on; a window with both ends; newest first with a limit; the next page after the last document | allowed, the right entries in the right order |
+| Another's log with no start; with a start 1 ms before `historyFrom` | denied |
+| Closing my own log with its list gone | allowed |
+
+The 20 changes made offline arrived in their order. So the range rule stays as decided, and a path per sharing period, the way out had production refused the query, is not needed.
 
 ### Calls per batch, worst case (H15)
 Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emulator caches, so it cannot show these counts. The limits are 10 a write or query and 20 a batch.
@@ -57,9 +69,9 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 
 ## Needs care
 * An entry of a tick, or of an edit that leaves the name alone, also holds the item's `name` as its writer saw it, for the log of changes (M3.md H18, decided after the spike). The rules check its type and length only: compared with the item after the batch, an offline tick after an unseen rename would be denied.
-* **Not shown: production.** The rules guide has no query with a range against a value from `get()`. M3-07 tries it with the script of M3-06.1. If it is refused: a path per sharing period (`history/{log}/periods/{pid}/changes`, the current `pid` on the list), so the rule compares a path and no range.
+* The rules guide has no query with a range against a value from `get()`: production allows it (above), but no text promises it. The script goes when the test-only rules do (M3-08, M3-09), so a later doubt means running it again from the history of this repository.
 * A log needs `historyFrom` on its list: the block denies a log document or an entry without it, or a version that knows no history could delete the list and leave the log behind (H13).
 * A cleared year is not in `after`, and the block checks only the keys that are there. M3-08 also checks that a key of `before` that `after` lacks is gone from the item.
 * The block does not ask that the item changes in the batch, so an entry alone passes when `after` holds: a modified app can write such a step into its own log. M3-08 decides: for an item that stays, its `updatedAt` and `updatedBy` in the document already read show it, no call; for a removal, `exists` before the batch, one call.
-* `at` is the time the server processed the write, in milliseconds. The id orders only equal times, so a server clock that steps back between two writes would swap them. One emulator cannot show that; the script of M3-06.1 checks a queue of 20 on the real project.
+* `at` is the time the server processed the write, in milliseconds. The id orders only equal times, so a server clock that steps back between two writes would swap them. Neither the emulator nor two runs on the real project showed it; it stays possible.
 * Not tested here: a pending `at` reads as `null` unless the app asks for the estimate. The queue of the Android SDK is M3-15.1's to test.
