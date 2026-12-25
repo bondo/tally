@@ -279,12 +279,6 @@ class DeniedCreatesTest :
             creates.answered("l", "x", 32) shouldBe emptyList()
         }
 
-        // S1-01 of #973: Ann's Undo (1), her rename (2), her delete (3, not noted) and her Undo again (4), then her
-        // tick (5), all offline. The rename is denied and held on the first Undo; Bob's restore lands, so both Undos
-        // are found there. A change waits only on its own create, the item's last before it (S2-01 of #973): the
-        // first Undo gives its rename back at its find, the second its tick once the tick is answered, on its have.
-        // Negatives: a change queued after a later create was found is that create's, classified, never held by an
-        // older one; an older found create still waiting when a later one gives back is kept, and gives back after.
         // trace: M2-128.4.2.2.1
         test("a last tick or untick never sent is planned whatever its item was found with, a denied one is not") {
             val untick = "untick" to SetHave("x", false)
@@ -304,6 +298,12 @@ class DeniedCreatesTest :
             planned(true, listOf(both[1]), "name") shouldBe listOf("name" to 0)
         }
 
+        // S1-01 of #973: Ann's Undo (1), her rename (2), her delete (3, not noted) and her Undo again (4), then her
+        // tick (5), all offline. The rename is denied and held on the first Undo; Bob's restore lands, so both Undos
+        // are found there. A change waits only on its own create, the item's last before it (S2-01 of #973): the
+        // first Undo gives its rename back at its find, the second its tick once the tick is answered, on its have.
+        // Negatives: a change queued after a later create was found is that create's, classified, never held by an
+        // older one; an older found create still waiting when a later one gives back is kept, and gives back after.
         test("a found create waits only for the changes it owns, and each gives back on its own have") {
             val creates = DeniedCreates<String>()
             creates.sent("l", "x", 1)

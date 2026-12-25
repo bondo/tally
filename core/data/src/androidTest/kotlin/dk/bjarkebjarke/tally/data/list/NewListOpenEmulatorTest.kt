@@ -13,7 +13,10 @@ import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.coroutines.CoroutineContext
 
 // trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
 
@@ -135,6 +139,46 @@ class NewListOpenEmulatorTest {
             check.setException(NewListItemsEmulatorTest.OFFLINE)
             db.enableNetwork().await()
             sent(id, listOf("Soy milk"), have = 0)
+        }
+
+    // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2
+    // The untick read Milk's copy before the held tick was given back into it, and goes on after.
+    @Test
+    fun aSaveThatTakesBackATickGivenBackSinceTheCopyWasReadIsPlannedAgain() =
+        openWhileRefused { id, _, answer ->
+            saved(id, milk, "Milk", true)
+            val check = TaskCompletionSource<Unit>().also { new.read = it }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            until {
+                new.on.session
+                    .cachedItem(id, milk.id)
+                    ?.have == false
+            }
+            val steps = Channel<Runnable>(Channel.UNLIMITED)
+            val byStep =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        steps.trySend(block)
+                    }
+                }
+            coroutineScope {
+                val untick = launch(byStep) { saved(id, milk.copy(have = true), "Milk", false) }
+                repeat(2) { steps.receive().run() } // its start, and what follows its read of the list
+                val afterItsReadOfMilk = steps.receive()
+                check.setResult(Unit)
+                until {
+                    new.on.session
+                        .cachedItem(id, milk.id)
+                        ?.have == true
+                }
+                afterItsReadOfMilk.run()
+                while (!untick.isCompleted) steps.tryReceive().getOrNull()?.run() ?: delay(POLL_MS)
+            }
+            sent(id, listOf("Milk"), have = 0)
         }
 
     // trace: M2-128.4.2.2.1 M2-128.4.2.2 SYNC-01.2

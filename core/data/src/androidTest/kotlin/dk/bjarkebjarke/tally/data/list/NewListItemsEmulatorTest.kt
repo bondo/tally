@@ -8,6 +8,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.NewItem
 import dk.bjarkebjarke.tally.data.shape.Sentinel
@@ -26,7 +27,9 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
@@ -200,17 +203,58 @@ class NewListItemsEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.1 SYNC-01.2
-    // R1-04 of #1590: Milk had landed, its answer was lost, so its add is denied and read back, and found unticked.
-    // Then the tick made after it lands, and an untick is held here before that is answered.
+    // R1-04 of #1590: the tick made after Milk's add lands once its read-back found Milk, but before the untick, held
+    // here, is given back. The phone hears of the tick last, or before it hears of the read-back.
     @Test
-    fun anUntickHeldHereIsNotLostWhenAnOlderTickLandsAfterTheItemWasFound() =
+    fun anUntickHeldHereIsNotLostWhenAnOlderTickIsAnsweredAfterTheItemWasFound() = untickedPastATick(first = false)
+
+    @Test
+    fun anUntickHeldHereIsNotLostWhenAnOlderTickIsAnsweredBeforeTheItemWasFound() = untickedPastATick(first = true)
+
+    private fun untickedPastATick(first: Boolean) =
+        landedAndAddedAgain { flip, found ->
+            flip(true, Planned.Copy)
+            deniedAndReadBack()
+            flip(false, Planned.Kept)
+            if (first) late.setResult(Unit).also { settled() }
+            found.setResult(ServerView.Readable(1, false))
+            assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() })
+            late.trySetResult(Unit)
+        }
+
+    // trace: M2-128.4.2.2.1 SYNC-02.6
+    @Test // else the next start would tell of the tick as lost
+    fun aHeldTickTakenBackByAnUntickThatIsNotSentLeavesTheRecord() =
+        landedAndAddedAgain { flip, found ->
+            deniedAndReadBack()
+            flip(true, Planned.Kept)
+            flip(false, Planned.Copied)
+            found.setResult(ServerView.Readable(1, false))
+        }
+
+    private suspend fun deniedAndReadBack() {
+        db.enableNetwork().await()
+        db.waitForPendingWrites().await()
+        withTimeout(WAIT_MS) { while (readBacks == 0) delay(POLL_MS) }
+    }
+
+    /**
+     * Milk landed on a new list, but the answer was lost, so its add is queued again, offline; it is denied, and its
+     * read-back waits for the answer that [changes] gets, with a flip of Milk whose answer waits for [late]. In the end
+     * Milk is there and not ticked, nothing is told of and nothing is left for the next start to check.
+     */
+    private fun landedAndAddedAgain(
+        changes: suspend (flip: (Boolean, Planned) -> Unit, found: TaskCompletionSource<ServerView>) -> Unit,
+    ) {
+        val store = FakeQueuedChangeStore()
+        val record = QueuedRecord(store, on.appScope)
+        on.session = FirestoreSession(queued = record) { FirebaseEmulator.firestore(on.auth.app) }
         offline {
             val (id, milk) = newId() to newId()
             db.enableNetwork().await()
             ListCommits(on.session, on.auth, {}).commit(id, FILMS, uid)
             val add = ItemPayloads.item(NewItem("Milk", false, uid, Sentinel.ServerTimestamp, null, null))
             val made = checkNotNull(CountedWrites.batch(ItemChange.Create(milk, false), null))
-            // the send whose answer was lost
             ItemCommits(on.session, on.auth, {}).commit(id, made, add, uid, Noted(null))
             db.waitForPendingWrites().await()
             val found = TaskCompletionSource<ServerView>()
@@ -219,25 +263,20 @@ class NewListItemsEmulatorTest {
             }
             val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
             val commits = ItemCommits(on.session, on.auth, { kinds.trySend(it) }, seams)
-            val flip = { have: Boolean, planned: Planned ->
-                val batch = checkNotNull(CountedWrites.batch(ItemChange.SetHave(milk, have), !have))
-                commits.commit(id, batch, ItemPayloads.have(have), uid, Noted(null, planned))
-            }
             db.disableNetwork().await()
             commits.commit(id, made, add, uid, Noted(null))
             holding = true
-            flip(true, Planned.Copy)
-            holding = false
-            db.enableNetwork().await()
-            db.waitForPendingWrites().await()
-            withTimeout(WAIT_MS) { while (readBacks == 0) delay(POLL_MS) }
-            flip(false, Planned.Kept)
-            found.setResult(ServerView.Readable(1, false))
-            assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() })
-            late.setResult(Unit)
+            val flip = { have: Boolean, planned: Planned ->
+                val batch = checkNotNull(CountedWrites.batch(ItemChange.SetHave(milk, have), !have))
+                commits.commit(id, batch, ItemPayloads.have(have), uid, Noted(null, planned))
+                holding = false
+            }
+            changes(flip, found)
             settled()
             assertThere(id, listOf("Milk"), have = 0)
+            withTimeout(WAIT_MS) { while ((record.left() + store.changes).isNotEmpty()) delay(POLL_MS) }
         }
+    }
 
     @Test // the item's own read-back still tells of the loss
     fun theItemOfANewListWhoseReadBackFailsIsFollowedOnItsOwn() =
