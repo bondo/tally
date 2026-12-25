@@ -21,7 +21,10 @@ data class OtherSide(
     val have: Boolean? = null,
     val mine: Set<ItemField> = emptySet(),
     val by: Set<String> = emptySet(),
-)
+) {
+    /** Nothing of theirs is left to show. */
+    val isEmpty get() = changed.isEmpty() && have == null
+}
 
 /** The other side of a conflict (M3.md H3), and what the two steps of its Undo reverse (H5). */
 internal object Conflicts {
