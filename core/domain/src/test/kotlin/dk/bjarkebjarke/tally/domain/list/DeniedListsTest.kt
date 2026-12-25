@@ -16,6 +16,7 @@ import io.kotest.property.arbitrary.pair
 import io.kotest.property.checkAll
 
 // trace: M2-128.4 SYNC-02.6
+// trace: M2-128.4.2
 
 private const val RUNS = 2000
 
@@ -98,6 +99,26 @@ class DeniedListsTest :
             lists.lost("l") shouldBe emptyList()
             lists.changeDenied("l", 1, "add") shouldBe Classify
             lists.back("l") shouldBe emptyList()
+        }
+
+        test("a denied create shows as held till it is answered for good, and only that of its own list") {
+            val lists = DeniedLists<String>()
+            lists.creates.value shouldBe emptyMap()
+            lists.lost("l") // never denied
+            lists.gone("l")
+            lists.creates.value shouldBe emptyMap()
+            listOf("found", "lost", "deleted", "waiting").forEach(lists::createDenied)
+            lists.creates.value.values
+                .toSet() shouldBe setOf(Held)
+            lists.back("found")
+            lists.lost("lost")
+            lists.gone("deleted")
+            lists.creates.value shouldBe mapOf("lost" to Lost, "deleted" to Dropped, "waiting" to Held)
+            lists.createDenied("lost") // over for good
+            lists.back("lost")
+            lists.creates.value["lost"] shouldBe Lost
+            lists.createDenied("found") // denied anew
+            lists.creates.value["found"] shouldBe Held
         }
 
         // The whole path with the classes that follow a denial: a new list renamed, with an item added and ticked, all
@@ -205,6 +226,7 @@ class DeniedListsTest :
                                 held.getValue(list).clear()
                             }
                         }
+                        lists.creates.value[list] shouldBe created(run.take(at + 1), list)
                     }
                 }
             }
@@ -230,3 +252,19 @@ private fun denied(
     val ofList = run.take(at).filter { it.second == run[at].second }.map { it.first }
     return ofList.lastOrNull { it == Step.CreateDenied || it == Step.Back } == Step.CreateDenied
 }
+
+/** How the denied create of [list] stands after the steps of [run]; null: none, or given back. */
+private fun created(
+    run: List<Pair<Step, String>>,
+    list: String,
+): ListDenial? =
+    run.filter { it.second == list }.fold(null) { now: ListDenial?, (step, _) ->
+        when {
+            now == null -> Held.takeIf { step == Step.CreateDenied }
+            now != Held -> now
+            step == Step.Back -> null
+            step == Step.Gone -> Dropped
+            step == Step.Lost -> Lost
+            else -> now
+        }
+    }
