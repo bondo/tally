@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 
-// trace: M3-24.3 LIST-08.1 LIST-08.2 LIST-08.4 LIST-08.5 LIST-08.6 LIST-08.7 LIST-08.8 LIST-08.10
+// trace: M3-24.3 LIST-08.1 LIST-08.2 LIST-08.4 LIST-08.6 LIST-08.7 LIST-08.8 LIST-08.10
 
 private val ZONE = ZoneId.of("Europe/Copenhagen")
 
@@ -43,58 +43,25 @@ private fun read(
     firstRecord: Instant? = null,
 ) = LogLines.of(ChangeLogPage(changes, null, older, null), viewer, historyPrivate, firstRecord, ZONE)
 
-/** The rows as short words: a day, the divider, a single change by its number, or a run with its numbers. */
+/** The rows as short words: a day, the divider, or a change by its number. */
 private fun LogText.shape() =
     rows.map { row ->
         when (row) {
             is LogRow.Day -> "day ${row.date}"
             is LogRow.OnlyYou -> "only you ${row.sharedOn}"
             is LogRow.Single -> row.line.entryId
-            is LogRow.Run -> row.lines.joinToString("+") { it.entryId } + if (row.complete) "" else "+?"
         }
     }
 
-private fun LogText.lines() =
-    rows.flatMap {
-        when (it) {
-            is LogRow.Single -> listOf(it.line)
-            is LogRow.Run -> it.lines
-            else -> emptyList()
-        }
-    }
+private fun LogText.lines() = rows.filterIsInstance<LogRow.Single>().map { it.line }
 
-/** What makes two neighbouring changes one kind of one person on one day; null for one that is never in a run. */
-private fun together(
-    c: LoggedChange,
-    historyFrom: Instant?,
-): Any? {
-    val what = c.entry.what
-    val kind =
-        when {
-            c.entry.mark != null -> null
-            what is LoggedWhat.Check -> "check ${what.have}"
-            what is LoggedWhat.Add -> "add"
-            what is LoggedWhat.Removal -> "removal"
-            else -> null
-        } ?: return null
-    val at = c.entry.at
-    val old = historyFrom != null && at != null && at < historyFrom
-    return listOf(c.who, kind, at?.atZone(ZONE)?.toLocalDate(), old)
-}
-
-/** Random changes, newest first, with few kinds and people so that runs are common. */
+/** Random changes, newest first, also unsent ones and moves. */
 private fun world(rnd: Random): List<LoggedChange> {
-    val whats = listOf(TICK, TICK, LoggedWhat.Check(false), LoggedWhat.Add(MILK), LoggedWhat.Unknown)
+    val whats = listOf(TICK, LoggedWhat.Add(MILK), LoggedWhat.Unknown, LoggedWhat.Move)
     var at = NOON
     return List(rnd.nextInt(40)) { n ->
         at = at.minusSeconds(if (rnd.nextInt(8) == 0) 40_000 else 60)
-        change(
-            n,
-            if (n < 3 && rnd.nextInt(4) == 0) null else at,
-            whats.random(rnd),
-            if (rnd.nextInt(6) == 0) Who.Nobody else Who.Me,
-            if (rnd.nextInt(10) == 0) StepMark.Undo else null,
-        )
+        change(n, if (n < 3 && rnd.nextInt(4) == 0) null else at, whats.random(rnd))
     }.sortedByDescending { it.entry.at ?: Instant.MAX }
 }
 
@@ -129,53 +96,25 @@ class LogLinesTest :
         }
 
         test("a move is never a line") {
-            val log = ReadLog("a", "me", listOf(change(1, what = LoggedWhat.Move).entry, change(2).entry))
-            read(ChangeLog.merge(ME, listOf(log))).lines().map { it.entryId } shouldBe listOf("2")
+            val text = read(listOf(change(1, what = LoggedWhat.Move), change(2)))
+            text.lines().map { it.entryId } shouldBe listOf("2")
+            val onlyMoves = read(listOf(change(1, what = LoggedWhat.Move)), firstRecord = NOON)
+            onlyMoves shouldBe LogText(emptyList(), LogEnd.SinceStart(null))
         }
 
-        test("a run starts at three, of each kind, and keeps who and kind") {
-            read(listOf(change(1), change(2))).shape() shouldBe listOf("day $TODAY", "1", "2")
-            val kinds =
-                mapOf(
-                    TICK to RunKind.Ticked,
-                    LoggedWhat.Check(false) to RunKind.Unticked,
-                    LoggedWhat.Add(MILK) to RunKind.Added,
-                    LoggedWhat.Removal(MILK) to RunKind.Removed,
-                )
-            kinds.forEach { (what, kind) ->
-                val text = read((1..3).map { change(it, what = what, who = Who.Member("anna")) })
-                text.shape() shouldBe listOf("day $TODAY", "1+2+3")
-                val run = text.rows.last() as LogRow.Run
-                run.kind shouldBe kind
-                run.who shouldBe Who.Member("anna")
-            }
+        test("an Undo of an add is a removal with its mark") {
+            val undone = change(1, what = LoggedWhat.Removal(MILK), mark = StepMark.Undo)
+            read(listOf(undone)).lines().single() shouldBe
+                LogLine("a", "1", undone.entry.at, StepMark.Undo, LineWhat.Removed("Milk"))
         }
 
-        test("changes without a name from two logs are one run") {
-            val changes = (1..3).map { change(it, who = Who.Nobody).copy(logId = if (it == 2) "b" else "a") }
-            read(changes).shape() shouldBe listOf("day $TODAY", "1+2+3")
+        test("each line keeps whose it is") {
+            val people = listOf(Who.Me, Who.Member("anna"), Who.Nobody)
+            val rows = read(people.mapIndexed { i, who -> change(i, who = who) }).rows
+            rows.filterIsInstance<LogRow.Single>().map { it.who } shouldBe people
         }
 
-        test("someone else, an Undo, another kind and a list's rename cut a run") {
-            val cuts =
-                listOf(
-                    change(3, who = Who.Nobody),
-                    change(3, mark = StepMark.Undo),
-                    change(3, what = LoggedWhat.Check(false)),
-                    change(3, what = LoggedWhat.ListRenamed("a", "b")),
-                )
-            cuts.forEach { cut ->
-                val text = read(listOf(change(1), change(2), cut, change(4), change(5)))
-                text.shape() shouldBe listOf("day $TODAY", "1", "2", "3", "4", "5")
-            }
-        }
-
-        test("an add that is put back is never part of a run") {
-            val adds = (1..3).map { change(it, what = LoggedWhat.Add(MILK), mark = StepMark.Undo) }
-            read(adds).shape() shouldBe listOf("day $TODAY", "1", "2", "3")
-        }
-
-        test("a run is cut at the phone's midnight, also with the summer time change") {
+        test("days are the phone's, also with the summer time change") {
             // Copenhagen is UTC+1 before 01:00 UTC on 28 March 2027 and UTC+2 after it.
             val times = listOf("2027-03-28T22:00:00Z", "2027-03-28T21:59:00Z", "2027-03-27T23:00:00Z")
             val more = listOf("2027-03-27T22:59:00Z")
@@ -184,31 +123,22 @@ class LogLinesTest :
                 listOf("day 2027-03-29", "0", "day 2027-03-28", "1", "2", "day 2027-03-27", "3")
         }
 
-        test("what is not sent is a day of its own, first, and can be a run") {
+        test("what is not sent is a day of its own, first") {
             val changes = (1..3).map { change(it, at = null) } + change(4)
-            read(changes).shape() shouldBe listOf("day null", "1+2+3", "day $TODAY", "4")
-        }
-
-        test("a run of two at the end of what is loaded folds when a third is read") {
-            val two = listOf(change(1), change(2))
-            read(two, older = true).shape() shouldBe listOf("day $TODAY", "1", "2")
-            read(two + change(3), older = true).shape() shouldBe listOf("day $TODAY", "1+2+3+?")
-            read(two + change(3)).shape() shouldBe listOf("day $TODAY", "1+2+3")
-            read(two + change(3) + change(4, what = LoggedWhat.Unknown), older = true).shape() shouldBe
-                listOf("day $TODAY", "1+2+3", "4")
+            read(changes).shape() shouldBe listOf("day null", "1", "2", "3", "day $TODAY", "4")
         }
 
         test("the creator of a shared list gets a divider above what is from before the share") {
             val shared = LogViewer("me", "me", NOON.minusSeconds(200), mapOf("me" to NOON))
             val changes = (1..6).map { change(it) }
             read(changes, viewer = shared).shape() shouldBe
-                listOf("day $TODAY", "1+2+3", "only you $TODAY", "4+5+6")
+                listOf("day $TODAY", "1", "2", "3", "only you $TODAY", "4", "5", "6")
             val dayBefore = change(7, at = NOON.minusSeconds(86_400))
             read(listOf(change(1), dayBefore), viewer = shared).shape() shouldBe
                 listOf("day $TODAY", "1", "only you $TODAY", "day ${TODAY.minusDays(1)}", "7")
             // Not on a list that is not shared (any more), and not for another member.
             listOf(shared.copy(members = emptyMap()), shared.copy(me = "anna")).forEach {
-                read(changes, viewer = it).shape() shouldBe listOf("day $TODAY", "1+2+3+4+5+6")
+                read(changes, viewer = it).shape() shouldBe listOf("day $TODAY", "1", "2", "3", "4", "5", "6")
             }
         }
 
@@ -232,41 +162,37 @@ class LogLinesTest :
             read(emptyList(), firstRecord = first).end shouldBe LogEnd.SinceStart(null)
         }
 
-        test("unfolding every run gives back the changes in their order, and runs are as long as they can be") {
+        test("every change but a move is one line, in order, under the day it was made") {
+            checkAll(500, Arb.long()) { seed ->
+                val changes = world(Random(seed))
+                var day: LocalDate? = null
+                val got =
+                    read(changes).rows.mapNotNull { row ->
+                        when (row) {
+                            is LogRow.Day -> null.also { day = row.date }
+                            is LogRow.OnlyYou -> null
+                            is LogRow.Single -> row.line.entryId to day
+                        }
+                    }
+                got shouldBe
+                    changes.filter { it.entry.what != LoggedWhat.Move }.map {
+                        it.entry.id to
+                            it.entry.at
+                                ?.atZone(ZONE)
+                                ?.toLocalDate()
+                    }
+            }
+        }
+
+        test("reading more only adds rows below") {
             checkAll(500, Arb.long()) { seed ->
                 val rnd = Random(seed)
                 val changes = world(rnd)
                 val from = NOON.minusSeconds(rnd.nextLong(3_000))
-                val viewer = LogViewer("me", "me", from, mapOf("me" to from))
-                val rows = read(changes, viewer = viewer).rows
-                read(changes, viewer = viewer).lines().map { it.entryId } shouldBe changes.map { it.entry.id }
-                val byId = changes.associateBy { it.entry.id }
-                rows.filterIsInstance<LogRow.Run>().forEach { run ->
-                    (run.lines.size >= 3) shouldBe true
-                    run.lines
-                        .map { together(byId.getValue(it.entryId), from) }
-                        .toSet()
-                        .size shouldBe 1
-                }
-                // Every three neighbours that could be one line are in a run.
-                val grouped = changes.map { together(it, from) }
-                val longest = grouped.windowed(3).count { it[0] != null && it.toSet().size == 1 }
-                rows.filterIsInstance<LogRow.Run>().sumOf { it.lines.size - 2 } shouldBe longest
-            }
-        }
-
-        test("reading more changes only the run at the end of what was loaded") {
-            checkAll(500, Arb.long()) { seed ->
-                val rnd = Random(seed)
-                val changes = world(rnd)
+                val shared = LogViewer("me", "me", from, mapOf("me" to from))
                 val n = rnd.nextInt(changes.size + 1)
-                val loaded = read(changes.take(n), older = n < changes.size).rows
-                val all = read(changes).rows
-                val changed = loaded.indices.firstOrNull { loaded[it] != all.getOrNull(it) } ?: loaded.size
-                val tail = loaded.drop(changed)
-                val oneRun = tail.size == 1 && tail[0] is LogRow.Run
-                val twoSingles = tail.size <= 2 && tail.all { it is LogRow.Single }
-                (oneRun || twoSingles) shouldBe true
+                val loaded = read(changes.take(n), older = n < changes.size, viewer = shared).rows
+                read(changes, viewer = shared).rows.take(loaded.size) shouldBe loaded
             }
         }
     })
