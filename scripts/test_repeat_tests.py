@@ -210,6 +210,18 @@ class Loop(unittest.TestCase):
         outcome = r.loop(self.config, hangs_on_the_second_clear, self.out, clock=lambda: 0.0)
         self.assertEqual((outcome.passed, outcome.broken), (1, True))
 
+    def test_a_hung_run_whose_state_check_hangs_too_is_broken_and_keeps_the_count_and_the_evidence(self) -> None:  # R2-02
+        fake = FakeAdb(PASSED, subprocess.TimeoutExpired("adb", 1))
+
+        def silent_state(args: list[str], timeout: int) -> tuple[int, bytes]:
+            if args == ["get-state"]:
+                raise subprocess.TimeoutExpired(args, timeout)
+            return fake(args, timeout)
+
+        outcome = r.loop(self.config, silent_state, self.out, clock=lambda: 0.0)
+        self.assertEqual((outcome.passed, outcome.broken), (1, True))
+        self.assertTrue((self.out / "instrument.txt").is_file())
+
     def test_it_stops_cleanly_before_the_job_times_out(self) -> None:
         now = [0.0]
 
