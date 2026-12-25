@@ -32,7 +32,6 @@ const MADE = Date.UTC(2026, 0, 2); // the lists' createdAt
 const at = (ms: number): firebase.firestore.Timestamp =>
     firebase.firestore.Timestamp.fromMillis(MADE + ms);
 const NOW = firebase.firestore.FieldValue.serverTimestamp();
-const GONE = firebase.firestore.FieldValue.delete();
 const plain = (createdBy: string, sharedWith: string | null): Fields => ({
     ...{ kind: "PLAIN", name: "List", createdBy, sharedWith, schemaVersion: 1 },
     ...{ createdAt: at(0), updatedAt: at(0), itemCount: 2, haveCount: 0 },
@@ -45,20 +44,18 @@ const LISTS: Record<string, Fields> = {
 const listDoc = (lid: string): string => `lists/${lid}`;
 const id = (name: string): string => name.padEnd(20, "0");
 const logDoc = (lid: string, log: string): string => `lists/${lid}/history/${log}`;
-// The stored logs of a list: alice's from the moment it was made, before its history was shared, one of
-// bob's, rita's still open and a closed one.
+// The stored logs of a list: alice's from the moment it was made, a closed one, rita's still open and one of
+// bob's, the only one that is not from before historyFrom.
 const LOGS: Record<string, Fields> = {
     [id("alice")]: { uid: ALICE, since: at(0) },
-    [id("bob")]: { uid: BOB, since: at(5) },
     [id("closed")]: { uid: null, since: at(1), until: at(4) },
     [id("rita")]: { uid: RITA, since: at(2) },
+    [id("bob")]: { uid: BOB, since: at(5) },
 };
 
 async function seed(docs: Record<string, Fields>): Promise<void> {
     await env.withSecurityRulesDisabled(async (admin) => {
-        const batch = admin.firestore().batch();
-        for (const [p, data] of Object.entries(docs)) batch.set(admin.firestore().doc(p), data);
-        await batch.commit();
+        for (const [p, data] of Object.entries(docs)) await admin.firestore().doc(p).set(data);
     });
 }
 // Each list, with a history unless `more` replaces it.
@@ -137,7 +134,8 @@ describe("starting a list's history", () => {
 
     test("denied: historyFrom taken out again, and a start while the list is deleting", async () => {
         await seedLists();
-        await assertFails(start("shared", { ...START, historyFrom: GONE })(c(ALICE).verified));
+        const out = { ...START, historyFrom: firebase.firestore.FieldValue.delete() };
+        await assertFails(start("shared", out)(c(ALICE).verified));
         await seedLists({ deleting: true });
         for (const uid of [ALICE, CAROL]) await assertFails(start("shared")(c(uid).verified));
     });
@@ -200,14 +198,8 @@ describe("making a log", () => {
         await seed({ [logDoc("shared", id("bob"))]: { uid: BOB, since: at(5) } });
         for (const uid of [ALICE, BOB, CAROL]) {
             const doc = c(uid).verified.doc(logDoc("shared", id("bob")));
-            for (const data of [
-                { since: NOW },
-                { uid },
-                { uid: null },
-                { until: NOW },
-                { name: "B" },
-            ])
-                await assertFails(doc.update(data));
+            const wrong = [{ since: NOW }, { uid }, { uid: null }, { until: NOW }, { name: "B" }];
+            for (const data of wrong) await assertFails(doc.update(data));
             await assertFails(doc.set(mine(uid)));
             await assertFails(doc.delete());
         }
@@ -218,8 +210,7 @@ describe("finding logs", () => {
     const logs = (db: h.Db, lid = "shared"): Query => db.collection(`${listDoc(lid)}/history`);
     const from = (q: Query, ms = 0): Query => q.where("since", ">=", at(ms));
     const own = (q: Query, uid: string): Query => q.where("uid", "==", uid);
-    const found = async (q: Query): Promise<string[]> =>
-        (await q.get()).docs.map((d) => d.id).sort();
+    const found = async (q: Query): Promise<string[]> => (await q.get()).docs.map((d) => d.id);
     beforeEach(async () => {
         await seedLists();
         for (const lid of Object.keys(LISTS))
@@ -228,14 +219,11 @@ describe("finding logs", () => {
     });
 
     // Also the logs from before historyFrom and a closed one.
-    test.each(PEOPLE)(
-        "verified only: all of a list from its createdAt on, by %s",
-        async (_, uid, lid) => {
-            await h.verifiedOnly(c(uid), (db) => from(logs(db, lid)).get());
-            expect(await found(from(logs(c(uid).verified, lid)))).toEqual(Object.keys(LOGS));
-            await h.verifiedOnly(c(uid), (db) => db.doc(logDoc(lid, id("closed"))).get());
-        },
-    );
+    test.each(PEOPLE)("verified only: all from createdAt on, by %s", async (_, uid, lid) => {
+        await h.verifiedOnly(c(uid), (db) => from(logs(db, lid)).get());
+        expect(await found(from(logs(c(uid).verified, lid)))).toEqual(Object.keys(LOGS));
+        await h.verifiedOnly(c(uid), (db) => db.doc(logDoc(lid, id("closed"))).get());
+    });
 
     test.each<[string, (q: Query) => Query]>([
         ["no start", (q) => q],
@@ -271,7 +259,7 @@ describe("finding logs", () => {
         ));
 
     // Someone who knew the id of a deleted list makes it again (P3): its createdAt is new.
-    test("denied: any log left behind, on a list made again under the id of a deleted one", async () => {
+    test("denied: another's log left behind, on a list made again under the id of a deleted one", async () => {
         await seed({
             [listDoc("shared")]: { ...LISTS.shared, createdAt: at(6), historyFrom: at(7) },
         });
@@ -282,5 +270,6 @@ describe("finding logs", () => {
             await assertFails(db.doc(logDoc("shared", id("bob"))).get());
             expect(await found(from(logs(db), 6))).toEqual([]);
         }
+        expect(await found(own(logs(c(ALICE).verified), ALICE))).toEqual([id("alice")]); // her own open one
     });
 });

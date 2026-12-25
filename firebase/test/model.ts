@@ -254,13 +254,13 @@ const follows = (x: Ctx, lid: string): boolean => {
     return x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
 };
 // Find a list's logs (M3-08, H10): by whoever follows it those not older than the list, `since` the log's or
-// the query's start; so none that was left behind under the id of a deleted list.
+// the query's start; so not another's that was left behind under the id of a deleted list.
 function seesLogs(x: Ctx, lid: string, since: Value | undefined): boolean {
     const made = x.before.get(`lists/${lid}`)?.createdAt;
     const times = since instanceof Date && made instanceof Date;
     return follows(x, lid) && times && since.getTime() >= made.getTime();
 }
-// Make a log (M3-08, H7, H8): under 20 letters or digits, the caller's uid and the request time alone, by
+// Make a log (M3-08, H7, H8): an id of 20 letters or digits, the caller's uid and the request time alone, by
 // whoever follows the list, which has a history and is not deleting.
 function makesLog(x: At, lid: string, log: string): boolean {
     const list = x.before.get(`lists/${lid}`);

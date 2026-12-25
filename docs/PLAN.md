@@ -87,7 +87,7 @@ opened on this device follow `updatedAt`. The overview progress counts (OQ-9) ar
 `haveCount` (M2 plan L2, `docs/milestones/M2.md`; section 3.3). `updatedAt` is the list's "last change" (LIST-01): it moves with a share
 change, a rename and every counted item write, not with an item's name or year edit (but when that edit is the first change of a list's history, M3, the list update that starts the history moves it once).
 
-**The history of a list (M3; not built yet).** Undo, Redo and the log of changes read a history in Firestore: one log per person in
+**The history of a list (M3; so far only the rules of its start and its logs).** Undo, Redo and the log of changes read a history in Firestore: one log per person in
 each list ([M3](milestones/M3.md) H1 to H22, [ADR 0006](adr/0006-history-logs.md)). M3-08 added the path of a log to the block above with its rules, because the
 default-deny tests read that block; M3-08.1 adds that of an entry, which until then is here only:
 * **A log,** `lists/{lid}/history/{log}`: `{ uid, since, until? }`. `{log}` is 20 random letters or digits, never made from the account id, which is

@@ -54,7 +54,6 @@ export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); 
 // seed 1 an empty text for a list 2678, an id with a _ 951, ids of 19 and 21 characters 510, two
 // ids in one entry 240, 501 ids 1.
 // M2-199's archived lists (three more variants): its mutant 254 on seed 1; of the older ones only M1-90's moved, 133 to 679.
-// M3-08's history templates take three of the values that every case draws last, each from a row template.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],

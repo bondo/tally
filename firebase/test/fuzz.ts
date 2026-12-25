@@ -160,7 +160,7 @@ const flagged = (lid: string): Record<string, m.Doc> => ({
 const FLAG: m.Doc = { deleting: true, updatedAt: m.NOW };
 // Logs (M3-08): the item world with a history in `lid`, `more` on it, and logs of carol, alice and nobody.
 const [G1, G2, G3] = ["Gd4RtY7uKp2WsX9zQb6N", "Hf6MjL3cVe8NaT5rBw1S", "Jk9PoU1xZg5CiD7yFm3E"];
-const LOG_IDS = [G1, G2, G1.slice(1), `${G1}x`, `${G1.slice(1)}_`];
+const LOG_IDS = [G1, G2, G3, G1.slice(1), `${G1}x`, `${G1.slice(1)}_`];
 const log = (lid: string, id = G1): string => `${list(lid)}/history/${id}`;
 const logged = (lid: string, more: m.Doc = {}): Record<string, m.Doc> => ({
     ...ITEMED,
@@ -169,7 +169,6 @@ const logged = (lid: string, more: m.Doc = {}): Record<string, m.Doc> => ({
     [log(lid, G2)]: { uid: ALICE, since: m.T0 },
     [log(lid, G3)]: { uid: null, since: m.T0, until: OPENED },
 });
-const BEFORE = new Date(-1); // 1 ms before every stored time
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
 // household live or a tombstone of any owner.
@@ -652,11 +651,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 6;
         const start: m.Doc = { historyFrom: m.NOW, updatedAt: m.NOW };
-        const wrong = Array.of<m.Doc>(
-            { historyFrom: OPENED },
-            { name: "Fish" },
-            { updatedAt: m.T0 },
-        );
+        const wrong: m.Doc[] = [{ historyFrom: OPENED }, { name: "Fish" }, { updatedAt: m.T0 }];
         const world = v === 1 ? logged(lid) : v === 5 ? flagged(lid) : ITEMED;
         return draft(uid, world, up(list(lid), { ...start, ...wrong[v - 2] }));
     },
@@ -666,12 +661,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
     "log: make": (n) => {
         const [uid, lid] = writer(n);
         const v = (n >> 2) % 9;
-        const wrong = Array.of<m.Doc>(
-            { uid: BOB },
-            { uid: null },
-            { since: m.T0 },
-            { until: m.NOW },
-        );
+        const wrong: m.Doc[] = [{ uid: BOB }, { uid: null }, { since: m.T0 }, { until: m.NOW }];
         const id = v === 1 ? `${I2}x` : v === 8 ? G1 : I2;
         const world = v === 6 ? ITEMED : logged(lid, v === 7 ? { deleting: true } : {});
         return draft(uid, world, set(log(lid, id), { uid, since: m.NOW, ...wrong[v - 2] }));
@@ -685,7 +675,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const path = `${list(lid)}/history`;
         const read = [
             { op: "list" as const, path, from: m.T0 },
-            { op: "list" as const, path, from: BEFORE },
+            { op: "list" as const, path, from: new Date(-1) },
             { op: "list" as const, path },
             { op: "list" as const, path, where: { uid: CAROL } },
             { op: "list" as const, path, where: { uid: ALICE }, from: m.T0 },

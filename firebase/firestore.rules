@@ -641,8 +641,8 @@ service cloud.firestore {
         && followsList(list);
     }
 
-    // Make a log of one's own changes in a list (M3-08, M3.md H7, H8): under 20 letters or digits, which no
-    // account id is (28), with one's own uid and the request time and nothing else; a second one passes too,
+    // Make a log of one's own changes in a list (M3-08, M3.md H7, H8): its id is 20 letters or digits, which
+    // no account id is (28), with one's own uid and the request time and nothing else; a second one passes too,
     // as two phones, both offline, each make one. `list` has a history and is not deleting. One call, two
     // more for a member.
     function makesLog(log, list) {
@@ -654,7 +654,7 @@ service cloud.firestore {
 
     // Find the logs of a list (M3-08, M3.md H10), closed ones too, by the people of the list read: those not
     // older than the list, which is all of them. So a list made again under the id of a deleted one shows
-    // none that was left behind. Rules are not filters: a query must start at createdAt or later.
+    // nobody another's log that was left behind. Rules are not filters: a query must start at createdAt or later.
     function findsLogs(list) {
       return resource.data.since >= list.createdAt && followsList(list);
     }
