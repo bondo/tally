@@ -1,10 +1,11 @@
-"""Tests for scripts/pr_overlap.py (M2-293). Run: python3 -I scripts/test_pr_overlap.py"""
+"""Tests for scripts/pr_overlap.py (M2-293, M2-293.2). Run: python3 -I scripts/test_pr_overlap.py"""
 
-# trace: M2-293
+# trace: M2-293, M2-293.2
 
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import os
 import re
@@ -106,9 +107,19 @@ class Base(unittest.TestCase):
         code, out, err = self.run_script(cwd=cwd)
         self.assertEqual((code, err), (0, ""), out + err)
         parts = re.split(r"^## .*\n", out, flags=re.M)
-        self.assertEqual(len(parts), 3, out)
+        self.assertEqual(len(parts), 4, out)
         shared = {int(n): text for n, text in re.findall(r"^#(\d+) @[0-9a-f]{7}: (.*)$", parts[1], flags=re.M)}
         return shared, parts[2].strip("\n").split("\n")
+
+    def order(self) -> tuple[int, list[tuple[int, str]]]:
+        """(the number of updates, (PR, what it needs) in merge order) of a run that must succeed."""
+        code, out, err = self.run_script()
+        self.assertEqual((code, err), (0, ""), out + err)
+        head = re.search(r"^## merge order \(updates: (\d+)\)\n", out, flags=re.M)
+        assert head, out
+        rows = [re.fullmatch(r"(\d+)\. #(\d+) @[0-9a-f]{7}: (.*)", line) for line in out[head.end() :].strip("\n").split("\n")]
+        self.assertEqual([int(m.group(1)) for m in rows if m], list(range(1, len(rows) + 1)), out)
+        return int(head.group(1)), [(int(m.group(2)), m.group(3)) for m in rows if m]
 
 
 class Overlap(Base):
@@ -220,6 +231,73 @@ class Listing(Base):
         self.assertTrue(line.startswith("#1 #2: share many/00.txt,") and line.endswith("many/19.txt, and 4 more"), line)
         self.pr(3, {odd: "two\n"})
         self.assertIn("#1 #3: CONFLICT, share 'x\\n## pairs'", self.report()[1])
+
+
+class Order(Base):
+    """M2-293.2: a largest set of PRs that need no update first, then one update for each other PR."""
+
+    def test_prs_that_share_nothing_merge_as_they_are(self) -> None:
+        self.pr(2, {"b.txt": edit(2)})
+        self.pr(1, {"a.txt": edit(2)})
+        self.main({"c.txt": edit(2)})
+        self.assertEqual(self.order(), (0, [(1, "as it is"), (2, "as it is")]))
+
+    def test_the_pr_that_shares_with_all_others_goes_last(self) -> None:
+        self.pr(1, {"a.txt": edit(2), "b.txt": edit(2), "c.txt": edit(2)})
+        for number, name in ((2, "a.txt"), (3, "b.txt"), (4, "c.txt")):
+            self.pr(number, {name: edit(30)})
+        last = (1, "update first: shares files with #2, #3, #4")
+        self.assertEqual(self.order(), (1, [(2, "as it is"), (3, "as it is"), (4, "as it is"), last]))
+
+    def test_a_conflict_between_two_prs_is_named(self) -> None:
+        self.pr(1, {"a.txt": edit(2, "one")})
+        self.pr(2, {"a.txt": edit(2, "two")})
+        self.assertEqual(self.order(), (1, [(1, "as it is"), (2, "update first: conflicts with #1")]))
+
+    def test_a_pr_that_needs_an_update_anyway_goes_after_those_that_do_not(self) -> None:
+        self.pr(1, {"a.txt": edit(2, "one")})  # conflicts with main
+        self.pr(2, {"b.txt": edit(30)})  # shares b.txt with main
+        self.pr(3, {"a.txt": edit(30), "b.txt": edit(20)})  # shares with main, and with #1 and #2
+        self.main({"a.txt": edit(2, "main"), "b.txt": edit(2)})
+        self.pr(4, {"b.txt": edit(10, base=edit(2))})  # from the new main: needs nothing although #2 and #3 also change b.txt
+        expected = [(4, "as it is"), (1, "update first: conflicts with main"), (2, "update first: shares files with main")]
+        self.assertEqual(self.order(), (3, [*expected, (3, "update first: shares files with main")]))
+
+    def test_a_pr_main_left_too_far_behind_is_not_said_to_share_files(self) -> None:
+        self.pr(1, {"a.txt": edit(30)})
+        self.main({f"many/{i}.txt": "x\n" for i in range(merge_ready.COMPARE_FILES_CAP)})
+        self.pr(2, {"a.txt": edit(2)})  # fresh: it merges as it is, so #1 goes after it although its number is lower
+        self.assertEqual(self.order(), (1, [(2, "as it is"), (1, "update first: shares files with #2")]))
+        self.pulls = self.pulls[:1]
+        self.assertEqual(self.order(), (1, [(1, "update first: main changed 300 files since its base")]))
+
+    def test_documents_that_git_can_merge_need_no_update(self) -> None:
+        self.pr(1, {PLAN: edit(2), TASKS: edit(2)})
+        self.pr(2, {PLAN: edit(20), TASKS: edit(20)})
+        self.main({PLAN: edit(35), TASKS: edit(35)})
+        self.assertEqual(self.order(), (0, [(1, "as it is"), (2, "as it is")]))
+
+
+class Largest(unittest.TestCase):
+    def test_every_graph_of_five_prs_gets_a_largest_set_without_a_pair(self) -> None:
+        nodes = {1, 2, 3, 4, 5}
+        possible = [frozenset(e) for e in itertools.combinations(sorted(nodes), 2)]
+        subsets = [set(c) for size in range(6) for c in itertools.combinations(sorted(nodes), size)]
+        for chosen in range(1 << len(possible)):
+            edges = [e for i, e in enumerate(possible) if chosen >> i & 1]
+            got = pr_overlap.independent(nodes, edges)
+            best = max(len(s) for s in subsets if not any(e <= s for e in edges))
+            self.assertTrue(got <= nodes and not any(e <= got for e in edges) and len(got) == best, f"{edges}: {got}")
+
+    def test_a_pair_with_a_pr_outside_the_set_is_ignored(self) -> None:
+        self.assertEqual(pr_overlap.independent({1, 2}, [frozenset((2, 9))]), {1, 2})
+
+
+class Card(unittest.TestCase):
+    def test_the_merge_step_has_the_script_run_before_an_approver_and_a_merge(self) -> None:
+        card = (Path(__file__).resolve().parent.parent / "agents" / "prompts" / "orchestrator-card.md").read_text(encoding="utf-8")
+        step = " ".join(card.split("11. Ready and merge")[1].split("12. Archive")[0].split())
+        self.assertRegex(step, r"`python3 -I scripts/pr_overlap\.py` before you start an approver and before you merge")
 
 
 class Checkout(Base):
