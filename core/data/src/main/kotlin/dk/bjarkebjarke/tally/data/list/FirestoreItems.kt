@@ -75,7 +75,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * and its Undo go through one instance. An open list's first state read from the server runs the lazy anonymise of
  * former members beside the screen ([FirestoreFormerMembers], M2-25.2). Every item write goes through [ItemCommits],
  * which classifies a denied one and resends, drops or tells of it ([denials], M2-20.2, M2-20.2.1); a Save of an item
- * no longer there is told of there too (M2-128.3). Each write but [undo] is noted for Undo and Redo ([steps], M3-04.4).
+ * no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps], M3-04.4).
  */
 class FirestoreItems internal constructor(
     private val session: FirestoreSession,
@@ -93,8 +93,7 @@ class FirestoreItems internal constructor(
 
     constructor(session: FirestoreSession) : this(session, FirebaseAuth.getInstance())
 
-    private val commits = ItemCommits(session, auth, classified, seams)
-    private val noted = FirestoreItemSteps(session, auth, commits)
+    private val noted = FirestoreItemSteps(session, auth, ItemCommits(session, auth, classified, seams))
 
     override val steps: ItemSteps = noted
 
@@ -445,12 +444,30 @@ class FirestoreItems internal constructor(
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
+        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
         return when {
-            uid == null || list == null || created == null -> ItemUndo.Failed
-            !list.editable -> ItemUndo.ReadOnly
-            back -> ItemUndo.Queued
-            CountedWrites.isFull(list.itemCount) -> ItemUndo.ListFull
-            else -> queued(ItemUndo.Queued, ItemUndo.Failed) { commits.commit(listId, batch, created, uid) }
+            uid == null || list == null || created == null -> {
+                ItemUndo.Failed
+            }
+
+            !list.editable -> {
+                ItemUndo.ReadOnly
+            }
+
+            back || removal?.last?.undoes != null -> {
+                ItemUndo.Queued
+            }
+
+            CountedWrites.isFull(list.itemCount) -> {
+                ItemUndo.ListFull
+            }
+
+            else -> {
+                queued(ItemUndo.Queued, ItemUndo.Failed) {
+                    val add = HistoryChange.Add(deleted.kept(deleted.createdAt.takeUnless { stamp }))
+                    noted.commit(listId, batch, created, uid, Made(null, add, undoes = removal?.id))
+                }
+            }
         }
     }
 }
