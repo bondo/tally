@@ -5548,11 +5548,11 @@ notes = "M3.md section 1: a full free database refuses every user's new data. Ad
 id = "M3-O9"
 title = "Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "owner"
 risk = "normal"
 depends_on = ["M3-24.1"]
-notes = "Design sign-off, as M3-O4: the screens, the texts in both languages, where the log is opened from and what it is called. LIST-08 is a draft in docs/product/stories.md until then. Does not wait for M3-O8"
+notes = "Design sign-off, as M3-O4: the screens, the texts in both languages, where the log is opened from and what it is called. LIST-08 is a draft in docs/product/stories.md until then. Does not wait for M3-O8. Owner answer: comment 8060436741 on #1542, approved"
 
 
 [[task]]
