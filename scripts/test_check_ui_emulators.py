@@ -6,6 +6,7 @@ The check runs on the real files first, then on copies with one defect each, whi
 """
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,9 @@ PD_TEST = "processdeath/src/main/kotlin/dk/bjarkebjarke/tally/processdeath/Creat
 SELF_INSTRUMENTING = 'experimentalProperties["android.experimental.self-instrumenting"] = true'
 PD_TASK = ":processdeath:connectedBenchmarkAndroidTest"
 ARG = "-Pandroid.testInstrumentationRunnerArguments."
+# M2-260.1.2: the build step of the app part.
+BUILD_IF = "        if: steps.scope.outputs.emulator != 'skip' && matrix.part == 'app'\n"
+BUILD_TASKS = "--console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBenchmark :processdeath:assembleBenchmark"
 EXEC = "firebase emulators:exec --only auth,firestore --project demo-tally"
 
 
@@ -175,6 +179,16 @@ class Wiring(unittest.TestCase):
             "a half without coverage passes": ("          if-no-files-found: error\n", "          if-no-files-found: ignore\n"),
             "the coverage of another module": ("path: core/data/build/outputs/code_coverage", "path: app/build/outputs/code_coverage"),
             "a re-run cannot replace its coverage": ("          overwrite: true\n", ""),
+            # M2-260.1.2: the app part builds its APKs before the emulator boots, and prints what its tests' time went on.
+            "no build before the emulator": (f"{BUILD_IF}        run: ./gradlew {BUILD_TASKS}\n", f"{BUILD_IF}        run: true\n"),
+            "the build is for the data halves": (BUILD_IF, BUILD_IF.replace("==", "!=")),
+            "the build runs also on a skip": (BUILD_IF, "        if: matrix.part == 'app'\n"),
+            "a failed build passes": (BUILD_TASKS, BUILD_TASKS + " || true"),
+            "a failed build is ignored": (BUILD_IF, "        continue-on-error: true\n" + BUILD_IF),
+            "the build leaves R8 to the tests": (" :app:assembleBenchmark", ""),
+            "the build leaves the app's tests out": (" :app:assembleDebugAndroidTest", ""),
+            "no times of the app part": ("scripts/ui_halves.py --times", "scripts/nothing.py --times"),
+            "the times of nothing": ("--times ${{ matrix.outputs }}", "--times"),
             "no ui-part job": ("  ui-part:\n    name: ui-part\n", "  ui2:\n    name: ui-part\n"),
         }
         for name, (old, new) in mutations.items():
@@ -182,6 +196,26 @@ class Wiring(unittest.TestCase):
                 fixture.single(ROOT, self.root)
                 placed = ["job ui-part is in neither ci.yml nor ci-slow.yml: it must be in exactly one"] if name == "no ui-part job" else []
                 self.assertEqual(self.mutated(CI, old, new), [*placed, c.PART_PROBLEM])
+
+    # trace: M2-260.1.2
+    def test_the_app_part_builds_every_apk_it_tests_before_the_emulator_boots(self) -> None:
+        # Read from the real workflow, not from EXPECTED_PART: a module added to the part must be built before the boot too.
+        job = yaml_load.safe_load(fixture.read_single(ROOT))["jobs"]["ui-part"]
+        (tasks,) = [p["tasks"].split() for p in job["strategy"]["matrix"]["include"] if p["part"] == "app"]
+        steps = job["steps"]
+        builds = [i for i, s in enumerate(steps) if str(s.get("run", "")).startswith("./gradlew ")]
+        (boot,) = [i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("reactivecircus/")]
+        self.assertEqual(len(builds), 1, "the app part has no one build step")
+        self.assertLess(builds[0], boot)
+        built = steps[builds[0]]["run"].split()
+        for task in tasks:
+            m = re.fullmatch(r"(:\w+):connected(\w+)AndroidTest", task)
+            assert m, task
+            # A com.android.test module is itself the test APK and tests the app's build of the same type.
+            want = [f"{m[1]}:assemble{m[2]}", f"{m[1]}:assemble{m[2]}AndroidTest"] if m[1] == ":app" else [f"{m[1]}:assemble{m[2]}", f":app:assemble{m[2]}"]
+            for name in want:
+                with self.subTest(name):
+                    self.assertIn(name, built)
 
     # trace: M2-242.1
     def test_a_failed_part_uploads_the_logcat_of_every_output_directory_it_runs(self) -> None:
