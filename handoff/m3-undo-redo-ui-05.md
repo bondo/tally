@@ -24,7 +24,7 @@ The new task rows and their dependencies are not in `docs/tasks.toml` yet: the n
 
 ## Goldens (part 2)
 Record last, in one commit of golden files only, after the draft PR and everything else is pushed:
-`./gradlew :app:recordRoborazziDebug` (check the task name in `scripts/verify.sh`). Expected: the existing open-list goldens
+`scripts/screenshots.sh record`. Expected: the existing open-list goldens
 of screens that are not read-only change (two buttons, off); new `OpenListUndone_{en,da}_{light,dark}.png`,
 `OpenListUndone_da_light_font200.png`, `OpenListUndone_en_dark_font200.png`. Compare with wireframes 46 and 47.
 
