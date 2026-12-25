@@ -240,7 +240,7 @@ tests):
 
 ```mermaid
 flowchart TD
-    open["Open list, progress at the top<br>ITEM-05, OQ-9<br>plain: by name; collection: by release year, then name"] -- "Add item" --> input["Name; in a collection list also optional<br>release year and re-release year<br>ITEM-01"]
+    open["Open list, progress at the top<br>ITEM-05, OQ-9<br>plain: by name; collection: by release year, then name; or My order"] -- "Add item" --> input["Name; in a collection list also optional<br>release year and re-release year<br>ITEM-01"]
     input -- "confirm" --> iname{"Name empty?"}
     iname -- "yes" --> noadd["No item added<br>ITEM-01"] --> input
     iname -- "no, plain list" --> added
@@ -257,11 +257,12 @@ flowchart TD
     open -- "Tap checkbox" --> toggle["I have it: checked or unchecked, stays in place, kept offline too<br>ITEM-04, OQ-7"]
     open -- "Missing or Have" --> filtered["Only unchecked or only checked items; the list opens this way next time<br>ITEM-05, OQ-8"]
     filtered -- "Tap the active one" --> open
+    open -- "Sort order, or a handle in My order" --> order["The items arranged by hand, the same for everyone: section 5.3<br>ITEM-08"]
     open -- "Undo or Redo" --> steps["My own changes, one at a time: section 5.1<br>ITEM-06, ITEM-07, M3"]
 ```
 
-Item order is set by the list type (ITEM-05; items without a release year last, OQ-33). Duplicate item names (OQ-11: allowed, with a quiet hint)
-are not in this flow; there is no search or manual order in v1 (OQ-8).
+Item order is set by the list type (ITEM-05; items without a release year last, OQ-33) until someone chooses My order (section 5.3). Duplicate item names (OQ-11: allowed, with a quiet hint)
+are not in this flow; there is no search in v1 (OQ-8).
 
 ### 5.1 Undo and redo
 
@@ -307,6 +308,7 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | of a new name only | Undone: “Milk” renamed to “Oat milk” | Fortrudt: »Mælk« omdøbt til »Havremælk« |
 | of any other edit | Undone: “Heart” changed | Fortrudt: »Heart« ændret |
 | of the list's new name (ITEM-06.11) | Undone: list renamed to “Mobiles” | Fortrudt: listen omdøbt til »Mobiles« |
+| of a move in My order (ITEM-08.15; draft, M2-O5) | Undone: “Milk” moved | Fortrudt: »Mælk« flyttet |
 | Redo of an added item | Redone: “Heart” added | Gentaget: »Heart« tilføjet |
 | of a removed item | Redone: “Heart” removed | Gentaget: »Heart« fjernet |
 | of any other change | Redone: … (as at Undo) | Gentaget: … (as at Undo) |
@@ -321,11 +323,67 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
 | Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
 | the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
+| The place has changed since a move (ITEM-08.15; draft, M2-O5) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
+| the same at Redo | Not redone: the order has changed since “Milk” was moved | Ikke gentaget: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | Cannot tell while offline, Undo or Redo | This needs a connection: someone else may have changed “Dove” | Det kræver internetforbindelse: en anden kan have ændret »Dove« |
 | the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
 | The list is full (as today) | This list is full | Listen er fuld |
 
 A name is shown only in a conflict (M3 H10). Every row is one whole string per language, never put together from parts.
+
+### 5.3 My order
+
+**A draft until the owner approves it** (M2-O5; Undo and Redo of a move are for M3). Wireframes 72 to 86; the rules behind it are in section 9 of [M2](../milestones/M2.md).
+
+```mermaid
+flowchart TD
+    sorted["Open list, by name or by release year<br>ITEM-05, ITEM-08.1"] -- "menu, Sort order; not on a read-only list" --> choice["Two choices, the current one marked<br>ITEM-08.2, ITEM-08.3, ITEM-08.11, wireframes 72, 73"]
+    choice -- "My order" --> first{"Chosen on this<br>list before?"}
+    first -- "yes" --> hand["My order, with a handle on each row; everyone sees the same<br>ITEM-08.2, ITEM-08.6, wireframes 74, 75"]
+    first -- "no" --> whole{"Whole list on<br>this phone?"}
+    whole -- "yes, also offline: looks as the list did" --> hand
+    whole -- "no" --> conn["Nothing changes: needs a connection<br>ITEM-08.8, wireframe 81"] --> sorted
+    hand -- "menu, Sort order, the other choice" --> back["By name or by release year again, for everyone; My order is kept<br>ITEM-08.3"] --> sorted
+    hand -- "tap a handle, or an action of TalkBack or a switch" --> menu["To the top, up, down or to the bottom, only what is possible<br>ITEM-08.5, wireframes 76 to 78"]
+    hand -- "drag a handle" --> drag["The row follows the finger, the others make room<br>ITEM-08.4, wireframe 79"]
+    menu --> moved["Moved at once for everyone, also offline; next to the items I see<br>ITEM-08.8 to ITEM-08.10"]
+    drag -- "drop" --> moved --> hand
+    hand -- "Undo or Redo" --> undo["The move is taken back or made again: section 5.1<br>ITEM-08.15, wireframes 82 to 84, M3"]
+```
+
+* **Where the choice is:** "Sort order" in the list's menu, with the current one under it, first among what changes the list for everyone. Not an icon in the top bar, which would take room from the list's name for something chosen
+  once or twice per list, and not in the chip row, which is full with Missing, Have, Undo and Redo. It is there on an empty list too.
+* **The choice** opens a dialog like the list type's. A tap chooses at once and closes it; "Cancel" or the marked one changes nothing. On a shared list it says that the order is the same for everyone.
+* **Messages:** choosing My order on a shared list says who it applies to. On a private list, and on going back, there is none, as the list itself shows it. The others' screens follow without a message.
+* **The handle** is at the end of the row, at least 48 dp at every font size, and the name wraps before it. Tapping the rest of the row still edits. No handle: a read-only list (80), only one row shown, or My order chosen
+  but its order not yet on this phone (offline): the list then shows as sorted by name or year, My order is marked in the dialog, and the order comes by itself when online.
+* **Missing or Have on:** the handles are there, and a move goes past the hidden items, so each tap shows a change.
+* **The menu of the handle** closes after a move, and the row stays in view.
+* **Dragging:** only the handle starts it. Near an edge the list scrolls. The changes of others wait until the drop. When someone else removes the item meanwhile, the drag ends with "This item was removed" (the existing text).
+  It works with animations turned off.
+* **Undo of a move** whose item is gone since: "Not undone: someone else changed …", as for any change (section 5.1). Choosing the sort order is not undone.
+* **TalkBack:** the handle is a button named for its item. The four moves are actions of the row too, only the possible ones. After a move it says the name and the new number among the rows shown, and stays on the row. In the dialog
+  the marked choice is read as selected.
+
+| Where | English | Danish |
+|---|---|---|
+| Entry in the list's menu, and the dialog's title | Sort order | Rækkefølge |
+| The choices: plain list | By name | Efter navn |
+| collection | By release year | Efter udgivelsesår |
+| every list | My order | Min rækkefølge |
+| under My order | Move items with the handle at the end of each row. New items go last. | Flyt ting med håndtaget sidst i hver række. Nye ting kommer nederst. |
+| on a shared list | The sort order is the same for everyone who can see this list. | Rækkefølgen er den samme for alle, der kan se listen. |
+| its button (the existing string) | Cancel | Annuller |
+| My order chosen on a shared list | “My order” applies to everyone who can see this list | »Min rækkefølge« gælder for alle, der kan se listen |
+| The first choice, and the phone does not hold the whole list | This needs a connection: the whole list is not on this phone yet | Det kræver internetforbindelse: hele listen er ikke hentet til denne telefon endnu |
+| The menu of the handle, and the actions of the row | Move to top | Flyt øverst |
+| | Move up | Flyt op |
+| | Move down | Flyt ned |
+| | Move to bottom | Flyt nederst |
+| TalkBack, the handle | Move Milk | Flyt Mælk |
+| TalkBack, after a move | Milk, 3 of 12 | Mælk, 3 af 12 |
+
+Every text is one whole string per language. The messages for Undo and Redo of a move are in the table of section 5.1.
 
 ## 6. Offline and sync
 
@@ -335,7 +393,7 @@ The user does nothing to sync (SYNC-01). A small banner shows the offline and wa
 stateDiagram-v2
     [*] --> Online
     Online --> Offline: network lost
-    Offline --> Offline: create list, add, edit, remove, check (shown at once, SYNC-01), undo and redo (M3, ITEM-06.5)
+    Offline --> Offline: create list, add, edit, remove, check (shown at once, SYNC-01), sort order and moves (ITEM-08.8), undo and redo (M3, ITEM-06.5)
     Offline --> Sending: network back
     Sending --> Online: changes saved, members get them (SYNC-01)
     Online --> Online: change from a member appears by itself (SYNC-02)
@@ -445,7 +503,7 @@ flowchart LR
 "This needs a connection" on a form, and on sign-in (wireframe 01), is a line in the error colour inside the form or
 dialog, never a snackbar (SYNC-03; owner decision 2026-12-23, issue #786). Change password, Edit your name (43) and the
 delete-account dialogs (from Account and at the start) show it this way. This rule does not cover sharing from a list
-(wireframe 33), export or verify email (27), which keep their snackbar.
+(wireframe 33), the first choice of My order (81), export or verify email (27), which keep their snackbar.
 
 The Lists screen reads two queries: my own lists and the lists shared with my household. When one fails (refused, or a
 server error) and the other gives lists, a notice stands above them (LIST-01.9 to LIST-01.15, issue #1284):
@@ -492,8 +550,8 @@ Every v1 story appears in at least one diagram above. Each row lists every story
 | 2. Sign-in and account | AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, HH-03, HH-06, LIST-01, VIS-01, SYNC-03; M3: AUTH-04.5 |
 | 3. Household | AUTH-01, AUTH-05, AUTH-06, HH-01, HH-02, HH-03, HH-04, HH-05, HH-06, VIS-02, SYNC-03 |
 | 4. Lists and sharing | LIST-01, LIST-02, LIST-03, LIST-04, LIST-05, LIST-06, VIS-01, VIS-02, VIS-03, VIS-04 |
-| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05; M3: ITEM-06, ITEM-07, SYNC-04 |
-| 6. Offline and sync | SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04 |
+| 5. Items | ITEM-01, ITEM-02, ITEM-03, ITEM-04, ITEM-05, ITEM-08; M3: ITEM-06, ITEM-07, SYNC-04 |
+| 6. Offline and sync | ITEM-08, SYNC-01, SYNC-02, SYNC-03; M3: ITEM-06, SYNC-04 |
 | 7. Language | LANG-01, LANG-02 |
 | 8. Empty and error states | AUTH-01, AUTH-05, AUTH-06, AUTH-07, AUTH-08, AUTH-09, AUTH-10, HH-01, HH-03, HH-06, LIST-01, LIST-02, LIST-03, ITEM-01, ITEM-02, ITEM-05, SYNC-02, SYNC-03, LANG-01; M3: ITEM-06, ITEM-07, SYNC-04 |
 

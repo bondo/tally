@@ -439,11 +439,11 @@ and what I still miss.
 
 **ITEM-05 See what a list contains.** As a user, I want to see every item of a list with its check state (and years),
 so that I know at a glance what I have.
-* Given an open plain list, then each item shows its name and whether it is checked, sorted by name, ignoring case,
-  with æ, ø and å after z, in that order (OQ-33). Items whose names are equal under this rule keep the order they
+* Given an open plain list sorted by name, then each item shows its name and whether it is checked, sorted by name,
+  ignoring case,  with æ, ø and å after z, in that order (OQ-33). Items whose names are equal under this rule keep the order they
   were added in, oldest first. <!-- ac: ITEM-05.1 M2 -->
-* Given an open collection list, then each item also shows its release year and re-release year (each only if set),
-  sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
+* Given an open collection list sorted by release year, then each item also shows its release year and re-release year (each only
+  if set), sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
   release year (or both without one) are sorted by name with the same rule as plain lists, and then oldest added
   first. The re-release year does not change the order. <!-- ac: ITEM-05.2 M2 -->
 * Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9). <!-- ac: ITEM-05.3 M2 -->
@@ -453,7 +453,7 @@ so that I know at a glance what I have.
 * Given I turn on "Missing" or "Have" on a list with items, then only its unchecked or only its checked items are
   shown; turning one on turns the other off, and tapping the active one shows everything. The progress still counts the
   whole list, a result with nothing in it says so, and the list opens the way I left it, on this phone only (OQ-8,
-  owner decisions 7960339699 item 2 and 7960457991 item 2). No search or manual order in v1. <!-- ac: ITEM-05.6 M2 -->
+  owner decisions 7960339699 item 2 and 7960457991 item 2). There is no search in v1. <!-- ac: ITEM-05.6 M2 -->
 * Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
@@ -487,6 +487,25 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
 * Given I undid a change, when I then make a new change, then "Redo" is off; when someone else changes another item, then I can
   still redo mine. <!-- ac: ITEM-07.3 M3 -->
 * Given I have nothing to redo, then "Redo" is shown but off. <!-- ac: ITEM-07.4 M3 -->
+
+**ITEM-08 Put the items in my own order** *(draft, not owner-approved: M2-O5; docs/milestones/M2.md section 9; 8038637539 and 8046638875)*. As a household member, I want to arrange a list by hand,
+so that it follows the shop or our own ranking.
+* Given a list where nobody has chosen an order, then it is sorted by name, or by release year in a collection. <!-- ac: ITEM-08.1 M2 -->
+* Given any list, when someone who can change it chooses "My order" under "Sort order" in the list's menu, then everyone who can see it sees the items in My order, the first time in the order the list had just then, hidden items too. <!-- ac: ITEM-08.2 M2 -->
+* Given a list in My order, when someone chooses "By name" or "By release year", then everyone sees that order, and My order is as it was when it is chosen again. <!-- ac: ITEM-08.3 M2 -->
+* Given My order, when I drag an item by its handle, then it stays where I drop it, for everyone, and no other item changes its order. <!-- ac: ITEM-08.4 M2 -->
+* Given My order, then I can move an item without dragging: to the top, up, down or to the bottom, from the handle's menu and as TalkBack and switch actions; a move that is not possible is not offered, and with only one row shown there is no handle. <!-- ac: ITEM-08.5 M2 -->
+* Given My order, when an item is added, also by an older app version, then it is last. <!-- ac: ITEM-08.6 M2 -->
+* Given My order, when an item is renamed, checked, or removed and brought back with Undo, then it keeps its place. <!-- ac: ITEM-08.7 M2 -->
+* Given no network, when I choose an order or move an item, then it shows at once and is sent later. Only the first choice of My order on a phone that does not hold the whole list changes nothing and says that it needs a connection. <!-- ac: ITEM-08.8 M2 -->
+* Given two people move items at the same time, then both moves count, and for the same item the last one to arrive. <!-- ac: ITEM-08.9 M2 -->
+* Given "Missing" or "Have" is on, when I move an item, then it is next to the items I see there, and the hidden ones keep their order. <!-- ac: ITEM-08.10 M2 -->
+* Given a list that is read-only for this app version (LIST-01.8), then it is shown in My order, and neither the choice nor the handles are offered. <!-- ac: ITEM-08.11 M2 -->
+* Given someone who cannot see the list, then the server refuses to show them its order or let them change it. <!-- ac: ITEM-08.12 M2 -->
+* Given a list in My order, when I export my lists, then its items are in that order in the file. <!-- ac: ITEM-08.13 M2 -->
+* Given a list in My order is deleted, then its order is deleted too. <!-- ac: ITEM-08.14 M2 -->
+* Given I moved an item, when I tap "Undo" while the list is open, then it is back where it was, unless its place has changed or the item is gone since, which a message says; "Redo" moves it again. <!-- ac: ITEM-08.15 M3 -->
+* Given I closed the app or use another phone, then Undo still takes my moves back (ITEM-06.2). <!-- ac: ITEM-08.16 M3 -->
 
 ## 5. Private and shared lists
 
@@ -601,8 +620,8 @@ Decided as not in v1 (Q1, Q2, Q4); the ones marked *later* are planned for a lat
 * Sign-in with an email link ("magic link", OQ-27); reconsidered only if the project moves to the paid Blaze plan.
 * Choosing an app theme (THEME-01, parked until after v1); v1 has one palette, Petrol (T1).
 * Notes and tags on items, barcode scanning and title lookup, packing templates and trips: in [the plan](../PLAN.md)
-  (sections 1 and 7, M2-M5), but not in the v1 item of Q2 (OQ-15). Search and manual order are
-  not in v1; sorting and the "Missing" and "Have" filters are (OQ-8).
+  (sections 1 and 7, M2-M5), but not in the v1 item of Q2 (OQ-15). Search is
+  not in v1; sorting, My order (ITEM-08) and the "Missing" and "Have" filters are (OQ-8).
 
 **THEME-01 Choose an app theme** (parked until after v1, like the packing and barcode items of OQ-36; not built, not tested
 and not shown in v1). As a user, I want to pick the app's colour theme, so that the app looks the way I like.
@@ -663,7 +682,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-5 | **Decided:** in v1 every list a person created goes with them when they leave the household, are removed, or delete their account, including the shared lists they created (the other members lose those lists); items they added to other people's lists stay (OQ-18). Later the leaver chooses per shared list whether it stays (section 9). | AUTH-04, HH-05, HH-06 |
 | OQ-6 | **Decided:** the year is optional, valid from 1900 to the current year plus 50. An item can have two years: the original release year and, optionally, a re-release year (rules between them: OQ-19). | ITEM-01, ITEM-02, ITEM-05 |
 | OQ-7 | **Decided (2026-11-16):** the checkbox is always "I have it" ("Jeg har den") in v1; it may depend on the list type later. | ITEM-04 |
-| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search and no manual order. Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). Archived lists are behind the "Archived" row (amended, owner decision 7986391877). | LIST-01, LIST-05, LIST-06, LIST-07, ITEM-05 |
+| OQ-8 | **Decided (2026-11-16):** items sorted per list type (ITEM-05); lists by most recently used by default, or by name when the user chooses (amended, issue #966: a sort menu on the Lists screen, the choice kept on the device); the Lists screen can show all types of list or one, also kept on the device (amended, owner decision 7986563170); "Missing" and "Have" filters in v1, one at a time, remembered per list on the phone only and deleted with the account's other data there (amended, owner decisions 7960339699 and 7960457991); no search; every list can also be shown in My order, which its members arrange by hand and share (amended, owner decisions 8038637539 and 8046638875). Checked items stay in place. Pinned lists come first (amended, owner decision 7986242120). Archived lists are behind the "Archived" row (amended, owner decision 7986391877). | LIST-01, LIST-05, LIST-06, LIST-07, ITEM-05, ITEM-08 |
 | OQ-9 | **Decided (2026-11-16):** progress ("12 of 30") as small text under the list name and at the top of the list. | LIST-01, ITEM-05 |
 | OQ-10 | **Decided (2026-11-16):** deleting an item has no confirmation and an undo (timing: OQ-39); deleting a list asks to confirm first. | LIST-04, ITEM-03 |
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |
