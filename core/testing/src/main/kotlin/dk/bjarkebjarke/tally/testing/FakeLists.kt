@@ -75,6 +75,7 @@ class FakeLists(
     override fun overview(): Flow<ListsOverview?> =
         flow {
             if (silent) awaitCancellation()
+            val fromServer = !fromPhone
             val ownFailed = unreadable || ownUnreadable
             val householdFailed = unreadable || householdUnreadable
 
@@ -82,10 +83,10 @@ class FakeLists(
                 all: List<TallyList>,
                 hid: String?,
             ) = reads.overview(
-                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer = true),
+                QueryRead("own", all.filter { it.createdBy == uid }.takeUnless { ownFailed }, fromServer),
                 hid?.let { id ->
                     val shared = all.filter { it.sharedWith == id }.takeUnless { householdFailed }
-                    QueryRead("shared/$id", shared, fromServer = true)
+                    QueryRead("shared/$id", shared, fromServer)
                 },
             )
 
