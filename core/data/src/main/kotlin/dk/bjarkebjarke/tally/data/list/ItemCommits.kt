@@ -54,12 +54,11 @@ internal class CommitSeams(
 )
 
 /**
- * What goes with a write: [was], as [Wanted.was], what it was [planned] on, and its note [id] in the [history] of its
- * open list, if any, which is told when the write failed, also when it is then sent again, and of that (M3-04.2).
+ * What goes with a write: [was], as [Wanted.was], and its note [id] in the [history] of its open list, if any, which is
+ * told when the write failed, also when it is then sent again, and of that (M3-04.2).
  */
 internal class Noted(
     val was: Instant?,
-    val planned: Planned = Planned.Copy,
     private val history: OpenHistory? = null,
     private val id: String = "",
 ) {
@@ -88,11 +87,10 @@ internal class Noted(
  * the ticks and edits queued before are answered. #1137: a denied write whose read-back finds the list read-only for
  * this app (LIST-01.8) is not resent and gives nothing back; what is dropped so is told of. #1326, #1327: a give-back
  * that comes later than such a read-back reads the list again first ([checkedBack]). M2-128.4.1: whatever is denied
- * while this client's create of its list is denied is held first ([DeniedLists], [HeldChange]). M2-128.4.2.2.1: a
- * change of an item that the phone's copy lacks for that is held as if denied, not sent ([hold]), and the session's
- * [KeptLists] is told of every change and of its end. Only while the process lives: a write queued before a restart is
- * resent by Firestore, unseen here, and checked at the next start (M2-213): the session's record holds it till it
- * landed or what follows its denial is done. [classified], [seams]: the tests' seams.
+ * while this client's create of its list is denied is held first ([DeniedLists], [HeldChange]). M2-128.4.2.2.1: the
+ * session's [KeptLists] is told of every change and of its end. Only while the process lives: a write queued before a
+ * restart is resent by Firestore, unseen here, and checked at the next start (M2-213): the session's record holds it
+ * till it landed or what follows its denial is done. [classified], [seams]: the tests' seams.
  */
 internal class ItemCommits(
     private val session: FirestoreSession,
@@ -108,8 +106,8 @@ internal class ItemCommits(
 
     /**
      * The item write of [batch] on its item with [fields], stamped by [uid], and, when it counts something, the list's
-     * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited,
-     * unless [Noted.planned] says otherwise; throws IllegalStateException on the instance a sign-out terminated.
+     * counter update (M2.md L2): the add, a Save's edit and flip, a tick, a delete and an Undo. Queued, not awaited;
+     * throws IllegalStateException on the instance a sign-out terminated.
      */
     fun commit(
         listId: String,
@@ -126,39 +124,7 @@ internal class ItemCommits(
             ItemWrite.Update -> creates.updateSent(listId, number, batch.change)
             ItemWrite.Delete -> Unit
         }
-        val sent = Sent(listId, batch, fields, uid, number, 1, noted)
-        val db = session.firestore()
-        when (noted.planned) {
-            Planned.Copy -> return queue(sent)
-            Planned.Kept -> if (!hold(sent, db)) return queue(sent)
-            Planned.Copied -> if (!hold(sent, db)) session.keptLists.settled(listId, number, landed = false)
-        }
-        checkedBack(sent, db, creates.answered(listId, batch.change.itemId, number))
-    }
-
-    /**
-     * Whether [sent] is held as if [denied], not queued: the server would refuse it, and it would change the counts of
-     * a list sent again that is still empty in the copy, which the home shows. Else its item is on the server, or gone.
-     * So is one that is only numbered ([Planned.Copied]): its entry in the session's record takes the place of that of
-     * the change it takes back, which is given back no more, and is forgotten once it is itself.
-     */
-    private fun hold(
-        sent: Sent,
-        db: FirebaseFirestore,
-    ): Boolean {
-        val change = sent.batch.change
-        val held =
-            session.deniedLists.changeDenied(sent.listId, sent.number, Held(sent, db)) == ListDenial.Held ||
-                (
-                    sent.batch.write == ItemWrite.Update &&
-                        creates.updateDenied(sent.listId, sent.number, change, sent) == UpdateDenial.Held
-                )
-        if (held) {
-            sent.unsent = true
-            sent.entry = session.queued?.queued(sent.listId, change.itemId, Wanted.by(change, sent.noted.was))
-            sent.noted.answered(landed = false)
-        }
-        return held
+        queue(Sent(listId, batch, fields, uid, number, 1, noted))
     }
 
     /**
@@ -204,13 +170,34 @@ internal class ItemCommits(
         sent: Sent,
         db: FirebaseFirestore,
     ) {
-        val held = Held(sent, db)
+        val held =
+            object : HeldChange {
+                override fun back(landed: Boolean) = follow(sent, db, landed)
+
+                override fun lost() = lostWithList(sent, db)
+            }
         when (session.deniedLists.changeDenied(sent.listId, sent.number, held)) {
             ListDenial.Held -> Unit
             ListDenial.Lost -> held.lost()
             ListDenial.Dropped -> lost(sent)
             ListDenial.Classify -> follow(sent, db, landed = false)
         }
+    }
+
+    /**
+     * [sent], whose new list was refused for good: an add not deleted since is told of as [DeniedWrite.Rejected], so
+     * the message counts it beside the list; not its ticks and edits, as for a lost add on any list (R1-02 of #1393).
+     */
+    private fun lostWithList(
+        sent: Sent,
+        db: FirebaseFirestore,
+    ) {
+        val itemId = sent.batch.change.itemId
+        val wanted = !record.after(sent.listId, itemId, sent.number).deleted // an add undone since: the Undo is told of
+        if (sent.batch.write == ItemWrite.Create && wanted && session.current(auth, sent.uid, db)) {
+            session.told.tryEmit(ItemDenial(sent.listId, itemId, DeniedWrite.Rejected))
+        }
+        lost(sent)
     }
 
     /**
@@ -352,8 +339,7 @@ internal class ItemCommits(
                 creates.back(listId, itemId, create.number)
             }
         val backs = listOf(GivenBack(have, held))
-        val unsent = editable == true && held.any { (sent, _) -> sent.unsent } // the item may be read too early for it
-        if (editable == null || unsent) return checkedBack(create, db, backs, create.entry)
+        if (editable == null) return checkedBack(create, db, backs, create.entry)
         giveBack(create, db, backs, editable)
         held.forEach { (sent, _) -> session.followed(sent.entry) }
     }
@@ -361,14 +347,11 @@ internal class ItemCommits(
     /**
      * #1326, #1327: [backs], due later than the read-back of their create, given back once the list was read again, as
      * a newer app may have written it since. Planned on the item as read then, if still there, so a tick the server
-     * holds by now is neither sent nor told of; one denied that changed nothing on the item before is left out, as it
-     * would undo another phone's. Not one held here and never sent ([hold]): only the item as read now may show that it
-     * is not needed, as an older tick of this phone may have landed since the item was found, so else it is sent, as
-     * any change made offline is ([GivenBack.sure], R1-04 of #1590). When the read fails or takes over [CHECK_SECONDS]
-     * (no connection) the phone's copy of the list decides, as for any change made offline, and such a tick may be told
-     * of; with no copy, or on a list being deleted, they are sent, and the denial tells of the lost list. Till then
-     * they are in memory only, as while held: not shown, not queued, nor seen by a sign-out, but still in the record,
-     * as is [own], the entry of [by] if landed.
+     * holds by now is neither sent nor told of; one that changed nothing on the item before is left out, as it would
+     * undo another phone's. When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
+     * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
+     * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
+     * not shown, not queued, nor seen by a sign-out, but still in the record, as is [own], the entry of [by] if landed.
      */
     private fun checkedBack(
         by: Sent,
@@ -377,8 +360,7 @@ internal class ItemCommits(
         own: String? = null,
     ) {
         val entries = backs.flatMap { it.changes }.map { (sent, _) -> sent.entry } + own
-        val sure = backs.map { back -> back.sure(Sent::unsent) }
-        val due = CountedWrites.replayed(sure).map { (sent, _) -> sent }
+        val due = CountedWrites.replayed(backs).map { (sent, _) -> sent }
         session.keptLists.leftOut(
             by.listId,
             backs.flatMap { it.changes }.map { it.first.number },
@@ -387,7 +369,7 @@ internal class ItemCommits(
         if (due.isEmpty() || !session.current(auth, by.uid, db)) return entries.forEach(session::followed)
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
-        var now = sure
+        var now = backs
         Tasks
             .withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS)
             .continueWithTask { read ->
@@ -448,27 +430,6 @@ internal class ItemCommits(
         if (sent.batch.write == ItemWrite.Create) creates.gone(sent.listId, sent.batch.change.itemId, sent.number)
     }
 
-    /** [sent], denied on [db] behind its new list's own create, or held as if so ([hold]). */
-    private inner class Held(
-        private val sent: Sent,
-        private val db: FirebaseFirestore,
-    ) : HeldChange {
-        override fun back(landed: Boolean) = follow(sent, db, landed)
-
-        /**
-         * An add not deleted since is told of as [DeniedWrite.Rejected], so the message counts it beside the list; not
-         * its ticks and edits, as for a lost add on any list (R1-02 of #1393).
-         */
-        override fun lost() {
-            val itemId = sent.batch.change.itemId
-            val wanted = !record.after(sent.listId, itemId, sent.number).deleted // undone since: the Undo is told of
-            if (sent.batch.write == ItemWrite.Create && wanted && session.current(auth, sent.uid, db)) {
-                session.told.tryEmit(ItemDenial(sent.listId, itemId, DeniedWrite.Rejected))
-            }
-            lost(sent)
-        }
-    }
-
     /** One batch as queued: its change's [number] in the [record] and how often it was sent, the first time 1. */
     private data class Sent(
         val listId: String,
@@ -480,7 +441,6 @@ internal class ItemCommits(
         val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
-        var unsent = false // held here instead ([hold]); not a copy sent again
     }
 }
 

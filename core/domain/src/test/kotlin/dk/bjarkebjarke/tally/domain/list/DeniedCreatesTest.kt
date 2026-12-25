@@ -279,25 +279,6 @@ class DeniedCreatesTest :
             creates.answered("l", "x", 32) shouldBe emptyList()
         }
 
-        // trace: M2-128.4.2.2.1
-        test("a last tick or untick never sent is planned whatever its item was found with, a denied one is not") {
-            val untick = "untick" to SetHave("x", false)
-            val both = listOf("tick" to SetHave("x", true), "name" to Edit("x", setOf(ItemField.Name)), untick)
-            val planned = { have: Boolean, changes: List<Pair<String, ItemChange>>, unsent: String ->
-                CountedWrites.replayed(listOf(GivenBack(have, changes).sure { it == unsent })).map { (made, batch) ->
-                    made to batch.haveCountDelta
-                }
-            }
-            planned(false, listOf(untick), "untick") shouldBe listOf("untick" to -1)
-            planned(true, listOf(untick), "untick") shouldBe listOf("untick" to -1)
-            planned(false, listOf(untick), "") shouldBe emptyList()
-            planned(false, both, "untick") shouldBe listOf("name" to 0, "untick" to -1)
-            planned(false, both, "tick") shouldBe listOf("tick" to 1, "name" to 0, "untick" to -1)
-            planned(false, both.dropLast(1), "tick") shouldBe listOf("tick" to 1, "name" to 0)
-            planned(true, both.dropLast(1), "tick") shouldBe listOf("tick" to 1, "name" to 0)
-            planned(true, listOf(both[1]), "name") shouldBe listOf("name" to 0)
-        }
-
         // S1-01 of #973: Ann's Undo (1), her rename (2), her delete (3, not noted) and her Undo again (4), then her
         // tick (5), all offline. The rename is denied and held on the first Undo; Bob's restore lands, so both Undos
         // are found there. A change waits only on its own create, the item's last before it (S2-01 of #973): the

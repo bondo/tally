@@ -84,10 +84,7 @@ sealed interface ItemAdd {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemAdd
 
-    /**
-     * Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). Not when that is
-     * as the server refused the new list: it is sent again, and the add behind it ([KeptLists]).
-     */
+    /** Nobody is signed in, or the list is not in the phone's copy (not open, gone or being deleted). */
     data object Failed : ItemAdd
 }
 
@@ -111,8 +108,8 @@ sealed interface ItemSave {
 
     /**
      * Nobody is signed in, the list is not in the phone's copy (not open, gone or being deleted), or the instance a
-     * sign-out terminated. Not when the server refused the new list with the item: it is sent again, and the Save
-     * behind it ([KeptLists]).
+     * sign-out terminated; or the server refused the new list with the item, which is sent again:
+     * [Items.denials] then tells of what the Save changes (M2-128.4.2).
      */
     data object Failed : ItemSave
 }
