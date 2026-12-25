@@ -167,8 +167,14 @@ function transfers(x: Ctx, old: Doc | undefined, d: Doc, hid: string): boolean {
     const role = (uid: string): Value | undefined => x.after.get(member(hid, uid))?.role;
     const owner = x.signedIn && old?.deleted === false && old.ownerUid === x.uid;
     const roles = role(x.uid) === "member" && role(to) === "owner";
-    return owner && isMember(x.before, hid, to) && isMember(x.after, hid, to) && roles;
+    const members = isMember(x.before, hid, to) && isMember(x.after, hid, to);
+    return owner && members && roles && countStaysWhole(old, d);
 }
+
+// The invite count in the owner's two updates (M2-325): a whole one stays whole, as only() takes -0
+// for 0; a double stored before may stay.
+const countStaysWhole = (old: Doc | undefined, d: Doc): boolean =>
+    whole(d.invitesInWindow) || !whole(old?.invitesInWindow);
 
 // The invite cap (M2-15, PLAN 3.1 Create invite): a member of the live household counts an invite,
 // +1 in the live window to at most 20, or a new window now once the window has ended or without
@@ -393,7 +399,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const owner = x.signedIn && x.old?.deleted === false && x.old.ownerUid === x.uid;
             const soft = x.doc.deleted === true && x.doc.name === "" && x.doc.createdBy === null;
             const keys = ["deleted", "name", "createdBy"];
-            const softDelete = owner && soft && only(x.old, x.doc, keys);
+            const softDelete =
+                owner && soft && only(x.old, x.doc, keys) && countStaysWhole(x.old, x.doc);
             return (
                 softDelete || transfers(x, x.old, x.doc, hid) || countsInvite(x, x.old, x.doc, hid)
             );
