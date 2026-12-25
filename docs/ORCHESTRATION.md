@@ -147,6 +147,8 @@ failing-test commit when a later commit changes code (7688187519 item 1). `scrip
 and names the kind (kinds 1 to 4); the approver may apply this rule by hand to a FAIL.
 Kind 3 passes a deleted Kotlin test only with the code file it is named after, in a form `scripts/deleted_tests.py` reads; a deleted Python test fails.
 Kind 2 passes only when the catalog gets a module it did not have and the new `src/main` files hold only types and functions with empty bodies.
+Kind 1 passes no new pip package and no Gradle wrapper jar or script, and after a merge of main no changed line of a checksum file (lock, pin,
+wrapper properties, verification metadata) that no commit changes (the order of such lines is not checked).
 
 ### 2.1 Session tags
 
