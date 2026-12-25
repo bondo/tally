@@ -29,14 +29,18 @@ data class LaunchState(
     val fullLog: String,
 )
 
-/** One line each, as [returnFailureMessage]: `failing_tests.py` keeps 5 lines and cuts each at 300 characters. */
+/**
+ * One line each, as [returnFailureMessage]: `failing_tests.py` keeps 5 lines and cuts each at
+ * 300 characters. The uncut log follows them, for the test report: a line's reason stands at its start.
+ */
 fun launchFailureMessage(
     pkg: String,
     waitedMs: Long,
     state: LaunchState,
 ): String =
     "$pkg did not come to the front within $waitedMs ms\n" +
-        "In front: ${state.front}; app process: ${state.pid ?: "none"}\n" +
+        "App process: ${state.pid ?: "none"}; in front: ${state.front}\n" +
         "Recents tasks: ${state.tasks}\n" +
         "System log: ${state.log}\n" +
-        "The device showed: ${state.screen}"
+        "The device showed: ${state.screen}\n" +
+        "Whole system log:\n${state.fullLog}"
