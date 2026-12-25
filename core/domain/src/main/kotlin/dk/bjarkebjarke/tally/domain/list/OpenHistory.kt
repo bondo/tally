@@ -26,9 +26,9 @@ import java.time.Instant
 class OpenHistory(
     val me: String,
 ) {
-    private val entries = mutableListOf<HistoryEntry>()
+    internal val entries = mutableListOf<HistoryEntry>()
     private val dropped = mutableSetOf<String>()
-    private val denied = mutableSetOf<String>()
+    internal val denied = mutableSetOf<String>()
     private val items = HashMap<String, Noted>()
     private val steps = MutableStateFlow(StepsOffered())
 

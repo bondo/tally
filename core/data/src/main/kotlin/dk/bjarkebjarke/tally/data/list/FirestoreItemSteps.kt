@@ -103,24 +103,32 @@ internal class FirestoreItemSteps(
 
     /**
      * One step, once no write of mine waits, nor the check of a denied one ([OpenHistory.quiet]); planned again when a
-     * write of mine, or the denial of one, came while the copy was read.
+     * write of mine, or the denial of one, came while the copy was read. An Undo is not of a step before a change that
+     * was refused meanwhile and is not sent again ([StepWaits.missed]).
      */
     private suspend fun tap(
         listId: String,
         redo: Boolean,
     ): ItemStep {
         val uid = auth.currentUser?.uid
+        val checks =
+            session.histories
+                .of(uid, listId)
+                ?.waits
+                ?.done ?: 0
         var answer: ItemStep? = null
         while (answer == null) {
             val history = session.histories.of(uid, listId)
             history?.quiet?.first { it }
             val list = uid?.let { session.cachedList(listId) }
             val step = history?.stacks()?.next(redo)
+            val missed = step?.takeIf { !redo }?.let { history.waits.missed(checks, it) }
             answer =
                 when {
                     uid == null || list == null -> ItemStep.Failed
                     !list.editable -> ItemStep.ReadOnly
                     step == null -> ItemStep.Nothing
+                    missed != null -> ItemStep.ChangedSince(history.name(missed))
                     else -> history.tried(step, redo, list, uid)
                 }
         }

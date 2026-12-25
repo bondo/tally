@@ -10,7 +10,10 @@ sealed interface ItemStep {
         val name: String,
     ) : ItemStep
 
-    /** Someone else changed the item, last seen as [name], since: nothing written, and the next tap goes on. */
+    /**
+     * Someone else changed the item, last seen as [name], since, or my change of it was refused while the tap waited
+     * and is not sent again: nothing written, and the next tap goes on.
+     */
     data class ChangedSince(
         val name: String,
     ) : ItemStep

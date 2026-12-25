@@ -70,6 +70,49 @@ class StepWaitsTest :
             next() shouldBe tick
         }
 
+        val step = { history.stacks().undo.last() }
+        val checked = { id: String, again: Boolean ->
+            history.denied(id)
+            history.waits.checking(id)
+            if (again) history.resent(id)
+            history.waits.checked(id)
+        }
+
+        test("an Undo that waited for a refused change that is not sent again is not of the step before it") {
+            checked(removal, false)
+            step().id shouldBe tick
+            history.waits.missed(0, step()) shouldBe "Milk"
+            history.waits.missed(history.waits.done, step()) shouldBe null // the next tap goes on
+            history.waits.checked(removal) // done already
+            history.waits.done shouldBe 1
+        }
+
+        test("an Undo that waited goes to a change sent again, or to a newer one than the refused") {
+            checked(removal, true)
+            history.waits.missed(0, step()) shouldBe null
+            val older = history.stacks().undo.first()
+            history.waits.missed(0, older) shouldBe null // sent again, so nothing is lost
+            checked(tick, false)
+            step().id shouldBe removal
+            history.waits.missed(0, step()) shouldBe null
+        }
+
+        test("an Undo that waited for a refused Undo goes to the step that gave back, but to none before that") {
+            val before = step()
+            checked(history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal), false)
+            step() shouldBe before
+            history.waits.missed(0, before) shouldBe null
+            history.waits.missed(0, history.stacks().undo.first()) shouldBe "Milk"
+        }
+
+        test("an Undo that waited for a refused Redo is not of the step before it") {
+            history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal)
+            checked(history.note("Milk", milk, Remove(milk.kept(Instant.EPOCH), mine = true), redoes = removal), false)
+            step().id shouldBe tick
+            history.waits.missed(0, step()) shouldBe "Milk"
+            history.waits.missed(0, history.stacks().redo.last()) shouldBe null // the step it gave back
+        }
+
         test("a Redo that a new change of mine ended is not offered to a tap that waited for that change") {
             val undo = history.note("Milk", null, Add(milk.kept(Instant.EPOCH)), undoes = removal)
             history.settled(undo)

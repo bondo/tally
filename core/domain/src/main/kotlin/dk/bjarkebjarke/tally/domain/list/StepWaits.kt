@@ -15,11 +15,15 @@ class StepWaits internal constructor(
 ) {
     private val unsettled = mutableSetOf<String>()
     private val checks = mutableSetOf<String>()
-    private var ended = false
+    private val over = mutableListOf<String>()
+    private var closed = false
     private val none = MutableStateFlow(true)
 
     /** Whether there is nothing to wait for. */
     val quiet: StateFlow<Boolean> = none.asStateFlow()
+
+    /** How many checks are done, for [missed]. */
+    val done: Int get() = synchronized(history) { over.size }
 
     internal fun noted(id: String) = update { unsettled += id }
 
@@ -29,14 +33,30 @@ class StepWaits internal constructor(
     fun checking(id: String) = update { checks += id }
 
     /** What follows that denial is done: the write was sent again ([OpenHistory.resent]), or will not be. */
-    fun checked(id: String) = update { checks -= id }
+    fun checked(id: String) = update { if (checks.remove(id)) over += id }
+
+    /**
+     * The item of a refused change whose check a tap on Undo waited for, one after the first [since] that were [done],
+     * and that was not sent again: that change was the newest then, so the tap is not of [next], the older step now
+     * left. Null when there is none, also when that refused change was an Undo or Redo and [next] is its step again.
+     */
+    fun missed(
+        since: Int,
+        next: HistoryStep,
+    ): String? =
+        synchronized(history) {
+            val lost = over.drop(since).filter { it in history.denied }
+            history.entries
+                .lastOrNull { it.id in lost && it.id > next.last.id && next.id != it.undoes && next.id != it.redoes }
+                ?.itemId
+        }
 
     /** The history is not used any more: a tap goes on, as a sign-out may leave what it waits for unanswered. */
-    internal fun end() = update { ended = true }
+    internal fun end() = update { closed = true }
 
     private fun update(change: () -> Unit) =
         synchronized(history) {
             change()
-            none.value = ended || (unsettled.isEmpty() && checks.isEmpty())
+            none.value = closed || (unsettled.isEmpty() && checks.isEmpty())
         }
 }
