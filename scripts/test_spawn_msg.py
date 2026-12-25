@@ -3,6 +3,7 @@ M1-201: implementer for a new branch without a PR). Run: python3 -I scripts/test
 
 import io
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.append(str(Path(__file__).resolve().parent / "hooks"))
+import gitenv  # noqa: E402,F401  # justified: imported for its side effect, the fixture repos below
 import merge_ready  # noqa: E402  # justified: must follow the sys.path insert above
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files (M2-207.2)
 import spawn_msg  # noqa: E402  # justified: must follow the sys.path insert above
@@ -246,7 +248,7 @@ class BranchModeTest(Base):
         self.assertIn('M1-9 "Tooling: the nine"', out)
 
     def test_a_malformed_task_id_is_refused_even_with_a_title(self):
-        for tid in ("", "M1 201", 'M1-201"', "x" * 31):
+        for tid in ("", "M1 201", 'M1-201"', "M1-201'", "M1-201`", "M1-201;x", "x" * 101):
             code, out, _ = self.spawn_branch("--branch", "m1/new-201", "--task", tid, "--title", "T", "--inputs", "x")
             self.assertEqual((code, out), (1, ""), tid)
 
@@ -1865,7 +1867,7 @@ class ProfileTagsTest(Base):
             (("approver", *base, "--owner-handle", "bondo"), "for design only"),
             (("implementer", *base, "--collaborator-handle", "x"), "for design only"),
             (("reviewer", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only"),
-            (("approver", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only"),
+            (("fixround", "--pr", "1", "--pr", "2", "--orchestrator", ORCH), "--pr repeats only"),
         ):
             code, err = self.refusal(*argv)
             self.assertEqual(code, 2, argv)
@@ -2000,6 +2002,267 @@ class RecheckTest(Base):
         code, out, err = run("recheck", "--offline", str(self.dir), "--orchestrator", ORCH, "--doc", str(doc))
         self.assertEqual((code, out), (1, ""))
         self.assertIn("role line", err)
+
+
+class LongTaskIdTest(Base):
+    """M2-295 (T8): derived task ids grow past 30 characters; the longest live ones have over 40."""
+
+    def test_a_long_derived_id_is_a_task_id(self):
+        for tid in ("M6-05.1.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1", "M1-" + "1" * 97):
+            (self.dir / "tasks.toml").write_text(TASKS_TOML.replace('"M1-9"', f'"{tid}"'), encoding="utf-8")
+            code, out, err = self.spawn("--task", tid, "--inputs", "x")
+            self.assertEqual((code, err), (0, ""), tid)
+            self.assertIn(f'{tid} "Tooling: the nine"', out)
+
+    def test_an_id_over_the_limit_is_refused_also_when_the_file_has_the_row(self):
+        tid = "M1-" + "1" * 98
+        (self.dir / "tasks.toml").write_text(TASKS_TOML.replace('"M1-9"', f'"{tid}"'), encoding="utf-8")
+        code, out, err = self.spawn("--task", tid, "--inputs", "x")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("not a task id", err)
+
+
+class MainOnlyRecheckTest(Base):
+    """M2-295 (T8): a head that only took main since the last round gets a recheck also when no finding is open. The fixture is a real repository,
+    so `git merge-tree` judges the merges as in merge_ready.py."""
+
+    CLOSED = [finding("R1-01", status="fixed")]
+
+    def setUp(self):
+        super().setUp()
+        self.origin, self.work = self.dir / "origin", self.dir / "work"
+        self.origin.mkdir()
+        self.git("init", "-q", "-b", "main")
+        for key, value in (("user.name", "t"), ("user.email", "t@example.com"), ("commit.gpgsign", "false")):
+            self.git("config", key, value)
+        self.commit("a.txt", "one\n")
+        self.git("checkout", "-q", "-b", "feat")
+        self.reviewed = self.commit("a.txt", "one\ntwo\n")
+
+    def git(self, *args, ok=(0,)):
+        done = subprocess.run(["git", "-C", str(self.origin), *args], capture_output=True, text=True, check=False)
+        self.assertIn(done.returncode, ok, (args, done.stderr))
+        return done.stdout.strip()
+
+    def commit(self, name, text):
+        (self.origin / name).write_text(text, encoding="utf-8")
+        self.git("add", name)
+        self.git("commit", "-q", "-m", name)
+        return self.git("rev-parse", "HEAD")
+
+    def on_main(self, name, text):
+        self.git("checkout", "-q", "main")
+        sha = self.commit(name, text)
+        self.git("checkout", "-q", "feat")
+        return sha
+
+    def take_main(self, name="b.txt", text="main\n"):
+        self.on_main(name, text)
+        self.git("merge", "-q", "--no-ff", "-m", "merge main", "main")
+
+    def api(self):
+        test = self
+
+        class Api:
+            def get(self, path):
+                sha = path.partition("compare/main...")[2]
+                done = subprocess.run(["git", "-C", str(test.origin), "merge-base", "--is-ancestor", sha, "main"], check=False)
+                return {"status": "behind" if done.returncode == 0 else "diverged"}
+
+        return Api()
+
+    def pr_commits(self):
+        log = self.git("log", "--format=%H %T %P", "main..feat")
+        rows = [line.split() for line in log.splitlines()]
+        return [{"sha": sha, "commit": {"tree": {"sha": tree}}, "parents": [{"sha": p} for p in parents]} for sha, tree, *parents in rows]
+
+    def publish(self, reviewed=None, findings_=None, commits=True):
+        """The offline dir and the clone the script's git calls run in, as they are once the fixture's commits are made."""
+        head = self.git("rev-parse", "feat")
+        self.git("update-ref", "refs/pull/7/head", head)
+        subprocess.run(["git", "clone", "-q", str(self.origin), str(self.work)], check=True, capture_output=True)
+        pr = pr_json()
+        pr["head"]["sha"] = head
+        round1 = comment(11, 1, findings=self.CLOSED if findings_ is None else findings_, head=reviewed or self.reviewed, verdict="ready")
+        files = {"pr.json": json.dumps(pr)}
+        if commits:
+            files["commits.json"] = json.dumps(self.pr_commits())
+        write_review_dir(self.dir, comments=[round1], **files)
+        return head
+
+    def recheck(self, *extra, api=None):
+        real = merge_ready.GitMergeTree
+        with (
+            mock.patch.object(merge_ready, "GitMergeTree", lambda n, cwd=None: real(n, cwd=self.work)),
+            mock.patch.object(merge_ready, "GhApi", return_value=api or self.api()),
+            mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="o/r"),
+        ):
+            return run("recheck", "--offline", str(self.dir), "--orchestrator", ORCH, *extra)
+
+    def refused(self, text, **publish):
+        self.publish(**publish)
+        code, out, err = self.recheck()
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("PROBLEM: recheck:"), err)
+        self.assertIn(text, err)
+
+    def test_a_head_that_only_took_main_gets_the_recheck_message(self):
+        self.take_main()
+        head = self.publish()
+        code, out, err = self.recheck()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertTrue(out.startswith(RECHECK_ROLE + f" PR #7, round 2, whole diff {BASE}..{head}, focus since {self.reviewed}.\n"), out)
+        self.assertIn("Open findings to re-check: none (the commits since the reviewed head are only merges of main).", out)
+
+    def test_two_merges_of_main_and_a_short_reviewed_sha(self):
+        self.take_main()
+        self.take_main("c.txt")
+        self.publish(reviewed=self.reviewed[:8])
+        code, out, err = self.recheck()
+        self.assertEqual((code, err), (0, ""), out)
+
+    def test_the_profile_and_the_short_prompt_pass_the_same_check(self):
+        self.take_main()
+        self.publish()
+        code, out, err = self.recheck("--profile")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("profile: recheck-reviewer", out)
+        code, out, err = self.recheck("--short")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("Tally recheck: PR #7", out)
+
+    def test_a_commit_of_the_branch_beside_the_merge_is_refused(self):
+        self.take_main()
+        self.commit("d.txt", "new work\n")
+        self.refused("is not an update-branch merge of main")
+
+    def test_a_merge_with_an_edit_of_its_own_is_refused(self):
+        self.on_main("b.txt", "main\n")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "main")
+        self.commit("e.txt", "slipped in\n")
+        self.refused("not git's automatic merge")
+
+    def test_a_hand_resolved_conflict_is_refused(self):
+        self.on_main("a.txt", "main's line\n")
+        self.git("merge", "-q", "--no-ff", "main", ok=(1,))
+        self.commit("a.txt", "resolved\n")
+        self.refused("conflicts in git")
+
+    def test_a_merge_of_another_branch_is_refused(self):
+        self.git("checkout", "-q", "-b", "side", "main")
+        self.commit("s.txt", "side\n")
+        self.git("checkout", "-q", "feat")
+        self.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+        self.refused("is not an update-branch merge of main")
+
+    def test_an_unchanged_head_has_nothing_to_re_check(self):
+        self.refused("nothing new since the reviewed head")
+
+    def test_a_reviewed_head_that_is_not_a_commit_of_the_pr_is_refused(self):
+        self.take_main()
+        self.refused("not a commit of this PR", reviewed=MID)
+
+    def test_without_the_commits_or_with_a_failed_call_it_is_a_problem_line(self):
+        self.take_main()
+        self.refused("commits.json", commits=False)
+        (self.dir / "commits.json").write_text(json.dumps([{"sha": self.reviewed}]), encoding="utf-8")
+        code, out, err = self.recheck()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("PROBLEM: recheck:", err)
+        (self.dir / "commits.json").write_text(json.dumps(self.pr_commits()), encoding="utf-8")
+
+        class Down:
+            def get(self, path):
+                raise merge_ready.ApiError("gh api: HTTP 502")
+
+        code, out, err = self.recheck(api=Down())
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("HTTP 502", err)
+
+    def test_an_open_finding_needs_no_commits_and_keeps_its_line(self):
+        self.commit("d.txt", "the fix\n")
+        self.publish(findings_=[finding("R1-01", title="Bad exit code")], commits=False)
+        code, out, err = self.recheck()
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("Open findings to re-check: R1-01 Bad exit code.", out)
+
+    def test_the_online_recheck_reads_the_prs_commits_and_no_other_role_does(self):
+        self.take_main()
+        self.publish()
+        commits = (self.dir / "commits.json").read_text(encoding="utf-8")
+        calls = []
+
+        def fake_fetch(dest, *_):
+            for name in ("pr.json", "compare.json", "comments.json", "files.json"):
+                (Path(dest) / name).write_text((self.dir / name).read_text(encoding="utf-8"), encoding="utf-8")
+
+        def runner(argv):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, commits, "")
+
+        real = merge_ready.GitMergeTree
+        with (
+            mock.patch.object(spawn_msg, "fetch", fake_fetch),
+            mock.patch.object(spawn_msg.orch_wake, "make_runner", return_value=runner),
+            mock.patch.object(merge_ready, "GitMergeTree", lambda n, cwd=None: real(n, cwd=self.work)),
+            mock.patch.object(merge_ready, "GhApi", return_value=self.api()),
+            mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="o/r"),
+        ):
+            code, out, err = run("recheck", "--pr", "7", "--orchestrator", ORCH)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertEqual([c[2] for c in calls], ["repos/o/r/pulls/7/commits"])
+            calls.clear()
+            code, out, err = run("reviewer", "--pr", "7", "--orchestrator", ORCH)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertEqual(calls, [])
+
+
+class ApproverBatchTest(Base):
+    """M2-295 (T8): one approver message for several PRs (7368963250 item 2: a security-rules, sync-merge or release PR keeps one approver each)."""
+
+    def batch(self, *numbers, labels=None, extra=()):
+        def fake_fetch(dest, run_, slug, number):
+            pr = dict(pr_json(), number=number, labels=[{"name": x} for x in (labels or {}).get(number, [])])
+            write_review_dir(dest, **{"pr.json": json.dumps(pr)})
+
+        with (
+            mock.patch.object(spawn_msg, "fetch", fake_fetch),
+            mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="o/r"),
+            mock.patch.object(spawn_msg.orch_wake, "make_runner", return_value=None),
+            mock.patch.object(merge_ready, "find_state_issues", return_value=[1088]) as self.lookup,
+        ):
+            args = [x for n in numbers for x in ("--pr", str(n))]
+            return run("approver", *args, "--orchestrator", ORCH, *extra)
+
+    def test_prints_the_block_of_each_pr_in_order_in_one_message(self):
+        code, out, err = self.batch(7, 9, 8, labels={9: ["risk:high"]})
+        self.assertEqual((code, err), (0, ""), out)
+        singles = [self.batch(n)[1] for n in (7, 9, 8)]
+        self.assertEqual(out, "\n".join(singles))
+        self.assertEqual(re.findall(r"PR #(\d+), head", out), ["7", "9", "8"])
+
+    def test_the_state_issue_is_looked_up_once(self):
+        self.batch(7, 8)
+        self.assertEqual(self.lookup.call_count, 1)
+
+    def test_a_sensitive_pr_inside_a_batch_is_refused(self):
+        for label in ("area:security-rules", "area:sync-merge", "area:release"):
+            for extra in ((), ("--profile",)):
+                code, out, err = self.batch(7, 8, labels={8: [label]}, extra=extra)
+                self.assertEqual((code, out), (1, ""), (label, extra))
+                self.assertIn("#8", err)
+                self.assertIn(label, err)
+                self.assertNotIn("#7", err)
+
+    def test_a_sensitive_pr_alone_keeps_its_own_message(self):
+        code, out, err = self.batch(8, labels={8: ["area:sync-merge"]})
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("PR #8, head", out)
+
+    def test_the_same_pr_twice_is_refused(self):
+        code, out, err = self.batch(7, 7)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("twice", err)
 
 
 class FixroundTest(Base):
