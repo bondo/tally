@@ -406,14 +406,16 @@ def _read_back(adb, tag, text, sleep, clock):
     """Goes on only once the field's own text is what was typed. No text is put in the failure: one of the two is the password."""
     deadline = clock() + SCREEN_WAIT_S
     screen = Screen(adb)
+    held = "no dump worked"
     while True:
         xml = screen.dump()
-        node = None if xml is None else _tagged(xml, tag)
-        shown = None if node is None else html.unescape(node[0].get("text", ""))
-        if shown is not None and _holds(shown, text, tag == PASSWORD_FIELD_TAG):
-            return
-        if clock() >= deadline:
+        if xml is not None:  # a failed dump says nothing: the last working one is what the field showed
+            node = _tagged(xml, tag)
+            shown = None if node is None else html.unescape(node[0].get("text", ""))
+            if shown is not None and _holds(shown, text, tag == PASSWORD_FIELD_TAG):
+                return
             held = "it was not on screen" if shown is None else f"it shows {len(shown)} characters, {len(text)} were typed"
+        if clock() >= deadline:
             why = f"the field tagged {tag!r} does not hold the typed text {SCREEN_WAIT_S} s after typing it ({held})"
             raise MeasureError(f"{why}; {screen.seen()}")
         sleep(1)
