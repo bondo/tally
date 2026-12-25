@@ -10,7 +10,8 @@ Usage:
   scripts/tasks.py [--file PATH] [--max-lines N] archive
 
   validate  schema, ids, dependencies and cycles; exit 1 on any error. Without --file and --ref also: a new top-level row
-            above the slot lines is an error unless the change edits its docs/milestones/<M>.md (M2-159; base_commit)
+            above the slot lines is an error unless the change edits its docs/milestones/<M>.md (M2-159; base_commit).
+            A file near the size scripts/guards.sh refuses gets `warning:` lines on stderr, exit 0 (M2-303.1; size_warnings)
   ready     todo tasks whose dependencies are all satisfied and that nobody has claimed or delivered
   review    todo tasks delivered on a branch and awaiting review or merge (the pick list for review rounds)
   status    every task with its derived state and unmet dependencies
@@ -67,6 +68,9 @@ DEFAULT_FILE = "docs/tasks.toml"
 DONE_DIR = "docs/tasks-done"  # M2-303.1.1: finished rows, one file per milestone, beside the task file
 DONE_HEADER = "# Finished rows, moved out of docs/tasks.toml by `scripts/tasks.py archive` and read together with it. Do not edit.\n"
 FINISHED = ("done", "dropped")  # the statuses a moved row may have
+MAX_BYTES = 1024 * 1024  # MAX_FILE of scripts/guards.sh, which refuses a larger file (a test keeps them equal)
+WARN_BYTES = 950_000  # M2-303.1: validate warns above this, under a day of the busiest growth seen before the limit
+NAMED_NOTES = 5  # the done rows the size warning names
 STATUSES = ("todo", "done", "dropped", "parked")  # parked: deferred by an owner decision, never ready (M1-194)
 UNFINISHED = ("todo", "parked")  # what a done task must not depend on
 RISKS = ("normal", "high")
@@ -144,6 +148,9 @@ def done_rows(done: dict[str, str], errors: list[str]) -> list[tuple[str, dict[s
         for r in rows:
             if r.get("status") not in FINISHED:
                 errors.append(f"{name}: {r.get('id', '?')}: only done or dropped rows belong there (an open row goes in {DEFAULT_FILE})")
+            own = f"{DONE_DIR}/{r.get('milestone')}.toml"
+            if name != own:
+                errors.append(f"{name}: {r.get('id', '?')}: a row of {r.get('milestone')} belongs in {own}")
         out += [(name, r) for r in rows]
     return out
 
@@ -258,14 +265,20 @@ def parse(text: str, burn_down: bool = True, done: dict[str, str] | None = None)
         tasks.append(t)
     ids = {t.id for t in tasks}
     in_task_file = {t.id for t in tasks if t.done_file is None}
+    has_slots = any(SLOT_LINE.fullmatch(line.strip()) for line in text.splitlines())
+    moved_to = {t.id: t.done_file for t in tasks if t.done_file is not None}
     for k, t in enumerate(tasks):
-        prev = tasks[k - 1] if k else None
+        prev = tasks[k - 1] if k and tasks[k - 1].done_file is None else None  # a moved row is not above anything
         if isinstance(t.id, str) and "." in t.id.rsplit("-", 1)[-1]:
             parent = t.id.rsplit(".", 1)[0]
             if parent not in ids:
                 errors.append(f"{t.id}: derived from {parent}, which has no row")
-            elif t.done_file is not None or parent not in in_task_file:
-                continue  # M2-303.1.1: the place below the parent matters only while both are in the task file
+            elif t.done_file is not None:
+                continue  # M2-303.1.1: the order of moved rows says nothing
+            elif parent not in in_task_file:
+                num = id_key(t.id)
+                if has_slots and slot_of[k] is None and num is not None:  # with its parent gone it goes where a new row goes
+                    errors.append(f"{t.id}: derived from {parent}, which is in {moved_to[parent]}: it goes below '# slot {num[0] % 10}'")
             elif prev is None or not (prev.id == parent or str(prev.id).startswith(parent + ".")):
                 errors.append(f"{t.id}: a derived row goes directly below {parent} or a row derived from it")
     # Rows in the slots come after the rows above, in id order (agent ids, then owner ids), whatever their slot.
@@ -313,6 +326,25 @@ def parse(text: str, burn_down: bool = True, done: dict[str, str] | None = None)
     if cycle:
         raise TaskFileError(["dependency cycle: " + " -> ".join(cycle)])
     return graph
+
+
+def size_warnings(graph: Graph, text: str, done: dict[str, str]) -> list[str]:
+    """M2-303.1: warnings (never errors) once a file is near MAX_BYTES, with its done rows whose notes would free the most."""
+    out: list[str] = []
+    for name, body in [(None, text), *sorted(done.items())]:  # None: the task file (M2-303.1.1)
+        size = len(body.encode("utf-8"))
+        if size <= WARN_BYTES:
+            continue
+        advice = "Cut the note of a row you set to done" if name is None else "Cut long notes there"
+        out.append(
+            f"{name or DEFAULT_FILE} is {size} bytes; scripts/guards.sh refuses more than {MAX_BYTES} ({MAX_BYTES - size} left). "
+            f"{advice} to one short line (git history keeps the full text)."
+        )
+        mine = [t for t in graph.tasks if t.done_file == name and t.status == "done" and t.notes]
+        if notes := sorted(((len(t.notes.encode("utf-8")), t.id) for t in mine), key=lambda x: (-x[0], x[1])):
+            where = "" if name is None else f" in {name}"
+            out.append(f"longest notes of done rows{where}: " + ", ".join(f"{tid} ({n} bytes)" for n, tid in notes[:NAMED_NOTES]))
+    return out
 
 
 def slot_rows(text: str, count: int) -> tuple[list[int | None], list[str]]:
@@ -914,11 +946,21 @@ def read_done(file: str | None, ref: str | None, root: Path | None = None) -> di
             return res.stdout
 
         names = run("ls-tree", "--full-tree", "--name-only", ref, "--", f"{DONE_DIR}/").splitlines()
-        return {n: run("show", f"{ref}:{n}") for n in names if n.endswith(".toml")}
+        trees = set(run("ls-tree", "--full-tree", "-d", "--name-only", ref, "--", f"{DONE_DIR}/").splitlines())
+        only_milestone_files(n for n in names if n in trees or not n.endswith(".toml"))
+        return {n: run("show", f"{ref}:{n}") for n in names}
     if file == "-":
         return {}
     folder = Path(file or Path(__file__).resolve().parent.parent / DEFAULT_FILE).parent / Path(DONE_DIR).name
-    return {f"{DONE_DIR}/{p.name}": p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.toml"))}
+    found = sorted(folder.iterdir()) if folder.is_dir() else []
+    only_milestone_files(f"{DONE_DIR}/{p.name}" for p in found if not (p.is_file() and p.name.endswith(".toml")))
+    return {f"{DONE_DIR}/{p.name}": p.read_text(encoding="utf-8") for p in found}
+
+
+def only_milestone_files(others: Iterable[str]) -> None:
+    """An entry of tasks-done/ that is not read would hide its rows, and next-id would give their ids away again."""
+    if errors := [f"{name}: only <milestone>.toml files belong in {DONE_DIR}" for name in others]:
+        raise TaskFileError(errors)
 
 
 def row_spans(lines: list[str]) -> list[tuple[int, int]]:
@@ -1149,6 +1191,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if a.command == "validate":
+        for msg in size_warnings(graph, text, done):
+            print(f"warning: {msg}", file=sys.stderr)
         print(f"ok: {len(graph.tasks)} tasks in {len(graph.milestones)} milestones")
         return 0
     if a.command == "archive":
