@@ -1690,6 +1690,91 @@ class LintConfigScope(unittest.TestCase):
         self.assertEqual(places_in('file("my-ruff.toml") + "mypy.ini-old"'), set())
 
 
+# trace: M2-207.4
+class LintConfigGradleScope(unittest.TestCase):
+    """A change of the Python linters' settings reaches no Gradle gate self-test and not testLicenseeGate."""
+
+    def test_the_root_lint_configs_skip_the_gradle_gates(self):
+        for p in LINT_CONFIGS:
+            self.assertEqual(ci_scope.gradle_selftests([p]), "skip", p)
+        self.assertEqual(ci_scope.gradle_selftests([*LINT_CONFIGS, "docs/tasks.toml", "scripts/tasks.py"]), "skip")  # the shape of #1450
+
+    def test_one_gate_input_or_unknown_path_beside_them_runs(self):
+        for other in ("gradle/libs.versions.toml", "build.gradle.kts", "config/detekt/detekt.yml", "scripts/ci_scope.py", "new-folder/x"):
+            self.assertEqual(ci_scope.gradle_selftests([*LINT_CONFIGS, other]), "run", other)
+
+    def test_only_those_two_names_at_the_root(self):
+        for p in ("pyproject.toml", "setup.cfg", "tox.ini", ".editorconfig.bak", ".ruff.toml", ".mypy.ini", "Mypy.ini", "mypy.ini.bak",
+                  "ruff.toml.orig", "new-folder/mypy.ini", "core/domain/ruff.toml", "mypy.ini/x", "./ruff.toml", "/mypy.ini"):
+            self.assertEqual(ci_scope.gradle_selftests([p]), "run", p)
+
+    def test_the_ci_commands_skip_and_a_rename_away_does_not(self):
+        for p in LINT_CONFIGS:
+            with self.subTest(p):
+                rc, out, ran = Selftests.run_case(self, p, "ok")
+                self.assertEqual((rc, ran), (0, []), out)
+                self.assertEqual(run_cli(merge_repo(p), "gradle-exclude"), (0, "-x testLicenseeGate"))
+                self.assertEqual(run_cli(rename_merge_repo(p, "moved.toml"), "gradle-exclude"), (0, ""))
+
+    def test_local_scope_skips_them_and_runs_beside_a_gate_input(self):
+        for p in LINT_CONFIGS:
+            with self.subTest(p):
+                _src, repo = local_repo()
+                write(repo, p)
+                self.assertEqual(local_scope(repo), "skip")
+                write(repo, "gradle.properties")
+                self.assertEqual(local_scope(repo), "run")
+
+    def gate_inputs(self):
+        """The tracked files that run the gates by the rule itself; the workflows are read job by job."""
+        tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+        return [p for p in tracked if p and p != "scripts/ci_scope.py" and not p.startswith(".github/")
+                and (p in ci_scope.RUN_FILES or p.endswith(ci_scope.RUN_SUFFIXES) or p.startswith(ci_scope.RUN_PREFIXES))]
+
+    def lint_config_reads(self, jobs):
+        """(file or job, name) for every lint config named by a gate input, a CI step that runs a gate or a script one of those names."""
+        def places(path, text):
+            return places_in(text) if path.endswith((".kts", ".gradle", ".kt", ".java", ".py")) else places_in_plain(text)
+
+        gradle_steps = [s for s in jobs["static"]["steps"] if "gradlew" in str(s.get("run", ""))]
+        self.assertTrue(gradle_steps)
+        named = {(p, m) for p in self.gate_inputs() for m in places(p, (ROOT / p).read_bytes().decode(errors="replace"))}
+        named |= {("selftests", m) for m in places_in_job(jobs["selftests"])}
+        named |= {("static", m) for m in places_in_job({"steps": gradle_steps})}
+        # One level, not scripts_run: a comment names a script whose tests name others. ci_scope.py names the two files to decide this.
+        for p in {m for _, m in named if m.startswith("scripts/")} - {"scripts/ci_scope.py"}:
+            text = read_script(p)
+            if text is not None:
+                named |= {(p, m) for m in places(p, text)}
+        return {(p, m) for p, m in named if m in LINT_CONFIGS}
+
+    def test_no_gate_input_and_no_gate_step_names_them(self):
+        inputs = self.gate_inputs()
+        for p in ("build.gradle.kts", "app/build.gradle.kts", "build-logic/src/main/kotlin/ModuleChecks.kt", "config/detekt/detekt.yml",
+                  "gradle/libs.versions.toml", *ci_scope.SELFTESTS):
+            self.assertIn(p, inputs)
+        self.assertEqual(self.lint_config_reads(yaml_load.safe_load(ci_text())["jobs"]), set())
+
+    def test_a_gate_step_that_names_one_is_seen(self):
+        for job, run, name in (("selftests", "mypy --config-file mypy.ini x", "mypy.ini"),
+                               ("static", "./gradlew -PlintSettings=ruff.toml check", "ruff.toml")):
+            with self.subTest(job):
+                jobs = yaml_load.safe_load(ci_text())["jobs"]
+                jobs[job]["steps"].append({"run": run})
+                self.assertEqual(self.lint_config_reads(jobs), {(job, name)})
+
+    def test_a_gate_input_that_names_one_is_seen(self):
+        inputs = ["scripts/lint_python.sh", "scripts/test_lint_python.py"]  # one read as plain text, one as code; both name both
+        with mock.patch.object(self, "gate_inputs", return_value=inputs):
+            reads = self.lint_config_reads(yaml_load.safe_load(ci_text())["jobs"])
+        self.assertEqual(reads, {(p, name) for p in inputs for name in LINT_CONFIGS})
+
+    def test_a_script_that_a_gate_step_names_is_read(self):
+        jobs = yaml_load.safe_load(ci_text())["jobs"]
+        jobs["selftests"]["steps"].append({"run": "scripts/lint_python.sh"})
+        self.assertIn(("scripts/lint_python.sh", "mypy.ini"), self.lint_config_reads(jobs))
+
+
 def empty_merge_repo():
     """A pull_request checkout whose merge changes no file."""
     d = merge_repo("docs/x.md")
