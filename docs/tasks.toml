@@ -7733,6 +7733,28 @@ notes = "Follow-up #899 (R4-01 of PR #894). Tooling env. low_risk_scope (merge_r
 # slot 1
 
 [[task]]
+id = "M2-321"
+title = "Undo waits while a refused change is being checked"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.2"]
+notes = "area:sync-merge. Finding 4 of the code review, comment 8075952607 on #1207; before M3-05.2 (#1606), which adds the button. While the server is read after a denial (ItemCommits), a tap on Undo or Redo waits as for a write that is not settled (OpenHistory.quiet), so it does not take back the step before the refused change. A list that is closed or a sign-out ends the wait. ITEM-06.3. Held ticks: M2-321.1"
+
+[[task]]
+id = "M2-321.1"
+title = "Undo waits while a refused tick or edit is held behind its item's refused add"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-321"]
+notes = "area:sync-merge. Left out of M2-321, which covers the read of the server after a denial. A tick or edit that DeniedCreates holds, till its item's add is sent again and answered, and while ItemCommits.checkedBack reads the list, is no step either, so an Undo can go to an older change of another item. Rare: an add or an Undo of a removal refused, another item changed between it and the tick. Offline the add is not answered, so a wait there must not stop the Undo of newer changes. ITEM-06.3"
+
+[[task]]
 id = "M2-301"
 title = "Tooling: the Claude Docs connector stays switched off under its new name"
 milestone = "M2"

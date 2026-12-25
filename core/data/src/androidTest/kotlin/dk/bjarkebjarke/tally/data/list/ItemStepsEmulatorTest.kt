@@ -3,6 +3,9 @@ package dk.bjarkebjarke.tally.data.list
 import android.os.Handler
 import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
@@ -23,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepsOffered
 import dk.bjarkebjarke.tally.domain.list.kept
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Runnable
@@ -36,10 +40,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -48,6 +54,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
+// trace: M2-321
 // trace: M3-02
 // trace: M3-02.1
 // trace: M3-04
@@ -67,8 +74,14 @@ class ItemStepsEmulatorTest {
     private val on = HouseholdsEmulatorTest()
     private val lists by lazy { FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth)) }
     private var onCommit = {}
+
+    /** The read of the server after a denial waits for this task. */
+    private var onCheck: () -> Task<Unit> = { Tasks.forResult(Unit) }
     private val items by lazy {
-        val seams = CommitSeams(gate = { onCommit().let { null } })
+        val readBack: ReadBack = { store, list, item ->
+            onCheck().continueWithTask { on.session.serverView(store, list, item) }
+        }
+        val seams = CommitSeams(readBack, gate = { onCommit().let { null } })
         FirestoreItems(on.session, on.auth, { 2026 }, FirestoreFormerMembers(on.session, on.auth), seams)
     }
     private val db get() = on.session.firestore()
@@ -339,6 +352,33 @@ class ItemStepsEmulatorTest {
             on.assertCountsEqualARecount(listId, 0, 0)
         }
 
+    // trace: M2-321 ITEM-06.3
+    @Test // finding 4 of the code review on #1207: the Undo took back the tick before the removal
+    fun anUndoWhileARefusedDeleteIsCheckedWaitsAndLeavesTheStepBeforeIt() =
+        withOpen {
+            val new = add("Alien")
+            assertEquals(ItemTick.Queued, items.setHave(listId, new, false))
+            db.waitForPendingWrites().await()
+            db.disableNetwork().await()
+            items.delete(listId, id) as ItemDelete.Deleted
+            elsewhere(have = true)
+            val checking = CompletableDeferred<Unit>()
+            val answer = TaskCompletionSource<Unit>()
+            onCheck = { answer.task.also { checking.complete(Unit) } }
+            db.enableNetwork().await()
+            withTimeout(WAIT_MS) { checking.await() } // denied, as it counted no tick
+            coroutineScope {
+                val tap = async(start = CoroutineStart.UNDISPATCHED) { undo() }
+                assertNull(withTimeoutOrNull(TAP_MS) { tap.await() })
+                answer.setResult(Unit)
+                assertEquals(ItemStep.ChangedSince("Dune"), withTimeout(WAIT_MS) { tap.await() }) // sent again
+            }
+            db.waitForPendingWrites().await()
+            assertFalse(stored().exists())
+            assertEquals(false, stored(new)["have"])
+            on.assertCountsEqualARecount(listId, 1, 0)
+        }
+
     // trace: M3-04.2 ITEM-06.8
     @Test
     fun anUndoTheServerRefusedAsTheListIsFullCanBeTakenOnceThereIsRoom() =
@@ -396,5 +436,6 @@ class ItemStepsEmulatorTest {
     private companion object {
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
+        const val TAP_MS = 1_000L // a tap that does not wait is answered long before
     }
 }
