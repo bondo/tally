@@ -124,7 +124,10 @@ class HandOrder(
         return HandMove(
             places,
             if (orphans.size > KEPT_ORPHANS) orphans else emptySet(),
-            placed[id]?.takeIf(Places::valid) ?: moved.place.takeIf { moved.open },
+            // Taking the entry out puts an unconfirmed add back, unless another one now has an entry: only then is this
+            // phone's guess stored.
+            placed[id]?.takeIf(Places::valid)
+                ?: moved.place.takeIf { moved.open && others.any { row -> row.open && row.item.id in places } },
         )
     }
 }
@@ -144,16 +147,12 @@ private class Placement(
      * before or after the move, is always written: its place would change when the server confirms it (K5).
      */
     fun places(): Map<String, String> {
-        val firstOpen = others.indexOfFirst { it.open }
-        val lastAbove = maxOf(from, to)
-        val forced = firstOpen in 0 until lastAbove
-        val low = if (forced) minOf(to, firstOpen) else to
-        val high = if (forced) lastAbove else to
+        val kept = others.take(maxOf(from, to)).filter { it.open }.associate { it.item.id to it.place }
         for (extra in 0..others.size) {
             for (down in 0..extra) {
-                val start = low - down
-                val end = high + extra - down
-                if (start >= 0 && end <= others.size) fit(start, end)?.let { return it }
+                val start = to - down
+                val end = to + extra - down
+                if (start >= 0 && end <= others.size) fit(start, end)?.let { return kept + it }
             }
         }
         // Only places no app writes leave no room on one side of the old place: renumber, so the move still lands.
@@ -178,7 +177,8 @@ private class Placement(
         val above = (minOf(end, from) - start).coerceAtLeast(0) + if (to < from) 1 else 0
         val below = end - start + 1 - above
         val previous = others.getOrNull(start - 1)?.place
-        val next = others.getOrNull(end)?.takeUnless { it.open }?.place
+        // An unconfirmed add bounds the window only when it is written too (above the item).
+        val next = others.getOrNull(end)?.takeUnless { it.open && end >= maxOf(from, to) }?.place
         val aboveHigh = listOfNotNull(next, moved.place).min()
         val belowLow = listOfNotNull(previous, moved.place).max()
         if (!fits(previous, aboveHigh, above) || !fits(belowLow, next, below)) return null

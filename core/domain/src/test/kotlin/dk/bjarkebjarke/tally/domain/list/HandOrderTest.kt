@@ -112,6 +112,8 @@ class HandOrderTest :
             val items = abc + handItem("n", 10) + handItem("m", 11)
             val new = setOf("n", "m")
             val move = started.move(items, "n", Drop.Below("m"), new)!!
+            // K2: W, the microseconds of createdAt in nine digits, V.
+            move.before shouldBe "W8F80aq0USV"
             val back = applied(emptyMap(), move) + ("n" to move.before!!)
             HandOrder(listOf("a", "b", "c", "d"), back).ids(items, new) shouldBe listOf("a", "b", "c", "d", "n", "m")
         }
