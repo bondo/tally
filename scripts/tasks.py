@@ -58,7 +58,7 @@ from typing import Any
 
 DEFAULT_FILE = "docs/tasks.toml"
 MAX_BYTES = 1024 * 1024  # MAX_FILE of scripts/guards.sh, which refuses a larger file (a test keeps them equal)
-WARN_BYTES = 950_000  # M2-303.1: validate warns above this, about a day of the busiest growth before the limit
+WARN_BYTES = 950_000  # M2-303.1: validate warns above this, under a day of the busiest growth seen before the limit
 NAMED_NOTES = 5  # the done rows the size warning names
 STATUSES = ("todo", "done", "dropped", "parked")  # parked: deferred by an owner decision, never ready (M1-194)
 UNFINISHED = ("todo", "parked")  # what a done task must not depend on

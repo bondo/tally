@@ -984,7 +984,6 @@ class CliTest(unittest.TestCase):
                 self.assertTrue(self.run_cli(text, "--issues", str(f), "ready")[1].startswith("M0-01"))
 
 
-# trace: M2-136.1
 class SizeWarningTest(unittest.TestCase):
     """M2-303.1: validate warns before scripts/guards.sh refuses the task file for its size, and names the longest notes of done rows."""
 
@@ -1061,6 +1060,7 @@ class SizeWarningTest(unittest.TestCase):
         self.assertNotIn("warning:", err)
 
 
+# trace: M2-136.1
 class NoDriftCheckTest(unittest.TestCase):
     """M2-136 removed the owner drift gate, the only caller of `drift --check` and owner_drift(). Plain `drift` stays and
     still reports what the gate reported, with exit 0."""
