@@ -5,6 +5,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.completeWith
 import java.io.Closeable
 import java.io.IOException
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -18,11 +19,13 @@ import kotlin.concurrent.thread
  * in order: a link with a slow answer (M2-166). Bytes to the server are held only by [stall]. Between [cut] and
  * [restore] it is a lost connection (M2-176.1), between [stall] and [restore] one that is open and lets nothing through
  * to the server (M2-156.1), and [beforeSending] does something at the moment a request leaves the phone (M2-156.1).
+ * With [framed], for a server that speaks HTTP/2 without TLS, [loseFromServer] makes a listener lag (M2-299).
  */
 class SlowLink(
     private val host: String,
     private val port: Int,
     private val delayMs: Long,
+    private val framed: Boolean = false,
 ) : Closeable {
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val sockets = CopyOnWriteArrayList<Socket>()
@@ -32,6 +35,13 @@ class SlowLink(
     @Volatile private var stalled = false
 
     private val awaited = AtomicReference<Awaited?>(null)
+    private val frames = ServerFrames()
+
+    /**
+     * From now on the server's gRPC messages that hold [text] (ASCII) on a stream it has used before never reach the
+     * client: a listener that hears no more of a change, while calls opened from here on are answered.
+     */
+    fun loseFromServer(text: String) = frames.lose(text)
 
     private class Awaited(
         val text: String,
@@ -64,12 +74,8 @@ class SlowLink(
         val held = LinkedBlockingQueue<Pair<Long, ByteArray>>()
         thread(isDaemon = true) {
             untilClosed {
-                val buffer = ByteArray(BUFFER_BYTES)
-                while (true) {
-                    val count = upstream.getInputStream().read(buffer)
-                    if (count < 0) break
-                    held.put(System.nanoTime() + delayMs * NANOS_PER_MS to buffer.copyOf(count))
-                }
+                val hold = { bytes: ByteArray -> held.put(System.nanoTime() + delayMs * NANOS_PER_MS to bytes) }
+                if (framed) frames.read(upstream.getInputStream(), hold) else read(upstream.getInputStream(), hold)
             }
         }
         thread(isDaemon = true) {
@@ -81,6 +87,18 @@ class SlowLink(
                     client.getOutputStream().write(bytes)
                 }
             }
+        }
+    }
+
+    private fun read(
+        from: InputStream,
+        hold: (ByteArray) -> Unit,
+    ) {
+        val buffer = ByteArray(BUFFER_BYTES)
+        while (true) {
+            val count = from.read(buffer)
+            if (count < 0) break
+            hold(buffer.copyOf(count))
         }
     }
 
