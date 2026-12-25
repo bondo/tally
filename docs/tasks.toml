@@ -5630,7 +5630,7 @@ notes = "As the approved wireframes: the view model and the screen on the port o
 id = "M3-24.6"
 title = "UI: the Lists screen stops listening while a list is open"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -9064,7 +9064,7 @@ notes = "Finding P-04 (comment 7929242114) on issue #1207. Google sign-in and th
 id = "M2-224"
 title = "Tooling: the `tasks` CI job runs its script tests four at a time (CI speed review, proposal 6)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
@@ -9092,6 +9092,17 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M2-224.1"]
 notes = "Part 2 of M2-224. ci_jobs.expand reads only the exact runner step, with plain scripts/ commands as its list lines; any other form stays as it is, so the checks find none of its commands. No effect until ci.yml has the step (part 3). Tooling env"
+
+[[task]]
+id = "M2-224.3"
+title = "Tooling: a test of scripts/test_merge_ready.py runs a real `git fetch` in the checkout"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224"]
+notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made passes no docs_merge, so merge_ready fetches from origin (--unshallow in a depth-1 checkout) and rewrites .git/FETCH_HEAD. Stub it; then `tasks.py validate` could join the tasks job's list. Found in M2-224. Tooling env"
 
 # slot 5
 
@@ -9169,6 +9180,16 @@ risk = "high"
 risk_class = "A"
 depends_on = ["M2-176"]
 notes = "Follow-up #790 of PR #781 (R1-06, R2-04). area:sync-merge. M2-176 closed R2-04 (a denied list shows the phone's own copy, live, until the queued writes are sent) and the test of a list unshared while it is open. Left, and done here: R1-06, a member removed or a household deleted while someone else's list is open. FirestoreItems.open() also listens to the household doc and the members query of the list's household, the two the open list's names already listen to, so the client sends no listen of its own and the app reads nothing more (PLAN 3.3). No rules change"
+
+[[task]]
+id = "MO-O35"
+title = "Approve the archived-list words of the privacy text (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-199.2"]
+notes = "Section 2 of docs/privacy, the line on pinned lists, which now says pinned or archived, and the Export sentence, which now names archived lists, or say what to change. M2.md 8.3 N8: in before the first build that offers Archive, so M2-199.3 waits for this. The PR that records the approval dates it in the header and footer of both files"
 
 [[task]]
 id = "M2-215"
@@ -10731,12 +10752,34 @@ notes = "area:sync-merge. One DeniedLists shared by ListCommits and ItemCommits 
 id = "M2-128.4.2"
 title = "Data: a new list that is open stays open while it is sent again after a refusal (part 3 of the follow-up of M2-128.2)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-128.4.1"]
-notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked"
+notes = "area:sync-merge. The app opens a list as it is made, so its listeners (FirestoreItems.open) can be denied before the second send lands: the user leaves with the message that the list is gone, and may get the dropped-change one too. While the list's create is denied and not lost (DeniedLists knows it; it needs a query for that), a denied listen, or a list doc gone from the phone's copy, is not AccessLost: the listeners start again once the create is answered. Lost: the user leaves with one message, the count of SYNC-02.6 (the list and its items: 4 changes could not be saved), not that the list is gone, which only they had. OpenListViewModel hides that count today and needs a change: the AccessLost of the listener sets ListGone over a ChangesDropped that shows, and a Rejected that comes while ListGone shows is not counted (S2-02 of #1393). View model tests: the count shows whichever comes first, and a list lost for any other reason still says it is gone. Emulator tests: an open new list with one item, refused once and then allowed, stays open and shows the item; refused twice with 3 items, it closes with that one message, its text and count checked. The check on the app's own screens is M2-128.4.2.1; what an item still refused can do meanwhile is M2-128.4.2.2"
+
+[[task]]
+id = "M2-128.4.2.1"
+title = "Tests: the app's own screens leave a new list refused for good with one message that counts it and its items (part 4 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2"]
+notes = "area:sync-merge. Split from M2-128.4.2 for its size. The system-level half of that row's emulator test: a flow test on FlowHarnessRule makes a list with 3 items offline, another user's list then has its id on the server, so the create is refused each time, and once online the open list is left for the home with 4 changes could not be saved, never that the list is no longer available. Written but not run: NewListRefusedTest.kt in commit 4aafdbe, the first one of the PR of M2-128.4.2 (fetch refs/pull/1502/head); it needs the ui job. The count whichever comes first is tested in HomeNoticeTest, the text in HomeListGoneMessageTest, the end of the open list and its 4 denials in NewListOpenEmulatorTest. Its tag names M2-128.4.2 too"
+
+[[task]]
+id = "M2-128.4.2.2"
+title = "Data: the items of a refused new list stay on the open list, and can be changed, while the list is sent again (part 5 of the follow-up of M2-128.2)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2"]
+notes = "area:sync-merge. Split from M2-128.4.2 for its size, and from its self-review. While the create of an open new list is denied and not answered, the list stays open but shows what the phone's copy has: the items refused with the list go one by one, and once it is sent again it shows none of them till it lands. About two round trips for each refused change, or as long as the phone is offline if the connection goes just then, so the user may add them twice. ShownList in commit b891ad4 of the PR of M2-128.4.2 (fetch refs/pull/1502/head) keeps them on the screen, tests included. But every change is planned on the copy: an add fails till the list is sent again (ItemAdd.Failed: the sheet keeps its text and shows no message), a tick and a remove of such an item do nothing, and a Save closes the sheet and is lost, told of only as a change that could not be saved (ItemSave.Failed, as it is today for a sheet opened before). Two moments are left when the read-back finds the refused list on the server (it had landed, its answer was lost). Till the listener shows the list, a delete of it is ignored. And its items wait for read-backs of their own, so a Save of one says that it was removed, though it comes back (R1-03 of #1502): the fix is written and tested in commits d7fdc2a and 0a53658 of that PR, taken out for its size. So with it, queue such a change behind the held add in ItemCommits, or show the item as not editable till then; and keep what was last shown on the FirestoreSession, cleared with its instance, for a list opened again meanwhile"
 
 [[task]]
 id = "M2-118"
@@ -10909,7 +10952,7 @@ notes = "Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N
 id = "M2-199.2"
 title = "Stories, flow, wireframes and privacy text for archived lists (docs)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
@@ -10924,8 +10967,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199.1", "M2-199.2", "M2-197.3"]
-notes = "M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
+depends_on = ["M2-199.1", "M2-199.2", "M2-197.3", "MO-O35"]
+notes = "M2.md 8, N12 to N14. Archive in the menu goes back to the Lists screen with a message that says where the list is; the Archived row with its number is last, absent at 0, and the only row when all lists are archived (no empty state); its screen has the same rows and Back; the menu of an archived list has Bring back and no Pin; a read-only list has Archive or Bring back too (N14). Number as plurals where a sentence needs it, en and da, TalkBack. An androidTest step on the M2-57 harness: archive, open, tick, bring back. Wireframes 03, 10 and 53; a message at the limit of 500, and one after Bring back (LIST-06.4). Goldens as in M2-197.3. About 400 changed lines; split point: the archived screen first"
 
 [[task]]
 id = "M2-159"

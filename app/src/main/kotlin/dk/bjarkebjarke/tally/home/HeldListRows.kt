@@ -8,7 +8,8 @@ import dk.bjarkebjarke.tally.transition.isTransitioning
 
 /**
  * The Lists screen's rows as drawn while a transition runs (M2-94.3, bug #956): only the order is held, by
- * [OrderHold]. A row's name or count shows at once, an added row shows last, a removed row leaves at once.
+ * [OrderHold]. A row's name or count shows at once, an added row shows last, a removed row leaves at once. Rows of an
+ * earlier read (M3-24.6) set no order to hold: on the way back the fresh read's order is the one kept.
  */
 class HeldListRows {
     private var hold = OrderHold<String>()
@@ -18,7 +19,7 @@ class HeldListRows {
         latest: ListsUiState,
         running: Boolean,
     ): ListsUiState {
-        if (latest !is ListsUiState.Loaded) {
+        if (latest !is ListsUiState.Loaded || latest.stale) {
             hold = OrderHold()
             return latest
         }
