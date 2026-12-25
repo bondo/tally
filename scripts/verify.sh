@@ -193,6 +193,7 @@ step gh-pages-tests python3 -I scripts/test_gh_pages.py
 step pipeline-e2e-tests python3 -I scripts/test_pipeline_e2e.py
 step approve-facts-tests python3 -I scripts/test_approve_facts.py
 step exempt-kinds-tests python3 -I scripts/test_exempt_kinds.py
+step format-same-tree-tests python3 -I scripts/test_format_same_tree.py
 step approver-rules-tests python3 -I scripts/test_approver_rules.py
 step pr-size-tests python3 -I scripts/test_pr_size.py
 step pr-next-tests python3 -I scripts/test_pr_next.py
