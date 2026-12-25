@@ -10550,8 +10550,19 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
+depends_on = ["M2-127.2.1"]
+notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata); the build compiles against 37.1 (Conventions.kt). Compose 1.13 also deprecates VisualTransformation, used by the four password screens in app/ main sources (-Werror; the test source sets are not compiled against 1.13 yet). Re-check the screenshot goldens"
+
+[[task]]
+id = "M2-127.2.1"
+title = "Password fields move to OutlinedSecureTextField before the Compose 1.13 bump"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = []
-notes = "Compose 1.13 needs compileSdk 37.1 or later (checkDebugAarMetadata) and deprecates VisualTransformation, used by the four password screens in app/ (-Werror). Re-check the screenshot goldens"
+notes = "Compose 1.13 deprecates VisualTransformation and PasswordVisualTransformation (-Werror): ChangePasswordScreen, DeleteAccountDialogs, CreateAccountScreen and EmailSignInScreen in app/. OutlinedSecureTextField is already in material3 1.4.0, so this lands without the bump; it takes a TextFieldState, so the screens' value and callback state changes too. Set textObfuscationMode explicitly: Hidden while the password is hidden (today's behaviour) and Visible when the show button is on; the default, RevealLastTyped, shows the last typed character. Never rememberTextFieldState for a password (it saves the text in instance state): test that no password survives recreation and that the fields still clear on reopen (M2-180.2). Re-check the screenshot goldens"
 
 [[task]]
 id = "M2-127.3"
