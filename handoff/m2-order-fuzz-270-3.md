@@ -9,7 +9,7 @@ The rules fuzz knows a list's order and `sort`; older write shapes pass on a lis
   by a verifier: 2 minors, 4 nits, all fixed.
 
 ## Next (in order)
-1. After the review fixes: `cd firebase && npm run renew-fuzz-cases`, then commit `fuzz-cases.json`.
+1. Case numbers renewed after the review fixes (done); 20,000 cases on a new seed agree too.
 2. The full `scripts/verify.sh`, push, message the orchestrator that the work is done.
 3. Open NO PR until #1603 is in main and the orchestrator says so: then merge main (a merge commit), delete this file, open the draft PR.
 
