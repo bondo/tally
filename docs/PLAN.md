@@ -66,9 +66,12 @@ invites/{code}                   { householdId, householdName, createdBy, create
 lists/{lid}                      { kind: PLAIN|COLLECTION, name, createdBy, sharedWith: hid|null,
                                    schemaVersion, createdAt, updatedAt,   // lid: Firestore auto-id; no updatedBy (M2 plan L3)
                                    itemCount, haveCount,                  // stored counters (section 3.3)
-                                   countedItem?, deleting? }              // counter rule, two-phase delete (section 3.1)
+                                   countedItem?, deleting?,               // counter rule, two-phase delete (section 3.1)
+                                   sort?: HAND|KIND }                     // the order everyone sees; missing or unknown = KIND (M2.md 9.2)
 lists/{lid}/items/{iid}          { name, have: bool, releaseYear?, reReleaseYear?,   // years: COLLECTION only
                                    createdBy|null, createdAt, updatedAt, updatedBy|null }  // null = anonymised (proposal, OQ-18)
+lists/{lid}/order/hand           { start, startedAt, placed }          // My order (M2.md 9.2): the item ids of the day it was first chosen,
+                                                                       // in one text; placed: { item id: place } of the items moved since
 config/app                       { minVersionCode }                    // anyone reads, even signed out; owner edits in the console
 ```
 

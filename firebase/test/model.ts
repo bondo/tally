@@ -9,7 +9,14 @@ import { createHash } from "node:crypto";
 export const NOW = Symbol("request.time"); // FieldValue.serverTimestamp() in a write
 export const T0 = new Date(0); // every stored timestamp, never request.time
 type Entry = string | number | boolean | null; // of a list; the SDK takes no request time in one
-export type Value = Entry | Date | typeof NOW | readonly Entry[];
+// The one map a document holds, the places of a list's order (M2-270.2); sdk() in fuzz.ts unwraps it.
+export class Places {
+    constructor(readonly of: Readonly<Record<string, string>>) {}
+    toString(): string {
+        return JSON.stringify(this.of);
+    }
+}
+export type Value = Entry | Date | typeof NOW | readonly Entry[] | Places;
 export type Doc = Readonly<Record<string, Value>>;
 export type World = ReadonlyMap<string, Doc>;
 export type Caller = {
@@ -246,10 +253,29 @@ function createsList(x: Ctx, d: Doc, lid: string): boolean {
 // A list being deleted (M2-11, L4): its deleting flag is true.
 const deleting = (list: Doc | undefined): boolean => list?.deleting === true;
 // Items follow their list (M2-09): its creator, or a member of its live sharedWith household.
-const follows = (x: Ctx, lid: string): boolean => {
-    const list = x.before.get(`lists/${lid}`);
-    return x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
-};
+const followsList = (x: Ctx, list: Doc | undefined): boolean =>
+    x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
+const follows = (x: Ctx, lid: string): boolean => followsList(x, x.before.get(`lists/${lid}`));
+// The order document of a list (M2-270.2, M2.md K14): start, at most 2,000 item ids of 20 letters or digits
+// in one text; placed, a map of at most 4,000 places, each 1-50 letters or digits and no 0 at the end,
+// under an item id. (The rules also take "a,b" or true as a place; no case here writes one.)
+export const order = (lid: string): string => `lists/${lid}/order/hand`;
+function validOrder(d: Doc): boolean {
+    const { start, placed } = d;
+    const ids = typeof start === "string" && /^([A-Za-z0-9]{20})*$/.test(start);
+    if (!ids || start.length > 40_000 || !(placed instanceof Places)) return false;
+    const places = Object.entries(placed.of);
+    const valid = ([iid, place]: [string, string]): boolean =>
+        /^[A-Za-z0-9]{20}$/.test(iid) && /^[0-9A-Za-z]{0,49}[1-9A-Za-z]$/.test(place);
+    return places.length <= 4000 && places.every(valid);
+}
+// The start (K8): the three keys (P4), startedAt now, on a list that is in My order after the request.
+function startsOrder(x: At, lid: string): boolean {
+    const list = x.after.get(`lists/${lid}`);
+    const shape = keysAre(x.doc, ["start", "startedAt", "placed"]) && validOrder(x.doc);
+    const hand = list?.sort === "HAND" && !deleting(list);
+    return shape && x.doc.startedAt === NOW && hand && followsList(x, list);
+}
 export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
 export const YEARS = ["releaseYear", "reReleaseYear"];
 // A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
@@ -472,7 +498,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
-    // (M2-11): by the same people, only while it is deleting.
+    // (M2-11): by the same people, only while it is deleting. The order (shape 5, M2-270.2): sort HAND or KIND
+    // and updatedAt, by the people of shape 1, never while deleting, the first time with the order document.
     "lists/{lid}": {
         get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
         list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
@@ -501,8 +528,13 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 !deleting(x.old) &&
                 countsChange(x, lid);
             const shape4 = only(x.old, x.doc, ["deleting", "updatedAt"]) && x.doc.deleting === true;
+            const known = (!!x.old && "sort" in x.old) || x.after.has(order(lid));
+            const sort = x.doc.sort === "HAND" || x.doc.sort === "KIND";
+            const shape5 =
+                only(x.old, x.doc, ["sort", "updatedAt"]) && sort && known && !deleting(x.old);
             const people = own || shares(x, x.old?.sharedWith);
-            return x.signedIn && now && (((rename || shape3 || shape4) && people) || shape2);
+            const shapes = rename || shape3 || shape4 || shape5;
+            return x.signedIn && now && ((shapes && people) || shape2);
         },
         delete: (x) =>
             x.signedIn &&
@@ -533,6 +565,18 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             const counted = have && counts(x, lid, iid, -1, x.old?.have === true ? -1 : 0);
             return follows(x, lid) && (flagged || counted);
         },
+    },
+    // The order of a list (M2-270.2, K12, K14): read by whoever follows the list, no query; the start; a move
+    // changes placed alone, never while the list is deleting; deleted only while it is, also when missing.
+    "lists/{lid}/order/hand": {
+        get: follows,
+        create: startsOrder,
+        update: (x, lid) =>
+            only(x.old, x.doc, ["placed"]) &&
+            validOrder(x.doc) &&
+            !deleting(x.before.get(`lists/${lid}`)) &&
+            follows(x, lid),
+        delete: (x, lid) => deleting(x.before.get(`lists/${lid}`)) && follows(x, lid),
     },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },
