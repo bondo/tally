@@ -209,6 +209,54 @@ class Ran(Tree):
                 done = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/ui_halves.py"), *args], env=env, capture_output=True, text=True, check=False)
                 self.assertEqual(done.returncode, 2, done.stderr)
 
+# trace: M2-260.1
+class Times(Tree):
+    """After a half: its log names what the time went on, and the report never changes the verdict."""
+
+    ran = Ran.ran
+    share = Ran.share
+
+    def times(self, seconds: dict[str, str | None], names: list[str] | None = None) -> tuple[int, str]:
+        self.ran(names if names is not None else list(seconds))
+        path = self.root / RESULTS
+        text = path.read_text()
+        for name, value in seconds.items():
+            method, classname = name.rstrip(")").split("(")
+            if value is not None:
+                text = text.replace(f'name="{method}" classname="{classname}"', f'name="{method}" classname="{classname}" time="{value}"')
+        path.write_text(text)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = h.ran(self.root, HALVES[0]["tasks"], self.root / "core/data/build/outputs")
+        return code, out.getvalue()
+
+    def test_the_tests_and_the_classes_are_listed_slowest_first(self) -> None:
+        a, b, c = self.share(0)[0], "y(a.b.Slow)", "z(a.b.Slow)"
+        code, out = self.times({a: "2.5", b: "2.0", c: "1.25"})
+        self.assertEqual(code, 1, out)  # y and z are no tests of this tree: the times are printed all the same
+        self.assertIn("test time 5.8 s", out)
+        lines = [line.split("ui_halves:", 1)[1].split() for line in out.splitlines() if " s  " in line]
+        self.assertEqual([x[-1] for x in lines], [a, b, c, "a.b.Slow", a[a.index("(") + 1 : -1]])
+        self.assertEqual([x[0] for x in lines], ["2.5", "2.0", "1.2", "3.2", "2.5"])
+        self.assertIn("(2 tests)", out)
+
+    def test_only_the_slowest_are_listed(self) -> None:
+        names = [f"t{i:02}(a.b.C{i:02})" for i in range(h.SLOWEST_TESTS + 5)]
+        _, out = self.times({n: str(i + 1) for i, n in enumerate(names)})
+        self.assertIn(f"{names[-1]}", out)
+        self.assertNotIn(f"{names[0]}", out.split("slowest", 1)[1])
+        self.assertEqual(sum(" s  t" in line for line in out.splitlines()), h.SLOWEST_TESTS)
+        self.assertEqual(sum(" s  (" in line for line in out.splitlines()), 0)
+        self.assertEqual(sum("(1 tests)" in line for line in out.splitlines()), h.SLOWEST_CLASSES)
+
+    def test_a_missing_or_unreadable_time_counts_as_nothing_and_changes_no_verdict(self) -> None:
+        mine = self.share(0)
+        for value in (None, "", "soon", "nan", "-1", "inf"):
+            with self.subTest(value):
+                code, out = self.times(dict.fromkeys(mine, value))
+                self.assertEqual(code, 0, out)
+                self.assertIn("test time 0.0 s", out)
+
 
 if __name__ == "__main__":
     unittest.main()
