@@ -260,6 +260,7 @@ step startup-upgrade-tests python3 -I scripts/test_startup_upgrade.py
 step frame-budget-tests python3 -I scripts/test_frame_budget.py
 step startup-workflow-tests python3 -I scripts/test_check_startup_workflow.py
 step startup-workflow python3 -I scripts/check_startup_workflow.py
+step repeat-tests-tests python3 -I scripts/test_repeat_tests.py
 step release-launch-tests python3 -I scripts/test_release_launch.py
 step release-smoke-tests python3 -I scripts/test_check_release_smoke.py
 step release-smoke python3 -I scripts/check_release_smoke.py
