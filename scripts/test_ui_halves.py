@@ -300,7 +300,7 @@ class AppTimes(unittest.TestCase):
         """A report only: the connected tasks decide. The other module's times are still printed."""
         death = self.results("processdeath", '<testcase name="c" classname="x.C" time="2" />')
         (self.root / "app/build/outputs").mkdir(parents=True)
-        for label, text in (("no file", None), ("broken", "<testsuites>"), ("no test", "<testsuites />")):
+        for label, text in (("no file", None), ("broken", "<testsuites>"), ("unknown encoding", '<?xml version="1.0" encoding="bogus"?><a />'), ("no test", "<testsuites />")):
             with self.subTest(label):
                 if text is not None:
                     self.results("app", "")
