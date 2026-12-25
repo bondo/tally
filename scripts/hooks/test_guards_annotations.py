@@ -25,9 +25,6 @@ EXPLODED = (
 class Case(rw.Case):
     TEST = "scripts/test_pit_task.py"
 
-    def rewrite(self, rel: str, old: str, new: str, needle: str | None = None) -> None:
-        super().rewrite(rel, old, new, needle)
-
     def annotate(self, old: str, new: str, needle: str | None = None, rel: str | None = None) -> None:
         self.rewrite(rel or self.TEST, "class T:\n" + old + "        pass\n", "class T:\n" + new + "        pass\n", needle)
 
