@@ -283,7 +283,7 @@ def size_warnings(graph: Graph, text: str) -> list[str]:
         return []
     out = [
         f"{DEFAULT_FILE} is {size} bytes; scripts/guards.sh refuses more than {MAX_BYTES} ({MAX_BYTES - size} left). "
-        "Cut the note of a row you set to done to one short line (git history keeps the full text)."
+        "Shorten long notes of done rows in a PR of its own (git history keeps the full text); a feature PR changes only `status` and `pr`."
     ]
     notes = sorted(((len(t.notes.encode("utf-8")), t.id) for t in graph.tasks if t.status == "done" and t.notes), key=lambda x: (-x[0], x[1]))
     if notes:
