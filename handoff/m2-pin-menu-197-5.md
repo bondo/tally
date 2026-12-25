@@ -22,5 +22,5 @@ Expected to change (`git status` shows which did; nothing else should):
 - `ListsPinned_*` (PinnedListsScreenshotTest): the wider gap after the pin.
 
 ## Facts that save time
-- `ksp...Kotlin` failing with "Number of loaded files in snapshots differs": `./gradlew --stop`, delete
-  `app/build/kspCaches` and `app/build/generated/ksp`.
+- `ksp...Kotlin` failing with "Number of loaded files in snapshots differs": `./gradlew --stop`, then delete the KSP
+  caches and generated sources under the app module's build directory.
