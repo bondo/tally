@@ -223,9 +223,9 @@ TASKS_STEP = "      - name: listed scripts/test_tasks.py\n"  # M2-224: a listed 
 PIT_CACHE_USES = "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0"
 PIT_GRADLE_STEP = "mutation tests"
 PIT_TASK = ":core:domain:pitest"
-# M2-309: each of the two `pit-part` jobs mutates half of the classes and holds the threshold on its half.
-PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/2"
-PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2]}}
+# M2-309: each of the three `pit-part` jobs mutates a third of the classes, by name, and holds the threshold on its third.
+PIT_RUN = f"./gradlew -q --console=plain {PIT_TASK} -Ptally.pitest.part=${{{{ matrix.part }}}}/3"
+PIT_STRATEGY = {"fail-fast": False, "matrix": {"part": [1, 2, 3]}}
 # The whole required `pit` job (parsed), as check_ui_emulators.py freezes `ui`: it passes only when every part succeeded.
 EXPECTED_PIT = {
     "name": "pit",
@@ -306,7 +306,7 @@ def pit_job_problems(text):
         problems.append("pit: the job is not EXPECTED_PIT")
     pit = uncommented(job_in(text, "pit-part") or "")
     if (jobs.get("pit-part") or {}).get("strategy") != PIT_STRATEGY:
-        problems.append("pit-part: the matrix is not the parts 1 and 2 with fail-fast off")
+        problems.append("pit-part: the matrix is not the parts 1 to 3 with fail-fast off")
     if not re.search(rf"(?m)^        run: {re.escape(PIT_RUN)}$(?!\n {{9}})", pit):
         problems.append(f"pit-part: does not run {PIT_RUN}")
     conditions = re.findall(r"(?m)^\s*(?:-\s+)?if:.*$", without_draft_if(pit, "pit-part"))
@@ -717,11 +717,11 @@ class CiWiring(unittest.TestCase):
             ("pit-part", "pit-part: no two-commit checkout", "fetch-depth: 2", "fetch-depth: 1"),
             ("pit-part", "pit-part: job-level key other than name, if, strategy, runs-on, timeout-minutes and steps", "    timeout-minutes: 30\n",
              "    timeout-minutes: 30\n    env:\n      GRADLE_OPTS: -Xmx1g\n"),
-            ("pit-part", gone, "-Ptally.pitest.part=${{ matrix.part }}/2", "-Ptally.pitest.part=1/2"),  # both runs the same half
-            ("pit-part", gone, "}}/2\n", "}}/3\n"),  # a third of the classes is never mutated
-            *[("pit-part", "pit-part: the matrix is not the parts 1 and 2 with fail-fast off", old, new) for old, new in (
-                ("part: [1, 2]", "part: [1]"), ("part: [1, 2]", "part: [1, 1]"), ("fail-fast: false", "fail-fast: true"),
-                ("        part: [1, 2]\n", "        part: [1, 2]\n        exclude: [{ part: 2 }]\n"))],
+            ("pit-part", gone, "-Ptally.pitest.part=${{ matrix.part }}/3", "-Ptally.pitest.part=1/3"),  # every run the same third
+            ("pit-part", gone, "}}/3\n", "}}/4\n"),  # a quarter of the classes is never mutated
+            *[("pit-part", "pit-part: the matrix is not the parts 1 to 3 with fail-fast off", old, new) for old, new in (
+                ("part: [1, 2, 3]", "part: [1, 2]"), ("part: [1, 2, 3]", "part: [1, 2, 2]"), ("fail-fast: false", "fail-fast: true"),
+                ("        part: [1, 2, 3]\n", "        part: [1, 2, 3]\n        exclude: [{ part: 3 }]\n"))],
             *[("pit", "pit: the job is not EXPECTED_PIT", old, new) for old, new in (
                 (f"    if: {SLOW_IFS['pit']}\n", f"    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
                 ("    needs: [pit-part]\n", ""),
