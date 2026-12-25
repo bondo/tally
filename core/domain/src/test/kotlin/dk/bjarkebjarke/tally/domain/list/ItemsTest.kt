@@ -363,7 +363,7 @@ class ItemsTest :
             }
         }
 
-        // trace: M2-213.4 SYNC-02.6
+        // trace: M2-213.4.1 SYNC-02.6
         test("a denial carries what to do once its message was shown, outside its equality") {
             var shown = 0
             val denial = ItemDenial("l1", "i1", DeniedWrite.ItemRemoved) { shown++ }

@@ -270,12 +270,8 @@ internal class ItemCommits(
                     ) {
                         session.told.tryEmit(ItemDenial(sent.listId, itemId, kind))
                     }
-                    session.queued
-                        ?.takeIf { sent.batch.write == ItemWrite.Create }
-                        ?.refused(
-                            sent.listId,
-                            itemId,
-                        )?.invoke()
+                    val lost = session.queued?.takeIf { sent.batch.write == ItemWrite.Create }
+                    lost?.refused(sent.listId, itemId)?.invoke() // at once, not after its message, until M2-213.4
                     false
                 }
 

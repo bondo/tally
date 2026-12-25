@@ -188,7 +188,7 @@ class LostAfterRestartTest :
             }
         }
 
-        // trace: M2-213.4 SYNC-02.6 SYNC-02.7
+        // trace: M2-213.4.1 SYNC-02.6 SYNC-02.7
         listOf(true, false).forEach { shown ->
             phoneTest(
                 "a refused tick is told of at the next start: ${!shown}, as its message was shown: $shown",
@@ -204,7 +204,7 @@ class LostAfterRestartTest :
             }
         }
 
-        // trace: M2-213.4 SYNC-02.6
+        // trace: M2-213.4.1 SYNC-02.6
         phoneTest(
             "a message of a lost add or list forgets what was queued on it before, and nothing made since",
         ) { phone ->
@@ -225,7 +225,7 @@ class LostAfterRestartTest :
             phone.store.changes.map { it.id } shouldBe listOf(other, late)
         }
 
-        // trace: M2-213.4 SYNC-02.7
+        // trace: M2-213.4.1 SYNC-02.7
         phoneTest("a check begun offline waits for the network, also when it goes between two tries") { phone ->
             phone.queued(tick)
             phone.start()
