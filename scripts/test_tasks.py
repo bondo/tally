@@ -1026,8 +1026,12 @@ class SizeWarningTest(unittest.TestCase):
         lines = err.splitlines()
         self.assertEqual(len(lines), 2, err)
         self.assertTrue(all(line.startswith("warning: ") for line in lines), err)
-        for part in (f"docs/tasks.toml is {size} bytes", f"more than {tasks.MAX_BYTES}", f"{tasks.MAX_BYTES - size} left", "one short line"):
+        for part in (f"docs/tasks.toml is {size} bytes", f"more than {tasks.MAX_BYTES}", f"{tasks.MAX_BYTES - size} left"):
             self.assertIn(part, lines[0])
+        # A note cut in a feature PR would make that PR owner-only (merge_ready.tasks_problems), so the advice must not ask for it.
+        for part in ("Shorten long notes of done rows in a PR of its own", "a feature PR changes only `status` and `pr`"):
+            self.assertIn(part, lines[0])
+        self.assertNotIn("a row you set to done", lines[0])
         self.assertEqual(lines[1], "warning: longest notes of done rows: M0-01 (100 bytes)")
 
     def test_it_names_the_five_longest_notes_of_done_rows_in_bytes_longest_first(self):

@@ -330,10 +330,10 @@ def size_warnings(graph: Graph, text: str, done: dict[str, str]) -> list[str]:
         size = len(body.encode("utf-8"))
         if size <= WARN_BYTES:
             continue
-        advice = "Cut the note of a row you set to done" if name is None else "Cut long notes there"
+        which = "of done rows" if name is None else "there"
         out.append(
             f"{name or DEFAULT_FILE} is {size} bytes; scripts/guards.sh refuses more than {MAX_BYTES} ({MAX_BYTES - size} left). "
-            f"{advice} to one short line (git history keeps the full text)."
+            f"Shorten long notes {which} in a PR of its own (git history keeps the full text); a feature PR changes only `status` and `pr`."
         )
         mine = [t for t in graph.tasks if t.done_file == name and t.status == "done" and t.notes]
         if notes := sorted(((len(t.notes.encode("utf-8")), t.id) for t in mine), key=lambda x: (-x[0], x[1])):
