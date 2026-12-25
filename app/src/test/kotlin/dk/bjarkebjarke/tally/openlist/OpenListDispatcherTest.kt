@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -215,7 +216,14 @@ class OpenListDispatcherTest {
     fun theAppsModelWorksOnTheDefaultDispatcher() =
         runTest {
             val model =
-                OpenListViewModel(items, opened, me, details, UpdateRechecks(), AppDispatchers(default = background))
+                OpenListViewModel(
+                    items,
+                    opened,
+                    me,
+                    details,
+                    OpenListAsks(UpdateRechecks(), FakePinnedLists()),
+                    AppDispatchers(default = background),
+                )
             val seen = states(model)
             model.open("l1")
             seen.last() shouldBe OpenListUiState.Loading

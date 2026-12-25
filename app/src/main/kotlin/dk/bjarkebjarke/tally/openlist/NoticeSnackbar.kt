@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.pluralStringResource
@@ -19,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.MAX_PINS
 
 /**
  * [notice] as a snackbar of [snackbar] (wireframe 09, ITEM-03.1, SYNC-02). A removed item stays with its Undo until
@@ -47,8 +49,8 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.home_item_removed_from, notice.item, notice.list)
             }
 
-            OpenListNotice.Pinned, OpenListNotice.Unpinned, OpenListNotice.PinsFull -> {
-                null
+            is OpenListNotice.OfPin -> {
+                pinText(notice)
             }
 
             OpenListNotice.ListFull -> {
@@ -87,6 +89,15 @@ internal fun NoticeSnackbar(
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun pinText(notice: OpenListNotice.OfPin): String =
+    when (notice) {
+        OpenListNotice.Pinned -> stringResource(R.string.open_list_pinned)
+        OpenListNotice.Unpinned -> stringResource(R.string.open_list_unpinned)
+        OpenListNotice.PinsFull -> pluralStringResource(R.plurals.open_list_pins_full, MAX_PINS, MAX_PINS)
+    }
 
 /** The open list's two snackbar hosts: [shared], for the share messages, and [notices], for [NoticeSnackbar]. */
 @Composable
