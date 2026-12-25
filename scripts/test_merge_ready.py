@@ -173,6 +173,39 @@ TASKS_DONE = TASKS_BASE.replace('id = "M1-01"\ntitle = "A"\nstatus = "todo"', 'i
     'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"')  # an agent task done, with its pr
 
 
+REAL_GIT = merge_ready.GitMergeTree._git
+
+
+def no_git_in_the_checkout(self, *args, **kwargs):
+    """GitMergeTree._git for this module: a test gives it a repository of its own, outside the checkout. In the checkout its `git fetch` goes to the network and
+    rewrites .git/FETCH_HEAD, which scripts/tasks.py reads while CI's `tasks` job runs both side by side (M2-224.3). Raises what merge_ready
+    does not catch, so it is never read as a refusal."""
+    if self.cwd is None or Path(self.cwd).resolve().is_relative_to(ROOT):
+        raise AssertionError(f"a test runs git {args[0]} in the checkout: give it a docs_merge or merge_tree fake")
+    return REAL_GIT(self, *args, **kwargs)
+
+
+def setUpModule():
+    patched = mock.patch.object(merge_ready.GitMergeTree, "_git", no_git_in_the_checkout)
+    patched.start()
+    unittest.addModuleCleanup(patched.stop)
+
+
+class CheckoutGitGuardTests(unittest.TestCase):
+    """trace: M2-224.3"""
+
+    def test_git_in_the_checkout_fails_the_test(self):
+        for cwd in (None, ROOT, ROOT / "scripts"):
+            with self.subTest(cwd=cwd), self.assertRaisesRegex(AssertionError, "git fetch in the checkout"):
+                merge_ready.GitMergeTree(N, cwd=cwd)._git("fetch", "--quiet", "origin")
+
+    def test_git_in_a_repository_of_the_test_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = merge_ready.GitMergeTree(N, cwd=tmp)
+            git._git("init", "--quiet")
+            self.assertEqual(git._git("rev-parse", "--is-inside-work-tree").stdout.strip(), "true")
+
+
 class HappyPathTests(unittest.TestCase):
     def test_docs_squash_merge_is_sha_pinned(self):
         api = make_api()
@@ -3087,8 +3120,8 @@ class TasksSyncContentTests(unittest.TestCase):
     def api(self, new, base=TASKS_BASE):
         return with_contents(make_api(files=[file_entry("docs/tasks.toml")]), "docs/tasks.toml", base=base, head=new)
 
-    def refused(self, api, reason=r"tasks\.toml"):
-        code, text = go(api, kind="tasks-sync")
+    def refused(self, api, reason=r"tasks\.toml", **kwargs):
+        code, text = go(api, kind="tasks-sync", **kwargs)
         self.assertNotEqual(code, 0, text)
         self.assertEqual(api.merged, [], "a refused PR must not be merged")
         self.assertRegex(text, reason)
@@ -3140,7 +3173,7 @@ class TasksSyncContentTests(unittest.TestCase):
         head = old.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')
         api = self.moved_api(head)
         api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref=main"] = api.data[f"repos/{REPO}/contents/docs/tasks.toml?ref={SHA}"]  # main has it too
-        self.refused(api, r"M1-O1 is an owner task")
+        self.refused(api, r"M1-O1 is an owner task", docs_merge=lambda h, t, d: [])  # the merge itself is clean: the content refuses
 
     def test_an_unreadable_tasks_toml_refuses(self):  # fail closed
         class Broken(FakeApi):

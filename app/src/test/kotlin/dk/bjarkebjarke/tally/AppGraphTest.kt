@@ -66,7 +66,7 @@ import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.list.DataStoreQueuedChangeStore
-import dk.bjarkebjarke.tally.openlist.OpenListWork
+import dk.bjarkebjarke.tally.openlist.OpenListAsks
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.session.StartedActivity
 import dk.bjarkebjarke.tally.start.LaterGates
@@ -170,7 +170,7 @@ class AppGraphTest {
     lateinit var lostAfterRestart: LostAfterRestart
 
     @Inject
-    lateinit var openListWork: OpenListWork
+    lateinit var openListAsks: OpenListAsks
 
     @Inject
     lateinit var itemsProvider: Provider<Items>
@@ -409,7 +409,7 @@ class AppGraphTest {
         field<LocalUserData>(household, "firestore") shouldBeSameInstanceAs firestoreSession
         field<SelfHealNotices>(household, "notices") shouldBeSameInstanceAs notices
         // M2-213: the record its clear deletes is the one the start checks, and the home shows what that check found
-        openListWork.told shouldBe lostAfterRestart::told
+        openListAsks.lost shouldBeSameInstanceAs lostAfterRestart
         val record = field<QueuedRecord>(firestoreSession, "queued")
         field<QueuedRecord>(lostAfterRestart, "record") shouldBeSameInstanceAs record
         field<QueuedChangeStore>(record, "store").shouldBeInstanceOf<DataStoreQueuedChangeStore>()

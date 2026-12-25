@@ -341,6 +341,13 @@
     <string name="item_sheet_add">Add</string>
     <!-- Screen reader label of the menu button on an open list. -->
     <string name="open_list_menu">List menu</string>
+    <!-- Short messages after Pin or Unpin in the list's menu, and at the limit of pins; %1$d is that limit. -->
+    <string name="open_list_pinned">List pinned</string>
+    <string name="open_list_unpinned">List unpinned</string>
+    <plurals name="open_list_pins_full">
+        <item quantity="one">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
+        <item quantity="other">You cannot pin more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
+    </plurals>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>

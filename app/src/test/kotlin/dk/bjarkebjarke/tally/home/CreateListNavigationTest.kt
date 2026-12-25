@@ -7,21 +7,25 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
+import dk.bjarkebjarke.tally.openlist.OpenListAsks
 import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
-import dk.bjarkebjarke.tally.openlist.OpenListWork
 import dk.bjarkebjarke.tally.start.StartUiState
+import dk.bjarkebjarke.tally.start.noneLost
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeLists
+import dk.bjarkebjarke.tally.testing.FakePinnedLists
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.shown
 import io.kotest.matchers.shouldBe
@@ -52,7 +56,8 @@ class CreateListNavigationTest {
             FakeLastOpenedStore(),
             FakeCurrentMembership().apply { user = CurrentUser("sam", null) },
             FakeHouseholdDetails(),
-            OpenListWork(background = UnconfinedTestDispatcher()),
+            OpenListAsks(UpdateRechecks(), FakePinnedLists(), noneLost()),
+            AppDispatchers(default = UnconfinedTestDispatcher()),
         )
 
     private fun stored() = runBlocking { lists.shown() }
