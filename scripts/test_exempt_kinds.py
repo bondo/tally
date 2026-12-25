@@ -612,7 +612,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
 
     def test_the_names_of_the_test_are_searched(self):
         seen = []
-        self.passes(old_test(header="class OldSpec {"), search=lambda sha, names: seen.extend(names) or [])
+        self.passes(old_test(head="private val kept = Kept::class", header="class OldSpec {"), search=lambda sha, names: seen.extend(names) or [])
         self.assertEqual(sorted(set(seen)), ["Old", "OldKt", "OldSpec", "OldTest"])
 
         def used(sha, names):
