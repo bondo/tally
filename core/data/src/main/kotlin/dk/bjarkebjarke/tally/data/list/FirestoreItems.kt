@@ -444,7 +444,7 @@ class FirestoreItems internal constructor(
         val batch = checkNotNull(CountedWrites.batch(ItemChange.Create(deleted.id, deleted.have), null))
         val stamp = "$listId/${deleted.id}" in estimated // the server's time, as the unsent add's was to be
         val created = if (uid != null && list != null) undone(deleted, uid, list, stamp) else null
-        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not opened, or closed since
+        val removal = session.histories.of(uid, listId)?.removal(deleted.id) // null: not noted, or refused
         return when {
             uid == null || list == null || created == null -> {
                 ItemUndo.Failed
