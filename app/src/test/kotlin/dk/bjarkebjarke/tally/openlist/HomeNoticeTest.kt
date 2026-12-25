@@ -213,6 +213,18 @@ class HomeNoticeTest {
             home() shouldBe null
         }
 
+    // trace: M2-324 SYNC-02.6
+    @Test
+    fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            model.close()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            home() shouldBe OpenListNotice.ChangesDropped(1)
+            next() shouldBe null
+        }
+
     @Test
     fun aLostListIsToldOnceHoweverLateItsOtherChangesAreDeniedUntilItIsOpenAgain() =
         runTest {
