@@ -12033,3 +12033,14 @@ risk = "normal"
 risk_class = "C"
 depends_on = ["M2-219.2"]
 notes = "A checksum swapped by a merge commit, a changed lock root or removed entry, a lock entry that gains `bin` or `hasInstallScript` at the same version, `10` or `-SNAPSHOT` as a version, pip requirements locks and the Gradle wrapper (not proven), and a bump plus a test-only dependency fails after a merge of main. Built test-first in commit b6d8c121 of PR #1527 (git fetch origin pull/1527/head), taken out for size; a probe of it over past Dependabot bumps passed them all. Tooling env"
+
+[[task]]
+id = "M2-313"
+title = "Item sheets and the open list: focus after an add and a rotation, and what TalkBack says"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "Findings A-04, A-05, A-09 and A-10 of the accessibility review on #1207. After an add the cursor moves to the name and a line says what was added; a rotation keeps the field with the cursor; the filtered-empty message is a live region; on a read-only list the update prompt scrolls away with the items. UI task: scripts/verify.sh --fast. Not tried: real TalkBack and a phone"
