@@ -10172,7 +10172,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-197.1", "M2-197.2", "MO-O24"]
-notes = "First part of the split of M2-197.3 (798 counted lines on m2/pin-menu-197-3). M2.md 8. OpenListViewModel says whether the open list is pinned and pins or unpins it, with OpenListAsks; the messages for pinned, unpinned and the limit of 500, en and da. Nothing calls setPinned yet. LIST-05.1, .2, .5, .7"
+notes = "First part of the split of M2-197.3 (798 counted lines on m2/pin-menu-197-3). M2.md 8. OpenListViewModel says whether the open list is pinned and pins or unpins it, with OpenListAsks; the messages for pinned, unpinned and the limit of 500, en and da. Nothing calls setPinned yet. LIST-05.1, .2, .7"
 
 [[task]]
 id = "M2-197.4"
@@ -10194,7 +10194,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-197.3", "M2-197.4", "MO-O24"]
-notes = "M2.md 8, wireframe 10. PinEntry in the menu of the open list, open_list_pin and open_list_unpin (en and da), OpenListScreen and OpenListRoute; a read-only list has Pin or Unpin alone (N14). PinListMenuTest, ReadOnlyOpenListScreenTest, NoOpCallbacks, and an androidTest step on the M2-57 harness (PinListTest, never run on an emulator yet): pin the last list, it is first in both orders, also after a restart. Take from m2/pin-menu-197-3 (keep that branch): 119db069 (tests), ba335d7e (implementation), and the xliff:g mark-up of 61855457. Goldens expected to change: ListMenuNoHousehold_*, ListMenuShared_*, OpenListReadOnly_*; recorded and committed last, as in M2-197.4. About 305 changed lines"
+notes = "M2.md 8, wireframe 10. PinEntry in the menu of the open list, open_list_pin and open_list_unpin (en and da), OpenListScreen and OpenListRoute; a read-only list has Pin or Unpin alone (N14). PinListMenuTest (its message tests are already in PinMessagesTest), ReadOnlyOpenListScreenTest, NoOpCallbacks, and an androidTest step on the M2-57 harness (PinListTest, never run on an emulator yet): pin the last list, it is first in both orders, also after a restart. Take from m2/pin-menu-197-3 (keep that branch): 119db069 (tests), ba335d7e (implementation), and the xliff:g mark-up of 61855457. Goldens expected to change: ListMenuNoHousehold_*, ListMenuShared_*, OpenListReadOnly_*; recorded and committed last, as in M2-197.4. About 305 changed lines"
 
 [[task]]
 id = "M1-287"

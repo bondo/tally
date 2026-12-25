@@ -215,13 +215,14 @@ class OpenListDispatcherTest {
     @Test
     fun theAppsModelWorksOnTheDefaultDispatcher() =
         runTest {
+            val pins = FakePinnedLists().apply { ids = setOf("l1") } // shows that the model got these pins
             val model =
                 OpenListViewModel(
                     items,
                     opened,
                     me,
                     details,
-                    OpenListAsks(UpdateRechecks(), FakePinnedLists()),
+                    OpenListAsks(UpdateRechecks(), pins),
                     AppDispatchers(default = background),
                 )
             val seen = states(model)
@@ -229,6 +230,7 @@ class OpenListDispatcherTest {
             seen.last() shouldBe OpenListUiState.Loading
             background.run()
             seen.names() shouldBe listOf("Brød", "Smør")
+            (seen.last() as OpenListUiState.Loaded).pinned shouldBe true
         }
 
     private companion object {

@@ -88,7 +88,7 @@ sealed interface OpenListUiState {
     ) : OpenListUiState
 }
 
-/** A message over the open list (M2-33): the Undo of a remove, or a SYNC-02 message. */
+/** A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05). */
 sealed interface OpenListNotice {
     /** [item] was removed from this phone: shown with Undo. */
     data class Removed(
@@ -335,7 +335,7 @@ class OpenListViewModel(
             val result = if (pinned) work.pins.pin(asked.id) else work.pins.unpin(asked.id)
             val said = result.notice(pinned)
             if (said == null || request.value != asked) return@launch
-            // A message of something lost is not replaced by it (SYNC-02).
+            // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
             info.update { if (it == null || it is OpenListNotice.OfPin) said else it }
         }
     }
