@@ -1695,6 +1695,8 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
 - **PR to merge** [#1517](https://github.com/bondo/tally/issues/1517): M2-289&#58; the orchestrator helpers get agent definitions with only the tools they need
+- **PR to merge** [#1527](https://github.com/bondo/tally/issues/1527): M2-219.2&#58; approve_facts.py proves test-first kind 2
+- **PR to merge** [#1545](https://github.com/bondo/tally/issues/1545): M6-05.1.9&#58; mypy --strict, step 2t (three modules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
