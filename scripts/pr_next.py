@@ -11,7 +11,8 @@ one of another PR, or a mix with an unknown one (M1-263.2).
 
 A `batch approval:` record for the PR's current head (`approvals`) on a ready, non-draft PR whose CI is not red is the merge line even while CI is
 pending or the file list or CI state is unknown (M1-271): with `--wait` merge_ready.py waits for a pending check and checks the rest
-itself. A record for an older head changes nothing.
+itself. A record for an older head counts in the same way when it stands (only update-branch merges of main followed, ORCHESTRATION 7.5 D2;
+M2-295.2), else it changes nothing. It skips no review step: a head that moved past the reviewed one is reviewed first.
 
 Usage:
   python3 -I scripts/pr_next.py next FACTS.json                 prints `NEXT: <step>` (M1-263.1: orch_wake.py prints these in its `## PR next` section)
@@ -25,7 +26,8 @@ round (null when the PR has no round comment: orch_wake.py reads all its comment
 (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
-approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
+approvals (`batch approval:` records naming the PR, oldest first: [{id, head, stands}], `stands` true when the PR head is `head` plus update-branch
+merges of main only by merge_ready.py's rule, false or absent when that is not shown), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
 batch-relative}: one per PR, 7.2.2), accepted
 (null, or the head an `accepted:` comment of the decider names: every finding above nit deferred, REVIEW.md Loop and cap item 3),
@@ -115,7 +117,10 @@ def _delta_step(f: dict[str, Any]) -> str:
 
 
 def _approved(f: dict[str, Any]) -> str | None:
-    return next((a["id"] for a in f["approvals"] if len(a["head"]) >= 7 and f["head"].startswith(a["head"])), None)
+    """The id of the batch approval record that covers the head: the one that names it, else the newest one that stands (D2)."""
+    records = [a for a in f["approvals"] if len(a["head"]) >= 7]
+    exact = next((a["id"] for a in records if f["head"].startswith(a["head"])), None)
+    return exact if exact is not None else next((a["id"] for a in reversed(records) if a.get("stands") is True), None)
 
 
 def _owner_step(f: dict[str, Any]) -> str | None:
@@ -254,7 +259,7 @@ def _behind(f: dict[str, Any]) -> str:
     n = f["number"]
     if f["holder"]:
         return f"NEXT: ask {f['holder']} (writer of the branch) to merge main into #{n} and push; then rerun orch_wake.py for the new head (MG4)"
-    record = _approved(f)  # only a record for the current head stands (R1-01)
+    record = _approved(f)  # only a record that covers the current head stands (R1-01)
     stands = f"; approval {record} stands for an update-branch merge of main (D2)" if record is not None else ""
     return f"NEXT: scripts/update-branch.sh {n} {f['head']}; the head moves, so rerun orch_wake.py and merge at the new head (MG4){stands}"
 
