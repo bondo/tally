@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3296" viewBox="0 0 880 3296" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 441/492; M3 Undo, redo and a log of changes 31/66; M4 Packing lists and trips 3/28; M5 Barcode scanning 0/0; M6 Release 61/65; MO Owner backlog 21/35), 17 PRs waiting, 50 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3296" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3296" viewBox="0 0 880 3296" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 443/494; M3 Undo, redo and a log of changes 32/68; M4 Packing lists and trips 3/28; M5 Barcode scanning 0/0; M6 Release 61/65; MO Owner backlog 21/35), 16 PRs waiting, 45 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3296" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 19:23 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 19:54 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 10. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -38,13 +38,13 @@
 <text x="262" y="458" class="fg">TalkBack on a device: what is heard after Change password ends in a field err…</text>
 <rect x="24" y="482" width="832" height="442" rx="6" class="card"/>
 <text x="40" y="506" class="fg h">M2 Inventory lists</text>
-<text x="840" y="506" class="fg" text-anchor="end">89%  441/492</text>
+<text x="840" y="506" class="fg" text-anchor="end">89%  443/494</text>
 <text x="840" y="524" class="info s" text-anchor="end">current</text>
 <text x="40" y="524" class="muted s">Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.</text>
 <rect x="40" y="536" width="640" height="8" rx="3" class="track"/>
 <rect x="40" y="536" width="573" height="8" rx="3" class="bar"/>
 <polyline points="40,564 43,567 48,560" class="tick mk-done"/>
-<text x="60" y="568" class="ok">441 done</text>
+<text x="60" y="568" class="ok">443 done</text>
 <polygon points="39,584 44,579 49,584 44,589" class="bad mk-owner"/>
 <text x="60" y="588" class="bad">owner to-do</text>
 <text x="180" y="588" class="fg h">M2-O2</text>
@@ -102,12 +102,12 @@
 <text x="60" y="912" class="muted">+39 more open tasks</text>
 <rect x="24" y="936" width="832" height="484" rx="6" class="card"/>
 <text x="40" y="960" class="fg h">M3 Undo, redo and a log of changes</text>
-<text x="840" y="960" class="fg" text-anchor="end">46%  31/66</text>
+<text x="840" y="960" class="fg" text-anchor="end">47%  32/68</text>
 <text x="40" y="978" class="muted s">Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.</text>
 <rect x="40" y="990" width="640" height="8" rx="3" class="track"/>
-<rect x="40" y="990" width="300" height="8" rx="3" class="bar"/>
+<rect x="40" y="990" width="301" height="8" rx="3" class="bar"/>
 <polyline points="40,1018 43,1021 48,1014" class="tick mk-done"/>
-<text x="60" y="1022" class="ok">31 done</text>
+<text x="60" y="1022" class="ok">32 done</text>
 <polygon points="39,1038 44,1033 49,1038 44,1043" class="bad mk-owner"/>
 <text x="60" y="1042" class="bad">owner to-do</text>
 <text x="180" y="1042" class="fg h">M3-O5</text>
@@ -123,49 +123,49 @@
 <text x="180" y="1110" class="fg h">M3-O7</text>
 <text x="262" y="1110" class="fg">R10 device notes for M3 (docs/reviews/README.md 3.5)</text>
 <text x="262" y="1124" class="muted s">waits on M3-18, M3-19.1, M3-24.7</text>
-<circle cx="44" cy="1140" r="4.5" class="ok mk-ready"/>
-<text x="60" y="1144" class="ok">ready</text>
+<rect x="40" y="1136" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1144" class="warn">blocked</text>
 <text x="180" y="1144" class="fg h">M3-05</text>
-<text x="262" y="1144" class="fg">UI, step 1: Undo and Redo on the open list</text>
-<polygon points="39,1164 49,1164 44,1155" class="info mk-progress"/>
-<text x="60" y="1164" class="info">in progress #1573</text>
-<text x="180" y="1164" class="fg h">M3-07</text>
-<text x="262" y="1164" class="fg">PLAN amendments from the M3 plan: history data model, rules rows, sync ru…</text>
-<rect x="40" y="1176" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1184" class="warn">blocked</text>
-<text x="180" y="1184" class="fg h">M3-08</text>
-<text x="262" y="1184" class="fg">Rules 1: a person&apos;s log, write and read entries</text>
-<text x="262" y="1198" class="muted s">waits on M3-07</text>
+<text x="262" y="1144" class="fg">UI, step 1: androidTest of Undo and Redo</text>
+<text x="262" y="1158" class="muted s">waits on M3-05.2</text>
+<circle cx="44" cy="1174" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1178" class="ok">ready</text>
+<text x="180" y="1178" class="fg h">M3-05.2</text>
+<text x="262" y="1178" class="fg">UI, step 1: Undo and Redo on the open list</text>
+<polygon points="39,1198 49,1198 44,1189" class="info mk-progress"/>
+<text x="60" y="1198" class="info">in progress #1573</text>
+<text x="180" y="1198" class="fg h">M3-07</text>
+<text x="262" y="1198" class="fg">PLAN amendments from the M3 plan: history data model, rules rows, sync ru…</text>
 <rect x="40" y="1210" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1218" class="warn">blocked</text>
-<text x="180" y="1218" class="fg h">M3-09</text>
-<text x="262" y="1218" class="fg">Rules 2: the logs when a list is shared, when someone goes and when it is d…</text>
-<text x="262" y="1232" class="muted s">waits on M3-08</text>
+<text x="180" y="1218" class="fg h">M3-08</text>
+<text x="262" y="1218" class="fg">Rules 1: a person&apos;s log, write and read entries</text>
+<text x="262" y="1232" class="muted s">waits on M3-07</text>
 <rect x="40" y="1244" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1252" class="warn">blocked</text>
-<text x="180" y="1252" class="fg h">M3-10</text>
-<text x="262" y="1252" class="fg">Rules 3: the fuzz model covers the history, and compat-1 runs on a list with…</text>
-<text x="262" y="1266" class="muted s">waits on M3-09</text>
-<polygon points="39,1286 49,1286 44,1277" class="info mk-progress"/>
-<text x="60" y="1286" class="info">in progress #1599</text>
-<text x="180" y="1286" class="fg h">M3-11.1.…</text>
-<text x="262" y="1286" class="fg">Domain: an other version that an Undo showed only in part, and an Undo or Red…</text>
-<rect x="40" y="1298" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1306" class="warn">blocked</text>
-<text x="180" y="1306" class="fg h">M3-11.1.3</text>
-<text x="262" y="1306" class="fg">Domain: a late Undo and a late Redo through a conflict</text>
-<text x="262" y="1320" class="muted s">waits on M3-11.1.1.1</text>
+<text x="180" y="1252" class="fg h">M3-09</text>
+<text x="262" y="1252" class="fg">Rules 2: the logs when a list is shared, when someone goes and when it is d…</text>
+<text x="262" y="1266" class="muted s">waits on M3-08</text>
+<rect x="40" y="1278" width="8" height="8" class="warn mk-blocked"/>
+<text x="60" y="1286" class="warn">blocked</text>
+<text x="180" y="1286" class="fg h">M3-10</text>
+<text x="262" y="1286" class="fg">Rules 3: the fuzz model covers the history, and compat-1 runs on a list with…</text>
+<text x="262" y="1300" class="muted s">waits on M3-09</text>
+<polygon points="39,1320 49,1320 44,1311" class="info mk-progress"/>
+<text x="60" y="1320" class="info">in progress #1599</text>
+<text x="180" y="1320" class="fg h">M3-11.1.…</text>
+<text x="262" y="1320" class="fg">Domain: an other version that an Undo showed only in part, and an Undo or Red…</text>
 <rect x="40" y="1332" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1340" class="warn">blocked</text>
-<text x="180" y="1340" class="fg h">M3-11.2</text>
-<text x="262" y="1340" class="fg">Domain: the several-phones simulation with undo and redo</text>
-<text x="262" y="1354" class="muted s">waits on M3-11.1.3</text>
+<text x="180" y="1340" class="fg h">M3-11.1.3</text>
+<text x="262" y="1340" class="fg">Domain: a late Undo and a late Redo through a conflict</text>
+<text x="262" y="1354" class="muted s">waits on M3-11.1.1.1</text>
 <rect x="40" y="1366" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1374" class="warn">blocked</text>
-<text x="180" y="1374" class="fg h">M3-12</text>
-<text x="262" y="1374" class="fg">Data: deleting a list clears its logs within a daily budget, sharing hides the…</text>
-<text x="262" y="1388" class="muted s">waits on M3-09</text>
-<text x="60" y="1408" class="muted">+23 more open tasks</text>
+<text x="180" y="1374" class="fg h">M3-11.2</text>
+<text x="262" y="1374" class="fg">Domain: the several-phones simulation with undo and redo</text>
+<text x="262" y="1388" class="muted s">waits on M3-11.1.3</text>
+<text x="60" y="1408" class="muted">+24 more open tasks</text>
 <rect x="24" y="1432" width="832" height="512" rx="6" class="card"/>
 <text x="40" y="1456" class="fg h">M4 Packing lists and trips</text>
 <text x="840" y="1456" class="fg" text-anchor="end">10%  3/28</text>
@@ -341,19 +341,19 @@
 <text x="856" y="2784" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2806" class="fg h">#1496</text>
 <text x="80" y="2806" class="fg">M2-213: one general message at the next start when chang…</text>
-<text x="856" y="2806" class="ok" text-anchor="end">CI passing</text>
+<text x="856" y="2806" class="warn" text-anchor="end">CI pending</text>
 <text x="24" y="2828" class="fg h">#1573</text>
 <text x="80" y="2828" class="fg">M3-07: the history in PLAN 3 to 3.3, and its queries tried…</text>
 <text x="856" y="2828" class="ok" text-anchor="end">CI passing</text>
 <text x="24" y="2850" class="fg h">#1578</text>
 <text x="80" y="2850" class="fg">M6-05.1.13: mypy --strict, step 2x (three modules)</text>
 <text x="856" y="2850" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2872" class="fg h">#1585</text>
-<text x="80" y="2872" class="fg">M3-05.1: the texts and buttons of Undo and Redo</text>
-<text x="856" y="2872" class="ok" text-anchor="end">CI passing</text>
-<text x="24" y="2894" class="muted">+9 more</text>
+<text x="24" y="2872" class="fg h">#1590</text>
+<text x="80" y="2872" class="fg">M2-128.4.2.2: what an open list shows of a refused new …</text>
+<text x="856" y="2872" class="warn" text-anchor="end">CI pending</text>
+<text x="24" y="2894" class="muted">+8 more</text>
 <text x="24" y="2928" class="fg h">BLOCKERS</text>
-<text x="856" y="2928" class="muted s" text-anchor="end">50 open</text>
+<text x="856" y="2928" class="muted s" text-anchor="end">45 open</text>
 <line x1="24" y1="2936" x2="856" y2="2936" class="rule"/>
 <text x="24" y="2960" class="bad">owner to-do</text>
 <text x="120" y="2960" class="fg h">#688</text>
@@ -409,5 +409,5 @@
 <text x="24" y="3246" class="info">PR to merge</text>
 <text x="120" y="3246" class="fg h">#1339</text>
 <text x="190" y="3246" class="fg">Bump hono from 4.13.17 to 4.13.28 in /firebase</text>
-<text x="24" y="3268" class="muted">+36 more</text>
+<text x="24" y="3268" class="muted">+31 more</text>
 </svg>
