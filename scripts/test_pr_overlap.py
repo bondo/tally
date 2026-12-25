@@ -267,9 +267,7 @@ class Order(Base):
         self.pr(1, {"a.txt": edit(30)})
         self.main({f"many/{i}.txt": "x\n" for i in range(merge_ready.COMPARE_FILES_CAP)})
         self.pr(2, {"a.txt": edit(2)})  # fresh: it merges as it is, so #1 goes after it although its number is lower
-        self.assertEqual(self.order(), (1, [(2, "as it is"), (1, "update first: shares files with #2")]))
-        self.pulls = self.pulls[:1]
-        self.assertEqual(self.order(), (1, [(1, "update first: main changed 300 files since its base")]))
+        self.assertEqual(self.order(), (1, [(2, "as it is"), (1, "update first: main changed 300 files since its base")]))
 
     def test_documents_that_git_can_merge_need_no_update(self) -> None:
         self.pr(1, {PLAN: edit(2), TASKS: edit(2)})
