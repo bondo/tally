@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 429/465 (92%) | 36 |
-| M3 | Undo, redo and a log of changes | 27/63 (42%) | 36 |
+| M3 | Undo, redo and a log of changes | 28/64 (43%) | 36 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 59/64 (92%) | 5 |
@@ -1011,7 +1011,7 @@ flowchart LR
     n35["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
     n36["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n37["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n38["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n38["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
     n36 --> n1
     n37 --> n1
     n3 --> n2
@@ -1077,7 +1077,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 27/63 done (42%), 36 open.
+**Progress:** 28/64 done (43%), 36 open.
 
 ### Tasks
 
@@ -1100,8 +1100,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-04.1.1 | Domain, step 1&#58; another person's removal that a later snapshot hides, and the random test that … | done | M3-04.1 | implementer |  |
 | M3-04.3 | Domain and fake, step 1&#58; the ItemSteps port, FakeItems and its contract tests | done | M3-04.1 | implementer |  |
 | M3-04.4 | Data, step 1&#58; undo and redo of my own changes since the list was opened | done | M3-04.3 | implementer |  |
-| M3-04.2 | Data, step 1&#58; refused writes and the snackbar's Undo in the undo history, a second phone, and a sh… | in progress | M3-04.4, M3-04.1.1 | implementer | [#1557](https://github.com/bondo/tally/issues/1557) |
-| M3-05 | UI, step 1&#58; Undo and Redo on the open list | blocked | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
+| M3-04.2 | Data, step 1&#58; refused writes and the snackbar's Undo in the undo history | done | M3-04.4, M3-04.1.1 | implementer |  |
+| M3-04.2.1 | Emulator tests, step 1&#58; undo and redo with a second phone, and across a share | ready | M3-04.2 | implementer |  |
+| M3-05 | UI, step 1&#58; Undo and Redo on the open list | ready | M3-04.2, M3-O4, M2-170, M2-170.1 | implementer |  |
 | M3-06 | Spike&#58; history logs in the rules, the call counts and the offline queue; ADR 0006 | done | none | implementer |  |
 | M3-06.1 | Spike, part 2&#58; the rules file and the script for the try on a real project | done | M3-06 | implementer |  |
 | M3-07 | PLAN amendments from the M3 plan&#58; history data model, rules rows, sync rules, read cost (docs) | ready | M3-O3, M3-O8 | implementer |  |
@@ -1142,7 +1143,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-06, M3-06.1, M3-07, M3-08, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-17.1 | implementer |  |
@@ -1156,8 +1157,8 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-04.2 Data, step 1: refused writes and the s… (in progress)"]:::progress
-    n4["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::blocked
+    n3["M3-04.2.1 Emulator tests, step 1: undo and redo … (ready)"]:::ready
+    n4["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ready
     n5["M3-07 PLAN amendments from the M3 plan: h… (ready)"]:::ready
     n6["M3-08 Rules 1: a person's log, write and rea… (blocked)"]:::blocked
     n7["M3-09 Rules 2: the logs when a list is share… (blocked)"]:::blocked
@@ -1197,7 +1198,6 @@ flowchart LR
     n19 --> n2
     n21 --> n2
     n31 --> n2
-    n3 --> n4
     n5 --> n6
     n6 --> n7
     n7 --> n8
@@ -1207,7 +1207,6 @@ flowchart LR
     n5 --> n13
     n8 --> n14
     n11 --> n14
-    n3 --> n15
     n12 --> n15
     n13 --> n15
     n14 --> n15
@@ -1277,7 +1276,6 @@ flowchart LR
     n34 --> n32
     n35 --> n32
     n37 --> n33
-    n3 --> n33
     n33 --> n34
     n20 --> n34
     n34 --> n35
@@ -1624,7 +1622,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 87 | 26 |
+| Class A | 90 | 24 |
 | Class B | 60 | 12 |
 | Class C | 77 | 106 |
 
