@@ -6,6 +6,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.Choreographer
 import android.view.MotionEvent
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -46,6 +47,8 @@ import dk.bjarkebjarke.tally.openlist.AddItemSheetActions
 import dk.bjarkebjarke.tally.openlist.AddItemSheetState
 import dk.bjarkebjarke.tally.openlist.ItemFieldsState
 import dk.bjarkebjarke.tally.openlist.ItemSheetText
+import dk.bjarkebjarke.tally.testing.android.keyboardFacts
+import dk.bjarkebjarke.tally.testing.android.keyboardLogSince
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -79,6 +82,8 @@ import kotlin.math.abs
  * Precondition, failing and never skipped: the soft keyboard shows (inset above 0 at the end). The emulator runner
  * turns animations off, so the setup turns the three scales to 1 and shows the soft keyboard with a hardware
  * keyboard attached, and the teardown restores all four.
+ * A warm-up that fails says why it can (M2-306, #1587): the window focus, the input method and window manager state
+ * and the keyboard's log.
  * No assertion counts frames (a slow CI emulator drops frames); the loop ends when the samples stop changing, which
  * is a stop condition and not an assertion.
  */
@@ -222,8 +227,14 @@ class AddItemSheetKeyboardTest {
         scenario: ActivityScenario<ComponentActivity>,
         warm: MutableState<Boolean>,
     ) {
-        scenario.onActivity { warm.value = true }
-        awaitHostKeyboard(scenario) { it > 0 }
+        val since = System.currentTimeMillis()
+        var focusAtStart = false
+        scenario.onActivity {
+            focusAtStart = it.hasWindowFocus()
+            warm.value = true
+        }
+        val facts = { keyboardReport(scenario, since, focusAtStart) }
+        awaitHostKeyboard(scenario, facts) { it > 0 }
         scenario.onActivity { activity ->
             WindowCompat
                 .getInsetsController(
@@ -232,12 +243,13 @@ class AddItemSheetKeyboardTest {
                 ).hide(WindowInsetsCompat.Type.ime())
             warm.value = false
         }
-        awaitHostKeyboard(scenario) { it == 0 }
+        awaitHostKeyboard(scenario, facts) { it == 0 }
         Thread.sleep(WARM_DOWN_MILLIS)
     }
 
     private fun awaitHostKeyboard(
         scenario: ActivityScenario<ComponentActivity>,
+        facts: () -> String,
         until: (Int) -> Boolean,
     ) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
@@ -247,7 +259,30 @@ class AddItemSheetKeyboardTest {
             if (until(inset)) return
             Thread.sleep(POLL_MILLIS)
         }
-        throw AssertionError("the warm-up keyboard did not reach the wanted state, inset $inset (precondition)")
+        throw AssertionError(
+            "the warm-up keyboard did not reach the wanted state, inset $inset (precondition)\n${facts()}",
+        )
+    }
+
+    /** M2-306 (#1587): read only when the warm-up failed. A failed read must not replace the failure. */
+    private fun keyboardReport(
+        scenario: ActivityScenario<ComponentActivity>,
+        since: Long,
+        focusAtStart: Boolean,
+    ): String {
+        var host = "not read"
+        runCatching {
+            scenario.onActivity { activity ->
+                val focused = activity.currentFocus
+                val input = activity.getSystemService(InputMethodManager::class.java)
+                host = "window focus when the field was added $focusAtStart, now ${activity.hasWindowFocus()}, " +
+                    "focused view ${focused?.javaClass?.simpleName}, " +
+                    "input method active on it ${focused != null && input.isActive(focused)}, " +
+                    "accepting text ${input.isAcceptingText}"
+            }
+        }.onFailure { host = "not read: ${it.message}" }
+        val read = { command: String -> runCatching { shell(command) }.getOrElse { "not read: ${it.message}" } }
+        return keyboardFacts(host, read("dumpsys input_method"), read("dumpsys window"), read(keyboardLogSince(since)))
     }
 
     private fun hostKeyboardInset(activity: ComponentActivity): Int =
