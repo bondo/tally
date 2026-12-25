@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MAX_REPEATS = 500  # per emulator
 BUDGET_S = 90 * 60  # no new repeat after this: the job's 120 minutes also hold the build, the boot and the upload
 RUN_S = 600  # one repeat that takes longer hangs
+EVIDENCE_S = 60  # per dump of a failure: a hung emulator must not use up the job
 PACKAGE = "dk.bjarkebjarke.tally"
 TEST = re.compile(rf"{re.escape(PACKAGE)}(\.[A-Za-z_]\w*)+#[A-Za-z_]\w*", re.ASCII)
 RUNNER = "androidx.test.runner.AndroidJUnitRunner"
@@ -127,7 +128,7 @@ def never_ran(output: str) -> bool:
 
 def _device_gone(adb: Adb) -> bool:
     try:
-        return adb(["get-state"], RUN_S)[0] != 0
+        return adb(["get-state"], EVIDENCE_S)[0] != 0
     except subprocess.TimeoutExpired:
         return True
 
@@ -142,7 +143,7 @@ def _evidence(adb: Adb, out: Path, output: bytes) -> None:
         ("window.txt", ["shell", "dumpsys", "window"]),
     ):
         try:
-            data = adb(args, RUN_S)[1]
+            data = adb(args, EVIDENCE_S)[1]
         except subprocess.TimeoutExpired:
             data = b"adb did not answer\n"
         (out / name).write_bytes(data)
