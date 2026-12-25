@@ -615,6 +615,21 @@ def stub(text=EMPTY, name=HOME + "Hold.kt", status="added"):
 
 
 class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
+    # trace: M2-219.2
+    def test_a_constructor_of_many_private_parameters_is_refused_at_once(self):  # R1-01 of #1527: two readings of each meant 2^40 paths
+        text = PKG + "class H(" + ", ".join(f"private val p{i}: Int" for i in range(40)) + ", val z: Int = 0)"
+        code = "import sys; sys.path[:0] = sys.argv[1:3]; import exempt_kinds as e\ntry: e.stub_names(sys.argv[3], sys.argv[4])\nexcept e.Unproven: sys.exit(3)"
+        paths = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent / "hooks")]
+        done = subprocess.run([sys.executable, "-I", "-c", code, *paths, HOME + "Hold.kt", text], timeout=30)
+        self.assertEqual(done.returncode, 3)
+        self.passes([*LIBRARY, stub(PKG + "class H(private val a: Int, internal var b: Int)")], NEXT, kind=2)
+
+    def test_a_catalog_that_cannot_be_read_is_refused(self):
+        for before in ("not = [toml", "libraries = 1\n"):
+            catalog = {**LIBRARY[1], "_before": before}
+            with self.subTest(before):
+                self.assertIn("cannot be parsed", self.fails([LIBRARY[0], catalog, LIBRARY[2], stub()], NEXT))
+
     def test_a_new_library_with_its_tests_and_empty_stubs_passes(self):
         for extra in ([], [file(METADATA, *SHA_LINES[:-1]), file(LICENCES, "+a:b:1.0 # why"), file("docs/a.md", "+x")]):
             with self.subTest(extra=extra):
@@ -699,10 +714,14 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             (HOME + "FooTest.kt", "modified"),
             (HOME + "Hold.java", "added"),
             (UNIT + "MovedTest.kt", "renamed"),
+            ("docs/old.md", "removed"),
         ):
             with self.subTest(name):
-                commit = [*LIBRARY, stub(), stub(PKG + "class A", name, status)] if name != HOME + "Hold.java" else [*LIBRARY, stub(name=name)]
-                self.fails(commit, NEXT)
+                extra = stub(PKG + "class A", name, status)
+                if status == "renamed":  # from a test too, so that only its status refuses it
+                    extra["previous_filename"] = UNIT + "OldTest.kt"
+                commit = [*LIBRARY, stub(), extra] if name != HOME + "Hold.java" else [*LIBRARY, stub(name=name)]
+                self.assertIn("by hand", self.fails(commit, NEXT))
 
     def test_anything_beside_the_library_its_tests_and_new_stubs_fails(self):
         for what, extra in (
