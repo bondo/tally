@@ -11,6 +11,10 @@ export const RUNS = 9000;
 export const SHARDS = 3;
 export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); // 50 ms a case
 
+// Two texts of the rules of My order that its mutants change: the get of the document, the pattern of its places.
+const GETS_ORDER = "followsList(get(listDoc(lid)).data);\n        allow create: if signedIn()\n";
+const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
+
 // The negative case (P17): each mutant weakens one condition of firestore.rules, so the rules
 // allow a case the model denies, which the fuzz must find. Measured again with M2-07's list
 // templates and M2-15's invite cap as rows of their own: seed 1 finds each within 3741 cases
@@ -54,9 +58,10 @@ export const TIMEOUT = 50 * Math.max(RUNS, Number(process.env.FUZZ_RUNS) || 0); 
 // seed 1 an empty text for a list 2678, an id with a _ 951, ids of 19 and 21 characters 510, two
 // ids in one entry 240, 501 ids 1.
 // M2-199's archived lists (three more variants): its mutant 254 on seed 1; of the older ones only M1-90's moved, 133 to 679.
+// M2-270.3's My order (ORDERS in fuzz.ts; an order beside one case in two): its 29 on seed 1 within 7038 (another
+// sort; then a start with places 5394, one while deleting 3424, the rest within 3004); of the older ones none
+// past the 8327 of the join batch, which did not move.
 // A new or renamed mutant has no number in fuzz-cases.json yet: `npm run renew-fuzz-cases` adds it.
-const GETS_ORDER = "followsList(get(listDoc(lid)).data);\n        allow create: if signedIn()\n";
-const PLACE = "'[0-9A-Za-z]{0,49}[1-9A-Za-z](,[0-9A-Za-z]{0,49}[1-9A-Za-z])*'";
 export const MUTANTS: [string, string, string][] = [
     ["Signed in without a verified email", "token.email_verified == true", "token != null"],
     [
@@ -478,7 +483,11 @@ export const MUTANTS: [string, string, string][] = [
     ],
     ["Places: 51 characters (K1)", PLACE, PLACE.replaceAll("{0,49}", "{0,50}")],
     ["Places: a 0 at the end (K1)", PLACE, PLACE.replaceAll("[1-9A-Za-z]", "[0-9A-Za-z]")],
-    ["Places: an empty one (K1)", PLACE, PLACE.replaceAll("[1-9A-Za-z]", "[1-9A-Za-z]?")],
+    [
+        "Places: an empty one (K1)",
+        PLACE,
+        "'([0-9A-Za-z]{0,49}[1-9A-Za-z])?(,([0-9A-Za-z]{0,49}[1-9A-Za-z])?)*'",
+    ],
     [
         "Order delete: the list not deleting (K19)",
         "return deleting(list) && followsList(list);",
@@ -488,6 +497,11 @@ export const MUTANTS: [string, string, string][] = [
         "Order delete: by anyone (K19)",
         "return deleting(list) && followsList(list);",
         "return deleting(list);",
+    ],
+    [
+        "Order delete: with the flag in the same batch (K19)",
+        "deletesOrder(get(listDoc(lid)).data)",
+        "deletesOrder(getAfter(listDoc(lid)).data)",
     ],
 ];
 

@@ -133,7 +133,7 @@ test("the model on My order: every variant, and the same by someone who cannot s
 });
 
 // Not vacuous (M2-270.3): the random batches hold a write of the order beside each of these, allowed and denied.
-// trace: M2-270.3 ITEM-08.12
+// trace: M2-270.3
 test("in a sample of the cases the order is written beside items, shares and deletes", () => {
     const met = new Set<string>();
     for (const c of fc.sample(cases, { seed: 1, numRuns: 9000 })) {
