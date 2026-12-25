@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 396/451 (87%) | 55 |
+| M2 | Inventory lists | 397/452 (87%) | 55 |
 | M3 | Undo, redo and a log of changes | 18/60 (30%) | 42 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 396/451 done (87%), 55 open.
+**Progress:** 397/452 done (87%), 55 open.
 
 ### Tasks
 
@@ -860,6 +860,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-146 | Rules follow-ups&#58; Create item takes only an auto-id (#996); the fuzz of the Undo adders and the a… | done | M2-17 | implementer |  |
 | M2-126 | The startup job prints its figures table in the job log | done | none | implementer |  |
 | M2-166 | Fix the cause of the flaky ReregisteredUntilFirstTest (#1293) | done | none | implementer |  |
+| M2-297 | M2-FU batch&#58; merge_ready.py re-checks the task-row, round and golden-note facts of a low-risk r… | done | none | implementer |  |
 | M2-287 | Tooling&#58; sessions start without the tools that no Tally role uses | parked | none | implementer | [#1512](https://github.com/bondo/tally/issues/1512) |
 | M2-237 | Tooling&#58; the orchestrator's context fills more slowly | done | M2-237.1, M2-237.2 | implementer |  |
 | M2-237.1 | Tooling&#58; worker spawn prompts of a few lines | done | none | implementer |  |
@@ -914,7 +915,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4 | Domain&#58; what is denied behind a refused new list is held and given back once the list is there (… | done | M2-128.2 | implementer |  |
 | M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | done | M2-128.4.1 | implementer |  |
-| M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | ready | M2-128.4.2 | implementer |  |
+| M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | in progress | M2-128.4.2 | implementer | [#1528](https://github.com/bondo/tally/issues/1528) |
 | M2-128.4.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be changed, while the list … | ready | M2-128.4.2 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
@@ -1004,7 +1005,7 @@ flowchart LR
     n42["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n43["M2-288 Tooling: from review round 2 on, the … (parked)"]:::parked
     n44["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n45["M2-128.4.2.1 Tests: the app's own screens leave a n… (ready)"]:::ready
+    n45["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
     n46["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
     n47["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
     n48["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
@@ -1155,7 +1156,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-23 | A monthly look at the stored size (docs) | blocked | M3-15.1 | process |  |
 | M3-O9 | Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08 | owner to-do | M3-24.1 | owner |  |
 | M3-24 | Plan&#58; a screen with the log of changes of a list (docs) | done | M3-01 | planner |  |
-| M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | ready | M3-24.8 | planner |  |
+| M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | in progress | M3-24.8 | planner | [#1529](https://github.com/bondo/tally/issues/1529) |
 | M3-24.2 | Domain&#58; the changes of several people in one order, a page at a time | ready | M3-24.8 | implementer |  |
 | M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | blocked | M3-24.2, M3-O9 | implementer |  |
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
@@ -1206,7 +1207,7 @@ flowchart LR
     n27["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n28["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n29["M3-O9 Approve the wireframes and texts of t… (owner to-do)"]:::owner
-    n30["M3-24.1 Wireframes, flow and texts for the l… (ready)"]:::ready
+    n30["M3-24.1 Wireframes, flow and texts for the l… (in progress)"]:::progress
     n31["M3-24.2 Domain: the changes of several people … (ready)"]:::ready
     n32["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
     n33["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
@@ -1657,7 +1658,7 @@ flowchart LR
 |---|---|---|
 | Class A | 76 | 27 |
 | Class B | 44 | 9 |
-| Class C | 70 | 98 |
+| Class C | 71 | 98 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
@@ -1696,7 +1697,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
-- **PR to merge** [#1513](https://github.com/bondo/tally/issues/1513): M2-297&#58; merge_ready re-checks the facts behind a low-risk record (#897)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
