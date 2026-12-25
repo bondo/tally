@@ -370,6 +370,7 @@ class OpenHistoryTest :
             phone.history.seen { emptyList() }
             phone.history.denied(undo)
             phone.undo() shouldBe listOf(step)
+            phone.history.removal(MILK) shouldBe step // so its snackbar's Undo still brings the item back
             phone.history.plan(step, null, null, 0) shouldBe StepPlan.ChangedSince
         }
 
