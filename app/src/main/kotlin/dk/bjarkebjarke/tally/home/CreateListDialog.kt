@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -83,6 +84,7 @@ internal fun CreateListDialog(
         focus.requestFocus()
         onDispose {}
     }
+    val error = draft.error?.let { stringResource(it.text()) }
     AlertDialog(
         onDismissRequest = actions.onCancel,
         modifier = Modifier.testTag(CREATE_LIST_DIALOG_TAG),
@@ -92,10 +94,10 @@ internal fun CreateListDialog(
                 OutlinedTextField(
                     draft.name,
                     actions.onName,
-                    Modifier.fillMaxWidth().focusRequester(focus),
+                    Modifier.fillMaxWidth().focusRequester(focus).semantics { error?.let { error(it) } },
                     label = { Text(stringResource(R.string.new_list_name)) },
                     isError = draft.error != null,
-                    supportingText = draft.error?.let { { Text(stringResource(it.text())) } },
+                    supportingText = error?.let { { Text(it) } },
                     singleLine = true,
                     keyboardOptions =
                         KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
