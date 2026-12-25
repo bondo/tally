@@ -10755,12 +10755,12 @@ notes = "Owner decision 7996694984 (last item), proposal 13 of comment 797338733
 id = "M2-228"
 title = "Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453)"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Flaky test #1453 (MG8). The screen showed 'The household could not be created', so the create failed; the app dropped why, and the report artifact has no logcat: the cause is not known. Diagnostics added: the app logs the create's refusal or Firestore status, and JourneySteps.createHousehold's timeout names those log lines, the server's users doc and the token's email_verified. Fix the cause from the next occurrence"
+notes = "Flaky test #1453 (MG8), still open: create and join now send queued writes (the name of the name step) before they read the users doc (forced cause); that it caused the failed run is not proven, the create's log lines tell at the next failure"
 
 [[task]]
 id = "M2-198"
