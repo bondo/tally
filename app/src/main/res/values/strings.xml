@@ -286,6 +286,7 @@
     <string name="lists_private">Private</string>
     <string name="lists_shared">Shared</string>
     <string name="lists_read_only">Read-only</string>
+    <string name="lists_pinned">Pinned</string>
     <!-- Under a list's name; %1$s is the member who shared it. -->
     <string name="lists_shared_by">Shared by <xliff:g id="member_name" example="Anna">%1$s</xliff:g></string>
     <string name="new_list_title">New list</string>
@@ -341,6 +342,14 @@
     <string name="item_sheet_add">Add</string>
     <!-- Screen reader label of the menu button on an open list. -->
     <string name="open_list_menu">List menu</string>
+    <string name="open_list_pin">Pin list</string>
+    <string name="open_list_unpin">Unpin list</string>
+    <string name="open_list_pinned">List pinned</string>
+    <string name="open_list_unpinned">List unpinned</string>
+    <plurals name="open_list_pins_full">
+        <item quantity="one">You cannot pin more than %1$d list</item>
+        <item quantity="other">You cannot pin more than %1$d lists</item>
+    </plurals>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>

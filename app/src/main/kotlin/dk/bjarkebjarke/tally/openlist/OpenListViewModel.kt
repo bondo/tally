@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRows
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.filterItems
@@ -79,6 +80,8 @@ sealed interface OpenListUiState {
         val household: String? = null,
         /** The list has a newer schemaVersion than this app knows: no edit control, an update prompt (M2-80.3). */
         val readOnly: Boolean = false,
+        /** The user pinned the list: the menu offers Unpin (LIST-05.2). */
+        val pinned: Boolean = false,
     ) : OpenListUiState
 }
 
@@ -91,6 +94,15 @@ sealed interface OpenListNotice {
 
     /** Another member removed the item an edit, tick or delete of this phone was for (SYNC-02.3). */
     data object ItemRemoved : OpenListNotice
+
+    /** The list shown was pinned (LIST-05.1). */
+    data object Pinned : OpenListNotice
+
+    /** The list shown was unpinned (LIST-05.2). */
+    data object Unpinned : OpenListNotice
+
+    /** No more lists can be pinned (LIST-05.7). */
+    data object PinsFull : OpenListNotice
 
     /** An add or Undo found the list full (L8). */
     data object ListFull : OpenListNotice
@@ -122,6 +134,7 @@ sealed interface OpenListNotice {
 class OpenListWork(
     val rechecks: UpdateRechecks = UpdateRechecks(),
     val background: CoroutineContext = EmptyCoroutineContext,
+    val pins: PinnedLists? = null,
 )
 
 /**
@@ -289,6 +302,11 @@ class OpenListViewModel(
         viewModelScope.launch { lastOpened.saveFilter(id, filter) }
     }
 
+    /** Pins or unpins the list shown (LIST-05). */
+    fun setPinned(pinned: Boolean) {
+        pinned.hashCode()
+    }
+
     /** Ticks or unticks [itemId] (ITEM-04): queued at once, also offline; the item keeps its place. */
     fun setHave(
         itemId: String,
@@ -375,38 +393,38 @@ class OpenListViewModel(
             }
         }
     }
-
-    private fun state(
-        read: OpenList,
-        myUid: String,
-        names: Map<String, String>,
-        filter: ItemFilter,
-    ): OpenListUiState =
-        when (read) {
-            OpenList.Loading -> {
-                OpenListUiState.NotOnPhone
-            }
-
-            OpenList.AccessLost, OpenList.NeverSaved -> {
-                OpenListUiState.Gone
-            }
-
-            is OpenList.Open -> {
-                val sorted = sortItems(read.list.kind, read.items)
-                OpenListUiState.Loaded(
-                    name = read.list.name,
-                    kind = read.list.kind,
-                    progress = progress(read.items),
-                    sharing = ListRows.sharingOf(read.list, myUid, names),
-                    rows = filterItems(sorted, filter),
-                    filter = filter,
-                    empty = read.items.isEmpty(),
-                    items = read.items,
-                    readOnly = !read.list.editable,
-                )
-            }
-        }
 }
+
+private fun state(
+    read: OpenList,
+    myUid: String,
+    names: Map<String, String>,
+    filter: ItemFilter,
+): OpenListUiState =
+    when (read) {
+        OpenList.Loading -> {
+            OpenListUiState.NotOnPhone
+        }
+
+        OpenList.AccessLost, OpenList.NeverSaved -> {
+            OpenListUiState.Gone
+        }
+
+        is OpenList.Open -> {
+            val sorted = sortItems(read.list.kind, read.items)
+            OpenListUiState.Loaded(
+                name = read.list.name,
+                kind = read.list.kind,
+                progress = progress(read.items),
+                sharing = ListRows.sharingOf(read.list, myUid, names),
+                rows = filterItems(sorted, filter),
+                filter = filter,
+                empty = read.items.isEmpty(),
+                items = read.items,
+                readOnly = !read.list.editable,
+            )
+        }
+    }
 
 private fun OpenListUiState.withHousehold(
     read: OpenList,

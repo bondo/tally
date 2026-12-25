@@ -239,6 +239,7 @@
     <string name="lists_private">Privat</string>
     <string name="lists_shared">Delt</string>
     <string name="lists_read_only">Skrivebeskyttet</string>
+    <string name="lists_pinned">Fastgjort</string>
     <string name="lists_shared_by">Delt af %1$s</string>
     <string name="new_list_title">Ny liste</string>
     <string name="new_list_name">Listens navn</string>
@@ -282,6 +283,14 @@
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
     <string name="open_list_menu">Listemenu</string>
+    <string name="open_list_pin">Fastgør liste</string>
+    <string name="open_list_unpin">Frigør liste</string>
+    <string name="open_list_pinned">Listen er fastgjort</string>
+    <string name="open_list_unpinned">Listen er frigjort</string>
+    <plurals name="open_list_pins_full">
+        <item quantity="one">Du kan højst fastgøre %1$d liste</item>
+        <item quantity="other">Du kan højst fastgøre %1$d lister</item>
+    </plurals>
     <string name="open_list_rename">Omdøb liste</string>
     <string name="rename_list_confirm">Omdøb</string>
     <string name="open_list_delete">Slet liste</string>
