@@ -443,5 +443,45 @@ class StaleFuzzCases(VerifyCheckout):
                 self.assertNotIn("Renew them", out)
 
 
+class TaskFileSizeWarning(VerifyCheckout):
+    """M2-303.1: the tasks-validate step shows the warnings of tasks.py (the task file is near the size guard) also when it passes."""
+
+    WARNINGS = ["warning: docs/tasks.toml is 950001 bytes", "warning: longest notes of done rows: M0-01 (100 bytes)"]
+
+    def output(self, lines: list[str], status: int = 0) -> str:
+        stub = f"import sys\nprint('ok: 2 tasks')\nfor line in {lines!r}:\n    print(line, file=sys.stderr)\nsys.exit({status})\n"
+        self.write("scripts/tasks.py", stub)
+        out, _ = self.start(STUB_SLEEP="0").communicate(timeout=300)
+        return out
+
+    def after_validate(self, out: str) -> tuple[str, list[str]]:
+        """The result word of the tasks-validate step and the indented lines under its line, without that indent."""
+        lines = out.splitlines()
+        at = [i for i, line in enumerate(lines) if re.match(r"^(ok|FAIL) +tasks-validate ", line)]
+        self.assertEqual(len(at), 1, out)
+        below = []
+        for line in lines[at[0] + 1 :]:
+            if not line.startswith("      "):
+                break
+            below.append(line[6:])
+        return lines[at[0]].split()[0], below
+
+    def test_a_passing_step_shows_the_warning_lines_and_no_other(self) -> None:
+        # trace: M2-303.1
+        out = self.output(["a note: warning: not a warning line", *self.WARNINGS])
+        self.assertEqual(self.after_validate(out), ("ok", self.WARNINGS), out)
+
+    def test_a_passing_step_without_a_warning_shows_nothing(self) -> None:
+        # trace: M2-303.1
+        out = self.output(["something else"])
+        self.assertEqual(self.after_validate(out), ("ok", []), out)
+
+    def test_a_failing_step_shows_its_details_once(self) -> None:
+        # trace: M2-303.1
+        out = self.output(["error: broken", self.WARNINGS[0]], status=1)
+        self.assertEqual(self.after_validate(out)[0], "FAIL", out)
+        self.assertEqual(out.count(self.WARNINGS[0]), 1, out)
+
+
 if __name__ == "__main__":
     unittest.main()
