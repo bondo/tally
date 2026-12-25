@@ -223,8 +223,10 @@ class LostAfterRestartTest :
                     store.changes = listOf(QueuedChange("earlier/1", "l", "i", Wanted()))
                     val slow =
                         object : QueuedChangeStore by store {
+                            var writing = 5L // the first write is the slow one
+
                             override suspend fun update(change: (List<QueuedChange>) -> List<QueuedChange>): Boolean {
-                                delay(1)
+                                delay(writing.also { writing = 1 })
                                 return store.update(change)
                             }
                         }
@@ -238,7 +240,7 @@ class LostAfterRestartTest :
                     if (end == "an end after it") scope.cancel()
                     left.await().map { it.id } shouldBe listOf("earlier/1")
                     cleared.await() shouldBe true
-                    delay(1) // a change that did not go first would be written by now
+                    delay(5) // a change that did not go first would be written by now
                     store.changes shouldBe emptyList()
                 }
             }
