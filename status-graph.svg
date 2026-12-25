@@ -21,7 +21,7 @@
 <path d="M162 673 H166 V688 H1323 V710 H1334" class="edge s4" data-from="M2-207.4" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M162 641 H166 V656 H1322 V708 H1334" class="edge s1" data-from="M2-213" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M162 889 H166 V872 H1321 V724 H1334" class="edge s5" data-from="M2-219.1.2" data-to="M2-FU" marker-end="url(#ah5)"/>
-<path d="M162 921 H166 V904 H1322 V726 H1334" class="edge s1" data-from="M2-219.2" data-to="M2-FU" marker-end="url(#ah1)"/>
+<path d="M162 921 H166 V904 H1322 V726 H1334" class="edge s1" data-from="M2-219.2.1" data-to="M2-FU" marker-end="url(#ah1)"/>
 <path d="M162 761 H166 V744 H1317 V716 H1334" class="edge s2" data-from="M2-228" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M162 609 H166 V624 H1321 V706 H1334" class="edge s5" data-from="M2-242.1" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M308 330 H324" class="edge s3" data-from="M2-260" data-to="M2-260.1" marker-end="url(#ah3)"/>
@@ -155,7 +155,7 @@
 <path d="M1025 1339 H1031 V1262 H1040" class="edge s3 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac3)"/>
 <path d="M162 1222 H179" class="edge s5 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac5)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 410/458 done, 48 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 411/459 done, 48 open</text>
 <text x="34" y="1158" class="fg h">M3 Undo, redo and a log of changes: 22/63 done, 41 open</text>
 <text x="34" y="1414" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1626" class="fg h">M6 Release: 56/61 done, 5 open</text>
@@ -209,7 +209,7 @@
 <g data-id="M2-199.3" data-state="blocked"><title>M2-199.3: UI: Archive, the Archived row with its screen, and Bring back (blocked)</title><rect x="325" y="1036" width="128" height="24" rx="4" class="nd-blocked"/><rect x="331" y="1044" width="8" height="8" class="warn mk-blocked"/><text x="345" y="1053" class="fg n">M2-199.3</text></g>
 <g data-id="M2-99.1" data-state="ready"><title>M2-99.1: Fix the cause of the flaky SignUpSmokeTest same-account timeout (#1031) from the androidTests r… (ready)</title><rect x="34" y="844" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="856" r="4.5" class="ok mk-ready"/><text x="54" y="861" class="fg n">M2-99.1</text></g>
 <g data-id="M2-219.1.2" data-state="ready"><title>M2-219.1.2: Tooling: approve_facts.py proves test-first kind 3 with the deleted tests (ready)</title><rect x="34" y="876" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="888" r="4.5" class="ok mk-ready"/><text x="54" y="893" class="fg n">M2-219.1.2</text></g>
-<g data-id="M2-219.2" data-state="review"><title>M2-219.2: Tooling: approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 (in progress)</title><rect x="34" y="908" width="128" height="24" rx="4" class="nd-review"/><polygon points="39,924 49,924 44,915" class="info mk-progress"/><text x="54" y="925" class="fg n">M2-219.2</text></g>
+<g data-id="M2-219.2.1" data-state="ready"><title>M2-219.2.1: Tooling: approve_facts.py closes the gaps of test-first kind 1 (ready)</title><rect x="34" y="908" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="920" r="4.5" class="ok mk-ready"/><text x="54" y="925" class="fg n">M2-219.2.1</text></g>
 <g data-id="M3-O5" data-state="owner"><title>M3-O5: One console setting: stop indexing the history fields Tally never searches (owner to-do)</title><rect x="468" y="1210" width="128" height="24" rx="4" class="nd-owner"/><polygon points="473,1222 478,1217 483,1222 478,1227" class="bad mk-owner"/><text x="488" y="1227" class="fg n">M3-O5</text></g>
 <g data-id="M3-O6" data-state="owner"><title>M3-O6: Raise the minimum app version to the build that can share and delete lists with a history (owner to-do)</title><rect x="897" y="1326" width="128" height="24" rx="4" class="nd-owner"/><polygon points="902,1338 907,1333 912,1338 907,1343" class="bad mk-owner"/><text x="917" y="1343" class="fg n">M3-O6</text></g>
 <g data-id="M3-O7" data-state="owner"><title>M3-O7: R10 device notes for M3 (docs/reviews/README.md 3.5) (owner to-do)</title><rect x="1766" y="1286" width="128" height="24" rx="4" class="nd-owner"/><polygon points="1771,1298 1776,1293 1781,1298 1776,1303" class="bad mk-owner"/><text x="1786" y="1303" class="fg n">M3-O7</text></g>
@@ -317,5 +317,5 @@
 <text x="24" y="2190" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2210" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2230" class="muted s">85 transitive arrows hidden.</text>
-<text x="24" y="2250" class="muted s">Also not drawn: 700 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2250" class="muted s">Also not drawn: 701 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

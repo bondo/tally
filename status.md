@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 410/458 (89%) | 48 |
+| M2 | Inventory lists | 411/459 (89%) | 48 |
 | M3 | Undo, redo and a log of changes | 22/63 (34%) | 41 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 410/458 done (89%), 48 open.
+**Progress:** 411/459 done (89%), 48 open.
 
 ### Tasks
 
@@ -958,7 +958,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
 | M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 for deleted code files | done | M2-219.1 | implementer |  |
 | M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | ready | M2-219.1.1 | implementer |  |
-| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | in progress | M2-219.1.1 | implementer | [#1527](https://github.com/bondo/tally/issues/1527) |
+| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 | done | M2-219.1.1 | implementer |  |
+| M2-219.2.1 | Tooling&#58; approve_facts.py closes the gaps of test-first kind 1 | ready | M2-219.2 | implementer |  |
 
 ### Open tasks and what blocks them
 
@@ -1013,7 +1014,7 @@ flowchart LR
     n44["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n45["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n46["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n47["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n47["M2-219.2.1 Tooling: approve_facts.py closes the ga… (ready)"]:::ready
     n48["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n49["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n50["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
@@ -1655,7 +1656,7 @@ flowchart LR
 |---|---|---|
 | Class A | 80 | 30 |
 | Class B | 51 | 12 |
-| Class C | 71 | 102 |
+| Class C | 72 | 102 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
@@ -1694,8 +1695,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
-- **PR to merge** [#1517](https://github.com/bondo/tally/issues/1517): M2-289&#58; the orchestrator helpers get agent definitions with only the tools they need
-- **PR to merge** [#1527](https://github.com/bondo/tally/issues/1527): M2-219.2&#58; approve_facts.py proves test-first kind 2
 - **PR to merge** [#1545](https://github.com/bondo/tally/issues/1545): M6-05.1.9&#58; mypy --strict, step 2t (three modules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
