@@ -467,13 +467,22 @@ describe("The years in an anonymise", () => {
 
     // A double that was stored before the check may stay, or an account deletion (AUTH-04) would be
     // denied by a year someone else spoiled; the item's other year stays whole.
-    test("a year already stored as a double blocks no anonymise; the other stays whole", async () => {
-        await seed({ [itemDoc(LID)]: { ...stored(CAROL), ...YEARS } });
-        expect(await patch("owner", { releaseYear: double(FIRST) })).toBe(200);
-        const other = { reReleaseYear: double(SECOND) };
-        expect(await patch(token(CAROL), { ...BOTH, ...other })).toBe(403);
-        await h.verifiedOnly(c(CAROL), (db) =>
-            db.doc(itemDoc(LID)).update({ createdBy: null, updatedBy: null }),
-        );
+    test.each([
+        ["releaseYear", FIRST, "reReleaseYear", SECOND],
+        ["reReleaseYear", SECOND, "releaseYear", FIRST],
+    ])("a %s of %i stored as a double blocks no anonymise; %s stays whole", async (...row) => {
+        const [spoiled, year, other, whole] = row;
+        const item = { ...stored(CAROL), ...YEARS };
+        const app = (db: h.Db) => db.doc(itemDoc(LID)).update({ createdBy: null, updatedBy: null });
+        await seed({ [itemDoc(LID)]: item });
+        // The stored year is a double: resent as one it passes, as a whole year's would not.
+        expect(await patch(token(CAROL), { [spoiled]: double(year) })).toBe(403);
+        expect(await patch("owner", { [spoiled]: double(year) })).toBe(200);
+        expect(await patch(token(CAROL), { [spoiled]: double(year) })).toBe(200);
+        expect(await patch(token(CAROL), { ...BOTH, [other]: double(whole) })).toBe(403);
+        await h.verifiedOnly(c(CAROL), app);
+        // Resent as a whole number it is one again, and then stays one.
+        expect(await patch(token(CAROL), { [spoiled]: int(year) })).toBe(200);
+        expect(await patch(token(CAROL), { [spoiled]: double(year) })).toBe(403);
     });
 });
