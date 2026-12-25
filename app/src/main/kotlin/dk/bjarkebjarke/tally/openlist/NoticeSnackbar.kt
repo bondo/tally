@@ -49,8 +49,8 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.home_item_removed_from, notice.item, notice.list)
             }
 
-            is OpenListNotice.OfPin -> {
-                pinText(notice)
+            is OpenListNotice.Here -> {
+                hereText(notice)
             }
 
             OpenListNotice.ListFull -> {
@@ -93,6 +93,14 @@ internal fun NoticeSnackbar(
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun hereText(notice: OpenListNotice.Here): String? =
+    when (notice) {
+        is OpenListNotice.OfPin -> pinText(notice)
+        is OpenListNotice.Stepped -> stepText(notice)
+    }
 
 @Composable
 @ReadOnlyComposable

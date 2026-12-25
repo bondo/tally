@@ -287,6 +287,7 @@
     <string name="lists_shared">Shared</string>
     <string name="lists_read_only">Read-only</string>
     <string name="lists_pinned">Pinned</string>
+    <string name="lists_partial">Some lists could not be loaded</string>
     <!-- Under a list's name; %1$s is the member who shared it. -->
     <string name="lists_shared_by">Shared by <xliff:g id="member_name" example="Anna">%1$s</xliff:g></string>
     <string name="new_list_title">New list</string>
@@ -382,6 +383,21 @@
     <!-- Short message at the bottom with an Undo button; %1$s is the item's name. -->
     <string name="open_list_item_removed">“<xliff:g id="item_name" example="Volume 3">%1$s</xliff:g>” removed</string>
     <string name="open_list_undo">Undo</string>
+    <string name="open_list_redo">Redo</string>
+    <string name="open_list_undone_added">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” added</string>
+    <string name="open_list_is_back">“<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” is back</string>
+    <string name="open_list_undone_ticked">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” ticked</string>
+    <string name="open_list_undone_unticked">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” unticked</string>
+    <string name="open_list_undone_renamed">Undone: “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="open_list_undone_changed">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
+    <string name="open_list_redone_added">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” added</string>
+    <string name="open_list_redone_removed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” removed</string>
+    <string name="open_list_redone_ticked">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” ticked</string>
+    <string name="open_list_redone_unticked">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” unticked</string>
+    <string name="open_list_redone_renamed">Redone: “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="open_list_redone_changed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
+    <string name="open_list_not_undone">Not undone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
+    <string name="open_list_not_redone">Not redone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
     <string name="open_list_item_gone">This item was removed</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></string>
