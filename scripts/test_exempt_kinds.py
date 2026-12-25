@@ -686,6 +686,13 @@ class NewLibrary(Case):  # kind 2; case #1418 commit c127fa9
             with self.subTest(text):
                 self.assertIn("by hand", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
 
+    def test_a_stub_file_with_a_hidden_line_break_fails(self):  # R2-01 of #1527: Kotlin ends the comment at a lone `\r`, so `ran` is code
+        for end in ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029", "\0"):
+            for text in (f"// note{end}val ran = go()\nfun hold() {{}}", f"/* note{end}*/\nfun hold() {{}}", f'fun hold() {{ TODO("a{end}b") }}'):
+                with self.subTest(repr(text)):
+                    self.assertIn("unprintable", self.fails([*LIBRARY, stub(PKG + text)], NEXT))
+        self.passes([*LIBRARY, stub(PKG + "// note: æ\nfun hold() {\n\tTODO()\n}\n")], NEXT, kind=2)
+
     def test_a_stub_in_another_package_than_the_apps_folder_fails(self):  # it could take a library class's place
         for name, text in (
             (HOME + "Hold.kt", "package okhttp3.internal\nclass Util"),
