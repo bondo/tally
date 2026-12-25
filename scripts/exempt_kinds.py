@@ -1,8 +1,9 @@
 """The kinds of commit that need no failing test first (ORCHESTRATION §2.0, M2-219), proven from a diff; approve_facts.py calls it.
 It fails closed: what it cannot prove raises Unproven, and an approver may then apply the rule by hand.
 Kind 1: only version, lock, checksum and licence-list values differ.
+Kind 3: whole Kotlin or Python code files are deleted and no file left mentions a name they declared. A deleted test stays by hand (M2-219.1.2).
 Kind 4: Kotlin and Python files with the same code, and the same comments that a tool may read, before and after.
-Kind 2 comes with M2-219.2, kind 3 with M2-219.1.1.
+Kind 2 comes with M2-219.2.
 """
 
 from __future__ import annotations
@@ -10,14 +11,18 @@ from __future__ import annotations
 import ast
 import io
 import json
+import os
 import re
+import subprocess
 import tokenize
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 File = Mapping[str, Any]  # one entry of the commits or PR files API
 Read = Callable[[str, bool], str]  # (path, after) -> the file's text before or after the change
+Search = Callable[[Sequence[str]], Sequence[str]]  # names -> the files left that mention one of them
 
 FILE_LIMIT = 300  # one page of a commit's files; a list this long may be cut off
 CATALOG, METADATA = "gradle/libs.versions.toml", "gradle/verification-metadata.xml"
@@ -38,7 +43,18 @@ DIRECTIVE_RE = re.compile(
     r"^(?:#|//|/\*)[\s*-]*(?:[\w-]+:|[A-Z]{3,}-|!)|coding[=:]|@formatter|justified:|gitleaks:allow|trace:"
     r"|(?i:\bno(?:qa|sec|lint|inspection)\b|\b(?:fmt|isort|ruff|mypy|pragma|shellcheck|ktlint)\b)"
 )
-TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that it is never taken for a space or a line break
+READ_BY_FOLDER = {"fixtures", "fixture", "testdata"}  # a gate or a test reads what is in such a folder by path or glob
+PLAIN_ANNOTATIONS = ("Composable", "Deprecated", "JvmInline", "OptIn", "Suppress")  # Kotlin annotations that register nothing
+DECLARING = ("class", "object", "interface", "fun", "val", "var", "typealias")
+OPENING, CLOSING = ("{", "(", "[", "${"), ("}", ")", "]")
+WORDS = re.compile(r"\w+").findall
+MODIFIERS = tuple(
+    WORDS(
+        "private internal public protected override open final abstract sealed data enum value inline suspend tailrec infix external const "
+        "lateinit expect actual annotation inner companion operator"
+    )
+)
+TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a space, a line break or a "{" in it is not read as code
 
 
 class Unproven(Exception):
@@ -234,7 +250,98 @@ def text_only(path: str, before: str, after: str) -> None:
         raise Unproven(f"{path} changes or moves a comment that a tool may read")
 
 
-def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read) -> str:
+def kotlin_declarations(path: str, text: str) -> set[str]:
+    """The top-level names of a Kotlin file that another file could use. Unproven when something in it can be used without its name."""
+    code = [t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")]
+    spaced = kotlin_tokens(text)[0]
+    for i, token in enumerate(spaced):
+        label = i > 0 and re.fullmatch(r"\w+", spaced[i - 1])  # return@forEach, this@Old: no space before the "@"
+        if token == "@" and not label and "".join(spaced[i + 1 : i + 2]) not in PLAIN_ANNOTATIONS:
+            raise Unproven(f"{path} has an annotation that can register it without a mention: @{''.join(spaced[i + 1 : i + 2])}")
+    if "operator" in code:
+        raise Unproven(f"{path} declares an operator, which is used without its name")
+    names: set[str] = set()
+    depth = 0
+    for i, token in enumerate(code):
+        depth += (token in OPENING) - (token in CLOSING)
+        if depth < 0:
+            break
+        if depth or token not in DECLARING or code[i - 1 : i] == [":"] or code[i + 1 : i + 2] in ([":"], ["interface"]):
+            continue
+        j, angle, name = i + 1, 0, ""
+        while j < len(code) and (angle or code[j] not in ("(", ":", "=", "{", "by")):
+            angle += (code[j] == "<") - (code[j] == ">" and code[j - 1] != "-")  # not the arrow
+            if not angle and re.fullmatch(r"\w+|`.*`", code[j]):
+                name = code[j].strip("`")
+                if token not in ("fun", "val", "var") or code[j + 1 : j + 2] not in (["."], ["<"], ["?"]):
+                    break
+            j += 1
+        if not name:
+            raise Unproven(f"{path} has a declaration the script cannot read")
+        first = i  # "private" counts only among the modifiers right before this declaration
+        while first and code[first - 1] in MODIFIERS:
+            first -= 1
+        if "private" not in code[first:i]:
+            names.add(name)
+    if depth:
+        raise Unproven(f"{path} has brackets that do not match")
+    return names
+
+
+def declared_names(path: str, text: str) -> set[str]:
+    """The names by which other files could use a deleted Kotlin or Python file."""
+    name = path.rsplit("/", 1)[-1]
+    stem = name.rsplit(".", 1)[0]
+    if path.endswith(".py"):
+        if name in ("__init__.py", "__main__.py", "conftest.py", "setup.py", "sitecustomize.py", "usercustomize.py") or "__main__" in text:
+            raise Unproven(f"{path} can run without being imported")
+        return {stem}  # an import or a path names a Python file by its stem
+    if not path.endswith(".kt"):
+        raise Unproven(f"{path}: only Kotlin and Python files can be proven unused")
+    return kotlin_declarations(path, text) | {stem + "Kt"}  # what Java calls the file's top level; the file name itself is no symbol
+
+
+def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> None:
+    """`files` are the commit's files that are no document: all deleted, and nothing left uses them."""
+    if other := [f["filename"] for f in files if f.get("status") != "removed"]:
+        raise Unproven(f"{other[0]} changes beside the deletion")
+    texts: dict[str, str] = {}
+    for f in files:
+        removed, added = changed_lines(f)  # all of the file, or Unproven: the patch may be cut
+        if added:
+            raise Unproven(f"the patch of {f['filename']} is not a deletion")
+        texts[f["filename"]] = "\n".join(removed)
+    if tests := [p for p in texts if kind_of(p) != "code"]:
+        raise Unproven(f"{tests[0]}: a deleted test is not proven yet (M2-219.1.2)")
+    if by_folder := [p for p in texts if READ_BY_FOLDER & set(p.split("/")[:-1])]:
+        raise Unproven(f"{by_folder[0]} is read by its folder, so it can be in use with no mention of a name")
+    wanted = set().union(*(declared_names(p, text) for p, text in texts.items()))
+    if used := search(sorted(wanted)):
+        raise Unproven(f"{used[0]} still mentions a deleted name")
+
+
+def git_search(root: Path, sha: str, names: Sequence[str]) -> list[str]:
+    """The files of commit `sha`, outside docs/ and handoff/, that mention one of `names` as a word. The commit is fetched if it is missing."""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise Unproven(f"{sha!r} is no commit id")
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")}
+
+    def git(*args: str) -> subprocess.CompletedProcess[bytes]:
+        try:
+            return subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=120, env=env)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise Unproven(f"git cannot run ({type(e).__name__})") from e
+
+    if git("cat-file", "-e", f"{sha}^{{commit}}").returncode and git("fetch", "--quiet", "--no-tags", "origin", sha).returncode:
+        raise Unproven(f"commit {sha[:7]} cannot be fetched to search it")
+    words = [x for name in names for x in ("-e", name)]
+    found = git("grep", "-a", "-z", "-w", "-F", "-l", *words, sha, "--", ".", ":(exclude)docs", ":(exclude)handoff")
+    if found.returncode not in (0, 1):
+        raise Unproven(f"the search of {sha[:7]} failed")
+    return [x.split(":", 1)[1] for x in found.stdout.decode(errors="replace").split("\0") if x]
+
+
+def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read, search: Search) -> str:
     """The kind a commit with these files is, as text; Unproven when it cannot be told. `files` hold the docs too."""
     if len(files) >= FILE_LIMIT:
         raise Unproven(f"{len(files)} files: the list may be cut off")
@@ -244,6 +351,9 @@ def prove(files: Sequence[File], kind_of: Callable[[str], str], read: Read) -> s
         if f.get("status") == "renamed":
             raise Unproven(f"{f['filename']} is renamed")
     code = [f for f in files if kind_of(f["filename"]) != "doc"]
+    if any(f.get("status") == "removed" and f["filename"].endswith(TEXT_SUFFIXES) for f in code):
+        unused_deletion(code, kind_of, read, search)
+        return "kind 3 (unused code deleted)"
     for f in code:
         prove_file(f, read)
     dropped = any(f["filename"] == METADATA and any("<sha" in x for x in changed_lines(f)[0]) for f in files)

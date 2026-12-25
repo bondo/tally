@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
+import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListKind
@@ -15,16 +16,20 @@ import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.shownBy
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -32,6 +37,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -49,6 +56,8 @@ sealed interface ListsUiState {
         val type: ListTypeFilter = ListTypeFilter.ALL,
         /** There are lists, and none is of [type]. */
         val allHidden: Boolean = false,
+        /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
+        val stale: Boolean = false,
     ) : ListsUiState
 }
 
@@ -78,6 +87,33 @@ class ListsViewModel
 
         private val retries = MutableStateFlow(0)
 
+        // Counted: the screen behind a notice and the home itself overlap while one replaces the other.
+        private val screens = MutableStateFlow(0)
+
+        // Kept a while after the last screen is gone, so a quick return or a rotation detaches nothing. Shown until
+        // then: at a start the home reports after the first collect, and with another screen restored over it the
+        // lists are read for that while, so Back has rows and sign-out knows what is unsent.
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val showing =
+            screens
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .transformLatest {
+                    if (!it) delay(STOP_TIMEOUT_MS)
+                    emit(it)
+                }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+        private var lastRead: LastRead? = null
+
+        /**
+         * What is kept for [user] while the lists are not listened to: nothing of another user's, and after a change of
+         * household only the lists they created.
+         */
+        private fun readOf(user: CurrentUser?): LastRead? {
+            lastRead = user?.let { lastRead?.takeIf { read -> read.user == user } ?: LastRead(it, lastRead) }
+            return lastRead
+        }
+
         // A failing check counts as unverified, as at the start gate: errors become state. The answer is kept, so a
         // return to the screen does not wait for it again.
         private val verified =
@@ -94,11 +130,22 @@ class ListsViewModel
                     // The rules refuse an unverified read, and a refused listener says nothing more (M2-233).
                     if (verified) {
                         val view = view(lastOpened, sortStore, chosen, chosenType)
-                        listsState(lists, account.me, details, banners.updates(), view)
+                        val sources = Sources(lists, details, showing)
+                        listsState(sources, account.me.current(), ::readOf, banners.updates(), view)
                     } else {
                         flowOf(ListsUiState.Loading)
                     }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ListsUiState.Loading)
+
+        /** A Lists screen shows, or one of them no longer does (M3-24.6). */
+        fun shown(shown: Boolean) {
+            screens.update { if (shown) it + 1 else it - 1 }
+        }
+
+        /** The list [id] was deleted on this phone, on its own screen: the kept rows drop it at once. */
+        fun deletedHere(id: String) {
+            lastRead?.overview?.update { it?.copy(lists = it.lists?.filterNot { list -> list.id == id }) }
+        }
 
         /** Reads the lists again after a failed read: a failed listener says nothing more (M2-152). */
         fun retry() {
@@ -146,42 +193,94 @@ private fun view(
         View(opened, now ?: kept, nowType ?: keptType)
     }
 
+/** The overview as last read, null lists when the read failed; [stale] once they are not listened to. */
+private data class Overview(
+    val lists: List<TallyList>?,
+    val stale: Boolean = false,
+)
+
+/** The last read and member names for [user]. */
+private class LastRead(
+    val user: CurrentUser,
+    before: LastRead? = null,
+) {
+    val overview: MutableStateFlow<Overview?> =
+        MutableStateFlow(
+            before?.takeIf { it.user.uid == user.uid }?.overview?.value?.let { kept ->
+                kept.copy(lists = kept.lists?.filter { it.createdBy == user.uid })
+            },
+        )
+    var names: Map<String, String> = emptyMap()
+}
+
+/** What the rows are read from, the overview and the household's members only while [showing] (M3-24.6). */
+private class Sources(
+    private val lists: Lists,
+    private val details: HouseholdDetails,
+    private val showing: Flow<Boolean>,
+) {
+    /** While not shown: what [last] holds, or null when there is nothing. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun overview(last: LastRead): Flow<Overview?> =
+        showing.flatMapLatest { shown ->
+            if (shown) {
+                lists.overview().map { read -> Overview(read?.lists).also { last.overview.value = it } }
+            } else {
+                last.overview.map { it?.copy(stale = true) }
+            }
+        }
+
+    /** The names by uid; while not shown, those it had. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun names(last: LastRead): Flow<Map<String, String>> {
+        val hid = last.user.householdId ?: return flowOf(emptyMap())
+        return showing
+            .flatMapLatest { shown -> if (shown) details.members(hid) else emptyFlow() }
+            .map { members -> members.orEmpty().associate { it.uid to it.displayName }.also { last.names = it } }
+            .onStart { emit(last.names) } // rows at once (offline, no cached members); names fill in
+    }
+}
+
 /**
  * Nothing until the overview's first value (signed out: nothing); then the rows of [ListRows], again at every change
  * of the lists, the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
+ * While the lists are not listened to (M3-24.6), the rows of the last read, still ordered by the [view].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun listsState(
-    lists: Lists,
-    me: CurrentMembership,
-    details: HouseholdDetails,
+    sources: Sources,
+    me: Flow<CurrentUser?>,
+    readOf: (CurrentUser?) -> LastRead?,
     banner: Flow<BannerState>,
     view: Flow<View>,
 ): Flow<ListsUiState> =
-    me.current().flatMapLatest { user ->
-        if (user == null) {
+    me.flatMapLatest { user ->
+        val last = readOf(user)
+        if (user == null || last == null) {
             flowOf(ListsUiState.Loading)
         } else {
-            val names =
-                user.householdId?.let { hid ->
-                    details
-                        .members(hid)
-                        .map { members -> members.orEmpty().associate { it.uid to it.displayName } }
-                        .onStart { emit(emptyMap()) } // rows at once (offline, no cached members); names fill in
-                } ?: flowOf(emptyMap())
             // No banner until the first report (SYNC-01).
             val shown = banner.onStart { emit(BannerState.None) }
-            combine(lists.overview(), names, view, shown) { visible, byUid, (opened, sort, type), bar ->
-                val all = visible?.lists.orEmpty()
-                val rows = ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort)
-                ListsUiState.Loaded(
-                    rows,
-                    bar,
-                    sort,
-                    failed = visible == null,
-                    type = type,
-                    allHidden = hidesEveryList(all, type),
-                )
+            combine(
+                sources.overview(last),
+                sources.names(last),
+                view,
+                shown,
+            ) { read, byUid, (opened, sort, type), bar ->
+                if (read == null) {
+                    ListsUiState.Loading
+                } else {
+                    val all = read.lists.orEmpty()
+                    ListsUiState.Loaded(
+                        ListRows.of(all.shownBy(type), opened, user.uid, byUid, sort),
+                        bar,
+                        sort,
+                        failed = read.lists == null,
+                        type = type,
+                        allHidden = hidesEveryList(all, type),
+                        stale = read.stale,
+                    )
+                }
             }
         }
     }

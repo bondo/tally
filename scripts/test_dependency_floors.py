@@ -4,7 +4,6 @@ artifact that has no entry there, so the file lists exactly what resolves). Each
 also at the range edge and nested in node_modules) and a positive case (patched version, unrelated package, pom-only entry pass).
 Run: python3 -I scripts/test_dependency_floors.py"""
 
-import importlib
 import json
 import os
 import re
@@ -17,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
-df = importlib.import_module("dependency_floors")
+import dependency_floors as df  # noqa: E402  # justified: must follow the sys.path insert above
 
 # Every package of the 14 Dependabot alerts open at main a877576 (issue 187), by ecosystem. Each needs a rule.
 ALERT_NPM = {"@grpc/grpc-js", "minimatch", "uuid"}
@@ -34,15 +33,15 @@ ALERT_GRADLE = {
 }
 
 
-def lock(**versions):
+def lock(**versions: str) -> str:
     """A package-lock.json text with one top-level package per name=version (a key with `/` in the name uses `__`)."""
-    pkgs = {"": {"name": "x"}}
+    pkgs: dict[str, dict[str, object]] = {"": {"name": "x"}}
     for name, version in versions.items():
         pkgs[f"node_modules/{name.replace('__', '/')}"] = {"version": version, "dev": True}
     return json.dumps({"lockfileVersion": 3, "packages": pkgs})
 
 
-def meta(*components):
+def meta(*components: tuple[str, str, str, list[str]]) -> str:
     """A verification-metadata.xml text; a component is (group, name, version, artifact suffixes)."""
     body = ""
     for group, name, version, suffixes in components:
@@ -52,22 +51,22 @@ def meta(*components):
 
 
 class NpmRules(unittest.TestCase):
-    def flagged(self, **v):
+    def flagged(self, **v: str) -> list[str]:
         return df.check_npm_lock(lock(**v))
 
-    def test_vulnerable_grpc_flagged(self):
+    def test_vulnerable_grpc_flagged(self) -> None:
         problems = self.flagged(**{"@grpc__grpc-js": "1.9.16"})
         self.assertEqual(len(problems), 1)
         self.assertIn("@grpc/grpc-js 1.9.16", problems[0])
         self.assertIn("1.13.6", problems[0])
 
-    def test_patched_grpc_passes(self):
+    def test_patched_grpc_passes(self) -> None:
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.14.7"}), [])
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.6"}), [])
         self.assertEqual(self.flagged(**{"@grpc__grpc-js": "1.13.5"}) != [], True)
 
     # trace: M2-123
-    def test_tar_range_edges(self):
+    def test_tar_range_edges(self) -> None:
         # Edges of the range in the rule: below 8.0.2 is flagged, 8.0.2 and later pass.
         for bad in ("6.2.1", "7.5.22", "7.5.24", "8.0.0", "8.0.1"):
             self.assertEqual(len(self.flagged(tar=bad)), 1, bad)
@@ -75,14 +74,14 @@ class NpmRules(unittest.TestCase):
             self.assertEqual(self.flagged(tar=ok), [], ok)
         self.assertEqual(self.flagged(**{"tar-stream": "3.1.7"}), [])
 
-    def test_minimatch_range_edges(self):
+    def test_minimatch_range_edges(self) -> None:
         for bad in ("7.0.0", "9.0.9", "10.2.6", "11.0.0"):
             self.assertEqual(len(self.flagged(minimatch=bad)), 1, bad)
         for ok in ("3.1.5", "5.1.9", "6.2.3", "11.0.1", "11.0.5"):
             self.assertEqual(self.flagged(minimatch=ok), [], ok)
 
     # trace: M2-144.1.1
-    def test_minimatch_11_0_range_edges(self):
+    def test_minimatch_11_0_range_edges(self) -> None:
         # GHSA-3924-r96c-gp9w: >=11.0.6 <=11.0.9, first fixed in 11.0.10.
         for bad in ("11.0.6", "11.0.8", "11.0.9"):
             problems = self.flagged(minimatch=bad)
@@ -92,7 +91,7 @@ class NpmRules(unittest.TestCase):
             self.assertEqual(self.flagged(minimatch=ok), [], ok)
 
     # trace: M2-144.1.1
-    def test_glob_range_edges(self):
+    def test_glob_range_edges(self) -> None:
         # GHSA-qxr8-q827-836c: >=13.0.5 <=14.0.5, first fixed in 14.0.6.
         for bad in ("13.0.5", "13.0.7", "14.0.0", "14.0.5"):
             problems = self.flagged(glob=bad)
@@ -102,11 +101,11 @@ class NpmRules(unittest.TestCase):
             self.assertEqual(self.flagged(glob=ok), [], ok)
         self.assertEqual(self.flagged(**{"glob-parent": "13.0.7"}), [])
 
-    def test_uuid(self):
+    def test_uuid(self) -> None:
         self.assertEqual(len(self.flagged(uuid="9.0.1")), 1)
         self.assertEqual(self.flagged(uuid="11.1.1"), [])
 
-    def test_grpc_1_14_line_range_edges(self):
+    def test_grpc_1_14_line_range_edges(self) -> None:
         # GHSA-m9gg-hp2v-232j and GHSA-f596-whhp-79r4 also cover >=1.14.0 <1.14.5 (R1-01).
         for bad in ("1.14.0", "1.14.3", "1.14.4"):
             problems = self.flagged(**{"@grpc__grpc-js": bad})
@@ -115,7 +114,7 @@ class NpmRules(unittest.TestCase):
         for ok in ("1.13.6", "1.13.9", "1.14.5", "1.14.7", "1.15.0"):
             self.assertEqual(self.flagged(**{"@grpc__grpc-js": ok}), [], ok)
 
-    def test_uuid_12_and_13_ranges(self):
+    def test_uuid_12_and_13_ranges(self) -> None:
         # GHSA-w5hq-g745-h8pq also covers >=12.0.0 <12.0.1 and >=13.0.0 <13.0.1 (R1-01).
         for bad, fixed in (("12.0.0", "12.0.1"), ("13.0.0", "13.0.1")):
             problems = self.flagged(uuid=bad)
@@ -125,40 +124,40 @@ class NpmRules(unittest.TestCase):
             self.assertEqual(self.flagged(uuid=ok), [], ok)
         self.assertEqual(len(self.flagged(uuid="11.1.0")), 1)
 
-    def test_one_package_can_be_flagged_once_per_copy_not_once_per_range(self):
+    def test_one_package_can_be_flagged_once_per_copy_not_once_per_range(self) -> None:
         problems = self.flagged(uuid="12.0.0")
         self.assertEqual(len(problems), 1)
 
-    def test_nested_package_is_found(self):
+    def test_nested_package_is_found(self) -> None:
         text = json.dumps({"packages": {"": {}, "node_modules/a/node_modules/uuid": {"version": "9.0.1"}}})
         self.assertEqual(len(df.check_npm_lock(text)), 1)
 
-    def test_unrelated_package_and_similar_name_pass(self):
+    def test_unrelated_package_and_similar_name_pass(self) -> None:
         self.assertEqual(self.flagged(uuidx="1.0.0", **{"minimatch-cli": "1.0.0"}), [])
 
-    def test_every_vulnerable_copy_is_reported(self):
+    def test_every_vulnerable_copy_is_reported(self) -> None:
         text = json.dumps({"packages": {"": {}, "node_modules/uuid": {"version": "9.0.1"}, "node_modules/b/node_modules/uuid": {"version": "8.3.2"}}})
         self.assertEqual(len(df.check_npm_lock(text)), 2)
 
-    def test_malformed_lock_is_a_problem_not_a_crash(self):
+    def test_malformed_lock_is_a_problem_not_a_crash(self) -> None:
         self.assertTrue(df.check_npm_lock("{not json"))
         self.assertTrue(df.check_npm_lock("{}"))  # no packages section: the check would pass vacuously
 
 
 class GradleRules(unittest.TestCase):
-    def flagged(self, *components):
+    def flagged(self, *components: tuple[str, str, str, list[str]]) -> list[str]:
         return df.check_gradle_metadata(meta(*components))
 
-    def test_vulnerable_jar_flagged(self):
+    def test_vulnerable_jar_flagged(self) -> None:
         problems = self.flagged(("org.bouncycastle", "bcprov-jdk18on", "1.80.2", ["jar", "pom"]))
         self.assertEqual(len(problems), 1)
         self.assertIn("org.bouncycastle:bcprov-jdk18on 1.80.2", problems[0])
         self.assertIn("1.85", problems[0])
 
-    def test_aar_counts_as_used(self):
+    def test_aar_counts_as_used(self) -> None:
         self.assertEqual(len(self.flagged(("org.freemarker", "freemarker", "2.3.32", ["aar"]))), 1)
 
-    def test_patched_versions_pass(self):
+    def test_patched_versions_pass(self) -> None:
         ok = [
             ("org.bouncycastle", "bcprov-jdk18on", "1.85", ["jar", "pom"]),
             ("com.google.guava", "guava", "33.7.2-jre", ["jar", "pom"]),
@@ -167,11 +166,11 @@ class GradleRules(unittest.TestCase):
         ]
         self.assertEqual(self.flagged(*ok), [])
 
-    def test_guava_just_below_the_fix_is_flagged(self):
+    def test_guava_just_below_the_fix_is_flagged(self) -> None:
         self.assertEqual(len(self.flagged(("com.google.guava", "guava", "33.7.1-jre", ["jar"]))), 1)
         self.assertEqual(len(self.flagged(("com.google.guava", "guava", "33.4.0-jre", ["jar"]))), 1)
 
-    def test_plexus_utils_4_0_range_edges(self):
+    def test_plexus_utils_4_0_range_edges(self) -> None:
         # GHSA-6fmv-xxpf-w3cw also covers >=4.0.0 <4.0.3 (R1-01).
         for bad in ("3.6.0", "4.0.0", "4.0.2"):
             problems = self.flagged(("org.codehaus.plexus", "plexus-utils", bad, ["jar", "pom"]))
@@ -181,27 +180,27 @@ class GradleRules(unittest.TestCase):
             self.assertEqual(self.flagged(("org.codehaus.plexus", "plexus-utils", ok, ["jar", "pom"])), [], ok)
 
     # trace: M2-123
-    def test_jsoup_range_edges(self):
+    def test_jsoup_range_edges(self) -> None:
         for bad in ("1.14.3", "1.15.3", "1.23.1"):
             self.assertEqual(len(self.flagged(("org.jsoup", "jsoup", bad, ["jar", "pom"]))), 1, bad)
         for ok in ("1.23.2", "1.24.1"):
             self.assertEqual(self.flagged(("org.jsoup", "jsoup", ok, ["jar", "pom"])), [], ok)
 
-    def test_pom_only_entry_is_not_a_used_artifact(self):
+    def test_pom_only_entry_is_not_a_used_artifact(self) -> None:
         self.assertEqual(self.flagged(("org.jdom", "jdom2", "2.0.6", ["pom"])), [])
 
-    def test_module_metadata_only_is_not_a_used_artifact(self):
+    def test_module_metadata_only_is_not_a_used_artifact(self) -> None:
         self.assertEqual(self.flagged(("org.jdom", "jdom2", "2.0.6", ["module", "pom"])), [])
 
-    def test_similar_names_pass(self):
+    def test_similar_names_pass(self) -> None:
         parent = ("com.google.guava", "guava-parent", "26.0-android", ["pom"])
         self.assertEqual(self.flagged(parent, ("com.google.guava", "failureaccess", "1.0.2", ["jar"])), [])
         self.assertEqual(self.flagged(("org.bouncycastle", "bcutil-jdk18on", "1.80.2", ["jar"])), [])
 
-    def test_other_group_same_name_passes(self):
+    def test_other_group_same_name_passes(self) -> None:
         self.assertEqual(self.flagged(("example", "guava", "1.0", ["jar"])), [])
 
-    def test_malformed_metadata_is_a_problem(self):
+    def test_malformed_metadata_is_a_problem(self) -> None:
         self.assertTrue(df.check_gradle_metadata("<not xml"))
         self.assertTrue(df.check_gradle_metadata(meta()))  # no components: would pass vacuously
 
@@ -231,13 +230,13 @@ ALERT_VERSIONS = [
 class EveryAlert(unittest.TestCase):
     """Per alert: the shown version and the one just below the fix are flagged, the first fixed version passes (R2-01)."""
 
-    def problems(self, ecosystem, name, version):
+    def problems(self, ecosystem: str, name: str, version: str) -> list[str]:
         if ecosystem == "npm":
             return df.check_npm_lock(lock(**{name.replace("/", "__"): version}))
         group, artifact = name.split(":")
         return df.check_gradle_metadata(meta((group, artifact, version, ["jar", "pom"])))
 
-    def test_vulnerable_versions_are_flagged_and_the_fixed_one_passes(self):
+    def test_vulnerable_versions_are_flagged_and_the_fixed_one_passes(self) -> None:
         for ecosystem, name, shown, below, fixed in ALERT_VERSIONS:
             with self.subTest(package=name, shown=shown):
                 for bad in (shown, below):
@@ -246,10 +245,10 @@ class EveryAlert(unittest.TestCase):
                     self.assertIn(fixed.split("-")[0], found[0])
                 self.assertEqual(self.problems(ecosystem, name, fixed), [])
 
-    def test_the_table_covers_every_rule(self):
+    def test_the_table_covers_every_rule(self) -> None:
         self.assertEqual({(e, n) for e, n, *_ in ALERT_VERSIONS}, {(r.ecosystem, r.name) for r in df.RULES})
 
-    def test_httpclient_5_0_range(self):
+    def test_httpclient_5_0_range(self) -> None:
         # GHSA-7r82-7xv7-xcpj also covers >=5.0.0 <5.0.3 (R2-02).
         name = ("org.apache.httpcomponents", "httpclient")
         for bad in ("5.0.0", "5.0.2"):
@@ -261,11 +260,11 @@ class EveryAlert(unittest.TestCase):
 
 
 class RuleTable(unittest.TestCase):
-    def test_every_alert_package_has_a_rule(self):
+    def test_every_alert_package_has_a_rule(self) -> None:
         self.assertEqual({r.name for r in df.RULES if r.ecosystem == "npm"} >= ALERT_NPM, True)
         self.assertEqual({r.name for r in df.RULES if r.ecosystem == "gradle"} >= ALERT_GRADLE, True)
 
-    def test_every_rule_names_its_advisory_and_its_ranges(self):
+    def test_every_rule_names_its_advisory_and_its_ranges(self) -> None:
         for r in df.RULES:
             self.assertRegex(r.advisory, r"^GHSA-[2-9a-z]{4}-[2-9a-z]{4}-[2-9a-z]{4}$", r.name)
             self.assertTrue(r.ranges, r.name)
@@ -273,7 +272,7 @@ class RuleTable(unittest.TestCase):
                 self.assertRegex(lo, r"^[0-9]+(\.[0-9]+)*$", r.name)
                 self.assertRegex(hi, r"^[0-9]+(\.[0-9]+)+$", r.name)
 
-    def test_ranges_are_ordered_and_disjoint(self):
+    def test_ranges_are_ordered_and_disjoint(self) -> None:
         for r in df.RULES:
             keys = [(df.version_key(lo), df.version_key(hi)) for lo, hi in r.ranges]
             for lo, hi in keys:
@@ -281,13 +280,13 @@ class RuleTable(unittest.TestCase):
             for (_, prev_hi), (next_lo, _) in zip(keys, keys[1:], strict=False):
                 self.assertLessEqual(prev_hi, next_lo, r.name)
 
-    def test_multi_range_advisories_are_modelled(self):
+    def test_multi_range_advisories_are_modelled(self) -> None:
         by_name = {(r.ecosystem, r.name): r for r in df.RULES}
         self.assertEqual(len(by_name[("npm", "uuid")].ranges), 3)
         self.assertEqual(len(by_name[("npm", "@grpc/grpc-js")].ranges), 2)
         self.assertEqual(len(by_name[("gradle", "org.codehaus.plexus:plexus-utils")].ranges), 2)
 
-    def test_version_ordering(self):
+    def test_version_ordering(self) -> None:
         self.assertTrue(df.version_key("1.13.10") > df.version_key("1.13.6"))
         self.assertTrue(df.version_key("2.0.6.1") > df.version_key("2.0.6"))
         self.assertTrue(df.version_key("33.7.2-jre") > df.version_key("33.7.1-jre"))
@@ -295,17 +294,17 @@ class RuleTable(unittest.TestCase):
 
 
 class Repo(unittest.TestCase):
-    def test_repo_has_no_vulnerable_versions(self):
+    def test_repo_has_no_vulnerable_versions(self) -> None:
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "dependency_floors.py"), ROOT], capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stdout)
 
-    def test_missing_file_fails_with_a_message(self):
+    def test_missing_file_fails_with_a_message(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "dependency_floors.py"), d], capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
             self.assertIn("package-lock.json", r.stdout)
 
-    def test_script_fails_on_a_vulnerable_fixture(self):
+    def test_script_fails_on_a_vulnerable_fixture(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "firebase"))
             os.makedirs(os.path.join(d, "gradle"))
@@ -320,7 +319,7 @@ class Repo(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    def test_verify_sh_runs_tests_then_the_check(self):
+    def test_verify_sh_runs_tests_then_the_check(self) -> None:
         with open(os.path.join(ROOT, "scripts", "verify.sh"), encoding="utf-8") as f:
             text = f.read()
         tests = "step dependency-floors-tests python3 -I scripts/test_dependency_floors.py"
