@@ -135,8 +135,10 @@ EXPECTED_PART = {
             "if": "failure()",
             "uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             "with": {
-                "name": "connected-test-reports-${{ matrix.part }}",
-                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\nprocessdeath/build/reports/androidTests\n",
+                # M2-242.1 (#1466): with the per-test logcat (androidTest-results), one artifact per part and run attempt.
+                "name": "connected-test-reports-${{ matrix.part }}-${{ github.run_attempt }}",
+                "path": "app/build/reports/androidTests\ncore/data/build/reports/androidTests\nprocessdeath/build/reports/androidTests\n"
+                "app/build/outputs/androidTest-results\ncore/data/build/outputs/androidTest-results\nprocessdeath/build/outputs/androidTest-results\n",
                 "if-no-files-found": "ignore",
                 "retention-days": 14,
             },

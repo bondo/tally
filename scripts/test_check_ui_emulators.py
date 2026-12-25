@@ -139,8 +139,8 @@ class Wiring(unittest.TestCase):
             "report upload skips the app report": ("            app/build/reports/androidTests\n", ""),
             "report upload skips the data report": ("            core/data/build/reports/androidTests\n", ""),
             "report upload fails on a missing report": (
-                "            processdeath/build/reports/androidTests\n          if-no-files-found: ignore\n",
-                "            processdeath/build/reports/androidTests\n          if-no-files-found: error\n",
+                "            processdeath/build/outputs/androidTest-results\n          if-no-files-found: ignore\n",
+                "            processdeath/build/outputs/androidTest-results\n          if-no-files-found: error\n",
             ),
             # M2-64: the process-death module runs in the same emulators:exec, and its results are read on failure.
             "no process-death tests": (" " + PD_TASK, ""),
@@ -152,7 +152,7 @@ class Wiring(unittest.TestCase):
             "report upload skips the app logcat": ("            app/build/outputs/androidTest-results\n", ""),
             "report upload skips the data logcat": ("            core/data/build/outputs/androidTest-results\n", ""),
             "report upload skips the process-death logcat": ("            processdeath/build/outputs/androidTest-results\n", ""),
-            "a re-run cannot upload its logcat": ("-${{ github.run_attempt }}", ""),
+            "a re-run cannot upload its logcat": ("${{ matrix.part }}-${{ github.run_attempt }}", "${{ matrix.part }}"),
             # M2-120.2: the connect retries are shown on every run, from all three modules.
             "no retry report": ("scripts/emulator_retries.py", "scripts/nothing.py"),
             "retry report only on failure": (
