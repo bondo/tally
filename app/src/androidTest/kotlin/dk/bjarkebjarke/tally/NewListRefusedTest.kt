@@ -24,6 +24,7 @@ import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -83,18 +84,25 @@ class NewListRefusedTest {
         EmulatorRest.seedFields("lists/$id", mapOf("name" to OTHERS, "kind" to "PLAIN", "createdBy" to "bo"))
         answer(db.enableNetwork())
 
-        steps.await("\"${counts.last()}\" on the home") {
+        val said = { "messages seen: $seen" }
+        steps.await("\"${counts.last()}\" on the home", seen = said) {
             look() == setOf(counts.last()) && steps.hasTag(HOME_TAG) && !steps.has(R.string.open_list_add_item)
         }
         // The count may grow while it shows; nothing else is said, so not that the list is no longer available.
         assertEquals("messages before the last count", emptySet<String>(), seen - counts)
         seen.clear()
+        val shown = compose.mainClock.currentTime // the clock a message's time on the screen runs on
+        var over = shown
         var last = SystemClock.uptimeMillis()
-        steps.await("the message to go, and none to follow it for $QUIET_MS ms", 2 * JourneySteps.TIMEOUT_MS) {
-            if (look().isNotEmpty()) last = SystemClock.uptimeMillis()
+        steps.await("the message to go, and none to follow it for $QUIET_MS ms", 2 * JourneySteps.TIMEOUT_MS, said) {
+            if (look().isNotEmpty()) {
+                over = compose.mainClock.currentTime
+                last = SystemClock.uptimeMillis()
+            }
             SystemClock.uptimeMillis() - last > QUIET_MS
         }
         assertEquals("messages from the last count on", setOf(counts.last()), seen)
+        assertTrue("the message showed for ${over - shown} ms: more than once", over - shown < ONCE_MS)
         steps.awaitText(R.string.lists_empty_title) // the lists are read: this user has no other
         // Assertions run no accessibility check, only actions do; now, as a snackbar fails the touch target check.
         compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
@@ -125,6 +133,7 @@ class NewListRefusedTest {
         const val OTHERS = "Not Alma's"
         const val SUFFIX = 6
         const val QUIET_MS = 2_000L
+        const val ONCE_MS = 6_000L // a message shows for 4 s
         val ITEMS = listOf("Milk", "Eggs", "Bread")
         val LOST = 1 + ITEMS.size
     }
