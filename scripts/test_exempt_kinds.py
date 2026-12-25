@@ -473,6 +473,10 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "}",
             "@Test(expected = Old.Failure::class) fun g() { make() }",
             "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
+            "companion object Makers {\n fun fromCompanion() = Old()\n }",
+            "@Test fun h() { fromCompanion() }",
+            "@Test fun i() { when (n) {\n 1 -> { old.go() }\n else -> Unit\n } }",
+            "@Test fun j() { listOf(1).forEach { if (it > 0) return@forEach else old.go() } }",
             "private class Fake : Port {",
             "    override fun send() = Unit",
             "}",
@@ -489,6 +493,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             ("a named argument", ("private val size = Old().size", "@Test fun other() { Kept(size = 1) }")),
             ("a reference on a kept type", (HELPER, "@Test fun other() { listOf(Kept()).map(Kept::drive) }")),
             ("inside apply", (HELPER, "@Test fun other() { Kept().apply { drive() } }")),
+            ("an expression body with apply", (HELPER, "@Test fun other() = Kept().apply { drive() }")),
             ("inside with", (HELPER, "@Test fun other() { with(Kept()) { drive() } }")),
             ("inside run", (HELPER, "@Test fun other() { Kept().run { if (x) { drive() } } }")),
             ("an unknown builder", (HELPER, "@Test fun other() { kept { drive() } }")),
@@ -513,6 +518,10 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
     def test_a_helper_of_another_class_does_not_count(self):
         other = ("class OtherTest {", "    @Test fun other() { drive() }", "}")
         self.assertIn("not every test", self.fails(old_test(HELPER, top=other)))
+
+    def test_a_helper_name_that_is_imported_too_does_not_count(self):
+        commit = old_test("@Test fun other() { drive() }", head="import y.drive", top=("private fun drive() = Old()",))
+        self.assertIn("not every test", self.fails(commit))
 
     def test_what_the_test_declares_is_no_deleted_name(self):
         for what, members, top in (
@@ -553,6 +562,10 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             ("an enum", "cannot read", {}, ("enum class K { A }",)),
             ("a statement", "cannot read", {}, ("Kept().go()",)),
             ("an unclosed bracket", "brackets", {}, ("fun a() {",)),
+            ("a crossed bracket", "brackets", {}, ("val a = listOf(1]",)),
+            ("an interface of one function", "cannot read", {}, ("fun interface Port { fun send() }",)),
+            ("more after a body", "cannot read", {}, ("private fun a() {} Kept()",)),
+            ("a public class with a base beside it", "base class", {"top": ("class Inherits : Contract()",)}, ()),
         ):
             with self.subTest(what):
                 self.assertIn(why, self.fails(old_test(*members, **kw)))
