@@ -11145,8 +11145,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199", "M2-197.1", "M2-199.1.1", "M2-199.1.2", "M2-199.1.3"]
-notes = "Split into M2-199.1.1 (domain), M2-199.1.2 (data) and M2-199.1.3 (view model); done when M2-199.1.3 merges. Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back only removes the archive mark. A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones"
+depends_on = ["M2-199", "M2-197.1", "M2-199.1.1", "M2-199.1.2", "M2-199.1.2.1", "M2-199.1.2.2", "M2-199.1.3"]
+notes = "Split into M2-199.1.1 (domain), M2-199.1.2 (data, itself M2-199.1.2.1 and M2-199.1.2.2) and M2-199.1.3 (view model); done when M2-199.1.3 merges. Merge after the owner approved the deploy of M2-199. M2.md 8, N5, N7, N9, N12, N13. The Lists screen's rows leave out archived ids and count them, the archived rows are their own list in the chosen order, archived wins over pinned; archive takes the pin off in the same write, bring back removes the archive mark and, in the same write, any pin (LIST-06.4). A refusal at 500. Write shapes user.archive and user.unarchive with the next free compat fixture, label test:upgrade. Tests: a change by another member leaves it archived, the export has archived lists, offline on two phones"
 
 [[task]]
 id = "M2-199.1.1"
@@ -11167,8 +11167,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-199.1.1", "M2-199.1.2.1", "M2-199.1.2.2"]
+notes = "Split into M2-199.1.2.1 (write shapes) and M2-199.1.2.2 (repository); done when M2-199.1.2.2 merges. The data part of M2-199.1 (its row has the details), from m2/archive-data-199-1 at 412e1b7 (its handoff describes it; never push there). Merge after the owner approved the deploy of M2-199"
+
+[[task]]
+id = "M2-199.1.2.1"
+title = "Data: the write shapes for archive and bring back"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-199.1.1"]
-notes = "The data part of M2-199.1 (its row has the details), from m2/archive-data-199-1 at 412e1b7 (its handoff describes it; never push there). Merge after the owner approved the deploy of M2-199. It has: MyListMarks, FirestoreArchivedLists, the payloads, the write shapes user.archive and user.unarchive with compat-3 and compat.ts, OldShape, and the emulator and rules compat tests. The fixture is 603 generated lines, so the PR needs the big-pr label (orchestrator) as well as test:upgrade. About 550 changed lines by hand. Bring back removes the archive mark only, so after both marks from two phones the old pin shows again, though LIST-06.4 says not pinned: say so in the PR body"
+notes = "First part of M2-199.1.2, from 412e1b7: the payloads, WriteShapes, compat-3, compat.ts, compat-run.test.ts and their tests. Merge after the owner approved the deploy of M2-199. Unlike 412e1b7, user.unarchive takes the id from archived and from pinned in one update (LIST-06.4): change the payload and its tests first and generate compat-3 from that, do not copy the file; PLAN 3.1 says so too. The fixture is about 600 generated lines, so the PR needs the big-pr label (orchestrator) as well as test:upgrade. About 130 changed lines by hand"
+
+[[task]]
+id = "M2-199.1.2.2"
+title = "Data: the archive repository over my users doc"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-199.1.2.1"]
+notes = "The rest of M2-199.1.2, from 412e1b7: MyListMarks, FirestorePinnedLists on it, FirestoreArchivedLists, the line in FirestoreCurrentMembership, OldShape and the emulator tests, with a test that after a pin and an archive from two phones Bring back leaves the list unpinned. M2-199.1.2 is done when this merges: this PR sets it. About 425 changed lines"
 
 [[task]]
 id = "M2-199.1.3"
@@ -11178,8 +11200,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-199.1.2"]
-notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
+depends_on = ["M2-199.1.2.2"]
+notes = "The last part of M2-199.1, on its own branch from main after M2-199.1.2.2 has merged. From m2/archive-data-199-1 at 412e1b7: ListsViewModel, the bindings in ListModule, ListTestModule and OpenListOfflineBannerWiringTest, FakeArchivedLists and the view model tests. M2-199.1 is done when this merges: this PR sets it. About 240 changed lines"
 
 [[task]]
 id = "M2-199.2"
