@@ -8,7 +8,8 @@ import java.nio.ByteBuffer
 /**
  * The HTTP/2 frames a server sends, for [SlowLink.loseFromServer]. A DATA frame's gRPC messages (a flag byte, four
  * bytes of length, the message) that hold the lost text are left out on a stream used before [lose]; every other frame
- * passes as it came, so the headers' compression state stays whole. A message split over two frames passes too.
+ * passes as it came, so the headers' compression state stays whole. A message split over two frames passes too. Stream
+ * ids are of one connection: after a reconnect, new calls would lose messages too.
  */
 internal class ServerFrames {
     private class Lost(

@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.data.household
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
+import dk.bjarkebjarke.tally.domain.household.HouseholdNameCopy
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
@@ -21,7 +23,7 @@ import org.junit.runner.RunWith
 
 /**
  * M2-299 (#1306) against the Auth and Firestore emulators (`ui` job) with the project's rules: Bob's tablet keeps a
- * listener on `users/{uid}` that has not heard of the clear his phone's OK wrote, when the app comes to the front.
+ * listener on `users/{uid}` that has not heard of the clear his phone's OK wrote.
  */
 @RunWith(AndroidJUnit4::class)
 class RecheckLaggingListenerEmulatorTest {
@@ -35,50 +37,104 @@ class RecheckLaggingListenerEmulatorTest {
     fun tearDown() = on.tearDown()
 
     @Test
-    fun aDeletionTheTabletHasNotHeardOfIsNoRemovalWhenTheAppComesToTheFront() = frontAfterThePhonesOk(then = {})
+    fun aDeletionTheTabletHasNotHeardOfIsNoRemovalWhenTheAppComesToTheFront() =
+        withBobsTablet { tablet, bob, home ->
+            val notices = SelfHealNotices(tablet.start, tablet.names, on.appScope, now = { clock })
+            assertNull(notices.startCheck())
+            val stale = loseTheClear(tablet, bob, home)
+            deleteAndOkOnThePhone(home)
+
+            clock += SelfHealNotices.RECHECK_INTERVAL_MS
+            notices.recheck()
+            assertNull(notices.pending().first())
+            stale.assertStillThere()
+            assertEquals(HouseholdFacts.NoHousehold, tablet.start.read(bob)) // an answer, not a failed read
+        }
 
     @Test
     fun aNewHouseholdTheTabletHasNotHeardOfIsNoRemovalWhenTheAppComesToTheFront() =
-        frontAfterThePhonesOk(then = { member(households.create("Cabin")) })
+        withBobsTablet { tablet, bob, home ->
+            val notices = SelfHealNotices(tablet.start, tablet.names, on.appScope, now = { clock })
+            assertNull(notices.startCheck())
+            val stale = loseTheClear(tablet, bob, home)
+            deleteAndOkOnThePhone(home)
+            on.member(on.households.create("Cabin"))
 
-    /**
-     * Ann deletes the household, Bob's phone says OK and does [then], none of which the tablet's listener hears; the
-     * tablet then comes to the front.
-     */
-    private fun frontAfterThePhonesOk(then: suspend HouseholdsEmulatorFixture.() -> Unit) =
+            clock += SelfHealNotices.RECHECK_INTERVAL_MS
+            notices.recheck()
+            assertNull(notices.pending().first())
+            stale.assertStillThere()
+            assertNull(tablet.start.read(bob))
+        }
+
+    @Test
+    fun okOnADeletionNoticeAfterThePhonesOkEndsItBehindALaggingListener() =
+        withBobsTablet { tablet, bob, home ->
+            on.signIn("Ann")
+            on.softDelete(home)
+            on.signIn("Bob")
+            val notices = SelfHealNotices(tablet.start, tablet.names, on.appScope)
+            tablet.names.save(HouseholdNameCopy(home, "Home")) // as saved while he was a member
+            val shown = checkNotNull(notices.startCheck())
+            val stale = loseTheClear(tablet, bob, home)
+            okOnThePhone()
+
+            notices.acknowledge(shown)
+            assertNull(notices.pending().first())
+            assertNull(tablet.names.copy())
+            stale.assertStillThere()
+        }
+
+    /** Bob a member of Ann's household, on his phone (the fixture's) and on a tablet whose link can lose messages. */
+    private fun withBobsTablet(block: suspend (LinkedPhone, String, String) -> Unit) =
         on.emulatorTest {
             on.signIn("Ann")
             val home = on.member(on.households.create("Home"))
             val invite = checkNotNull(on.households.inviteCode(home))
             val bob = on.signIn("Bob")
             assertEquals(Membership.Member(home), on.households.join(invite))
-            on.withLinkedPhone("Bob", framed = true) { tablet ->
-                val notices = SelfHealNotices(tablet.start, tablet.names, on.appScope, now = { clock })
-                assertNull(notices.startCheck())
-                val user = tablet.session.firestore().document("users/$bob")
-                val heard = CompletableDeferred<Unit>()
-                val listening =
-                    user.addSnapshotListener(MetadataChanges.INCLUDE) { doc, _ ->
-                        if (doc?.metadata?.isFromCache == false) heard.complete(Unit)
-                    }
-                heard.await()
-                tablet.link.loseFromServer("documents/users/$bob")
-
-                on.signIn("Ann")
-                on.softDelete(home)
-                on.signIn("Bob")
-                val phone = SelfHealNotices(on.start, on.names, on.appScope)
-                val deleted = checkNotNull(phone.startCheck())
-                assertTrue("$deleted", deleted is HouseholdNotice.HouseholdDeleted)
-                phone.acknowledge(deleted)
-                on.then()
-                // the lag: a server read is answered by the listener, which still has the deleted household
-                assertEquals(home, user.get(Source.SERVER).await().getString("householdId"))
-
-                clock += SelfHealNotices.RECHECK_INTERVAL_MS
-                notices.recheck()
-                assertNull(notices.pending().first())
-                listening.remove()
-            }
+            on.withLinkedPhone("Bob", framed = true) { block(it, bob, home) }
         }
+
+    /** The lag: a server read of `users/{uid}` on the tablet is answered by its listener, which still has [home]. */
+    private class Stale(
+        private val tablet: LinkedPhone,
+        private val bob: String,
+        private val home: String,
+    ) {
+        suspend fun assertStillThere() {
+            val user = tablet.session.firestore().document("users/$bob")
+            assertEquals(home, user.get(Source.SERVER).await().getString("householdId"))
+        }
+    }
+
+    /** The tablet listens to Bob's `users/{uid}`, and from here on hears no change of it. */
+    private suspend fun loseTheClear(
+        tablet: LinkedPhone,
+        bob: String,
+        home: String,
+    ): Stale {
+        val heard = CompletableDeferred<Unit>()
+        tablet.session.firestore().document("users/$bob").addSnapshotListener(MetadataChanges.INCLUDE) { doc, _ ->
+            if (doc?.metadata?.isFromCache == false) heard.complete(Unit)
+        }
+        heard.await()
+        tablet.link.loseFromServer("documents/users/$bob")
+        return Stale(tablet, bob, home)
+    }
+
+    /** Ann deletes [home] and Bob says OK on his phone. */
+    private suspend fun deleteAndOkOnThePhone(home: String) {
+        on.signIn("Ann")
+        on.softDelete(home)
+        on.signIn("Bob")
+        okOnThePhone()
+    }
+
+    private suspend fun okOnThePhone() {
+        val phone = SelfHealNotices(on.start, on.names, on.appScope)
+        val deleted = checkNotNull(phone.startCheck())
+        assertTrue("$deleted", deleted is HouseholdNotice.HouseholdDeleted)
+        phone.acknowledge(deleted)
+    }
 }

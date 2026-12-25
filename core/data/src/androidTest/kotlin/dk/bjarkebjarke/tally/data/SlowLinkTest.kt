@@ -9,13 +9,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.nio.ByteBuffer
 
-// trace: M2-156.1.1
+// trace: M2-156.1.1 M2-299
 
 /** [SlowLink] itself, with a plain server behind it, and the app of a link: no emulator. */
 @RunWith(AndroidJUnit4::class)
@@ -33,6 +35,48 @@ class SlowLinkTest {
                 assertEquals(failure.message, handedOn.exceptionOrNull()?.message)
             }
         }
+
+    @Test
+    fun onlyALostMessageOnAStreamUsedBeforeIsLeftOut() {
+        val frames = ServerFrames()
+
+        fun passed(vararg sent: ByteArray): List<String> {
+            val got = mutableListOf<String>()
+            val from = ByteArrayInputStream(sent.fold(ByteArray(0), ByteArray::plus))
+            runCatching { frames.read(from) { got += String(it, Charsets.ISO_8859_1) } } // till the stream ends
+            return got
+        }
+
+        fun frame(
+            type: Int,
+            stream: Int,
+            payload: ByteArray,
+        ) = ByteBuffer
+            .allocate(9 + payload.size)
+            .putInt(payload.size shl 8 or type)
+            .put(0)
+            .putInt(stream)
+            .put(payload)
+            .array()
+
+        fun message(text: String) =
+            ByteBuffer
+                .allocate(5 + text.length)
+                .put(0)
+                .putInt(text.length)
+                .put(text.toByteArray())
+                .array()
+
+        val kept = message("lists/one")
+        val both = message("users/bob") + kept
+        val headers = frame(1, 3, "users/bob".toByteArray())
+        passed(frame(0, 3, kept))
+        frames.lose("users/bob")
+        assertEquals(
+            listOf(frame(0, 3, kept), headers, frame(0, 5, both)).map { String(it, Charsets.ISO_8859_1) },
+            passed(frame(0, 3, both), headers, frame(0, 5, both)),
+        )
+    }
 
     @Test
     fun twoLinksThatGetTheSamePortHaveAnAppEach() {

@@ -273,7 +273,7 @@ class SelfHealNotices(
 
     /**
      * Never before the start's own check. To the front also only once that check finished (a failed one is [pending]'s
-     * to run again) and not lately: a read costs up to three server reads. A notice needs two reads that both give
+     * to run again) and not lately: a read costs up to four server reads. A notice needs two reads that both give
      * it, as a change between a read's docs, this phone's own too, can look like a removal, and its OK unshares lists
      * first. Under the user's own tombstone it ends their deletion as the start does ([cleanedUp]), to the front only:
      * a refusal can come from that deletion, still running.
@@ -331,7 +331,8 @@ class SelfHealNotices(
         val step = selfHealStep(seen.uid, facts, copy)
         val notice = step.notice
         val same = notice != null && notice::class == seen.notice::class && step.unshareIn == seen.householdId
-        // After a deletion (for good) it is the other device's clear, which an open listener can hide from both reads.
+        // After a deletion (for good) it is the other device's clear: a second guard, as [HouseholdStart.read] confirms
+        // a removal past an open listener (M2-299).
         val clearing = notice is HouseholdNotice.Removed && step.unshareIn == seen.householdId
         if (notice != null && !same && !clearing) {
             val again = read(seen.uid)?.let { selfHealStep(seen.uid, it, copy) }

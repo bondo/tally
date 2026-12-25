@@ -46,7 +46,8 @@ class FirestoreHouseholdStart(
     /**
      * The member path before the household doc, and a refused member read fails the whole read: the get needs
      * `signedIn()`, so an unverified user's refusal is never taken for a removal, and a removal between the two reads
-     * shows as a member doc with a refused household read, which heals nothing until the next check. All three reads
+     * shows as a member doc with a refused household read, which heals nothing until the next check. What looks like
+     * a removal reads `users/{uid}` once more ([FactsReader.confirmed]). All reads
      * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
      * `users/{uid}` reads as no household.
      */
@@ -165,7 +166,7 @@ class FirestoreHouseholdStart(
 /** The self-heal's transactions: Firestore does not run one again; a call gRPC still holds can arrive later. */
 internal val ONE_ATTEMPT: TransactionOptions = TransactionOptions.Builder().setMaxAttempts(1).build()
 
-/** The three reads of [FirestoreHouseholdStart.read], on [session]'s instance. */
+/** The reads of [FirestoreHouseholdStart.read], on [session]'s instance. */
 private class FactsReader(
     private val session: FirestoreSession,
     private val names: HouseholdNameStore,
@@ -185,15 +186,19 @@ private class FactsReader(
     /**
      * [facts] that look like a removal, only while the server still has their household in `users/{uid}`: the first
      * `get()` can be answered by an open listener that has not heard of the other phone's clear (M2-299). Read in a
-     * transaction, as the refused household. No household there is the answer; another one is a change between the
-     * reads, so no answer.
+     * transaction, as the refused household. No household there is the answer; another one (a change between the
+     * reads, or one the listener has not heard of either) is no answer.
      */
     private suspend fun confirmed(
         db: FirebaseFirestore,
         uid: String,
         facts: HouseholdFacts.InHousehold,
     ): HouseholdFacts? {
-        val user = started { db.runTransaction { it.get(db.document("users/$uid")) } }.await()
+        val user =
+            started {
+                val path = db.document("users/$uid")
+                db.runTransaction { it.get(path) }
+            }.await()
         return when (user.stringOrNull(HOUSEHOLD_ID)) {
             facts.householdId -> facts
             null -> HouseholdFacts.NoHousehold
