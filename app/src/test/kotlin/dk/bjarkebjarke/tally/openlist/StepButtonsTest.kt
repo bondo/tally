@@ -35,6 +35,22 @@ class StepButtonsTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun undoAloneIsOnWithOnlyAStepToUndo() {
+        show(StepsOffered(undo = true))
+        compose.onNodeWithContentDescription("Undo").assertIsEnabled()
+        compose.onNodeWithContentDescription("Redo").assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun redoAloneIsOnWithOnlyAStepToRedo() {
+        show(StepsOffered(redo = true))
+        compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Redo").assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun eachSaysWhichWayItGoes() {
         show(StepsOffered(undo = true, redo = true))
         compose.onNodeWithContentDescription("Undo").assertIsEnabled().performClick()

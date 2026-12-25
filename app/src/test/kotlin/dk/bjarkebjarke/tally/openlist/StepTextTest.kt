@@ -1,13 +1,12 @@
 package dk.bjarkebjarke.tally.openlist
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemValues
+import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,83 +26,112 @@ private fun done(
 private fun edit(
     from: ItemFields,
     to: ItemFields,
-) = done(HistoryChange.Edit(from, to), from.name)
+    name: String = from.name,
+) = done(HistoryChange.Edit(from, to), name)
 
-/** M3-05.1: every message of flow.md 5.1 that step 1 can give, in both languages. */
+/** What [step] says, in English and Danish; null: no message. */
+private data class Case(
+    val step: ItemStep,
+    val redo: Boolean,
+    val en: String?,
+    val da: String?,
+)
+
+private fun undone(
+    step: ItemStep,
+    en: String,
+    da: String,
+) = Case(step, false, en, da)
+
+private fun redone(
+    step: ItemStep,
+    en: String,
+    da: String,
+) = Case(step, true, en, da)
+
+private val cases =
+    listOf(
+        undone(done(HistoryChange.Remove(heart, mine = true)), "Undone: “Heart” added", "Fortrudt: »Heart« tilføjet"),
+        undone(done(HistoryChange.Add(heart)), "“Heart” is back", "»Heart« er tilbage"),
+        undone(done(HistoryChange.SetHave(false)), "Undone: “Heart” ticked", "Fortrudt: flueben sat ved »Heart«"),
+        undone(done(HistoryChange.SetHave(true)), "Undone: “Heart” unticked", "Fortrudt: flueben fjernet ved »Heart«"),
+        undone(
+            edit(ItemFields("Oat milk"), ItemFields("Milk")),
+            "Undone: “Milk” renamed to “Oat milk”",
+            "Fortrudt: »Milk« omdøbt til »Oat milk«",
+        ),
+        // the name in an edit of the year alone means nothing: the one the item has is said
+        undone(
+            edit(ItemFields("Old", 1986), ItemFields("Old", 1985), name = "Heart"),
+            "Undone: “Heart” changed",
+            "Fortrudt: »Heart« ændret",
+        ),
+        // a new name with a new year is not only a rename, and the list now shows the name after it
+        undone(
+            edit(ItemFields("Oat milk", 1986), ItemFields("Milk", 1985)),
+            "Undone: “Milk” changed",
+            "Fortrudt: »Milk« ændret",
+        ),
+        redone(done(HistoryChange.Add(heart)), "Redone: “Heart” added", "Gentaget: »Heart« tilføjet"),
+        redone(done(HistoryChange.Remove(heart, mine = true)), "Redone: “Heart” removed", "Gentaget: »Heart« fjernet"),
+        redone(done(HistoryChange.SetHave(true)), "Redone: “Heart” ticked", "Gentaget: flueben sat ved »Heart«"),
+        redone(done(HistoryChange.SetHave(false)), "Redone: “Heart” unticked", "Gentaget: flueben fjernet ved »Heart«"),
+        redone(
+            edit(ItemFields("Milk"), ItemFields("Oat milk")),
+            "Redone: “Milk” renamed to “Oat milk”",
+            "Gentaget: »Milk« omdøbt til »Oat milk«",
+        ),
+        redone(
+            edit(ItemFields("Old", 1985), ItemFields("Old", 1986), name = "Heart"),
+            "Redone: “Heart” changed",
+            "Gentaget: »Heart« ændret",
+        ),
+        redone(
+            edit(ItemFields("Milk", 1985), ItemFields("Oat milk", 1986)),
+            "Redone: “Oat milk” changed",
+            "Gentaget: »Oat milk« ændret",
+        ),
+        undone(
+            ItemStep.ChangedSince("Dove"),
+            "Not undone: someone else changed “Dove”",
+            "Ikke fortrudt: en anden har ændret »Dove«",
+        ),
+        redone(
+            ItemStep.ChangedSince("Dove"),
+            "Not redone: someone else changed “Dove”",
+            "Ikke gentaget: en anden har ændret »Dove«",
+        ),
+        undone(ItemStep.ListFull, "This list is full", "Listen er fuld"),
+        Case(ItemStep.ReadOnly, false, null, null),
+        Case(ItemStep.Nothing, false, null, null),
+        Case(ItemStep.Failed, false, null, null),
+    )
+
+/** M3-05.1: every message of flow.md 5.1 that step 1 can give, each for its own answer, in both languages. */
 @RunWith(RobolectricTestRunner::class)
 class StepTextTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val cases =
-        listOf(
-            done(HistoryChange.Remove(heart, mine = true)) to false,
-            done(HistoryChange.Add(heart)) to false,
-            done(HistoryChange.SetHave(false)) to false,
-            done(HistoryChange.SetHave(true)) to false,
-            edit(ItemFields("Oat milk"), ItemFields("Milk")) to false,
-            edit(ItemFields("Heart", 1986), ItemFields("Heart", 1985)) to false,
-            done(HistoryChange.Add(heart)) to true,
-            done(HistoryChange.Remove(heart, mine = true)) to true,
-            done(HistoryChange.SetHave(true)) to true,
-            done(HistoryChange.SetHave(false)) to true,
-            edit(ItemFields("Milk"), ItemFields("Oat milk")) to true,
-            edit(ItemFields("Heart", 1985), ItemFields("Heart", 1986)) to true,
-            ItemStep.ChangedSince("Dove") to false,
-            ItemStep.ChangedSince("Dove") to true,
-            ItemStep.ListFull to false,
-        )
-
-    private fun says(texts: List<String>) {
+    private fun said(): List<String?> {
+        var said = emptyList<String?>()
         compose.setContent {
-            Column { cases.forEach { (step, redo) -> Text(stepText(OpenListNotice.Stepped(step, redo, 0)).orEmpty()) } }
+            val texts = cases.map { stepText(OpenListNotice.Stepped(it.step, it.redo, 0)) }
+            SideEffect { said = texts }
         }
-        texts.distinct().forEach { text -> compose.onNodeWithText(text).assertExists() }
+        compose.waitForIdle()
+        return said
     }
 
     @Test
     @Config(qualifiers = "en")
-    fun english() =
-        says(
-            listOf(
-                "Undone: “Heart” added",
-                "“Heart” is back",
-                "Undone: “Heart” ticked",
-                "Undone: “Heart” unticked",
-                "Undone: “Milk” renamed to “Oat milk”",
-                "Undone: “Heart” changed",
-                "Redone: “Heart” added",
-                "Redone: “Heart” removed",
-                "Redone: “Heart” ticked",
-                "Redone: “Heart” unticked",
-                "Redone: “Milk” renamed to “Oat milk”",
-                "Redone: “Heart” changed",
-                "Not undone: someone else changed “Dove”",
-                "Not redone: someone else changed “Dove”",
-                "This list is full",
-            ),
-        )
+    fun english() {
+        said() shouldBe cases.map { it.en }
+    }
 
     @Test
     @Config(qualifiers = "da")
-    fun danish() =
-        says(
-            listOf(
-                "Fortrudt: »Heart« tilføjet",
-                "»Heart« er tilbage",
-                "Fortrudt: flueben sat ved »Heart«",
-                "Fortrudt: flueben fjernet ved »Heart«",
-                "Fortrudt: »Milk« omdøbt til »Oat milk«",
-                "Fortrudt: »Heart« ændret",
-                "Gentaget: »Heart« tilføjet",
-                "Gentaget: »Heart« fjernet",
-                "Gentaget: flueben sat ved »Heart«",
-                "Gentaget: flueben fjernet ved »Heart«",
-                "Gentaget: »Milk« omdøbt til »Oat milk«",
-                "Gentaget: »Heart« ændret",
-                "Ikke fortrudt: en anden har ændret »Dove«",
-                "Ikke gentaget: en anden har ændret »Dove«",
-                "Listen er fuld",
-            ),
-        )
+    fun danish() {
+        said() shouldBe cases.map { it.da }
+    }
 }

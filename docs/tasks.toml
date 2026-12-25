@@ -5271,7 +5271,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.2"]
-notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed; never run on a device. ITEM-06.1, ITEM-07.1"
+notes = "After M3-05.2: UndoRedoTest.kt (androidTest, M2-57 harness) from commit 70d12ed (`git fetch origin refs/pull/1585/head` first); never run on a device. ITEM-06.1, ITEM-07.1"
 
 [[task]]
 id = "M3-05.1"
@@ -5293,7 +5293,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M3-05.1"]
-notes = "Branch m3/undo-redo-wiring-05-2. From 70d12ed: OpenListViewModel, Screen, Route, ItemFilterChips, NoOpCallbacks, UndoRedoScreenTest, ScreenshotTest cases; calls ItemSteps.close on leaving. A tap keeps a SYNC-02 message, then says nothing. Needs-a-connection and conflict texts: M3-18. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. Goldens last (golden-update is the orchestrator's): the editable open-list ones change (two buttons), 6 new OpenListUndone_*; wireframes 46, 47"
+notes = "Branch m3/undo-redo-wiring-05-2. From 70d12ed (`git fetch origin refs/pull/1585/head` first): OpenListViewModel, Screen, Route, ItemFilterChips, NoOpCallbacks, UndoRedoScreenTest, ScreenshotTest cases; calls ItemSteps.close on leaving. A tap keeps a SYNC-02 message, then says nothing. Needs-a-connection and conflict texts: M3-18. ITEM-06.1, .3, .4, .9, ITEM-07.1, .2, .4. Goldens last (golden-update is the orchestrator's): the editable open-list ones change (two buttons), 6 new OpenListUndone_*; wireframes 46, 47"
 
 [[task]]
 id = "M3-06"
@@ -5490,7 +5490,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-05", "M3-16"]
+depends_on = ["M3-05.2", "M3-16"]
 notes = "area:sync-merge. Files of open PRs #1256, #1319 and #1324. H1, H2, H4, H6, H8, H12, H13. Replaces the memory of M3-04, but for moves in My order when M3-25 is in: they stay in memory till M3-25.2 and take their turn among the steps of the log (M2.md K16; test: rename, move, tick, move, then four Undos and four Redos; ITEM-08.15 stays green). An Undo or Redo goes into the log that holds the entry it names (H2; test with two logs of mine). A step from before the share is undone like any other (H10); emulator test: the item is back for a second member, who still cannot read the entry it came from. An item brought back from the log has me as adder if I added it, else null. The notes of M3-04 about others' changes stay for H4 without a connection. Emulator tests: my two phones press Undo at once, H4 (a) and (b) with a second member, online, offline, and offline after the list was opened again, on a private list opened again offline a tick and a rename are both undone without the needs-a-connection answer (H4), a write without an entry, a full list, a refused undo is told of. ITEM-06.1 to .8, ITEM-07.1 to .4, SYNC-04.5. Cases: 7978532697 on #1299"
 
 [[task]]
@@ -7627,8 +7627,8 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-270.6.1", "M2-270.7", "M3-05", "M3-24.6"]
-notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
+depends_on = ["M2-270.6.1", "M2-270.7", "M3-05.2", "M3-24.6"]
+notes = "M2.md section 9. K7, K13, K22 and the approved wireframes 72 to 75, 80, 81 and 86, texts in flow.md 5.3. Tests the dialog in Danish at 200 % font on a narrow phone (320 dp): the title is one whole word, in a smaller style. After M3-05.2, which changes the same screen and view model; #1447 and M2-213 change strings.xml. Sort order in the list's menu with the current one under it, and its dialog with the current one marked, By name or By release year by the list's type, absent on a read-only list; the rows in My order, with Missing and Have over it; the messages as designed, also that the first choice needs a connection (K8). M3-24.6 pays for its reads (9.5). OpenListViewModel combines the order in; the screen does not jump while the order is still loading. An androidTest step on the M2-57 harness: choose, add an item, it is last, also after a restart. Tag ITEM-08.1, .2, .3, .8, .11. Goldens recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. About 350 lines. Also removes the draft marks of ITEM-08 and screens 72 to 86 (stories.md, flow.md, the wireframes README and wireframes.html) and renders the pictures of those screens again"
 
 [[task]]
 id = "M2-270.9"
