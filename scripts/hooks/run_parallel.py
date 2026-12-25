@@ -1,4 +1,4 @@
-"""Runs a list of commands side by side and fails when any of them did not pass (M2-224: the CI `tasks` job uses it from part 3 on).
+"""Runs a list of commands side by side and fails when any of them did not pass (M2-224: the CI `tasks` job uses it).
 
 Usage: python3 -I scripts/hooks/run_parallel.py [--jobs N] [--timeout SECONDS]   (one command a line on stdin; blank and # lines are ignored)
 

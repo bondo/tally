@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tasks  # noqa: E402  # justified: must follow the sys.path insert above
 
+
 def milestone_tables(*ids):
     return "".join(f'[[milestone]]\nid = "{m}"\ntitle = "Title {m}"\npurpose = "Purpose {m}."\n\n' for m in ids)
 
@@ -28,8 +29,13 @@ def task(tid, milestone="M0", status="todo", assignee="implementer", deps=(), ri
     if extra.get("risk_class", 0) is None:  # risk_class=None: leave the field out
         del extra["risk_class"]
     lines = [
-        "[[task]]", f'id = "{tid}"', f'title = "t {tid}"', f'milestone = "{milestone}"',
-        f'status = "{status}"', f'assignee = "{assignee}"', f'risk = "{risk}"',
+        "[[task]]",
+        f'id = "{tid}"',
+        f'title = "t {tid}"',
+        f'milestone = "{milestone}"',
+        f'status = "{status}"',
+        f'assignee = "{assignee}"',
+        f'risk = "{risk}"',
         "depends_on = [" + ", ".join(f'"{d}"' for d in deps) + "]",
     ]
     lines += [f"{k} = {json.dumps(v)}" for k, v in extra.items()]
@@ -48,8 +54,7 @@ def errors_of(*parts, header=HEADER, burn_down=False):
 
 def fu_issue(number, severity="minor", target="M0", labels=(), state="open"):
     names = ["follow-up", f"severity:{severity}", f"target:{target}", *labels]
-    return {"number": number, "title": f"[follow-up] thing {number}", "state": state,
-            "labels": [{"name": n} for n in names]}
+    return {"number": number, "title": f"[follow-up] thing {number}", "state": state, "labels": [{"name": n} for n in names]}
 
 
 def ready_ids(g, **kw):
@@ -98,8 +103,10 @@ class MilestoneNamesTest(unittest.TestCase):
                 self.assertIn(f"M0: missing {field}", errors_of(task("M0-01"), header=header))
 
     def test_overlong_title_or_purpose_fails(self):
-        header = ('milestones = ["M0"]\n\n[[milestone]]\nid = "M0"\n'
-                  f'title = "{"t" * (tasks.MAX_MILESTONE_TITLE + 1)}"\npurpose = "{"p" * (tasks.MAX_MILESTONE_PURPOSE + 1)}"\n')
+        header = (
+            'milestones = ["M0"]\n\n[[milestone]]\nid = "M0"\n'
+            f'title = "{"t" * (tasks.MAX_MILESTONE_TITLE + 1)}"\npurpose = "{"p" * (tasks.MAX_MILESTONE_PURPOSE + 1)}"\n'
+        )
         errs = errors_of(task("M0-01"), header=header)
         self.assertIn("M0: title is longer than", errs)
         self.assertIn("M0: purpose is longer than", errs)
@@ -144,8 +151,7 @@ class ValidateTest(unittest.TestCase):
 
     def test_rejects_cycles_including_through_milestones(self):
         self.assertIn("cycle", errors_of(task("M0-01", deps=["M0-02"]), task("M0-02", deps=["M0-01"])))
-        self.assertIn("cycle", errors_of(task("M0-01", deps=["M1-01"]),
-                                         task("M1-01", milestone="M1", deps=["milestone:M0"])))
+        self.assertIn("cycle", errors_of(task("M0-01", deps=["M1-01"]), task("M1-01", milestone="M1", deps=["milestone:M0"])))
 
     def test_rejects_unknown_fields_and_bad_enums(self):
         msg = errors_of(task("M0-01", status="doing", depends="x"))
@@ -182,10 +188,14 @@ class ValidateTest(unittest.TestCase):
         # a milestone-wide dependency and a burn-down skip parked tasks (owner decision 7436163716); a todo one still counts
         graph(task("M0-01", status="parked"), task("M1-01", milestone="M1", status="done", deps=["milestone:M0"]))
         graph(task("M0-01", status="parked"), task("M0-02", status="done"), task("M0-FU", status="done"))
-        self.assertIn("where M0-02 is still todo", errors_of(task("M0-01", status="parked"), task("M0-02"),
-                                                             task("M1-01", milestone="M1", status="done", deps=["milestone:M0"])))
-        self.assertIn("M0-FU: status done but depends on M0-02, which is still todo",
-                      errors_of(task("M0-01", status="parked"), task("M0-02"), task("M0-FU", status="done")))
+        self.assertIn(
+            "where M0-02 is still todo",
+            errors_of(task("M0-01", status="parked"), task("M0-02"), task("M1-01", milestone="M1", status="done", deps=["milestone:M0"])),
+        )
+        self.assertIn(
+            "M0-FU: status done but depends on M0-02, which is still todo",
+            errors_of(task("M0-01", status="parked"), task("M0-02"), task("M0-FU", status="done")),
+        )
         # a parked task may itself depend on a todo task, and a parked owner task is allowed to stay as it is
         graph(task("M0-01"), task("M0-02", status="parked", deps=["M0-01"]))
 
@@ -213,9 +223,18 @@ class BurnDownTest(unittest.TestCase):
         self.assertNotIn("M0-02", msg)
 
     def test_burn_down_keeps_entries_that_are_not_implied(self):
-        g = tasks.parse(HEADER + "\n".join([
-            task("M0-01"), task("M0-O1", assignee="owner"), task("M0-FU", deps=["M0-O1", "M1-01", "milestone:M1"]),
-            task("M1-01", milestone="M1"), task("M1-FU", milestone="M1")]))
+        g = tasks.parse(
+            HEADER
+            + "\n".join(
+                [
+                    task("M0-01"),
+                    task("M0-O1", assignee="owner"),
+                    task("M0-FU", deps=["M0-O1", "M1-01", "milestone:M1"]),
+                    task("M1-01", milestone="M1"),
+                    task("M1-FU", milestone="M1"),
+                ]
+            )
+        )
         self.assertEqual(tasks.dependencies(g, g.by_id["M0-FU"]), ["M0-01", "M0-O1", "M1-01", "milestone:M1"])
 
     def test_only_the_burn_down_depends_implicitly(self):
@@ -241,8 +260,7 @@ class BurnDownTest(unittest.TestCase):
         self.assertNotIn("M0-02", msg)
 
     def test_burn_down_done_after_all_work_or_with_only_an_owner_task_todo_is_fine(self):
-        graph(task("M0-01", status="done"), task("M0-02", status="dropped"),
-              task("M0-O1", assignee="owner"), task("M0-FU", status="done"))
+        graph(task("M0-01", status="done"), task("M0-02", status="dropped"), task("M0-O1", assignee="owner"), task("M0-FU", status="done"))
 
     def test_burn_down_is_assigned_to_implementer(self):
         msg = errors_of(task("M0-01"), task("M0-FU", assignee="planner", deps=["M0-01"]), burn_down=True)
@@ -254,8 +272,7 @@ class BurnDownTest(unittest.TestCase):
 
     def test_tasks_may_depend_on_the_burn_down_without_a_cycle(self):
         # a task may depend on the burn-down (e.g. the milestone merge) without creating a cycle
-        tasks.parse(HEADER + "\n".join([task("M0-01"), task("M0-FU"),
-                                        task("M0-O1", assignee="owner", deps=["M0-FU"])]))
+        tasks.parse(HEADER + "\n".join([task("M0-01"), task("M0-FU"), task("M0-O1", assignee="owner", deps=["M0-FU"])]))
 
 
 class ImplicitBurnDownDeriveTest(unittest.TestCase):
@@ -344,8 +361,7 @@ class DeriveTest(unittest.TestCase):
         g = graph(task("M0-01", status="done"), task("M0-02"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
         self.assertEqual(ready_ids(g), ["M0-02"])
         self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["milestone:M0"])
-        g = graph(task("M0-01", status="done"), task("M0-02", status="dropped"),
-                  task("M1-01", milestone="M1", deps=["milestone:M0"]))
+        g = graph(task("M0-01", status="done"), task("M0-02", status="dropped"), task("M1-01", milestone="M1", deps=["milestone:M0"]))
         self.assertEqual(ready_ids(g), ["M1-01"])
 
     def test_owner_task_done_when_linked_issue_closed(self):
@@ -400,8 +416,9 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(ready_ids(g, issues=[closed]), ["M0-01"])
 
     def test_empty_milestone_dependency_is_not_satisfied(self):
-        g = tasks.parse('milestones = ["M0", "M1", "M2"]\n' + milestone_tables("M0", "M1", "M2") + task("M1-01", milestone="M1", deps=["milestone:M2"]),
-                     burn_down=False)
+        g = tasks.parse(
+            'milestones = ["M0", "M1", "M2"]\n' + milestone_tables("M0", "M1", "M2") + task("M1-01", milestone="M1", deps=["milestone:M2"]), burn_down=False
+        )
         self.assertEqual(ready_ids(g), [])
         self.assertEqual(tasks.derive(g)["M1-01"]["unmet"], ["milestone:M2"])
 
@@ -420,10 +437,12 @@ class DeriveTest(unittest.TestCase):
 
 class DriftTest(unittest.TestCase):
     def test_reports_both_directions_and_unknown_titles(self):
-        g = graph(task("M0-O1", assignee="owner", issue=12), task("M0-O2", assignee="owner", status="done", issue=13),
-                  task("M0-01", pr=3))
-        issues = [{"number": 12, "title": "", "state": "closed"}, {"number": 13, "title": "", "state": "open"},
-                  {"number": 20, "title": "[owner] M0-O9: ghost", "state": "open"}]
+        g = graph(task("M0-O1", assignee="owner", issue=12), task("M0-O2", assignee="owner", status="done", issue=13), task("M0-01", pr=3))
+        issues = [
+            {"number": 12, "title": "", "state": "closed"},
+            {"number": 13, "title": "", "state": "open"},
+            {"number": 20, "title": "[owner] M0-O9: ghost", "state": "open"},
+        ]
         msgs = "\n".join(tasks.drift(g, issues, [{"number": 3, "merged": True}]))
         self.assertIn("M0-O1: issue closed but status is todo", msgs)
         self.assertIn("M0-O2: status done but its issue is still open", msgs)
@@ -432,14 +451,12 @@ class DriftTest(unittest.TestCase):
 
     def test_reports_disagreeing_linked_issues(self):
         g = graph(task("M0-O1", assignee="owner", issue=12))
-        issues = [{"number": 12, "title": "", "state": "closed"},
-                  {"number": 50, "title": "[owner] M0-O1: stray", "state": "open"}]
+        issues = [{"number": 12, "title": "", "state": "closed"}, {"number": 50, "title": "[owner] M0-O1: stray", "state": "open"}]
         self.assertIn("linked issues disagree", "\n".join(tasks.drift(g, issues, [])))
 
     def test_reports_disagreeing_title_linked_issues(self):
         g = graph(task("M0-O4", assignee="owner"))
-        issues = [{"number": 60, "title": "[owner] M0-O4: a", "state": "closed"},
-                  {"number": 61, "title": "[owner] M0-O4: b", "state": "open"}]
+        issues = [{"number": 60, "title": "[owner] M0-O4: a", "state": "closed"}, {"number": 61, "title": "[owner] M0-O4: b", "state": "open"}]
         self.assertIn("linked issues disagree", "\n".join(tasks.drift(g, issues, [])))
 
     def test_reports_not_planned_close(self):
@@ -449,8 +466,7 @@ class DriftTest(unittest.TestCase):
 
 
 def owner_issue(number, tid, state="open", labels=("owner-todo",), **extra):
-    return {"number": number, "title": f"[owner] {tid}: do it", "state": state,
-            "labels": [{"name": n} for n in labels], **extra}
+    return {"number": number, "title": f"[owner] {tid}: do it", "state": state, "labels": [{"name": n} for n in labels], **extra}
 
 
 class OwnerIssueDriftTest(unittest.TestCase):
@@ -504,8 +520,10 @@ class OwnerIssueDriftTest(unittest.TestCase):
 
     def test_string_labels_count_and_issues_without_label_data_are_not_guessed(self):
         g = graph(task("M0-O1", assignee="owner"), task("M0-O2", assignee="owner"))
-        issues = [{**owner_issue(7, "M0-O1"), "labels": ["owner-todo"]},
-                  {"number": 8, "title": "[owner] M0-O2: x", "state": "open"}]  # no "labels" key: nothing known
+        issues = [
+            {**owner_issue(7, "M0-O1"), "labels": ["owner-todo"]},
+            {"number": 8, "title": "[owner] M0-O2: x", "state": "open"},
+        ]  # no "labels" key: nothing known
         self.assertEqual(self.lines(g, issues), [])
 
     def test_closed_owner_issue_without_the_label_is_history(self):
@@ -535,9 +553,12 @@ class OwnerIssueDriftTest(unittest.TestCase):
 
 class FollowUpTest(unittest.TestCase):
     def test_parses_label_shapes_and_ignores_closed_and_unlabelled(self):
-        items = [fu_issue(1, "nit", "M0"), fu_issue(2, "minor", "M1", state="closed"),
-                 {"number": 3, "title": "x", "state": "open", "labels": ["follow-up", "severity:minor", "target:M0"]},
-                 {"number": 4, "title": "no labels", "state": "open"}]
+        items = [
+            fu_issue(1, "nit", "M0"),
+            fu_issue(2, "minor", "M1", state="closed"),
+            {"number": 3, "title": "x", "state": "open", "labels": ["follow-up", "severity:minor", "target:M0"]},
+            {"number": 4, "title": "no labels", "state": "open"},
+        ]
         fus = tasks.load_followups(items)
         self.assertEqual([(f.number, f.severity, f.target) for f in fus], [(1, "nit", "M0"), (3, "minor", "M0")])
 
@@ -578,8 +599,7 @@ class FollowUpTest(unittest.TestCase):
         return "\n".join(tasks.followup_drift(g, tasks.load_followups(items)))
 
     def test_drift_missing_labels_and_unknown_target(self):
-        items = [{"number": 5, "title": "x", "state": "open", "labels": ["follow-up"]},
-                 fu_issue(6, target="M9")]
+        items = [{"number": 5, "title": "x", "state": "open", "labels": ["follow-up"]}, fu_issue(6, target="M9")]
         msg = self.drift_of(items, task("M0-01"))
         self.assertIn("#5: follow-up has no severity:<level> label", msg)
         self.assertIn("#5: follow-up has no target:<milestone> label", msg)
@@ -833,13 +853,19 @@ class CliTest(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as d:
                     f = Path(d, "issues.json")
                     f.write_text(json.dumps(order))
-                    outs.add(self.run_cli(text, "--json", "--issues", str(f),
-                                          "--claimed", ",".join(claimed), "ready")[1])
+                    outs.add(self.run_cli(text, "--json", "--issues", str(f), "--claimed", ",".join(claimed), "ready")[1])
         self.assertEqual(len(outs), 1)
         repo_file = Path(__file__).resolve().parent.parent / tasks.DEFAULT_FILE
-        runs = {subprocess.run([sys.executable, "-I", tasks.__file__, "--file", str(repo_file), "--json", "status"],
-                               capture_output=True, text=True, check=True,
-                               env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("0", "1", "42")}
+        runs = {
+            subprocess.run(
+                [sys.executable, "-I", tasks.__file__, "--file", str(repo_file), "--json", "status"],
+                capture_output=True,
+                text=True,
+                check=True,
+                env={**os.environ, "PYTHONHASHSEED": seed},
+            ).stdout
+            for seed in ("0", "1", "42")
+        }
         self.assertEqual(len(runs), 1)
 
     def test_review_lists_in_review_tasks_and_unknown_ids_exit_1(self):
@@ -1007,8 +1033,7 @@ class RetroTaskTests(unittest.TestCase):
         retro = [t for t in graph.tasks if t.milestone == "M0.5" and t.assignee == "retro"]
         self.assertEqual(len(retro), 1)  # whatever its status
         self.assertIn("R6", retro[0].title)
-        before = {t.id for t in graph.tasks
-                  if t.milestone == "M0.5" and t.id not in (retro[0].id, "M0.5-FU") and t.assignee != "owner"}
+        before = {t.id for t in graph.tasks if t.milestone == "M0.5" and t.id not in (retro[0].id, "M0.5-FU") and t.assignee != "owner"}
         self.assertLessEqual(before, set(retro[0].depends_on))  # every one of them, open or done: no status filter
         for t in graph.tasks:
             if t.milestone == "M0.5":  # the burn-down gets the retro task implicitly, no other task depends on it
@@ -1029,7 +1054,7 @@ class RetroTaskTests(unittest.TestCase):
 
     def test_the_invariants_still_catch_a_missing_dependency_and_a_missing_retro(self):
         at = self.TEXT.index('id = "M0.5-28"')
-        text = self.TEXT[:at] + self.TEXT[at:].replace('"M0.5-27", ', '', 1)  # a done task must stay listed too
+        text = self.TEXT[:at] + self.TEXT[at:].replace('"M0.5-27", ', "", 1)  # a done task must stay listed too
         self.assertNotEqual(text, self.TEXT)
         with self.assertRaises(AssertionError):
             self.invariants(tasks.parse(text))
@@ -1043,8 +1068,11 @@ class StateBodyTest(unittest.TestCase):
     TEXT = task("M0-01") + task("M0-02") + task("M0-03") + task("M0-04", deps=["M0-01"])
 
     def state(self, sessions=(("session_01a", ["M0-01"]),), branches=(("b/x", ["M0-02"]),), schema=1):
-        data = {"schema": schema, "sessions": [{"id": sid, "tasks": ids} for sid, ids in sessions],
-                "branches": [{"name": name, "in_review": ids} for name, ids in branches]}
+        data = {
+            "schema": schema,
+            "sessions": [{"id": sid, "tasks": ids} for sid, ids in sessions],
+            "branches": [{"name": name, "in_review": ids} for name, ids in branches],
+        }
         return f"Prose.\n\n```json\n{json.dumps(data)}\n```\n"
 
     def run_state(self, body, *args):
@@ -1059,12 +1087,16 @@ class StateBodyTest(unittest.TestCase):
         code, out, _ = self.run_state(self.state(), "review")
         self.assertEqual((code, [ln.split()[0] for ln in out.splitlines()]), (0, ["M0-02"]))
         code, out, _ = self.run_state(self.state(), "--json", "status")
-        self.assertEqual({r["id"]: r["state"] for r in json.loads(out)},
-                         {"M0-01": "claimed", "M0-02": "in-review", "M0-03": "ready", "M0-04": "blocked", "M0-FU": "blocked"})
+        self.assertEqual(
+            {r["id"]: r["state"] for r in json.loads(out)}, {"M0-01": "claimed", "M0-02": "in-review", "M0-03": "ready", "M0-04": "blocked", "M0-FU": "blocked"}
+        )
 
     def test_rows_without_tasks_or_in_review_hold_none(self):  # M1-120: a lean block omits empty optional fields
-        data = {"schema": 1, "sessions": [{"id": "session_01a"}, {"id": "session_01b", "tasks": ["M0-01"]}],
-                "branches": [{"name": "b/x"}, {"name": "b/y", "in_review": ["M0-02"]}]}
+        data = {
+            "schema": 1,
+            "sessions": [{"id": "session_01a"}, {"id": "session_01b", "tasks": ["M0-01"]}],
+            "branches": [{"name": "b/x"}, {"name": "b/y", "in_review": ["M0-02"]}],
+        }
         self.assertEqual(tasks.state_ids(f"```json\n{json.dumps(data)}\n```\n"), (["M0-01"], ["M0-02"]))
         code, out, _ = self.run_state(f"```json\n{json.dumps(data)}\n```\n", "ready")
         self.assertEqual((code, [ln.split()[0] for ln in out.splitlines()]), (0, ["M0-03"]))
@@ -1079,14 +1111,14 @@ class StateBodyTest(unittest.TestCase):
         cases = {
             "Prose only.\n": "no ```json block",
             self.state() + self.state(): "2 ```json blocks",
-            "```json\n{\"schema\": 1,\n```\n": "malformed JSON",
-            "```json\n{\"schema\": 1, \"sessions\": []}\n": "not closed",
+            '```json\n{"schema": 1,\n```\n': "malformed JSON",
+            '```json\n{"schema": 1, "sessions": []}\n': "not closed",
             "```json\n[]\n```\n": "JSON object",
             self.state(schema=2): "schema",
             self.state(sessions=(("session_01a", "M0-01"),)): "sessions[0].tasks",
             self.state(branches=(("b/x", [1]),)): "branches[0].in_review",
-            "```json\n{\"schema\": 1, \"sessions\": {}, \"branches\": []}\n```\n": "sessions",
-            "```json\n{\"schema\": 1, \"sessions\": [\"x\"], \"branches\": []}\n```\n": "sessions[0]",
+            '```json\n{"schema": 1, "sessions": {}, "branches": []}\n```\n': "sessions",
+            '```json\n{"schema": 1, "sessions": ["x"], "branches": []}\n```\n': "sessions[0]",
             "": "empty",
         }
         for body, needle in cases.items():
@@ -1111,14 +1143,16 @@ class StateBodyTest(unittest.TestCase):
                     self.assertIn(unknown, lines[0])
 
     def test_one_warning_line_per_unknown_id_even_when_listed_twice(self):
-        code, out, err = self.run_state(self.state(sessions=(("session_01a", ["M0-99", "M0-01"]),),
-                                                   branches=(("b/x", ["M0-99", "M0-97"]),)), "--json", "status")
+        code, out, err = self.run_state(
+            self.state(sessions=(("session_01a", ["M0-99", "M0-01"]),), branches=(("b/x", ["M0-99", "M0-97"]),)), "--json", "status"
+        )
         self.assertEqual(code, 0)
         lines = err.splitlines()
         self.assertEqual(len(lines), 2)
         self.assertEqual([("M0-97" in ln, "M0-99" in ln) for ln in lines], [(True, False), (False, True)])
-        self.assertEqual({r["id"]: r["state"] for r in json.loads(out)},
-                         {"M0-01": "claimed", "M0-02": "ready", "M0-03": "ready", "M0-04": "blocked", "M0-FU": "blocked"})
+        self.assertEqual(
+            {r["id"]: r["state"] for r in json.loads(out)}, {"M0-01": "claimed", "M0-02": "ready", "M0-03": "ready", "M0-04": "blocked", "M0-FU": "blocked"}
+        )
 
     def test_known_ids_in_the_body_give_no_warning(self):
         code, _, err = self.run_state(self.state(), "ready")
@@ -1213,22 +1247,29 @@ def flip(text, tid):
     head = f'id = "{tid}"\n'
     i = text.index(head)
     j = text.index('status = "todo"', i)
-    return text[:j] + 'status = "done"' + text[j + len('status = "todo"'):]
+    return text[:j] + 'status = "done"' + text[j + len('status = "todo"') :]
 
 
 class SlotTest(unittest.TestCase):
     """New rows go under the slot of their id's last digit, so parallel PRs do not conflict (M1-184)."""
 
     def test_rows_in_their_slots_validate_and_sort_after_the_rows_above_in_id_order(self):
-        g = graph(task("M1-05", milestone="M1"), task("M0-01"),
-                  slots({1: [task("M1-21", milestone="M1"), task("M1-11", milestone="M1")], 4: [task("M1-14", milestone="M1")],
-                         3: [task("M1-O3", milestone="M1", assignee="owner")]}))
+        g = graph(
+            task("M1-05", milestone="M1"),
+            task("M0-01"),
+            slots(
+                {
+                    1: [task("M1-21", milestone="M1"), task("M1-11", milestone="M1")],
+                    4: [task("M1-14", milestone="M1")],
+                    3: [task("M1-O3", milestone="M1", assignee="owner")],
+                }
+            ),
+        )
         self.assertEqual(ready_ids(g), ["M0-01", "M1-05", "M1-11", "M1-14", "M1-21", "M1-O3"])
 
     def test_a_row_in_another_slot_fails(self):
         self.assertIn("M1-14: in slot 3, but its number ends in 4", errors_of(slots({3: [task("M1-14", milestone="M1")]})))
-        self.assertIn("M1-O2: in slot 0, but its number ends in 2",
-                      errors_of(slots({0: [task("M1-O2", milestone="M1", assignee="owner")]})))
+        self.assertIn("M1-O2: in slot 0, but its number ends in 2", errors_of(slots({0: [task("M1-O2", milestone="M1", assignee="owner")]})))
 
     def test_a_burn_down_row_stays_above_the_slots(self):
         self.assertIn("M1-FU: a burn-down row stays above the slot lines", errors_of(slots({9: [task("M1-FU", milestone="M1")]})))
@@ -1236,8 +1277,7 @@ class SlotTest(unittest.TestCase):
     def test_missing_repeated_or_unordered_slot_lines_fail(self):
         want = "the slot lines must be '# slot 0' to '# slot 9', each once, in order"
         full = slots()
-        for bad in (full.replace("# slot 7\n", ""), full + "# slot 9\n", full.replace("# slot 2\n", "# slot 3\n# slot 2\n", 1),
-                    "# slot 0\n"):
+        for bad in (full.replace("# slot 7\n", ""), full + "# slot 9\n", full.replace("# slot 2\n", "# slot 3\n# slot 2\n", 1), "# slot 0\n"):
             self.assertIn(want, errors_of(task("M0-01"), bad))
 
     def test_only_task_rows_may_follow_the_slot_lines(self):
@@ -1270,8 +1310,13 @@ class SlotMergeTest(unittest.TestCase):
         g = tasks.parse(self.base)
 
         def can_finish(t):  # done must not depend on a todo agent task (validate), so pick rows whose deps are finished
-            return (t.status == "todo" and t.assignee != "owner" and not tasks.is_burn_down(t)
-                    and all(d in g.by_id and (g.by_id[d].status != "todo" or g.by_id[d].assignee == "owner") for d in t.depends_on))
+            return (
+                t.status == "todo"
+                and t.assignee != "owner"
+                and not tasks.is_burn_down(t)
+                and all(d in g.by_id and (g.by_id[d].status != "todo" or g.by_id[d].assignee == "owner") for d in t.depends_on)
+            )
+
         self.todo = [t.id for t in g.tasks if can_finish(t)][:2]
         self.assertEqual(len(self.todo), 2)
         # A closed burn-down refuses a new todo row (M1-FU is done), so the made-up rows go in a milestone whose burn-down is still open.
@@ -1308,6 +1353,7 @@ class SlotMergeTest(unittest.TestCase):
             end = text.find("\n\n[[task]]", i)  # the row's last line, notes or not (M1-21 has none)
             k = (end if end >= 0 else len(text.rstrip("\n"))) + 1
             return text[:k] + "\n" + task(child, milestone=g.by_id[tid].milestone) + text[k:]  # the parent's milestone
+
         clean, merged = merge(self.base, below(self.base, a, tasks.next_id(g, a)), below(self.base, b, tasks.next_id(g, b)))
         self.assertTrue(clean, (a, b))
         self.assertTrue({f"{a}.1", f"{b}.1"} <= set(tasks.parse(merged).by_id))
@@ -1341,9 +1387,15 @@ class DerivedIdTest(unittest.TestCase):
     """Rows a branch adds mid-flight take ids derived from its own task (M1-184.1) and sit directly below it (R1-01)."""
 
     def test_derived_ids_validate_directly_below_their_parent_or_siblings(self):
-        rows = [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1"), task("M1-184.1.1", milestone="M1"),
-                task("M1-184.2", milestone="M1"), task("M1-185", milestone="M1"),
-                task("M0.5-03", milestone="M0.5"), task("M0.5-03.1", milestone="M0.5")]
+        rows = [
+            task("M1-184", milestone="M1"),
+            task("M1-184.1", milestone="M1"),
+            task("M1-184.1.1", milestone="M1"),
+            task("M1-184.2", milestone="M1"),
+            task("M1-185", milestone="M1"),
+            task("M0.5-03", milestone="M0.5"),
+            task("M0.5-03.1", milestone="M0.5"),
+        ]
         g = tasks.parse('milestones = ["M0", "M0.5", "M1"]\n\n' + milestone_tables("M0", "M0.5", "M1") + "\n".join(rows), burn_down=False)
         self.assertEqual(ready_ids(g), ["M0.5-03", "M0.5-03.1", "M1-184", "M1-184.1", "M1-184.1.1", "M1-184.2", "M1-185"])
 
@@ -1358,8 +1410,15 @@ class DerivedIdTest(unittest.TestCase):
         self.assertIn("M1-184.1: derived from M1-184, which has no row", errors_of(task("M1-185", milestone="M1"), task("M1-184.1", milestone="M1")))
 
     def test_derived_rows_follow_their_parent_into_its_slot_and_sort_with_it(self):
-        g = graph(slots({4: [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1")], 3: [task("M1-193", milestone="M1")],
-                         5: [task("M1-185", milestone="M1")]}))
+        g = graph(
+            slots(
+                {
+                    4: [task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1")],
+                    3: [task("M1-193", milestone="M1")],
+                    5: [task("M1-185", milestone="M1")],
+                }
+            )
+        )
         self.assertEqual(ready_ids(g), ["M1-184", "M1-184.1", "M1-185", "M1-193"])
 
 
@@ -1367,8 +1426,13 @@ class NextIdTest(unittest.TestCase):
     """next-id: a derived id for a branch's extra row, or a new top-level id for the orchestrator (M1-184, R1-01)."""
 
     def test_derived_next_id_is_the_next_free_child_of_the_task(self):
-        g = graph(task("M1-184", milestone="M1"), task("M1-184.1", milestone="M1"), task("M1-184.2", milestone="M1"),
-                  task("M1-122", milestone="M1"), task("M1-102", milestone="M1"))
+        g = graph(
+            task("M1-184", milestone="M1"),
+            task("M1-184.1", milestone="M1"),
+            task("M1-184.2", milestone="M1"),
+            task("M1-122", milestone="M1"),
+            task("M1-102", milestone="M1"),
+        )
         self.assertEqual(tasks.next_id(g, "M1-184"), "M1-184.3")
         self.assertEqual(tasks.next_id(g, "M1-184.1"), "M1-184.1.1")
         self.assertNotEqual(tasks.next_id(g, "M1-102"), tasks.next_id(g, "M1-122"))  # same last digit, never the same id
@@ -1377,8 +1441,13 @@ class NextIdTest(unittest.TestCase):
                 tasks.next_id(g, bad)
 
     def test_new_id_skips_ids_in_flight_and_their_slots(self):
-        g = graph(task("M1-180", milestone="M1"), task("M1-181", milestone="M1"), task("M1-181.1", milestone="M1"),
-                  task("M1-102", milestone="M1"), task("M1-O30", milestone="M1", assignee="owner"))
+        g = graph(
+            task("M1-180", milestone="M1"),
+            task("M1-181", milestone="M1"),
+            task("M1-181.1", milestone="M1"),
+            task("M1-102", milestone="M1"),
+            task("M1-O30", milestone="M1", assignee="owner"),
+        )
         self.assertEqual(tasks.new_id(g, "M1", []), "M1-182")
         self.assertEqual(tasks.new_id(g, "M1", ["M1-182", "M1-183", "M1-184", "M1-102"]), "M1-185")
         self.assertEqual(tasks.new_id(g, "M1", ["M1-182", "M1-185"]), "M1-186")  # 185 is free, but slot 5 is in flight
@@ -1386,8 +1455,7 @@ class NextIdTest(unittest.TestCase):
         self.assertEqual(tasks.new_id(g, "M1", ["M0-02"]), "M1-183")  # slots are shared by every milestone
 
     def test_owner_ids_come_from_the_allocator_and_skip_owner_ids_in_flight(self):
-        g = graph(task("M1-181", milestone="M1"), task("M1-O22", milestone="M1", assignee="owner"),
-                  task("M1-O30", milestone="M1", assignee="owner"))
+        g = graph(task("M1-181", milestone="M1"), task("M1-O22", milestone="M1", assignee="owner"), task("M1-O30", milestone="M1", assignee="owner"))
         self.assertEqual(tasks.new_id(g, "M1", [], owner=True), "M1-O31")
         self.assertEqual(tasks.new_id(g, "M1", ["M1-O31", "M1-182"], owner=True), "M1-O33")  # O31 taken, slot 2 busy
         self.assertEqual(tasks.new_id(g, "M1", ["M1-O32"]), "M1-183")  # an owner row in flight keeps its slot too
@@ -1434,6 +1502,7 @@ class NextIdTest(unittest.TestCase):
 
             def run(*args, stdin=None):
                 return subprocess.run([sys.executable, "-I", script, *args], cwd=d, input=stdin, capture_output=True, text=True)
+
             for m, want in (("M0", "M0-02"), ("M0-O", "M0-O1")):
                 res = run("--ref", "HEAD", "--state", "state.md", "next-id", m)
                 self.assertEqual((res.returncode, res.stdout.strip()), (0, want), res.stderr)
@@ -1456,8 +1525,7 @@ class NextIdTest(unittest.TestCase):
             code, out, err = run(self, task("M0-01") + task("M0-O4", assignee="owner"), "--state", str(state), "next-id", "M0-O")
             self.assertEqual((code, out.strip()), (0, "M0-O5"), err)
             for m in ("M1", "M1-O"):  # M1 has a row but no plan (milestones/M1.md): its planning PR numbers it (R2-02)
-                code, _, err = run(self, task("M0-01") + task("M1-01", milestone="M1") + task("M1-FU", milestone="M1"),
-                                     "--state", str(state), "next-id", m)
+                code, _, err = run(self, task("M0-01") + task("M1-01", milestone="M1") + task("M1-FU", milestone="M1"), "--state", str(state), "next-id", m)
                 self.assertEqual(code, 1, m)
                 self.assertIn("M1 is not planned yet", err)
         code, _, err = run(self, task("M0-01"), "next-id", "M0")
@@ -1485,8 +1553,7 @@ class ChainLengthTest(unittest.TestCase):
         self.assertEqual(c, {"M0-01": 3, "M0-02": 2, "M0-03": 1, "M0-04": 0})
 
     def test_a_diamond_counts_its_longest_path_not_its_task_count(self):
-        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-01"]),
-                        task("M0-04", deps=["M0-02", "M0-03"]))
+        c = self.chains(task("M0-01"), task("M0-02", deps=["M0-01"]), task("M0-03", deps=["M0-01"]), task("M0-04", deps=["M0-02", "M0-03"]))
         self.assertEqual(c["M0-01"], 2)  # 01 -> 02 -> 04, not 3 dependants
 
     def test_the_longer_branch_wins(self):
@@ -1664,13 +1731,14 @@ class NewRowPlacementTest(unittest.TestCase):
         self.write("docs/tasks.toml", self.above(task("M0-02")))
         self.commit()
         clone = self.tmp / "clone"
-        subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "branch", self.repo.as_uri(), str(clone)],
-                       check=True, capture_output=True, env=self.env())
+        subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "branch", self.repo.as_uri(), str(clone)], check=True, capture_output=True, env=self.env())
         advice = "no base 'origin/main' (`git fetch origin main:refs/remotes/origin/main`"  # works in a single-branch clone
-        for env, want in (({"GITHUB_BASE_REF": "main"}, advice),  # not in CI: no fetch
-                          ({"GUARD_BASE": "origin/nowhere", "CI": "true"}, "no base 'origin/nowhere'"),  # never swapped for main
-                          ({"GITHUB_BASE_REF": "main", "CI": "true"}, "M0-02: a new row goes below '# slot 2'"),
-                          ({"GITHUB_BASE_REF": "gone", "CI": "true"}, "no base 'origin/gone'")):  # the fetch fails
+        for env, want in (
+            ({"GITHUB_BASE_REF": "main"}, advice),  # not in CI: no fetch
+            ({"GUARD_BASE": "origin/nowhere", "CI": "true"}, "no base 'origin/nowhere'"),  # never swapped for main
+            ({"GITHUB_BASE_REF": "main", "CI": "true"}, "M0-02: a new row goes below '# slot 2'"),
+            ({"GITHUB_BASE_REF": "gone", "CI": "true"}, "no base 'origin/gone'"),
+        ):  # the fetch fails
             code, err = self.validate(clone, **env)
             self.assertEqual(code, 1, env)
             self.assertIn(want, err)
@@ -1681,8 +1749,7 @@ class NewRowPlacementTest(unittest.TestCase):
         self.write("docs/milestones/M0.md", "M0 changed on main\n")
         self.commit()
         merged = self.tmp / "merged"
-        subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "pr-merge", self.repo.as_uri(), str(merged)],
-                       check=True, capture_output=True, env=self.env())
+        subprocess.run(["git", "clone", "-q", "--depth=1", "-b", "pr-merge", self.repo.as_uri(), str(merged)], check=True, capture_output=True, env=self.env())
         code, err = self.validate(merged, CI="true", GITHUB_BASE_REF="main")
         self.assertEqual(code, 1)
         self.assertIn("M0-02: a new row goes below '# slot 2'", err)

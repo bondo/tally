@@ -18,11 +18,11 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.ListValidation
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
-import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ListChange
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
+import dk.bjarkebjarke.tally.domain.list.ListDenial
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListOverview
 import dk.bjarkebjarke.tally.domain.list.ListRename
@@ -56,7 +56,8 @@ class FirestoreLists internal constructor(
     private val session: FirestoreSession,
     private val auth: FirebaseAuth,
     private val membership: CurrentMembership,
-    classified: (DeniedWrite) -> Unit = {}, // the tests' seam
+    // the tests' seam; numbers this phone's changes: one instance per app
+    private val commits: ListCommits = ListCommits(session, auth, {}),
     private val afterStep: suspend (PassStep) -> Unit,
 ) : Lists {
     constructor(
@@ -69,8 +70,6 @@ class FirestoreLists internal constructor(
     constructor(
         session: FirestoreSession,
     ) : this(session, FirebaseAuth.getInstance(), FirestoreCurrentMembership(session))
-
-    private val commits = ListCommits(session, auth, classified) // numbers this phone's changes: one instance per app
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun overview(): Flow<List<TallyList>?> =
@@ -178,12 +177,18 @@ class FirestoreLists internal constructor(
     }
 
     override suspend fun delete(listId: String): ListDeletion {
-        val snapshot = auth.currentUser?.let { visible(listId) }
+        val user = auth.currentUser
+        // R1-01 of #1502: a new list refused here is not in the copy till it is sent again. It may be on the server all
+        // the same, or be sent just now, so it is flagged too; the rules deny that where there is none. Read before the
+        // copy, as it may be found or land meanwhile.
+        val refused = user != null && session.deniedLists.creates.value[listId] == ListDenial.Held
+        val snapshot = user?.let { visible(listId) }
+        val document = snapshot?.reference ?: if (refused) session.list(listId) else null
         return if (snapshot != null && ListDocs.toList(snapshot)?.editable == false) {
             ListDeletion.ReadOnly // M2-80: nothing queued
         } else {
-            if (snapshot != null) commits.deleted(listId)
-            ListWrites.flagged(snapshot?.reference, afterStep)
+            if (document != null) commits.deleted(listId)
+            ListWrites.flagged(document, afterStep)
         }
     }
 

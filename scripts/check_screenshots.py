@@ -3,7 +3,8 @@
   * verify.sh runs the gate's tests, this check and `scripts/screenshots.sh verify` as active steps,
   * ci.yml's `tasks` job runs the tests and this check; the `screenshots` job (ci.yml or ci-slow.yml, M2-206) runs the gate, then uploads the Roborazzi
     diffs when a step failed (a pinned actions/upload-artifact step after the gate), and none of the three
-    commands' steps can be skipped (`if:`), allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
+    commands' steps can be skipped (`if:`, except the gate on the documents-only answer, M2-278),
+    allowed to fail (`continue-on-error`) or neutered (a folded `|| true`
     line). It is its own job because test_ci_scope.py forbids `if:` in the jobs that are required checks.
   * the golden set under app/src/test/screenshots is exactly, for every screen found by name, the pairwise set of GoldenCases.kt
     (M2-75: light and dark x en and da, Danish light and English dark at 200 %, offline cases on the Lists and open-list screens;
@@ -68,6 +69,13 @@ OPTIONS_FILE = "app/src/test/kotlin/dk/bjarkebjarke/tally/ScreenshotOptions.kt"
 COMPOSE_TEST = re.compile(r"create\w*ComposeRule|run\w*ComposeUiTest")
 CAPTURE_CALL = re.compile(r"\bcapture\w*Robo\w*\(|\bRoborazziRule\(")
 EXACT_ARGUMENT = re.compile(r"roborazziOptions\s*=\s*ScreenshotOptions\.exact\s*(?:,|\)|$)")
+# M2-278: the gate may skip only on the documents-only answer of the step below, which runs before it; no answer runs it.
+SKIP_IF = "steps.scope.outputs.documents != 'skip'"
+SCOPE_STEP = (
+    "      - name: does this change need this job? (M2-278)\n"
+    "        id: scope\n"
+    '        run: python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"\n'
+)
 PINNED = re.compile(r"uses:\s*actions/upload-artifact@[0-9a-f]{40}(?:\s|$)")
 
 
@@ -87,16 +95,29 @@ def _runs(step: str, command: str) -> bool:
     return any(ln.removeprefix("- ") == f"run: {command}" for ln in _active_lines(step))
 
 
-def _folded(step: str, command: str) -> bool:
-    """True if the line after `run: <command>` is indented further: YAML folds it into the run value (`|| true`, extra flags)."""
+def _folded(step: str, entry: str) -> bool:
+    """True if the line after `<entry>` is indented further: YAML folds it into the value (`|| true`, extra flags, `&& false`)."""
     lines = step.splitlines()
     for i, ln in enumerate(lines[:-1]):
-        if ln.strip().removeprefix("- ") == f"run: {command}":
+        if ln.strip().removeprefix("- ") == entry:
             indent = len(ln) - len(ln.lstrip())
             nxt = lines[i + 1]
             if nxt.strip() and len(nxt) - len(nxt.lstrip()) > indent:
                 return True
     return False
+
+
+def _scope_problems(home: str, before: list[str], steps: list[str]) -> list[str]:
+    """The answer the gate's `if:` reads: exactly SCOPE_STEP before it, the one step of that id, on a checkout with the first parent."""
+    want = _active_lines(SCOPE_STEP.removeprefix("      - "))
+    problems = []
+    if not any(_active_lines(s) == want for s in before):
+        problems.append(f"{home} screenshot gate skips on an answer, but the step that gives it (SCOPE_STEP) does not come before it")
+    if sum(ln.removeprefix("- ") == "id: scope" for s in steps for ln in _active_lines(s)) != 1:
+        problems.append(f"{home} screenshots job must have exactly one step with id: scope")
+    if not any("uses: actions/checkout@" in s and "fetch-depth: 2" in _active_lines(s) for s in before):
+        problems.append(f"{home} screenshots job: the checkout must have fetch-depth: 2, or the answer is never `skip`")
+    return problems
 
 
 def wiring_problems(root: str | Path) -> list[str]:
@@ -113,14 +134,19 @@ def wiring_problems(root: str | Path) -> list[str]:
         problems += [f"{name} {job} job has no step running: {cmd}" for cmd in cmds if not any(_runs(s, cmd) for s in steps)]
         for cmd in cmds:
             for step in (s for s in steps if _runs(s, cmd)):
-                if any(ln == "if:" or ln.startswith("if: ") or ln.startswith("- if: ") for ln in _active_lines(step)):
+                conditions = [ln for ln in _active_lines(step) if ln == "if:" or ln.startswith(("if: ", "- if: "))]
+                if conditions and not (cmd == GATE_CMD and conditions == [f"if: {SKIP_IF}"]):
                     problems.append(f"{name} step running {cmd} has if:")
-                if _folded(step, cmd):
+                if _folded(step, f"run: {cmd}"):
                     problems.append(f"{name} step running {cmd} is followed by a more-indented line (a folded `|| true` or extra arguments)")
     steps = _job_steps(text, "screenshots")
     gate = next((i for i, s in enumerate(steps) if _runs(s, GATE_CMD)), None)
     if gate is not None and "continue-on-error" in steps[gate]:
         problems.append(f"{home} screenshot gate step has continue-on-error")
+    if gate is not None and f"if: {SKIP_IF}" in _active_lines(steps[gate]):
+        problems += _scope_problems(home, steps[:gate], steps)
+        if _folded(steps[gate], f"if: {SKIP_IF}"):
+            problems.append(f"{home} screenshot gate's if: is followed by a more-indented line, which adds to the condition")
 
     upload = next((i for i, s in enumerate(steps) if "uses: actions/upload-artifact@" in s), None)
     if upload is None:
