@@ -1,9 +1,12 @@
 package dk.bjarkebjarke.tally.data.account
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseUser
 import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
@@ -79,6 +82,38 @@ class DeletedElsewhereEmulatorTest {
             val gate = FirestoreNameState(on.session, on.auth)
             assertEquals(false, gate.saved().first { !it })
             assertEquals(ann, on.auth.currentUser?.uid)
+        }
+
+    /** With no answer about the account, or none in time, the gate goes on as before: the name step. */
+    @Test
+    fun withNoAnswerAboutTheAccountTheNameStepComesAndTheUserStaysSignedIn() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            assertTrue(deletion.deleteUserDoc(ann))
+            val answers =
+                listOf<suspend (FirebaseUser) -> Unit>(
+                    { throw FirebaseNetworkException("offline") },
+                    { awaitCancellation() },
+                )
+            for (answer in answers) {
+                var asked = 0
+                val gate =
+                    FirestoreNameState(on.session, on.auth) { user ->
+                        asked++
+                        answer(user)
+                    }
+                assertEquals(false, gate.saved().first { !it })
+                assertEquals(1, asked)
+                assertEquals(ann, on.auth.currentUser?.uid)
+            }
+        }
+
+    @Test
+    fun aSavedNameAsksNothingAboutTheAccount() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val gate = FirestoreNameState(on.session, on.auth) { error("asked") }
+            assertEquals(true, gate.saved().first())
         }
 
     private companion object {
