@@ -54,7 +54,7 @@ INBOX = ("inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json
 ACCIDENT = ("open-prs.json", "merged-prs.json", "closed-issues.json", "state-comments.json", "pr-notes.json",
             "pr-checks.json", "pr-commits.json", "pr-branches.json")
 REQUIRED = ("state.md", "tasks.toml", "issues.json", "prs.json", "followups.json",
-            "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT
+            "inbox-issues.json", "inbox-comments.json", "inbox-review-comments.json", "inbox-reviews.json", "pr-history.json") + ACCIDENT
 
 
 REAL_RUN_SCRIPT = orch_wake.run_script
@@ -102,6 +102,14 @@ def api_comment(cid, login, uid, assoc, text, created=AFTER, issue=12):
 CURRENT, PREVIOUS = 1088, 1012  # the numbers of the fake state issues
 
 
+def read_history(open_prs):
+    """pr-history.json of a fetch that found no comment on any PR of the `open-prs.json` text; "{}" when that text is unusable."""
+    try:
+        return json.dumps({str(p["number"]): [] for p in json.loads(open_prs)})
+    except (ValueError, TypeError, KeyError):
+        return "{}"
+
+
 def write_dir(root, state=STATE, **override):
     """A clean wake: valid state, three tasks, nothing on GitHub, one comment by a collaborator. override: name -> text or None (delete)."""
     files = {
@@ -120,6 +128,7 @@ def write_dir(root, state=STATE, **override):
         "pr-notes.json": "{}", "pr-checks.json": "{}", "pr-commits.json": "{}", "pr-branches.json": "{}",
     }
     files.update(override)
+    files.setdefault("pr-history.json", read_history(files.get("open-prs.json")))  # M2-292: every open PR's comments were read, none has any
     for name, text in files.items():
         if text is None:
             continue
@@ -313,7 +322,7 @@ class OfflineDigestTests(unittest.TestCase):
     def test_an_api_error_body_is_an_error_never_no_items(self):
         error = json.dumps({"message": "Bad credentials", "status": "401"})
         for name in ("issues.json", "prs.json", "followups.json", "inbox-issues.json", "inbox-comments.json",
-                     "inbox-review-comments.json", "inbox-reviews.json") + ACCIDENT:
+                     "inbox-review-comments.json", "inbox-reviews.json", "pr-history.json") + ACCIDENT:
             for text in (error, json.dumps([json.loads(error)])):
                 with self.subTest(name=name, text=text[:20]):
                     code, out, _ = self.wake(**{name: text})
@@ -1071,7 +1080,9 @@ class OnlineFetchTests(unittest.TestCase):
 
     def test_the_comments_of_labelled_prs_are_fetched_for_their_label_notes(self):  # trace: M1-291 (#1027)
         note = {"id": 5, "user": {"login": "bondo"}, "body": "big-pr: #319, one concern"}
+        round_331 = [api_comment(2, "bondo", 1, "OWNER", findings_text(), issue=331)]  # its rounds are in the window (M2-292)
         gh = self.fetch(FakeGh({f"repos/{SLUG}/pulls/319": json.dumps(acc.pr(319, "claude/a", acc.SHA, labels=["big-pr"])),
+                                f"repos/{SLUG}/issues/comments": json.dumps(round_331),
                                 f"repos/{SLUG}/issues/319/comments": json.dumps([note])}))
         self.assertEqual(json.loads((self.dir / "pr-notes.json").read_text()), {"319": [note]})
         self.assertFalse([c for c in self.lines(gh) if "issues/331/comments" in c or "issues/300/comments" in c])
@@ -1855,7 +1866,7 @@ class SlowJobCiTests(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(orch_wake._ci(self.runs(*ui), draft), want)
                 self.assertEqual(orch_wake.pr_facts({"number": 12, "head": {"sha": HEAD12}, "draft": draft}, [], {"12": self.runs(*ui)},
-                                                    STATE, [], None)["ci"], want)
+                                                    STATE, [], None, {"12": []})["ci"], want)
 
     def test_a_skipped_label_run_does_not_hide_an_earlier_startup_failure(self):  # R1-04 on #1304
         startup = [{"name": "startup", "status": "completed", "conclusion": c, "id": i} for c, i in (("failure", 10), ("skipped", 20))]
@@ -1898,7 +1909,7 @@ class PrNextSectionTests(unittest.TestCase):
         prs = [acc.pr(12)]
         _, facts = orch_wake.results_parts(prs[0], [])
         self.assertLessEqual(set(facts), set(pr_next.KEYS))
-        self.assertEqual(set(orch_wake.pr_facts(prs[0], [], {"ci": []}, STATE, [], None)), set(pr_next.KEYS))
+        self.assertEqual(set(orch_wake.pr_facts(prs[0], [], {"ci": []}, STATE, [], None, {"12": []})), set(pr_next.KEYS))
 
     def test_a_clean_round_at_the_head_with_green_ci_and_docs_only_merges_as_general(self):
         out = self.one([self.clean()], api=FakeApi())
@@ -2067,6 +2078,182 @@ class PrNextSectionTests(unittest.TestCase):
         for number in ("5", "8"):
             step = next(s for s in steps if s.startswith(f"{number}. "))
             self.assertIn("## PR next", step)
+
+
+class PrHistoryTests(unittest.TestCase):
+    """M2-292: the wake digest knows the last review round of every open PR, also one older than `Inbox since:` (tooling review T6)."""
+
+    # trace: M2-292
+    setUp = PrNextSectionTests.setUp
+    next = PrNextSectionTests.next
+    one = PrNextSectionTests.one
+    clean = PrNextSectionTests.clean
+
+    @staticmethod
+    def history(*bodies, assoc="OWNER"):
+        """pr-history.json: the comments of PR 12, all older than the body's `Inbox since:`, oldest first."""
+        rows = [api_comment(i, "bondo", 1, assoc, text, created=f"2026-11-20T06:{i:02d}:00Z", issue=12) for i, text in enumerate(bodies, start=1)]
+        return {"pr-history.json": json.dumps({"12": rows})}
+
+    def older(self, *bodies, comments=(), api=None, **kw):
+        return self.one(comments, api=api or FakeApi(), **self.history(*bodies), **kw)
+
+    def test_an_older_clean_round_gives_the_merge_step(self):
+        self.assertEqual(self.older(self.clean(rnd=2)), f"merge: python3 -I scripts/merge_ready.py --wait 12 {HEAD12} general")
+        self.assertEqual(self.older(self.clean(rnd=2), pr=acc.pr(12)), "mark ready: scripts/mark-ready.sh 12")
+
+    def test_an_older_round_with_the_head_moved_gives_the_next_review_of_the_new_commits(self):
+        moved = findings_text(rnd=2, rng="aaaaaaa..bbbbbbb", findings=[finding("R2-01", "major", "fixed")])
+        big = compare(files=[{"filename": "scripts/x.py", "additions": 200, "deletions": 0}])
+        self.assertTrue(self.older(moved, api=FakeApi(compare=big)).startswith("reviewer (full): reviewed..head is 200 lines"))
+        small = self.older(moved, api=FakeApi(compare=compare()))
+        self.assertTrue(small.startswith("recheck-reviewer (delta of 4 lines"), small)
+
+    def test_an_older_round_with_open_findings_gives_the_fix_round(self):
+        out = self.older(findings_text(rnd=2, findings=[finding("R2-01", "major")]))
+        self.assertTrue(out.startswith("fix round (1 finding(s) above nit open)"), out)
+
+    def test_a_pr_with_no_round_anywhere_is_still_round_1(self):
+        for history in (self.history(), self.history("please look", result_text())):
+            with self.subTest(history=history["pr-history.json"][:40]):
+                self.assertTrue(self.one(api=FakeApi(), **history).startswith("reviewer (full): round 1"))
+
+    def test_a_round_comment_of_another_author_in_the_history_is_no_round(self):
+        out = self.one(api=FakeApi(), **self.history(self.clean(rnd=2), assoc="COLLABORATOR"))
+        self.assertTrue(out.startswith("reviewer (full): round 1"), out)
+
+    def test_a_round_in_the_window_needs_no_history(self):
+        out = self.one([self.clean(rnd=2)], api=FakeApi(), **{"pr-history.json": "{}"})
+        self.assertTrue(out.startswith("merge:"), out)
+
+    def test_an_older_question_for_the_owner_does_not_come_back(self):
+        out = self.older(result_text(needs="buy a domain"), self.clean(rnd=2))
+        self.assertTrue(out.startswith("merge:"), out)
+        self.assertEqual(self.older(self.clean(rnd=2), comments=[result_text(needs="buy a domain")]), "owner: buy a domain")
+
+    RUNNING, UNREAD = "ROUND IN PROGRESS\nRound 2", "WORKER-RESULT\nrole: reviewer\n"  # no status: unreadable
+    IN_PROGRESS, CANNOT_READ = "wait: a reviewer round is in progress", "reviewer (full): a round comment cannot be read"
+
+    def test_a_marker_is_over_only_when_a_later_round_than_it_can_belong_to_is_finished(self):
+        for stale in (self.RUNNING, self.UNREAD):
+            with self.subTest(stale=stale):
+                self.assertTrue(self.older(stale, self.clean(rnd=1), self.clean(rnd=2)).startswith("merge:"))
+                self.assertTrue(self.older(self.clean(rnd=1), stale, self.clean(rnd=2), self.clean(rnd=3)).startswith("merge:"))
+
+    def test_a_marker_that_can_belong_to_the_newest_round_counts(self):  # two reviewers post their own comment for one round
+        for marker, want in ((self.RUNNING, self.IN_PROGRESS), (self.UNREAD, self.CANNOT_READ)):
+            for history in ((self.clean(rnd=1), marker, self.clean(rnd=2)), (self.clean(rnd=2), marker), (marker,)):
+                with self.subTest(marker=marker, comments=len(history)):
+                    out = self.older(*history)
+                    self.assertTrue(out.startswith(want), out)
+
+    def test_a_held_marker_that_a_finished_comment_followed_is_named(self):  # R1-01: a replaced reviewer's comment (ids from 1)
+        for marker, want in ((self.RUNNING, self.IN_PROGRESS), (self.UNREAD, self.CANNOT_READ)):
+            for history, cid in (((self.clean(rnd=1), marker, self.clean(rnd=2)), 2), ((marker, self.clean(rnd=1)), 1)):
+                with self.subTest(marker=marker, cid=cid):
+                    out = self.older(*history)
+                    self.assertTrue(out.startswith(want), out)
+                    self.assertTrue(out.endswith(f" (comment {cid}, a finished round comment followed it: read it)"), out)
+
+    def test_every_followed_marker_of_the_lines_kind_is_named(self):
+        out = self.older(self.RUNNING, self.UNREAD, self.RUNNING, self.clean(rnd=1), self.RUNNING)
+        self.assertEqual(out, f"{self.IN_PROGRESS} (comment 1, 3, a finished round comment followed it: read it)")
+
+    def test_a_marker_no_finished_comment_followed_is_not_named(self):
+        for marker in (self.RUNNING, self.UNREAD):
+            for history in ((marker,), (self.clean(rnd=2), marker)):
+                with self.subTest(marker=marker, comments=len(history)):
+                    self.assertNotIn("followed it", self.older(*history))
+
+    def test_a_question_for_the_owner_after_the_last_round_stays(self):
+        out = self.older(self.clean(rnd=1), self.clean(rnd=2), result_text(needs="buy a domain"))
+        self.assertEqual(out, "owner: buy a domain")
+
+    def test_an_older_escalation_ruling_is_read(self):
+        ruling = result_text(role="escalation-reviewer", session="session_esc").replace("Done.", "ruling: fix")
+        out = self.older(findings_text(rnd=4, findings=[finding("R4-01", "major")]), ruling)
+        self.assertTrue(out.startswith("fix round"), out)
+
+    def test_the_results_section_still_covers_the_window_only(self):
+        self.next(api=FakeApi(), **self.history(self.clean(rnd=2)))
+        text, _ = orch_wake.digest(self.dir)
+        self.assertNotIn("## PR results", text)
+
+    def test_an_unusable_history_is_a_problem_never_round_1(self):
+        for text in (None, "", "not json", json.dumps({"message": "Bad credentials"}), "[]"):
+            with self.subTest(text=text):
+                write_dir(self.dir, **{"open-prs.json": json.dumps([acc.pr(12)]), "pr-checks.json": json.dumps({"12": []}), "pr-history.json": text})
+                if text is None:
+                    (self.dir / "pr-history.json").unlink(missing_ok=True)
+                out, code = orch_wake.digest(self.dir)
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out, r"(?m)^PROBLEM: .*pr-history\.json")
+                self.assertIn("## PR next\nnot read", out)
+                self.assertNotIn("round 1", out)
+
+    def test_a_pr_the_history_does_not_cover_is_a_problem_never_round_1(self):
+        for data in ({}, {"12": None}, {"12": {"message": "Not Found"}}):
+            with self.subTest(data=data):
+                line = self.one(**{"pr-history.json": json.dumps(data)})
+                self.assertTrue(line.startswith("not read"), line)
+                out, code = orch_wake.digest(self.dir)
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out, r"(?m)^PROBLEM: .*comments of PR 12")
+                self.assertNotIn("round 1", out)
+
+    def test_digest_facts_reads_the_history_and_refuses_without_it(self):
+        self.next(**self.history(self.clean(rnd=2)))
+        self.assertEqual(orch_wake.digest_facts(self.dir, 12)["round"], 2)
+        for text in ("{}", "not json"):
+            with self.subTest(text=text):
+                (self.dir / "pr-history.json").write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    orch_wake.digest_facts(self.dir, 12)
+
+
+class PrHistoryFetchTests(unittest.TestCase):
+    """M2-292: the fetch reads the comments of each open PR that has no round comment in the window."""
+
+    # trace: M2-292
+    setUp = OnlineFetchTests.setUp
+    fetch = OnlineFetchTests.fetch
+    lines = OnlineFetchTests.lines
+
+    def history(self):
+        return json.loads((self.dir / "pr-history.json").read_text(encoding="utf-8"))
+
+    def test_only_a_pr_without_a_round_in_the_window_has_its_comments_read(self):
+        old = api_comment(3, "bondo", 1, "OWNER", findings_text(rnd=2), issue=331)
+        window = [api_comment(2, "bondo", 1, "OWNER", findings_text(), issue=319)]
+        gh = self.fetch(FakeGh({f"repos/{SLUG}/issues/comments": json.dumps(window), f"repos/{SLUG}/issues/331/comments": json.dumps([old])}))
+        self.assertEqual(self.history(), {"331": [old]})
+        self.assertFalse([c for c in self.lines(gh) if "issues/319/comments" in c])
+        self.assertTrue([c for c in self.lines(gh) if "issues/331/comments?per_page=100&page=1" in c])
+
+    def test_a_failed_or_empty_read_stops_the_fetch_naming_the_call(self):
+        for gh in (FakeGh(fail=("issues/331/comments",)), FakeGh({f"repos/{SLUG}/issues/331/comments": ""})):
+            with self.assertRaisesRegex(orch_wake.FetchError, "issues/331/comments"):
+                self.fetch(gh)
+
+    def test_fewer_comments_than_the_pr_counts_fail_closed(self):
+        pr = dict(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked"), comments=3)
+        with self.assertRaises(orch_wake.FetchError):
+            self.fetch(FakeGh({f"repos/{SLUG}/pulls/331": json.dumps(pr)}))
+
+    def test_a_comment_posted_while_the_fetch_ran_does_not_stop_it(self):  # the PR object was read before the comments
+        pr = dict(acc.pr(331, "m1/b", "f" * 40, draft=False, state="blocked"), comments=0)
+        new = api_comment(3, "bondo", 1, "OWNER", "just posted", issue=331)
+        self.fetch(FakeGh({f"repos/{SLUG}/pulls/331": json.dumps(pr), f"repos/{SLUG}/issues/331/comments": json.dumps([new])}))
+        self.assertEqual(self.history()["331"], [new])
+
+    def test_a_failed_read_prints_a_problem_and_no_next_line(self):
+        with mock.patch.object(orch_wake, "make_runner", return_value=FakeGh(fail=("issues/331/comments",))), \
+                mock.patch.object(orch_wake, "make_dir", return_value=self.dir), \
+                mock.patch.object(orch_wake.repo_slug, "resolve", return_value=SLUG):
+            code, out, _ = run_main()
+        self.assertEqual(code, 1, out)
+        self.assertIn("PROBLEM: FETCH FAILED", out)
+        self.assertNotIn("round 1", out)
 
 
 class LockVerdictTests(unittest.TestCase):
