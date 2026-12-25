@@ -180,7 +180,7 @@ data class ItemDenial(
     val itemId: String?,
     val kind: DeniedWrite,
 ) {
-    /** Outside the equality: two denials that say the same are equal. */
+    /** Outside the equality, as two denials that say the same are equal, and not in a copy. */
     var onShown: () -> Unit = {}
         private set
 

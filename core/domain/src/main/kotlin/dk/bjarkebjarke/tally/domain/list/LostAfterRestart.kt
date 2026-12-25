@@ -70,7 +70,7 @@ interface ServerCopy {
  * D-03 (M2-213, owner decision 7929668571 item 3): Firestore sends what a process left queued at the next start, but
  * answers nobody, so a refused change would disappear without a word. This compares what [record] kept of those changes
  * with the server, right after the queue was sent, and tells of all that did not land in one general message; also of
- * what was refused while that process lived, but whose own message was never shown (M2-213.4).
+ * what was refused while that process lived, but whose own message was never shown, which is not compared (M2-213.4).
  *
  * Accepted: what newer rules refuse goes untold when a later change of the item was answered; a name or years also when
  * anything else, a tick of the same Save too, wrote the item since or was unsent before; a rename after any other write
@@ -92,10 +92,13 @@ class LostAfterRestart(
 
     /**
      * Checks once, each try waiting for the network (M2-213.4): [ServerCopy.sent] does not, with nothing left to send.
-     * What the server did not answer for in all tries stays for the next start.
+     * What the server did not answer for in all tries stays for the next start. Accepted: on a network that Android
+     * does not validate no try is made, and what one try found waits with the rest when the network goes.
      */
     suspend fun run() {
-        if (record.left().isEmpty() || !server.sent()) return
+        val left = record.left()
+        untold += left.filter { it.refused }.map { it.id }
+        if (left.isEmpty() || !server.sent()) return
         var tries = 1
         while (!answered() && tries++ < TRIES) delay(RETRY_MS)
         if (record.left().any { it.id in untold }) lost.trySend(Unit) // once, for what is still left after all tries
@@ -108,7 +111,9 @@ class LostAfterRestart(
             untold -= it
         }
 
+    /** One try, if anything is left to compare; as [compared]. */
     private suspend fun answered(): Boolean {
+        if (left().isEmpty()) return true
         network.updates().first { online -> online }
         return compared()
     }

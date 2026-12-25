@@ -9,8 +9,8 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * The latest unanswered write of the item [itemId] of [listId], or of the list itself when null (M2-213), or a refused
- * one whose message was not shown yet (M2-213.4).
+ * The latest unanswered write of the item [itemId] of [listId], or of the list itself when null (M2-213), or a
+ * [refused] one whose message was not shown yet (M2-213.4).
  */
 data class QueuedChange(
     val id: String,
@@ -48,7 +48,6 @@ class QueuedRecord(
 ) {
     private val order = Mutex() // fair: who asks first is first
     private val count = AtomicLong()
-    private val refused = mutableSetOf<String>() // the ids of [refused]; read and written in the [order] only
 
     /**
      * Notes [wanted] of [itemId], or of the list itself, in place of its earlier change; the id for [answered]. An
@@ -61,7 +60,7 @@ class QueuedRecord(
     ): String {
         val id = "$run/${count.incrementAndGet()}"
         change { all ->
-            val (before, others) = all.partition { it.listId == listId && it.itemId == itemId && it.id !in refused }
+            val (before, others) = all.partition { it.listId == listId && it.itemId == itemId && !it.refused }
             others + QueuedChange(id, listId, itemId, wanted.after(before.firstOrNull()?.wanted))
         }
         return id
@@ -70,7 +69,10 @@ class QueuedRecord(
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 
-    /** The user is to be told that the changes [ids] are lost: noted until the answer runs, once that was shown. */
+    /**
+     * The user is to be told that the changes [ids] are lost: marked, so that the next start tells of them whatever was
+     * written since, until the answer runs, once that was shown.
+     */
     fun refused(ids: Set<String>): () -> Unit = refused { it.id in ids }
 
     /** As the other, for all queued until now on [listId], or on its [itemId] alone: a lost new list or add. */
@@ -80,11 +82,10 @@ class QueuedRecord(
     ): () -> Unit = refused { it.listId == listId && (itemId == null || it.itemId == itemId) }
 
     private fun refused(lost: (QueuedChange) -> Boolean): () -> Unit {
-        val ids = mutableSetOf<String>() // as [refused]: those lost now, not what is queued before the message is over
+        val ids = mutableSetOf<String>() // those lost now, not what is queued before the message is over
         change { all ->
             ids += all.filter(lost).map { it.id }
-            refused += ids
-            all
+            all.map { if (it.id in ids) it.copy(refused = true) else it }
         }
         return { change { all -> all.filterNot { it.id in ids } } }
     }
