@@ -985,6 +985,82 @@ class CliTest(unittest.TestCase):
 
 
 # trace: M2-136.1
+class SizeWarningTest(unittest.TestCase):
+    """M2-303.1: validate warns before scripts/guards.sh refuses the task file for its size, and names the longest notes of done rows."""
+
+    def run_cli(self, text, size=None, args=("validate",)):
+        """The CLI on the fixture, padded with a comment to exactly `size` bytes."""
+        text = HEADER + text + task("M0-FU")
+        if size is not None:
+            pad = size - len(text.encode()) - len("# \n")
+            text = f"# {'x' * pad}\n" + text
+            self.assertEqual(len(text.encode()), size)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, "tasks.toml")
+            f.write_text(text, encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = tasks.main(["--file", str(f), *args])
+            return code, out.getvalue(), err.getvalue()
+
+    def test_the_limit_is_the_one_of_the_size_guard_and_the_warning_comes_well_before_it(self):
+        # trace: M2-303.1
+        guards = (Path(__file__).resolve().parent / "guards.sh").read_text(encoding="utf-8")
+        found = re.search(r"^MAX_FILE=\$\(\((\d+) \* (\d+)\)\)$", guards, re.M)
+        self.assertIsNotNone(found)
+        self.assertEqual(tasks.MAX_BYTES, int(found[1]) * int(found[2]))
+        self.assertEqual(tasks.WARN_BYTES, 950_000)
+
+    def test_a_file_up_to_the_warning_size_is_silent(self):
+        # trace: M2-303.1
+        for size in (None, tasks.WARN_BYTES - 1, tasks.WARN_BYTES):
+            with self.subTest(size=size):
+                code, out, err = self.run_cli(task("M0-01", status="done", notes="n" * 100), size)
+                self.assertEqual((code, out, err), (0, "ok: 2 tasks in 2 milestones\n", ""))
+
+    def test_a_larger_file_warns_and_still_passes(self):
+        # trace: M2-303.1
+        size = tasks.WARN_BYTES + 1
+        code, out, err = self.run_cli(task("M0-01", status="done", notes="n" * 100), size)
+        self.assertEqual((code, out), (0, "ok: 2 tasks in 2 milestones\n"))
+        lines = err.splitlines()
+        self.assertEqual(len(lines), 2, err)
+        self.assertTrue(all(line.startswith("warning: ") for line in lines), err)
+        for part in (f"docs/tasks.toml is {size} bytes", f"more than {tasks.MAX_BYTES}", f"{tasks.MAX_BYTES - size} left", "one short line"):
+            self.assertIn(part, lines[0])
+        self.assertEqual(lines[1], "warning: longest notes of done rows: M0-01 (100 bytes)")
+
+    def test_it_names_the_five_longest_notes_of_done_rows_in_bytes_longest_first(self):
+        # trace: M2-303.1
+        lengths = {"M0-01": 10, "M0-02": 70, "M0-03": 30, "M0-04": 60, "M0-05": 20, "M0-06": 50, "M0-07": 40}
+        text = "".join(task(tid, status="done", notes="n" * n) for tid, n in lengths.items())
+        text += task("M0-08", status="done", notes="\u00e6" * 40)  # 40 characters, 80 bytes: the file is measured in bytes too
+        text += task("M0-09", status="done")  # no note: never named
+        err = self.run_cli(text, tasks.WARN_BYTES + 100)[2]
+        self.assertEqual(
+            err.splitlines()[1],
+            "warning: longest notes of done rows: M0-08 (80 bytes), M0-02 (70 bytes), M0-04 (60 bytes), M0-06 (50 bytes), M0-07 (40 bytes)",
+        )
+
+    def test_rows_that_are_not_done_are_never_named(self):
+        # trace: M2-303.1
+        text = "".join(task(f"M0-0{i}", status=status, notes="n" * 500) for i, status in enumerate(("todo", "parked", "dropped"), 1))
+        code, _, err = self.run_cli(text, tasks.WARN_BYTES + 1)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(err.splitlines()), 1, err)  # the size alone: no done row has a note
+        self.assertNotIn("M0-0", err)
+
+    def test_only_validate_warns_and_an_invalid_file_gets_its_errors_alone(self):
+        # trace: M2-303.1
+        big = task("M0-01", status="done", notes="n" * 100)
+        for command in ("ready", "status"):
+            with self.subTest(command):
+                self.assertEqual(self.run_cli(big, tasks.WARN_BYTES + 1, (command,))[2], "")
+        code, _, err = self.run_cli(big + task("M0-02", deps=["nope"]), tasks.WARN_BYTES + 1000)
+        self.assertEqual(code, 1)
+        self.assertNotIn("warning:", err)
+
+
 class NoDriftCheckTest(unittest.TestCase):
     """M2-136 removed the owner drift gate, the only caller of `drift --check` and owner_drift(). Plain `drift` stays and
     still reports what the gate reported, with exit 0."""
