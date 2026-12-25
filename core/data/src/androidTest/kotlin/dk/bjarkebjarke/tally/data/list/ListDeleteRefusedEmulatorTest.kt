@@ -12,7 +12,11 @@ import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -64,7 +68,7 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED, PassStep.FLAG, PassStep.REFUSED), steps)
             assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
             assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
-            withTimeout(WAIT_MS) { lists.overview().first { it?.lists?.any { list -> list.id == id } == true } }
+            assertEquals(true, shows(id))
         }
 
     @Test
@@ -78,6 +82,34 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED, PassStep.FLAG, PassStep.READ), steps)
             assertEquals(emptyList<ItemDenial>(), told)
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+
+    // R1-01 of #1623: what the user changed on the list in that time would be lost with the second send.
+    @Test
+    fun theListIsNotShownBetweenTheRefusalsOfItsDelete() =
+        offline { id ->
+            val refuse = atStep
+            val shown = mutableListOf<Boolean>()
+            atStep = { step, times -> if (step == PassStep.REFUSED) shown += shows(id) else refuse(step, times) }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(listOf(false, false), shown)
+            assertEquals(true, shows(id))
+        }
+
+    @Test
+    fun theListIsShownAfterASignOutThoughTheFollowingOfItsRefusedDeleteNeverEnded() =
+        offline { id ->
+            val refuse = atStep
+            val refused = CompletableDeferred<Unit>()
+            atStep = { step, times ->
+                refuse(step, times)
+                if (step == PassStep.REFUSED) refused.complete(Unit).also { awaitCancellation() }
+            }
+            val delete = launch { lists.delete(id) }
+            withTimeout(WAIT_MS) { refused.await() }
+            on.signIn("Ann") // clears the session first, as a sign-out does
+            assertEquals(true, shows(id))
+            delete.cancel()
         }
 
     // LIST-01.8: a newer app raised the list's version meanwhile, so the delete is not sent again.
@@ -117,11 +149,15 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(emptyList<ItemDenial>(), told)
         }
 
+    /** Whether the overview has the list [id], once the server has answered it. */
+    private suspend fun shows(id: String): Boolean =
+        withTimeout(WAIT_MS) { lists.overview().filterNotNull().first { it.answered } }.lists.any { it.id == id }
+
     /** How the delete of [id] ended, once [told] has what was told of it: the collector is next on this event loop. */
     private suspend fun deleted(id: String) = withTimeout(WAIT_MS) { lists.delete(id) }.also { yield() }
 
     /** [block] with Ann offline and her empty list, which the server holds; back online under rules without writes. */
-    private fun offline(block: suspend (id: String) -> Unit) =
+    private fun offline(block: suspend CoroutineScope.(id: String) -> Unit) =
         on.emulatorTest {
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id

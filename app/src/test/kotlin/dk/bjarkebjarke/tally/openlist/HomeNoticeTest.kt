@@ -238,6 +238,35 @@ class HomeNoticeTest {
             next() shouldBe null
         }
 
+    /** R1-02 of #1623. */
+    @Test
+    fun aRefusedTickIsCountedWithTheRefusedDeleteWhileTheListIsLeavingTheScreen() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            items.seed(list().copy(deleting = true))
+            denied(DeniedWrite.Rejected, "l1")
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.close()
+            home() shouldBe OpenListNotice.ChangesDropped(2)
+            next() shouldBe null
+        }
+
+    /** S1-01 of #1623. */
+    @Test
+    fun aRefusedRenameOfAListOpenedAgainAfterItsRefusedDeleteIsSaidOnTheList() =
+        runTest {
+            openList()
+            model.elsewhere.deletedHere("l1")
+            model.close()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            next() shouldBe null
+            openList()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
+            home() shouldBe null
+        }
+
     @Test
     fun aLostListIsToldOnceHoweverLateItsOtherChangesAreDeniedUntilItIsOpenAgain() =
         runTest {
