@@ -699,6 +699,41 @@ class OpenHistoryTest :
         }
 
         // trace: M3-04.1.1 ITEM-06.3
+        test("my add of an item that she removed is still a step when I removed and added it once more") {
+            val phone = OpenPhone()
+            phone.ticked()
+            phone.removedAndAddedAgain(have = true)
+            val removal = Remove(phone.items.getValue(MILK).values, mine = true)
+            phone.mine(MILK, removal)
+            phone.deliver(1) // her removal, with mine waiting
+            phone.mine(MILK, Add(removal.item))
+            repeat(3) { phone.tap().shouldBeInstanceOf<StepPlan.Write>() }
+            phone.tap() shouldBe StepPlan.ChangedSince
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("a tick from before her removal stays when no snapshot showed that removal, only my add") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val add = phone.history.note(MILK, null, Add(ticked.values))
+            phone.seen(ticked)
+            phone.history.settled(add)
+            val hers = ticked.copy(name = OAT, updatedAt = time(9), updatedBy = ANNA)
+            phone.undo().map { phone.history.plan(it, hers, null, 1) } shouldBe List(2) { StepPlan.ChangedSince }
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
+        test("my add of an item I removed is a step, also when no snapshot showed the add at all") {
+            val phone = OpenPhone()
+            val ticked = phone.ticked()
+            val changes = listOf(Remove(ticked.values, mine = false), Add(ticked.values))
+            val ids = changes.map { phone.history.note(MILK, ticked, it) }
+            phone.seen(null)
+            ids.forEach(phone.history::settled)
+            phone.history.plan(phone.undo().last(), ticked, null, 1).shouldBeInstanceOf<StepPlan.Write>()
+        }
+
+        // trace: M3-04.1.1 ITEM-06.3
         // R1-02 of #1514
         test("my add of an item that she removed unseen is still a step, the tick from before it is not") {
             val phone = OpenPhone()
