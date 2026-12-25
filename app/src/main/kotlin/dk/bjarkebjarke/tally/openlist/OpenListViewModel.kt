@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
@@ -23,6 +24,8 @@ import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.domain.list.Progress
 import dk.bjarkebjarke.tally.domain.list.Sharing
+import dk.bjarkebjarke.tally.domain.list.StepsOffered
+import dk.bjarkebjarke.tally.domain.list.fields
 import dk.bjarkebjarke.tally.domain.list.filterItems
 import dk.bjarkebjarke.tally.domain.list.progress
 import dk.bjarkebjarke.tally.domain.list.sortItems
@@ -86,10 +89,15 @@ sealed interface OpenListUiState {
         val readOnly: Boolean = false,
         /** The user pinned the list: the menu offers Unpin (LIST-05.2). */
         val pinned: Boolean = false,
+        /** Whether Undo and Redo have a step to take (ITEM-06.4, ITEM-07.4). */
+        val steps: StepsOffered = StepsOffered(),
     ) : OpenListUiState
 }
 
-/** A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05). */
+/**
+ * A message over the open list (M2-33): the Undo of a remove, a SYNC-02 message, or what came of a pin (LIST-05) or of
+ * a tap on Undo or Redo (M3-05).
+ */
 sealed interface OpenListNotice {
     /** [item] was removed from this phone: shown with Undo. */
     data class Removed(
@@ -216,14 +224,41 @@ class OpenListViewModel(
     /** The open whose list has been shown: reading it again starts from that list, not from Loading. */
     private var loaded: Request? = null
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<OpenListUiState> =
-        listState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
+        request
+            .flatMapLatest { request ->
+                // Loading first, so the list that was shown before is not drawn again for this one.
+                if (request ==
+                    null
+                ) {
+                    flowOf(OpenListUiState.Loading)
+                } else {
+                    shown(request.id)
+                        .combine(items.steps.offered(request.id)) { state, offered ->
+                            if (state is OpenListUiState.Loaded) state.copy(steps = offered) else state
+                        }.combine(lost) { state, lostRequest ->
+                            if (lostRequest ==
+                                request.n
+                            ) {
+                                OpenListUiState.Gone
+                            } else {
+                                state
+                            }
+                        }.onStart { emit(OpenListUiState.Loading) }
+                        // Back after 5 s in the background: what was last shown stays, with its scroll position, until
+                        // the list is read again (M2-116)
+                        .filter { loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone }
+                        .onEach { if (it is OpenListUiState.Loaded) loaded = request }
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OpenListUiState.Loading)
 
     // A SYNC-02 message is shown over a pending Undo and the Undo comes back after it (OQ-39, R1-02).
     private val undoable = MutableStateFlow<ListItem?>(null)
     private val info = MutableStateFlow<OpenListNotice?>(null)
     private val lost = MutableStateFlow<Int?>(null)
     private val seenNames = SeenNames()
+    private var taps = 0
     private val forHome = ForHome()
 
     /** The message to show, null for none (M2-33). */
@@ -281,7 +316,28 @@ class OpenListViewModel(
         viewModelScope.launch {
             val deleted = items.delete(id, itemId)
             if (deleted is ItemDelete.Deleted && request.value?.id == id) {
+                // the snackbar of this removal is not to wait under the message of an earlier step
+                info.update { if (it is OpenListNotice.Stepped) null else it }
                 undoable.value = deleted.item
+            }
+        }
+    }
+
+    /**
+     * Takes back ([redo]: puts on again) my newest change of the list shown (ITEM-06, ITEM-07). The tap replaces the
+     * message of an earlier tap or pin at once. The snackbar of a removal stays, unless the step puts that item back
+     * (flow.md 5.1). A message of something lost is not replaced (SYNC-02), so the step is then not said.
+     */
+    fun step(redo: Boolean) {
+        val asked = request.value ?: return
+        info.update { it.takeIf { shown -> shown !is OpenListNotice.Here } }
+        viewModelScope.launch {
+            val step = if (redo) items.steps.redo(asked.id) else items.steps.undo(asked.id)
+            if (request.value != asked) return@launch
+            if (undoable.value?.let(step::putsBack) == true) undoable.value = null
+            if (step.said) {
+                val message = OpenListNotice.Stepped(step, redo, ++taps)
+                info.update { if (it == null || it is OpenListNotice.Here) message else it }
             }
         }
     }
@@ -319,7 +375,9 @@ class OpenListViewModel(
 
     /** The screen has left the list: nothing is shown until the next [open]. */
     fun close() {
+        val left = request.value?.id
         request.value = null
+        left?.let(items.steps::close) // its steps are for as long as it is on the screen (M3-04.3)
         // The Undo goes with the list; a message that was not over goes on to the home, as that of a list that is gone
         // does (SYNC-02.4)
         undoable.value = null
@@ -347,7 +405,7 @@ class OpenListViewModel(
             val said = result.notice(pinned)
             if (said == null || request.value != asked) return@launch
             // A message of something lost is not replaced by it (SYNC-02), so this one is then not said.
-            info.update { if (it == null || it is OpenListNotice.OfPin) said else it }
+            info.update { if (it == null || it is OpenListNotice.Here) said else it }
         }
     }
 
@@ -361,32 +419,6 @@ class OpenListViewModel(
         // listener shows the item gone, and the start gates leave a signed-out screen.
         viewModelScope.launch { items.setHave(id, itemId, have) }
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun listState(): Flow<OpenListUiState> =
-        request.flatMapLatest { request ->
-            // Loading first, so the list that was shown before is not drawn again for this one.
-            if (request ==
-                null
-            ) {
-                flowOf(OpenListUiState.Loading)
-            } else {
-                shown(request.id)
-                    .combine(lost) { state, lostRequest ->
-                        if (lostRequest ==
-                            request.n
-                        ) {
-                            OpenListUiState.Gone
-                        } else {
-                            state
-                        }
-                    }.onStart { emit(OpenListUiState.Loading) }
-                    // Back after 5 s in the background: what was last shown stays, with its scroll position, until
-                    // the list is read again (M2-116)
-                    .filter { loaded != request || it is OpenListUiState.Loaded || it is OpenListUiState.Gone }
-                    .onEach { if (it is OpenListUiState.Loaded) loaded = request }
-            }
-        }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun shown(id: String): Flow<OpenListUiState> {
@@ -494,6 +526,16 @@ private fun Pinning.notice(pinned: Boolean): OpenListNotice.OfPin? =
         Pinning.Full -> OpenListNotice.PinsFull
         Pinning.Failed -> null
     }
+
+/** Whether a message says what came of the tap: the rest leave nothing to say. */
+private val ItemStep.said: Boolean
+    get() = this is ItemStep.Done || this is ItemStep.ChangedSince || this == ItemStep.ListFull
+
+/** Whether this step put [removed] back, so the snackbar of its removal has nothing left to undo. */
+private fun ItemStep.putsBack(removed: ListItem): Boolean {
+    val added = (this as? ItemStep.Done)?.change as? HistoryChange.Add ?: return false
+    return added.item.fields == removed.fields && added.item.have == removed.have
+}
 
 private const val STOP_TIMEOUT_MS = 5_000L
 

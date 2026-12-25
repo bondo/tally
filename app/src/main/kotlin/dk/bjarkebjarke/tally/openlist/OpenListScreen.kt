@@ -82,6 +82,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
  * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin].
+ * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +99,7 @@ fun OpenListScreen(
     onPin: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
+    onStep: (redo: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     banner: BannerState = BannerState.None,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -148,7 +150,7 @@ fun OpenListScreen(
                 // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
                 // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
                 // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
-                Header(loaded, onFilter, Modifier.zIndex(1f))
+                Header(loaded, onFilter, onStep, Modifier.zIndex(1f))
                 Body(loaded, onSetHave, onEditItem, Modifier.weight(1f))
             }
         }
@@ -279,6 +281,7 @@ private fun ShareEntries(
 private fun Header(
     state: OpenListUiState.Loaded,
     onFilter: (ItemFilter) -> Unit,
+    onStep: (redo: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.s)) {
@@ -320,8 +323,12 @@ private fun Header(
                 style,
             )
         }
-        if (state.empty) return@Column
-        ItemFilterChips(state.filter, onFilter)
+        // Undo and Redo end the chip row, or take a line of their own at a large font; an empty list keeps them
+        if (state.empty && state.readOnly) return@Column
+        FlowRow(Modifier.fillMaxWidth().padding(top = Spacing.s), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (!state.empty) ItemFilterChips(state.filter, onFilter)
+            if (!state.readOnly) StepButtons(state.steps, onStep, Modifier.weight(1f))
+        }
     }
 }
 
@@ -487,6 +494,7 @@ private fun OpenListScreenPreview() {
             onPin = {},
             onUndo = {},
             onDismissNotice = {},
+            onStep = {},
         )
     }
 }
