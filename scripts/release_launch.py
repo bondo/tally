@@ -64,7 +64,7 @@ def subprocess_runner(adb: str = "adb", serial: str | None = None) -> Runner:
 
     def run(args: list[str]) -> tuple[int, str]:
         try:
-            done = subprocess.run(prefix + args, capture_output=True, text=True, timeout=120, check=False)
+            done = subprocess.run(prefix + args, capture_output=True, text=True, errors="replace", timeout=120, check=False)
         except (OSError, subprocess.TimeoutExpired) as error:
             return 255, f"{prefix[0]}: {error}"
         return done.returncode, done.stdout + done.stderr
@@ -138,7 +138,7 @@ def anr_section(rc: int, log: str) -> str:
     """The log's `ANR in` lines, the latest ones (the log was cleared just before the start)."""
     if rc != 0:
         return _failed("ANR lines", rc, log)
-    return _section("ANR lines", [line for line in log.splitlines() if ANR.search(line)][-DEATH_LINES:], "none")
+    return _section("ANR lines", [line for line in log.splitlines() if ANR.search(line)][-DEATH_LINES:], "none since the log was cleared, just before the start")
 
 
 def _pidof(adb: Adb, package: str) -> tuple[bool, str]:
