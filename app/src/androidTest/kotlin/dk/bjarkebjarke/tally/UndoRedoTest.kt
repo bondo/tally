@@ -1,0 +1,80 @@
+package dk.bjarkebjarke.tally
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.auth.FirebaseAuth
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+
+// trace: M3-05 ITEM-06.1 ITEM-07.1
+
+/** Undo and Redo of a tick on the open list, over the real data layer, on the M2-57 harness. */
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
+class UndoRedoTest {
+    @get:Rule(order = 0)
+    val harness = FlowHarnessRule(HiltAndroidRule(this))
+
+    @get:Rule(order = 1)
+    val compose = createEmptyComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val steps = JourneySteps(compose, context) {}
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun setUp() {
+        EmulatorRest.requireRunning()
+        compose.enableAccessibilityChecks()
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        FirebaseAuth.getInstance().signOut()
+    }
+
+    @Test
+    fun aTickIsTakenBackAndPutOnAgain() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        val email = "undo-${UUID.randomUUID()}@example.com"
+        steps.createAccount(email, "correct horse battery", "Sam")
+        steps.verifyEmail(email)
+        steps.saveNameIfAsked("Sam")
+        steps.createList("Groceries", collection = false)
+        steps.addItem("Milk")
+        steps.tickHave("Milk")
+
+        tap(R.string.open_list_undo)
+        await(context.getString(R.string.open_list_undone_ticked, "Milk"))
+        steps.haveBox("Milk").assertIsOff()
+        compose.onNodeWithContentDescription(context.getString(R.string.open_list_redo)).assertIsEnabled()
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+
+        tap(R.string.open_list_redo)
+        await(context.getString(R.string.open_list_redone_ticked, "Milk"))
+        steps.backToListsFromList()
+        steps.signOutFromAccount()
+    }
+
+    private fun tap(label: Int) = compose.onNodeWithContentDescription(context.getString(label)).performClick()
+
+    private fun await(text: String) = steps.await("the message \"$text\"") { steps.hasExactText(text) }
+}

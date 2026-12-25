@@ -319,6 +319,21 @@
     <string name="item_sheet_remove">Fjern</string>
     <string name="open_list_item_removed">»%1$s« er fjernet</string>
     <string name="open_list_undo">Fortryd</string>
+    <string name="open_list_redo">Gentag</string>
+    <string name="open_list_undone_added">Fortrudt: »%1$s« tilføjet</string>
+    <string name="open_list_is_back">»%1$s« er tilbage</string>
+    <string name="open_list_undone_ticked">Fortrudt: flueben sat ved »%1$s«</string>
+    <string name="open_list_undone_unticked">Fortrudt: flueben fjernet ved »%1$s«</string>
+    <string name="open_list_undone_renamed">Fortrudt: »%1$s« omdøbt til »%2$s«</string>
+    <string name="open_list_undone_changed">Fortrudt: »%1$s« ændret</string>
+    <string name="open_list_redone_added">Gentaget: »%1$s« tilføjet</string>
+    <string name="open_list_redone_removed">Gentaget: »%1$s« fjernet</string>
+    <string name="open_list_redone_ticked">Gentaget: flueben sat ved »%1$s«</string>
+    <string name="open_list_redone_unticked">Gentaget: flueben fjernet ved »%1$s«</string>
+    <string name="open_list_redone_renamed">Gentaget: »%1$s« omdøbt til »%2$s«</string>
+    <string name="open_list_redone_changed">Gentaget: »%1$s« ændret</string>
+    <string name="open_list_not_undone">Ikke fortrudt: en anden har ændret »%1$s«</string>
+    <string name="open_list_not_redone">Ikke gentaget: en anden har ændret »%1$s«</string>
     <string name="open_list_item_gone">Denne ting er fjernet</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">»%1$s« er fjernet fra %2$s</string>
