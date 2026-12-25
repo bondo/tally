@@ -9,12 +9,12 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 394/450 (87%) | 56 |
+| M2 | Inventory lists | 396/451 (87%) | 55 |
 | M3 | Undo, redo and a log of changes | 17/60 (28%) | 43 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 51/55 (92%) | 4 |
-| MO | Owner backlog | 20/34 (58%) | 14 |
+| MO | Owner backlog | 20/35 (57%) | 15 |
 
 ## M0 Foundation and process
 
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 394/450 done (87%), 56 open.
+**Progress:** 396/451 done (87%), 55 open.
 
 ### Tasks
 
@@ -809,9 +809,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-94.6 | Open list holds its order through the open transition by OrderHold, with a frame-stepped #956 tes… | done | M2-94.3 | implementer |  |
 | M2-124 | Flaky startup job&#58; signin_email_button not found within 30 s (#1204) | done | none | implementer |  |
 | M2-134 | Continue with Google asks for the code when two-step verification is on (review P-04) | done | M2-49.5 | implementer |  |
-| M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | in progress | M2-224.1, M2-224.2 | implementer | [#1508](https://github.com/bondo/tally/issues/1508) |
+| M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | done | M2-224.1, M2-224.2 | implementer |  |
 | M2-224.1 | Tooling&#58; scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one d… | done | none | implementer |  |
 | M2-224.2 | Tooling&#58; the CI checks read the parallel runner's command list as one step per command | done | M2-224.1 | implementer |  |
+| M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | ready | M2-224 | implementer |  |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
 | M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | parked | none | implementer |  |
 | M2-225 | Data&#58; an open list ends at AccessLost when the member is removed or the household is deleted, a… | done | M2-176 | implementer |  |
@@ -928,10 +929,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | in progress | M2-269, MO-O26 | implementer | [#1521](https://github.com/bondo/tally/issues/1521) |
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
-| M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | blocked | M2-197, M2-199.2 | implementer |  |
+| M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | ready | M2-197, M2-199.2 | implementer |  |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
-| M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | in progress | M2-197.2 | implementer | [#1454](https://github.com/bondo/tally/issues/1454) |
-| M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.3 | implementer |  |
+| M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
+| M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.3, MO-O35 | implementer |  |
 | M2-159 | Tooling&#58; tasks.py validate refuses a new top-level row above the slot lines; next-id answers wi… | done | M1-184 | implementer |  |
 | M2-179 | Tooling&#58; Dependabot no longer updates the licence gate's test data (#1180) | done | none | implementer |  |
 | M2-129 | Sort long lists off the main thread (review U-04) | done | none | implementer |  |
@@ -989,7 +990,7 @@ flowchart LR
     n28["M2-213 One general message at the next start … (in progress)"]:::progress
     n29["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
     n30["M2-214.1 One paged unshare: unshareListsOf and u… (in progress)"]:::progress
-    n31["M2-224 Tooling: the #96;tasks#96; CI job runs its sc… (in progress)"]:::progress
+    n31["M2-224.3 Tooling: a test of scripts/test_merge_… (ready)"]:::ready
     n32["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
     n33["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
     n34["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
@@ -1007,19 +1008,19 @@ flowchart LR
     n46["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
     n47["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
     n48["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n49["M2-199 Rules: my archived lists, as list ids … (blocked)"]:::blocked
+    n49["M2-199 Rules: my archived lists, as list ids … (ready)"]:::ready
     n50["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n51["M2-199.2 Stories, flow, wireframes and privac… (in progress)"]:::progress
-    n52["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n53["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n54["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n55["M2-219.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n56["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n57["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n58["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
-    n59["M3-24.6 UI: the Lists screen stops listening w… (in progress)"]:::ext
+    n51["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n52["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n53["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n54["M2-219.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n55["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n56["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n57["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n58["M3-24.6 UI: the Lists screen stops listening w… (in progress)"]:::ext
+    n59["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::ext
+    n55 --> n1
     n56 --> n1
-    n57 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1065,7 +1066,6 @@ flowchart LR
     n52 --> n6
     n53 --> n6
     n54 --> n6
-    n55 --> n6
     n7 --> n8
     n33 --> n12
     n12 --> n13
@@ -1079,8 +1079,8 @@ flowchart LR
     n15 --> n19
     n17 --> n20
     n19 --> n20
+    n57 --> n20
     n58 --> n20
-    n59 --> n20
     n18 --> n21
     n20 --> n21
     n21 --> n22
@@ -1088,12 +1088,11 @@ flowchart LR
     n38 --> n37
     n37 --> n39
     n40 --> n42
-    n51 --> n49
     n49 --> n50
     n37 --> n50
-    n50 --> n52
-    n51 --> n52
-    n39 --> n52
+    n50 --> n51
+    n39 --> n51
+    n59 --> n51
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1566,7 +1565,7 @@ flowchart LR
 
 Owner to-dos and the agent tasks waiting on them, kept out of the feature milestones so those can finish.
 
-**Progress:** 20/34 done (58%), 14 open.
+**Progress:** 20/35 done (57%), 15 open.
 
 ### Tasks
 
@@ -1601,6 +1600,7 @@ Owner to-dos and the agent tasks waiting on them, kept out of the feature milest
 | MO-O22 | Grant the rules deploy's service account read on Firestore documents, for the minVersionCode chec… | owner to-do | M2-78 | owner |  |
 | MO-O24 | Approve the pinned-list line of the privacy text (en, da) | done | M2-197.2 | owner |  |
 | MO-O25 | Approve the privacy text on the record of unsettled changes (en, da) | done | M2-213.3 | owner |  |
+| MO-O35 | Approve the archived-list words of the privacy text (en, da) | owner to-do | M2-199.2 | owner |  |
 | MO-05 | Release build&#58; Google sign-in returns no session in the Play build | done | MO-O16 | implementer |  |
 | MO-O15 | Approve section 10 of the privacy text (users aged 13 to 17, MO-04), or say what to change | owner to-do | MO-04 | owner |  |
 | MO-O26 | Approve the screen and texts of the notice that some lists could not be loaded (M2-269) | done | M2-269 | owner |  |
@@ -1626,9 +1626,10 @@ flowchart LR
     n10["MO-FU Follow-up burn-down for MO (blocked)"]:::blocked
     n11["MO-O21 Record in floor.json the version code o… (owner to-do)"]:::owner
     n12["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::owner
-    n13["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
+    n13["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::owner
+    n14["MO-O15 Approve section 10 of the privacy text … (owner to-do)"]:::owner
     n2 --> n5
-    n13 --> n6
+    n14 --> n6
     n7 --> n9
     n8 --> n9
     n5 --> n10
@@ -1651,7 +1652,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 80 | 1 | 19 | Inventory lists |
+| M2 | 80 | 1 | 25 | Inventory lists |
 | M3 | 16 | 0 | 18 | Undo, redo and a log of changes |
 
 ### Done rows by risk class
@@ -1659,10 +1660,10 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 76 | 27 |
-| Class B | 43 | 8 |
+| Class B | 43 | 9 |
 | Class C | 70 | 97 |
 
-Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
+Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 
 ### System level
 
@@ -1671,7 +1672,7 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 | START | no | 1 |
 | AUTH | yes | 12 |
 | HH | no | 6 |
-| LIST | no | 5 |
+| LIST | no | 6 |
 | ITEM | no | 7 |
 | VIS | no | 4 |
 | SYNC | no | 4 |
@@ -1679,7 +1680,7 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 
 | Stories | System level | Only below | Untraced |
 |---|---|---|---|
-| Stories | 4 | 36 | 1 |
+| Stories | 4 | 36 | 2 |
 
 ## Blockers
 
@@ -1698,13 +1699,12 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1454](https://github.com/bondo/tally/issues/1454): M2-199.2&#58; Stories, flow, wireframes and privacy text for archived lists (docs)
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +39
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +38
 - **task** M2-260.1: waits on M2-260
 - **task** M2-270.2: waits on M2-O5
 - **task** M2-270.3: waits on M2-270.2
@@ -1721,6 +1721,5 @@ Apart, in no slice: 474 done rows without a class, 9 docs-only rows.
 - **task** M2-197.1: waits on M2-197.1.3
 - **task** M2-197.3: waits on M2-197.1
 - **task** M2-127.4: waits on M2-127.1
-- **task** M2-199: waits on M2-199.2
 - **task** M2-199.1: waits on M2-199, M2-197.1
-- **task** M2-199.3: waits on M2-199.1, M2-199.2, M2-197.3
+- **task** M2-199.3: waits on M2-199.1, M2-197.3, MO-O35
