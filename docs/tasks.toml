@@ -7050,12 +7050,23 @@ notes = "Second part of owner decision 8031249234 on #1430. The result XML of ea
 id = "M2-260.1.1"
 title = "Tooling: shorten the slow tests of the app part of the `ui` job without losing a check"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-260.1"]
 notes = "Found by M2-260.1: this part was the longest in 5 of 7 green runs of 2026-12-25 (14.1 to 22.3 minutes, median 18.2; data halves 12.7 to 19.3). Its slowest tests (a report of a failed run of 2026-12-24, :app and :processdeath): processdeath 162 s in 13 tests; HouseholdManagementTest 50 s, ItemCapListTest 58 s in 2, AccountFlowTest 54 s in 5, JourneyStepsTimeoutTest 51 s in 5 (waits it makes on purpose), ExportListsTest 35 s. MT1: minutes of the app part of ui-part, before and after."
+
+[[task]]
+id = "M2-260.1.2"
+title = "Tooling: the app part of `ui` builds its APKs before the emulator tests and names its slowest tests"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-260.1.1"]
+notes = "Found by M2-260.1.1; needs ci-slow.yml (tooling env, release area). In job 160048024719 :app:minifyBenchmarkWithR8 ran for about 4 minutes beside the :app emulator tests on the same runner, and a green run prints no time per test of this part (scripts/ui_halves.py reads the data halves only). Most of the other test time is UI steps of the flow tests, each with its accessibility check, so shortening those would drop checks. MT1: minutes of the app part of ui-part, before and after, over several runs."
 
 [[task]]
 id = "M2-290"
