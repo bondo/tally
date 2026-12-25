@@ -185,7 +185,7 @@ class HouseholdViewModel(
             state.update { it.copy(nameError = error) }
             return
         }
-        state.update { it.copy(busy = true, message = null) }
+        state.update { it.starting().copy(busy = true) }
         creating = true
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.create(Validation.normalizedName(current.newName)) }
@@ -202,11 +202,11 @@ class HouseholdViewModel(
         }
     }
 
-    /** "Invite someone": makes the code; the screen shares it and calls [shared]. */
+    /** "Invite someone": makes the code; the screen shares it and calls [used]. */
     fun invite() {
         val householdId = state.value.householdId ?: return
         if (state.value.busy) return
-        state.update { it.copy(busy = true, message = null) }
+        state.update { it.starting().copy(busy = true) }
         val asked = visits.closes
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.createInvite(householdId) }
@@ -250,7 +250,7 @@ class HouseholdViewModel(
         val what = current.confirm
         val householdId = current.householdId
         if (what == null || householdId == null || current.busy) return
-        state.update { it.copy(confirm = null, busy = true, message = null) }
+        state.update { it.starting().copy(confirm = null, busy = true) }
         viewModelScope.launch {
             val result = connectivity.whenOnline { households.manage(what, householdId) }
             val message = if (result is ConnectionResult.Done) result.value else HouseholdMessage.NeedsConnection
@@ -259,7 +259,7 @@ class HouseholdViewModel(
     }
 
     fun revoke(code: String) {
-        state.update { it.copy(message = null) }
+        state.update { it.starting() }
         viewModelScope.launch {
             val result = connectivity.whenOnline { details.revokeInvite(code) }
             val revoked = result is ConnectionResult.Done && result.value
@@ -284,6 +284,9 @@ private fun SavedStateHandle.keepName(state: HouseholdUiState) {
         if (state.myUid.isNotEmpty()) this[OWNER_KEY] = state.myUid
     }
 }
+
+/** A new call: the old message goes, and the next one is new even if it says the same. */
+private fun HouseholdUiState.starting() = copy(message = null, attempt = attempt + 1)
 
 private fun rows(
     invites: List<OpenInvite>,
@@ -322,6 +325,8 @@ data class HouseholdUiState(
     val invitesFailed: Boolean = false,
     val busy: Boolean = false,
     val message: HouseholdMessage? = null,
+    /** Counts the calls, so the snackbar tells two equal messages apart. */
+    val attempt: Int = 0,
     /** A new invite's code for the screen to share, then [HouseholdViewModel.used]. */
     val shareCode: String? = null,
     /** With [HouseholdMessage.InviteLimitReached]: when the invite window ends (epoch millis). */

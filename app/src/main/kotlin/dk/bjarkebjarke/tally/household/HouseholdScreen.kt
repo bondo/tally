@@ -112,7 +112,14 @@ fun HouseholdScreen(
     // In a household the page can be longer than the phone, so a message is a snackbar; the create form has its own.
     val snackbar = remember { SnackbarHostState() }
     val said = state.message?.takeIf { state.householdId != null }
-    MessageSnackbar(snackbar, said?.let { messageText(it, state.inviteLimitResetsAt) }, actions.onMessageShown)
+    MessageSnackbar(
+        snackbar,
+        said?.let {
+            messageText(it, state.inviteLimitResetsAt)
+        },
+        actions.onMessageShown,
+        state.attempt,
+    )
     Scaffold(
         modifier,
         topBar = {

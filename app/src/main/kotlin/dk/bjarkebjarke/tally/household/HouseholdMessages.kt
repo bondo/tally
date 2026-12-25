@@ -37,9 +37,10 @@ internal fun MessageSnackbar(
     snackbar: SnackbarHostState,
     text: String?,
     markShown: () -> Unit,
+    attempt: Int,
 ) {
     val reportShown by rememberUpdatedState(markShown)
-    LaunchedEffect(text) {
+    LaunchedEffect(text, attempt) {
         if (text != null) {
             snackbar.showSnackbar(text, duration = SnackbarDuration.Long)
             reportShown()
