@@ -170,9 +170,14 @@ describe("Start My order", () => {
         await assertFails(request(c(CAROL).verified));
     });
 
-    // Two phones start at the same time (K8): the second is refused, also with the same ids.
-    test.each([I1 + I2, I2 + I1])("denied: a second start, with %s", async (ids) => {
-        await started();
+    // Two phones start at the same time (K8): the second is refused, also with the same ids, and also once
+    // the others have gone back to today's order.
+    test.each([
+        ["HAND", I1 + I2],
+        ["HAND", I2 + I1],
+        ["KIND", I2 + I1],
+    ])("denied: a second start, on a list in %s, with %s", async (sort, ids) => {
+        await started({ sort });
         await assertFails(start("aliceShared", { ...START, start: ids })(c(CAROL).verified));
         await assertFails(start("aliceShared", { ...START, start: ids }, null)(c(CAROL).verified));
     });
@@ -224,6 +229,11 @@ describe("Read and delete the order", () => {
             const batch = db.batch().delete(db.doc(orderDoc(lid)));
             await batch.delete(db.doc(listDoc(lid))).commit();
         });
+    });
+
+    test("verified only: the delete of none, while the list is deleting", async () => {
+        await started({ deleting: true }, null);
+        await h.verifiedOnly(c(CAROL), drop("aliceShared"));
     });
 
     test("denied: its delete, by the creator, while the list is not deleting", async () => {
