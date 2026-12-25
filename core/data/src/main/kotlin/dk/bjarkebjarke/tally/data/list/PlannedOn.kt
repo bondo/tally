@@ -13,6 +13,9 @@ internal enum class Planned {
 
     /** The item as it is kept ([keptItem]), the copy having none: held if something gives it back, else queued. */
     Kept,
+
+    /** Nothing, as the copy is so already: held as [Kept], else only numbered, so an older change does not undo it. */
+    Copied,
 }
 
 /**
@@ -35,10 +38,14 @@ internal fun FirestoreSession.keptItem(
         ?.items
         ?.find { it.id == itemId }
 
-/** The [item] a change is planned on: [doc], the phone's copy of it, or null, then as it is kept ([keptItem]). */
+/**
+ * The [item] a change is planned on: [doc], the phone's copy of it, or null, then as it is kept ([keptItem]). [shown]:
+ * as it was kept before the copy was read, which may have got a change held here since; else [item].
+ */
 internal class PlannedOn(
     val item: ListItem,
     val doc: DocumentSnapshot?,
+    val shown: ListItem,
 ) {
     val planned get() = if (doc == null) Planned.Kept else Planned.Copy
 }
@@ -48,7 +55,8 @@ internal suspend fun FirestoreSession.plannedOn(
     listId: String,
     itemId: String,
 ): PlannedOn? {
+    val before = keptItem(listId, itemId)
     val doc = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }
     val copy = doc?.let(::item)
-    return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }) }
+    return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }, before ?: it) }
 }

@@ -275,6 +275,20 @@ class KeptListsTest :
             screen.copy() shouldBe kept // sent again, and still empty
         }
 
+        // trace: M2-128.4.2.2.6
+        test("a flip the copy has already takes back an open one, and shows once it is only numbered") {
+            val screen = KeptScreen()
+            screen.refused(MILK)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED)
+            screen.create = null
+            screen.copy(MILK) shouldBe keptOpen(listOf(TICKED)) // the add landed, the tick is held
+            screen.lists.changed("l", 3, SetHave("milk", false), MILK)
+            screen.lists.settled("l", 3, landed = false)
+            screen.shown shouldBe listOf(MILK)
+            screen.lists.settled("l", 2, landed = false) // dropped, as 3 says it
+            screen.shown shouldBe listOf(MILK)
+        }
+
         test("an item whose last add is lost leaves, also when the copy still has it for a moment") {
             val screen = KeptScreen()
             screen.refused(MILK, EGGS)

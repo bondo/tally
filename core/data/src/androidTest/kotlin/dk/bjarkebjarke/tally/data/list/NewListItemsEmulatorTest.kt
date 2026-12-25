@@ -8,8 +8,14 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
+import dk.bjarkebjarke.tally.data.shape.NewItem
+import dk.bjarkebjarke.tally.data.shape.Sentinel
+import dk.bjarkebjarke.tally.domain.list.CountedWrites
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
+import dk.bjarkebjarke.tally.domain.list.ItemChange
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -21,6 +27,9 @@ import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListRename
+import dk.bjarkebjarke.tally.domain.list.QueuedRecord
+import dk.bjarkebjarke.tally.domain.list.ServerView
+import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,6 +37,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -192,6 +202,82 @@ class NewListItemsEmulatorTest {
             assertEquals(1, readBacks) // the list may hold it already
         }
 
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // R1-04 of #1590: the tick made after Milk's add lands once its read-back found Milk, but before the untick, held
+    // here, is given back. The phone hears of the tick last, or before it hears of the read-back.
+    @Test
+    fun anUntickHeldHereIsNotLostWhenAnOlderTickIsAnsweredAfterTheItemWasFound() = untickedPastATick(first = false)
+
+    @Test
+    fun anUntickHeldHereIsNotLostWhenAnOlderTickIsAnsweredBeforeTheItemWasFound() = untickedPastATick(first = true)
+
+    private fun untickedPastATick(first: Boolean) =
+        landedAndAddedAgain { flip, found ->
+            flip(true, Planned.Copy)
+            deniedAndReadBack()
+            flip(false, Planned.Kept)
+            if (first) late.setResult(Unit).also { settled() }
+            found.setResult(ServerView.Readable(1, false))
+            assertEquals(DeniedWrite.Benign, withTimeout(WAIT_MS) { kinds.receive() })
+            late.trySetResult(Unit)
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-02.6
+    @Test // else the next start would tell of the tick as lost
+    fun aHeldTickTakenBackByAnUntickThatIsNotSentLeavesTheRecord() =
+        landedAndAddedAgain { flip, found ->
+            deniedAndReadBack()
+            flip(true, Planned.Kept)
+            flip(false, Planned.Copied)
+            found.setResult(ServerView.Readable(1, false))
+        }
+
+    private suspend fun deniedAndReadBack() {
+        db.enableNetwork().await()
+        db.waitForPendingWrites().await()
+        withTimeout(WAIT_MS) { while (readBacks == 0) delay(POLL_MS) }
+    }
+
+    /**
+     * Milk landed on a new list, but the answer was lost, so its add is queued again, offline; it is denied, and its
+     * read-back waits for the answer that [changes] gets, with a flip of Milk whose answer waits for [late]. In the end
+     * Milk is there and not ticked, nothing is told of and nothing is left for the next start to check.
+     */
+    private fun landedAndAddedAgain(
+        changes: suspend (flip: (Boolean, Planned) -> Unit, found: TaskCompletionSource<ServerView>) -> Unit,
+    ) {
+        val store = FakeQueuedChangeStore()
+        val record = QueuedRecord(store, on.appScope)
+        on.session = FirestoreSession(queued = record) { FirebaseEmulator.firestore(on.auth.app) }
+        offline {
+            val (id, milk) = newId() to newId()
+            db.enableNetwork().await()
+            ListCommits(on.session, on.auth, {}).commit(id, FILMS, uid)
+            val add = ItemPayloads.item(NewItem("Milk", false, uid, Sentinel.ServerTimestamp, null, null))
+            val made = checkNotNull(CountedWrites.batch(ItemChange.Create(milk, false), null))
+            ItemCommits(on.session, on.auth, {}).commit(id, made, add, uid, Noted(null))
+            db.waitForPendingWrites().await()
+            val found = TaskCompletionSource<ServerView>()
+            val readBack: ReadBack = { db, list, item ->
+                if (readBacks++ == 0) found.task else on.session.serverView(db, list, item)
+            }
+            val seams = CommitSeams(readBack, gate = { late.task.takeIf { holding } })
+            val commits = ItemCommits(on.session, on.auth, { kinds.trySend(it) }, seams)
+            db.disableNetwork().await()
+            commits.commit(id, made, add, uid, Noted(null))
+            holding = true
+            val flip = { have: Boolean, planned: Planned ->
+                val batch = checkNotNull(CountedWrites.batch(ItemChange.SetHave(milk, have), !have))
+                commits.commit(id, batch, ItemPayloads.have(have), uid, Noted(null, planned))
+                holding = false
+            }
+            changes(flip, found)
+            settled()
+            assertThere(id, listOf("Milk"), have = 0)
+            withTimeout(WAIT_MS) { while ((record.left() + store.changes).isNotEmpty()) delay(POLL_MS) }
+        }
+    }
+
     @Test // the item's own read-back still tells of the loss
     fun theItemOfANewListWhoseReadBackFailsIsFollowedOnItsOwn() =
         refusedTillReadBack { id, answer ->
@@ -345,6 +431,7 @@ class NewListItemsEmulatorTest {
 
     internal companion object {
         private const val WAIT_MS = 10_000L
+        private const val POLL_MS = 20L
         private const val QUIET_MS = 3_000L
         private const val YEAR = 2026
         private const val MANY = 80

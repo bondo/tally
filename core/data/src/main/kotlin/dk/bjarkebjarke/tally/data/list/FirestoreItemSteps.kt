@@ -29,7 +29,7 @@ import java.time.Instant
 
 /**
  * What a write does: [change] of [item], the phone's copy it was planned on (null: not there), which [undoes] or
- * [redoes] a step; [was]: as [Wanted.was], for an edit; [planned]: on what.
+ * [redoes] a step; [was]: as [Wanted.was], for an edit; [planned]: on what, else, [item] is kept or not changed.
  */
 internal class Made(
     val item: ListItem?,
@@ -70,7 +70,8 @@ internal class FirestoreItemSteps(
 
     /**
      * [ItemCommits.commit] of [batch], with [made] noted first when the list was opened, and the copy asked for the
-     * item at once after. A throw, on the instance a sign-out terminated, ends the history: it holds an unsent write.
+     * item at once after; not one that is only numbered ([Planned.Copied]). A throw, on the instance a sign-out
+     * terminated, ends the history: it holds an unsent write.
      */
     fun commit(
         listId: String,
@@ -79,7 +80,7 @@ internal class FirestoreItemSteps(
         uid: String,
         made: Made,
     ) {
-        val history = session.histories.of(uid, listId)
+        val history = session.histories.of(uid, listId)?.takeIf { made.planned != Planned.Copied }
         if (history == null) return commits.commit(listId, batch, fields, uid, Noted(made.was, made.planned))
         val itemId = batch.change.itemId
         val id = history.note(itemId, made.item, made.change, made.undoes, made.redoes)

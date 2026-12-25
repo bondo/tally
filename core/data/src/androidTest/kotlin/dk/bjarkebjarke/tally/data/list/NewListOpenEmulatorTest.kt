@@ -13,7 +13,10 @@ import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.coroutines.CoroutineContext
 
 // trace: M2-128.4.2 SYNC-02.4 SYNC-02.6
 // trace: M2-128.4.2.2
@@ -118,6 +122,67 @@ class NewListOpenEmulatorTest {
             sent(id, listOf("Oat milk"), have = 1)
         }
 
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // Milk landed as it was made; its rename and tick, held, wait for the check of the list as the connection is lost.
+    @Test
+    fun aSaveOverHeldChangesWhoseCheckIsOfflineWinsOverThem() =
+        openWhileRefused { id, _, answer ->
+            saved(id, milk, "Oat milk", true)
+            val check = TaskCompletionSource<Unit>().also { new.read = it }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            db.disableNetwork().await()
+            until {
+                new.on.session
+                    .cachedItem(id, milk.id)
+                    ?.name == "Milk"
+            }
+            saved(id, milk.copy(name = "Oat milk", have = true), "Soy milk", false)
+            check.setException(NewListItemsEmulatorTest.OFFLINE)
+            db.enableNetwork().await()
+            sent(id, listOf("Soy milk"), have = 0)
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // The untick read Milk's copy before the held tick was given back into it, and goes on after.
+    @Test
+    fun aSaveThatTakesBackATickGivenBackSinceTheCopyWasReadIsPlannedAgain() =
+        openWhileRefused { id, _, answer ->
+            saved(id, milk, "Milk", true)
+            val check = TaskCompletionSource<Unit>().also { new.read = it }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            until {
+                new.on.session
+                    .cachedItem(id, milk.id)
+                    ?.have == false
+            }
+            val steps = Channel<Runnable>(Channel.UNLIMITED)
+            val byStep =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        steps.trySend(block)
+                    }
+                }
+            coroutineScope {
+                val untick = launch(byStep) { saved(id, milk.copy(have = true), "Milk", false) }
+                repeat(2) { steps.receive().run() } // its start, and what follows its read of the list
+                val afterItsReadOfMilk = steps.receive()
+                check.setResult(Unit)
+                until {
+                    new.on.session
+                        .cachedItem(id, milk.id)
+                        ?.have == true
+                }
+                afterItsReadOfMilk.run()
+                while (!untick.isCompleted) steps.tryReceive().getOrNull()?.run() ?: delay(POLL_MS)
+            }
+            sent(id, listOf("Milk"), have = 0)
+        }
+
     // trace: M2-128.4.2.2.5 SYNC-01.2
     // The held tick and rename alone: with no connection for the check they are sent as any change made offline.
     @Test
@@ -140,6 +205,23 @@ class NewListOpenEmulatorTest {
             saved(id, milk, "Oat milk", true)
             read.setResult(Unit)
             sent(id, listOf("Oat milk"), have = 1)
+        }
+
+    // trace: M2-128.4.2.2.6 SYNC-01.2
+    // Offline once the list was found: Milk is queued again, and in the copy without its tick, which is held.
+    @Test
+    fun aSaveThatTakesAHeldTickBackWhileTheItemIsQueuedAgainLeavesItUnticked() =
+        openWhileRefused(listens = true, landed = true) { id, _, answer ->
+            saved(id, milk, "Milk", true)
+            val read = TaskCompletionSource<Unit>().also { new.read = it }
+            answer.setResult(Unit)
+            until { new.readBacks == 1 }
+            db.disableNetwork().await() // the read-back is a transaction, which still reaches the emulator
+            read.setResult(Unit)
+            until { new.on.session.cachedItem(id, milk.id) != null }
+            saved(id, milk.copy(have = true), "Milk", false)
+            db.enableNetwork().await()
+            sent(id, listOf("Milk"), have = 0)
         }
 
     // trace: M2-128.4.2.2.5 SYNC-02.6
