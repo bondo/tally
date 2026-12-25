@@ -795,7 +795,7 @@ def _delta(follow, number, reviewed, head):
     return {
         "lines": sum(f["additions"] + f["deletions"] for f in files),
         "files": [f["filename"] for f in files],
-        "merge": merge or only_main,
+        "merge": merge,
         "only_main": only_main,
     }
 

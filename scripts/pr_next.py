@@ -107,7 +107,7 @@ def _delta_step(f: dict[str, Any]) -> str:
     if _only_main(f):  # nothing of the PR is new, so main's lines are not sized
         return f"recheck-reviewer (only merges of main since the reviewed head): reviewed {f['reviewed'][:7]}..{f['head'][:7]}"
     if d.get("merge"):
-        return _full("a merge commit that is more than an update-branch merge of main is in reviewed..head, so the change cannot be sized")
+        return _full("a merge commit not shown to be only an update-branch merge of main is in reviewed..head, so the change cannot be sized")
     limit = SMALL_TESTS_DOCS if d["files"] and all(_kind(n) != "code" for n in d["files"]) else SMALL_CODE
     if d["lines"] <= limit:
         return f"recheck-reviewer (delta of {d['lines']} lines, limit {limit}): reviewed {f['reviewed'][:7]}..{f['head'][:7]}"
@@ -185,7 +185,10 @@ def next_step(f: dict[str, Any]) -> str:
     if not _same(f["head"], f["reviewed"]) and not (open_ and _only_main(f)):  # merging main fixes no finding: the reviewed head's step stands
         return _delta_step(f)
     if open_:
-        return _open_step(f)
+        step = _open_step(f)
+        if step.startswith("fix round") and _only_main(f):  # a finding may have asked for main; only a round can close it
+            step += "; the head only took main since the review: if that was the fix, spawn_msg.py recheck"
+        return step
     accepted = f["accepted"] and _same(f["reviewed"], f["accepted"])
     if "changes_requested" in kinds and not accepted:  # nothing open: every finding above nit was deferred, the decider accepts (7.2.1)
         return (
