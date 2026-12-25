@@ -15,6 +15,7 @@ import unittest
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "hooks"))
@@ -129,12 +130,20 @@ class Overlap(Base):
         self.pr(3, {"d/x": "a directory\n"})
         self.assertEqual(self.report()[1], ["#1 #2: CONFLICT, share a.txt", "#1 #3: CONFLICT"])
 
+    def test_a_stacked_pr_conflicts_with_its_squashed_parent(self) -> None:
+        self.pr(1, {"a.txt": edit(2, "one")})
+        self.pr(2, {"a.txt": edit(2, "two")}, start="pr1")
+        self.assertEqual(self.report()[1], ["#1 #2: CONFLICT, share a.txt"])
+
     def test_a_conflict_with_main_is_shown_and_its_pairs_are_not_merge_checked(self) -> None:
         self.pr(1, {"a.txt": edit(2, "one")})
         self.pr(2, {"a.txt": edit(30)})
         self.main({"a.txt": edit(2, "main")})
         expected = ({1: "CONFLICT, a.txt", 2: "a.txt"}, ["#1 #2: share a.txt (not merge-checked: #1 conflicts with main)"])
         self.assertEqual(self.report(), expected)
+        self.pr(3, {PLAN: edit(2, "three")})
+        self.pr(4, {"a.txt": edit(2, "four"), PLAN: edit(2, "four")}, start="pr2")  # from before main moved
+        self.assertIn(f"#3 #4: share {PLAN} (not merge-checked: #4 conflicts with main)", self.report()[1])
 
     def test_a_renamed_file_counts_with_its_old_name_in_the_pr_and_on_main(self) -> None:
         self.pr(1, {}, move=("a.txt", "new.txt"))
@@ -155,9 +164,12 @@ class Overlap(Base):
         self.assertIn(f"#1 @{new[:7]}: none\n", self.run_script()[1])
 
     def test_main_with_as_many_files_as_the_compare_api_lists(self) -> None:
+        self.main({f"old/{i}.txt": f"{i}\n" for i in range(merge_ready.COMPARE_FILES_CAP // 2)})
         self.pr(1, {"a.txt": edit(30)})
-        self.main({f"many/{i}.txt": "x\n" for i in range(merge_ready.COMPARE_FILES_CAP)})
-        self.assertEqual(self.report()[0], {1: "none; main changed 300 files or more since its base"})
+        self.main({}, move=("old", "new"))  # 150 renames are 150 entries of the compare API, not 300
+        self.assertEqual(self.report()[0], {1: "none"})
+        self.main({f"many/{i}.txt": "x\n" for i in range(151)})
+        self.assertEqual(self.report()[0], {1: "none; main changed 301 files since its base, merge_ready.py takes under 300"})
 
 
 class Documents(Base):
@@ -178,6 +190,11 @@ class Documents(Base):
         self.assertIn(f"#2 #4: CONFLICT, share {PLAN}", pairs)
         self.main({PLAN: edit(5)})
         self.assertEqual(self.report()[0][4], f"CONFLICT, {PLAN}")
+        self.main({PLAN: None})
+        self.pulls = []
+        self.pr(5, {PLAN: LINES})
+        self.pr(6, {PLAN: LINES})
+        self.assertEqual(self.report()[1], [f"#5 #6: share {PLAN}"])
 
 
 class Listing(Base):
@@ -247,10 +264,19 @@ class Refusals(Base):
             with self.subTest(bad=bad):
                 self.pulls = [bad]
                 self.refused(needle)
-        for tip, needle in (("main", "tip of main"), (merge_ready.ApiError("gh api: HTTP 500"), "HTTP 500")):
+        for tip, needle in (
+            ("main", "tip of main"),
+            (merge_ready.ApiError("gh api: HTTP 500"), "HTTP 500"),
+            (FileNotFoundError("no gh"), "no gh"),
+            (json.JSONDecodeError("not JSON", "<html>", 0), "not JSON"),
+        ):
             with self.subTest(tip=tip):
                 self.tip = tip
                 self.refused(needle)
+        self.tip = None
+        for answer in ([], {"object": None}):
+            with self.subTest(answer=answer), mock.patch.object(self, "get", return_value=answer):
+                self.refused("tip of main")
 
     def test_usage_also_of_the_script_run_isolated(self) -> None:
         self.assertEqual(self.run_script("12")[:2], (2, ""))
