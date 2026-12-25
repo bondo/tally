@@ -37,6 +37,7 @@ class SlowLink(
 
     private val awaited = AtomicReference<Awaited?>(null)
     private val frames = ServerFrames()
+    private val toServer = AtomicReference<HeldStream?>(null)
 
     /**
      * From now on the server's gRPC messages that hold [text] (ASCII) on a stream it has used before never reach the
@@ -45,7 +46,7 @@ class SlowLink(
     fun loseFromServer(text: String) = frames.lose(text)
 
     /** The client's stream that next sends [text] (ASCII) waits from then till [HeldStream.release]; needs [framed]. */
-    internal fun holdToServer(text: String) = HeldStream(text)
+    internal fun holdToServer(text: String) = HeldStream(text).also(toServer::set)
 
     private class Awaited(
         val text: String,
@@ -113,6 +114,7 @@ class SlowLink(
     ) {
         val buffer = ByteArray(BUFFER_BYTES)
         var seen = ""
+        val out = upstream.getOutputStream().let { if (framed) ClientFrames(it, toServer) else it }
         while (true) {
             val count = client.getInputStream().read(buffer)
             if (count < 0) break
@@ -122,7 +124,7 @@ class SlowLink(
             if (found != null && awaited.compareAndSet(found, null)) found.run()
             seen = seen.takeLast(KEPT_CHARS)
             while (stalled) Thread.sleep(STALL_POLL_MS)
-            upstream.getOutputStream().write(buffer, 0, count)
+            out.write(buffer, 0, count)
         }
     }
 
