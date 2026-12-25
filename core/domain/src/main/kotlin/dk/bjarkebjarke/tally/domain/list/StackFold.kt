@@ -140,12 +140,13 @@ internal class StackFold(
         }
     }
 
-    /** For a removal that is no conflict (any more), nothing before [entry] counts: it may have been redone since. */
+    /** An [entry] that wrote the whole item replaced all before it, so without a conflict only what is later counts. */
     private fun step(
         id: String,
         entry: HistoryEntry,
     ): HistoryStep {
-        val first = removals[id] ?: byId[id]?.takeIf { it.change is HistoryChange.Edit }
+        val whole = entry.change is HistoryChange.Add || entry.change is HistoryChange.Remove
+        val first = removals[id] ?: byId[id].takeIf { !whole }
         return HistoryStep(id, entry, entry.half, first = first.takeIf { entry.half != null })
     }
 

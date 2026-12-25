@@ -65,8 +65,8 @@ data class HistoryEntry(
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
  * step, or two of it, for the name and the check, once an early Undo brought the item back. [reverses]: what the next
- * step reverses when that is not [last]'s change. [first]: the change in conflict, of
- * a removal its last Redo, null while that is still [last].
+ * step reverses when that is not [last]'s change. [first]: the change in conflict, of a removal its last Redo; null
+ * when [last] wrote the whole item and no conflict is found.
  */
 data class HistoryStep(
     val id: String,
