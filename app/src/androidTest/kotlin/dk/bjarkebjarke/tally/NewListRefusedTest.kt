@@ -2,10 +2,10 @@ package dk.bjarkebjarke.tally
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-// trace: M2-128.4.2.1 SYNC-02.4 SYNC-02.6
+// trace: M2-128.4.2.1 SYNC-02.6
 // trace: M2-128.4.2
 
 /**
@@ -50,11 +50,10 @@ class NewListRefusedTest {
     private val steps = JourneySteps(compose, context) {}
     private val suffix = UUID.randomUUID().toString().take(SUFFIX)
     private val list = "List $suffix"
-    private val gone = context.getString(R.string.open_list_gone)
     private val counts =
         (1..LOST).map { context.resources.getQuantityString(R.plurals.open_list_changes_dropped, it, it) }
 
-    /** Every message of a lost change or list seen by [look]. */
+    /** Every message seen by [look]. */
     private val seen = mutableSetOf<String>()
 
     @Before
@@ -83,34 +82,32 @@ class NewListRefusedTest {
         answer(db.enableNetwork())
 
         steps.await("\"${counts.last()}\" on the home") {
-            counts.last() in look() && steps.hasTag(HOME_TAG) && !steps.has(R.string.open_list_add_item)
+            look() == setOf(counts.last()) && steps.hasTag(HOME_TAG) && !steps.has(R.string.open_list_add_item)
         }
-        steps.await("the message to go") { look().isEmpty() }
-        assertFalse("the app also said \"$gone\"", gone in seen)
-        // A second message waits for the end of the first, so it would come now.
+        // The count may grow while it shows; nothing else is said, so not that the list is no longer available.
+        assertEquals("messages before the last count", emptySet<String>(), seen - counts)
         seen.clear()
-        val quiet = SystemClock.uptimeMillis() + QUIET_MS
-        steps.await("the end of the quiet time") {
-            look()
-            SystemClock.uptimeMillis() > quiet
+        var last = SystemClock.uptimeMillis()
+        steps.await("the message to go, and none to follow it for $QUIET_MS ms") {
+            if (look().isNotEmpty()) last = SystemClock.uptimeMillis()
+            SystemClock.uptimeMillis() - last > QUIET_MS
         }
-        assertEquals("messages after the first", emptySet<String>(), seen)
+        assertEquals("messages from the last count on", setOf(counts.last()), seen)
+        steps.awaitText(R.string.lists_empty_title) // the lists are read: this user has no other
         assertFalse("$list is still on the Lists screen", steps.hasExactText(list))
         assertEquals(OTHERS, AdminReads.field("lists/$id", "name"))
         assertEquals(emptyList<String>(), AdminReads.ids("lists/$id/items"))
     }
 
-    /** The messages of a lost change or list on the screen now, noted in [seen]; one read, as the message is short. */
+    /** The texts of the snackbars on the screen now, whatever they say, noted in [seen]. */
     private fun look(): Set<String> {
-        val messages = counts + gone
-        val any = messages.map { hasText(it) }.reduce(SemanticsMatcher::or)
+        val inSnackbar = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
         val now =
             compose
-                .onAllNodes(any)
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) and inSnackbar)
                 .fetchSemanticsNodes()
-                .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                .flatMap { it.config[SemanticsProperties.Text] }
                 .map { it.text }
-                .filter { it in messages }
                 .toSet()
         seen += now
         return now
