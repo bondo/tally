@@ -19,7 +19,7 @@
 <path d="M162 1146 H179" class="edge s4" data-from="M2-199" data-to="M2-199.1" marker-end="url(#ah4)"/>
 <path d="M308 1147 H312 V1122 H324" class="edge s5" data-from="M2-199.1" data-to="M2-199.3" marker-end="url(#ah5)"/>
 <path d="M453 1117 H458 V1096 H1324 V796 H1334" class="edge s1" data-from="M2-199.3" data-to="M2-FU" marker-end="url(#ah1)"/>
-<path d="M162 735 H166 V750 H1323 V774 H1334" class="edge s5" data-from="M2-207.3" data-to="M2-FU" marker-end="url(#ah5)"/>
+<path d="M162 735 H166 V750 H1323 V774 H1334" class="edge s5" data-from="M2-207.4" data-to="M2-FU" marker-end="url(#ah5)"/>
 <path d="M162 671 H166 V686 H1321 V770 H1334" class="edge s0" data-from="M2-213" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M162 987 H166 V970 H1321 V790 H1334" class="edge s0" data-from="M2-219.1.2" data-to="M2-FU" marker-end="url(#ah0)"/>
 <path d="M162 1019 H166 V1002 H1322 V792 H1334" class="edge s1" data-from="M2-219.2" data-to="M2-FU" marker-end="url(#ah1)"/>
@@ -156,7 +156,7 @@
 <path d="M1024 1405 H1030 V1328 H1039" class="edge s3 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac3)"/>
 <path d="M162 1288 H179" class="edge s2 crit" data-from="M3-O8" data-to="M3-07" marker-end="url(#ac2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 402/452 done, 50 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 403/453 done, 50 open</text>
 <text x="34" y="1224" class="fg h">M3 Undo, redo and a log of changes: 20/61 done, 41 open</text>
 <text x="34" y="1482" class="fg h">M4 Packing lists and trips: 2/27 done, 25 open</text>
 <text x="34" y="1694" class="fg h">M6 Release: 53/57 done, 4 open</text>
@@ -197,7 +197,7 @@
 <g data-id="M2-O5" data-state="owner"><title>M2-O5: Approve My order: the wireframes, the texts in English and Danish, the stories and the privacy l… (owner to-do)</title><rect x="180" y="1036" width="128" height="24" rx="4" class="nd-owner"/><polygon points="185,1048 190,1043 195,1048 190,1053" class="bad mk-owner"/><text x="200" y="1053" class="fg n">M2-O5</text></g>
 <g data-id="M2-296" data-state="parked"><title>M2-296: Tooling: session_sweep.py plan accepts an approver of several PRs (parked)</title><rect x="34" y="500" width="128" height="24" rx="4" class="nd-parked"/><rect x="39" y="511" width="10" height="3" class="muted mk-parked"/><text x="54" y="517" class="fg n">M2-296</text></g>
 <g data-id="M2-287" data-state="parked"><title>M2-287: Tooling: sessions start without the tools that no Tally role uses (parked)</title><rect x="34" y="1104" width="128" height="24" rx="4" class="nd-parked"/><rect x="39" y="1115" width="10" height="3" class="muted mk-parked"/><text x="54" y="1121" class="fg n">M2-287</text></g>
-<g data-id="M2-207.3" data-state="review"><title>M2-207.3: Tooling: a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… (in progress)</title><rect x="34" y="722" width="128" height="24" rx="4" class="nd-review"/><polygon points="39,738 49,738 44,729" class="info mk-progress"/><text x="54" y="739" class="fg n">M2-207.3</text></g>
+<g data-id="M2-207.4" data-state="ready"><title>M2-207.4: Tooling: a PR that changes only mypy.ini or ruff.toml besides the safe places skips the Gradle ga… (ready)</title><rect x="34" y="722" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="734" r="4.5" class="ok mk-ready"/><text x="54" y="739" class="fg n">M2-207.4</text></g>
 <g data-id="M2-197.3" data-state="ready"><title>M2-197.3: UI: Pin and Unpin in the list's menu, and the pin on the row (ready)</title><rect x="34" y="1068" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1080" r="4.5" class="ok mk-ready"/><text x="54" y="1085" class="fg n">M2-197.3</text></g>
 <g data-id="M2-127.1" data-state="review"><title>M2-127.1: Dependency bump left out of M2-127: Kotlin 2.5.0 (in progress)</title><rect x="34" y="530" width="128" height="24" rx="4" class="nd-review"/><polygon points="39,546 49,546 44,537" class="info mk-progress"/><text x="54" y="547" class="fg n">M2-127.1</text></g>
 <g data-id="M2-127.2" data-state="ready"><title>M2-127.2: Dependency bump left out of M2-127: Compose BOM 2026.12.00 (ready)</title><rect x="34" y="754" width="128" height="48" rx="4" class="nd-ready"/><circle cx="44" cy="778" r="4.5" class="ok mk-ready"/><text x="54" y="783" class="fg n">M2-127.2</text></g>
@@ -280,7 +280,7 @@
 <g data-id="M4-FU" data-state="blocked"><title>M4-FU: Follow-up burn-down for M4 (blocked)</title><rect x="1910" y="1564" width="128" height="24" rx="4" class="nd-blocked"/><rect x="1916" y="1572" width="8" height="8" class="warn mk-blocked"/><text x="1930" y="1581" class="fg n">M4-FU</text></g>
 <g data-id="M4-27" data-state="blocked"><title>M4-27: Tooling: drop the actionlint ignore for the call of ci-slow.yml once a release reads $/ (blocked)</title><rect x="34" y="1528" width="128" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1536" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1545" class="fg n">M4-27</text></g>
 <g data-id="M6-05.1.1.5" data-state="parked"><title>M6-05.1.1.5: ruff format scripts/test_check_pit_config.py once guards.sh accepts its reflowed lines (issue 40;… (parked)</title><rect x="34" y="1708" width="128" height="24" rx="4" class="nd-parked"/><rect x="39" y="1719" width="10" height="3" class="muted mk-parked"/><text x="54" y="1725" class="fg n">M6-05.1.1.5</text></g>
-<g data-id="M6-05.1.7" data-state="review"><title>M6-05.1.7: mypy --strict, step 2r: the next three modules, one per-module section each (issue 40; about 275… (in progress)</title><rect x="34" y="1738" width="128" height="24" rx="4" class="nd-review"/><polygon points="39,1754 49,1754 44,1745" class="info mk-progress"/><text x="54" y="1755" class="fg n">M6-05.1.7</text></g>
+<g data-id="M6-05.1.7" data-state="ready"><title>M6-05.1.7: mypy --strict, step 2r: the next three modules, one per-module section each (issue 40; about 275… (ready)</title><rect x="34" y="1738" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1750" r="4.5" class="ok mk-ready"/><text x="54" y="1755" class="fg n">M6-05.1.7</text></g>
 <g data-id="M6-05.21" data-state="ready"><title>M6-05.21: ruff format, chunk 21: the smallest still-unformatted files by a fresh whole-tree ranking (issu… (ready)</title><rect x="34" y="1768" width="128" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1780" r="4.5" class="ok mk-ready"/><text x="54" y="1785" class="fg n">M6-05.21</text></g>
 <g data-id="M6-FU" data-state="blocked"><title>M6-FU: Follow-up burn-down for M6 (blocked)</title><rect x="180" y="1738" width="128" height="24" rx="4" class="nd-blocked"/><rect x="186" y="1746" width="8" height="8" class="warn mk-blocked"/><text x="200" y="1755" class="fg n">M6-FU</text></g>
 <g data-id="MO-O3" data-state="owner"><title>MO-O3: Check once in the real project what the email and password emulator tests recorded (M1-121) (owner to-do)</title><rect x="34" y="1930" width="128" height="24" rx="4" class="nd-owner"/><polygon points="39,1942 44,1937 49,1942 44,1947" class="bad mk-owner"/><text x="54" y="1947" class="fg n">MO-O3</text></g>
@@ -319,5 +319,5 @@
 <text x="24" y="2228" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="2248" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2268" class="muted s">83 transitive arrows hidden.</text>
-<text x="24" y="2288" class="muted s">Also not drawn: 686 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2288" class="muted s">Also not drawn: 687 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

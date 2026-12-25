@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 402/452 (88%) | 50 |
+| M2 | Inventory lists | 403/453 (88%) | 50 |
 | M3 | Undo, redo and a log of changes | 20/61 (32%) | 41 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 402/452 done (88%), 50 open.
+**Progress:** 403/453 done (88%), 50 open.
 
 ### Tasks
 
@@ -868,7 +868,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-207 | Tooling&#58; the checks that read tasks.toml, PLAN and ORCHESTRATION move out of the hook suite (CI s… | done | M2-193 | implementer |  |
 | M2-207.1 | Tooling&#58; a PR skips &#96;pit&#96; and the hook tests when it changes nothing they read (CI speed review, … | done | M2-207 | implementer |  |
 | M2-207.2 | Tooling&#58; spawn_msg.py picks the tooling environment for every PROTECTED path | done | M2-207 | implementer |  |
-| M2-207.3 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… | in progress | M2-207.1 | implementer | [#1525](https://github.com/bondo/tally/issues/1525) |
+| M2-207.3 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the emulator… | done | M2-207.1 | implementer |  |
+| M2-207.4 | Tooling&#58; a PR that changes only mypy.ini or ruff.toml besides the safe places skips the Gradle ga… | ready | M2-207.3 | implementer |  |
 | M2-197 | Rules&#58; my pinned lists, as list ids in my own users doc | done | M2-197.2 | implementer |  |
 | M2-197.1 | Data&#58; pin and unpin a list; pinned lists come first in both orders | done | M2-197, M2-197.1.1, M2-197.1.2, M2-197.1.3 | implementer |  |
 | M2-197.1.1 | Domain&#58; pinned lists come first in both orders | done | M2-197 | implementer |  |
@@ -994,7 +995,7 @@ flowchart LR
     n31["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
     n32["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
     n33["M2-287 Tooling: sessions start without the to… (parked)"]:::parked
-    n34["M2-207.3 Tooling: a PR that changes only mypy.i… (in progress)"]:::progress
+    n34["M2-207.4 Tooling: a PR that changes only mypy.i… (ready)"]:::ready
     n35["M2-197.3 UI: Pin and Unpin in the list's menu, … (ready)"]:::ready
     n36["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n37["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
@@ -1516,7 +1517,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.4 | mypy --strict, step 2o&#58; the next five modules, one per-module section each (issue 40; about 366 … | done | M6-05.1.3 | implementer |  |
 | M6-05.1.5 | mypy --strict, step 2p&#58; the next five modules, one per-module section each (issue 40; about 410 … | done | M6-05.1.4 | implementer |  |
 | M6-05.1.6 | mypy --strict, step 2q&#58; four modules, one per-module section each (issue 40; about 344 errors) | done | M6-05.1.5 | implementer |  |
-| M6-05.1.7 | mypy --strict, step 2r&#58; the next three modules, one per-module section each (issue 40; about 275… | in progress | M6-05.1.6 | implementer | [#1530](https://github.com/bondo/tally/issues/1530) |
+| M6-05.1.7 | mypy --strict, step 2r&#58; the next three modules, one per-module section each (issue 40; about 275… | ready | M6-05.1.6 | implementer |  |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | ready | M6-05.20 | implementer |  |
@@ -1531,7 +1532,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
-    n1["M6-05.1.7 mypy --strict, step 2r: the next three… (in progress)"]:::progress
+    n1["M6-05.1.7 mypy --strict, step 2r: the next three… (ready)"]:::ready
     n2["M6-05.21 ruff format, chunk 21: the smallest s… (ready)"]:::ready
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n1 --> n3
@@ -1642,7 +1643,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 77 | 29 |
-| Class B | 46 | 11 |
+| Class B | 47 | 11 |
 | Class C | 71 | 99 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1683,8 +1684,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1507](https://github.com/bondo/tally/issues/1507): M2-260 step 1&#58; the ui job runs as two parallel parts behind a final ui job
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
-- **PR to merge** [#1517](https://github.com/bondo/tally/issues/1517): M2-289&#58; the orchestrator helpers get agent definitions with only the tools they need
-- **PR to merge** [#1526](https://github.com/bondo/tally/issues/1526): M2-199&#58; my archived lists, as list ids in my own users doc (rules)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
