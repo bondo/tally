@@ -346,7 +346,7 @@ flowchart TD
     hand -- "menu, Sort order, the other choice" --> back["By name or by release year again, for everyone; My order is kept<br>ITEM-08.3"] --> sorted
     hand -- "tap a handle, or an action of TalkBack or a switch" --> menu["To the top, up, down or to the bottom, only what is possible<br>ITEM-08.5, wireframes 76 to 78"]
     hand -- "drag a handle" --> drag["The row follows the finger, the others make room<br>ITEM-08.4, wireframe 79"]
-    menu --> moved["Moved at once for everyone, also offline; next to the items I see<br>ITEM-08.8 to ITEM-08.10"]
+    menu --> moved["Shown at once, also offline, and sent to everyone; it lands next to the items I see<br>ITEM-08.8 to ITEM-08.10"]
     drag -- "drop" --> moved --> hand
     hand -- "Undo or Redo" --> undo["The move is taken back or made again: section 5.1<br>ITEM-08.15, wireframes 82 to 84, M3"]
 ```

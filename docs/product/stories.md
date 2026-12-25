@@ -440,7 +440,7 @@ and what I still miss.
 **ITEM-05 See what a list contains.** As a user, I want to see every item of a list with its check state (and years),
 so that I know at a glance what I have.
 * Given an open plain list sorted by name, then each item shows its name and whether it is checked, sorted by name,
-  ignoring case,  with æ, ø and å after z, in that order (OQ-33). Items whose names are equal under this rule keep the order they
+  ignoring case, with æ, ø and å after z, in that order (OQ-33). Items whose names are equal under this rule keep the order they
   were added in, oldest first. <!-- ac: ITEM-05.1 M2 -->
 * Given an open collection list sorted by release year, then each item also shows its release year and re-release year (each only
   if set), sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
