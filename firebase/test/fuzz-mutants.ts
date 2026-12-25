@@ -79,6 +79,11 @@ export const MUTANTS: [string, string, string][] = [
         "'[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*'",
         "'[A-Za-z0-9_]{20}(,[A-Za-z0-9_]{20})*'",
     ],
+    [
+        "Archived lists: a list of anything (N1, M2-199)",
+        "validListIds(data.archived)",
+        "data.archived is list",
+    ],
     ["Display name: any value (P4)", "&& validName(doc.displayName))", ")"],
     ["Display name update: the role too (P4)", "['displayName'])", "['displayName', 'role'])"],
     [

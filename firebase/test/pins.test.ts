@@ -9,8 +9,9 @@ import * as h from "./harness";
 
 // trace: M2-197 M2-199 LIST-05.3 LIST-05.7 LIST-06.6
 // M2-197, my pinned lists, and M2-199, my archived ones (PLAN 3.1, M2.md N1 to N3, N13): `pinned` and
-// `archived` in the caller's own users doc, each optional, a list of at most 500 auto-ids. The app sends one id by arrayUnion or arrayRemove; the rules see the
-// whole list after it. The own users doc needs no verified email, so no test here is verifiedOnly.
+// `archived` in the caller's own users doc, each optional, a list of at most 500 auto-ids. The app sends one
+// id by arrayUnion or arrayRemove; the rules see the whole list after it. The own users doc needs no
+// verified email, so no test here is verifiedOnly.
 let env: RulesTestEnvironment;
 let dbs: Record<h.Client, h.Db>;
 
@@ -259,7 +260,8 @@ test.each(FIELDS)("denied: %s when there is no users doc, and none after it", as
     expect(await stored()).toBeUndefined();
 });
 
-// N10: an app from before these fields knows neither; its writes to the users doc, each as it sends them, keep them.
+// N10: an app from before these fields knows neither; its writes to the users doc, each as it
+// sends them, keep them.
 describe("an older app's write, with pins and archived lists stored, is allowed and keeps them", () => {
     const mine = { pinned: [A, B], archived: [C] };
 
