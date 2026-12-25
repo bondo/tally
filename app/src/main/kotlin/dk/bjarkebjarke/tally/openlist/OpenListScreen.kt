@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.openlist
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,10 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -148,24 +144,12 @@ fun OpenListScreen(
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (banner != BannerState.None) OfflineBanner(banner)
-                // On a read-only list with items the update prompt scrolls away with the rows, or they get almost no
-                // room with large text or sideways (issue #1207, A-10). The same for no rows under a filter, so a
-                // chip keeps its focus
-                val scrolls = loaded.readOnly && !loaded.empty
-                if (!scrolls) {
-                    if (loaded.readOnly) ReadOnlyPrompt()
-                    // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
-                    // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
-                    // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
-                    Header(loaded, onFilter, Modifier.zIndex(1f))
-                }
-                val top: LazyListScope.() -> Unit = {
-                    promptAndHeader {
-                        val opaque = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                        Header(loaded, onFilter, opaque)
-                    }
-                }
-                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f), top.takeIf { scrolls })
+                if (loaded.readOnly) ReadOnlyPrompt()
+                // The summary stays above the rows (wireframes 05 and 22): they do not scroll.
+                // Painted above the rows: a row cut by the scroll must not claim the chip's touch area in the
+                // accessibility tree (M2-62, TouchTargetSizeCheck on the chip after a scroll).
+                Header(loaded, onFilter, Modifier.zIndex(1f))
+                Body(loaded, onSetHave, onEditItem, Modifier.weight(1f))
             }
         }
     }
@@ -178,20 +162,18 @@ private fun Body(
     onSetHave: (String, Boolean) -> Unit,
     onEditItem: (String) -> Unit,
     modifier: Modifier = Modifier,
-    top: (LazyListScope.() -> Unit)? = null,
 ) {
-    val none = if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
     if (loaded.empty) {
         EmptyList(loaded.kind, loaded.readOnly, modifier)
-    } else if (loaded.rows.isEmpty() && top == null) {
+    } else if (loaded.rows.isEmpty()) {
+        val none =
+            if (loaded.filter == ItemFilter.HAVE) R.string.open_list_have_none else R.string.open_list_have_all
         Message(none, modifier)
     } else {
         LazyColumn(
             modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
             contentPadding = PaddingValues(bottom = Sizes.fab * 2),
         ) {
-            top?.invoke(this)
-            if (loaded.rows.isEmpty()) item { Message(none) }
             items(loaded.rows, key = { it.id }) { row ->
                 ItemRow(row, loaded.kind == ListKind.COLLECTION, !loaded.readOnly, onSetHave, onEditItem)
             }
@@ -392,10 +374,7 @@ private fun EmptyList(
     }
 }
 
-/**
- * One line in the middle of the space under the summary. It takes the place of the rows (or of the list not shown yet),
- * so TalkBack is told.
- */
+/** One line in the middle of the space under the summary. */
 @Composable
 internal fun Message(
     text: Int,
@@ -404,7 +383,6 @@ internal fun Message(
     Box(modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
         Text(
             stringResource(text),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,

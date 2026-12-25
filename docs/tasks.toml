@@ -12036,11 +12036,22 @@ notes = "A checksum swapped by a merge commit, a changed lock root or removed en
 
 [[task]]
 id = "M2-313"
-title = "Item sheets and the open list: focus after an add and a rotation, and what TalkBack says"
+title = "Item sheets: focus after an add and a rotation, and the added item read out"
 milestone = "M2"
 status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Findings A-04, A-05, A-09 and A-10 of the accessibility review on #1207. After an add the cursor moves to the name and a line says what was added; a rotation keeps the field with the cursor; the filtered-empty message is a live region; on a read-only list the update prompt scrolls away with the items. UI task: scripts/verify.sh --fast. Not tried: real TalkBack and a phone"
+notes = "Findings A-04 and A-05 of the accessibility review on #1207. After an add the cursor moves to the name and a line says what was added; a rotation keeps the field with the cursor. A-09 and A-10 are M2-313.1 (split before review, PR size). UI task: scripts/verify.sh --fast. Not tried: real TalkBack and a phone"
+
+[[task]]
+id = "M2-313.1"
+title = "Open list: the filtered-empty message is read out, and a read-only list gives its items room"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-313"]
+notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from M2-313 for size. Built test-first and passing at commit 54cbfa4 of PR #1616 (git fetch origin pull/1616/head): take OpenListScreen.kt, ReadOnlyPrompt.kt and OpenListAccessibilityTest.kt from there, on top of what main holds then (M3-05.2 also changes the open list). UI task: scripts/verify.sh --fast"

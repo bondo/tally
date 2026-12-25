@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -36,12 +35,6 @@ internal fun ReadOnlyPrompt() {
         )
         OutlinedButton({ openPlayListing(uriHandler) }) { Text(stringResource(R.string.gate_update_button)) }
     }
-}
-
-/** The update prompt, then [header], which stays at the top when the prompt has scrolled away. */
-internal fun LazyListScope.promptAndHeader(header: @Composable () -> Unit) {
-    item { ReadOnlyPrompt() }
-    stickyHeader { header() }
 }
 
 @Preview(locale = "da")
