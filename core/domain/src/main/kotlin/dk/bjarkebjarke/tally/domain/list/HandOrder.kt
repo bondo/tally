@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import java.math.BigInteger
+
 /** Where a moved item goes: directly above or directly below the row of [anchor]. */
 sealed interface Drop {
     val anchor: String
@@ -20,7 +22,19 @@ enum class MoveStep { TOP, UP, DOWN, BOTTOM }
 fun menuMoves(
     shown: List<String>,
     id: String,
-): Map<MoveStep, Drop> = TODO("$shown $id")
+): Map<MoveStep, Drop> {
+    val at = shown.indexOf(id)
+    return buildMap {
+        if (at > 0) {
+            put(MoveStep.TOP, Drop.Above(shown.first()))
+            put(MoveStep.UP, if (at == 1) Drop.Above(shown.first()) else Drop.Below(shown[at - 2]))
+        }
+        if (at >= 0 && at < shown.lastIndex) {
+            put(MoveStep.DOWN, Drop.Below(shown[at + 1]))
+            put(MoveStep.BOTTOM, Drop.Below(shown.last()))
+        }
+    }
+}
 
 /**
  * One move as it is written: [places] to set, entries [takeOut] to delete (K12), and [before], the moved item's place
@@ -32,20 +46,152 @@ data class HandMove(
     val before: String?,
 )
 
-/** A list's My order (M2.md section 9) as `order/hand` holds it: the [start] ids and the [placed] items. */
+/** How many entries without an item are left alone before a move takes them out (K12). */
+private const val KEPT_ORPHANS = 500
+
+/**
+ * An item with the place it is ordered by. [open] is an add the server has not confirmed (K5): it is last, and its
+ * place is only good until then.
+ */
+private data class Row(
+    val item: ListItem,
+    val place: String,
+    val open: Boolean,
+)
+
+private val byPlace =
+    compareBy<Row> { it.place }.thenBy { it.item.createdAt }.thenBy { it.item.id }
+
+/**
+ * A list's My order (M2.md section 9) as `order/hand` holds it: the [start] ids and the [placed] items. An entry that
+ * is not a place counts as none. The items given must be all the list's, not the filtered ones; `unconfirmed` holds the
+ * ids whose `createdAt` is this phone's guess.
+ */
 class HandOrder(
-    private val start: List<String>,
+    start: List<String>,
     private val placed: Map<String, String>,
 ) {
+    // The first of a repeated id wins.
+    private val startIndex = start.withIndex().reversed().associate { it.value to it.index }
+
     fun sort(
         items: List<ListItem>,
         unconfirmed: Set<String> = emptySet(),
-    ): List<ListItem> = TODO("$start $placed $items $unconfirmed")
+    ): List<ListItem> = rows(items, unconfirmed).map { it.item }
 
+    private fun rows(
+        items: List<ListItem>,
+        unconfirmed: Set<String>,
+    ): List<Row> {
+        val (open, set) =
+            items
+                .map { item ->
+                    val stored = placed[item.id]?.takeIf(Places::valid) ?: startIndex[item.id]?.let(Places::ofStart)
+                    Row(item, stored ?: Places.ofCreation(item.createdAt), stored == null && item.id in unconfirmed)
+                }.partition { it.open }
+        val rows = set.sortedWith(byPlace).toMutableList()
+        // An unconfirmed add stays after everything, also when this phone's clock is behind.
+        for (row in open.sortedWith(byPlace)) {
+            val last = rows.lastOrNull()?.place
+            rows +=
+                if (last == null ||
+                    row.place > last
+                ) {
+                    row
+                } else {
+                    row.copy(place = Places.between(last, null, 1)?.single() ?: last)
+                }
+        }
+        return rows
+    }
+
+    /** The write that puts [id] at [drop] among all [items]; null when that changes nothing. */
     fun move(
         items: List<ListItem>,
         id: String,
         drop: Drop,
         unconfirmed: Set<String> = emptySet(),
-    ): HandMove? = TODO("$items $id $drop $unconfirmed")
+    ): HandMove? {
+        val rows = rows(items, unconfirmed)
+        val from = rows.indexOfFirst { it.item.id == id }
+        val others = rows.filter { it.item.id != id }
+        val anchor = others.indexOfFirst { it.item.id == drop.anchor }
+        val to = anchor + if (drop is Drop.Below) 1 else 0
+        if (from < 0 || anchor < 0 || to == from) return null
+        val moved = rows[from]
+        val places = Placement(others, moved, from, to).places()
+        val orphans = placed.keys - items.map { it.id }.toSet()
+        return HandMove(
+            places,
+            if (orphans.size > KEPT_ORPHANS) orphans else emptySet(),
+            placed[id]?.takeIf(Places::valid) ?: moved.place.takeIf { moved.open },
+        )
+    }
+}
+
+/** Finds the places for [moved], taken from index [from] and put at index [to] of [others]. */
+private class Placement(
+    private val others: List<Row>,
+    private val moved: Row,
+    private val from: Int,
+    private val to: Int,
+) {
+    // Parsed once: a full gap tries thousands of windows.
+    private val numbers = HashMap<String, BigInteger>()
+
+    /**
+     * The moved item's place, with new places for as few neighbours as it takes. An unconfirmed add above the item,
+     * before or after the move, is always written: its place would change when the server confirms it (K5).
+     */
+    fun places(): Map<String, String> {
+        val firstOpen = others.indexOfFirst { it.open }
+        val lastAbove = maxOf(from, to)
+        val forced = firstOpen in 0 until lastAbove
+        val low = if (forced) minOf(to, firstOpen) else to
+        val high = if (forced) lastAbove else to
+        for (extra in 0..others.size) {
+            for (down in 0..extra) {
+                val start = low - down
+                val end = high + extra - down
+                if (start >= 0 && end <= others.size) fit(start, end)?.let { return it }
+            }
+        }
+        // Only places no app writes leave no room on one side of the old place: renumber, so the move still lands.
+        val all = ids(0, others.size)
+        return all.zip(checkNotNull(Places.between(null, null, all.size))).toMap()
+    }
+
+    private fun ids(
+        start: Int,
+        end: Int,
+    ): List<String> = (others.subList(start, to) + moved + others.subList(to, end)).map { it.item.id }
+
+    /**
+     * New places for the moved item and `others[start until end]`, or null when they do not fit. What was above the
+     * moved item stays below its old place and what was below it stays above, so putting that place back restores the
+     * order (K4).
+     */
+    private fun fit(
+        start: Int,
+        end: Int,
+    ): Map<String, String>? {
+        val above = (minOf(end, from) - start).coerceAtLeast(0) + if (to < from) 1 else 0
+        val below = end - start + 1 - above
+        val previous = others.getOrNull(start - 1)?.place
+        val next = others.getOrNull(end)?.takeUnless { it.open }?.place
+        val aboveHigh = listOfNotNull(next, moved.place).min()
+        val belowLow = listOfNotNull(previous, moved.place).max()
+        if (!fits(previous, aboveHigh, above) || !fits(belowLow, next, below)) return null
+        val first = checkNotNull(Places.between(previous, aboveHigh, above))
+        val second = checkNotNull(Places.between(belowLow, next, below))
+        return ids(start, end).zip(first + second).toMap()
+    }
+
+    private fun fits(
+        low: String?,
+        high: String?,
+        count: Int,
+    ) = Places.fits(low?.let(::number), high?.let(::number), count)
+
+    private fun number(place: String) = numbers.getOrPut(place) { Places.whole(place) }
 }
