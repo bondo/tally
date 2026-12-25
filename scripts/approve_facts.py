@@ -72,8 +72,9 @@ TEST_DEPENDENCY_RE = re.compile(
 )
 # §2.0 kind 2: the same lines, or those of a new library the production code gets.
 LIBRARY_LINE_RE = re.compile(TEST_DEPENDENCY_RE.pattern.replace("(testImplementation|", "(implementation|api|testImplementation|"))
+# No `_` in the alias: Gradle reads zxing_core as zxing-core, so the new line would silently replace that library where the app uses it.
 LIBRARY_RE = re.compile(
-    r'([\w-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
+    r'([A-Za-z0-9-]+)\s*=\s*\{\s*(?:module\s*=\s*"[\w.:-]+"|group\s*=\s*"[\w.-]+"\s*,\s*name\s*=\s*"[\w.-]+")'
     r'(?:\s*,\s*version(\.ref)?\s*=\s*"([\w.+-]+)")?\s*\}\s*(?:#.*)?'
 )
 VERSION_RE = re.compile(r'([\w-]+)\s*=\s*"[\w.+-]+"\s*(?:#.*)?')
