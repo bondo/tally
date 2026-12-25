@@ -154,7 +154,10 @@ def loop(config: Config, adb: Adb, out: Path, clock: Callable[[], float] = time.
     started = clock()
     passed = 0
     while passed < config.repeats and clock() - started < BUDGET_S:
-        adb(["logcat", "-b", "all", "-c"], RUN_S)
+        try:
+            adb(["logcat", "-b", "all", "-c"], RUN_S)
+        except subprocess.TimeoutExpired:
+            return Outcome(passed, "adb did not answer the clearing of the log", broken=True)
         broken = False
         try:
             output = adb(command, RUN_S)[1]
