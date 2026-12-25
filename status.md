@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 431/471 (91%) | 40 |
+| M2 | Inventory lists | 431/474 (90%) | 43 |
 | M3 | Undo, redo and a log of changes | 29/64 (45%) | 35 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 431/471 done (91%), 40 open.
+**Progress:** 431/474 done (90%), 43 open.
 
 ### Tasks
 
@@ -925,7 +925,10 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.1 | Data&#58; the items of a new list refused once are sent again once the list lands (part 2 of the foll… | done | M2-128.4, M2-176.1, M2-192 | implementer |  |
 | M2-128.4.2 | Data&#58; a new list that is open stays open while it is sent again after a refusal (part 3 of the fo… | done | M2-128.4.1 | implementer |  |
 | M2-128.4.2.1 | Tests&#58; the app's own screens leave a new list refused for good with one message that counts it … | done | M2-128.4.2 | implementer |  |
-| M2-128.4.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be changed, while the list … | in progress | M2-128.4.2 | implementer | [#1568](https://github.com/bondo/tally/issues/1568) |
+| M2-128.4.2.2 | Domain&#58; what an open list shows of a refused new list and its items, with the user's changes,… | ready | M2-128.4.2 | implementer |  |
+| M2-128.4.2.2.1 | Data&#58; an item added to a refused new list, or a Save of one of its items, is kept and sent once … | blocked | M2-128.4.2.2, M3-04.2 | implementer |  |
+| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | blocked | M2-128.4.2.2.1 | implementer |  |
+| M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | blocked | M2-128.4.2.2.1 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
 | M2-138 | Find the state issue by its label; the read-only tools use it (review C-04, part 1) | done | none | implementer |  |
@@ -1008,22 +1011,25 @@ flowchart LR
     n26["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n28["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n29["M2-128.4.2.2 Data: the items of a refused new list… (in progress)"]:::progress
-    n30["M2-269.1.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n31["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n32["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
-    n33["M2-199.1.2.1 Data: the write shapes for archive and… (ready)"]:::ready
-    n34["M2-199.1.2.2 Data: the archive repository over my u… (blocked)"]:::blocked
-    n35["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
-    n36["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n37["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n38["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
-    n39["M2-219.2.1 Tooling: approve_facts.py closes the ga… (in progress)"]:::progress
-    n40["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n41["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n42["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
-    n40 --> n1
-    n41 --> n1
+    n29["M2-128.4.2.2 Domain: what an open list shows of a… (ready)"]:::ready
+    n30["M2-128.4.2.2.1 Data: an item added to a refused new … (blocked)"]:::blocked
+    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (blocked)"]:::blocked
+    n32["M2-128.4.2.2.3 Data: a refused new list can be renam… (blocked)"]:::blocked
+    n33["M2-269.1.1 UI: the notice that some lists could n… (in progress)"]:::progress
+    n34["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n35["M2-199.1.2 Data: the archive marks in my users d… (blocked)"]:::blocked
+    n36["M2-199.1.2.1 Data: the write shapes for archive and… (ready)"]:::ready
+    n37["M2-199.1.2.2 Data: the archive repository over my u… (blocked)"]:::blocked
+    n38["M2-199.1.3 Data: the Lists screen's rows leave ou… (blocked)"]:::blocked
+    n39["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n40["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n41["M2-219.1.3 Tooling: approve_facts.py follows help… (ready)"]:::ready
+    n42["M2-219.2.1 Tooling: approve_facts.py closes the ga… (in progress)"]:::progress
+    n43["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n44["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n45["M3-05 UI, step 1: Undo and Redo on the open l… (ready)"]:::ext
+    n43 --> n1
+    n44 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1064,6 +1070,9 @@ flowchart LR
     n37 --> n6
     n38 --> n6
     n39 --> n6
+    n40 --> n6
+    n41 --> n6
+    n42 --> n6
     n9 --> n10
     n9 --> n12
     n11 --> n12
@@ -1074,20 +1083,23 @@ flowchart LR
     n12 --> n16
     n14 --> n17
     n16 --> n17
-    n42 --> n17
+    n45 --> n17
     n15 --> n18
     n17 --> n18
     n18 --> n19
     n25 --> n27
-    n32 --> n31
-    n33 --> n31
-    n34 --> n31
-    n35 --> n31
-    n33 --> n32
-    n34 --> n32
-    n33 --> n34
-    n34 --> n35
-    n31 --> n36
+    n29 --> n30
+    n30 --> n31
+    n30 --> n32
+    n35 --> n34
+    n36 --> n34
+    n37 --> n34
+    n38 --> n34
+    n36 --> n35
+    n37 --> n35
+    n36 --> n37
+    n37 --> n38
+    n34 --> n39
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1687,7 +1699,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +33
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +36
 - **task** M2-270.3: waits on M2-270.2
 - **task** M2-270.5: waits on M2-270.2, M2-270.4
 - **task** M2-270.6: waits on M2-270.3
@@ -1698,6 +1710,9 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-127.4: waits on M2-127.1
+- **task** M2-128.4.2.2.1: waits on M2-128.4.2.2
+- **task** M2-128.4.2.2.2: waits on M2-128.4.2.2.1
+- **task** M2-128.4.2.2.3: waits on M2-128.4.2.2.1
 - **task** M2-199.1: waits on M2-199.1.2, M2-199.1.2.1, M2-199.1.2.2 +1
 - **task** M2-199.1.2: waits on M2-199.1.2.1, M2-199.1.2.2
 - **task** M2-199.1.2.2: waits on M2-199.1.2.1

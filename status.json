@@ -1,8 +1,8 @@
 {
-  "blockers": 35,
+  "blockers": 38,
   "current_milestone": "M2",
   "followups": 10,
-  "generated_at": "2026-12-25T13:38:41Z",
+  "generated_at": "2026-12-25T13:39:17Z",
   "milestones": [
     {
       "done": 28,
@@ -26,7 +26,7 @@
       "done": 431,
       "id": "M2",
       "title": "Inventory lists",
-      "total": 471
+      "total": 474
     },
     {
       "done": 29,
@@ -60,5 +60,5 @@
     }
   ],
   "outside_questions": 0,
-  "owner_queue": 6
+  "owner_queue": 5
 }
