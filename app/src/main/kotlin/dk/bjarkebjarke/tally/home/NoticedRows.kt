@@ -17,9 +17,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
+import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
+import dk.bjarkebjarke.tally.domain.list.Progress
+import dk.bjarkebjarke.tally.domain.list.Sharing
 
 /** [Told] for this screen, kept across a rotation and a visit to a list. */
 @Composable
@@ -72,3 +79,14 @@ internal fun HiddenLists(
 }
 
 private const val NOTICE_KEY = "partial read notice"
+
+@Preview(locale = "da")
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun NoticedRowsPreview() {
+    val rows = listOf(ListRow("a", "Indk\u00F8b", Progress(2, 11), Sharing.Private))
+    TallyTheme {
+        Rows(ListsUiState.Loaded(rows, partialNotice = PartialNotice(1)), Told(0) {}, onRetry = {}, onOpenList = {})
+    }
+}
