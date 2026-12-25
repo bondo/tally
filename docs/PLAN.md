@@ -16,11 +16,11 @@ time between members. After v1 (M1, M2 and M6) come undo and redo (M3), then pac
 | Sign-in | Google via Credential Manager (the legacy Google Sign-In API is deprecated[^gsi]) **and** email + password with mandatory email verification, both in v1 (OQ-23). Optional TOTP two-step verification for password accounts (OQ-24), only if the Identity Platform upgrade needs no billing (OQ-25). No email-link sign-in (OQ-27). Details: section 3.4 |
 | Data location | Firestore database in **`eur3`** (EU multi-region, Belgium and the Netherlands; cannot be changed after creation[^loc]). Firebase Authentication processes data only in the US[^authus]. The privacy text (OQ-30) names both |
 | Sync | Firestore snapshot listeners; offline cache on; one document per item; updates write only the changed fields; same-field conflicts resolve last write wins |
-| Lists | Private to their creator by default (Q3, VIS-01); the creator may share a list with their household (VIS-02) and stop sharing it (VIS-04). A household is needed only to share (OQ-1). Type `kind` is `PLAIN` or `COLLECTION`, chosen at creation and fixed (OQ-32). Access: the creator does everything; household members of a list shared with their household do everything except stop the share or change its creator or household (OQ-2, OQ-3, OQ-4). A member who joins later sees every list already shared (OQ-16, confirmed 2026-11-18) |
-| Items (v1) | Name + "I have it"; collection lists add an optional release year and re-release year (1900 to the current year + 50, OQ-6, OQ-19). Sorted per type (OQ-8, OQ-33), or in "My order", arranged by hand and the same for everyone in the list (ITEM-08), "Missing" and "Have" filters (one at a time, remembered per list on the phone), progress "12 of 30" (OQ-9). Equal names are allowed, with a quiet "Already in this list" hint while typing (OQ-11). An item belongs to its list (OQ-18). No notes, tags, quantity, barcode or search in v1 (stories section 8) |
+| Lists | Private to their creator by default (Q3, VIS-01); the creator may share a list with their household (VIS-02) and stop sharing it (VIS-04). A household is needed only to share (OQ-1). Type `kind` is `PLAIN` or `COLLECTION`, chosen at creation and fixed (OQ-32); M4 adds `PACKING` (a packing list) and `TRIP` (section 3), so four types. Access: the creator does everything; household members of a list shared with their household do everything except stop the share or change its creator or household (OQ-2, OQ-3, OQ-4). A member who joins later sees every list already shared (OQ-16, confirmed 2026-11-18) |
+| Items (v1) | Name + "I have it"; collection lists add an optional release year and re-release year (1900 to the current year + 50, OQ-6, OQ-19). Sorted per type (OQ-8, OQ-33), or in "My order", arranged by hand and the same for everyone in the list (ITEM-08), "Missing" and "Have" filters (one at a time, remembered per list on the phone), progress "12 of 30" (OQ-9). Equal names are allowed, with a quiet "Already in this list" hint while typing (OQ-11). An item belongs to its list (OQ-18). No notes, tags, quantity, barcode or search in v1 (stories section 8). From M4 on a line of a packing list or a trip has a number (section 3) |
 | Backup | No Firestore backups (they need Blaze). An in-app export of every list I can see (my own lists and lists shared with me) to a JSON or CSV file through the system file picker, in M2, before the first external tester; it also covers data portability (OQ-38, scope decided) |
 | Sharing | Households: one per user; members join through a **single-use invite link** (code `<householdId>_<secret>`, a random 22-character secret of 132 bits bound to its household, M1 plan P3, #243; expires after 7 days, can be revoked). Household, invite and sharing actions need a connection (OQ-22) |
-| After v1 (M3 to M5 and later) | First, M3: infinite global undo/redo internally for each list, with conflict handling (owner requirement, 2026-11-18, quoted in section 7; plan: `docs/milestones/M3.md`). Then packing templates, scaling, merging and trips (section 4); barcode scanning (ML Kit + CameraX) and title lookup (UPCitemdb). Not in M1 or M2 (OQ-36 2026-11-17, OQ-15 2026-11-18, section 7) |
+| After v1 (M3 to M5 and later) | First, M3: infinite global undo/redo internally for each list, with conflict handling (owner requirement, 2026-11-18, quoted in section 7; plan: `docs/milestones/M3.md`). Then, M4: packing lists, and trips whose numbers are worked out from one packing list by nights and people (section 4; plan: `docs/milestones/M4.md`). Then, M5: barcode scanning (ML Kit + CameraX) and title lookup (UPCitemdb). Not in M1 or M2 (OQ-36 2026-11-17, OQ-15 2026-11-18, section 7) |
 | i18n | English + Danish; all strings in resources; CI fails on missing translations. Android 13+: the system per-app language setting, made visible by an auto-generated `LocaleConfig`[^lang]; Android 8-12 follow the phone language; no in-app picker, `minSdk` stays 26 (OQ-12, decided 2026-11-17) |
 | Crash reporting | Firebase Crashlytics **off by default**, turned on by an opt-in setting ("Send crash reports")[^crash]; **no Google Analytics**; declared in the privacy text and Play Data safety; in place before the first external tester (decided 2026-11-17) |
 | App Check | Play Integrity provider requiring **device integrity only**, not Play recognition or licensing (the default requires `PLAY_RECOGNIZED`, which sideloaded or test builds not installed from Play cannot meet[^pi]); debug provider in CI and the emulator; about two weeks of metrics before enforcing; set up before the first external tester (decided 2026-11-17) and enforced before anyone the owner did not invite joins (owner, #204, section 3.3) |
@@ -40,7 +40,7 @@ time between members. After v1 (M1, M2 and M6) come undo and redo (M3), then pac
 
 ```
 /app                  Android app (Compose UI, navigation, DI wiring)
-/core/domain          Pure Kotlin/JVM: models, sorting, filtering, validation (scaling and merging after v1)
+/core/domain          Pure Kotlin/JVM: models, sorting, filtering, validation (the numbers of a trip in M4)
 /core/data            Firestore + Auth repositories, mappers
 /core/testing         Fakes (in-memory repositories), test fixtures
 /firebase             firestore.rules, firebase.json, rules tests (Jest); firestore.indexes.json comes with the first composite query (none in M1)
@@ -71,6 +71,14 @@ lists/{lid}/items/{iid}          { name, have: bool, releaseYear?, reReleaseYear
                                    createdBy|null, createdAt, updatedAt, updatedBy|null }  // null = anonymised (proposal, OQ-18)
 config/app                       { minVersionCode }                    // anyone reads, even signed out; owner edits in the console
 ```
+
+**Packing lists and trips (M4; not built yet;** [M4](milestones/M4.md) section 2). Two more list types and five fields, no new collection, index or query. M4-06 and M4-06.1 add
+them to the block above together with their rules; until then they are here only:
+* **On the list:** `kind` is also `PACKING` or `TRIP`, fixed at creation like the others (OQ-32). A `TRIP` has `nights` (1 to 365) and `people` (1 to 50), required, set at creation and never changed.
+* **On an item:** `amount`, required in both types: 1 to 999 in a `PACKING` list, 1 to 9,999 in a `TRIP`. In a `PACKING` list also, each optional, `perNights` (1 to 365: the amount is for this many nights) and
+  `perPerson` (only ever `true`). All are whole numbers. `have` is always `false` in a `PACKING` list; in a `TRIP` it means packed.
+* **A trip is a copy** (M4 K5): it does not store which packing list it came from, because a shared trip would then name a private list.
+* **Older versions** skip a list whose `kind` they do not know, so no `minVersionCode` is raised and `schemaVersion` stays 1 (M4 K12; M4-05 proves it).
 
 Lists are **top level**, not under a household: a list exists without a household (OQ-1), and it stays with its
 creator when they leave, are removed or the household is deleted (OQ-5, OQ-17), so only `sharedWith` changes and no
@@ -219,6 +227,15 @@ batch for the lazy anonymise of former members (two `M()` calls each, M2-13); a 
 calls); the owner's unshare in Remove member takes 6 lists a batch (L10 of the M2 plan). Each rules task adds its batches to the
 ADR 0002 (e) table. Every M2 query uses equality filters only (`createdBy`, `sharedWith`, and both for the Remove unshare: index
 merging, "Expired invites" below), so there is no `firestore.indexes.json`; a task that needs an index adds it (P5, M2 plan L11).
+
+**Packing lists and trips (M4; not built yet; `area:security-rules`).** The rows above hold for both new types, with these additions. They add no `get` or `exists`: the item rules read the
+list document already, and its `kind` is in it. Every older write still passes. The rules go out before the app that writes the new shapes, and M4-06 before M4-06.1, so no list of a new type can ever get an item without its number.
+
+| Write | Rule and tests |
+|---|---|
+| Items of both types (M4-06) | `amount`, `perNights` and `perPerson` as in section 3, each a whole number (`perPerson`: `true`), and refused on a type that does not have it; the years stay `COLLECTION` only. An edit of the three is an uncounted update, like a name, alone or with it; `perNights` and `perPerson` can be removed, `amount` cannot. In a `PACKING` list a create with `have: true` and every change of `have` are refused. Counted writes and the 2,000 limit hold for both types. Tests: allow, by the creator and by a member, an item with `amount` at 1 and at its limit (999, 9,999), with and without `perNights` (1, 365) and `perPerson`, an edit of each and the removal of the last two, a tick on a trip, an Undo create; deny, one condition each, `amount` missing, 0, 1,000 in a packing list, 10,000 in a trip, not whole, removed, or on a plain or collection list; `perNights` 0, 366 or not whole; `perNights` or `perPerson` on a trip, a plain or a collection list; `perPerson: false`; a year on either type; `have: true` or a tick in a packing list; an edit of a number inside a counted flip; and each by a non-member, a tombstone member and an unverified token |
+| Create list (M4-06.1) | `kind` may also be `PACKING` or `TRIP`; `nights` and `people` as in section 3, required on a `TRIP` and refused on every other kind. No shape of Update list names them, so they never change. Tests: allow both types, a trip with `nights` at 1 and 365 and `people` at 1 and 50; deny, one condition each, either of them missing, 0, 366 (`nights`), 51 (`people`), not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a counter write; a made-up `kind`; an unverified token |
+| History entries (M4-07; **rests on M3's plan,** [M3](milestones/M3.md) H7 and H18) | `before` and `after` may also hold `amount`, `perNights` and `perPerson`, in `after` equal to what the item holds after the batch. An entry of an edit of only these carries the item's `name`. Item writes without an entry must still pass for both types: starting a trip relies on it (section 3.2). Tests: allow an entry with each of the three added, changed and removed, and an item create without an entry; deny a wrong type, a value outside the limits, an `after` that differs from the item, and a field on a type that does not have it |
 
 [^calls]: https://firebase.google.com/docs/firestore/security/rules-conditions#access_call_limits
 
@@ -373,6 +390,13 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
 * Losing access while offline (stop sharing, removal, household deleted): the queued writes are rejected
   by the rules and dropped, and the user sees a short message (SYNC-02).
 * The offline banner (OQ-14) uses snapshot metadata (`isFromCache`, `hasPendingWrites`).
+* **Starting a trip (M4; not built yet; area:sync-merge; M4 K6 to K10).** The app reads the picked packing list, works out the numbers (section 4), creates a private trip and copies each line into it:
+  * *One counted batch per line* (K7), as for an item added by hand, since the rules allow one counted item a batch (section 3.1). All batches are queued at once, so the trip is on the screen at once, also offline, and reaches the server in the background.
+  * *No history entries* (K8), so Undo never takes the copied lines away one by one; to undo a start you delete the trip. **Rests on M3's plan:** item writes without an entry stay allowed (M3 H13).
+  * *No half trip* (K9). The phone notes the trip's id before the first write and clears the note when its own copy holds every line. A note left at the next start means that the app was stopped in between: that trip is deleted
+    with the normal list delete, and the user is told. The note goes at sign-out.
+  * *Without a connection* (K10), or when the server does not answer, it starts from the phone's copy only if that holds as many items as the list's `itemCount`, and says that newer changes by others are not in it. Otherwise it says that it needs a
+    connection and writes nothing. Accepted: an unseen edit, or one line added and one removed.
 * Tests: emulator integration tests for concurrent increments, an edit racing a
   delete, losing access while offline, and offline-then-reconnect (`disableNetwork` / `enableNetwork`).
 
@@ -430,6 +454,9 @@ Rules of thumb:
   system file picker, before the first external tester (the owner's words). Scope decided (#15 comment 7000534815):
   every list the user can see, their own lists plus the lists shared with them, replacing "my lists" (any member
   can delete a shared list). The export reads every item once, so it is counted in the M2 read-cost estimate.
+* **Trips (M4; not built yet; an estimate, M4.md section 2).** A trip of 60 lines, packed by two people who both have it open, neither of whom started it, is about 300 writes (start 121, 60 ticks with M3's entries 180) and about 3,300 reads
+  (start 480, ticks 1,920, opening it ten times 940). Ten users with a trip a week each make 1 or 2 trips a day, about 5,000 reads; all ten on one day, as before a holiday, about 33,000. A trip stores 0.2 to 0.4 MB with its history. **Rests on M3's plan:** the ticks are
+  counted at 32 reads each, the most M3 first planned; M3 has lowered that since. M4-04.1 puts in what M3-22 measures in the console, and only then is it known how many trips a day fit beside M3's example day.
 
 **Misuse and the shared quota (accepted risk, #204; owner, #15 comment 7003828200).** The quota is project-wide and
 the rules cap items per list (2,000) and invites per household (20 per window) but not lists per user or updates, so
@@ -485,35 +512,30 @@ above are the only controls.
 
 ## 4. Domain logic (core/domain)
 
-**After v1 (OQ-36, OQ-15).** The packing design below is kept for later; v1 domain code is
-sorting (OQ-33), filtering and validation of lists and items.
+v1 domain code is sorting (OQ-33), filtering and validation of lists and items. The numbers of a trip are M4 (M4-05.1; [M4](milestones/M4.md) K1 to K5, K13).
 
 All arithmetic uses whole numbers (`Int`/`Long`). No floating point anywhere in the domain.
 
-**Pipeline** for each item. Every step uses `Math.addExact`/`multiplyExact`, and
-inputs are bounded by validation (`nights <= 365`, `travellers <= 50`, `amount`,
-`extra`, `min`, `max` <= 999):
+**The numbers of a trip (M4).** Input: the lines of one packing list, the nights and the people. Output: one line of the trip for each, in the same order, with the
+same name and its number. Every step uses `Long` with `Math.addExact`/`multiplyExact`, and inputs are bounded by validation (`nights` 1 to 365, `people` 1 to 50,
+`amount` 1 to 999, `perNights` 1 to 365), so nothing overflows before the cap. A day trip is 1 night; 0 is refused:
 
-1. **Base**: `FIXED` → `amount`; `PER_NIGHTS` → `amount * ceilDiv(nights, perNights)`,
+1. **Base**: without `perNights` → `amount`; with it → `amount * ceilDiv(nights, perNights)`,
    where `ceilDiv(a, b) = (a + b - 1) / b`. For example 1 per night is `perNights = 1`,
-   and 1 shampoo per 7 nights is `perNights = 7`.
-2. `+ extra` (`extra >= 0`).
-3. Clamp to `[min, max]` when set. `min`, `max` and `extra` apply **per person**, because
-   a rule describes what one traveller needs.
-4. If the template is `perPerson`: `× travellers`.
-5. Within one template, duplicate match keys are **summed**: they are the same item,
-   entered twice.
-6. Across templates, group by match key and take the **max**.
-7. Final cap at 9,999, applied after the max. The cap **can** be hit with extreme inputs,
-   and the UI shows "9,999+". All intermediate steps use `Long` with
-   `addExact`/`multiplyExact`, so nothing overflows before the cap.
+   and 1 shampoo per 7 nights is `perNights = 7`, so 2 for 8 nights.
+2. If the line is `perPerson`: `× people`. The flag is on the line, not on the packing list: one list holds both toothbrushes and one tent (K2).
+3. Final cap at 9,999, shown as 9,999 without a plus, because the stored number cannot tell a cut one from a real one (K1).
 
-**Merging**: `combine(templates, nights, travellers): List<TripItem>` applies the pipeline.
-* When keys collide, the display name and `sortKey` come from the template that is first
-  in the user's selection order. Notes and tags are unioned. Source templates are recorded.
-* Output order is deterministic: by first template's `sortKey`, then by name.
+Nothing is merged: the same thing on two lines of the packing list is on two lines of the trip (owner, 7986037286: a trip uses exactly one packing list; K4).
 
-**Match key** (`CatalogKey`):
+**Later, not in M4** (nothing stored stands in its way):
+* **`extra`, `min` and `max` on a line** (K3; each <= 999): after step 1, `+ extra` (`extra >= 0`), then clamp to `[min, max]` when set. They
+  apply **per person**, because a line describes what one person needs.
+* **Several packing lists in one trip** (K4): within one list, duplicate match keys are **summed**; across lists, group by match key and take the **max**; the cap comes after the
+  max. When keys collide, the display name comes from the list that is first in the user's selection order. Only the
+  names and their order depend on that order, never the numbers.
+
+**Match key** (`CatalogKey`; in v1 for the "Already in this list" hint, OQ-11; for merging only later):
 1. Unicode NFC normalization.
 2. Remove invisible format and control characters: zero-width space, BOM, and also ZWJ
    and ZWNJ, which is intentional for item names, even though it merges some emoji
@@ -523,19 +545,17 @@ inputs are bounded by validation (`nights <= 365`, `travellers <= 50`, `amount`,
 
 Æ/Ø/Å are kept, so "bær" ≠ "baer".
 
-**Search, sort and filter**: pure functions over item lists (text match on name, notes
-and barcode, using the same normalization; tag filter; sort by name, created or updated).
+**Search, sort and filter**: pure functions over item lists (sorting and the "Missing" and "Have" filters in v1; a text search on the name would use the
+normalization above).
 
 Testing (strategy: levels, risk classes, techniques and exit criteria in `docs/TESTING.md`, owner decision 7576740539):
 * Kotest + JUnit5.
 * **Property-based tests** with Unicode-aware generators (not just ASCII). Invariants:
-  * quantities don't depend on template order or grouping: combining in any
-    permutation gives the same quantities per key;
-  * each result is at least `min(input quantity, 9,999)` for every input with that key;
-  * combining a template with itself changes nothing;
-  * results never decrease as nights or travellers increase;
-  * results are never negative and never exceed 9,999. Scaling is checked against a `BigInteger` reference
-  implementation.
+  * a trip has as many lines as its packing list, with the same names in the same order;
+  * numbers never decrease as nights or people increase;
+  * every number is 1 to 9,999 and equals a slow `BigInteger` reference implementation;
+  * later, with several packing lists: the numbers don't depend on the order or grouping of the lists, each is at least
+    `min(input number, 9,999)` for every input with that key, and combining a list with itself changes nothing.
 * **Mutation testing** (PIT) on `core/domain`, so tests without real assertions
   can't satisfy the coverage gate. The mutation score floor starts at 80% (owner, #254, #15 comment 7057951193;
   raised once measured, and the guard forbids lowering it). PIT stays at 1.22.1, the last version with its own incremental history
@@ -679,7 +699,7 @@ enforce the rules rather than goodwill.
 | M1 | Accounts + households: Google and email + password sign-in (verification, reset, change password), the non-Gmail collision message, create household, single-use invite link, join, leave, remove member, transfer ownership, delete account; rules requiring a verified email (`email_verified`, also to read an invite) + allow and deny tests; `LocaleConfig`; Crashlytics opt-in; App Check (monitoring); privacy text draft (OQ-30). The rules and sign-in PRs are `risk:high` (`area:security-rules` for rules). The list parts of leaving, removal, household deletion and account deletion wait for M2. Plan: the M1 milestone doc (task M1-01) | Two verified emulator users (one Google, one password) join one household; an unverified user and an outsider are denied (rules allow and deny tests) |
 | M2 | Lists and items (v1), plus optional TOTP two-step verification (AUTH-09, task M2-49, moved from M1 by owner decision 7575777540): lists without a household, private by default, plain and collection types (`kind`), items with "I have it" and years, sorting per type, "Missing" and "Have" filters, progress, "most recently used" kept on the device (OQ-35), duplicate-name hint (OQ-11), Undo snackbar (OQ-39), share and stop sharing, the creator and household-member access rules, real-time sync, offline banner, export of every list I can see to JSON or CSV (OQ-38), en/da; plus the list parts of HH-05, HH-06 and AUTH-04 (unsharing on leave, the `removed` marker unsharing, the creators' self-heal after deletion, anonymising the user's items on other people's lists and deleting the deleted account's lists, OQ-18) with their rules tests. The list rules, sharing and sync PRs are `risk:high` with `area:security-rules` or `area:sync-merge` | A UI test shows an edit on client A appearing on client B through the emulator; rules tests deny reading another user's private list and allow and deny each list part of HH-05, HH-06 and AUTH-04 |
 | M3 | *After v1, first (owner decision 7959054333).* Undo and redo of my own changes in each list (7960339699), without a step limit and on every phone of mine (7960457991); an undo after a conflict shows its other side. And a log of each list's changes, for everyone who sees the list (8038637539). Plan: `docs/milestones/M3.md` | A UI test with two phones: both rename one item offline, then Undo where the name won shows the other name and a second Undo the first one; rules tests deny a member what others did before the share |
-| M4 | *After M3 (OQ-36, OQ-15, 7959054333).* Packing lists and trips: scaling, per-person templates and merging in `core/domain`, then the screens | Coverage and mutation floors met, all invariants property-tested; an end-to-end UI test from templates to a trip with the expected amounts |
+| M4 | *After M3 (OQ-36, OQ-15, 7959054333).* Packing lists, and trips made from one packing list with the numbers worked out by nights and people (owner, 7985745323 and 7986037286). The wireframes, texts, domain numbers and the test with an unknown type may come before M3 is done (8069065022). Plan: `docs/milestones/M4.md` | Coverage and mutation floors met, all invariants property-tested; an end-to-end UI test from a packing list to a trip with the expected numbers |
 | M5 | *After v1 (OQ-36, OQ-15, decided).* Barcode: CameraX + ML Kit scanning, UPCitemdb lookup | Scanner logic tested with an injected fake decoder, and lookup failure falls back to manual entry |
 | M6 | Release: **Play internal track first** (owner decision 7436548042): a commit on `main` is uploaded only when its own CI and Guards runs are green (one that a newer commit replaced may get no build, 7985426907), as an upload-key-signed AAB to the internal testing track (version code from the CI run number; off until the owner's Play setup exists, owner to-dos M6-O5 and MO-O10 to MO-O14); no GitHub Release (the GitHub APK was dropped, 7459587617); App Check enforcement after the monitoring period | A merge to `main` with a green CI run puts a new build on the Play internal track; the app is installable from the Play internal track |
 
@@ -695,7 +715,7 @@ anyone else joins (#204, #1088 comment 7972565311 item 1).
 On 2026-12-22 the owner put undo and redo first (7959054333), so M3 is undo and redo, and M4 takes both packing milestones (the old M3
 and M4). Neither had agent tasks, so no id in `docs/tasks.toml` moves; M3-O1 and M3-O2 (Google sign-in, done) keep theirs. Whether
 trips and barcodes stay (OQ-36, OQ-15) is answered: both are kept (7959124518). Trips with packing lists in M4 and barcodes in M5 is the
-orchestrator's reading, not the owner's words; their order and content are open until they are planned.
+orchestrator's reading, not the owner's words. M4 is planned, with the owner's answers of 2026-12-23; the content of M5 is open until it is planned.
 
 **Owner requirement (2026-11-18, #15 comment 6991020343, verbatim):** "After v1, we need to have infinite global
 undo/redo internally for each list. This should include conflict handling, so an undo after a conflict shows the
