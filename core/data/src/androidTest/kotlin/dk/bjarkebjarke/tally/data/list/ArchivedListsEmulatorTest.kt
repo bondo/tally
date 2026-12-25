@@ -254,6 +254,7 @@ class ArchivedListsEmulatorTest {
             assertEquals(Archiving.Sent, archive.archive(listId))
             synced()
             on.signIn("Ann")
+            lists.overview().first { read -> read?.lists.orEmpty().any { it.id == listId } } // rename reads the cache
             assertEquals(ListRename.Renamed, lists.rename(listId, "Films to see"))
             synced()
             on.signIn("Bob")
