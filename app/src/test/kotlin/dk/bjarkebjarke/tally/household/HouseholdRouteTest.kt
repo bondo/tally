@@ -129,6 +129,17 @@ class HouseholdRouteTest {
     }
 
     @Test
+    fun theSameFailureAgainGetsItsOwnFullSnackbar() {
+        inHousehold()
+        households.inviteResult = InviteResult.Failed
+        repeat(2) {
+            compose.onNodeWithTag(INVITE_BUTTON_TAG).performScrollTo().performClick()
+            compose.mainClock.advanceTimeBy(8_000)
+        }
+        compose.onNodeWithText("The invite could not be made. Try again.").assertExists()
+    }
+
+    @Test
     fun revokeGoesToTheDetailsWithTheCodeAndNothingIsInvited() {
         details.invites = listOf(OpenInvite("c1", "sam", System.currentTimeMillis() + 6 * 86_400_000L))
         inHousehold()
