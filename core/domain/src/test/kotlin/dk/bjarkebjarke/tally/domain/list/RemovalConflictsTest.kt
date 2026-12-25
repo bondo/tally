@@ -287,12 +287,13 @@ class RemovalConflictsTest :
                 world.offline(Add(SEEN), undoes = mine)
                 val seen = world.clock
                 world.by(ANNA, MILK, rename(MILK, "Soy milk"))
-                world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
+                val redo = world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
                 val name = rename(MILK, OAT).takeIf { more }
                 for (back in listOfNotNull(Add(SEEN.copy(fields = ItemFields(OAT))), name)) {
                     world.by(ME, MILK, back, seen) { it.copy(undoes = mine, half = ConflictHalf.Other) }
                 }
                 if (more) {
+                    world.stacks().next(redo = true)?.since shouldBe redo.at // not her Soy milk, from before it
                     world.by(ME, MILK, rename(OAT, MILK), seen) { it.copy(redoes = mine, half = ConflictHalf.Other) }
                     world.by(ME, MILK, REMOVAL, seen) { it.copy(redoes = mine) }
                     world.stacks().undo.map { it.half to it.by } shouldBe listOf(null to emptySet())
