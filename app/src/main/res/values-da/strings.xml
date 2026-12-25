@@ -283,6 +283,8 @@
     <string name="item_sheet_done">Færdig</string>
     <string name="item_sheet_add">Tilføj</string>
     <string name="open_list_menu">Listemenu</string>
+    <string name="open_list_pin">Fastgør liste</string>
+    <string name="open_list_unpin">Frigør liste</string>
     <string name="open_list_pinned">Listen er fastgjort</string>
     <string name="open_list_unpinned">Listen er frigjort</string>
     <plurals name="open_list_pins_full">

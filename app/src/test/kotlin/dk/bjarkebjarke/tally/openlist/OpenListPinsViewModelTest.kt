@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.MAX_PINS
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
@@ -28,6 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
+// trace: M2-197.5 LIST-05.1 LIST-05.7
 // trace: M2-197.3 LIST-05.1 LIST-05.2 LIST-05.7 LIST-01.8
 
 private fun list(
@@ -133,6 +135,34 @@ class OpenListPinsViewModelTest {
             model.setPinned(true)
             model.notice.value shouldBe null
             model.pinned() shouldBe false
+        }
+
+    @Test
+    fun anUnpinThatFailsSaysNothing() =
+        runTest {
+            pins.ids = setOf("l1")
+            val model =
+                open(
+                    object : PinnedLists by pins {
+                        override suspend fun unpin(listId: String) = Pinning.Failed
+                    },
+                )
+            model.setPinned(false)
+            model.notice.value shouldBe null
+            model.pinned() shouldBe true
+        }
+
+    @Test
+    fun aPinMessageOverAPendingUndoGivesTheUndoBack() =
+        runTest {
+            val milk = ListItem("1", "Milk", false, null, null, "sam", Instant.EPOCH, Instant.EPOCH, "sam")
+            items.seed(list("l1"), listOf(milk))
+            val model = open()
+            model.remove("1")
+            model.setPinned(true)
+            model.notice.value shouldBe OpenListNotice.Pinned
+            model.dismissNotice()
+            model.notice.value shouldBe OpenListNotice.Removed(milk)
         }
 
     @Test

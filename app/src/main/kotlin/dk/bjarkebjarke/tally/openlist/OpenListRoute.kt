@@ -79,6 +79,7 @@ fun OpenListRoute(
         onDelete = onDelete,
         banner = banner,
         onShare = onShare,
+        onPin = {},
         snackbar = snackbar,
     )
     ItemSheetRoute(
