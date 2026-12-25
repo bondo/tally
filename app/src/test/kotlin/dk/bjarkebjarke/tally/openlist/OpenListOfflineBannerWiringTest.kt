@@ -27,6 +27,7 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdDetails
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
+import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.Items
@@ -52,6 +53,7 @@ import dk.bjarkebjarke.tally.list.ListModule
 import dk.bjarkebjarke.tally.session.SessionModule
 import dk.bjarkebjarke.tally.start.GateModule
 import dk.bjarkebjarke.tally.testing.FakeAccountProfiles
+import dk.bjarkebjarke.tally.testing.FakeArchivedLists
 import dk.bjarkebjarke.tally.testing.FakeAuthentication
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
@@ -178,6 +180,10 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val pinnedLists: PinnedLists = FakePinnedLists()
+
+    @BindValue
+    @JvmField
+    val archivedLists: ArchivedLists = FakeArchivedLists()
 
     @BindValue @JvmField
     val membership: CurrentMembership = FakeCurrentMembership().apply { user = CurrentUser("sam", "h1") }

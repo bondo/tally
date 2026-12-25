@@ -116,6 +116,57 @@ class ArchivedListsEmulatorTest {
         }
 
     @Test
+    fun offlineAnArchiveTakesThePinOffAndABringBackShowsAtOnceAndBothAreSentLater() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            pins.pin(one)
+            pins.pin(two)
+            synced()
+            db.disableNetwork().await()
+            assertEquals(Archiving.Sent, archive.archive(one))
+            assertEquals(Archiving.Sent, archive.archive(two))
+            assertEquals(Archiving.Sent, archive.unarchive(two))
+            assertEquals(setOf(one), archive.archived().first())
+            assertEquals(emptySet<String>(), pins.pinned().first())
+            db.enableNetwork().await()
+            synced()
+            assertEquals(listOf(one), stored(ann, "archived"))
+            assertEquals(emptyList<String>(), stored(ann, "pinned"))
+        }
+
+    // N5: the id stays in my record while the list is not shared with me.
+    @Test
+    fun anArchivedListNoLongerSharedIsStillArchivedWhenSharedAgain() =
+        on.emulatorTest {
+            val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth))
+            on.signIn("Ann")
+            val home = on.member(on.households.create("Home"))
+            val code = checkNotNull(on.households.inviteCode(home))
+            val listId = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
+            synced()
+            assertEquals(ListSharing.Done, lists.share(listId))
+            val bob = on.signIn("Bob")
+            on.member(on.households.join(code))
+            assertEquals(Archiving.Sent, archive.archive(listId))
+            synced()
+
+            // a failed overview (null) is not a list that is gone
+            suspend fun sees(shown: Boolean) =
+                lists.overview().first { read -> read != null && read.lists.any { it.id == listId } == shown }
+            sees(true)
+            on.signIn("Ann")
+            assertEquals(ListSharing.Done, lists.stopSharing(listId))
+            on.signIn("Bob")
+            sees(false)
+            on.signIn("Ann")
+            assertEquals(ListSharing.Done, lists.share(listId))
+            on.signIn("Bob")
+            sees(true)
+            assertEquals(setOf(listId), archive.archived().first { it.isNotEmpty() })
+            assertEquals(listOf(listId), stored(bob, "archived"))
+        }
+
+    @Test
     fun atTheLimitAnArchiveIsRefusedBeforeAnythingIsQueuedAndThePinStays() =
         on.emulatorTest {
             val ann = on.signIn("Ann")

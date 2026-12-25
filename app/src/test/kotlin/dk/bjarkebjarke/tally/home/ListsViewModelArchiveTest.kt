@@ -31,7 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-199.1 LIST-06.3 LIST-06.4
+// trace: M2-199.1 LIST-06.2 LIST-06.3 LIST-06.4
 
 private fun own(
     id: String,

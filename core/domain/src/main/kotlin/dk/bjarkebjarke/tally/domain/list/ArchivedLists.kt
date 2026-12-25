@@ -29,14 +29,14 @@ interface ArchivedLists {
 /** How many lists one user can archive, the limit of the rules (LIST-06.6, M2.md N1). */
 const val MAX_ARCHIVED = 500
 
-/** Whether [listId] can be archived when [archived] already are. */
+/** Whether [listId] can be archived when [archived] already are: below [MAX_ARCHIVED], or it is one of them. */
 fun canArchive(
     archived: Set<String>,
     listId: String,
-): Boolean = listId in archived
+): Boolean = listId in archived || archived.size < MAX_ARCHIVED
 
-/** The stored `archived` field as list ids. */
-fun archivedIds(stored: Any?): Set<String> = (stored as? Set<*>)?.filterIsInstance<String>().orEmpty().toSet()
+/** The stored `archived` field as list ids, read as [pinnedIds] reads `pinned`. */
+fun archivedIds(stored: Any?): Set<String> = pinnedIds(stored)
 
 /** The lists split by the archive mark, each part in the order it came in. */
 data class ByArchive(
@@ -44,5 +44,11 @@ data class ByArchive(
     val archived: List<TallyList>,
 )
 
-/** These lists split into those in [archived] and the others (LIST-06.2). */
-fun List<TallyList>.byArchive(archived: Set<String>): ByArchive = ByArchive(this, filter { it.id in archived })
+/**
+ * These lists split into those in [archived] and the others (LIST-06.2). An id of no list shows nothing. Only the
+ * others are then pinned, so a list with both marks counts as archived (M2.md N13).
+ */
+fun List<TallyList>.byArchive(archived: Set<String>): ByArchive {
+    val (put, current) = partition { it.id in archived }
+    return ByArchive(current, put)
+}

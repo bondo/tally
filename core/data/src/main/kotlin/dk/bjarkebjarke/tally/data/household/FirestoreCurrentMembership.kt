@@ -55,7 +55,7 @@ class FirestoreCurrentMembership(
  * terminated the instance, the rules refuse). A doc the cache holds as not existing waits [OFFLINE_FIRST_START_MS] for
  * the server (M1-39.5). Shared by [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState]
  * (M1-39.1), the saved name of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4)
- * and the pins of [dk.bjarkebjarke.tally.data.list.FirestorePinnedLists] (M2-197.1.2).
+ * and the list ids of [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> usersDoc(

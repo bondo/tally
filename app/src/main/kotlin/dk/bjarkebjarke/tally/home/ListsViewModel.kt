@@ -19,6 +19,7 @@ import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.byArchive
 import dk.bjarkebjarke.tally.domain.list.hidesEveryList
 import dk.bjarkebjarke.tally.domain.list.pinnedFirst
 import dk.bjarkebjarke.tally.domain.list.shownBy
@@ -57,7 +58,7 @@ sealed interface ListsUiState {
         val failed: Boolean = false,
         /** The type shown (LIST-07). */
         val type: ListTypeFilter = ListTypeFilter.ALL,
-        /** There are lists, and none is of [type]. */
+        /** There are lists not archived, and none is of [type]. */
         val allHidden: Boolean = false,
         /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
         val stale: Boolean = false,
@@ -74,7 +75,7 @@ class ListsAccount
         val email: EmailVerification,
     )
 
-/** What picks and orders the Lists screen's rows: the phone's times and choices, and my pinned lists. */
+/** What picks and orders the Lists screen's rows: the phone's times and choices, and my pinned and archived lists. */
 class ListViewSources
     @Inject
     constructor(
@@ -190,12 +191,13 @@ class ListsViewModel
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
- * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] lists, the [sort] and the
- * [type] shown.
+ * What picks and orders the rows: the last-opened times (epoch ms by list id), the [pinned] and [archived] lists, the
+ * [sort] and the [type] shown.
  */
 private data class View(
     val opened: Map<String, Long>,
     val pinned: Set<String>,
+    val archived: Set<String>,
     val sort: ListSort,
     val type: ListTypeFilter,
 )
@@ -211,8 +213,13 @@ private fun view(
         combine(store.choice(), sort, store.shownType(), type) { kept, now, keptType, nowType ->
             (now ?: kept) to (nowType ?: keptType)
         }
-    return combine(sources.lastOpened.times(), sources.pins.pinned(), chosen) { opened, pinned, (order, shown) ->
-        View(opened, pinned, order, shown)
+    return combine(
+        sources.lastOpened.times(),
+        sources.pins.pinned(),
+        sources.archive.archived(),
+        chosen,
+    ) { opened, pinned, archived, (order, shown) ->
+        View(opened, pinned, archived, order, shown)
     }
 }
 
@@ -265,8 +272,8 @@ private class Sources(
 }
 
 /**
- * Nothing until the first values of the overview and the [view] (signed out: nothing); the view waits for the pins too,
- * so pinned rows do not jump at every start. Then the rows of [ListRows], again at every change
+ * Nothing until the first values of the overview and the [view] (signed out: nothing); the view waits for the pins and
+ * the archive too, so rows do not jump at every start. Then the rows of [ListRows], again at every change
  * of the lists, the household's members, who is signed in, the [view] or the banner (offline, or changes waiting).
  * While the lists are not listened to (M3-24.6), the rows of the last read, still ordered by the [view].
  */
@@ -294,16 +301,18 @@ private fun listsState(
                 if (read == null) {
                     ListsUiState.Loading
                 } else {
-                    val all = read.lists.orEmpty()
-                    val listed = ListRows.of(all.shownBy(picked.type), picked.opened, user.uid, byUid, picked.sort)
+                    val (current, put) = read.lists.orEmpty().byArchive(picked.archived)
+
+                    fun rows(lists: List<TallyList>) = ListRows.of(lists, picked.opened, user.uid, byUid, picked.sort)
                     ListsUiState.Loaded(
-                        pinnedFirst(listed, picked.pinned),
+                        pinnedFirst(rows(current.shownBy(picked.type)), picked.pinned),
                         bar,
                         picked.sort,
                         failed = read.lists == null,
                         type = picked.type,
-                        allHidden = hidesEveryList(all, picked.type),
+                        allHidden = hidesEveryList(current, picked.type),
                         stale = read.stale,
+                        archived = rows(put),
                     )
                 }
             }
