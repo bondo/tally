@@ -117,6 +117,30 @@ internal object Conflicts {
     /** My phone had seen [entry] on the server when I made this one. */
     fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
 
+    /** What the step that shows [side] reverses on the item as I [left] it: its Undo writes the other version. */
+    fun other(
+        left: ItemFields,
+        side: OtherSide,
+    ) = HistoryChange.Edit(left.with(side.changed, side.fields), left)
+
+    /**
+     * What a part of the step of a removal that shows [side] reverses on the item as I [left] it: while it is [gone],
+     * that, with the other version, so its Undo brings the item back with it. Else the name and years, or the [check].
+     */
+    fun back(
+        left: ItemValues,
+        gone: HistoryChange.Remove?,
+        side: OtherSide,
+        check: Boolean,
+    ): HistoryChange? {
+        val shown = left.copy(fields = left.fields.with(side.changed, side.fields), have = side.have ?: left.have)
+        return when {
+            gone != null -> gone.copy(item = shown).takeIf { !check }
+            check -> HistoryChange.SetHave(left.have).takeIf { shown.have != left.have }
+            else -> other(left.fields, side)
+        }
+    }
+
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
     private const val GONE = ""
 }

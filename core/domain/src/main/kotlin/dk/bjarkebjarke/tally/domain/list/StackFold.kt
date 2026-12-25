@@ -23,9 +23,6 @@ internal class StackFold(
     private val shown = mine.filter { it.half == ConflictHalf.Other }.mapNotNull { it.undoes }.toSet()
     private val conflicts = mutableMapOf<String, Conflict>()
 
-    /** The last entry that removed the item, of each removal in conflict: the removal or its Redo. */
-    private val removals = mutableMapOf<String, HistoryEntry>()
-
     /** Each item as my entries left it; only the values that they wrote mean anything. */
     private val left = mutableMapOf<String, ItemValues>()
 
@@ -131,6 +128,7 @@ internal class StackFold(
         val looked = others != null || step.id in shown
         val side = if (looked) Conflicts.otherSide(entry, log) else null
         redoable.clear()
+        conflicts.values.forEach { it.noRedo() }
         stands[step.id] = true
         undoable[step.id] = step
         if (side != null) conflicts[step.id] = Conflict(entry, side, log.takeWhile { it.second != entry })
@@ -168,21 +166,16 @@ private class Conflict(
 
     /** The steps on the undo stack, the next one last, on the item as I [left] it. */
     fun undo(left: ItemValues): List<HistoryStep> {
-        val fields = left.fields.with(shows.filterNotNull(), side.fields)
-        val have = if (null in shows) side.item.have else left.have
-        val other = { reverses: HistoryChange -> step(ConflictHalf.Other, reverses).copy(by = side.by) }
-        if (gone) {
-            val back = (from.change as HistoryChange.Remove).copy(item = left.copy(fields = fields, have = have))
-            return listOf(if (side.isEmpty) HistoryStep(write.id, from, reverses = back) else other(back))
+        val rest = side.copy(changed = shows.filterNotNull().toSet(), have = side.have.takeIf { null in shows })
+        val removal = from.change as? HistoryChange.Remove
+        val other = { check: Boolean ->
+            val back = Conflicts.back(left, removal.takeIf { gone }, rest, check)
+            back?.let { step(ConflictHalf.Other, it).copy(by = side.by) }
         }
-        val lower =
-            if (edit != null) {
-                val old = now.fields.with(there - side.mine, edit.before)
-                step(ConflictHalf.Before, HistoryChange.Edit(old, now.fields))
-            } else {
-                other(HistoryChange.SetHave(left.have)).takeIf { have != left.have }
-            }
-        return listOfNotNull(lower, other(HistoryChange.Edit(fields, left.fields)))
+        val old = now.fields.with(there - side.mine, edit?.before ?: now.fields)
+        val before = step(ConflictHalf.Before, HistoryChange.Edit(old, now.fields)).takeIf { edit != null }
+        val steps = listOfNotNull(before ?: other(true), other(false))
+        return if (gone && side.isEmpty) steps.map { HistoryStep(write.id, from, reverses = it.reverses) } else steps
     }
 
     private fun step(
@@ -270,15 +263,25 @@ private class Conflict(
         return true
     }
 
-    /** Takes the Undo that [redo] is about off [redoable]. */
+    /**
+     * Takes the Undo that [redo] is about off [redoable]. But when my other phone had put on more of this change, which
+     * [redo] did not know and wrote over, one stays: the step back to the [start].
+     */
     private fun takeOff(
         redo: HistoryEntry,
         redoable: MutableList<Undone>,
     ) {
-        val undone = redoable.lastOrNull { it.step.id == write.id && it.redoneBy(redo) }
-        // My other phone had put a part of it on again and this Redo did not know: the rest is still to redo.
-        val rest = redo.change.written().any { now[it] != start?.was?.get(it) }
-        if (!rest || redoable.count { it.step.id == write.id } > 1) redoable.removeAll { it === undone }
+        val steps = redoable.filter { it.step.id == write.id }
+        val rest = start?.takeIf { first -> redo.change.written().any { now[it] != first.was[it] } }
+        when {
+            rest == null || steps.size > 1 -> redoable -= listOfNotNull(steps.lastOrNull { it.redoneBy(redo) }).toSet()
+            steps.isEmpty() -> redoable += rest
+        }
+    }
+
+    /** A new change of mine ended the redo. */
+    fun noRedo() {
+        start = null
     }
 
     /**
