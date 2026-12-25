@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 /**
  * One client stream's DATA kept back from the server, for [SlowLink.holdToServer] (M2-228): from the first DATA frame
  * that holds [text] on, while every other stream goes on. [held] completes at that frame; [release] sends what was
- * kept, in order.
+ * kept, in order. A stream is of one connection: what a new one carries passes.
  */
 internal class HeldStream(
     val text: String,

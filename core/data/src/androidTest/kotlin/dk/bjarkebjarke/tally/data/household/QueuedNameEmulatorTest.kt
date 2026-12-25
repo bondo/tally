@@ -94,8 +94,8 @@ class QueuedNameEmulatorTest {
         coroutineScope {
             val name = link.holdToServer(NAME)
             saveName()
+            name.held.await() // before the write, so its wait for the queue does not count the first connection
             val written = async { write() }
-            name.held.await()
             delay(HELD_MS)
             assertFalse("ended before the name was sent", written.isCompleted)
             name.release()
