@@ -9339,6 +9339,18 @@ risk_class = "B"
 depends_on = ["M2-224"]
 notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made passes no docs_merge, so merge_ready fetches from origin (--unshallow in a depth-1 checkout) and rewrites .git/FETCH_HEAD. Stub it; then `tasks.py validate` could join the tasks job's list. Found in M2-224. Tooling env"
 
+[[task]]
+id = "M2-304"
+title = "Lists rows: no dot left at the end of a wrapped line at 200 % font (#769)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = []
+issue = 769
+notes = "Follow-up from #749 (R1-03). The separator wraps with the part that follows it. The Lists goldens are recorded and committed last, pushed after the orchestrator labels the PR `golden-update` (§1.1); do not add the label."
+
 # slot 5
 
 [[task]]

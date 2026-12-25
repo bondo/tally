@@ -247,10 +247,10 @@ private fun ListRowCard(
                         color = color,
                         style = style,
                     )
-                    Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
+                    Separator(color, style)
                     SharingLabel(row.sharing, color, style)
                     if (row.readOnly) {
-                        Text("\u00B7", Modifier.clearAndSetSemantics {}, color = color, style = style)
+                        Separator(color, style)
                         Text(stringResource(R.string.lists_read_only), color = color, style = style)
                     }
                 }
