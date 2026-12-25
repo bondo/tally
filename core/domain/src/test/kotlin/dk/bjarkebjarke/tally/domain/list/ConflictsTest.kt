@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.list
 
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
+import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -10,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import java.time.Instant
 import kotlin.random.Random
 
 // trace: M3-11.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.5 SYNC-04.6
@@ -26,28 +28,32 @@ private fun rename(
 ) = Edit(ItemFields(from), ItemFields(to))
 
 /** The clock before anyone wrote: what a phone that has been offline from the start has seen. */
-private const val START = 1
+internal const val START = 1
 
-private fun World.name() = items.getValue(MILK).name
+internal fun World.name() = items[MILK]?.name ?: "(removed)"
 
 /** Taps Undo (or Redo) till the button is off: the name on the list after each tap, or why nothing was written. */
-private fun World.all(undo: Boolean = true): List<String> =
+internal fun World.all(undo: Boolean = true): List<String> =
     generateSequence { tap(undo) }.map { if (it is StepPlan.Write) name() else "$it" }.toList()
 
 /** A change by a phone of mine that has been offline from the start. */
-private fun World.offline(
+internal fun World.offline(
     change: HistoryChange,
     undoes: String? = null,
     redoes: String? = null,
 ) = by(ME, MILK, change, START) { it.copy(undoes = undoes, redoes = redoes) }.id
 
-/** A phone that is offline from the start: some edits of the name and the year, with an Undo or a Redo in between. */
+/** A phone offline from the start: some edits of the name and the year or a removal, an Undo or a Redo in between. */
 private fun offlinePhone(rnd: Random): World {
     val phone = World()
     repeat(rnd.nextInt(1, 6)) {
-        val now = phone.values(MILK).fields
+        val now = phone.items[MILK]?.values
         val next = ItemFields("ABC".random(rnd).toString(), listOf(null, 1979).random(rnd))
-        if (rnd.nextInt(3) == 0 || next == now) phone.tap(rnd.nextBoolean()) else phone.offline(Edit(now, next))
+        when {
+            now == null || next == now.fields || rnd.nextInt(3) == 0 -> phone.tap(rnd.nextBoolean())
+            rnd.nextInt(5) == 0 -> phone.offline(Remove(now, mine = false))
+            else -> phone.offline(Edit(now.fields, next))
+        }
     }
     return phone
 }
@@ -325,7 +331,7 @@ class ConflictsTest :
                     ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
                 }
                 withClue("${world.mine} ${world.annas}") {
-                    if (rnd.nextBoolean()) {
+                    if (rnd.nextBoolean() && MILK in world.items) {
                         world.annas -= world.by(ANNA, MILK, rename(world.name(), "Soy milk"))
                         world.by(ME, MILK, rename("Soy milk", "Rye milk"))
                         world.all()
@@ -347,7 +353,10 @@ class ConflictsTest :
             world.by(ANNA, MILK, rename(MILK, OAT))
             world.offline(rename(MILK, SKIMMED))
             world.by(ME, MILK, HistoryChange.SetHave(true))
-            world.all() shouldBe listOf(SKIMMED, OAT, MILK)
+            world.stacks().undo.map { it.half } shouldBe listOf(ConflictHalf.Before, ConflictHalf.Other, null)
+            world.by(ME, MILK, Remove(world.values(MILK), mine = false)) // nor does a removal change what they do
+            world.stacks().undo[1].change shouldBe rename(OAT, SKIMMED)
+            world.all() shouldBe listOf(SKIMMED, SKIMMED, OAT, MILK)
         }
 
         test("only the other members' entries of that item count, and a new change of mine ends the redo") {
@@ -484,7 +493,7 @@ class ConflictsTest :
         }
 
         // My phone is offline from the start: its edits, Undos and Redos land in between Anna's. World.tap checks that
-        // no Undo writes what she wrote since. What a late Undo or Redo of mine replaced is for M3-11.1.1.
+        // no Undo writes what she wrote since. What a late Undo or Redo of mine replaced is for M3-11.1.3.
         test("random: undoing all shows her last name that an edit of mine replaced unseen; redoing all undoes that") {
             var (shown, redone) = 0 to 0
             checkAll(1000, Arb.long()) { seed ->
@@ -496,26 +505,31 @@ class ConflictsTest :
                 var hers: String? = null // her name, while it is on the list
                 var lost: String? = null // her name that an edit of mine replaced, till she writes one again
                 for (next in phone.mine) {
-                    val now = world.values(MILK).fields
-                    val new = now.copy(name = name())
-                    if (rnd.nextBoolean() && new != now) {
+                    val now = world.items[MILK]?.fields
+                    val new = now?.copy(name = name())?.takeIf { it != now }
+                    if (rnd.nextBoolean() && now != null && new != null) {
                         world.by(ANNA, MILK, Edit(now, new))
                         hers = new.name
                         lost = null
                     }
                     ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
-                    val change = next.change as Edit
-                    if (ItemField.Name !in change.fields) continue
-                    val seen = setOf(change.before.name, change.after.name)
+                    val change = next.change
+                    if (ItemField.Name !in written(change)) continue
+                    val edit = change as? Edit
+                    val seen = listOf(edit?.before?.name, edit?.after?.name, (change as? Remove)?.item?.fields?.name)
                     if (next.undoes == null && next.redoes == null && hers !in seen) lost = hers ?: lost
                     hers = null
                 }
                 val (last, stacks) = world.state() to world.stacks()
                 History.stacks(world.mine.shuffled(rnd), others = mapOf(ANNA to world.annas.shuffled(rnd))) shouldBe
                     stacks
+                val later = world.annas.lastOrNull()?.copy(id = "z", at = Instant.ofEpochMilli(99))
                 withClue("${world.mine} ${world.annas}") {
+                    // What she writes after all of mine changes no step.
+                    val more = mapOf(ANNA to world.annas + listOfNotNull(later))
+                    History.stacks(world.mine, others = more) shouldBe stacks
                     val names = world.all()
-                    if (lost != null && last.getValue(MILK).fields.name != lost) {
+                    if (lost != null && last[MILK]?.fields?.name != lost) {
                         names shouldContain lost
                         shown++
                     }
