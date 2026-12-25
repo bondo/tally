@@ -60,7 +60,7 @@ class QueuedRecord(
     ): String {
         val id = "$run/${count.incrementAndGet()}"
         change { all ->
-            val (before, others) = all.partition { it.listId == listId && it.itemId == itemId }
+            val (before, others) = all.partition { it.listId == listId && it.itemId == itemId && it.id !in refused }
             others + QueuedChange(id, listId, itemId, wanted.after(before.firstOrNull()?.wanted))
         }
         return id
@@ -85,8 +85,7 @@ class QueuedRecord(
             refused += ids
             all
         }
-        change { all -> all.filterNot { it.id in ids } }
-        return {}
+        return { change { all -> all.filterNot { it.id in ids } } }
     }
 
     /** What was queued on [listId] is no longer wanted. */

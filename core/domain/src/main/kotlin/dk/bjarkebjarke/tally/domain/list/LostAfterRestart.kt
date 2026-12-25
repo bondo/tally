@@ -109,7 +109,7 @@ class LostAfterRestart(
         }
 
     private suspend fun answered(): Boolean {
-        network.updates().first()
+        network.updates().first { online -> online }
         return compared()
     }
 
