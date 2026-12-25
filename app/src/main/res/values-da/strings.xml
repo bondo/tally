@@ -240,6 +240,7 @@
     <string name="lists_shared">Delt</string>
     <string name="lists_read_only">Skrivebeskyttet</string>
     <string name="lists_pinned">Fastgjort</string>
+    <string name="lists_partial">Nogle lister kunne ikke hentes</string>
     <string name="lists_shared_by">Delt af %1$s</string>
     <string name="new_list_title">Ny liste</string>
     <string name="new_list_name">Listens navn</string>
