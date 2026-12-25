@@ -171,7 +171,7 @@ class KeptLists {
     ) {
         val list = lists[listId]
         val change = list?.open?.remove(number) ?: return
-        list.away -= change.itemId
+        if (landed || change is ItemChange.Create) list.away -= change.itemId
         if (landed || change is ItemChange.Delete) return
         list.show()
         publish(listId)
