@@ -8975,10 +8975,10 @@ title = "ruff format, PR 5 of 9 (issue 40)"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
-risk = "high"
-risk_class = "A"
+risk = "normal"
+risk_class = "C"
 depends_on = ["M2-294"]
-notes = "About 1389 lines: scripts/merge_ready.py, scripts/hooks/{pretooluse_guard,test_guard_pathname,test_guard_unevaluated,test_context_guard}.py. Also set the merge_ready.py line of scripts/hooks/guard.pins to the new hash (the reviewer recomputes it). Merge main as ORCHESTRATION 7.1 says for the guard. approve_facts.py fails test-first here (comments move); the approver applies kind 4 by hand. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: git merge -X theirs origin/main, format again, check the status line. Tooling env"
+notes = "About 1389 lines: scripts/merge_ready.py, scripts/hooks/{pretooluse_guard,test_guard_pathname,test_guard_unevaluated,test_context_guard}.py. Also set the merge_ready.py line of scripts/hooks/guard.pins to the new hash (the reviewer recomputes it). approve_facts.py fails test-first here (comments move); the approver applies kind 4 by hand. Recipe: run ruff format --config ruff.toml (pinned version) on the row's files; change nothing else, except moving back a noqa or type: ignore comment that left its line, and the row's status. Commit, then scripts/format_same_tree.py passes (output in the PR body), with ruff format --check on the files and the full verify.sh. No failing test first (ORCHESTRATION 2.0 kind 4); leave test_ruff_format_chunk6.py alone. Above 500 counted lines on purpose (8065516845), so no split; big-pr label (orchestrator adds it, limit 1500; above that, leave the last file to M2-294.10). Review: rerun the script and compare with ruff format of the base files. If main changes a file meanwhile: merge only with the guard command of ORCHESTRATION 7.1; in a conflicted file take main's version (git show origin/main:FILE > FILE), format again, check the pin and the status line. Tooling env"
 
 [[task]]
 id = "M2-294.6"
