@@ -15,7 +15,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import dk.bjarkebjarke.tally.account.ChangePasswordEdits
 import dk.bjarkebjarke.tally.account.ChangePasswordScreen
@@ -51,7 +53,7 @@ internal fun SemanticsNodeInteraction.drawnText(): String {
         .layoutInput.text.text
 }
 
-// trace: M2-127.2.1 AUTH-04.2 AUTH-05.1 AUTH-07.2 AUTH-11.2
+// trace: M2-127.2.1
 
 /**
  * M2-127.2.1: the four password screens on OutlinedSecureTextField. A hidden password is masked to the last character,
@@ -114,6 +116,17 @@ class PasswordTextFieldTest {
         edits shouldBe listOf("ab", "abc", "")
     }
 
+    /** A tap moves the cursor, and each view model takes a report for typing: it would clear the field's errors. */
+    @Test
+    fun movingTheCursorOrSelectingIsNoEdit() {
+        value = "secret"
+        showField()
+        compose.onNode(hasSetTextAction()).performTextInputSelection(TextRange(2))
+        compose.onNode(hasSetTextAction()).performTextInputSelection(TextRange(0, 4))
+        compose.waitForIdle()
+        edits shouldBe emptyList<String>()
+    }
+
     @Test
     fun theFieldFollowsTheValueWithoutReportingItBack() {
         value = "old secret"
@@ -131,7 +144,7 @@ class PasswordTextFieldTest {
 
     @Test
     fun emailSignInSavesNoPassword() =
-        assertNothingSaved(fields = 2) {
+        assertNothingSaved(1) {
             var password by remember { mutableStateOf("") }
             EmailSignInScreen(
                 EmailSignInUiState(password = password),
@@ -143,7 +156,7 @@ class PasswordTextFieldTest {
 
     @Test
     fun createAccountSavesNoPassword() =
-        assertNothingSaved(fields = 3) {
+        assertNothingSaved(2) {
             var password by remember { mutableStateOf("") }
             CreateAccountScreen(
                 CreateAccountUiState(password = password),
@@ -154,7 +167,7 @@ class PasswordTextFieldTest {
 
     @Test
     fun changePasswordSavesNoPassword() =
-        assertNothingSaved(fields = 2) {
+        assertNothingSaved(0, 1) {
             var current by remember { mutableStateOf("") }
             var new by remember { mutableStateOf("") }
             ChangePasswordScreen(
@@ -166,7 +179,7 @@ class PasswordTextFieldTest {
 
     @Test
     fun deleteAccountSavesNoPassword() =
-        assertNothingSaved(fields = 1) {
+        assertNothingSaved(0) {
             var password by remember { mutableStateOf("") }
             DeleteAccountDialogs(
                 DeleteAccountUiState(DeleteAccountStep.Password, password = password),
@@ -175,11 +188,11 @@ class PasswordTextFieldTest {
         }
 
     /**
-     * Types [SECRET] into the last field, which is a password on each screen, and saves the instance state: what
-     * recreation and process death would keep. The marker shows that the registry does collect.
+     * Types [SECRET] into each of the [passwords] fields (their places on the screen) and saves the instance
+     * state: what recreation and process death would keep. The marker shows that the registry does collect.
      */
     private fun assertNothingSaved(
-        fields: Int,
+        vararg passwords: Int,
         screen: @Composable () -> Unit,
     ) {
         val registry = SaveableStateRegistry(null) { true }
@@ -189,7 +202,7 @@ class PasswordTextFieldTest {
                 TallyTheme(false) { screen() }
             }
         }
-        compose.onAllNodes(hasSetTextAction())[fields - 1].performTextInput(SECRET)
+        for (field in passwords) compose.onAllNodes(hasSetTextAction())[field].performTextInput(SECRET)
         compose.waitForIdle()
         val saved = compose.runOnIdle { registry.performSave() }.values.flatten()
         saved shouldContain MARKER
