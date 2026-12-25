@@ -4848,7 +4848,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M4-02", "M4-05"]
-notes = "area:sync-merge. The part of M4-05 that needs M3's history in the app (8069065022). K12. In UnknownKindEmulatorTest, the seeded lists get history entries too: the delete, its resume and the account deletion take them along; a former member's ids stay in their log, as K12 accepts, and go when the list is opened as a type the app knows. If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 80 lines"
+notes = "area:sync-merge. The part of M4-05 that needs M3's history in the app (8069065022). K12. In UnknownKindEmulatorTest, the seeded lists get history entries too: the delete, its resume and the account deletion's delete of the own lists take them along; on another's list the account deletion closes the own log before the account goes, and its entries stay (M3 H9); a former member's ids stay in their log, as K12 accepts, and go when the list is opened as a type the app knows. If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 80 lines"
 
 [[task]]
 id = "M4-06"

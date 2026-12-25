@@ -128,10 +128,12 @@ class UnknownKindEmulatorTest {
     private suspend fun opened(listId: String): OpenList =
         withTimeout(WAIT_MS) { items.open(listId).first { it != OpenList.Loading } }
 
-    /** When the server last wrote [listId] and each of its items, by path. */
-    private fun written(listId: String): Map<String, String> =
-        (EmulatorAdminReads.documents("lists/$listId/items") + EmulatorAdminReads.read("lists/$listId", false))
+    /** When the server last wrote [listId] and each of its items, by path; a write queued here reaches it first. */
+    private suspend fun written(listId: String): Map<String, String> {
+        check(on.session.awaitPendingWrites())
+        return (EmulatorAdminReads.documents("lists/$listId/items") + EmulatorAdminReads.read("lists/$listId", false))
             .associate { it.getString("name") to it.getString("updateTime") }
+    }
 
     /** [listId]'s type, household and number of items on the server; no type when the list is gone. */
     private fun stored(listId: String): Triple<String?, String?, Int> {
@@ -163,8 +165,8 @@ class UnknownKindEmulatorTest {
                 assertEquals(setOf(known), overview(known))
                 assertEquals(setOf(known), exported())
                 unknown.forEach { assertEquals(name, OpenList.AccessLost, opened(it)) }
+                assertEquals(name, before, written(shared) + written(private)) // here: a sign-in drops unsent writes
             }
-            assertEquals(before, written(shared) + written(private))
 
             // Only the type hid them: the same lists show, with their items, once they are of one the app knows.
             makeKnown(shared)
