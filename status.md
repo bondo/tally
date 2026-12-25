@@ -1751,6 +1751,7 @@ Apart, in no slice: 474 done rows without a class, 12 docs-only rows.
 - **PR to merge** [#1593](https://github.com/bondo/tally/issues/1593): M2-295.1&#58; pr_next.py names the recheck for a head that only took main (tooling)
 - **PR to merge** [#1595](https://github.com/bondo/tally/issues/1595): M2-281.1&#58; release_launch names the app of a "not responding" dialog (#1481)
 - **PR to merge** [#1596](https://github.com/bondo/tally/issues/1596): M2-305&#58; startup_measure.py taps Sign in only when the button has stopped moving
+- **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
