@@ -109,6 +109,7 @@ enum class DeniedWrite {
      * server state and send it, an Undo with `createdBy` null (L5); if that is denied again, drop it and tell the user
      * (V4 of docs/TESTING.md section 10): the listener shows the server's state. On a list read-only for this app
      * ([ServerView.Readable.editable], #1137) also a delete that would be [Stale]; it is dropped and told of at once.
+     * So is a change the server never explained ([ServerView.Unanswered], M2-322).
      */
     Rejected,
 
@@ -333,8 +334,12 @@ object CountedWrites {
         server: ServerView,
         later: LaterChanges,
     ): DeniedWrite {
-        if (server !is ServerView.Readable) return AccessLost
-        val kind = byCounts(batch, server)
+        val kind =
+            when (server) {
+                ServerView.Unreadable -> return AccessLost
+                ServerView.Unanswered -> Rejected
+                is ServerView.Readable -> byCounts(batch, server)
+            }
         val change = batch.change
         val restated =
             later.deleted ||

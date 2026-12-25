@@ -1,6 +1,20 @@
 package dk.bjarkebjarke.tally.data.list
 
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
+import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.notListening
+import dk.bjarkebjarke.tally.data.session.snapshots
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /** How often a refused change is read back in all, before it is told of as not saved. */
 internal const val READ_TRIES = 5
@@ -20,4 +34,62 @@ internal suspend fun <T> readAgain(
     answered: (Task<T>) -> Boolean,
     reached: suspend () -> Boolean,
     read: () -> Task<T>,
-): Task<T>? = first.takeIf { follows() && reached() && !answered(it) } ?: read()
+): Task<T>? {
+    var last: Task<T>? = first
+    var tries = 1
+    while (last != null && !answered(last) && tries++ < READ_TRIES) {
+        delay(READ_AGAIN_MS)
+        last = if (reached() && follows()) read().also { it.ended() } else null
+    }
+    return last
+}
+
+/** Returns once [this] ended, however it did. */
+private suspend fun Task<*>.ended() =
+    suspendCancellableCoroutine { waiting ->
+        addOnCompleteListener(Runnable::run) { waiting.resume(Unit) }
+    }
+
+/**
+ * The [read]-back after the denial of a write [uid] made on [db], for [then], on the main thread: its answer, or its
+ * failure when it was not answered however often it was made again (M2-322, [readAgain]); null when there is nothing to
+ * follow, as another user signed in or a sign-out came between. What waits for the connection when a sign-out
+ * terminates [db] is never told.
+ */
+internal fun <T> FirestoreSession.readBack(
+    auth: FirebaseAuth,
+    uid: String,
+    db: FirebaseFirestore,
+    read: () -> Task<T>,
+    then: (Task<T>?) -> Unit,
+) {
+    val follows = { current(auth, uid, db) }
+    val answered = { task: Task<T> -> task.isSuccessful || task.exception.isDenial() }
+    started(read).addOnCompleteListener { first ->
+        if (answered(first) || !follows()) {
+            then(first.takeIf { follows() })
+        } else {
+            val last = TaskCompletionSource<Task<T>?>()
+            last.task.addOnCompleteListener { then(it.result.takeIf { follows() }) }
+            settling.launch {
+                last.setResult(readAgain(first, follows, answered, { reached(db, uid) }) { started(read) })
+            }
+        }
+    }
+}
+
+/**
+ * Waits until the server answers for the user's own doc, which the app listens to anyway: at once with a connection.
+ * False on an instance a sign-out terminated.
+ */
+private suspend fun reached(
+    db: FirebaseFirestore,
+    uid: String,
+): Boolean =
+    try {
+        snapshots { db.document("users/$uid").addSnapshotListener(MetadataChanges.INCLUDE, it) }
+            .first { !it.metadata.isFromCache }
+        true
+    } catch (expected: FirebaseFirestoreException) {
+        !notListening(expected) // a denial is an answer too
+    }
