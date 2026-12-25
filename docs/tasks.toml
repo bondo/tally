@@ -5248,7 +5248,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-04.4", "M3-04.1.1"]
-notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its split point, is M3-04.2.1. ItemCommits tells the open list's history of each failed commit (OpenHistory.denied), so a refused tick of mine is no step, and when the write is queued again (resent), a give-back too. The snackbar's Undo is noted as the Undo of that removal, and sends nothing when ItemSteps took it back already. An Undo of a removal that the server refused as the list is full there (DeniedWrite.ListFull) can be taken again once there is room. ITEM-03.1, ITEM-06.3, .8. Its tests are also the integration level of M3-04.1 and M3-04.1.1"
+notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its split point, is M3-04.2.1. ItemCommits tells the open list's history of each failed commit (OpenHistory.denied), so a refused tick of mine is no step, and when the write is queued again (resent), a give-back too. The snackbar's Undo is noted as the Undo of that removal, and sends nothing when ItemSteps took it back already. An Undo of a removal that the server refused as the list is full there (DeniedWrite.ListFull) can be taken again once there is room. ITEM-03.1, ITEM-06.3, .8. Its tests are also the integration level of M3-04.1, and of M3-04.1.1 only for this side: my own removal and its Undo are not taken for someone else's. That someone else's removal is not missed when a later snapshot hides it has component tests only"
 
 [[task]]
 id = "M3-04.2.1"
