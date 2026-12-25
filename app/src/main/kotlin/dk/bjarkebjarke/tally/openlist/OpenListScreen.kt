@@ -81,7 +81,7 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * another task. An empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list
  * shows nothing (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo
  * ([onUndo]) until acted on or dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves.
- * [banner] shows the offline or waiting bar above the summary (SYNC-01).
+ * [banner] shows the offline or waiting bar above the summary (SYNC-01). The menu pins or unpins through [onPin].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +95,7 @@ fun OpenListScreen(
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
+    onPin: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
@@ -124,7 +125,7 @@ fun OpenListScreen(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.takeIf { !it.readOnly }?.let { ListMenu(it, onRename, onDelete, onShare) } },
+                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin) } },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -181,8 +182,9 @@ private fun Body(
 }
 
 /**
- * The list's menu (wireframe 10): rename, Share (disabled with the reason while in no household, OQ-20) or, for the
- * creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ * The list's menu (wireframe 10): Pin or Unpin (LIST-05), rename, Share (disabled with the reason while in no
+ * household, OQ-20) or, for the creator of a shared list, Stop sharing (VIS-04; never offered to others), and delete.
+ * A read-only list has Pin or Unpin alone, as that writes nothing to it (LIST-01.8).
  */
 @Composable
 private fun ListMenu(
@@ -190,6 +192,7 @@ private fun ListMenu(
     onRename: (String) -> Unit,
     onDelete: (String, Int) -> Unit,
     onShare: (ShareKind, String) -> Unit,
+    onPin: (Boolean) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -197,6 +200,11 @@ private fun ListMenu(
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.open_list_menu))
         }
         DropdownMenu(open, { open = false }) {
+            PinEntry(list.pinned) {
+                open = false
+                onPin(!list.pinned)
+            }
+            if (list.readOnly) return@DropdownMenu
             DropdownMenuItem(
                 { Text(stringResource(R.string.open_list_rename)) },
                 onClick = {
@@ -476,6 +484,7 @@ private fun OpenListScreenPreview() {
             onRename = {},
             onDelete = { _, _ -> },
             onShare = { _, _ -> },
+            onPin = {},
             onUndo = {},
             onDismissNotice = {},
         )

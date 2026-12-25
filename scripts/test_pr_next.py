@@ -49,6 +49,7 @@ def facts(**kw):
         "escalation": None,
         "accepted": None,
         "disputed": 0,
+        "held": {},
     }
     return {**base, **kw}
 
@@ -67,6 +68,9 @@ class FullReviewerFallbackTests(unittest.TestCase):
 
     def test_no_round_and_no_reviewed_head_is_a_first_round(self):
         self.assertIn("round 1", self.check(round=None, verdicts=[], reviewed=None))
+
+    def test_no_round_with_a_reviewed_head_says_the_pr_has_no_round_comment(self):  # trace: M2-292 (all the PR's comments were read)
+        self.assertIn("no round comment on the PR", self.check(round=None, verdicts=[]))
 
     def test_unparsed_comment(self):
         self.assertIn("unparsed", self.check(unparsed=True))
