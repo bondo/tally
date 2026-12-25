@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.UnsentChanges
@@ -93,6 +94,10 @@ class FirestoreSession(
     @Volatile internal var deniedLists = DeniedLists<HeldChange>()
         private set
 
+    /** What is kept of a new list the server refused, till it was sent again (M2-128.4.2.2.1); [clear] forgets it. */
+    @Volatile internal var keptLists = KeptLists()
+        private set
+
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
@@ -122,6 +127,7 @@ class FirestoreSession(
                 instance.terminate().await()
                 unanswered = UnansweredListens(settling)
                 deniedLists = DeniedLists()
+                keptLists = KeptLists()
                 histories.clear()
                 instance.clearPersistence().await()
                 queued?.clear() ?: true

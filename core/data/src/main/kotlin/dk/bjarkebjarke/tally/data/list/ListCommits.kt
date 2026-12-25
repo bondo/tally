@@ -50,6 +50,7 @@ internal class ListCommits(
     fun deleted(listId: String) {
         changes.note(listId, null)
         session.deniedLists.gone(listId)
+        session.keptLists.gone(listId)
         session.queued?.dropped(listId)
     }
 
@@ -75,7 +76,12 @@ internal class ListCommits(
             val denied = done.exception.isDenial()
             if (kind != null) {
                 changes.createAnswered(listId, denied)
-                if (denied) session.deniedLists.createDenied(listId) else back(listId, landed = done.isSuccessful)
+                if (denied) {
+                    session.deniedLists.createDenied(listId)
+                    session.keptLists.refused(listId)
+                } else {
+                    back(listId, landed = done.isSuccessful)
+                }
             }
             if (done.isSuccessful) session.followed(entry)
             if (denied) denied(sent, db, entry)
@@ -125,6 +131,7 @@ internal class ListCommits(
         if (after == AfterDenial.Show) {
             session.queued?.dropped(listId)
             session.deniedLists.lost(listId).forEach(HeldChange::lost)
+            session.keptLists.gone(listId)
         } else if (kind == DeniedWrite.Superseded) {
             session.deniedLists.gone(listId)
         } else {
