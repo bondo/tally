@@ -462,6 +462,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "@Before fun setUp() { subject = Old() }",
             "private class Fake : Port {\n    override fun send() = Unit\n}",
             "private data class Row(val n: Int)",
+            "private fun Old.state() = 1",
             "companion object { const val N = 1\n @JvmStatic fun data() = listOf(N) }",
             "val port = object : Port {}",
             "@Test fun a() = runTest { Old().go() }",
@@ -470,7 +471,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "@Test @Config(sdk = [34]) fun d() { assertFailsWith<Old> { fail() } }",
             "@org.junit.Test fun `two words`() { val x: Old = make() }",
             "@Test fun e() { listOf(1).forEach { if (it > 0) return@forEach else use(Old::class) } }",
-            "@ParameterizedTest @Test fun f() { x.Old\n Old { 1 } }",
+            "@ParameterizedTest @Test internal fun f() { x.Old\n Old { 1 } }",
         )
         head = "@RunWith(RobolectricTestRunner::class)\n@Config(sdk = [34])"
         self.passes(old_test(*members, head=head, top=("private fun list() = 1", "private const val N = 2")))
@@ -509,7 +510,6 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "val (a: Kept, Old: Kept) = Kept().pair()",
             "for (Old in Kept().all) Old.go()",
             "each(fun(Old) { Old.go() })",
-            "Old@ for (i in all) Old.go()",
             "Kept() Old 1",
             "take(Old)",
         )
@@ -540,6 +540,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             "class Inner : Contract()",
             "class Inner",
             "companion object : Fixtures()",
+            "private companion object : Fixtures()",
             "private object P { class Inner : Contract() }",
             "enum class Step { A }",
             "interface Port",
@@ -562,6 +563,7 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
             (
                 ("an unknown annotation", old_test("@Stress fun x() { Kept() }")),
                 ("glued to another", old_test("@Rule@Stress fun x() { Kept() }")),
+                ("a label like an annotation", old_test(other("Old@ for (i in all) Old.go()"))),
                 ("a module that replaces another", old_test("@TestInstallIn private val x = 1")),
             ),
         )
@@ -569,8 +571,9 @@ class DeletedTests(Case):  # kind 3, M2-219.1.2
         self.refused("runner", [(x, old_test(head=x)) for x in ("@RunWith(KeptRunner::class)", "@RunWith(value = Parameterized::class)")])
 
     def test_a_test_it_cannot_tell_fails(self):
-        bodies = ("@Test fun x() = Kept().apply { Old() }", "@Test fun x() = Old()", "@Test fun Kept.x() { Old() }", "context(Kept) @Test\n fun x()")
-        self.refused("cannot read", [(x, old_test(x)) for x in (*bodies[:3], "@Test context(Kept) fun x() { Old() }")])
+        bodies = ("@Test fun x() = Kept().apply { Old() }", "@Test fun x() = Old()", "@Test fun Kept.x() { Old() }")
+        self.refused("cannot read", [(x, old_test(x)) for x in bodies])
+        self.refused("no function of the test class", [("a context", old_test("@Test context(Kept) fun x() { Old() }"))])
         self.refused("brackets", [(x, old_test(x)) for x in ("fun a() {", "val a = listOf(1]")])
         empty = gone(UNIT + "OldTest.kt", "package x\n\nclass OldTest {\n    fun helper() = Old()\n}")
         self.refused("no test", [("no test", [*DELETION, empty])])
