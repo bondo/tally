@@ -94,7 +94,7 @@
 <path d="M1623 1211 H1628 V1240 H1638" class="edge s1" data-from="M3-19.1" data-to="M3-24.7" marker-end="url(#ah1)"/>
 <path d="M1942 1247 H1948 V1280 H1957" class="edge s5" data-from="M3-21" data-to="M3-22" marker-end="url(#ah5)"/>
 <path d="M1305 1327 H1310 V1294 H1947 V1286 H1957" class="edge s4" data-from="M3-23" data-to="M3-22" marker-end="url(#ah4)"/>
-<path d="M178 1326 H194" class="edge s4" data-from="M3-24.3" data-to="M3-24.4" marker-end="url(#ah4)"/>
+<path d="M178 1326 H194" class="edge s4" data-from="M3-24.3.1" data-to="M3-24.4" marker-end="url(#ah4)"/>
 <path d="M339 1327 H343 V1298 H1309 V1280 H1319" class="edge s1" data-from="M3-24.4" data-to="M3-24.4.1" marker-end="url(#ah1)"/>
 <path d="M339 1326 H356" class="edge s1" data-from="M3-24.4" data-to="M3-24.5" marker-end="url(#ah1)"/>
 <path d="M1464 1279 H1468 V1262 H1627 V1248 H1638" class="edge s3" data-from="M3-24.4.1" data-to="M3-24.7" marker-end="url(#ah3)"/>
@@ -159,7 +159,7 @@
 <path d="M978 1327 H984 V1284 H993" class="edge s3 crit" data-from="M3-O6" data-to="M3-15.1" marker-end="url(#ac3)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
 <text x="34" y="242" class="fg h">M2 Inventory lists: 448/502 done, 54 open</text>
-<text x="34" y="1146" class="fg h">M3 Undo, redo and a log of changes: 33/69 done, 36 open</text>
+<text x="34" y="1146" class="fg h">M3 Undo, redo and a log of changes: 34/70 done, 36 open</text>
 <text x="34" y="1372" class="fg h">M4 Packing lists and trips: 4/28 done, 24 open</text>
 <text x="34" y="1552" class="fg h">M6 Release: 61/65 done, 4 open</text>
 <text x="34" y="1684" class="fg h">MO Owner backlog: 21/35 done, 14 open</text>
@@ -246,7 +246,7 @@
 <g data-id="M3-21" data-state="blocked"><title>M3-21: R12 screens vs wireframes for M3 (issue 65 review catalogue) (blocked)</title><rect x="1798" y="1234" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1804" y="1242" width="8" height="8" class="warn mk-blocked"/><text x="1818" y="1251" class="fg n">M3-21</text></g>
 <g data-id="M3-22" data-state="blocked"><title>M3-22: R8 milestone quality review for M3 (issue 65 review catalogue) (blocked)</title><rect x="1958" y="1266" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1964" y="1274" width="8" height="8" class="warn mk-blocked"/><text x="1978" y="1283" class="fg n">M3-22</text></g>
 <g data-id="M3-23" data-state="blocked"><title>M3-23: A monthly look at the stored size (docs) (blocked)</title><rect x="1161" y="1314" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1167" y="1322" width="8" height="8" class="warn mk-blocked"/><text x="1181" y="1331" class="fg n">M3-23</text></g>
-<g data-id="M3-24.3" data-state="review"><title>M3-24.3: Domain: the lines of the log: kinds, days, many checks in a row, where it starts (in progress)</title><rect x="34" y="1314" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1330 49,1330 44,1321" class="info mk-progress"/><text x="54" y="1331" class="fg n">M3-24.3</text></g>
+<g data-id="M3-24.3.1" data-state="ready"><title>M3-24.3.1: Domain: the lines of the log: many checks in a row (ready)</title><rect x="34" y="1314" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1326" r="4.5" class="ok mk-ready"/><text x="54" y="1331" class="fg n">M3-24.3.1</text></g>
 <g data-id="M3-24.4" data-state="blocked"><title>M3-24.4: Domain and fake: the port of the log of changes, with its contract tests (blocked)</title><rect x="195" y="1314" width="144" height="24" rx="4" class="nd-blocked"/><rect x="201" y="1322" width="8" height="8" class="warn mk-blocked"/><text x="215" y="1331" class="fg n">M3-24.4</text></g>
 <g data-id="M3-24.4.1" data-state="blocked"><title>M3-24.4.1: Data: read the log of changes from Firestore (blocked)</title><rect x="1320" y="1266" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1326" y="1274" width="8" height="8" class="warn mk-blocked"/><text x="1340" y="1283" class="fg n">M3-24.4.1</text></g>
 <g data-id="M3-24.5" data-state="blocked"><title>M3-24.5: UI: the screen of the log of changes (blocked)</title><rect x="357" y="1314" width="144" height="24" rx="4" class="nd-blocked"/><rect x="363" y="1322" width="8" height="8" class="warn mk-blocked"/><text x="377" y="1331" class="fg n">M3-24.5</text></g>

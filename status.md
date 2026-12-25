@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 448/502 (89%) | 54 |
-| M3 | Undo, redo and a log of changes | 33/69 (47%) | 36 |
+| M3 | Undo, redo and a log of changes | 34/70 (48%) | 36 |
 | M4 | Packing lists and trips | 4/28 (14%) | 24 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 61/65 (93%) | 4 |
@@ -1174,7 +1174,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 33/69 done (47%), 36 open.
+**Progress:** 34/70 done (48%), 36 open.
 
 ### Tasks
 
@@ -1237,15 +1237,16 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.2 | Domain&#58; a logged change, and what a viewer reads and names in the log | done | M3-24.8 | implementer |  |
 | M3-24.2.1 | Domain&#58; the changes of several people in one order | done | M3-24.2 | implementer |  |
 | M3-24.2.2 | Domain&#58; the log of changes a page at a time | done | M3-24.2.1 | implementer |  |
-| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | in progress | M3-24.2.2, M3-O9 | implementer | [#1594](https://github.com/bondo/tally/issues/1594) |
-| M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
+| M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, where it starts | done | M3-24.2.2, M3-O9 | implementer |  |
+| M3-24.3.1 | Domain&#58; the lines of the log&#58; many checks in a row | ready | M3-24.3 | implementer |  |
+| M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3.1 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
 | M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | done | M3-06.1, M3-24.8 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-01, M3-02, M3-02.1, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-05, M3-05.1, M3-05.2, M3-06, M3-06.1, M3-07, M3-08, M3-08.1, M3-09, M3-10, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.3, M3-11.2, M3-12, M3-13, M3-14, M3-15, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.1, M3-24.5, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-25, M3-25.1, M3-25.2 | implementer |  |
 | M3-25 | Undo and Redo of a move while the list is open | blocked | M2-270.9, M3-04.2 | implementer |  |
 | M3-25.1 | Rules&#58; a move in the stored history | blocked | M3-25, M3-19 | implementer |  |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-17.1 | implementer |  |
@@ -1283,7 +1284,7 @@ flowchart LR
     n24["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
     n25["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
     n26["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n27["M3-24.3 Domain: the lines of the log: kinds, d… (in progress)"]:::progress
+    n27["M3-24.3.1 Domain: the lines of the log: many ch… (ready)"]:::ready
     n28["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
     n29["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n30["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
@@ -1712,7 +1713,7 @@ flowchart LR
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
 | M2 | 96 | 1 | 23 | Inventory lists |
-| M3 | 22 | 0 | 15 | Undo, redo and a log of changes |
+| M3 | 26 | 0 | 11 | Undo, redo and a log of changes |
 | M4 | 0 | 0 | 21 | Packing lists and trips |
 
 ### Done rows by risk class
@@ -1720,7 +1721,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 94 | 25 |
-| Class B | 68 | 12 |
+| Class B | 69 | 12 |
 | Class C | 86 | 107 |
 
 Apart, in no slice: 474 done rows without a class, 13 docs-only rows.
@@ -1759,8 +1760,8 @@ Apart, in no slice: 474 done rows without a class, 13 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1578](https://github.com/bondo/tally/issues/1578): M6-05.1.13&#58; mypy --strict, step 2x (three modules)
-- **PR to merge** [#1597](https://github.com/bondo/tally/issues/1597): M2-260.1.2&#58; the app part of ui builds its APKs before the emulator boots and prints its slowest …
 - **PR to merge** [#1598](https://github.com/bondo/tally/issues/1598): M2-304&#58; Lists rows&#58; a dot wraps with the part after it at 200 % font (#769)
+- **PR to merge** [#1609](https://github.com/bondo/tally/issues/1609): M2-295.2&#58; pr_next.py keeps a batch approval that stands after update-branch merges (tooling)
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
