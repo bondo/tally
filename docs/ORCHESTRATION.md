@@ -885,7 +885,7 @@ Measure (owner decision 7778294128): the next orchestrators' `handover-metrics` 
   denies `actionlint -shellcheck/-pyflakes/-init-config` and `zizmor --fix/--cache-dir/--lsp` (they run programs, rewrite `.github/`
   or create directories), `shopt extglob`, and linter arguments built from `$`, backticks, `~` or unquoted braces, globs and extglob.
   `bin/actionlint` is an installer-written wrapper that passes the pinned shellcheck and disables pyflakes, so `PATH` is irrelevant.
-  `test_settings_permissions.py` pins the allow list and checks no rule can match merge, push, curl or rm. **Residual risks, accepted by the owner when merging (a rule is not a guarantee):** (1) the `*` spans spaces, slashes and
+  `test_settings_permissions.py` pins the allow list and checks no rule can match merge, push, curl or rm. The same settings file denies the tools no Tally role uses, so a session starts without them (M2-287); that test pins the deny list too, changing it is owner-only, and cloud environments are changed in the settings page, not from a session. **Residual risks, accepted by the owner when merging (a rule is not a guarantee):** (1) the `*` spans spaces, slashes and
   shell metacharacters, so `$(...)` in an argument is not modelled (only compound commands are); (2) the paths are relative to the cwd, so a `cd` into a
   directory holding another `.tools/bin/` is not excluded; (3) a binary planted or swapped in
   the install directories (bin, libexec) run under the rule without a prompt (the guard checks writes best-effort and never re-hashes binaries);

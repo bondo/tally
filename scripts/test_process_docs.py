@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(HERE, "hooks"))
 import pretooluse_guard  # noqa: E402  # justified: its PROTECTED list is the source of the process files
 import run_hook_tests  # noqa: E402  # justified: the same skip gate as the hook suite (R12-04)
 from test_guard_pins import RECOVERY  # noqa: E402  # justified: the command its tests run is the one the document must quote
-from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, WRAPPER_RULE  # noqa: E402  # justified: one source for the rules
+from test_settings_permissions import ADD_REPO_RULE, MERGE_RULE, PINNED_DENY, WRAPPER_RULE, named_in  # noqa: E402  # justified: one source for the rules
 
 PLAN = "docs/PLAN.md"
 ORCHESTRATION = "docs/ORCHESTRATION.md"
@@ -111,6 +111,18 @@ class M011Status(Has):
         self.assertTrue(m)
         self.assertTrue(m.group(1).startswith("Delivered by PR #80."), m.group(1)[:40])
         self.assertNotIn("Still open", m.group(1))
+
+
+# trace: M2-287
+class DeniedTools(unittest.TestCase):
+    """The orchestrator's sections name no tool that .claude/settings.json denies (the role prompts: test_settings_permissions.py)."""
+
+    def test_sections_5_7_and_8_name_no_denied_tool(self):
+        sections = re.split(r"(?m)^(?=## )", read(ORCHESTRATION))
+        for number in ("5", "7", "8"):
+            text = "".join(s for s in sections if s.startswith(f"## {number}. "))
+            self.assertIn("### ", text, f"section {number}: nothing to search")
+            self.assertEqual(named_in(PINNED_DENY, text), [], f"section {number}")
 
 
 class Permissions(Has):
