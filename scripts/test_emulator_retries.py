@@ -1,6 +1,6 @@
 """Tests for scripts/emulator_retries.py and its wiring (M2-120.2, review T-03): the ui job shows the connect retries of every run.
 
-The wiring of the ui step itself is frozen in check_ui_emulators.py (EXPECTED_UI).
+The wiring of the ui-part step itself is frozen in check_ui_emulators.py (EXPECTED_PART).
 Run: python3 -I scripts/test_emulator_retries.py"""
 
 import subprocess
