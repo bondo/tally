@@ -2150,8 +2150,13 @@ class ArchiveTest(TwoPlaces):
         self.assertEqual(code, 0)
         self.assertIn("moved 0 rows", out)
         self.assertEqual(self.files(), first)
-        self.file.write_text(first["tasks.toml"].replace('id = "M0-03.1"\ntitle = "t M0-03.1"\nmilestone = "M0"\nstatus = "todo"',
-                                                        'id = "M0-03.1"\ntitle = "t M0-03.1"\nmilestone = "M0"\nstatus = "done"'), encoding="utf-8")
+        self.file.write_text(
+            first["tasks.toml"].replace(
+                'id = "M0-03.1"\ntitle = "t M0-03.1"\nmilestone = "M0"\nstatus = "todo"',
+                'id = "M0-03.1"\ntitle = "t M0-03.1"\nmilestone = "M0"\nstatus = "done"',
+            ),
+            encoding="utf-8",
+        )
         before = self.rows()
         self.assertIn("moved 2 rows", self.run_cli("archive")[1])
         self.assertEqual(self.ids("tasks-done/M0.toml"), ["M0-01", "M0-01.1", "M0-14", "M0-03", "M0-03.1"])
