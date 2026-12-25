@@ -331,6 +331,8 @@ def unused_deletion(files: Sequence[File], kind_of: Callable[[str], str], read: 
 def stub_names(path: str, text: str) -> set[str]:
     """The top-level names of a Kotlin file in the app's package of its folder that declares only types and functions with empty bodies;
     Unproven for anything else."""
+    if not all(x.replace("\t", " ").isprintable() for x in text.split("\n")):  # Kotlin ends a line at a lone `\r` too, kotlin_tokens does not
+        raise Unproven(f"{path} has an unprintable character")
     words: list[str] = []
     quote = ""
     for token in (t for t in kotlin_tokens(text)[0] if t not in (" ", "\n")):
