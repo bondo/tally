@@ -17,9 +17,11 @@ export type Caller = {
     readonly auth: "anonymous" | "unverified" | "verified";
 };
 export type Write = { op: "set" | "update" | "delete"; path: string; data: Doc };
-// A list query's equality filters are `where` (an invite list must fix householdId, #280).
+// A list query's equality filters are `where` (an invite list must fix householdId, #280), `from` the start
+// of its range on since (a list's logs, M3-08).
 export type Request =
-    { op: "get" | "list"; path: string; where?: Doc } | { op: "commit"; writes: Write[] };
+    | { op: "get" | "list"; path: string; where?: Doc; from?: Date }
+    | { op: "commit"; writes: Write[] };
 type Method = "get" | "list" | "create" | "update" | "delete";
 
 // What a row sees: the caller, the world before the request (get, exists) and after it (getAfter,
@@ -31,6 +33,7 @@ type Ctx = {
     before: World;
     after: World;
     where: Doc;
+    from: Date | undefined;
 };
 type At = Ctx & { old: Doc | undefined; doc: Doc }; // a row's view of one document
 type Row = (x: At, ...ids: string[]) => boolean;
@@ -250,6 +253,21 @@ const follows = (x: Ctx, lid: string): boolean => {
     const list = x.before.get(`lists/${lid}`);
     return x.signedIn && !!list && (list.createdBy === x.uid || shares(x, list.sharedWith));
 };
+// Find a list's logs (M3-08, H10): by whoever follows it those not older than the list, `since` the log's or
+// the query's start; so none that was left behind under the id of a deleted list.
+function seesLogs(x: Ctx, lid: string, since: Value | undefined): boolean {
+    const made = x.before.get(`lists/${lid}`)?.createdAt;
+    const times = since instanceof Date && made instanceof Date;
+    return follows(x, lid) && times && since.getTime() >= made.getTime();
+}
+// Make a log (M3-08, H7, H8): under 20 letters or digits, the caller's uid and the request time alone, by
+// whoever follows the list, which has a history and is not deleting.
+function makesLog(x: At, lid: string, log: string): boolean {
+    const list = x.before.get(`lists/${lid}`);
+    const mine = keysAre(x.doc, ["uid", "since"]) && x.doc.uid === x.uid && x.doc.since === NOW;
+    const open = !!list && "historyFrom" in list && !deleting(list);
+    return /^[A-Za-z0-9]{20}$/.test(log) && mine && open && follows(x, lid);
+}
 export const ITEM_KEYS = ["name", "have", "createdBy", "createdAt", "updatedAt", "updatedBy"];
 export const YEARS = ["releaseYear", "reReleaseYear"];
 // A year (OQ-6, OQ-19): a whole number from 1900 to the request's year + 50.
@@ -472,7 +490,8 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
     // The counter write (shape 3, M2-10): the counts, countedItem and updatedAt, by the people of
     // shape 1, counting its item's change (countsChange), never while the list is deleting. The flag
     // (shape 4, M2-11): deleting set true and updatedAt, by the people of shape 1. Delete list
-    // (M2-11): by the same people, only while it is deleting.
+    // (M2-11): by the same people, only while it is deleting. The start of its history (shape 5, M3-08):
+    // historyFrom now, once, and updatedAt, by the people of shape 1, never while it is deleting.
     "lists/{lid}": {
         get: (x) => x.signedIn && (x.old?.createdBy === x.uid || shares(x, x.old?.sharedWith)),
         list: (x) => x.signedIn && (x.where.createdBy === x.uid || shares(x, x.where.sharedWith)),
@@ -501,8 +520,12 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
                 !deleting(x.old) &&
                 countsChange(x, lid);
             const shape4 = only(x.old, x.doc, ["deleting", "updatedAt"]) && x.doc.deleting === true;
+            const first = !!x.old && !("historyFrom" in x.old) && x.doc.historyFrom === NOW;
+            const shape5 =
+                only(x.old, x.doc, ["historyFrom", "updatedAt"]) && first && !deleting(x.old);
             const people = own || shares(x, x.old?.sharedWith);
-            return x.signedIn && now && (((rename || shape3 || shape4) && people) || shape2);
+            const shapes = rename || shape3 || shape4 || shape5;
+            return x.signedIn && now && ((shapes && people) || shape2);
         },
         delete: (x) =>
             x.signedIn &&
@@ -534,6 +557,14 @@ export const ROWS: Readonly<Record<string, Partial<Record<Method, Row>>>> = {
             return follows(x, lid) && (flagged || counted);
         },
     },
+    // The logs of a list (M3-08): one's own always; the others' by whoever follows the list (seesLogs). A
+    // log is made (makesLog), and never changed or deleted until M3-09.
+    "lists/{lid}/history/{log}": {
+        get: (x, lid) =>
+            x.signedIn && !!x.old && (x.old.uid === x.uid || seesLogs(x, lid, x.old.since)),
+        list: (x, lid) => x.signedIn && (x.where.uid === x.uid || seesLogs(x, lid, x.from)),
+        create: makesLog,
+    },
     // Anyone, even signed out (START-01); no client writes.
     "config/app": { get: () => true },
 };
@@ -557,7 +588,9 @@ export function explain(world: World, c: Caller, r: Request): { row: string; all
     const after = r.op === "commit" ? apply(world, r.writes) : world;
     const signedIn = c.auth === "verified";
     const where = r.op === "list" ? (r.where ?? {}) : {};
-    const x = { uid: c.uid, authed: c.auth !== "anonymous", signedIn, before: world, after, where };
+    const from = r.op === "list" ? r.from : undefined;
+    const who = { uid: c.uid, authed: c.auth !== "anonymous", signedIn };
+    const x = { ...who, before: world, after, where, from };
     const asks =
         r.op === "commit" ? r.writes : [{ ...r, path: r.op === "list" ? `${r.path}/-` : r.path }];
     return asks.map((w) => {
