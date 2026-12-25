@@ -16,7 +16,7 @@ Status: accepted for the emulator (M3-06, 2026-12-23; logs under a random id tha
 | Finding my own changes | Newest first in my log | In memory | In memory | Needs a composite index, whose absence the emulator does not show, or reading everyone's |
 | Someone leaves | Their log is found and closed: one write takes the account id out, the entries stay | Nothing to do | Old value stays | Search for their entries |
 | Writes per change (20,000 a day, all users) | +1 (tick 2 to 3, edit 1 to 2) | 0 | 0 | +1 |
-| Reads (50,000 a day, all users) | about +30 per list open; up to 8 per change (M3.md section 2); 4 per other member after my edit or removal, and per Undo of an item written again since | 0 | 0 | +23 per open, +1 per change on each open phone |
+| Reads (50,000 a day, all users) | about +30 per list open; up to 4 per change (M3.md section 2 says 6, with 2 rules reads for my own log; it is 1 now, M3-07 corrects that); 4 per other member after my edit or removal, and per Undo of an item written again since | 0 | 0 | +23 per open, +1 per change on each open phone |
 | Deletes (20,000 a day, all users) | 1 per entry when the list or its creator's account goes. Needs a daily cap (H16) | 0 | 0 | As A, after a search for the person's entries |
 | Privacy | Who changed what is stored, and household members can read it from the share on; the app shows names in a conflict and in the log of changes (M3.md H17) | Stays on the phone | One old value per item | As A |
 | Complexity | Medium | Low | Medium | Medium, more with the index |
@@ -32,7 +32,7 @@ The whole file is what M3-O8 pastes into the throwaway project, and `firebase/te
 
 | Question | Result in the emulator |
 |---|---|
-| Who reads a log | My own open log whole, newest first, without a range, also when I have left; never once it is closed. The list's creator: all. A member: another's, a former member's or a closed one only from `historyFrom` on: a range, a window, newest first with a limit, and a next page after the last document are allowed; no start, a start 1 ms earlier, only an end, or a start given only as a cursor (`startAt` without a `where` on `at`) are denied. A new share hides what was readable before it. |
+| Who reads a log | My own open log whole, newest first, without a range, also when I have left or the list is gone; never once it is closed. The list's creator: all. A member: another's, a former member's or a closed one only from `historyFrom` on: a range, a window, newest first with a limit, and a next page after the last document are allowed; no start, a start 1 ms earlier, only an end, or a start given only as a cursor (`startAt` without a `where` on `at`) are denied. A new share hides what was readable before it. |
 | Who finds the logs of a list | A member and the creator all of them; someone who left their own, by a query on `uid`. |
 | Who closes a log | I my own, also when I have left or the list is gone. A former member's: a member and the creator. Every log but the creator's: the creator, when the list is not shared. Never another current member's, nor the creator's by anyone else; never by a stranger or by a former member another's; not with another key, another `since` or a phone's own time, or twice; nobody puts a uid back. |
 | Which log takes an entry | My own open one, unless it is from before my `joinedAt` or the list's `historyFrom`; the creator's goes on over a share. A refused entry takes its item change with it, and a new log takes both. Two phones that each make a log offline lose nothing. An Undo or Redo only in the log that holds the entry it names (with both keys, or a null one, the block looks at one only: M3-08 refuses such an entry). |
@@ -46,8 +46,8 @@ Counted by hand, no caching, as in [ADR 0002](0002-rules-spike.md) (e): the emul
 
 | Batch or query | Calls | Fits |
 |---|---|---|
-| Query another's log, or the logs of a list; create my log document | the list 1, a member's membership 1 and household 1 = 3 | yes |
-| Query my own log without a range | the list 1, the log document 1 = 2. Assumed: a range condition that cannot hold ends its side of the `\|\|` before a member's two calls; else 4. The emulator does not show it, M3-22 reads the real count | yes |
+| Query the logs of a list; create my log document | the list 1, a member's membership 1 and household 1 = 3 | yes |
+| Query my own log; another's | the log document 1, asked first, so that the phone's own listener costs least; with the same 3 = 4. Asked last, my own cost a member 4 too, as `at` has no value in a query without a range | yes |
 | An entry | the same 3 (the membership with a `get`, for `joinedAt`), my log document 1, the item after the batch 1 = 5; of an Undo or Redo also the entry it names 1 = 6 | yes |
 | With its entry: a counted change; the Undo of a tick; the Undo of a removal; an edit; its Undo | 8 + 5 = 13; 8 + 6 = 14; 9 + 6 = 15; 3 + 5 = 8; 3 + 6 = 9 | yes |
 | Close my own log | 0 | yes |

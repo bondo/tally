@@ -73,18 +73,16 @@ service cloud.firestore {
       return /databases/$(database)/documents/lists/$(lid)/history/$(log);
     }
 
-    // Read an entry (H10): another's log as seesFrom, a closed one too; one's own open log whole, on the list and
-    // the log alone, so also after leaving. `list` is read in the argument: one call.
-    function readsEntry(lid, log, list) {
-      return (seesFrom(list, resource.data.at) && followsList(list))
-        || get(logDoc(lid, log)).data.uid == request.auth.uid;
+    // Read an entry of another's log (H10), a closed one too: with the log document four calls, the creator two.
+    // One's own open log is asked for first, in the allow statement: whole, on its document alone, one call.
+    function readsEntry(list) {
+      return seesFrom(list, resource.data.at) && followsList(list);
     }
 
     // Make a log (H7): 20 letters or digits, which no account id is (28), and one's own uid only in the document
     // (H8). A second one passes too: two phones, both offline, each make one. Three calls.
     function opensLog(log, doc, list) {
-      return log.matches('^[A-Za-z0-9]{20}$')
-        && doc.keys().hasOnly(['uid', 'since']) && doc.uid == request.auth.uid
+      return log.matches('^[A-Za-z0-9]{20}$') && doc.keys().hasOnly(['uid', 'since']) && doc.uid == request.auth.uid
         && doc.since == request.time && keepsLog(list) && followsList(list);
     }
 
@@ -123,8 +121,7 @@ service cloud.firestore {
         : getAfter(item).data.diff(after).unchangedKeys().hasAll(after.keys());
     }
 
-    // Close a log (H9): the uid goes, for good, as a closed log has no writer and is nobody's; `until` is the
-    // request time. No call; whose log it may be is in the allow statement.
+    // Close a log (H9): the uid goes, for good, as nobody writes a closed log. No call; whose is in the allow statement.
     function closes(before, after) {
       return after.uid == null && after.until == request.time
         && after.diff(before).affectedKeys().hasOnly(['uid', 'until']);
@@ -150,7 +147,8 @@ service cloud.firestore {
       allow delete: if signedIn() && clears(get(listDoc(lid)).data, resource.data.since);
 
       match /changes/{cid} {
-        allow get, list: if signedIn() && readsEntry(lid, log, get(listDoc(lid)).data);
+        allow get, list: if signedIn()
+          && (get(logDoc(lid, log)).data.uid == request.auth.uid || readsEntry(get(listDoc(lid)).data));
         allow create: if signedIn() && writesEntry(lid, log, request.resource.data);
         allow delete: if signedIn() && clears(get(listDoc(lid)).data, resource.data.at);
       }

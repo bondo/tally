@@ -37,8 +37,7 @@ const increment = (n: number): unknown => firebase.firestore.FieldValue.incremen
 const at = (ms: number): firebase.firestore.Timestamp =>
     firebase.firestore.Timestamp.fromMillis(FROM + ms);
 const item = (n: number): string => `lists/${LIST}/items/${h.itemId(String(n))}`;
-// A log's id is 20 letters or digits and says nothing of its writer, whose uid is in its document (H7, H8). Here
-// it is a name filled up with zeros: the uid for a person's first log, OLD, CLOSED or another name for more.
+// A log's id says nothing of its writer, whose uid is in its document (H7, H8). Here: a name and zeros.
 const log = (uid: string): string => `lists/${LIST}/history/${uid.padEnd(20, "0")}`;
 const [OLD, CLOSED] = ["bobOld", "closed"]; // bob's from before the share, still open; one with no uid any more
 const cid = (n: number): string => `${String(n).padStart(8, "0")}${"x".repeat(12)}`;
@@ -52,8 +51,7 @@ const PLAIN: Fields = {
 };
 const list = (more: Fields = {}): Fields => ({ ...PLAIN, historyFrom: at(0), ...more });
 const by = (uid: string, fields: Fields): Fields => ({ ...fields, updatedAt: NOW, updatedBy: uid });
-// A log holds entries 1 to 4: long before the share, 1 ms before it, at it and 1 ms after it; without those
-// from before its `since`.
+// A log holds entries 1 to 4, none older than the log: long before the share, 1 ms before, at and after it.
 const TIMES = [-1000, -1, 0, 1];
 const logOf = (name: string, uid = name, since = -1000): Record<string, Fields> => ({
     [log(name)]: { uid, since: at(since) },
@@ -506,7 +504,6 @@ describe("deleting, only with the list (H11)", () => {
         log(BOB),
         ...[BOB, RITA].flatMap((name) => [entryId(name, 3), entryId(name, 4)]),
     ];
-
     test("verified only: 10 a page by the creator, 5 by a member from historyFrom on", async () => {
         await seed({ [`lists/${LIST}`]: list({ deleting: true }) });
         await h.verifiedOnly(carol, (db) => commit(db, newer.map(gone)));
