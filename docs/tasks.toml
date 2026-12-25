@@ -4821,12 +4821,12 @@ notes = "area:security-rules. First step: compare M4.md with what M3 really buil
 id = "M4-05"
 title = "Test: a list of a type this app does not know harms nothing"
 milestone = "M4"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-02"]
-notes = "area:sync-merge. K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items and a history. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal and a deleted household unshare it; stopSharing answers Failed and writes nothing (K12, accepted: no screen offers it); a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's ids stay, on items and on their log, as K12 accepts, and go when the list is opened as a type the app knows (the test changes the kind). If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
+depends_on = []
+notes = "area:sync-merge. Before the gate M4-02 (8069065022). K12, before any new type exists, so it shows what the builds already on phones do. A list with a made-up kind, seeded with the rules off, private and shared, with items; its history is M4-05.2. Emulator tests: the overview, the open list and the export leave it out and nothing crashes; leave, removal and a deleted household unshare it; stopSharing answers Failed and writes nothing (K12, accepted: no screen offers it); a flagged delete is resumed and finished; account deletion deletes the own one and anonymises on another's; a former member's ids stay, on items, as K12 accepts, and go when the list is opened as a type the app knows (the test changes the kind). If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 150 lines"
 
 [[task]]
 id = "M4-05.1"
@@ -4838,6 +4838,17 @@ risk = "normal"
 risk_class = "B"
 depends_on = ["M4-04"]
 notes = "K1, K2, K4, K13. Pure Kotlin in core/domain, whole numbers with exact arithmetic. Input: the lines of one packing list, nights, people. Output: one line of the trip for each, in the same order, with its number; nothing is merged. TRIP-01.2, .3. Property tests: as many lines out as in, with the same names; more nights or people never give less; every number is 1 to 9,999 and equals a BigInteger reference. Boundaries: 1 and 365 nights, 1 and 50 people, 7 and 8 nights at one per 7, the cut at 9,999, no line at all. Negative: 0 and 366 nights, 0 and 51 people, an amount of 0 or 1,000. PIT at the module's floor"
+
+[[task]]
+id = "M4-05.2"
+title = "Test: the history of a list of a type this app does not know harms nothing"
+milestone = "M4"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M4-02", "M4-05"]
+notes = "area:sync-merge. The part of M4-05 that needs M3's history in the app (8069065022). K12. In UnknownKindEmulatorTest, the seeded lists get history entries too: the delete, its resume and the account deletion take them along; a former member's ids stay in their log, as K12 accepts, and go when the list is opened as a type the app knows. If another check fails, M4 needs a minimum version as M3-O6 did: stop and tell the orchestrator. Test only, about 80 lines"
 
 [[task]]
 id = "M4-06"
@@ -4858,7 +4869,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M4-06"]
+depends_on = ["M4-05.2", "M4-06"]
 notes = "area:security-rules. M4.md section 2. Allow: create of both types, with nights and people on a trip at 1 and at 365 and 50. Deny, one condition each: nights or people missing, 0, 366, 51, not whole, or on another type; a later change or removal of either, alone and with a rename, a share or a count; an unknown kind. In the same PR the model's createsList, the fuzz case that uses PACKING as the refused kind (it becomes a made-up one, and both types join the allowed ones) the same case in lists.test.ts, and the list of kinds quoted in fuzz-mutants.ts and compat-run.test.ts; without them those suites fail. Every compat fixture still passes. TRIP-01.5"
 
 [[task]]
