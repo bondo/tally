@@ -49,10 +49,11 @@ class JourneyStepsTimeoutTest {
     fun aTimedOutTagWaitNamesTheTagAndTheVisibleScreen() {
         val steps = steps()
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
-        val failure = failureOf { steps.awaitTag("no-such-tag") }
+        val failure = failureOf { steps.awaitTag("no-such-tag", SHORT_WAIT_MS) }
         assertNotNull("the wait must fail", failure)
         val message = failure!!.message.orEmpty()
         assertTrue("names the awaited tag: $message", message.contains("no-such-tag"))
+        assertTrue("waited the given time: $message", message.contains("after $SHORT_WAIT_MS ms"))
         assertTrue("shows a tag of the visible screen: $message", message.contains(SIGN_IN_EMAIL_BUTTON_TAG))
     }
 
@@ -67,10 +68,11 @@ class JourneyStepsTimeoutTest {
     @Test
     fun aTimedOutWaitWithoutAHierarchyStillReportsTheWait() {
         compose.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
-        val failure = failureOf { steps().awaitTag("no-such-tag") }
+        val failure = failureOf { steps().awaitTag("no-such-tag", SHORT_WAIT_MS) }
         assertNotNull("the wait must fail", failure)
         val message = failure!!.message.orEmpty()
         assertTrue("names the awaited tag: $message", message.contains("no-such-tag"))
+        assertTrue("waited the given time: $message", message.contains("after $SHORT_WAIT_MS ms"))
         assertTrue("says there was no screen: $message", message.contains("no Compose hierarchy"))
     }
 
@@ -96,7 +98,7 @@ class JourneyStepsTimeoutTest {
         steps.createAccount(email, "correct-horse-battery", NAME)
         steps.verifyEmail(email)
         steps.saveNameIfAsked(NAME)
-        val failure = failureOf { steps.createHousehold("n".repeat(51), CREATE_WAIT_MS) }
+        val failure = failureOf { steps.createHousehold("n".repeat(51), SHORT_WAIT_MS) }
         val message = failure?.message.orEmpty()
         assertTrue(message, message.contains("create log: "))
         assertTrue(message, message.contains("server: screen shows no create message; "))
@@ -107,6 +109,8 @@ class JourneyStepsTimeoutTest {
 
     private companion object {
         const val NAME = "Tina Timeout"
-        const val CREATE_WAIT_MS = 2_000L
+
+        /** For a wait that must time out: the report is the same, and nothing else is waited for. */
+        const val SHORT_WAIT_MS = 2_000L
     }
 }
