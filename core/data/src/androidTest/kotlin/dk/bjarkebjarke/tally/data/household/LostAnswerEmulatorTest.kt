@@ -13,7 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-315
+// trace: M2-315 HH-01.1 HH-03.4
 
 /**
  * M2-315 (review H-01 on #1207) against the Auth and Firestore emulators (`ui` job) with the project's rules: a Create
@@ -50,6 +50,7 @@ class LostAnswerEmulatorTest {
             on.withLinkedPhone("Ann") { phone ->
                 val created = phone.losingTheAnswer(ann) { households.create("Home") }
                 assertEquals(Membership.Member(checkNotNull(on.householdOf(ann))), created)
+                assertEquals(mapOf(ann to listOf("owner", "Ann")), on.members(on.member(created)))
             }
         }
 
