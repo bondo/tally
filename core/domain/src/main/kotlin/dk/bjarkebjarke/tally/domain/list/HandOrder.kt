@@ -90,17 +90,11 @@ class HandOrder(
                     Row(item, stored ?: Places.ofCreation(item.createdAt), stored == null && item.id in unconfirmed)
                 }.partition { it.open }
         val rows = set.sortedWith(byPlace).toMutableList()
-        // An unconfirmed add stays after everything, also when this phone's clock is behind.
+        // An unconfirmed add stays after everything, also when this phone's clock is behind. Its guess only orders the
+        // adds among themselves: a move writes these places, and a clock that is ahead must not get into them (K5).
         for (row in open.sortedWith(byPlace)) {
             val last = rows.lastOrNull()?.place
-            rows +=
-                if (last == null ||
-                    row.place > last
-                ) {
-                    row
-                } else {
-                    row.copy(place = Places.between(last, null, 1)?.single() ?: last)
-                }
+            rows += row.copy(place = Places.between(last, null, 1)?.single() ?: checkNotNull(last))
         }
         return rows
     }
@@ -143,11 +137,13 @@ private class Placement(
     private val numbers = HashMap<String, BigInteger>()
 
     /**
-     * The moved item's place, with new places for as few neighbours as it takes. An unconfirmed add above the item,
-     * before or after the move, is always written: its place would change when the server confirms it (K5).
+     * The moved item's place, with new places for as few neighbours as it takes. When an unconfirmed add ends up above
+     * the item, those above it before or after the move are written too: their places would change when the server
+     * confirms them (K5).
      */
     fun places(): Map<String, String> {
-        val kept = others.take(maxOf(from, to)).filter { it.open }.associate { it.item.id to it.place }
+        val written = if (others.take(to).any { it.open }) maxOf(from, to) else 0
+        val kept = others.take(written).filter { it.open }.associate { it.item.id to it.place }
         for (extra in 0..others.size) {
             for (down in 0..extra) {
                 val start = to - down
@@ -155,9 +151,9 @@ private class Placement(
                 if (start >= 0 && end <= others.size) fit(start, end)?.let { return kept + it }
             }
         }
-        // Only places no app writes leave no room on one side of the old place: renumber, so the move still lands.
-        val all = ids(0, others.size)
-        return all.zip(checkNotNull(Places.between(null, null, all.size))).toMap()
+        // Only places no app writes leave no room on one side of the old place: renumber, so the move still lands. As
+        // places of `start`, so that later adds are still last.
+        return ids(0, others.size).withIndex().associate { it.value to Places.ofStart(it.index) }
     }
 
     private fun ids(
