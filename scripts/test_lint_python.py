@@ -207,6 +207,9 @@ STRICT_MODULES = [
     "test_run_hook_tests",
     "status_graph",
     "test_dependency_floors",
+    "test_status_workflow",
+    "test_guard_round2",
+    "test_precommit_hook",
 ]
 
 

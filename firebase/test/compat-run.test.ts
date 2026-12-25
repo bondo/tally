@@ -245,9 +245,9 @@ test(
         const only = ["user.pin", "user.unpin"];
         expect(sets.flatMap((s) => c.sentWrites(s))).toEqual(expect.arrayContaining(only));
         expect(await c.runCompat(h.RULES, sets, { only })).toEqual([]);
-        const keys = "affectedKeys().hasOnly(['householdId', 'name', 'pinned'])";
+        const keys = "affectedKeys().hasOnly(['householdId', 'name', 'pinned', 'archived'])";
         expect(h.RULES.split(keys)).toHaveLength(2);
-        const rules = h.RULES.replace(keys, "affectedKeys().hasOnly(['householdId', 'name'])");
+        const rules = h.RULES.replace(keys, keys.replace("'pinned', ", ""));
         const failures = await c.runCompat(rules, sets, { only });
         expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
             "compat-2 user.pin as its actor",

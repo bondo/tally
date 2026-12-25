@@ -37,6 +37,9 @@ REQUIRED_JOBS = ("wrapper", "static", "selftests", "unit", "pit", "firebase", "u
                  "python-lint", "workflow-lint", "firebase-tooling")
 # 7956734919 (M2-165): these run only on a ready PR and on a push to main, by exactly this job-level `if`; merge_ready.py wants a real success.
 DRAFT_IF = "github.event_name != 'pull_request' || github.event.pull_request.draft != true"
+# M2-260: `ui` waits for the job `ui-part` and must run when a part failed: GitHub counts a skipped required check as passed.
+SLOW_IFS = dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF) | {"ui": f"always() && ({DRAFT_IF})"}
+NEEDS = {"ui": "[ui-part]"}
 # The one required check outside ci.yml: it reads the PR's labels, so a label change runs only it.
 CANONICAL = {name: "ci.yml" for name in REQUIRED_JOBS} | {"guards": "guards.yml"}
 
@@ -257,9 +260,9 @@ def uncommented(body):
     return "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
 
 
-def without_draft_if(body):
+def without_draft_if(body, name=""):
     """The job without the one job-level `if` a slow job carries."""
-    return body.replace(f"    if: {DRAFT_IF}\n", "", 1)
+    return body.replace(f"    if: {SLOW_IFS.get(name, DRAFT_IF)}\n", "", 1)
 
 
 PIT_IF = "steps.scope.outputs.pit != 'skip'"
@@ -368,12 +371,12 @@ def wiring_problems(text):
         if not re.search(rf"^    name: {re.escape(name)}$", body, re.M):
             problems.append(f"{name}: check name changed")
         if name in merge_ready.SLOW_JOBS:
-            if body.count(f"    if: {DRAFT_IF}\n") != 1:
+            if body.count(f"    if: {SLOW_IFS[name]}\n") != 1:
                 problems.append(f"{name}: not skipped on a draft only")
-            body = without_draft_if(body)
+            body = without_draft_if(body, name)
         if re.search(r"^    if:", body, re.M):
             problems.append(f"{name}: job-level if")
-        if re.search(r"^    needs:", body, re.M):
+        if re.findall(r"(?m)^    needs: *(.*)$", body) != ([NEEDS[name]] if name in NEEDS else []):
             problems.append(f"{name}: needs")
     static = job_in(text, "static") or ""
     selftests = job_in(text, "selftests") or ""
@@ -506,7 +509,7 @@ class TriggerShape(unittest.TestCase):
     def test_exactly_the_slow_jobs_are_skipped_on_a_draft(self):
         jobs = yaml_load.safe_load(ci_text())["jobs"]
         self.assertEqual(merge_ready.SLOW_JOBS, ("firebase", "pit", "release-smoke", "screenshots", "ui"))
-        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, dict.fromkeys(merge_ready.SLOW_JOBS, DRAFT_IF))
+        self.assertEqual({k: v["if"] for k, v in jobs.items() if "if" in v and k != "play-wake"}, SLOW_IFS | {"ui-part": DRAFT_IF})
 
     # trace: M2-193
     def test_the_guards_workflow_runs_on_labels_and_holds_only_the_guards_job(self):
@@ -553,7 +556,10 @@ class CiWiring(unittest.TestCase):
         cases = [
             *[(f"{n}: job-level if", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    if: github.event_name == 'push'\n")
               for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml" and n not in merge_ready.SLOW_JOBS],
-            *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {DRAFT_IF}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
+            *[(f"{n}: not skipped on a draft only", f"    name: {n}\n    if: {SLOW_IFS[n]}\n", f"    name: {n}\n") for n in merge_ready.SLOW_JOBS],
+            ("ui: not skipped on a draft only", f"    if: {SLOW_IFS['ui']}\n", f"    if: {DRAFT_IF}\n"),  # skipped, so green, after a failed part
+            ("ui: needs", "    needs: [ui-part]\n", ""),
+            ("ui: needs", "    needs: [ui-part]\n", "    needs: [pit]\n"),
             *[(f"{n}: needs", f"  {n}:\n    name: {n}\n", f"  {n}:\n    name: {n}\n    needs: [wrapper]\n") for n in REQUIRED_JOBS if CANONICAL[n] == "ci.yml"],
             *[("workflow-level paths filter", "on:\n  pull_request:\n", f"on:\n  pull_request:\n    {k}: ['docs/**']\n") for k in ("paths", "paths-ignore")],
             ("workflow-lint: check name changed", "    name: workflow-lint\n", "    name: workflow-linting\n"),
@@ -1593,6 +1599,8 @@ class WarmDaemonWiring(unittest.TestCase):
 # M2-121 (review T-04 on #1207): the `ui` job skips its emulator only when every changed path is on a short list of safe places.
 EMULATOR_SAFE = ("docs/PLAN.md", "docs/tasks.toml", "handoff/x.md", "agents/prompts/reviewer.md", "scripts/tasks.py", "scripts/verify.sh",
                  "scripts/hooks/pretooluse_guard.py", ".claude/settings.json", ".githooks/pre-push", "README.md", "CLAUDE.md", "REVIEW.md")
+# M2-207.3: the settings of the Python linters, at the root. The python-lint job reads them, and it has no skip.
+LINT_CONFIGS = ("mypy.ini", "ruff.toml")
 
 
 # trace: M2-121
@@ -1635,6 +1643,51 @@ class EmulatorScope(unittest.TestCase):
         self.assertEqual(ci_scope.emulator_scope(None), "run")
         for p in ("app/src/main/kotlin/A.kt", "new-folder/x", "scripts/ci_scope.py"):
             self.assertEqual(ci_scope.emulator_scope(["docs/a.md", p, "handoff/b.md"]), "run", p)
+
+
+# trace: M2-207.3
+class LintConfigScope(unittest.TestCase):
+    """A change of the Python linters' settings reaches no emulator test and no mutation test; the documents rule stays narrower."""
+
+    def test_the_root_lint_configs_skip_the_emulator_and_pit(self):
+        paths = list(LINT_CONFIGS) + ["docs/a.md", "scripts/tasks.py"]  # the shape of #1450
+        for decide in (ci_scope.emulator_scope, ci_scope.pit_scope):
+            for p in LINT_CONFIGS:
+                self.assertEqual(decide([p]), "skip", (decide.__name__, p))
+            self.assertEqual(decide(paths), "skip", decide.__name__)
+
+    def test_one_other_path_beside_them_runs(self):
+        for decide, other in ((ci_scope.emulator_scope, "app/src/main/kotlin/A.kt"), (ci_scope.pit_scope, "core/domain/src/main/kotlin/A.kt")):
+            for p in (other, "new-folder/x", "scripts/ci_scope.py"):
+                self.assertEqual(decide([*LINT_CONFIGS, p]), "run", (decide.__name__, p))
+
+    def test_only_those_two_names_at_the_root(self):
+        for p in ("pyproject.toml", "setup.cfg", "tox.ini", ".editorconfig", ".ruff.toml", ".mypy.ini", "Mypy.ini", "mypy.ini.bak",
+                  "ruff.toml.orig", "new-folder/mypy.ini", "newmodule/ruff.toml", "mypy.ini/x", "./ruff.toml", "/mypy.ini"):
+            self.assertEqual(ci_scope.emulator_scope([p]), "run", p)
+            self.assertEqual(ci_scope.pit_scope([p]), "run", p)
+        self.assertEqual(ci_scope.emulator_scope(["core/domain/ruff.toml"]), "run")
+        self.assertEqual(ci_scope.pit_scope(["core/domain/ruff.toml"]), "run")
+
+    def test_screenshots_and_release_smoke_still_run(self):
+        for p in LINT_CONFIGS:
+            self.assertEqual(ci_scope.documents_scope([p]), "run", p)
+            self.assertEqual(ci_scope.documents_scope(["docs/a.md", p]), "run", p)
+
+    def test_the_ci_commands_say_skip_and_a_rename_away_runs(self):
+        for command in ("emulator", "pit"):
+            for p in LINT_CONFIGS:
+                with self.subTest(command=command, path=p):
+                    self.assertEqual(run_scope(merge_repo(p), command)[1], f"{command}=skip\n")
+                    self.assertEqual(run_scope(rename_merge_repo(p, "moved.toml"), command)[1], f"{command}=run\n")
+
+    def test_a_build_or_a_job_that_names_one_is_seen_by_the_input_scans(self):
+        for p in LINT_CONFIGS:
+            with self.subTest(p):
+                self.assertEqual(places_in(f'file("$rootDir/{p}")'), {p})
+                self.assertEqual(places_in_job({"steps": [{"run": f"mypy --config-file {p} x"}]}), {p})
+                self.assertEqual(places_in(f'file("../../{p}")', PIT_NAMED), {p})
+        self.assertEqual(places_in('file("my-ruff.toml") + "mypy.ini-old"'), set())
 
 
 def empty_merge_repo():
@@ -1695,7 +1748,7 @@ class EmulatorCommand(unittest.TestCase):
 
 
 # A place of the safe list as it can be written in a path; the look-arounds keep "descriptions" and Kotlin's `$docs` out.
-PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks)(?:/[\w./-]*)?|README\.md|CLAUDE\.md|REVIEW\.md|mypy\.ini|ruff\.toml)"
 # Mentions in a message, not a read: (file, place).
 IN_A_MESSAGE = {("build-logic/src/main/kotlin/DependencyFloorsPlugin.kt", "docs/SECURITY.md")}
 
@@ -1728,7 +1781,7 @@ def places_in_job(job, named=NAMED):
 
 # trace: M2-121
 class EmulatorInputs(unittest.TestCase):
-    """The exceptions to the safe places are exactly the files there that the `ui` job or the build names (the lesson of #1004)."""
+    """The exceptions to the safe places are exactly the files there that the `ui-part` job or the build names (the lesson of #1004)."""
 
     def build_files(self):
         tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
@@ -1737,7 +1790,7 @@ class EmulatorInputs(unittest.TestCase):
 
     def named(self):
         found = {m for p in self.build_files() for m in places_in((ROOT / p).read_text(encoding="utf-8")) if (p, m) not in IN_A_MESSAGE}
-        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui"])
+        return found | places_in_job(yaml_load.safe_load(ci_text())["jobs"]["ui-part"])
 
     def test_the_scan_reads_the_build_and_the_emulator_tests(self):
         files = self.build_files()
@@ -2108,7 +2161,7 @@ HOOKS_IF = "steps.scope.outputs.hooks != 'skip'"
 PIT_SKIPS = ("docs/PLAN.md", "handoff/x.md", "agents/roles.yaml", "scripts/tasks.py", ".claude/settings.json", ".githooks/pre-push",
              "firebase/firestore.rules", "design/tokens.json", "metrics/x.csv", "site/index.html", "README.md", "CLAUDE.md", "REVIEW.md",
              "app/src/main/kotlin/A.kt", "app/src/main/res/values-da/strings.xml", "core/data/src/main/kotlin/A.kt",
-             "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt")
+             "core/testing-android/src/main/kotlin/A.kt", "processdeath/src/main/kotlin/A.kt", "mypy.ini", "ruff.toml")
 PIT_RUNS = ("core/domain/src/main/kotlin/A.kt", "core/domain/src/test/kotlin/B.kt", "core/domain/build.gradle.kts",
             "core/testing/src/main/kotlin/A.kt", "core/testing/build.gradle.kts", "build-logic/src/main/kotlin/PitestPlugin.kt",
             "gradle/libs.versions.toml", "gradle/verification-metadata.xml", "gradle/wrapper/gradle-wrapper.jar", "config/licensee/policy.gradle",
@@ -2231,7 +2284,7 @@ NAMED_NOT_READ_BY_PIT = {
 
 MUTATION_SOURCES = r"^core/domain/src/(?!test/kotlin/dk/bjarkebjarke/tally/architecture/)|^core/testing/src/"
 PIT_PLACE = r"(?:(?:docs|handoff|agents|scripts|\.claude|\.githooks|firebase|app|core/data|core/testing-android|processdeath|design"\
-            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md)"
+            r"|metrics|site)(?:/[\w./*-]*)?|README\.md|CLAUDE\.md|REVIEW\.md|mypy\.ini|ruff\.toml)"
 PIT_NAMED = re.compile(rf"(?<![\w.$-])({PIT_PLACE})(?![\w-])")
 
 

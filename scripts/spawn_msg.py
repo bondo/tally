@@ -40,7 +40,8 @@ Usage:
   design (--pr N | --offline DIR) --owner-handle H [--collaborator-handle H]   the §8.5 message (the round follows the PR's findings comments)
   --profile       print only the one profile line instead of the message (after building it, so a bad argument still fails): the §7.1 profile name, model and
                   effort from agents/roles.yaml (--roles FILE; reviewer: reviewer-sonnet, or reviewer for a PR labelled
-                  area:security-rules, area:sync-merge or area:release (owner decision 7956655498), at max for the first two, or for a plan PR;
+                  area:security-rules, area:sync-merge or area:release (owner decision 7956655498), at max for the first two in round 1 of a batch only
+                  (owner decision 8046639482: pass --new-batch for a new batch), or for a plan PR;
                   recheck: recheck-reviewer; implementer: a task's "Profile x" note, else implementer for a risk:high task in one of those three areas
                   (notes or PR label), else implementer-sonnet; tooling after a failed review round stays a pick by hand), the environment (a task's
                   notes naming tooling, or a changed path under the guard's PROTECTED list: --pr, --offline, or --changed-path P, repeatable) and the
@@ -586,6 +587,13 @@ def pr_labels(dest):
     return [x["name"] for x in labels]
 
 
+def first_reviewer_round(a, dest, values):
+    """True while no finished primary-reviewer round is in this batch: its first round, or a later one when only the second reviewer finished it."""
+    history = findings.rounds(comments_of(a, dest))
+    start = int(values["round"]) - int(values["batch round"]) + 1
+    return not any(e.round >= start and findings.is_primary(e, e.round) for e in history)
+
+
 def profile_line(a, dest, values, dests):
     """The one `profile:` line: profile name, model, effort, environment and the §2.1 tags (a PR number, round and task rows as the role has them)."""
     notes, rows = [], {}
@@ -613,8 +621,8 @@ def profile_line(a, dest, values, dests):
     env, why = pick_environment(notes, paths)
     spec = read_profile(a, name)
     effort = spec["effort"]
-    if name == "reviewer" and set(pr_labels(dest)) & set(MAX_EFFORT_LABELS):
-        effort = "max"  # roles.yaml reviewer.max_effort_when: the first reviewer of a security-rules or sync-merge PR, every round
+    if name == "reviewer" and set(pr_labels(dest)) & set(MAX_EFFORT_LABELS) and first_reviewer_round(a, dest, values):
+        effort = "max"  # roles.yaml reviewer.max_effort_when: the first reviewer of a security-rules or sync-merge PR, round 1 of a batch
     if name == "implementer-sonnet" and (env == "tooling" or any(str(rows[t].get("title", "")).startswith("Tooling") for t in a.task if t in rows)):
         effort = "high"  # roles.yaml high_effort_when: the task is tooling
     return f"profile: {name} model={spec['model']} effort={effort} environment={env} tags={','.join(tags)}\n"
