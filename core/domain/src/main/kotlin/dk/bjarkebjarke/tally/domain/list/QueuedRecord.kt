@@ -8,7 +8,10 @@ import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
-/** The latest unanswered write of the item [itemId] of [listId], or of the list itself when null (M2-213). */
+/**
+ * The latest unanswered write of the item [itemId] of [listId], or of the list itself when null (M2-213), or a refused
+ * one whose message was not shown yet (M2-213.4).
+ */
 data class QueuedChange(
     val id: String,
     val listId: String,
@@ -30,9 +33,10 @@ interface QueuedChangeStore {
 /**
  * What this phone queued and the server has not answered (M2-213), kept in [store] over a restart: one entry per item
  * or list, its latest change. A change is noted when it is queued and forgotten once it landed, or once what follows
- * its denial while the process lives (SYNC-02) is done. Accepted: once a change of the item landed, a resend included,
- * another one whose denial is still followed, or got no answer, goes untold; so does a loss whose message was sent but
- * never shown. [run] names this process; what another one noted is [left].
+ * its denial while the process lives (SYNC-02) is done; one the user is told of only once that message was shown
+ * ([refused], M2-213.4), so the next start tells of one never shown. Accepted: once a change of the item landed, a
+ * resend included, an earlier one it took the place of goes untold when its denial is still followed, got no answer or
+ * its message was never shown. [run] names this process; what another one noted is [left].
  * The steps run one after the other, in the order they were asked for. The changes run in [scope], so nobody waits for
  * the disk; [left] and [clear] run in their caller, so they still work once [scope] ended.
  */
@@ -43,8 +47,12 @@ class QueuedRecord(
 ) {
     private val order = Mutex() // fair: who asks first is first
     private val count = AtomicLong()
+    private val refused = mutableSetOf<String>() // the ids of [refused]; read and written in the [order] only
 
-    /** Notes [wanted] of [itemId], or of the list itself, in place of its earlier change; the id for [answered]. */
+    /**
+     * Notes [wanted] of [itemId], or of the list itself, in place of its earlier change; the id for [answered]. An
+     * earlier one that was [refused] stays beside it, and leaves it nothing: that loss has a message of its own.
+     */
     fun queued(
         listId: String,
         itemId: String?,
@@ -61,11 +69,28 @@ class QueuedRecord(
     /** The change [id] landed, was followed or was checked: forgotten, unless a later one took its place. */
     fun answered(id: String) = change { all -> all.filterNot { it.id == id } }
 
-    /** What was queued on [listId], or on its [itemId] alone, is no longer wanted, or the user was told of its loss. */
-    fun dropped(
+    /** The user is to be told that the changes [ids] are lost: noted until the answer runs, once that was shown. */
+    fun refused(ids: Set<String>): () -> Unit = refused { it.id in ids }
+
+    /** As the other, for all queued until now on [listId], or on its [itemId] alone: a lost new list or add. */
+    fun refused(
         listId: String,
-        itemId: String? = null,
-    ) = change { all -> all.filterNot { it.listId == listId && (itemId == null || it.itemId == itemId) } }
+        itemId: String?,
+    ): () -> Unit = refused { it.listId == listId && (itemId == null || it.itemId == itemId) }
+
+    private fun refused(lost: (QueuedChange) -> Boolean): () -> Unit {
+        val ids = mutableSetOf<String>() // as [refused]: those lost now, not what is queued before the message is over
+        change { all ->
+            ids += all.filter(lost).map { it.id }
+            refused += ids
+            all
+        }
+        change { all -> all.filterNot { it.id in ids } }
+        return {}
+    }
+
+    /** What was queued on [listId] is no longer wanted. */
+    fun dropped(listId: String) = change { all -> all.filterNot { it.listId == listId } }
 
     /** What earlier processes left unanswered. */
     suspend fun left(): List<QueuedChange> = order.withLock { store.all().filterNot { it.id.startsWith("$run/") } }

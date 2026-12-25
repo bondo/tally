@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.domain.list.QueuedChange
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.ServerView
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.channels.Channel
@@ -396,7 +397,8 @@ class LostAfterRestartEmulatorTest {
             first.db.terminate().await()
             rules()
             val second = Process(left)
-            val atStart = LostAfterRestart(second.record, FirestoreServerCopy(second.session, on.auth))
+            val atStart =
+                LostAfterRestart(second.record, FirestoreServerCopy(second.session, on.auth), FakeConnectivity())
             atStart.run()
             assertEquals(if (lost) Unit else null, withTimeoutOrNull(QUIET_MS) { atStart.found.first() })
             assertEquals(lost, second.record.left().isNotEmpty()) // kept until the message was shown
