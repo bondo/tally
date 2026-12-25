@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 396/451 (87%) | 55 |
-| M3 | Undo, redo and a log of changes | 17/60 (28%) | 43 |
+| M3 | Undo, redo and a log of changes | 18/60 (30%) | 42 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 51/55 (92%) | 4 |
@@ -929,7 +929,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-269.1 | UI&#58; the notice that some lists could not be loaded, with Try again (#1284) | in progress | M2-269, MO-O26 | implementer | [#1521](https://github.com/bondo/tally/issues/1521) |
 | M2-279 | Tooling&#58; actions/cache 6 in the workflows, with the pin the tests hold (#1181) | done | none | implementer |  |
 | M2-209 | Tooling&#58; the screenshots job runs only the screenshot tests (CI speed review, proposal 14) | done | M1-03 | implementer |  |
-| M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | ready | M2-197, M2-199.2 | implementer |  |
+| M2-199 | Rules&#58; my archived lists, as list ids in my own users doc | in progress | M2-197, M2-199.2 | implementer | [#1526](https://github.com/bondo/tally/issues/1526) |
 | M2-199.1 | Data&#58; archive a list and bring it back | blocked | M2-199, M2-197.1 | implementer |  |
 | M2-199.2 | Stories, flow, wireframes and privacy text for archived lists (docs) | done | M2-197.2 | implementer |  |
 | M2-199.3 | UI&#58; Archive, the Archived row with its screen, and Bring back | blocked | M2-199.1, M2-199.2, M2-197.3, MO-O35 | implementer |  |
@@ -951,7 +951,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-219.1 | Tooling&#58; approve_facts.py proves test-first kind 4 | done | M2-219 | implementer |  |
 | M2-219.1.1 | Tooling&#58; approve_facts.py proves test-first kind 3 for deleted code files | done | M2-219.1 | implementer |  |
 | M2-219.1.2 | Tooling&#58; approve_facts.py proves test-first kind 3 with the deleted tests | ready | M2-219.1.1 | implementer |  |
-| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | ready | M2-219.1.1 | implementer |  |
+| M2-219.2 | Tooling&#58; approve_facts.py proves test-first kind 2 and closes the gaps of kind 1 | in progress | M2-219.1.1 | implementer | [#1527](https://github.com/bondo/tally/issues/1527) |
 
 ### Open tasks and what blocks them
 
@@ -1008,17 +1008,16 @@ flowchart LR
     n46["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
     n47["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
     n48["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n49["M2-199 Rules: my archived lists, as list ids … (ready)"]:::ready
+    n49["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
     n50["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
     n51["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
     n52["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
     n53["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n54["M2-219.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n54["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
     n55["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
     n56["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
     n57["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
-    n58["M3-24.6 UI: the Lists screen stops listening w… (in progress)"]:::ext
-    n59["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::ext
+    n58["MO-O35 Approve the archived-list words of the… (owner to-do)"]:::ext
     n55 --> n1
     n56 --> n1
     n3 --> n2
@@ -1080,7 +1079,6 @@ flowchart LR
     n17 --> n20
     n19 --> n20
     n57 --> n20
-    n58 --> n20
     n18 --> n21
     n20 --> n21
     n21 --> n22
@@ -1092,7 +1090,7 @@ flowchart LR
     n37 --> n50
     n50 --> n51
     n39 --> n51
-    n59 --> n51
+    n58 --> n51
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1105,7 +1103,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 17/60 done (28%), 43 open.
+**Progress:** 18/60 done (30%), 42 open.
 
 ### Tasks
 
@@ -1163,7 +1161,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
 | M3-24.5 | UI&#58; the screen of the log of changes | blocked | M3-24.4, M3-O9 | implementer |  |
-| M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | in progress | M3-24 | implementer | [#1505](https://github.com/bondo/tally/issues/1505) |
+| M3-24.6 | UI&#58; the Lists screen stops listening while a list is open | done | M3-24 | implementer |  |
 | M3-24.7 | UI&#58; open the log of changes from a list, with a test on two phones | blocked | M3-17.1, M3-19.1, M3-24.4.1, M3-24.5, M3-24.6 | implementer |  |
 | M3-24.8 | Plan&#58; when someone leaves, their changes stay in the log without a name (docs) | done | M3-24 | planner |  |
 | M3-24.9 | Spike, part 3&#58; logs under a random id that one write closes, in the rules block and the script | in progress | M3-06.1, M3-24.8 | implementer | [#1523](https://github.com/bondo/tally/issues/1523) |
@@ -1214,22 +1212,21 @@ flowchart LR
     n33["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
     n34["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
     n35["M3-24.5 UI: the screen of the log of changes (blocked)"]:::blocked
-    n36["M3-24.6 UI: the Lists screen stops listening w… (in progress)"]:::progress
-    n37["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n38["M3-24.9 Spike, part 3: logs under a random id … (in progress)"]:::progress
-    n39["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n40["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
-    n41["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
-    n42["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n43["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
-    n44["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
+    n36["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n37["M3-24.9 Spike, part 3: logs under a random id … (in progress)"]:::progress
+    n38["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n39["M3-25 Undo and Redo of a move while the lis… (blocked)"]:::blocked
+    n40["M3-25.1 Rules: a move in the stored history (blocked)"]:::blocked
+    n41["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n42["M2-270.10 UI: drag an item by its handle (blocked)"]:::ext
+    n43["M2-270.9 UI: move an item without dragging, f… (blocked)"]:::ext
     n9 --> n0
     n14 --> n1
     n15 --> n1
     n22 --> n2
     n24 --> n2
-    n37 --> n2
-    n38 --> n3
+    n36 --> n2
+    n37 --> n3
     n5 --> n6
     n6 --> n7
     n3 --> n8
@@ -1260,15 +1257,15 @@ flowchart LR
     n22 --> n25
     n7 --> n26
     n22 --> n26
-    n37 --> n26
+    n36 --> n26
     n16 --> n27
     n24 --> n27
     n25 --> n27
     n26 --> n27
     n28 --> n27
-    n37 --> n27
-    n43 --> n27
+    n36 --> n27
     n42 --> n27
+    n41 --> n27
     n18 --> n28
     n30 --> n29
     n31 --> n32
@@ -1278,54 +1275,52 @@ flowchart LR
     n33 --> n34
     n33 --> n35
     n29 --> n35
-    n21 --> n37
-    n24 --> n37
-    n34 --> n37
-    n35 --> n37
-    n36 --> n37
-    n4 --> n39
-    n5 --> n39
+    n21 --> n36
+    n24 --> n36
+    n34 --> n36
+    n35 --> n36
+    n4 --> n38
+    n5 --> n38
+    n6 --> n38
+    n7 --> n38
+    n8 --> n38
+    n9 --> n38
+    n10 --> n38
+    n11 --> n38
+    n12 --> n38
+    n13 --> n38
+    n14 --> n38
+    n15 --> n38
+    n16 --> n38
+    n17 --> n38
+    n18 --> n38
+    n19 --> n38
+    n20 --> n38
+    n21 --> n38
+    n22 --> n38
+    n23 --> n38
+    n24 --> n38
+    n25 --> n38
+    n26 --> n38
+    n27 --> n38
+    n28 --> n38
+    n30 --> n38
+    n31 --> n38
+    n32 --> n38
+    n33 --> n38
+    n34 --> n38
+    n35 --> n38
+    n36 --> n38
+    n37 --> n38
+    n39 --> n38
+    n40 --> n38
+    n41 --> n38
+    n43 --> n39
     n6 --> n39
-    n7 --> n39
-    n8 --> n39
-    n9 --> n39
-    n10 --> n39
-    n11 --> n39
-    n12 --> n39
-    n13 --> n39
-    n14 --> n39
-    n15 --> n39
-    n16 --> n39
-    n17 --> n39
-    n18 --> n39
-    n19 --> n39
-    n20 --> n39
-    n21 --> n39
-    n22 --> n39
-    n23 --> n39
-    n24 --> n39
-    n25 --> n39
-    n26 --> n39
-    n27 --> n39
-    n28 --> n39
-    n30 --> n39
-    n31 --> n39
-    n32 --> n39
-    n33 --> n39
-    n34 --> n39
-    n35 --> n39
-    n36 --> n39
-    n37 --> n39
-    n38 --> n39
-    n40 --> n39
-    n41 --> n39
-    n42 --> n39
-    n44 --> n40
-    n6 --> n40
+    n39 --> n40
+    n23 --> n40
     n40 --> n41
-    n23 --> n41
-    n41 --> n42
-    n21 --> n42
+    n21 --> n41
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1660,7 +1655,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 76 | 27 |
-| Class B | 43 | 9 |
+| Class B | 44 | 9 |
 | Class C | 70 | 97 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1700,6 +1695,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
+- **PR to merge** [#1524](https://github.com/bondo/tally/issues/1524): M6-05.19&#58; ruff format, chunk 19
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
@@ -1714,7 +1710,7 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **task** M2-270.6.1: waits on M2-270.5, M2-270.6
 - **task** M2-270.6.2: waits on M2-270.6.1
 - **task** M2-270.7: waits on M2-270.5
-- **task** M2-270.8: waits on M2-270.6.1, M2-270.7, M3-05 +1
+- **task** M2-270.8: waits on M2-270.6.1, M2-270.7, M3-05
 - **task** M2-270.9: waits on M2-270.6.2, M2-270.8
 - **task** M2-270.10: waits on M2-270.9
 - **task** M2-O5: waits on M2-270.1
