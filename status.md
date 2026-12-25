@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 422/461 (91%) | 39 |
+| M2 | Inventory lists | 423/462 (91%) | 39 |
 | M3 | Undo, redo and a log of changes | 26/63 (41%) | 37 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 422/461 done (91%), 39 open.
+**Progress:** 423/462 done (91%), 39 open.
 
 ### Tasks
 
@@ -717,6 +717,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-270.9 | UI&#58; move an item without dragging, from the handle's menu and as TalkBack and switch actions | blocked | M2-270.6.2, M2-270.8 | implementer |  |
 | M2-270.10 | UI&#58; drag an item by its handle | blocked | M2-270.9 | implementer |  |
 | M2-300 | Tooling&#58; a golden renamed out of the screenshots folder needs the golden-update label (#899) | done | none | implementer |  |
+| M2-301 | Tooling&#58; the Claude Docs connector stays switched off under its new name | done | M2-287 | implementer |  |
 | M2-291 | Tooling&#58; merge_ready.py waits out mergeable_state unknown | done | none | implementer |  |
 | M2-251 | Flaky test&#58; the app journey tests wait for a new list to reach the server before sharing it (#143… | done | none | implementer |  |
 | M2-281 | Fix the cause of the flaky release-smoke launch check&#58; the app process died, with no crash in log… | ready | none | implementer |  |
@@ -1627,7 +1628,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 87 | 26 |
-| Class B | 57 | 12 |
+| Class B | 58 | 12 |
 | Class C | 74 | 105 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1666,7 +1667,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **owner to-do** [#1468](https://github.com/bondo/tally/issues/1468): &#91;owner&#93; M3-O8&#58; make a throwaway Firebase project to try the history query
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
-- **PR to merge** [#1558](https://github.com/bondo/tally/issues/1558): M2-301&#58; the Claude Docs connector stays switched off under its new name
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
