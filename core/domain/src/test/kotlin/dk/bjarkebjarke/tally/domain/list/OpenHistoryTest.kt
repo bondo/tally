@@ -195,7 +195,6 @@ private fun rename(
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpenHistoryTest :
     FunSpec({
-        // trace: M3-04.2 ITEM-06.1 ITEM-07.3
         test("each kind of change is taken back and put on again, newest first, till the buttons are off") {
             val phone = OpenPhone(MILK, "Bread")
             val states = mutableListOf(phone.state())
@@ -226,7 +225,6 @@ class OpenHistoryTest :
             phone.tap(redo = true) shouldBe null
         }
 
-        // trace: M3-04.2 ITEM-06.3
         // M3.md H4 (a) and (b)
         test("her tick stays when my rename goes back, also when she ticked as I had") {
             val phone = OpenPhone()

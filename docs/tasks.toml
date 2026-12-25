@@ -5241,14 +5241,25 @@ notes = "area:sync-merge. Split from M3-04.1 for size, and again: refused writes
 
 [[task]]
 id = "M3-04.2"
-title = "Data, step 1: refused writes and the snackbar's Undo in the undo history, a second phone, and a share"
+title = "Data, step 1: refused writes and the snackbar's Undo in the undo history"
+milestone = "M3"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M3-04.4", "M3-04.1.1"]
+notes = "area:sync-merge. Split from M3-04 and M3-04.4; the second phone, its split point, is M3-04.2.1. ItemCommits tells the open list's history of each failed commit (OpenHistory.denied), so a refused tick of mine is no step, and when the write is queued again (resent), a give-back too. The snackbar's Undo is noted as the Undo of that removal, and sends nothing when ItemSteps took it back already. An Undo of a removal that the server refused as the list is full there (DeniedWrite.ListFull) can be taken again once there is room. ITEM-03.1, ITEM-06.3, .8. Its tests are also the integration level of M3-04.1 and M3-04.1.1"
+
+[[task]]
+id = "M3-04.2.1"
+title = "Emulator tests, step 1: undo and redo with a second phone, and across a share"
 milestone = "M3"
 status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-04.4", "M3-04.1.1"]
-notes = "area:sync-merge. Split from M3-04 and M3-04.4. First, about 190 lines, written and its emulator tests green in commit 8aecd925 (git fetch origin refs/pull/1516/head), taken out again by the next one, which keeps the payloads where they were: Noted in ItemCommits (OpenHistory.denied at every failed commit, resent when the write is queued again, a give-back too), FirestoreItems.undo, the KDocs of Items.undo and ItemUndo.Queued, and the tests of a denied tick, a delete sent again and the snackbar. Until then a refused tick of mine stays a step, and the snackbar's Undo counts as someone else's change, so the next Undo drops the removal. An Undo of a removal that the server denies as the list is full there gives its step back, but the next tap says changed since, not full: keep it for DeniedWrite.ListFull if that is small. ITEM-03.1. They are also the integration level of M3-04.1 and M3-04.1.1; tag each task on a trace line of its own, and trace: M3-04.2 on OpenHistoryTest's denied, resent and removal cases. Split point above 500: the second phone. On two phones, as in ItemStepsEmulatorTest of M3-04.4 (CountedRacesEmulatorTest is at the class size limit), with the two-phone fixture and tests of commit 0c076c8 (git fetch origin refs/pull/1452/head): H4 (a) and (b); a step dropped as the other phone changed it, and her change of another field that stays; my Redo after her change of another item; an item removed before the share is back for a second member after Undo, without a question (H10). ITEM-06.3, .6, ITEM-07.3. Accepted limits, not tested: what others did unseen before a later write of mine. Tag trace: M3-02.1 and M3-04 too, and add trace: M3-04.2 to OpenHistoryTest's cases for H4 (a), (b) and ITEM-07.3, its component level"
+depends_on = ["M3-04.2"]
+notes = "area:sync-merge. Split from M3-04.2 for size (about 210 lines). A new test class beside ItemStepsEmulatorTest, with the two-phone fixture of commit 0c076c8 (git fetch origin refs/pull/1452/head); its two tests are in ItemStepsEmulatorTest already, with the other phone's writes past the rules. On two phones: H4 (a) and (b); a step dropped as the other phone changed it, and her change of another field that stays; my Redo after her change of another item; an item removed before the share is back for a second member after Undo, without a question (H10). ITEM-06.3, .6, ITEM-07.3. Accepted limits, not tested: what others did unseen before a later write of mine. Tag trace: M3-02.1 and M3-04 too, and add trace: M3-04.2.1 to OpenHistoryTest's cases for H4 (a), (b) and ITEM-07.3, its component level"
 
 [[task]]
 id = "M3-05"
