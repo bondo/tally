@@ -6,8 +6,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
@@ -94,6 +96,8 @@ class NewListRefusedTest {
         }
         assertEquals("messages from the last count on", setOf(counts.last()), seen)
         steps.awaitText(R.string.lists_empty_title) // the lists are read: this user has no other
+        // Assertions run no accessibility check, only actions do; now, as a snackbar fails the touch target check.
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         assertFalse("$list is still on the Lists screen", steps.hasExactText(list))
         assertEquals(OTHERS, AdminReads.field("lists/$id", "name"))
         assertEquals(emptyList<String>(), AdminReads.ids("lists/$id/items"))
