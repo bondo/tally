@@ -10070,12 +10070,12 @@ notes = "Follow-up #897 (R1-01 remainder of PR #894). Tooling env. For the orche
 id = "M2-287"
 title = "Tooling: sessions start without the tools that no Tally role uses"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T1 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). permissions.deny in .claude/settings.json with whole tool names: the artifacts and docs connectors, the environment, credential and computer-folder tools, plugin and skill suggestions, Workflow, ScheduleWakeup and the URL watch (list and sizes in the report). Test first in scripts/hooks/test_settings_permissions.py: exactly this deny list, and no tool named in agents/prompts/, docs/ORCHESTRATION.md section 5, 7 or 8 or the allow list is in it. The first step is a trial on a branch: one cloud session started from it must show the smaller first turn. Metric (MT1): tokens of the first turn, 79,735 on 2026-12-24, expected about 50,000. Stop if the trial shows no drop. Tooling env"
+notes = "Picked by owner decision 8046639482 on #1430 (plan 7865240221 on #1088). Finding T1 of docs/reviews/tooling-review-1.md. Owner merge (.claude/). permissions.deny in .claude/settings.json with whole tool names: the artifacts and docs connectors, the environment, credential and computer-folder tools, plugin and skill suggestions, Workflow, ScheduleWakeup and the URL watch (list and sizes in the report). Test first in scripts/hooks/test_settings_permissions.py: exactly this deny list, and no tool named in agents/prompts/, docs/ORCHESTRATION.md section 5, 7 or 8 or the allow list is in it. The first step is a trial on a branch: one cloud session started from it must show the smaller first turn. Metric (MT1): tokens of the first turn, 79,735 on 2026-12-24, expected about 50,000. Stop if the trial shows no drop. Tooling env"
 
 [[task]]
 id = "M2-237"
@@ -10257,7 +10257,7 @@ notes = "First part of the split of M2-197.3 (798 counted lines on m2/pin-menu-1
 id = "M2-197.4"
 title = "UI: the pin on a pinned list's row"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
