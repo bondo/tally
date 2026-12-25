@@ -374,8 +374,8 @@ def wait_for(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
 
 
 def wait_until_still(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
-    """The centre of `tag` once its bounds are the same in two dumps in a row: the keyboard moves the form, and a tap at bounds read
-    before the move lands nowhere (#1204)."""
+    """The centre of `tag` and the dump it was read from, once its bounds are the same in two working dumps in a row: a tap at bounds
+    read before the form moved lands nowhere (#1204, the likely cause). A move after the second dump is not seen."""
     deadline = clock() + seconds
     screen = Screen(adb)
     last = None
@@ -385,9 +385,10 @@ def wait_until_still(adb, tag, sleep, clock, seconds=SCREEN_WAIT_S):
         node = None if xml is None else _tagged(xml, tag)
         bounds = node[1] if node else None
         if bounds is not None and bounds == last:
-            return _centre(bounds)
+            return _centre(bounds), xml
         seen = seen or bounds is not None
-        last = bounds
+        if xml is not None:  # a failed dump says nothing
+            last = bounds
         if clock() >= deadline:
             why = f"{tag!r} was not in the same place in two dumps in a row" if seen else f"no node tagged {tag!r}"
             raise MeasureError(f"{why} within {seconds} s; {screen.seen()}")
@@ -418,12 +419,19 @@ def _read_back(adb, tag, text, sleep, clock):
         sleep(1)
 
 
+def _content(xml):
+    """What a dump holds, wherever it is: a refused sign-in adds an error line, a moved or untouched form does not."""
+    return [(n.get("resource-id"), n.get("text")) for n in _nodes(xml)]
+
+
 def _tap_and_type(adb, tag, text, sleep, clock):
-    x, y = wait_until_still(adb, tag, sleep, clock)
+    """Returns the dump the tap was aimed from."""
+    (x, y), before = wait_until_still(adb, tag, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
     if text is not None:
         adb.shell("input", "text", input_text_arg(text))
         _read_back(adb, tag, text, sleep, clock)
+    return before
 
 
 def sign_in(adb, seed, package, sleep, clock):
@@ -432,7 +440,7 @@ def sign_in(adb, seed, package, sleep, clock):
     _tap_and_type(adb, EMAIL_BUTTON_TAG, None, sleep, clock)
     _tap_and_type(adb, EMAIL_FIELD_TAG, seed.email, sleep, clock)
     _tap_and_type(adb, PASSWORD_FIELD_TAG, seed.password, sleep, clock)
-    _tap_and_type(adb, SIGN_IN_TAG, None, sleep, clock)
+    before = _tap_and_type(adb, SIGN_IN_TAG, None, sleep, clock)
     deadline = clock() + SCREEN_WAIT_S
     screen = Screen(adb)
     while True:
@@ -440,7 +448,9 @@ def sign_in(adb, seed, package, sleep, clock):
         if xml is not None and find_in(xml, SIGN_IN_TAG) is None:
             return
         if clock() >= deadline:
-            why = f"still on the email sign-in screen {SCREEN_WAIT_S} s after the sign-in tap (rejected credentials?)"
+            unchanged = screen.last is not None and _content(screen.last) == _content(before)
+            cause = "no error showed: the tap had no effect, or the sign-in never finished" if unchanged else "rejected credentials?"
+            why = f"still on the email sign-in screen {SCREEN_WAIT_S} s after the sign-in tap ({cause})"
             raise MeasureError(f"{why}; {screen.seen()}")
         sleep(1)
 
