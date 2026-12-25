@@ -20,8 +20,9 @@ FACTS.json may be replaced by `--digest DIR --pr N`: the facts of open PR N from
 the file list and the compare are unknown there, so an owner-only path says `read the refusal`).
 Exit status: 0, 2 for unreadable facts or bad usage.
 
-FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|null), round (null when no round comment is in the
-window), verdicts (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
+FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|null),
+round (null when the PR has no round comment: orch_wake.py reads all its comments when the inbox window has none, M2-292), verdicts
+(`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head}]), batch_round (the round's number within its batch, null: `round`; the
@@ -159,7 +160,7 @@ def next_step(f: dict[str, Any]) -> str:
     if f["unparsed"]:
         return _full("a round comment cannot be read (unparsed)")
     if f["round"] is None or not f["verdicts"]:
-        return _full("round 1, no round comment found" if not f["reviewed"] else "no round comment in the window, so the verdict is unknown")
+        return _full("round 1, no round comment found" if not f["reviewed"] else "no round comment on the PR, so the verdict is unknown")
     kinds = {v.split(":", 1)[-1] for v in f["verdicts"]}
     if not kinds <= {"changes_requested", "ready_nits_only", "ready_deferred"}:
         return _full(f"unknown verdict {sorted(kinds)}")
