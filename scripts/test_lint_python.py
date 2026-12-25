@@ -226,6 +226,8 @@ STRICT_MODULES = [
     "test_guards_rewrap",
     "test_docs_check",
     "test_guard_merge_ready",
+    "format_same_tree",
+    "test_format_same_tree",
 ]
 
 
