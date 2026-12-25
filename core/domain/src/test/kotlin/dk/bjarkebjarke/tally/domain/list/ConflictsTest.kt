@@ -515,15 +515,8 @@ class ConflictsTest :
                     ids[next.id] = world.offline(next.change, ids[next.undoes], ids[next.redoes])
                     val change = next.change
                     if (ItemField.Name !in written(change)) continue
-                    val seen =
-                        if (change is Edit) {
-                            listOf(
-                                change.before.name,
-                                change.after.name,
-                            )
-                        } else {
-                            listOf((change as? Remove)?.item?.fields?.name)
-                        }
+                    val edit = change as? Edit
+                    val seen = listOf(edit?.before?.name, edit?.after?.name, (change as? Remove)?.item?.fields?.name)
                     if (next.undoes == null && next.redoes == null && hers !in seen) lost = hers ?: lost
                     hers = null
                 }

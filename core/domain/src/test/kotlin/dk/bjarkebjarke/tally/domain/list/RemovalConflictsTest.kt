@@ -136,7 +136,7 @@ class RemovalConflictsTest :
                         MILK,
                         rename(OAT, MILK),
                         seen,
-                    ) { entry -> entry.copy(redoes = mine, half = ConflictHalf.Other) }
+                    ) { e -> e.copy(redoes = mine, half = ConflictHalf.Other) }
                 }
                 world.all(undo = false) shouldBe listOf(if (change == REMOVAL) "(removed)" else SKIMMED)
             }
