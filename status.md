@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 400/452 (88%) | 52 |
+| M2 | Inventory lists | 401/452 (88%) | 51 |
 | M3 | Undo, redo and a log of changes | 20/61 (32%) | 41 |
 | M4 | Packing lists and trips | 2/27 (7%) | 25 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 400/452 done (88%), 52 open.
+**Progress:** 401/452 done (88%), 51 open.
 
 ### Tasks
 
@@ -894,7 +894,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217 | Tooling&#58; CI runs the release-gate self-test on a PR that changes the Hilt graph (#1004) | done | none | implementer |  |
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-298 | Tooling&#58; retire the empty cost ledger | done | none | implementer |  |
-| M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | parked | none | implementer | [#1519](https://github.com/bondo/tally/issues/1519) |
+| M2-288 | Tooling&#58; from review round 2 on, the first reviewer of a sync-merge or security-rules PR runs a… | done | none | implementer |  |
 | M2-278 | Tooling&#58; a PR that changes only documents skips &#96;screenshots&#96; and &#96;release-smoke&#96; (CI speed revie… | done | M2-206.1 | implementer |  |
 | M2-228 | Fix the cause of the flaky JourneyTest wait for the invite button after Create household (#1453) | ready | none | implementer |  |
 | M2-198 | Plan&#58; pinned and archived lists, and a type filter (docs) | done | none | planner |  |
@@ -1000,23 +1000,22 @@ flowchart LR
     n37["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n38["M2-127.2 Dependency bump left out of M2-127: C… (ready)"]:::ready
     n39["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n40["M2-288 Tooling: from review round 2 on, the … (parked)"]:::parked
-    n41["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
-    n42["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
-    n43["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n44["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
-    n45["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
-    n46["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
-    n47["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
-    n48["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
-    n49["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
-    n50["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
-    n51["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
-    n52["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
-    n53["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
-    n54["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n40["M2-228 Fix the cause of the flaky JourneyTest … (ready)"]:::ready
+    n41["M2-128.4.2.1 Tests: the app's own screens leave a n… (in progress)"]:::progress
+    n42["M2-128.4.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n43["M2-289 Tooling: the orchestrator helpers get a… (parked)"]:::parked
+    n44["M2-269.1 UI: the notice that some lists could n… (in progress)"]:::progress
+    n45["M2-199 Rules: my archived lists, as list ids … (in progress)"]:::progress
+    n46["M2-199.1 Data: archive a list and bring it back (blocked)"]:::blocked
+    n47["M2-199.3 UI: Archive, the Archived row with it… (blocked)"]:::blocked
+    n48["M2-99.1 Fix the cause of the flaky SignUpSmoke… (ready)"]:::ready
+    n49["M2-219.1.2 Tooling: approve_facts.py proves test-f… (ready)"]:::ready
+    n50["M2-219.2 Tooling: approve_facts.py proves test-f… (in progress)"]:::progress
+    n51["MO-O8 Register App Check (Play Integrity, dev… (owner to-do)"]:::ext
+    n52["MO-O22 Grant the rules deploy's service accoun… (owner to-do)"]:::ext
+    n53["M3-05 UI, step 1: Undo and Redo on the open l… (blocked)"]:::ext
+    n51 --> n1
     n52 --> n1
-    n53 --> n1
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1049,16 +1048,16 @@ flowchart LR
     n37 --> n6
     n38 --> n6
     n39 --> n6
+    n40 --> n6
     n41 --> n6
     n42 --> n6
-    n43 --> n6
+    n44 --> n6
     n45 --> n6
     n46 --> n6
     n47 --> n6
     n48 --> n6
     n49 --> n6
     n50 --> n6
-    n51 --> n6
     n7 --> n8
     n32 --> n12
     n12 --> n13
@@ -1072,15 +1071,15 @@ flowchart LR
     n15 --> n19
     n17 --> n20
     n19 --> n20
-    n54 --> n20
+    n53 --> n20
     n18 --> n21
     n20 --> n21
     n21 --> n22
     n11 --> n32
     n37 --> n39
+    n45 --> n46
     n46 --> n47
-    n47 --> n48
-    n36 --> n48
+    n36 --> n47
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1147,7 +1146,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-O9 | Approve the wireframes and texts of the log of changes (M3-24.1) and the draft story LIST-08 | owner to-do | M3-24.1 | owner |  |
 | M3-24 | Plan&#58; a screen with the log of changes of a list (docs) | done | M3-01 | planner |  |
 | M3-24.1 | Wireframes, flow and texts for the log of changes (docs) | in progress | M3-24.8 | planner | [#1529](https://github.com/bondo/tally/issues/1529) |
-| M3-24.2 | Domain&#58; the changes of several people in one order, a page at a time | ready | M3-24.8 | implementer |  |
+| M3-24.2 | Domain&#58; the changes of several people in one order, a page at a time | in progress | M3-24.8 | implementer | [#1535](https://github.com/bondo/tally/issues/1535) |
 | M3-24.3 | Domain&#58; the lines of the log&#58; kinds, days, many checks in a row, where it starts | blocked | M3-24.2, M3-O9 | implementer |  |
 | M3-24.4 | Domain and fake&#58; the port of the log of changes, with its contract tests | blocked | M3-24.3 | implementer |  |
 | M3-24.4.1 | Data&#58; read the log of changes from Firestore | blocked | M3-16, M3-24.4 | implementer |  |
@@ -1198,7 +1197,7 @@ flowchart LR
     n28["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
     n29["M3-O9 Approve the wireframes and texts of t… (owner to-do)"]:::owner
     n30["M3-24.1 Wireframes, flow and texts for the l… (in progress)"]:::progress
-    n31["M3-24.2 Domain: the changes of several people … (ready)"]:::ready
+    n31["M3-24.2 Domain: the changes of several people … (in progress)"]:::progress
     n32["M3-24.3 Domain: the lines of the log: kinds, d… (blocked)"]:::blocked
     n33["M3-24.4 Domain and fake: the port of the log o… (blocked)"]:::blocked
     n34["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
@@ -1644,7 +1643,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 77 | 29 |
-| Class B | 45 | 10 |
+| Class B | 45 | 11 |
 | Class C | 71 | 99 |
 
 Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
@@ -1684,7 +1683,6 @@ Apart, in no slice: 474 done rows without a class, 10 docs-only rows.
 - **PR to merge** [#1334](https://github.com/bondo/tally/issues/1334): Bump types-pyyaml from 6.0.12.20261206 to 6.0.12.20261215 in /scripts
 - **PR to merge** [#1339](https://github.com/bondo/tally/issues/1339): Bump hono from 4.13.17 to 4.13.28 in /firebase
 - **PR to merge** [#1512](https://github.com/bondo/tally/issues/1512): M2-287&#58; sessions start without the tools that no Tally role uses
-- **PR to merge** [#1519](https://github.com/bondo/tally/issues/1519): M2-288&#58; max effort for the first sync-merge or security-rules reviewer in round 1 only
 - **task** M2-78.1: waits on MO-O8, MO-O22
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
