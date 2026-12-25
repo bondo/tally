@@ -5,6 +5,9 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -41,7 +44,7 @@ private const val SNACKBAR_GONE_MS = 30_000L
 
 // trace: M1-48.2 AUTH-12.5
 
-// trace: M2-312 HH-02.3
+// trace: M2-312 HH-02.3 HH-01.3
 
 /** M1-19.2 and M1-19.4 (HH-01, HH-02, HH-04, wireframes 14 and 15): the household screen in English and Danish. */
 @RunWith(RobolectricTestRunner::class)
@@ -111,6 +114,16 @@ class HouseholdScreenTest {
     fun aTooLongNameShowsItsError() {
         show(HouseholdUiState(loaded = true, nameError = NameError.TooLong))
         compose.onNodeWithText("Use at most 50 characters").assertExists()
+    }
+
+    /** M2-312 (A-06): TalkBack reads the field's error, not Material's general "Invalid input". */
+    @Test
+    @Config(qualifiers = "da")
+    fun theNameFieldsErrorForTalkBackIsTheShownText() {
+        show(HouseholdUiState(loaded = true, nameError = NameError.TooLong))
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Brug højst 50 tegn"))
     }
 
     @Test
