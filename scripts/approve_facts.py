@@ -198,7 +198,7 @@ def new_library(changed: Sequence[File], read: exempt_kinds.Read, search: exempt
         had, has = (tomllib.loads(read(CATALOG, side)).get("libraries", {}) for side in (False, True))
         if again := [k for k, v in has.items() if k not in had and module_of(v) in map(module_of, had.values())]:
             raise exempt_kinds.Unproven(f"the catalog already has the module of {again[0]}: no new library")
-    except (ValueError, AttributeError) as e:
+    except (ValueError, AttributeError, TypeError) as e:
         raise exempt_kinds.Unproven(f"{CATALOG} cannot be parsed ({type(e).__name__})") from e
     names: set[str] = set()
     for f in changed:

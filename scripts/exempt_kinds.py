@@ -61,7 +61,7 @@ GROUP = rf"\( (?:{WORD}|\( (?:{WORD})*\) )*\) "  # a function type, one level of
 STUB_BODY = rf"(?:= TODO \( (?:{chr(0)} )?\) |= Unit |\{{ (?:TODO \( (?:{chr(0)} )?\) )?\}} )"
 MODIFIER = r"(?:(?:private|internal|public|protected|suspend|sealed|data|@ Composable) )*"
 STUB_FUN = rf"{MODIFIER}fun (?:< (?:{WORD})*> )?(?:[\w<>,?. ]*?\. )?(\w+) \( (?:{PART})*"
-STUB_TYPE = rf"{MODIFIER}(?:class|interface|object) (\w+) (?:\( (?:(?:va[lr]|private|internal) |{WORD}|{GROUP})*\) )?"
+STUB_TYPE = rf"{MODIFIER}(?:class|interface|object) (\w+) (?:\( (?:va[lr] |{WORD}|{GROUP})*\) )?"
 TEXT = "\0"  # marks the inside of a string in kotlin_tokens, so that a space, a line break or a "{" in it is not read as code
 
 
