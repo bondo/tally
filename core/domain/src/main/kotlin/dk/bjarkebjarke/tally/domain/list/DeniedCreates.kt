@@ -195,7 +195,12 @@ class DeniedCreates<T : Any> {
     fun waiting(
         listId: String,
         itemId: String,
-    ): Boolean = (listId to itemId) in creates
+    ): Boolean =
+        creates[listId to itemId]
+            ?.lastEntry()
+            ?.value
+            ?.state
+            .let { it == State.Denied || it == State.Found }
 
     /** What of [change] the [later] ticks and edits leave to send; null when they change it all again. */
     private fun rest(
