@@ -316,25 +316,41 @@ def check_approver_batch(a, dests):
             raise Problem(f"approver: PR #{number} is labelled {', '.join(labels)}: it keeps an approver of its own, run it alone (7368963250 item 2)")
 
 
-def check_only_main(dest, number, reviewed, head):
-    """A recheck with no open finding (T8): every commit after the reviewed head must be an update-branch merge of main by merge_ready's own rule
-    (git's automatic merge, nothing added), so no other change reaches the cheaper reviewer. Else a Problem. Asks GitHub and git, --offline too."""
-    why = "recheck: no finding is open, so the head may only have taken main since the last round"
+def check_only_main(dest, number, history, latest, head):
+    """A recheck with no open finding (T8): every commit after the head the last primary reviewer's round reviewed must be an update-branch merge of
+    main by merge_ready's own rule (git's automatic merge, nothing added), and no finding may be disputed, so nothing else reaches the cheaper
+    reviewer. Else a Problem. Asks GitHub and git, with --offline too."""
+
+    def refuse(what):
+        why = "recheck: no finding is open, so the head may only have taken main since the last round"
+        return Problem(f"{why}: {what} (use `reviewer` for a full round)")
+
+    disputed = [i for i, f in latest.items() if f.get("status") in findings.OPEN_STATUSES]  # none is `open` here
+    if disputed:
+        raise refuse(f"still disputed: {', '.join(disputed)}")
+    primary = [e.head for e in history if findings.is_primary(e, e.round)]
+    if not primary or primary[-1] is None:
+        raise refuse("no primary reviewer's round with a readable head")
+    reviewed = primary[-1]
+    if head.startswith(reviewed):
+        raise refuse("nothing new since the reviewed head")
     try:
         commits = findings.read_json(dest, "commits.json", need_list=True)
-        if head.startswith(reviewed):
-            raise Problem("nothing new since the reviewed head")
         approved = [c["sha"] for c in commits if c["sha"].startswith(reviewed)]
         if len(approved) != 1:
-            raise Problem(f"the reviewed head {reviewed[:7]} is not a commit of this PR")
+            raise refuse(f"the reviewed head {reviewed[:7]} is not a commit of this PR")
         merges = merge_ready.GitMergeTree(number, cwd=ROOT)
         problems = merge_ready.update_branch_problems(merge_ready.GhApi(), repo_slug.resolve(), merge_ready.BASE, head, approved[0], commits, merges)
     except (KeyError, TypeError, AttributeError) as e:
-        raise Problem(f"{why}: commits.json has an unexpected form ({type(e).__name__})") from None
-    except (Problem, merge_ready.ApiError, repo_slug.RepoSlugError) as e:
-        raise Problem(f"{why}: {e}") from None
+        raise refuse(f"commits.json has an unexpected form ({type(e).__name__})") from None
+    except (merge_ready.ApiError, repo_slug.RepoSlugError) as e:
+        raise refuse(e) from None
+    except Problem as e:
+        if str(e).startswith("recheck:"):
+            raise
+        raise refuse(e) from None
     if problems:
-        raise Problem(f"{why}: {problems[0]} (use `reviewer` for a full round)")
+        raise refuse(problems[0])
 
 
 def build(role, dest, a):
@@ -376,7 +392,7 @@ def build(role, dest, a):
             if not history:
                 raise Problem("recheck: needs an earlier round (use `reviewer` for a full round)")
             if still_open == "none":
-                check_only_main(dest, number, history[-1].head, head)
+                check_only_main(dest, number, history, latest, head)
                 still_open = "none (the commits since the reviewed head are only merges of main)"
         values = {
             "role line": role_line(a.doc, role),
