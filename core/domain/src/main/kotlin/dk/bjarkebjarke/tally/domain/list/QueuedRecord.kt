@@ -17,6 +17,7 @@ data class QueuedChange(
     val listId: String,
     val itemId: String?,
     val wanted: Wanted,
+    val refused: Boolean = false,
 )
 
 /**

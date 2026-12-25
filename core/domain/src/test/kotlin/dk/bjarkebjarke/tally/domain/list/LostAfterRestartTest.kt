@@ -204,6 +204,31 @@ class LostAfterRestartTest :
             }
         }
 
+        // trace: M2-213.4.1 SYNC-02.6 SYNC-02.7
+        phoneTest("a refused rename or edit is told of whatever was written or is changed since") { phone ->
+            val rename = phone.record.queued("l", null, Wanted(was = BEFORE))
+            val forget = phone.record.refused(setOf(rename, phone.queued(edit)))
+            phone.start()
+            phone.queued(tick) // beside the edit, though another process noted that
+            phone.server.lists["l"] = mapOf(null to LIST, "i" to Held(true, NOW)) // as if both had landed
+            phone.check() to phone.server.reads shouldBe (1 to 0) // the server is not asked again
+            phone.lost.told()
+            forget() // the first process's, too late: nothing more goes
+            runCurrent()
+            phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true))
+        }
+
+        // trace: M2-213.4.1 SYNC-02.7
+        phoneTest("a loss found but not shown is told of again without a network") { phone ->
+            phone.queued(tick)
+            phone.start()
+            phone.check() shouldBe 1
+            phone.network.online = false
+            backgroundScope.launch { phone.lost.run() }
+            runCurrent()
+            phone.told shouldBe 2
+        }
+
         // trace: M2-213.4.1 SYNC-02.6
         phoneTest(
             "a message of a lost add or list forgets what was queued on it before, and nothing made since",
