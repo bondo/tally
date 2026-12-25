@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 // trace: M2-270.4.1 ITEM-08.6
 
-private val PLACE = Regex("[0-9A-Za-z]{0,49}[1-9A-Za-z]")
+internal val PLACE = Regex("[0-9A-Za-z]{0,49}[1-9A-Za-z]")
 private val LOWEST = "0".repeat(49) + "1"
 
 class PlacesTest :
