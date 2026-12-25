@@ -298,7 +298,8 @@ class ItemStepsEmulatorTest {
             goneElsewhere()
             online() // denied: the item is gone
             steps(1)
-            until { it.items.isEmpty() }
+            list("name" to str("Movies")) // the copy, which has Dune again till it sees that it is gone, is that far
+            until { it.list.name == "Movies" && it.items.isEmpty() }
             assertEquals(ItemUndo.Queued, items.undo(listId, deleted))
             item()
             db.waitForPendingWrites().await()
