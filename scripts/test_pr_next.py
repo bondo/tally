@@ -300,6 +300,12 @@ class MainOnlyHeadTests(unittest.TestCase):
                 out = self.step(**kw)
                 self.assertTrue(out.startswith("fix round"), out)
 
+    def test_a_fix_round_on_a_head_that_only_took_main_names_the_recheck_for_when_main_was_the_fix(self):
+        hint = "; the head only took main since the review: if that was the fix, spawn_msg.py recheck"
+        self.assertEqual(self.step(above_nit=1, verdicts=["R:changes_requested"]), f"fix round (1 finding(s) above nit open): session_W{hint}")
+        self.assertNotIn("recheck", pr_next.next_step(facts(above_nit=1, verdicts=["R:changes_requested"])))  # the head is the reviewed one
+        self.assertNotIn("recheck", self.step(above_nit=1, verdicts=["R:changes_requested"], batch_round=4))  # escalation, not a fix round
+
     def test_open_findings_that_are_all_disputed_stay_a_full_reviewer(self):
         out = self.step(above_nit=1, disputed=1, verdicts=["R:changes_requested"])
         self.assertIn("disputed", out)

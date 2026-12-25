@@ -2635,8 +2635,8 @@ class TookMainApi(FakeApi):
     REVIEWED = "1111111" + "0" * 33
     MAIN = "c" * 40
 
-    def __init__(self, parents=None, tree="auto", auto="auto", main="behind", commits=None, total=None, merge=True):
-        super().__init__(compare=compare(merge=merge, total=total))
+    def __init__(self, parents=None, tree="auto", auto="auto", main="behind", commits=None, total=None, merge=True, changed=1):
+        super().__init__(compare=compare(files=[DOCS] * changed, merge=merge, total=total))
         self.main = main
         first = {"sha": self.REVIEWED, "parents": [{"sha": "b" * 40}], "commit": {"tree": {"sha": "old"}}}
         head = {"sha": HEAD12, "parents": [{"sha": p} for p in parents or (self.REVIEWED, self.MAIN)], "commit": {"tree": {"sha": tree}}}
@@ -2685,12 +2685,18 @@ class MainOnlyNextTests(unittest.TestCase):
 
     def test_a_compare_cut_by_the_size_of_main_still_tells_a_head_that_only_took_main(self):
         self.assertEqual(self.took_main(TookMainApi(total=300)), self.RECHECK)  # total_commits above the listed ones
+        self.assertEqual(self.took_main(TookMainApi(changed=300, merge=False)), self.RECHECK)  # the file list is cut at 300
+        for api in (TookMainApi(total=300, tree="edited"), TookMainApi(changed=300, tree="edited")):
+            self.assertIn("compare reviewed..head is unavailable", self.took_main(api))
 
     def test_anything_beside_a_plain_merge_of_main_is_a_full_reviewer(self):
         work = {"sha": HEAD12, "parents": [{"sha": "d" * 40}], "commit": {"tree": {"sha": "auto"}}}
         merged = {"sha": "d" * 40, "parents": [{"sha": TookMainApi.REVIEWED}, {"sha": TookMainApi.MAIN}], "commit": {"tree": {"sha": "auto"}}}
         first = TookMainApi().commits[0]
+        before = {"sha": "e" * 40, "parents": [{"sha": TookMainApi.REVIEWED}], "commit": {"tree": {"sha": "auto"}}}
+        after = {"sha": HEAD12, "parents": [{"sha": before["sha"]}, {"sha": TookMainApi.MAIN}], "commit": {"tree": {"sha": "auto"}}}
         for name, api in (
+            ("new work before the merge", TookMainApi(commits=[first, before, after])),
             ("new work after the merge", TookMainApi(commits=[first, merged, work])),
             ("an edit inside the merge", TookMainApi(tree="edited")),
             ("a conflict in git", TookMainApi(auto=None)),
