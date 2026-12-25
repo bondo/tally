@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.household
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +27,8 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -67,7 +67,6 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
 import dk.bjarkebjarke.tally.submitOnDone
-import java.util.Date
 
 const val CREATE_HOUSEHOLD_BUTTON_TAG = "create_household_button"
 const val INVITE_BUTTON_TAG = "invite_button"
@@ -94,6 +93,8 @@ data class HouseholdActions(
     val onShare: (String) -> Unit,
     val onRetryInvites: () -> Unit,
     val manage: ManageActions,
+    /** The snackbar with [HouseholdUiState.message] is gone. */
+    val onMessageShown: () -> Unit = {},
 )
 
 /** Wireframe 14 (no household yet, HH-01) or wireframe 15 (members, invites, HH-02 and HH-04). */
@@ -105,6 +106,10 @@ fun HouseholdScreen(
     modifier: Modifier = Modifier,
 ) {
     state.shareCode?.let { code -> SideEffect(code) { actions.onShare(code) } }
+    // In a household the page can be longer than the phone, so a message is a snackbar; the create form has its own.
+    val snackbar = remember { SnackbarHostState() }
+    val said = state.message?.takeIf { state.householdId != null }
+    MessageSnackbar(snackbar, said?.let { messageText(it, state.inviteLimitResetsAt) }, actions.onMessageShown)
     Scaffold(
         modifier,
         topBar = {
@@ -117,6 +122,7 @@ fun HouseholdScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
@@ -134,7 +140,6 @@ fun HouseholdScreen(
 
                 else -> {
                     Members(state, actions)
-                    state.message?.let { Message(it, state.inviteLimitResetsAt) }
                     state.confirm?.let {
                         ConfirmDialog(
                             it,
@@ -377,39 +382,6 @@ private fun InviteItem(
         }
     }
 }
-
-@Composable
-private fun Message(
-    message: HouseholdMessage,
-    limitResetsAt: Long?,
-) {
-    val text =
-        if (message == HouseholdMessage.InviteLimitReached && limitResetsAt != null) {
-            val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(limitResetsAt))
-            stringResource(R.string.household_invite_limit, time)
-        } else {
-            stringResource(message.text())
-        }
-    Text(
-        text,
-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodySmall,
-        textAlign = TextAlign.Center,
-    )
-}
-
-private fun HouseholdMessage.text(): Int =
-    when (this) {
-        HouseholdMessage.NeedsConnection -> R.string.needs_connection
-        HouseholdMessage.CreateFailed -> R.string.household_create_failed
-        HouseholdMessage.AlreadyInHousehold -> R.string.household_already
-        HouseholdMessage.InviteFailed -> R.string.household_invite_failed
-        HouseholdMessage.InviteLimitReached -> R.string.household_invite_limit_unknown
-        HouseholdMessage.RevokeFailed -> R.string.household_revoke_failed
-        HouseholdMessage.TransferFirst -> R.string.household_transfer_first
-        HouseholdMessage.ManageFailed -> R.string.household_manage_failed
-    }
 
 private fun NameError.text(): Int =
     when (this) {

@@ -123,6 +123,9 @@ class HouseholdRouteTest {
         compose.waitForIdle()
         startedActivity() shouldBe null
         compose.onNodeWithText("The invite could not be made. Try again.").assertExists()
+        compose.mainClock.advanceTimeBy(30_000)
+        compose.waitForIdle()
+        model.uiState.value.message shouldBe null
     }
 
     @Test

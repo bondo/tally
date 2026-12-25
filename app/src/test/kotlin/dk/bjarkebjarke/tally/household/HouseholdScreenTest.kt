@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
 import java.util.Date
 
 private const val LIMIT_END = 1_800_000_000_000L
+private const val SNACKBAR_GONE_MS = 30_000L
 
 // trace: M1-19.2 HH-01.2 HH-01.3 HH-02.3 HH-04.1 HH-06.3 LANG-01.1
 
@@ -313,6 +314,23 @@ class HouseholdScreenTest {
             ),
         )
         compose.onNodeWithText("The invite could not be revoked. Try again.").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aHouseholdMessageIsReportedShownWhenItsSnackbarIsGoneAndTheCreateFormsStays() {
+        var shown = 0
+        var state by mutableStateOf(HouseholdUiState(loaded = true, message = HouseholdMessage.CreateFailed))
+        compose.setContent {
+            TallyTheme(false) { HouseholdScreen(state, noOpHouseholdActions().copy(onMessageShown = { shown++ })) }
+        }
+        compose.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
+        shown shouldBe 0
+        state = live.copy(message = HouseholdMessage.ManageFailed)
+        compose.waitForIdle()
+        shown shouldBe 0
+        compose.mainClock.advanceTimeBy(SNACKBAR_GONE_MS)
+        shown shouldBe 1
     }
 
     @Test

@@ -231,7 +231,14 @@ class HouseholdViewModel(
         }
     }
 
-    fun shared() = state.update { it.copy(shareCode = null) }
+    /** The screen is done with [what]: it is not handed to it again. */
+    fun used(what: OneOff) =
+        state.update {
+            when (what) {
+                OneOff.ShareCode -> it.copy(shareCode = null)
+                OneOff.Message -> it.copy(message = null, inviteLimitResetsAt = null)
+            }
+        }
 
     /** Opens the confirmation of a leave, remove, make owner or delete (wireframes 34 to 37); null cancels. */
     fun ask(what: ManageConfirm?) =
@@ -315,13 +322,16 @@ data class HouseholdUiState(
     val invitesFailed: Boolean = false,
     val busy: Boolean = false,
     val message: HouseholdMessage? = null,
-    /** A new invite's code for the screen to share, then [HouseholdViewModel.shared]. */
+    /** A new invite's code for the screen to share, then [HouseholdViewModel.used]. */
     val shareCode: String? = null,
     /** With [HouseholdMessage.InviteLimitReached]: when the invite window ends (epoch millis). */
     val inviteLimitResetsAt: Long? = null,
     /** The leave, remove, make owner or delete the user was asked to confirm. */
     val confirm: ManageConfirm? = null,
 )
+
+/** What the screen takes once: a new invite's code (the share sheet) and a message (the snackbar). */
+enum class OneOff { ShareCode, Message }
 
 /** A write of HH-04 to HH-06 behind a confirmation; [name] is the member's display name. */
 sealed interface ManageConfirm {
