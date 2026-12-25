@@ -9372,6 +9372,17 @@ risk_class = "B"
 depends_on = ["M2-224"]
 notes = "test_the_merge_base_still_catches_an_owner_flip_that_main_already_made passes no docs_merge, so merge_ready fetches from origin (--unshallow in a depth-1 checkout) and rewrites .git/FETCH_HEAD. Stub it; then `tasks.py validate` could join the tasks job's list. Found in M2-224. Tooling env"
 
+[[task]]
+id = "M2-224.4"
+title = "Tooling: run_parallel.py acts on a cancel at once, also when the signal lands just before it starts to wait"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-224.1"]
+notes = "Found by M2-260.1.2. test_run_parallel.py's test_a_cancelled_run_stops_its_commands_and_names_those_never_started failed once (SIGHUP, a machine under load): the first command ran its whole 60 s, the second was started and then stopped. The main thread waits in as_completed without a timeout, so a Python handler whose signal lands just before that wait runs only when a command ends. Fix: a wait that wakes (a timeout, or signal.set_wakeup_fd). A test that hits the window on purpose comes first. Tooling env"
+
 # slot 5
 
 [[task]]
