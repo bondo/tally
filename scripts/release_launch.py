@@ -9,12 +9,14 @@ FATAL EXCEPTION or native crash of the package (a crash of another package does 
 fails too, and the message then says what the device knows about it (M2-281, #1481: death_report). Once the tag shows, the process and logcat
 are watched SETTLE_S (5) more seconds, so a crash right after the first frame still fails it. The emulator keeps its default network and the
 stand-in project has no backend, so every server call fails and the sign-in screen must show anyway (F8). A launch stuck on Loading is a
-finding to report, not an assertion to change. Python standard library only; tests in test_release_launch.py use a fake adb.
+finding to report, not an assertion to change. A wait that runs out also names the title of a system dialog on the last readable screen
+("... isn't responding" says which app) and the log's `ANR in` lines (M2-281.1). Python standard library only; tests in test_release_launch.py use a fake adb.
 
 Usage: scripts/release_launch.py --apk path/to/signed.apk [--wait 60] [--serial S] [--adb adb]  (exit 1 and the cause on stderr)
 """
 
 import argparse
+import html
 import re
 import subprocess
 import sys
@@ -33,6 +35,8 @@ SYSTEM_TAGS = re.compile(r"\b[VDIWEF] (?:ActivityManager|ActivityTaskManager|Zyg
 DEATH_LINES = 12  # of the system log the last ones, of exit-info the first ones (it lists the newest first)
 LINE_CHARS = 300
 NO_PROCESS = "exit 1, no output"  # pidof's own answer, as _pidof words it
+DIALOG_TITLE_ID = "android:id/alertTitle"  # a system dialog, as "isn't responding", names what it is about here (M2-281.1)
+ANR = re.compile(r"\bE ActivityManager *: ANR in ")  # of any package: the dialog need not be about the app under test
 
 
 Runner = Callable[[list[str]], tuple[int, str]]
@@ -79,6 +83,13 @@ def tags_in(xml: str) -> list[str]:
     return seen
 
 
+def dialog_titles(xml: str) -> list[str]:
+    """The titles of the system dialogs in the hierarchy, each on one bounded line; no other text of the screen."""
+    nodes = [dict(re.findall(r'([\w-]+)="([^"]*)"', match.group(0))) for match in re.finditer(r"<node\b[^>]*>", xml)]
+    titles = [" ".join(html.unescape(n.get("text", "")).split())[:LINE_CHARS] for n in nodes if n.get("resource-id") == DIALOG_TITLE_ID]
+    return [title for title in titles if title]
+
+
 def dump_screen(adb: Adb) -> str | None:
     """The uiautomator hierarchy, or None when the dump failed (a transition can fail it): a failed dump says nothing about the screen."""
     rc, xml = adb.run("exec-out", "uiautomator", "dump", "/dev/tty")
@@ -114,11 +125,20 @@ def _crashed(package: str, lines: list[str]) -> LaunchError:
     return _failure(f"{package} crashed at launch (FATAL EXCEPTION or Fatal signal in logcat):", "\n".join(lines))
 
 
-def _check_crash(adb: Adb, package: str) -> None:
-    _, log = adb.shell("logcat", "-d")
+def _check_crash(adb: Adb, package: str) -> tuple[int, str]:
+    """Raises on a crash of the package in logcat; returns logcat's answer for the caller to read on."""
+    rc, log = adb.shell("logcat", "-d")
     crashed = crash_lines(log, package)
     if crashed:
         raise _crashed(package, crashed)
+    return rc, log
+
+
+def anr_section(rc: int, log: str) -> str:
+    """The log's `ANR in` lines, the latest ones (the log was cleared just before the start)."""
+    if rc != 0:
+        return _failed("ANR lines", rc, log)
+    return _section("ANR lines", [line for line in log.splitlines() if ANR.search(line)][-DEATH_LINES:], "none")
 
 
 def _pidof(adb: Adb, package: str) -> tuple[bool, str]:
@@ -200,6 +220,7 @@ def launch(
     deadline = clock() + wait
     seen: list[str] = []
     readable = False
+    titles: list[str] = []
     shown_at: float | None = None
     while shown_at is not None or clock() < deadline:
         alive, pidof = _pidof(adb, package)
@@ -225,14 +246,15 @@ def launch(
             if SIGN_IN_TAG in tags:
                 shown_at = clock()
                 continue
-            seen = tags
+            seen, titles = tags, dialog_titles(xml)
         sleep(1)
-    _check_crash(adb, package)
+    anr = anr_section(*_check_crash(adb, package))
     if not readable:
-        raise LaunchError(f"no sign-in screen within {wait} s: the uiautomator dump was unreadable every time (device not ready?)")
+        raise LaunchError(f"no sign-in screen within {wait} s: the uiautomator dump was unreadable every time (device not ready?)\n{anr}")
+    shown = "".join(f'; dialog title: "{title}"' for title in titles)
     raise LaunchError(
         f"no sign-in screen within {wait} s: no node tagged {SIGN_IN_TAG!r} (a wait for the sign-in screen that ends on Loading is a finding, #713); "
-        f"tags seen on the last screen: {', '.join(seen) or 'none'}"
+        f"tags seen on the last screen: {', '.join(seen) or 'none'}{shown}\n{anr}"
     )
 
 
