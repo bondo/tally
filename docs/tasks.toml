@@ -9708,12 +9708,12 @@ notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and t
 id = "M2-296"
 title = "Tooling: session_sweep.py plan accepts an approver of several PRs"
 milestone = "M2"
-status = "parked"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = []
-notes = "Parked until the owner picks it (plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. An approver row with two pr: tags makes plan refuse the whole archive run (8 of 54 handovers). For the role approver only, several pr: tags give a row with an empty pr column and the PRs in tasks or batch as agent_metrics.py allows. Tests first in scripts/test_session_sweep_plan.py: two tags on an approver pass, two on a reviewer or implementer still refuse, one row with a problem names only itself. Tooling env"
+notes = "Picked by the owner (comment 8060776413 on #1542; plan 7865240221 on #1088). Finding T8 of docs/reviews/tooling-review-1.md. An approver row with two pr: tags makes plan refuse the whole archive run (8 of 54 handovers). For the role approver only, several pr: tags give a row with an empty pr column and the PRs in tasks or batch as agent_metrics.py allows. Tests first in scripts/test_session_sweep_plan.py: two tags on an approver pass, two on a reviewer or implementer still refuse, one row with a problem names only itself. Tooling env"
 [[task]]
 id = "M2-266"
 title = "The messages on the Lists screen name the item and the list (#1341)"
