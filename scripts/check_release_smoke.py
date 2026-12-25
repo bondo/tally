@@ -1,7 +1,7 @@
 """Checks the release smoke build with R8 in CI (M1-33, best-practices checklist follow-up 7) and its launch on the emulator (M2-54).
 
   * the `release-smoke` job (ci.yml or ci-slow.yml, never both; M2-206): the parsed job equals one frozen mapping
-    (EXPECTED_JOB): it builds `:app:assembleRelease` with
+    (EXPECTED_JOB): unless the PR changes only documents (M2-278, scripts/ci_scope.py), it builds `:app:assembleRelease` with
     `-Ptally.allowStandInRelease=true` (no google-services.json in CI, so the demo-tally stand-in; M1-30), then checks that R8 wrote its
     mapping file and that the APK is unsigned. It then signs a copy under app/build/release-smoke with a throwaway key made in the job
     (keytool, a random password that stays in the environment; the build output stays unsigned), enables KVM and, in the emulator runner
@@ -53,36 +53,49 @@ SIGN_RUN = (
     "app/build/outputs/apk/release/*-release-unsigned.apk\n"
     '"$tools/apksigner" verify app/build/release-smoke/signed.apk\n'
 )
+# M2-278: the work skips only on the documents-only answer of the scope step; no answer does it.
+SKIP_IF = "steps.scope.outputs.documents != 'skip'"
+SCOPE_STEP = {
+    "name": "does this change need this job? (M2-278)",
+    "id": "scope",
+    "run": 'python3 -I scripts/ci_scope.py documents >> "$GITHUB_OUTPUT"',
+}
 EXPECTED_JOB = {
     "name": "release-smoke",
     "if": "github.event_name != 'pull_request' || github.event.pull_request.draft != true",
     "runs-on": "ubuntu-latest",
     "timeout-minutes": 45,
     "steps": [
-        {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"persist-credentials": False}},
-        {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": 21}},
-        {"uses": "gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb"},
+        {"uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "with": {"fetch-depth": 2, "persist-credentials": False}},
         # Any gradlew command needs the python pin (check_ci_hardening.py, #336): the build files run python3 Execs behind ordinary tasks.
         {"uses": "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", "with": {"python-version": "3.13"}},
         {"name": "PyYAML for the gate scripts (setup-python has none; M1-44)", "run": "pip install --require-hashes -r scripts/requirements-ci.txt"},
+        SCOPE_STEP,
+        {"uses": "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", "with": {"distribution": "temurin", "java-version": 21}, "if": SKIP_IF},
+        {"uses": "gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb", "if": SKIP_IF},
         {
+            "if": SKIP_IF,
             "name": "release build with R8 (demo-tally stand-in config, unsigned; the one build that may pass the stand-in flag, M1-33)",
             "run": "./gradlew -q --console=plain -Ptally.allowStandInRelease=true :app:assembleRelease",
         },
         {
+            "if": SKIP_IF,
             "name": "R8 ran (mapping file) and the build output is unsigned (it stays so)",
             "run": "test -s app/build/outputs/mapping/release/mapping.txt\nls app/build/outputs/apk/release/*-release-unsigned.apk\n",
         },
         {
+            "if": SKIP_IF,
             "name": "sign a copy with a throwaway key made here (no secret, nothing uploaded; M2-54)",
             "run": SIGN_RUN,
         },
         {
+            "if": SKIP_IF,
             "name": "enable KVM",
             "run": 'echo \'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\' | sudo tee /etc/udev/rules.d/99-kvm4all.rules\n'
             "sudo udevadm control --reload-rules\nsudo udevadm trigger --name-match=kvm\n",
         },
         {
+            "if": SKIP_IF,
             "name": "install and launch the signed copy on the emulator (the sign-in screen shows, no crash; M2-54)",
             "uses": "reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d",
             "with": {
