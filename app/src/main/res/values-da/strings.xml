@@ -184,6 +184,14 @@
         <item quantity="other">Udløber om %d dage</item>
     </plurals>
     <string name="household_revoke">Tilbagekald</string>
+    <plurals name="household_revoke_description">
+        <item quantity="one">Tilbagekald invitationslink, udløber om %d dag</item>
+        <item quantity="other">Tilbagekald invitationslink, udløber om %d dage</item>
+    </plurals>
+    <plurals name="household_revoke_description_numbered">
+        <item quantity="one">Tilbagekald invitationslink %2$d af %3$d, udløber om %1$d dag</item>
+        <item quantity="other">Tilbagekald invitationslink %2$d af %3$d, udløber om %1$d dage</item>
+    </plurals>
     <string name="household_invite">Inviter nogen</string>
     <string name="household_share_text">Bliv medlem af min husstand i Tally: %1$s</string>
     <string name="household_cancel">Annuller</string>

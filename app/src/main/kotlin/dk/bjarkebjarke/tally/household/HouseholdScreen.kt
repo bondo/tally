@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -346,7 +348,9 @@ private fun Invites(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        state.invites.forEach { invite -> InviteItem(invite, actions.onRevoke) }
+        state.invites.forEachIndexed { index, invite ->
+            InviteItem(invite, revokeDescription(invite.daysLeft, index + 1, state.invites.size), actions.onRevoke)
+        }
         Button(
             actions.onInvite,
             Modifier.fillMaxWidth().testTag(INVITE_BUTTON_TAG),
@@ -363,6 +367,7 @@ private fun Invites(
 @Composable
 private fun InviteItem(
     invite: InviteRow,
+    revokeDescription: String,
     onRevoke: (String) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -381,10 +386,27 @@ private fun InviteItem(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            TextButton({ onRevoke(invite.code) }) { Text(stringResource(R.string.household_revoke)) }
+            TextButton(
+                { onRevoke(invite.code) },
+                Modifier.semantics { contentDescription = revokeDescription },
+            ) { Text(stringResource(R.string.household_revoke)) }
         }
     }
 }
+
+/** What TalkBack reads on the Revoke button of the invite at [number] of [count] open ones. */
+@Composable
+@ReadOnlyComposable
+private fun revokeDescription(
+    daysLeft: Int,
+    number: Int,
+    count: Int,
+): String =
+    if (count == 1) {
+        pluralStringResource(R.plurals.household_revoke_description, daysLeft, daysLeft)
+    } else {
+        pluralStringResource(R.plurals.household_revoke_description_numbered, daysLeft, daysLeft, number, count)
+    }
 
 private fun NameError.text(): Int =
     when (this) {
