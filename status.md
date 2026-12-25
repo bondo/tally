@@ -813,7 +813,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224 | Tooling&#58; the &#96;tasks&#96; CI job runs its script tests four at a time (CI speed review, proposal 6) | done | M2-224.1, M2-224.2 | implementer |  |
 | M2-224.1 | Tooling&#58; scripts/hooks/run_parallel.py runs a list of commands side by side and fails when one d… | done | none | implementer |  |
 | M2-224.2 | Tooling&#58; the CI checks read the parallel runner's command list as one step per command | done | M2-224.1 | implementer |  |
-| M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | ready | M2-224 | implementer |  |
+| M2-224.3 | Tooling&#58; a test of scripts/test_merge_ready.py runs a real &#96;git fetch&#96; in the checkout | in progress | M2-224 | implementer | [#1541](https://github.com/bondo/tally/issues/1541) |
 | M2-285 | Tooling review 1&#58; fewer tokens, more reliability (docs) | done | none | process |  |
 | M2-295 | Tooling&#58; spawn_msg.py prints the three messages the orchestrator still writes by hand | parked | none | implementer |  |
 | M2-225 | Data&#58; an open list ends at AccessLost when the member is removed or the household is deleted, a… | done | M2-176 | implementer |  |
@@ -992,7 +992,7 @@ flowchart LR
     n26["M2-293 Tooling: one command shows which re… (parked)"]:::parked
     n27["M2-213 One general message at the next start … (in progress)"]:::progress
     n28["M2-294 Tooling: format the remaining Python … (parked)"]:::parked
-    n29["M2-224.3 Tooling: a test of scripts/test_merge_… (ready)"]:::ready
+    n29["M2-224.3 Tooling: a test of scripts/test_merge_… (in progress)"]:::progress
     n30["M2-295 Tooling: spawn_msg.py prints the thre… (parked)"]:::parked
     n31["M2-O5 Approve My order: the wireframes, th… (owner to-do)"]:::owner
     n32["M2-296 Tooling: session_sweep.py plan accepts… (parked)"]:::parked
