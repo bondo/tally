@@ -45,14 +45,17 @@ what data the app collects and is responsible for it. Questions go to the contac
   removed since, and when My order was first chosen. It does not say who chose it or who moved what. Everyone who can
   see the list can read it, and it is deleted with the list. If an older version of the app deletes the list, the order
   can stay behind; no user can read it then;
-- the history of each list, private lists too: each time you or someone else adds, renames, changes the years of, checks,
-  unchecks or removes an item, or renames the list, Tally stores the change in a log. It holds what was done, the item's
-  name, what was there before and after (so old names and removed items), when it was done, whether it was an Undo or Redo,
-  and the time of the newest change on the list that the phone had seen. Each person has their own log on a list. It holds
-  the account id of who made the changes, not their name, and when it was started. The history stays until the list is
-  deleted. In the app you cannot turn it off or delete a single line of it. It is used for Undo and Redo and for the log
-  of changes (section 3 says who can see it, section 7 what happens when someone goes). Changes made before the app kept
-  a history are not in it;
+- the history of each list, private lists too: each time you or someone else adds, renames, changes the years of,
+  checks, unchecks or removes an item, or renames the list, Tally stores the change in a log. It holds what was done,
+  the item's name, what was there before and after (so old names and removed items), when it was done, whether it was an
+  Undo or Redo, for a removed item whether the person who removed it had added it, and the time of the newest change on
+  the list that the phone had seen. Each person has their own log on a list. It holds the account id of who made the
+  changes, not their name, and when it was started. The history stays until the list is deleted. A deleted list is
+  hidden at once, but a long history takes days to delete, as Tally is opened; if someone else deletes a list that was
+  shared, the history from before the share stays until the person who made the list opens Tally. In the app you cannot
+  turn it off or delete a single line of it. It is used for Undo and Redo and for the log of changes (section 3 says who
+  can see it, section 7 what happens when someone goes). Changes made before the app kept a history are not in it, and
+  changes made in an older version of Tally can be missing;
 - which lists you pinned or archived: the random ids of those lists. No other user can read them, and they are deleted
   with your account. The id of a list that is deleted, or that you can no longer see, can stay there until then.
 
@@ -89,11 +92,14 @@ crash reports on, Google is also told when you use the app (section 5).
   email address. Members of your household can also read when you joined, the code of the invite you used and your
   random account id; the app does not show these.
 - **The history of a shared list:** every member of your household, also one who joins later, can read who changed what
-  since the list was last shared: what someone added, renamed (with the old name), checked, unchecked and removed, and so
-  also when they did it. The app shows this to them in the list's log of changes, with the person's name, the date and the
-  time. It also shows a name when your change and another person's change to the same thing collide. What other people did
-  before the list was last shared, only the person who made the list can read, back to when the list was made. While a list
-  is not shared, only the person who made it can see it and its history.
+  since the list was last shared: what someone added, renamed (with the old name), checked, unchecked and removed, which
+  years they changed, what they renamed the list to and from, whether they did it with Undo or Redo, and so also when
+  they did it. The app shows this to them in the list's log of changes, with the person's name, the date and the time.
+  It also shows a name when your change and another person's change to the same thing collide. What other people did
+  before the list was last shared, only the person who made the list can read, back to when the list was made. Members
+  can also read when each person's log was started and closed, also before the share, and the account id in it until it
+  is removed; the app does not show these. While a list is not shared, only the person who made it can see it; others
+  can then read no more than their own changes, and only until their account id is removed from them.
 - **Google** runs the services above on behalf of Tally (as a "processor"): it stores and processes email
   addresses, passwords and list data so the app can work. The app sends your data to no other service.
 - **GitHub Pages**, the web host of `tally.bjarkebjarke.dk`: invite links, the deletion page and this privacy text
@@ -148,17 +154,20 @@ Firebase. Tally uses the result only for this check.
 - If you are the owner of a household with other members, the app first asks you to hand over ownership. Nothing is
   deleted before that.
 - If you are the last member, the household is deleted too.
-- The history of the lists you created is deleted with them. A long history takes days to delete, because of the limits of
-  the service that stores it. Meanwhile the lists are hidden from everyone, the deletion goes on when you open Tally again
-  on a later day, and your account is deleted last.
-- What you did on other people's lists **stays in their history, without your name, also after you delete your account**,
-  until the list is deleted. The same happens when you leave the household, are removed, or a list stops being shared with
-  you. Your name is gone from the log at once. Your random account id is removed from it at the latest when someone who can
-  see the list next opens it, so on a list that nobody opens, it stays. If you join again, or the list is shared with you
-  again, before that has happened, it stays until you open the list yourself, or until you are gone again and someone else
-  opens it. Your earlier changes do not get your name back.
-- Without names, the changes of one former person are still tied to each other under a random number, and the log shows
-  about when that person went. When only one person has gone, the others know whose changes they were.
+- The history of the lists you created is deleted with them. A long history takes days to delete, because of the limits
+  of the service that stores it. Meanwhile the lists are hidden from everyone. The deletion only goes on when you open
+  Tally again on a later day; until it is finished, the rest of the history and your account are still stored. On the
+  last day you sign in once more, and then your account is deleted.
+- What you did on other people's lists **stays in their history, without your name, also after you delete your
+  account**, until the list is deleted. The same happens when you leave the household, are removed, or a list stops
+  being shared with you. Your name is gone from the log at once. When you delete your account in the app, the app
+  removes your random account id from the logs on the lists you can still see. Otherwise it is removed at the latest
+  when someone who can see the list next opens it, so on a list that nobody opens, it stays. If you join again, or the
+  list is shared with you again, before that has happened, it stays until you open the list yourself, or until you are
+  gone again and someone else opens it. Your earlier changes do not get your name back.
+- Without names, the changes of one former person are still tied to each other under a random number, and what is stored
+  also says when the account id was taken out; the app shows neither. When only one person has gone, the others know
+  whose changes they were.
 - Items you added to other people's lists stay in those lists, and your random account id is removed from them.
   If you had already left the household, were removed or the list stopped being shared with you, your random account
   id may stay on such an item until someone who can see the list next opens it; the app then removes it. Items do not hold

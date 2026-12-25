@@ -47,14 +47,18 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
   ting, også på ting, der siden er fjernet, og hvornår Min rækkefølge først blev valgt. Den siger ikke, hvem der valgte
   den, eller hvem der flyttede hvad. Alle, der kan se listen, kan læse den, og den slettes sammen med listen. Hvis en
   ældre version af appen sletter listen, kan rækkefølgen blive liggende; så kan ingen brugere læse den;
-- historikken for hver liste, også private lister: hver gang du eller en anden tilføjer, omdøber, ændrer årstal på, sætter
-  flueben ved, fjerner fluebenet ved eller fjerner en ting, eller omdøber listen, gemmer Tally ændringen i en log. Den
+- historikken for hver liste, også private lister: hver gang du eller en anden tilføjer, fjerner, omdøber eller ændrer
+  årstal på en ting, sætter eller fjerner et flueben eller omdøber listen, gemmer Tally ændringen i en log. Den
   indeholder, hvad der blev gjort, tingens navn, hvad der stod før og efter (altså også gamle navne og fjernede ting),
-  hvornår det blev gjort, om det var Fortryd eller Gentag, og tidspunktet for den nyeste ændring på listen, som telefonen
-  havde set. Hver person har sin egen log på en liste. Den indeholder konto-id'et på den, der lavede ændringerne, ikke
-  navnet, og hvornår den blev startet. Historikken gemmes, indtil listen slettes. I appen kan du hverken slå den fra eller
-  slette en enkelt linje i den. Den bruges til Fortryd og Gentag og til loggen over ændringer (afsnit 3 siger, hvem der kan
-  se den, afsnit 7 hvad der sker, når nogen forsvinder). Ændringer fra før appen gemte en historik er ikke med;
+  hvornår det blev gjort, om det var Fortryd eller Gentag, for en fjernet ting om den, der fjernede den, selv havde
+  tilføjet den, og tidspunktet for den nyeste ændring på listen, som telefonen havde set. Hver person har sin egen log
+  på en liste. Den indeholder konto-id'et på den, der lavede ændringerne, ikke navnet, og hvornår den blev startet.
+  Historikken gemmes, indtil listen slettes. En slettet liste skjules med det samme, men en lang historik tager flere
+  dage at slette, efterhånden som Tally åbnes; sletter en anden en liste, der har været delt, bliver historikken fra før
+  delingen, indtil den, der har lavet listen, åbner Tally. I appen kan du hverken slå den fra eller slette en enkelt
+  linje i den. Den bruges til Fortryd og Gentag og til loggen over ændringer (afsnit 3 siger, hvem der kan se den,
+  afsnit 7 hvad der sker, når nogen ikke længere er med). Ændringer fra før appen gemte en historik er ikke med, og
+  ændringer, der er lavet i en ældre version af Tally, kan mangle;
 - hvilke lister du har fastgjort eller arkiveret: de listers tilfældige id'er. Ingen andre brugere kan læse dem, og de slettes sammen med din
   konto. Id'et på en liste, der er slettet, eller som du ikke længere kan se, kan blive stående indtil da.
 
@@ -91,11 +95,14 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
   Medlemmer af din husstand kan også læse, hvornår du kom med, koden til den invitation, du brugte, og dit tilfældige konto-id; appen viser dem
   ikke.
 - **Historikken for en delt liste:** alle medlemmer af din husstand, også en, der kommer med senere, kan læse, hvem der
-  ændrede hvad, siden listen sidst blev delt: hvad nogen har tilføjet, omdøbt (med det gamle navn), sat flueben ved,
-  fjernet fluebenet ved og fjernet, og dermed også hvornår de gjorde det. Appen viser dem det i listens log over ændringer
-  med personens navn, dato og klokkeslæt. Den viser også et navn, når din ændring og en andens ændring af det samme støder
-  sammen. Det, andre gjorde, før listen sidst blev delt, kan kun den, der har lavet listen, læse, tilbage til da listen blev
-  lavet. Mens en liste ikke er delt, er det kun den, der har lavet den, der kan se listen og dens historik.
+  ændrede hvad, siden listen sidst blev delt: hvad nogen har tilføjet, fjernet og omdøbt (med det gamle navn), hvor de
+  har sat eller fjernet et flueben, hvilke årstal de har ændret, hvad de har omdøbt listen fra og til, om de gjorde det
+  med Fortryd eller Gentag, og dermed også hvornår de gjorde det. Appen viser dem det i listens log over ændringer med
+  personens navn, dato og klokkeslæt. Den viser også et navn, når din ændring og en andens ændring af det samme støder
+  sammen. Det, andre gjorde, før listen sidst blev delt, kan kun den, der har lavet listen, læse, tilbage til da listen
+  blev lavet. Medlemmer kan også læse, hvornår hver persons log blev startet og lukket, også før delingen, og
+  konto-id'et i den, indtil det fjernes; appen viser det ikke. Mens en liste ikke er delt, er det kun den, der har lavet
+  den, der kan se den; andre kan da højst læse deres egne ændringer, og kun indtil deres konto-id er fjernet fra dem.
 - **Google** driver tjenesterne ovenfor på vegne af Tally (som "databehandler"): Google gemmer og behandler
   e-mailadresser, adgangskoder og listedata, så appen kan fungere. Appen sender ikke dine data til andre tjenester.
 - **GitHub Pages**, der hoster `tally.bjarkebjarke.dk`: invitationslinks, siden til sletning og denne
@@ -149,17 +156,20 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - Er du ejer af en husstand med andre medlemmer, beder appen dig først om at overdrage ejerskabet. Intet bliver
   slettet, før det er sket.
 - Er du det sidste medlem, bliver husstanden også slettet.
-- Historikken for de lister, du har oprettet, slettes sammen med dem. En lang historik tager flere dage at slette på grund
-  af grænserne i den tjeneste, der gemmer den. Imens er listerne skjult for alle, sletningen fortsætter, når du åbner Tally
-  igen en senere dag, og din konto slettes til sidst.
-- Det, du har gjort på andres lister, **bliver i deres historik, uden dit navn, også efter at du har slettet din konto**,
-  indtil listen slettes. Det samme sker, når du forlader husstanden, bliver fjernet, eller en liste ikke længere er delt med
-  dig. Dit navn forsvinder fra loggen med det samme. Dit tilfældige konto-id fjernes fra den, senest når en, der kan se
-  listen, næste gang åbner den, så på en liste, ingen åbner, bliver det stående. Kommer du med igen, eller deles listen med
-  dig igen, før det er sket, bliver det stående, indtil du selv åbner listen, eller indtil du igen er væk og en anden åbner
-  den. Dine tidligere ændringer får ikke dit navn igen.
-- Uden navne hænger en tidligere persons ændringer stadig sammen under et tilfældigt nummer, og loggen viser cirka, hvornår
-  personen forsvandt. Er kun én person forsvundet, ved de andre, hvis ændringer det var.
+- Historikken for de lister, du har oprettet, slettes sammen med dem. En lang historik tager flere dage at slette på
+  grund af grænserne i den tjeneste, der gemmer den. Imens er listerne skjult for alle. Sletningen fortsætter kun, når
+  du åbner Tally igen en senere dag; indtil den er færdig, er resten af historikken og din konto stadig gemt. Den sidste
+  dag logger du ind én gang til, og så slettes din konto.
+- Det, du har gjort på andres lister, **bliver i deres historik, uden dit navn, også efter at du har slettet din
+  konto**, indtil listen slettes. Det samme sker, når du forlader husstanden, bliver fjernet, eller en liste ikke
+  længere er delt med dig. Dit navn forsvinder fra loggen med det samme. Når du sletter din konto i appen, fjerner appen
+  dit tilfældige konto-id fra loggene på de lister, du stadig kan se. Ellers fjernes det senest, når en, der kan se
+  listen, næste gang åbner den, så på en liste, ingen åbner, bliver det stående. Kommer du med igen, eller deles listen
+  med dig igen, før det er sket, bliver det stående, indtil du selv åbner listen, eller indtil du igen er væk og en
+  anden åbner den. Dine tidligere ændringer får ikke dit navn igen.
+- Uden navne hænger en tidligere persons ændringer stadig sammen under et tilfældigt nummer, og det gemte viser også,
+  hvornår konto-id'et blev fjernet; appen viser ingen af delene. Er der kun én, der ikke længere er med, ved de andre,
+  hvem der lavede ændringerne.
 - Ting, du har tilføjet til andres lister, bliver på listerne, men dit tilfældige konto-id fjernes fra dem.
   Hvis du allerede havde forladt husstanden, var blevet fjernet, eller listen ikke længere var delt med dig, kan dit
   tilfældige konto-id blive stående på en sådan ting, indtil en, der kan se listen, næste gang åbner den; så fjerner
