@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
 import dk.bjarkebjarke.tally.domain.list.ItemFields
 import dk.bjarkebjarke.tally.domain.list.ItemSave
+import dk.bjarkebjarke.tally.domain.list.ItemStep
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.ListChange
@@ -116,6 +117,18 @@ class LostAfterRestartEmulatorTest {
     fun editsTheRulesNoLongerTakeAreToldOf() =
         restarted(lost = true, FirebaseEmulator::loadShortItemNameRules) { listId, milk ->
             repeat(2) { assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields("$LONG$it"), false)) }
+        }
+
+    // trace: M3-04.4
+    @Test // as the edit itself: the record holds the time of the item before the Undo
+    fun anUndoOfASentEditTheRulesNoLongerTakeIsToldOf() =
+        restarted(lost = true, FirebaseEmulator::loadWritesDeniedRules) { listId, milk ->
+            session.histories.begin(checkNotNull(on.auth.uid), listId)
+            db.enableNetwork().await()
+            assertEquals(ItemSave.Saved, items.save(listId, milk, ItemFields("Oat milk"), false))
+            forgotten()
+            db.disableNetwork().await()
+            assertEquals("Oat milk", (items.steps.undo(listId) as ItemStep.Done).name)
         }
 
     @Test

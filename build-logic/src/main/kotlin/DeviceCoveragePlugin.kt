@@ -35,7 +35,8 @@ abstract class DeviceCoverageReport : JacocoReport() {
  * Only with -Ptally.deviceCoverage=true, which CI's ui job passes: without it the build is not
  * instrumented and gets no task and no JaCoCo dependency. The report merges the JVM tests with every *.ec under
  * build/outputs/code_coverage/, in any folder, and needs no connected run in its own build, so split emulator jobs
- * can hand their files to one joining job. Then `python3 -I scripts/coverage_impact.py --device` checks the floor.
+ * can hand their files to one joining job. Then `python3 -I scripts/coverage_impact.py --device` checks the floor; it
+ * wants the files of CI's two halves in code_coverage/data-1/ and data-2/ (M2-260.3).
  */
 class DeviceCoveragePlugin : Plugin<Project> {
     override fun apply(target: Project) {

@@ -214,6 +214,9 @@ STRICT_MODULES = [
     "test_min_version_check",
     "test_issue_forms",
     "test_release_build_gate",
+    "test_tasks_wiring",
+    "test_failing_tests",
+    "test_pages_deploy",
 ]
 
 

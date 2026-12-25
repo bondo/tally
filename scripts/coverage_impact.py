@@ -13,9 +13,9 @@ Figures (M2-149, issue 865): `python3 -I scripts/coverage_impact.py --figures`, 
 (`./gradlew koverXmlReport :core:domain:pitest`), prints one CSV row per FIGURE_REPORTS scope for docs/metrics/coverage.csv: the
 commit, line and branch counts, and PIT's detected and total mutants on core/domain. A missing or unusable report exits 2.
 
-Device (M2-149.1): `--device`, run at the repository root by CI's ui job, reads the JaCoCo report of :core:data's JVM and emulator
-tests together (tally.device.coverage), prints its CSV row (scope core/data+emulator) and exits 1 if line or branch coverage is below
-DEVICE_FLOOR. A report without the execution data of both kinds, or a missing or malformed report or floor, exits 2.
+Device (M2-149.1): `--device`, run at the repository root by CI's ui job (on the two halves of ui-part, M2-260), reads the JaCoCo report
+of :core:data's JVM and emulator tests together (tally.device.coverage), prints its CSV row (scope core/data+emulator) and exits 1 if
+line or branch coverage is below DEVICE_FLOOR. A report without the execution data of each, or a missing or malformed report or floor, exits 2.
 """
 
 import argparse
@@ -42,7 +42,11 @@ PIT_REPORT = "core/domain/build/reports/pitest/mutations.xml"
 # Not in FIGURE_REPORTS: it needs the emulator, so --figures cannot make it, and it is JaCoCo, so it does not compare with core/data.
 DEVICE_SCOPE = "core/data+emulator"
 DEVICE_REPORT = "core/data/build/reports/tally/device-coverage/report.xml"
-DEVICE_DATA = (("JVM tests", "unit_test_code_coverage", "*.exec"), ("emulator tests", "code_coverage", "*.ec"))
+DEVICE_DATA = (  # M2-260: the ui job downloads the two halves of the emulator tests into these folders
+    ("JVM tests", "unit_test_code_coverage", "*.exec"),
+    ("first half of the emulator tests", "code_coverage/data-1", "*.ec"),
+    ("second half of the emulator tests", "code_coverage/data-2", "*.ec"),
+)
 DEVICE_OUTPUTS = "core/data/build/outputs"
 DEVICE_FLOOR = "core/data/coverage-floor.properties"
 FLOOR_KEYS = ("coverageThreshold.line", "coverageThreshold.branch")
@@ -256,11 +260,11 @@ def device() -> tuple[str, list[str]]:
     commit, date = head()
     for kind, directory, pattern in DEVICE_DATA:
         if not any(f.stat().st_size for f in (Path(DEVICE_OUTPUTS) / directory).rglob(pattern)):
-            raise CoverageError(f"no execution data of the {kind} under {DEVICE_OUTPUTS}/{directory}: the report does not hold both")
+            raise CoverageError(f"no execution data of the {kind} under {DEVICE_OUTPUTS}/{directory}: the report does not hold it")
     counts = totals(DEVICE_REPORT)
-    # The files alone do not show what went into the report: one session is the JVM tests without the device.
-    if len(read_xml(DEVICE_REPORT, "report").findall("sessioninfo")) < 2:
-        raise CoverageError(f"{DEVICE_REPORT} holds fewer than one JaCoCo session of the JVM tests and one of the emulator tests")
+    # The files alone do not show what went into the report: two sessions are the JVM tests (one fork) and one half.
+    if len(read_xml(DEVICE_REPORT, "report").findall("sessioninfo")) < len(DEVICE_DATA):
+        raise CoverageError(f"{DEVICE_REPORT} holds fewer than one JaCoCo session of the JVM tests and one of each half of the emulator tests")
     try:
         floors = parse_floor(Path(DEVICE_FLOOR).read_text(encoding="utf-8"))
     except OSError as e:

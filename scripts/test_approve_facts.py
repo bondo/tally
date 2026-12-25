@@ -628,6 +628,12 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHE
             with self.subTest(line=line):
                 self.fails([FLOW_TEST, changed(BUILD, INTENTS), changed(CATALOG, ALIAS, line)])
 
+    # trace: M2-219.2
+    def test_a_catalog_alias_that_takes_over_an_existing_one_is_not_test_only(self):  # R4-01 of #1527: zxing-core, which the app ships
+        build = changed(BUILD, "+    testImplementation(libs.zxing.core)")
+        self.fails([UNIT_TEST, build, changed(CATALOG, '+zxing_core = { module = "a:b", version = "9" }')])
+        self.passes([UNIT_TEST, build, changed(CATALOG, '+zxing-core = { module = "a:b", version = "9" }')])
+
     def test_verification_metadata_beyond_added_checksums_is_not_test_only(self):
         for line in (
             '+         <trust group=".*" regex="true"/>',
@@ -693,6 +699,12 @@ class TestOnlyDependency(unittest.TestCase):  # owner decision 7804682580 (ORCHE
             with self.subTest(end=end):
                 hidden = changed(METADATA, "+      </component>" + end + '<trust group=".*" regex="true"/>')
                 self.fails([FLOW_TEST, changed(BUILD, INTENTS), hidden])
+
+    # trace: M2-219.2
+    def test_a_comment_mark_in_an_added_build_line_is_no_test_only_dependency(self):  # inside a block comment it would end or open one
+        for line in ("+    // */", "+    // /*", "+    testImplementation(libs.a) // */"):
+            with self.subTest(line=line):
+                self.fails([FLOW_TEST, changed(BUILD, INTENTS, line)])
 
     def test_a_deleted_test_a_resource_or_another_source_set_is_no_test_of_the_dependency(self):
         line = changed(BUILD, "+    testImplementation(libs.turbine)")
@@ -850,6 +862,16 @@ class LowRisk(unittest.TestCase):
                                           ("label and note", ("golden-update",), [note], "PASS")):
             with self.subTest(name):
                 self.assertEqual(fact(lr(lr_world(golden, labels=labels, state=state)), "2", "goldens")[0], want)
+
+    def test_a_golden_renamed_away_needs_the_label_and_the_note(self):  # trace: M2-300 (#899)
+        moved = [dict(entry("docs/screens/home.png"), status="renamed", previous_filename="app/src/test/screenshots/Home_light.png")]
+        note = {"id": 5, "author_association": "OWNER", "body": f"golden-update: #7 at {HEAD[:7]}, round 1: goldens intended"}
+        for name, labels, state, want in (("neither", (), [], "FAIL"), ("no label", (), [note], "FAIL"), ("no note", ("golden-update",), [], "FAIL"),
+                                          ("label and note", ("golden-update",), [note], "PASS")):
+            with self.subTest(name):
+                found = fact(lr(lr_world(moved, labels=labels, state=state)), "2", "goldens")
+                self.assertEqual(found[0], want)
+                self.assertNotIn("no golden changed", found[1])
 
     def test_a_golden_note_on_the_pr_counts(self):  # trace: M1-291 (#1027)
         golden = [entry("app/src/test/screenshots/A_en_light.png")]
