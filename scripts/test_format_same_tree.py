@@ -1,5 +1,6 @@
 """scripts/format_same_tree.py, the proof a formatting PR of M2-294 carries: the same syntax tree and comments, and nothing else changed.
 Run: python3 -I scripts/test_format_same_tree.py"""
+# trace: M2-294
 
 import contextlib
 import io
@@ -106,6 +107,8 @@ class SameTree(unittest.TestCase):
             "a changed comment": ("x = 1  # type: int\n", "x = 1  # type: str\n", "comments"),
             "swapped comments": ("# one\n# two\nx = 1\n", "# two\n# one\nx = 1\n", "comments"),
             "a comment moved to another statement": ("import os  # why\nimport re\n", "import os\nimport re  # why\n", "comments"),
+            "a module comment moved down a statement": ("# about a\nimport a\nimport b\n", "import a\n# about a\nimport b\n", "comments"),
+            "a comment moved down inside a function": ("def f():\n    # first\n    a()\n    b()\n", "def f():\n    a()\n    # first\n    b()\n", "comments"),
             "a reworded shebang": ("#!/bin/sh\nx = 1\n", "# !/bin/sh\nx = 1\n", "shebang"),
             "a shebang below the first line": ("#!/bin/sh\nx = 1\n", "\n#!/bin/sh\nx = 1\n", "shebang"),
             "a shebang with a carriage return": ("#!/bin/sh\nx = 1\n", "#!/bin/sh\r\nx = 1\n", "shebang"),
