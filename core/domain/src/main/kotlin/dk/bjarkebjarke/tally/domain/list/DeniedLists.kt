@@ -93,7 +93,7 @@ class DeniedLists<T : Any> {
     }
 
     /**
-     * [listId] is on the server, or its user is gone: what its denied create held, in the order made, given back
+     * [listId] is on the server, or nothing is known of it: what its denied create held, in the order made, given back
      * once; none once it is [lost] or [gone].
      */
     @Synchronized

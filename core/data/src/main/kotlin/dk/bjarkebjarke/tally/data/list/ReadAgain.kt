@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /** How often a refused change is read back in all, before it is told of as not saved. */
@@ -21,6 +22,9 @@ internal const val READ_TRIES = 5
 
 /** The wait before each further read: a client that just lost its connection first has to notice. */
 internal const val READ_AGAIN_MS = 1_000L
+
+/** How often a wait for the connection looks whether to go on: an instance a sign-out terminates tells nothing. */
+private const val LOOK_MS = 30_000L
 
 /**
  * [first], a read-back after a denial, and when it is not [answered] (no connection), the same [read] made again each
@@ -39,7 +43,9 @@ internal suspend fun <T> readAgain(
     var tries = 1
     while (last != null && !answered(last) && tries++ < READ_TRIES) {
         delay(READ_AGAIN_MS)
-        last = if (reached() && follows()) read().also { it.ended() } else null
+        var there: Boolean? = null
+        while (there == null && follows()) there = withTimeoutOrNull(LOOK_MS) { reached() }
+        last = if (there == true && follows()) read().also { it.ended() } else null
     }
     return last
 }
@@ -53,8 +59,7 @@ private suspend fun Task<*>.ended() =
 /**
  * The [read]-back after the denial of a write [uid] made on [db], for [then], on the main thread: its answer, or its
  * failure when it was not answered however often it was made again (M2-322, [readAgain]); null when there is nothing to
- * follow, as another user signed in or a sign-out came between. What waits for the connection when a sign-out
- * terminates [db] is never told.
+ * follow, as another user signed in or a sign-out came between.
  */
 internal fun <T> FirestoreSession.readBack(
     auth: FirebaseAuth,
@@ -63,16 +68,15 @@ internal fun <T> FirestoreSession.readBack(
     read: () -> Task<T>,
     then: (Task<T>?) -> Unit,
 ) {
-    val follows = { current(auth, uid, db) }
-    val answered = { task: Task<T> -> task.isSuccessful || task.exception.isDenial() }
+    val current = { current(auth, uid, db) }
     started(read).addOnCompleteListener { first ->
-        if (answered(first) || !follows()) {
-            then(first.takeIf { follows() })
+        if (first.answered() || !current()) {
+            then(first.takeIf { current() })
         } else {
             val last = TaskCompletionSource<Task<T>?>()
-            last.task.addOnCompleteListener { then(it.result.takeIf { follows() }) }
+            last.task.addOnCompleteListener { then(it.result.takeIf { current() }) }
             settling.launch {
-                last.setResult(readAgain(first, follows, answered, { reached(db, uid) }) { started(read) })
+                last.setResult(readAgain(first, current, { it.answered() }, { reached(db, uid) }) { started(read) })
             }
         }
     }

@@ -44,7 +44,7 @@ class ReadAgainTest {
             for (answer in listOf(Tasks.forResult("server"), failed(SecurityException()))) {
                 reads = 0
                 val start = currentTime
-                assertSame(answer, again { if (it < 3) offline else answer })
+                assertSame(answer, again { listOf(offline, Tasks.forCanceled(), answer)[it - 1] })
                 assertEquals(3 to 3 * READ_AGAIN_MS, reads to currentTime - start)
             }
         }
@@ -70,13 +70,6 @@ class ReadAgainTest {
             assertEquals(1 to false, reads to read.isCompleted)
             answer.setResult("server")
             assertEquals("server", read.await()?.result)
-        }
-
-    @Test
-    fun `a cancelled read is no answer`() =
-        runTest {
-            assertEquals("server", again { if (it == 1) Tasks.forCanceled() else Tasks.forResult("server") }?.result)
-            assertEquals(2, reads)
         }
 
     @Test

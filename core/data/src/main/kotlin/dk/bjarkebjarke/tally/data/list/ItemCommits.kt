@@ -424,16 +424,15 @@ internal class ItemCommits(
 }
 
 /**
- * Whether [read], made for [uid] on [db], says what the server holds. Not when another user signed in or a sign-out
- * came between (the instance of the read is no longer the session's), nor when the read failed otherwise than denied
- * (no connection).
+ * Whether [read], made for [uid] on [db], says what the server holds: it was [answered], and no other user signed in
+ * nor did a sign-out come between (the instance of the read is no longer the session's).
  */
 internal fun FirestoreSession.follows(
     read: Task<*>,
     auth: FirebaseAuth,
     uid: String,
     db: FirebaseFirestore,
-): Boolean = (read.isSuccessful || read.exception.isDenial()) && current(auth, uid, db)
+): Boolean = read.answered() && current(auth, uid, db)
 
 /** Whether [uid] is still signed in, on the same instance [db]: no sign-out came between. */
 internal fun FirestoreSession.current(
@@ -462,6 +461,9 @@ private inline fun queued(write: () -> Unit): Boolean =
     } catch (expected: IllegalStateException) {
         false
     }
+
+/** Whether the server answered [this] read, with a denial too; not when it failed otherwise (no connection). */
+internal fun Task<*>.answered() = isSuccessful || exception.isDenial()
 
 internal fun Exception?.isDenial() = this is FirebaseFirestoreException && code == Code.PERMISSION_DENIED
 

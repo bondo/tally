@@ -96,7 +96,7 @@ internal class ListCommits(
         val new = sent.change.kind != null
         session.readBack(auth, sent.uid, db, { readBack(db, sent.listId) }) { read ->
             if (read != null) {
-                val answered = read.isSuccessful || read.exception.isDenial()
+                val answered = read.answered()
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name, answered)
@@ -134,7 +134,7 @@ internal class ListCommits(
     }
 
     /**
-     * The denied create of [listId] is not followed, its user being gone: what it held is given back, for each to end
+     * The denied create of [listId] is not followed after a sign-out: what it held is given back, for each to end
      * its own way; not on a list deleted here before its first denial, which [DeniedLists] did not note.
      */
     private fun createNotFollowed(listId: String) =
