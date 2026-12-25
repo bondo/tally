@@ -7066,7 +7066,7 @@ assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-260.1.1"]
-notes = "Found by M2-260.1.1; needs ci-slow.yml (tooling env, release area). In job 160048024719 :app:minifyBenchmarkWithR8 ran for about 4 minutes beside the :app emulator tests on the same runner, and a green run prints no time per test of this part (scripts/ui_halves.py reads the data halves only). Most of the other test time is UI steps of the flow tests, each with its accessibility check, so shortening those would drop checks. MT1: minutes of the app part of ui-part, before and after, over several runs."
+notes = "Found by M2-260.1.1; needs ci-slow.yml (tooling env, release area). In job 160048024719 :app:minifyBenchmarkWithR8 ran for about 4 minutes beside the :app emulator tests on the same runner, and a green run prints no time per test of this part (scripts/ui_halves.py reads the data halves only). Most of the other test time is UI steps of the flow tests, each with its accessibility check, so shortening those would drop checks; :processdeath (162 s in 13 tests) was left, its time going on a fresh start and sign-in per test. MT1: minutes of the app part of ui-part, before and after, over several runs."
 
 [[task]]
 id = "M2-290"

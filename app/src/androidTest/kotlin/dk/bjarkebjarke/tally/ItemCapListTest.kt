@@ -55,7 +55,8 @@ import java.util.Date
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-// trace: M2-62 M2-260.1.1
+// trace: M2-62
+// trace: M2-260.1.1
 
 /**
  * M2-62 (M2.md section 7, F15; L2, L8, L12): a collection list of 2,000 items (the cap), seeded with the emulator's
@@ -184,7 +185,9 @@ class ItemCapListTest {
 
     /**
      * M2-260.1.1: every one of the items comes on screen, in L12's order, down to the last. It jumps a screenful at a
-     * time: performScrollToNode animates each screenful, which was most of this test's time.
+     * time: performScrollToNode animates each screenful, which was most of this test's time. The jumps use
+     * performSemanticsAction, since performScrollToIndex would run the accessibility checks at each one. The last
+     * [SCROLLED_ROWS] rows are then scrolled to as before, so the list's own scrolling is still exercised.
      */
     private fun scrollThroughEveryItem() {
         val list = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG)
@@ -195,8 +198,14 @@ class ItemCapListTest {
                 .fetchSemanticsNodes()
                 .map { row -> row.config[SemanticsProperties.Text].first().text }
         }
-        // The end of the list, so the last row lies clear of the Add item button for the tick.
-        jump(items.lastIndex)
+        jump(items.lastIndex - SCROLLED_ROWS)
+        val screenful =
+            list
+                .fetchSemanticsNode()
+                .size.height
+                .toFloat()
+        // More screenfuls than the rows left need: the list stops at its end, the last row clear of Add item.
+        repeat(SCROLLS) { list.performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, screenful) } }
     }
 
     private fun waitForText(text: String) {
@@ -329,6 +338,8 @@ class ItemCapListTest {
         const val LOAD_MS = 90_000L
         const val LOG_CHARS = 600
         const val DUMP_TEXTS = 14
+        const val SCROLLED_ROWS = 30
+        const val SCROLLS = 10
         const val STILL_READS = 5
         const val STILL_MS = 100L
         const val NEW = "One too many"
