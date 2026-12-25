@@ -327,7 +327,8 @@ items.
   "Collection" (draft for M4, M4-O2: also "Packing list", PACK-01.1; the fourth type, "Trip", creates nothing yet
   but opens "Start a trip", as the button on an open packing list does, TRIP-01.1), and opens empty. <!-- ac: LIST-02.1 M2 -->
 * Given I created a list, then its type cannot be changed afterwards (OQ-32). <!-- ac: LIST-02.2 M2 -->
-* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error. <!-- ac: LIST-02.3 M2 -->
+* Given the name is empty or only spaces, when I confirm, then no list is created and the field shows an error (draft for M4, M4-O2: with
+  "Trip" chosen, "Next" goes on without a name, and "Start a trip" asks for it, TRIP-01.5). <!-- ac: LIST-02.3 M2 -->
 * Given a name with spaces at the start or end, when I confirm, then they are removed. <!-- ac: LIST-02.4 M2 -->
 
 **LIST-03 Rename a list.** As a user who can see a list, I want to rename it, so that the name stays right.
