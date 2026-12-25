@@ -152,6 +152,7 @@ internal class ItemCommits(
                         creates.updateDenied(sent.listId, sent.number, change, sent) == UpdateDenial.Held
                 )
         if (held) {
+            sent.unsent = true
             sent.entry = session.queued?.queued(sent.listId, change.itemId, Wanted.by(change, sent.noted.was))
             sent.noted.answered(landed = false)
         }
@@ -357,11 +358,14 @@ internal class ItemCommits(
     /**
      * #1326, #1327: [backs], due later than the read-back of their create, given back once the list was read again, as
      * a newer app may have written it since. Planned on the item as read then, if still there, so a tick the server
-     * holds by now is neither sent nor told of; one that changed nothing on the item before is left out, as it would
-     * undo another phone's. When the read fails or takes over [CHECK_SECONDS] (no connection) the phone's copy of the
-     * list decides, as for any change made offline, and such a tick may be told of; with no copy, or on a list being
-     * deleted, they are sent, and the denial tells of the lost list. Till then they are in memory only, as while held:
-     * not shown, not queued, nor seen by a sign-out, but still in the record, as is [own], the entry of [by] if landed.
+     * holds by now is neither sent nor told of; one denied that changed nothing on the item before is left out, as it
+     * would undo another phone's. Not one held here and never sent ([hold]): only the item as read now may show that it
+     * is not needed, as an older tick of this phone may have landed since the item was found, so else it is sent, as
+     * any change made offline is ([GivenBack.sure], R1-04 of #1590). When the read fails or takes over [CHECK_SECONDS]
+     * (no connection) the phone's copy of the list decides, as for any change made offline, and such a tick may be told
+     * of; with no copy, or on a list being deleted, they are sent, and the denial tells of the lost list. Till then
+     * they are in memory only, as while held: not shown, not queued, nor seen by a sign-out, but still in the record,
+     * as is [own], the entry of [by] if landed.
      */
     private fun checkedBack(
         by: Sent,
@@ -370,11 +374,12 @@ internal class ItemCommits(
         own: String? = null,
     ) {
         val entries = backs.flatMap { it.changes }.map { (sent, _) -> sent.entry } + own
-        val due = CountedWrites.replayed(backs).map { (sent, _) -> sent }
+        val sure = backs.map { back -> back.sure(Sent::unsent) }
+        val due = CountedWrites.replayed(sure).map { (sent, _) -> sent }
         if (due.isEmpty() || !session.current(auth, by.uid, db)) return entries.forEach(session::followed)
         val readBack = seams.readBack ?: session::serverView
         val check = started { readBack(db, by.listId, by.batch.change.itemId) }
-        var now = backs
+        var now = sure
         Tasks
             .withTimeout(check, seams.checkSeconds, TimeUnit.SECONDS)
             .continueWithTask { read ->
@@ -464,6 +469,7 @@ internal class ItemCommits(
         val noted: Noted,
     ) {
         var entry: String? = null // in the session's record, once queued; a copy sent again gets its own
+        var unsent = false // held here instead ([hold]); not a copy sent again
     }
 }
 
