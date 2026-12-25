@@ -24,7 +24,7 @@ import kotlin.concurrent.thread
 class SlowLink(
     private val host: String,
     private val port: Int,
-    private val delayMs: Long,
+    @Volatile var delayMs: Long,
     private val framed: Boolean = false,
 ) : Closeable {
     private val server = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))

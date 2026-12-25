@@ -19,7 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-299 HH-06.8
+// trace: M2-299
 
 /**
  * M2-299 (#1306) against the Auth and Firestore emulators (`ui` job) with the project's rules: Bob's tablet keeps a
@@ -85,6 +85,19 @@ class RecheckLaggingListenerEmulatorTest {
             stale.assertStillThere()
         }
 
+    @Test
+    fun aRealRemovalIsStillToldOnASlowLinkWithAListenerOnTheUsersDoc() =
+        withBobsTablet { tablet, bob, home ->
+            listen(tablet, bob)
+            on.signIn("Ann")
+            on.removeMember(home, bob)
+            on.signIn("Bob")
+            tablet.link.delayMs = ROUND_TRIP_MS
+
+            val notices = SelfHealNotices(tablet.start, tablet.names, on.appScope)
+            assertTrue("${notices.startCheck()}", notices.startCheck() is HouseholdNotice.Removed)
+        }
+
     /** Bob a member of Ann's household, on his phone (the fixture's) and on a tablet whose link can lose messages. */
     private fun withBobsTablet(block: suspend (LinkedPhone, String, String) -> Unit) =
         on.emulatorTest {
@@ -114,13 +127,21 @@ class RecheckLaggingListenerEmulatorTest {
         bob: String,
         home: String,
     ): Stale {
+        listen(tablet, bob)
+        tablet.link.loseFromServer("documents/users/$bob")
+        return Stale(tablet, bob, home)
+    }
+
+    /** A listener on Bob's `users/{uid}`, as the app keeps one open, once the server has answered it. */
+    private suspend fun listen(
+        tablet: LinkedPhone,
+        bob: String,
+    ) {
         val heard = CompletableDeferred<Unit>()
         tablet.session.firestore().document("users/$bob").addSnapshotListener(MetadataChanges.INCLUDE) { doc, _ ->
             if (doc?.metadata?.isFromCache == false) heard.complete(Unit)
         }
         heard.await()
-        tablet.link.loseFromServer("documents/users/$bob")
-        return Stale(tablet, bob, home)
     }
 
     /** Ann deletes [home] and Bob says OK on his phone. */
@@ -136,5 +157,13 @@ class RecheckLaggingListenerEmulatorTest {
         val deleted = checkNotNull(phone.startCheck())
         assertTrue("$deleted", deleted is HouseholdNotice.HouseholdDeleted)
         phone.acknowledge(deleted)
+    }
+
+    private companion object {
+        /**
+         * The check reads within 5 s: the member doc and the household are two round trips, so a confirm that also
+         * commits (two more) does not fit, and one that only reads does, with over a second to spare.
+         */
+        const val ROUND_TRIP_MS = 1_300L
     }
 }
