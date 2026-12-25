@@ -13,6 +13,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.long
 import io.kotest.property.checkAll
+import java.time.Instant
 import kotlin.random.Random
 
 // trace: M3-11.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.5 SYNC-04.6
@@ -29,20 +30,20 @@ private fun rename(
 ) = Edit(ItemFields(from), ItemFields(to))
 
 /** The clock before anyone wrote: what a phone that has been offline from the start has seen. */
-private const val START = 1
+internal const val START = 1
 
-private fun World.name() = items[MILK]?.name ?: "(removed)"
+internal fun World.name() = items[MILK]?.name ?: "(removed)"
 
 /** Milk as my phone saw it at first, for a removal of mine and its Undo. */
 private val SEEN = World().values(MILK)
 private val REMOVAL = Remove(SEEN, mine = false)
 
 /** Taps Undo (or Redo) till the button is off: the name on the list after each tap, or why nothing was written. */
-private fun World.all(undo: Boolean = true): List<String> =
+internal fun World.all(undo: Boolean = true): List<String> =
     generateSequence { tap(undo) }.map { if (it is StepPlan.Write) name() else "$it" }.toList()
 
 /** A change by a phone of mine that has been offline from the start. */
-private fun World.offline(
+internal fun World.offline(
     change: HistoryChange,
     undoes: String? = null,
     redoes: String? = null,
@@ -670,7 +671,11 @@ class ConflictsTest :
                 val (last, stacks) = world.state() to world.stacks()
                 History.stacks(world.mine.shuffled(rnd), others = mapOf(ANNA to world.annas.shuffled(rnd))) shouldBe
                     stacks
+                val later = world.annas.lastOrNull()?.copy(id = "z", at = Instant.ofEpochMilli(99))
                 withClue("${world.mine} ${world.annas}") {
+                    // What she writes after all of mine changes no step.
+                    val more = mapOf(ANNA to world.annas + listOfNotNull(later))
+                    History.stacks(world.mine, others = more) shouldBe stacks
                     val names = world.all()
                     if (lost != null && last[MILK]?.fields?.name != lost) {
                         names shouldContain lost
