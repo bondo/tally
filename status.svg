@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3316" viewBox="0 0 880 3316" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 433/476; M3 Undo, redo and a log of changes 29/64; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 60/65; MO Owner backlog 21/35), 10 PRs waiting, 37 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3316" class="bg"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="3316" viewBox="0 0 880 3316" role="img" aria-labelledby="ti de"><title id="ti">Tally status</title><desc id="de">9 milestones (M0 Foundation and process 28/28; M0.5 Product design and guardrails 35/35; M1 Accounts and households 353/355; M2 Inventory lists 433/476; M3 Undo, redo and a log of changes 30/66; M4 Packing lists and trips 2/27; M5 Barcode scanning 0/0; M6 Release 60/65; MO Owner backlog 21/35), 9 PRs waiting, 37 blockers</desc><style>.bg{fill:#fff}.card{fill:#f6f8fa}rect.card{stroke:#d1d9e0}.tick{stroke:#1a7f37;fill:none;stroke-width:2}.fg{fill:#1f2328}.muted{fill:#59636e}.track{fill:#d1d9e0}.bar{fill:#0969da}.full{fill:#1a7f37}.ok{fill:#1a7f37}.info{fill:#0969da}.warn{fill:#9a6700}.bad{fill:#cf222e}.rule{stroke:#d1d9e0}text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.t{font-size:20px;font-weight:600}.s{font-size:12px}@media (prefers-color-scheme: dark){.bg{fill:#0d1117}.card{fill:#161b22}rect.card{stroke:#30363d}.tick{stroke:#3fb950}.fg{fill:#e6edf3}.muted{fill:#9198a1}.track{fill:#30363d}.bar{fill:#4493f8}.full{fill:#3fb950}.ok{fill:#3fb950}.info{fill:#4493f8}.warn{fill:#d29922}.bad{fill:#f85149}.rule{stroke:#30363d}}</style><rect width="880" height="3316" class="bg"/>
 <text x="24" y="36" class="fg t">Tally status</text>
-<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 14:54 UTC</text>
+<text x="856" y="36" class="muted" text-anchor="end" id="generated">updated 2026-12-25 15:09 UTC</text>
 <text x="24" y="56" class="muted s">Checked every 30 minutes; the picture is rewritten only when something changes. Open follow-ups: 10. Outside questions: 0.</text>
 <text x="24" y="90" class="fg h">Milestones</text>
 <line x1="24" y1="98" x2="856" y2="98" class="rule"/>
@@ -102,12 +102,12 @@
 <text x="60" y="912" class="muted">+31 more open tasks</text>
 <rect x="24" y="936" width="832" height="470" rx="6" class="card"/>
 <text x="40" y="960" class="fg h">M3 Undo, redo and a log of changes</text>
-<text x="840" y="960" class="fg" text-anchor="end">45%  29/64</text>
+<text x="840" y="960" class="fg" text-anchor="end">45%  30/66</text>
 <text x="40" y="978" class="muted s">Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.</text>
 <rect x="40" y="990" width="640" height="8" rx="3" class="track"/>
 <rect x="40" y="990" width="290" height="8" rx="3" class="bar"/>
 <polyline points="40,1018 43,1021 48,1014" class="tick mk-done"/>
-<text x="60" y="1022" class="ok">29 done</text>
+<text x="60" y="1022" class="ok">30 done</text>
 <polygon points="39,1038 44,1033 49,1038 44,1043" class="bad mk-owner"/>
 <text x="60" y="1042" class="bad">owner to-do</text>
 <text x="180" y="1042" class="fg h">M3-O5</text>
@@ -150,21 +150,21 @@
 <text x="180" y="1272" class="fg h">M3-10</text>
 <text x="262" y="1272" class="fg">Rules 3: the fuzz model covers the history, and compat-1 runs on a list with…</text>
 <text x="262" y="1286" class="muted s">waits on M3-09</text>
-<polygon points="39,1306 49,1306 44,1297" class="info mk-progress"/>
-<text x="60" y="1306" class="info">in progress #1534</text>
-<text x="180" y="1306" class="fg h">M3-11.1.1</text>
-<text x="262" y="1306" class="fg">Domain: a removal, a late Undo and a late Redo through a conflict</text>
+<circle cx="44" cy="1302" r="4.5" class="ok mk-ready"/>
+<text x="60" y="1306" class="ok">ready</text>
+<text x="180" y="1306" class="fg h">M3-11.1.…</text>
+<text x="262" y="1306" class="fg">Domain: an other version that an Undo showed only in part, and an Undo or Red…</text>
 <rect x="40" y="1318" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1326" class="warn">blocked</text>
-<text x="180" y="1326" class="fg h">M3-11.2</text>
-<text x="262" y="1326" class="fg">Domain: the several-phones simulation with undo and redo</text>
-<text x="262" y="1340" class="muted s">waits on M3-11.1.1</text>
+<text x="180" y="1326" class="fg h">M3-11.1.3</text>
+<text x="262" y="1326" class="fg">Domain: a late Undo and a late Redo through a conflict</text>
+<text x="262" y="1340" class="muted s">waits on M3-11.1.1.1</text>
 <rect x="40" y="1352" width="8" height="8" class="warn mk-blocked"/>
 <text x="60" y="1360" class="warn">blocked</text>
-<text x="180" y="1360" class="fg h">M3-12</text>
-<text x="262" y="1360" class="fg">Data: deleting a list clears its logs within a daily budget, sharing hides the…</text>
-<text x="262" y="1374" class="muted s">waits on M3-09</text>
-<text x="60" y="1394" class="muted">+23 more open tasks</text>
+<text x="180" y="1360" class="fg h">M3-11.2</text>
+<text x="262" y="1360" class="fg">Domain: the several-phones simulation with undo and redo</text>
+<text x="262" y="1374" class="muted s">waits on M3-11.1.3</text>
+<text x="60" y="1394" class="muted">+24 more open tasks</text>
 <rect x="24" y="1418" width="832" height="526" rx="6" class="card"/>
 <text x="40" y="1442" class="fg h">M4 Packing lists and trips</text>
 <text x="840" y="1442" class="fg" text-anchor="end">7%  2/27</text>
@@ -178,8 +178,8 @@
 <text x="180" y="1524" class="fg h">M4-02</text>
 <text x="262" y="1524" class="fg">Start gate: M3 is done and the review of the M4 plan is clean</text>
 <text x="262" y="1538" class="muted s">waits on all of M3</text>
-<rect x="40" y="1550" width="8" height="8" class="warn mk-blocked"/>
-<text x="60" y="1558" class="warn">blocked</text>
+<polygon points="39,1558 49,1558 44,1549" class="info mk-progress"/>
+<text x="60" y="1558" class="info">in progress #1586</text>
 <text x="180" y="1558" class="fg h">M4-03</text>
 <text x="262" y="1558" class="fg">Wireframes and flow for packing lists and trips (docs)</text>
 <text x="262" y="1572" class="muted s">waits on M4-02</text>
@@ -345,17 +345,17 @@
 <text x="856" y="2804" class="bad" text-anchor="end">CI failing</text>
 <text x="24" y="2826" class="fg h">#1496</text>
 <text x="80" y="2826" class="fg">M2-213: one general message at the next start when chang…</text>
-<text x="856" y="2826" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2848" class="fg h">#1534</text>
-<text x="80" y="2848" class="fg">M3-11.1.1: a removal through a conflict</text>
+<text x="856" y="2826" class="bad" text-anchor="end">CI failing</text>
+<text x="24" y="2848" class="fg h">#1575</text>
+<text x="80" y="2848" class="fg">M2-270.2: the start of a list&apos;s own order, and the list&apos;s…</text>
 <text x="856" y="2848" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2870" class="fg h">#1575</text>
-<text x="80" y="2870" class="fg">M2-270.2: the start of a list&apos;s own order, and the list&apos;s…</text>
+<text x="24" y="2870" class="fg h">#1577</text>
+<text x="80" y="2870" class="fg">M2-260.1.1: two slow waits of the app part of the ui jo…</text>
 <text x="856" y="2870" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2892" class="fg h">#1577</text>
-<text x="80" y="2892" class="fg">M2-260.1.1: two slow waits of the app part of the ui jo…</text>
+<text x="24" y="2892" class="fg h">#1579</text>
+<text x="80" y="2892" class="fg">M2-302: a failed processdeath launch names what was in …</text>
 <text x="856" y="2892" class="warn" text-anchor="end">CI pending</text>
-<text x="24" y="2914" class="muted">+2 more</text>
+<text x="24" y="2914" class="muted">+1 more</text>
 <text x="24" y="2948" class="fg h">BLOCKERS</text>
 <text x="856" y="2948" class="muted s" text-anchor="end">37 open</text>
 <line x1="24" y1="2956" x2="856" y2="2956" class="rule"/>
