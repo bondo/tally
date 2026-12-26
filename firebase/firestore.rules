@@ -736,8 +736,8 @@ service cloud.firestore {
 
     // Read the entries of a log that is not one's own open one (M3-08.1, M3.md H10), also a closed one: the
     // list's creator from its createdAt on, so all but those left behind under the id of a deleted list; a member
-    // from historyFrom on, which each share sets again from M3-09 on, so nothing from before it. Rules are not filters: a query
-    // must start there or later. With the log's document two calls for the creator, four for a member.
+    // from historyFrom on, which each share sets again from M3-09 on, so nothing from before it. Rules are not
+    // filters: a query must start there or later. With the log's document two calls for the creator, four for a member.
     function readsEntries(list) {
       let start = list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
       return resource.data.at >= start && followsList(list);
