@@ -95,6 +95,10 @@ class Checker(unittest.TestCase):
         skippable = f"if: always()\n        {PATH_STEP}"
         self.assertReported(self.added(workflow(job("a", BOTH, skippable, EXEC, GRADLE))), "before the first emulator step")
 
+    def test_setup_java_comes_before_the_emulators(self) -> None:
+        late = f"{SETUP}\n        with: {{ distribution: temurin, java-version: 25 }}"
+        self.assertReported(self.added(workflow(job("a", None, EXEC, late))), "before the first emulator step")
+
     def test_a_job_without_gradle_needs_only_the_new_jdk(self) -> None:
         self.assertEqual(self.added(workflow(job("a", "25", EXEC))), [])
         self.assertReported(self.added(workflow(job("a", BOTH, EXEC))), "java-version must be 25")
@@ -109,6 +113,9 @@ class Checker(unittest.TestCase):
             "run: npm test --silent\n        working-directory: firebase",
             "run: cd firebase && npm run renew-fuzz-cases",
             "run: npx firebase emulators:start",
+            "run: npm --prefix firebase test",
+            "run: npm -C firebase run renew-fuzz-cases",
+            "run: npm --prefix=firebase test",
             'uses: reactivecircus/android-emulator-runner@abc\n        with: { script: "firebase emulators:exec x" }',
         )
         for form in forms:
