@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.household.HouseholdMember
 import dk.bjarkebjarke.tally.domain.household.HouseholdState
+import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
@@ -40,7 +41,7 @@ class HouseholdListeningTest {
             FakeHouseholds(membership),
             details,
             FakeConnectivity(),
-            joins,
+            AppSignals(joins, UpdateRechecks()),
             PhoneState(SavedStateHandle(), session),
         )
     }

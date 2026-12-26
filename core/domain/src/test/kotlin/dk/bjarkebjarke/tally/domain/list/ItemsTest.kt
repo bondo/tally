@@ -50,6 +50,20 @@ class ItemsTest :
             }
         }
 
+        // trace: M2-270.5 ITEM-08.6
+        test("a tick and a Save keep an add unconfirmed, a delete drops it") {
+            runTest {
+                val items = FakeItems("me")
+                items.seed(list(itemCount = 1), listOf(item()), unconfirmed = setOf(item().id))
+                items.setHave("l1", item().id, true)
+                items.opened().unconfirmed shouldBe setOf(item().id)
+                items.save("l1", items.opened().items.single(), ItemFields("Aliens"), true)
+                items.opened().unconfirmed shouldBe setOf(item().id)
+                items.delete("l1", item().id)
+                items.opened().unconfirmed shouldBe emptySet()
+            }
+        }
+
         test("a list being deleted ends the open list") {
             runTest {
                 val items = FakeItems("me")

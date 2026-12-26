@@ -38,6 +38,10 @@ const softDelete = (more: Rest): Write[] => [
 ];
 const SHAPES: [string, (more: Rest) => Write[]][] = [
     ["transfer", transfer],
+    [
+        "transfer that empties createdBy",
+        (more) => transfer({ createdBy: { nullValue: null }, ...more }),
+    ], // trace: M2-346
     ["soft delete", softDelete],
 ];
 

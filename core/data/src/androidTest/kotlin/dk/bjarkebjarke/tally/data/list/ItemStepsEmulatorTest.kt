@@ -8,6 +8,7 @@ import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.domain.list.CountedWrites
@@ -60,6 +61,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
 // trace: M2-321 ITEM-06.3
+// trace: M2-321.1 ITEM-06.3
 // trace: M3-02
 // trace: M3-02.1
 // trace: M3-04
@@ -513,6 +515,97 @@ class ItemStepsEmulatorTest {
         }
     }
 
+    @Test
+    fun anUndoWhileATickIsHeldBehindItsRefusedAddLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
+        }
+
+    @Test // the add landed, and the list is read once more before the tick is sent again
+    fun anUndoWhileAHeldTickIsGivenBackLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            val (reading, read) = CompletableDeferred<Unit>() to TaskCompletionSource<Unit>()
+            onCheck = { read.task.also { reading.complete(Unit) } }
+            check.setResult(Unit)
+            withTimeout(WAIT_MS) { reading.await() }
+            assertEquals(ItemStep.ChangedSince(LONG), waits(read) { undo() })
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
+        }
+
+    @Test // the add had landed, so its check gives the tick back
+    fun anUndoWhileATickIsHeldBehindAnAddThatIsFoundLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            val ticked = "have" to JSONObject().put("booleanValue", true)
+            EmulatorRest.commitAsAdmin(
+                update("lists/$listId/items/$new", "name" to str(LONG), ticked, "createdBy" to str(uid)),
+                update("lists/$listId", "itemCount" to int(3), "haveCount" to int(1)),
+            )
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            steps(count = 4) // nothing is waited for any more
+            db.waitForPendingWrites().await()
+            assertEquals(listOf(LATER, false), listOf(stored(alien)["releaseYear"], stored(new)["have"]))
+            on.assertCountsEqualARecount(listId, 3, 0)
+        }
+
+    @Test
+    fun anUndoWhileATickIsHeldBehindAnAddThatIsLostLeavesTheStepBeforeIt() =
+        whileHeld { alien, new, check ->
+            list("itemCount" to int(CountedWrites.MAX_ITEMS)) // full: neither is sent again
+            assertEquals(ItemStep.ChangedSince(LONG), waits(check) { undo() })
+            assertEquals("Alien", (undo() as ItemStep.Done).name) // the next tap goes on
+            db.waitForPendingWrites().await()
+            assertEquals(1979L, stored(alien)["releaseYear"])
+            assertFalse(stored(new).exists())
+        }
+
+    @Test // the add is sent again with no connection, so nothing tells when the tick will be
+    fun aStepAfterAHeldTickIsUndoneAtOnceAndOneThatReplacesItEndsTheWait() {
+        checkSeconds = 1
+        whileHeld { _, new, check ->
+            db.disableNetwork().await()
+            check.setResult(Unit)
+            item(new)
+            items.setHave(listId, id, true)
+            assertEquals("Dune", (undo() as ItemStep.Done).name)
+            assertEquals(ItemStep.Failed, withTimeout(WAIT_MS) { undo() })
+            items.setHave(listId, new, false) // as the held one, which is not sent again then
+            db.enableNetwork().await()
+            steps(count = 6)
+            assertEquals(LONG, (undo() as ItemStep.Done).name)
+            assertEquals("Alien", (undo() as ItemStep.Done).name)
+            db.waitForPendingWrites().await()
+            assertEquals(true, stored(new)["have"])
+            on.assertCountsEqualARecount(listId, 3, 1)
+        }
+    }
+
+    /**
+     * I add [LONG], refused, change the year of "Alien", and untick the new item, held; [block] runs while the add is
+     * checked. The year lands, now and then with its answer lost as the stream ends with the refusal: the rules take it
+     * again then, as they would not a tick (R1-01 of #1693).
+     */
+    private fun whileHeld(
+        block: suspend Screen.(alien: String, new: String, check: TaskCompletionSource<Unit>) -> Unit,
+    ) {
+        var new = ""
+        whileChecked({ alien ->
+            db.disableNetwork().await()
+            new = add(LONG)
+            val opened = until { open -> open.items.any { it.id == alien && !it.have } }.items.first { it.id == alien }
+            assertEquals(ItemSave.Saved, items.save(listId, opened, ItemFields("Alien", LATER.toInt()), have = false))
+            items.setHave(listId, new, false)
+        }, { FirebaseEmulator.loadShortItemNameRules() }) { alien, check ->
+            db.waitForPendingWrites().await() // the last one is refused too
+            FirebaseEmulator.restoreProjectRules()
+            block(alien, new, check)
+        }
+    }
+
     /** I untick "Alien", then change "Dune" ([mine]), refused after [theirs]; [block] runs while that is checked. */
     private fun whileChecked(
         mine: suspend Screen.(alien: String) -> Unit = {
@@ -605,6 +698,8 @@ class ItemStepsEmulatorTest {
         }
 
     private companion object {
+        const val LONG = "Aliens, the director's cut" // a name only the stricter rules refuse
+        const val LATER = 1980L // the year I give "Alien", added with 1979
         const val WAIT_MS = 10_000L
         const val POLL_MS = 50L
         const val TAP_MS = 1_000L // a tap that does not wait is answered before

@@ -75,6 +75,18 @@ class InviteCapEmulatorTest {
             assertEquals(listOf(1L, Invites.countedInvite(opened)), window(home))
         }
 
+    // trace: M2-378 HH-02.4
+    @Test
+    fun anInviteTheRulesRefuseWithoutTheLimitBeingTheReasonIsRefused() =
+        fixture {
+            signIn("Ann")
+            val home = member(households.create("Home"))
+            // past the 1-hour expiry margin: the invite would expire more than the 7 days the rules take from now
+            val ahead = FirestoreHouseholds(session, auth, names) { System.currentTimeMillis() + 4 * SKEW_MS }
+            assertEquals(InviteResult.Refused, ahead.createInvite(home))
+            assertEquals(emptySet<String>(), invitesOf(home))
+        }
+
     @Test
     fun theWireSaysWhetherTheServerHoldsAnInviteWhichIsHowALostAnswerIsTold() =
         fixture {

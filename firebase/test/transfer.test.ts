@@ -3,6 +3,7 @@ import {
     initializeTestEnvironment,
     type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
+import firebase from "firebase/compat/app";
 import * as h from "./harness";
 
 // M1-53 (PLAN 3.1): Transfer ownership, one batch that updates the household's ownerUid and the
@@ -145,7 +146,7 @@ describe("Transfer ownership (one batch)", () => {
         await assertFails(transfer(bob.verified, { to: DAN, roles: { [BOB]: "member" } }));
     });
 
-    // P4: a transfer changes only ownerUid on the household and role on each member doc.
+    // P4: a transfer changes only ownerUid (and createdBy to null, below) on the household and role on each member doc.
     test.each<[string, Batch]>([
         ["role added to the household doc", { household: { role: "owner" } }],
         ["an unknown field added to the household doc", { household: { color: "red" } }],
@@ -163,6 +164,66 @@ describe("Transfer ownership (one batch)", () => {
     });
 });
 
+// M2-346 (R-02 of code review 3): the hand-over may also empty the household's createdBy, so the account id
+// of whoever made it does not stay on it after they left. No other value, and never without the hand-over.
+// trace: M2-346 HH-06.3
+describe("Transfer ownership that empties createdBy", () => {
+    const EMPTIES: Fields = { createdBy: null };
+
+    test.each<[string, unknown]>([
+        ["the owner", BOB],
+        ["a former member", DAN],
+        ["null", null],
+    ])(
+        "verified only: the owner's batch on a household created by %s",
+        async (_what, createdBy) => {
+            await seed({ [`households/${HOME}`]: { ...HOUSEHOLD, createdBy } });
+            await h.verifiedOnly(bob, (db) => transfer(db, { household: EMPTIES }));
+        },
+    );
+
+    test.each<[string, Fields]>([
+        ["the new owner's uid", { createdBy: CAROL }],
+        ["an empty text", { createdBy: "" }],
+        ["false", { createdBy: false }],
+        ["no value, the key removed", { createdBy: firebase.firestore.FieldValue.delete() }],
+        ["null, with the household name changed too", { ...EMPTIES, name: "Away" }],
+        ["null, with an unknown field added", { ...EMPTIES, color: "red" }],
+    ])("denied: the owner's batch with createdBy set to %s", async (_what, household) => {
+        await assertFails(transfer(bob.verified, { household }));
+    });
+
+    test("denied: an id put back on a household whose createdBy is null", async () => {
+        await seed({ [`households/${HOME}`]: { ...HOUSEHOLD, ...EMPTIES } });
+        await assertFails(transfer(bob.verified, { household: { createdBy: BOB } }));
+    });
+
+    // The checks of the hand-over stay: the owner's, in a live household, with both role updates.
+    test.each<[string, () => h.Db, Batch]>([
+        ["a plain member's full batch, to herself", () => carol.verified, {}],
+        ["a signed-in non-member's full batch", () => dan.verified, {}],
+        ["the owner's to a signed-in user who is no member", () => bob.verified, { to: DAN }],
+        ["the owner's without the role updates", () => bob.verified, { roles: {} }],
+        ["the owner's under a tombstone", () => bob.verified, { hid: TOMB }],
+    ])("denied: %s", async (_what, db, b) => {
+        const roles = b.to === DAN ? { [BOB]: "member" } : b.roles;
+        await assertFails(transfer(db(), { ...b, roles, household: EMPTIES }));
+    });
+
+    test.each<[string, () => h.Db]>([
+        ["the owner", () => bob.verified],
+        ["a plain member", () => carol.verified],
+        ["a signed-in non-member", () => dan.verified],
+    ])("denied: createdBy emptied without the hand-over, by %s", async (_what, db) => {
+        await assertFails(db().doc(`households/${HOME}`).update(EMPTIES));
+    });
+
+    test("denied: createdBy emptied by the new owner, after a hand-over that kept it", async () => {
+        await transfer(bob.verified);
+        await assertFails(carol.verified.doc(`households/${HOME}`).update(EMPTIES));
+    });
+});
+
 // Each caller check, LIVE and the type of ownerUid on its own, in worlds the app never makes: a
 // member's cached role is already owner while ownerUid is still bob, so the role checks pass and
 // only the named check can deny.
@@ -177,6 +238,16 @@ describe("Transfer ownership: each check on its own", () => {
             "LIVE of the household update: the owner's, under a tombstone",
             () => bob.verified,
             { hid: TOMB, roles: {} },
+        ],
+        [
+            "O(uid) with createdBy emptied too (M2-346): a plain member's, to herself",
+            () => carol.verified,
+            { to: CAROL, roles: {}, household: { createdBy: null } },
+        ],
+        [
+            "LIVE with createdBy emptied too (M2-346): the owner's, under a tombstone",
+            () => bob.verified,
+            { hid: TOMB, roles: {}, household: { createdBy: null } },
         ],
         [
             "O(uid) of the role update: a plain member's, the owner's role back to owner",

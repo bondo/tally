@@ -61,3 +61,14 @@ assignee = "implementer"
 risk = "high"
 depends_on = ["MO-O16"]
 notes = "From owner decision 7488933223 on #663. Release area: second reviewer. Settings only, no app code change: the certificate Play signs installs with, deployment_cert.der of the quantum-ready app signing key (SHA-1 10:81:0D:F1:EB:36:CA:2F:07:2A:BD:B1:40:A0:D2:FF:8D:4D:FA:C7), was not registered as an Android OAuth client; only the key's two hybrid certificates were (7520780779), so Google's token server refused the sign-in with UNREGISTERED_ON_API_CONSOLE (#695 comments 7520167082, 7520218415, 7520357827); adding it in Firebase fixed it (7520425390). R8 was ruled out first (PR 694: the release build keeps every class and member on the path, and the dex catches the three exception types separately). The refusal reached the app as a silent cancel because credentials-play-services-auth 1.6.0 turns any RESULT_CANCELED from Google's sign-in activity into GetCredentialCancellationException before it reads the returned Status. PR 694 adds the README note: register every certificate in the key's Download certificates zip, and how to read the one an install carries; and (R1-02) site/.well-known/assetlinks.json lists the deployment certificate's SHA-256 first, so App Links verify on Play installs"
+
+[[task]]
+id = "MO-O11"
+title = "Create the app in Play Console with Play App Signing on; upload the first AAB by hand to the internal track"
+milestone = "MO"
+status = "done"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M6-O5", "MO-O10", "M6-03"]
+issue = 650
+notes = "Owner decision 7436548042. Google requires the first bundle of a new app to be uploaded in Play Console by hand before the API can upload. Steps: run the play-internal workflow by hand (Actions, workflow_dispatch on main, M6-03) to get the AAB signed with the upload key as a one-day artifact (Play refuses unsigned bundles); create the app Tally in Play Console; create an internal testing release with Play App Signing on and the key Google generates (do not upload the GitHub key or the upload key as the app signing key); upload the AAB (its package dk.bjarkebjarke.tally is fixed from then on); add the owner's own Google account to the internal testers. Rolling the release out needs the declarations of MO-O14. A tester other than the owner is the first external tester (the PLAN section 7 gate applies). was M6-O7 (7453732821)"

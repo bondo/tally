@@ -114,7 +114,7 @@ internal class FirestoreItemSteps(
 
     /**
      * One step, planned again when a write of mine, or the denial of one, came while the copy was read. It waits for a
-     * denied write being checked while that can change which step is next, some 3 s at most each time (M2-321).
+     * denied write being checked or held while that can change which step is next, some 3 s at most each time (M2-321).
      */
     private suspend fun tap(
         listId: String,
@@ -191,7 +191,7 @@ internal class FirestoreItemSteps(
     }
 }
 
-/** Waits till every write is settled and the step of [tap] is known; false when a check takes too long for that. */
+/** Waits till every write is settled and the step of [tap] is known; false when that takes too long. */
 private suspend fun OpenHistory.ready(
     tap: StepTap,
     limit: Long,
