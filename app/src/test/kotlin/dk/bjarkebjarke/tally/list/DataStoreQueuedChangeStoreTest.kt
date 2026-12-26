@@ -22,6 +22,7 @@ import java.io.IOException
 import java.time.Instant
 
 // trace: M2-213
+// trace: M2-213.4.1
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DataStoreQueuedChangeStoreTest {
@@ -42,7 +43,7 @@ class DataStoreQueuedChangeStoreTest {
             Wanted(there = false),
             Wanted(have = true),
             Wanted(have = false, was = Instant.ofEpochSecond(9, 1)),
-        ).mapIndexed { n, wanted -> QueuedChange("run/$n", "l$n", "i$n".takeIf { n > 0 }, wanted) }
+        ).mapIndexed { n, wanted -> QueuedChange("run/$n", "l$n", "i$n".takeIf { n > 0 }, wanted, refused = n == 1) }
 
     @Test
     fun everyKindOfChangeSurvivesARestart() =
@@ -64,6 +65,8 @@ class DataStoreQueuedChangeStoreTest {
             val key = stringPreferencesKey("queued")
             file.edit { it[key] = "a line of another app version\n${it[key]}\n- - - true - -\n1 l i true - soon" }
             store.all() shouldBe changes
+            file.edit { it[key] = "1 l i true - -" } // written before a change could be refused (M2-213.4.1)
+            store.all() shouldBe listOf(QueuedChange("1", "l", "i", Wanted()))
         }
 
     @Test

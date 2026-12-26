@@ -8752,8 +8752,30 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
+depends_on = ["M2-213", "M2-128.4.2", "M2-213.4.1", "M2-213.4.2", "MO-O36"]
+notes = "area:sync-merge. The domain and app half is M2-213.4.1, done; left here, for size: the data part and the emulator tests, a patch of which, compiled but not run, is in a comment on the PR of M2-213.4.1. S1-01 of #1428, split from M2-213 for size: a change refused while the process lives leaves the record as its denial is emitted, so when the process ends before the home or the open list showed the message (the phone reconnects in the background, or no screen collects the denials) nothing tells of it. Data: each ItemDenial carries what to forget once its message was shown, outside its equality, as tests compare denials: the entry of the change; for a lost add all of its item, for a lost new list all of the list (the two dropped calls); in giveBack on a read-only list the entries it was given. What is dropped or sent again is forgotten at once, as now. Decide too on the Save that ItemCommits never sent, told of as refused (toldAsRefused in FirestoreItems): it has no entry, so a message of it never shown stays untold; note one or accept it. Emulator test besides those below: a refused rename not shown is told of though a tick on its list landed after it. Tests tag SYNC-02.6 and SYNC-02.7; split it if it passes the size rule. Emulator tests: the record keeps a refused edit, add with its tick, rename and new list until shown, then is empty; the tests of LostAfterRestartEmulatorTest that expect it empty after a denial mark the message shown first"
+
+[[task]]
+id = "M2-213.4.1"
+title = "Domain and app half of M2-213.4: a denial carries what forgets it, run once its message was shown to its end"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
 depends_on = ["M2-213", "M2-128.4.2"]
-notes = "area:sync-merge. S1-01 of #1428, split from M2-213 for size: a change refused while the process lives leaves the record as its denial is emitted, so when the process ends before the home or the open list showed the message (the phone reconnects in the background, or no screen collects the denials) nothing tells of it. Data: each ItemDenial carries what to forget once its message was shown, outside its equality, as tests compare denials: the entry of the change; for a lost add all of its item, for a lost new list all of the list (the two dropped calls); in giveBack on a read-only list the entries it was given. What is dropped or sent again is forgotten at once, as now. App: LostElsewhere and the notice of the open list keep these with the message and run them when it is over (onOver, dismissNotice), hand them on in close(), and run none when a sign-out or another open cuts it off; a denial that needs no message as its list's loss is already told of joins that message, or is forgotten if that was shown. LostAfterRestart then tells of the rest at the next process start. A change made after a refused one, still kept, must not inherit its have or was (Wanted.after), or its landing reads as a loss told twice: domain test. M2-213 checks again at each home and each time the app comes to the front, so a message not shown to its end is told again in the same process. To do here: a check that started offline with nothing left to send ends after its five tries, so a phone that gets its network later, with the app in front all the time, is told only when the app next comes to the front; let LostAfterRestart.run wait for the network instead, with a domain test. Tests tag SYNC-02.6 and SYNC-02.7; split it if it passes the size rule. Mend the KDoc of QueuedRecord (accepted: a loss whose message was never shown). Emulator tests: the record keeps a refused edit, add with its tick, rename and new list until shown, then is empty; the tests of LostAfterRestartEmulatorTest that expect it empty after a denial mark the message shown first"
+notes = "area:sync-merge. QueuedRecord.refused, ItemDenial.onShown, the messages of the home and the open list, and LostAfterRestart waiting for the network. No denial carries anything to forget before the data half, M2-213.4, whose emulator tests are the integration level of this row too: tag them M2-213.4.1"
+
+[[task]]
+id = "M2-213.4.2"
+title = "Privacy text: the record also keeps a refused change until its message was shown (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-213.4.1"]
+notes = "Docs only. docs/privacy section 2 (en and da) says that the record keeps only the latest change of each list or item. From M2-213.4 a refused change stays beside a later one, marked as refused, until the user was told of it: say so before that ships, as a draft awaiting the owner's approval (MO-O36)"
 
 [[task]]
 id = "M2-203"
@@ -10349,6 +10371,16 @@ depends_on = ["M2-270.1"]
 notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and texts are approved before they are built): wireframes 72 to 86, flow.md 5.3 and the rows on a move in 5.1, story ITEM-08 and the changed ITEM-05, and the words on My order in docs/privacy section 2, en and da. The PR that records the approval dates the privacy words in the header and footer of both files; M2-270.8 takes the draft marks away. The two choices about Undo and where items can be moved are answered: 8046638875. Owner answer: comment 8062555976 on #1542, approved"
 
 # slot 6
+
+[[task]]
+id = "MO-O36"
+title = "Approve the privacy text on refused changes the phone keeps until they are told of (en, da)"
+milestone = "MO"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = ["M2-213.4.2"]
+notes = "Section 2 of docs/privacy, the words M2-213.4.2 adds on the record the phone keeps: a refused change stays in it, beside a later one, until the user was told of it; or say what to change. In before the first build that does so, so M2-213.4 waits for this. The PR that records the approval dates it in the header and footer of both files"
 
 [[task]]
 id = "M2-296"

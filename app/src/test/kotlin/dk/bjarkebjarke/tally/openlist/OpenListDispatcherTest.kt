@@ -13,6 +13,7 @@ import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeCurrentMembership
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItems
@@ -224,7 +225,8 @@ class OpenListDispatcherTest {
         runTest {
             // trace: M2-213 SYNC-02.7
             val store = FakeQueuedChangeStore().apply { changes = listOf(QueuedChange("old/1", "l", "i", Wanted())) }
-            val lost = LostAfterRestart(QueuedRecord(store, backgroundScope), FakeServerCopy()).also { it.run() }
+            val record = QueuedRecord(store, backgroundScope)
+            val lost = LostAfterRestart(record, FakeServerCopy(), FakeConnectivity()).also { it.run() }
             val pins = FakePinnedLists().apply { ids = setOf("l1") } // shows that the model got these pins
             val model =
                 OpenListViewModel(
