@@ -32,19 +32,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.PasswordTextField
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.TooManyAttemptsCard
 import dk.bjarkebjarke.tally.domain.NameError
-import dk.bjarkebjarke.tally.submitOnDone
+import dk.bjarkebjarke.tally.passwordSubmitOnDone
 
 const val CREATE_ACCOUNT_BUTTON_TAG = "create_account_button"
 
@@ -156,20 +155,30 @@ private fun Fields(
             KeyboardActions.Default,
             Modifier.testTag(CREATE_ACCOUNT_EMAIL_TAG),
         )
-        Field(
-            state.password,
-            edits.onPassword,
-            R.string.auth_password,
-            if (state.passwordTooShort) R.string.create_account_password_short else null,
-            null,
-            KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            submitOnDone(state.canCreate(), edits.onCreate),
-            Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG),
-            if (state.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            visibilityToggle(state.passwordVisible, edits.onTogglePassword),
-        )
+        PasswordRow(state, edits)
         ErrorLine(state.error)
     }
+}
+
+/** The password field with its show/hide button and, when too short, the error line under it. */
+@Composable
+private fun PasswordRow(
+    state: CreateAccountUiState,
+    edits: CreateAccountEdits,
+) {
+    val error = if (state.passwordTooShort) stringResource(R.string.create_account_password_short) else null
+    PasswordTextField(
+        state.password,
+        edits.onPassword,
+        state.passwordVisible,
+        ImeAction.Done,
+        Modifier.testTag(CREATE_ACCOUNT_PASSWORD_TAG).semantics { error?.let { error(it) } },
+        label = { Text(stringResource(R.string.auth_password)) },
+        trailingIcon = visibilityToggle(state.passwordVisible, edits.onTogglePassword),
+        supportingText = error?.let { { Text(it) } },
+        isError = error != null,
+        onKeyboardAction = passwordSubmitOnDone(state.canCreate(), edits.onCreate),
+    )
 }
 
 private fun CreateAccountUiState.canCreate() = !busy && error != CreateAccountError.TooManyAttempts
@@ -215,8 +224,6 @@ private fun Field(
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
-    transformation: VisualTransformation = VisualTransformation.None,
-    trailing: (@Composable () -> Unit)? = null,
 ) {
     val supporting = error ?: note
     val errorText = error?.let { stringResource(it) }
@@ -226,11 +233,9 @@ private fun Field(
         onChange,
         modifier.fillMaxWidth().semantics { errorText?.let { error(it) } },
         label = { Text(stringResource(label)) },
-        trailingIcon = trailing,
         supportingText = supporting?.let { { Text(stringResource(it)) } },
         isError = error != null,
         singleLine = true,
-        visualTransformation = transformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
     )
