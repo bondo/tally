@@ -23,7 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * With no doc the account can be one that was deleted on another phone, and a name saved now would put a users doc back
  * that nobody can sign in to delete. So Firebase is asked about the account first ([reload]), which signs the phone out
- * when it is gone (M2-315). The deletion takes the doc before the account (PLAN 3.1), so it is asked once more after
+ * when it is gone (M2-315.1). The deletion takes the doc before the account (PLAN 3.1), so it is asked once more after
  * [ASK_AGAIN_MS]. With no answer the gate goes on with no name.
  */
 class FirestoreNameState internal constructor(

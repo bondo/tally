@@ -19,10 +19,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-315 AUTH-04.1
+// trace: M2-315.1 AUTH-04.1
 
 /**
- * M2-315 (review H-04 on #1207) against the Auth and Firestore emulators (`ui` job): an account deleted on the phone
+ * M2-315.1 (review H-04 on #1207) against the Auth and Firestore emulators (`ui` job): an account deleted on the phone
  * while a tablet is signed in to it. The name gate must not ask the tablet's user for a name, which would store a new
  * users doc for an account nobody can sign in to: the tablet is signed out instead.
  */
