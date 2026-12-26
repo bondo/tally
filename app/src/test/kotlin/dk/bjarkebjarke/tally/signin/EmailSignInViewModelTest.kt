@@ -203,6 +203,16 @@ class EmailSignInViewModelTest {
         viewModel.uiState.value shouldBe EmailSignInUiState()
     }
 
+    /** M2-367: a form that was left starts afresh, also after a code step that ended and was not seen. */
+    @Test
+    fun aCodeStepThatEndedIsNotSaidOnAFormThatWasLeft() {
+        val viewModel = viewModel()
+        viewModel.codeStepEnded()
+        viewModel.screenLeft()
+        viewModel.opened()
+        viewModel.uiState.value shouldBe EmailSignInUiState()
+    }
+
     @Test
     fun aFailedSignInKeepsWhatWasTyped() {
         authentication.signInAnswer = PasswordAnswer.Refused
