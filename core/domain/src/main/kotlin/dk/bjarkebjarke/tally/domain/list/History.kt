@@ -64,7 +64,7 @@ data class HistoryEntry(
  * row the first, as only that one counts): the next step reverses that one, so a Redo puts back only what the Undo
  * really took. An edit in conflict has two steps, and the next Undo or Redo names the [half] too (M3.md H5); the Undo
  * of [ConflictHalf.Other] shows what [by] wrote, as far as their logs are there. A removal in conflict has only that
- * step, or two of it, for the name and the check, once an early Undo brought the item back. [reverses]: what the next
+ * step, or two of it, for the name and the check, once an Undo brought the item back. [reverses]: what the next
  * step reverses when that is not [last]'s change. [first]: the change in conflict, or its last Redo as a whole;
  * null when [last] wrote the whole item and no conflict is found.
  */
@@ -127,8 +127,7 @@ object History {
      * on to its last Redo as a whole; null when nobody has looked: then no conflict is found, not with my other
      * phone either, but one that an Undo of mine has shown. What an edit of mine replaced unseen is a step above it,
      * and below that one the step to the value from before both; for a removal it is its own step (H5). For
-     * M3-11.1.1.2: what an Undo of a removal showed only in part. For M3-11.1.3: what a late Undo or Redo of mine
-     * replaced.
+     * M3-11.1.3: what a late Undo or Redo of mine replaced.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,

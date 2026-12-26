@@ -263,6 +263,31 @@ class PartlyShownConflictsTest :
                 "-",
             ),
             TapCase(
+                "H4: the same, but she changed her version before that one lands: Redo still removes the item",
+                "Anna Milk>Milk/1979; Anna Milk/1979>Milk/1985; 1 Milk>-; 4 ->Milk/1985 U4 Other; " +
+                    "Anna Milk/1985>Milk/1979; 1 ->Milk U4",
+                "Milk",
+                "-",
+            ),
+            TapCase(
+                "H2: two phones undo the removal, the second after I had renamed the item: Redo brings that name",
+                "Anna Milk>Milk/1985; 1 Milk>-; 1 ->Milk U3; 1 Milk>Rye/1980; 3 ->Milk U3; 1 Rye/1980>Milk U5",
+                "Milk/1985",
+                "Rye/1980",
+            ),
+            TapCase(
+                "H5: my other phone redoes the removal after her version was shown: that is shown again",
+                "Anna Milk>Rye/1985; 1 Milk>-; 1 ->Milk U3; 3 ->Rye/1985 U3 Other; 1 Milk>- R3",
+                "Rye/1985",
+                "-",
+            ),
+            TapCase(
+                "H5: an early Undo lands on her name, then one of her tick that did not know that: her name is shown",
+                "$TICKED; 1 ->Milk U4; 5 Milk>Oat U4 Other; 1 ->Milk U4; 6 Oat>Oat+ U4 Other",
+                "Oat+",
+                "-",
+            ),
+            TapCase(
                 "H4: she unticks it before my early Redo of the removal: no Undo ticks it again",
                 "$TICKED; 1 ->Milk U4; Anna Milk>Milk+; Anna Milk+>Milk; 1 Milk>- R4; 1 ->Milk U4",
                 "Oat",
@@ -309,6 +334,18 @@ class PartlyShownConflictsTest :
             world.all(undo = false) shouldBe listOf("Mine")
             World().play(TWICE).all(undo = false) shouldBe listOf("Mine") // two phones at once count once (H2)
             World().play(GONE_TWICE).all(undo = false) shouldBe listOf("(removed)")
+        }
+
+        // The second Undo all goes one step further here too (M3-11.1.3).
+        test("H5: my other phone undoes its edit from before the removal: Redo all removes the item") {
+            val world = World().play("1 Milk>Rye/1985; 1 Milk>-; 1 ->Milk U3; 1 Rye/1985>Milk U2")
+            world.all()
+            world.all(undo = false).last() shouldBe "(removed)"
+        }
+
+        test("H2: two phones undo the removal, she renames it in between: Redo says once that it was changed") {
+            val world = World().play("Anna Milk>Soy; 1 Milk>-; 1 ->Milk U3; Anna Milk>Rye; 3 ->Soy U3 Other")
+            world.all(undo = false) shouldBe listOf("${StepPlan.ChangedSince}")
         }
 
         test("H4: the step for her name is dropped after an early Undo: a Redo of her tick does not bring it back") {

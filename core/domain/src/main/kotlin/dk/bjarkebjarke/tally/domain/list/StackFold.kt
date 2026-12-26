@@ -251,16 +251,24 @@ private class Conflict(
         val first = start.takeIf { undone === undos.first() }
         val all = first != null && edit != null
         val back = if (all) now.with(edit.fields, first.was) else now.with(undone.wrote, undone.was)
-        val check = back.fields == now.fields && back.have != now.have // of the two, one write can do only one
+        val check = back.fields == now.fields && back.have != now.have
         val reverses = if (check) HistoryChange.SetHave(now.have) else HistoryChange.Edit(back.fields, now.fields)
         return step.copy(reverses = reverses)
     }
 
-    /** An Undo of this change, [tap]; the same once more is no new step for Redo (H2). */
+    /**
+     * An Undo of this change, [tap]; the same once more is no new step for Redo (H2). One that brought the whole item
+     * back replaced all before it, also when it was there: the way back is to remove it.
+     */
     fun undone(tap: Undone) {
-        val (undo, old) = tap.step.last to tap.copy(was = now.with(tap.wrote, tap.was), gone = gone)
+        val undo = tap.step.last
+        val whole = undo.change is HistoryChange.Add
+        val was = if (whole) now else now.with(tap.wrote, tap.was)
+        val old = tap.copy(was = was, gone = whole)
         now = now.after(undo.change)
+        val counts = gone || tap.wrote.any { now[it] != was[it] }
         gone = false
+        if (whole && counts) undos.clear()
         if (undos.isEmpty()) start = old
         if (edit == null || undo.half == ConflictHalf.Other) {
             showed = undo
@@ -271,7 +279,7 @@ private class Conflict(
             // What a Redo that this phone did not know has put on again is still there.
             there = if (undo.saw(lasts.getValue(Part.Before))) emptySet() else there - tap.wrote
         }
-        if (old.gone || tap.wrote.any { now[it] != old.was[it] }) undos += old
+        if (counts) undos += old
     }
 
     /** Of what I [wrote], the other version is shown now where that is on the list, not where it is not. */
@@ -359,7 +367,7 @@ private class Conflict(
     }
 }
 
-/** An Undo of a change in conflict, [step], and how the item was before it: [gone], or with these values. */
+/** An Undo of a change in conflict, [step], and what its Redo goes back to: the item [gone], or as it [was]. */
 private data class Undone(
     val step: HistoryStep,
     val was: ItemValues,
