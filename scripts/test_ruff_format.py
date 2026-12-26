@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "hooks"))
@@ -157,6 +158,19 @@ class CheckIsNotVacuous(unittest.TestCase):
 
     def test_no_file_to_check_fails(self) -> None:
         self.assertTrue(format_problems(self.repo))
+
+
+class DroppingAnEntry(unittest.TestCase):
+    def test_the_other_tests_pass_with_every_shorter_list(self) -> None:
+        """The task that formats an excepted file deletes its entry; no test that leaves the tree's format state alone may need two."""
+        for kept in [{}, *({path: task} for path, task in EXCEPTIONS.items())]:
+            with self.subTest(kept=sorted(kept)), mock.patch.dict(EXCEPTIONS, kept, clear=True):
+                suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(CheckIsNotVacuous)])
+                suite.addTests([TreeIsFormatted("test_an_exception_for_a_file_that_is_gone_fails"), TreeIsFormatted("test_a_third_exception_fails")])
+                result = unittest.TestResult()
+                suite.run(result)
+                self.assertEqual([text.splitlines()[-1] for _, text in result.failures + result.errors], [])
+                self.assertGreater(result.testsRun, 5)
 
 
 class Wiring(unittest.TestCase):
