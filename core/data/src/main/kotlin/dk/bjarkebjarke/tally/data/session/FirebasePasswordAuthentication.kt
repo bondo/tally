@@ -133,7 +133,7 @@ class FirebasePasswordAuthentication internal constructor(
      * The `email_verified` claim of the signed-in user's ID token, which the rules check, so the gate never opens
      * before they would allow the user's writes; false while nobody is signed in. Firebase calls the listener at every
      * sign-in, sign-out and new token. Offline with an expired token the claim cannot be read: then the email as last
-     * read.
+     * read. A claim that says verified before the email as last read does reloads the user, beside the gate (M2-366).
      */
     override fun verified(): Flow<Boolean> =
         callbackFlow {
@@ -144,7 +144,12 @@ class FirebasePasswordAuthentication internal constructor(
 
     private suspend fun tokenVerified(): Boolean {
         val user = auth.currentUser ?: return false
-        return claimOrLastRead({ user.getIdToken(false).await().claims["email_verified"] }) { user.isEmailVerified }
+        return claimOrLastRead({
+            val claim = user.getIdToken(false).await().claims["email_verified"]
+            // M2-366: remembered for a start that cannot read a token. Not awaited; a failure waits for the next token.
+            if (claim == true && !user.isEmailVerified) user.reload()
+            claim
+        }) { user.isEmailVerified }
     }
 }
 
