@@ -118,10 +118,12 @@ def verdict(output: str, first: str, second: str) -> str | None:
 
 
 def never_ran(output: str) -> bool:
-    """Whether a run that did not pass never put the pair to the test: it did not start, or it finished with no test failing."""
+    """Whether a run that did not pass never put the pair to the test: it did not start, a class had no tests to run, or it finished with no test failing."""
     if "INSTRUMENTATION_" not in output or "INSTRUMENTATION_FAILED" in output:
         return True
     lines = output.splitlines()
+    if "INSTRUMENTATION_STATUS: test=initializationError" in lines:  # the runner's own test for a class it cannot load or that has no tests
+        return True
     failed = any(line.strip() in ("INSTRUMENTATION_STATUS_CODE: -1", "INSTRUMENTATION_STATUS_CODE: -2") for line in lines)
     return "INSTRUMENTATION_CODE: -1" in lines and not failed
 
