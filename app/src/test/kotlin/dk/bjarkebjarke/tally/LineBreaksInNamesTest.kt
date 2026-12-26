@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import dk.bjarkebjarke.tally.account.NameEdit
 import dk.bjarkebjarke.tally.account.YourNameActions
 import dk.bjarkebjarke.tally.account.YourNameDialog
@@ -218,6 +219,19 @@ class LineBreaksInNamesTest {
         field("Email").performTextInput("a\r\nb")
         compose.waitForIdle()
         name shouldBe "a\r\nb"
+    }
+
+    // The keyboard's composing range keeps suggestions and autocorrect working while a word is typed.
+    @Test
+    fun theComposingRangeMovesWithTheTextPastALineBreak() {
+        val typed = TextFieldValue("a\r\nbc", TextRange(5), TextRange(3, 5))
+        oneLineEdit(TextFieldValue("a"), typed) shouldBe TextFieldValue("a bc", TextRange(4), TextRange(2, 4))
+    }
+
+    @Test
+    fun theComposingRangeOfTextWithoutLineBreaksIsUnchanged() {
+        val typed = TextFieldValue("ab cd", TextRange(5), TextRange(3, 5))
+        oneLineEdit(TextFieldValue("ab "), typed) shouldBe typed
     }
 
     @Test

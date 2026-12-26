@@ -43,7 +43,7 @@ internal fun rememberOneLineField(
  * stays as it is. A one-line field may report such a move with the line feeds already turned into spaces (its
  * semantics set-selection action does), so that report is no edit either.
  */
-private fun oneLineEdit(
+internal fun oneLineEdit(
     previous: TextFieldValue,
     typed: TextFieldValue,
 ): TextFieldValue {
