@@ -72,14 +72,18 @@ fun SignInRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     OnOpened(viewModel::opened)
-    SignInScreen(state, viewModel::continueWithGoogle, onEmail, viewModel::messageShown, modifier, googleEnabled)
+    val email = {
+        viewModel.emailChosen()
+        onEmail()
+    }
+    SignInScreen(state, viewModel::continueWithGoogle, email, viewModel::messageShown, modifier, googleEnabled)
 }
 
 /**
  * AUTH-01, wireframe 01: the app name, "Continue with Google" as the main button and "Use email and password" as the
- * second. No connection is a line above the buttons until the next try; the other messages (no Google account, failure)
- * are a snackbar; a closed picker shows nothing. With [googleEnabled] off (M1-86, v1) there is no Google button and
- * "Use email and password" is the only one.
+ * second. No connection and a code step that ended are a line above the buttons; the other messages (no Google account,
+ * failure) are a snackbar; a closed picker shows nothing. With [googleEnabled] off (M1-86, v1) there is no Google
+ * button and "Use email and password" is the only one.
  */
 @Composable
 fun SignInScreen(
@@ -92,7 +96,7 @@ fun SignInScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message =
-        state.message?.takeIf { it != SignInMessage.NeedsConnection }?.let { stringResource(it.text()) }
+        state.message?.takeIf { !it.isLine }?.let { stringResource(it.text()) }
     val scope = rememberCoroutineScope()
     val currentOnMessageShow by rememberUpdatedState(onMessageShow)
     SideEffect(message) {
@@ -135,7 +139,7 @@ private fun SignInContent(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        if (state.message == SignInMessage.NeedsConnection) {
+        if (state.message?.isLine == true) {
             Text(
                 stringResource(state.message.text()),
                 Modifier.padding(top = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
@@ -232,6 +236,7 @@ private fun SignInMessage.text(): Int =
         SignInMessage.NoAccount -> R.string.signin_no_account
         SignInMessage.EmailHasPasswordAccount -> R.string.signin_email_has_password
         SignInMessage.Failed -> R.string.signin_failed
+        SignInMessage.CodeStepEnded -> R.string.second_factor_expired_sign_in
     }
 
 @Preview(locale = "da")

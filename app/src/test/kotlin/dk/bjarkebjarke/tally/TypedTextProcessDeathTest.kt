@@ -97,6 +97,21 @@ class TypedTextProcessDeathTest {
         kept() shouldBe listOf("sam@example.com")
     }
 
+    // trace: M2-314 AUTH-09.3
+    @Test
+    fun aSignInThatWaitsForItsCodeKeepsTheEmailAndNeverThePassword() {
+        authentication.signInAnswer = PasswordAnswer.SecondFactorRequired
+        signIn().apply {
+            emailChanged("sam@example.com")
+            passwordChanged("hunter2")
+            signIn()
+        }
+        kept() shouldBe listOf("sam@example.com")
+        val restored = signIn().uiState.value
+        restored.email shouldBe "sam@example.com"
+        restored.password shouldBe ""
+    }
+
     @Test
     fun aFinishedSignInEmptiesTheKeptEmail() {
         signIn().apply {
