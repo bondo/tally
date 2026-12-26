@@ -3628,7 +3628,7 @@ notes = "No M4 work but M4-03, M4-04, M4-05 and M4-05.1 (8069065022) starts befo
 
 [[task]]
 id = "M4-O2"
-title = "Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-01 and TRIP-02, and the M4 drafts LIST-07.6, LIST-02.1 and OQ-7"
+title = "Approve the packing and trip wireframes (M4-03), their Danish words, the stories PACK-01, TRIP-01 and TRIP-02, and the M4 drafts LIST-07.6, LIST-02.1, LIST-02.3 and OQ-7"
 milestone = "M4"
 status = "todo"
 assignee = "owner"
@@ -3799,7 +3799,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M4-11"]
-notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4, .6, .7. Plurals, en and da, TalkBack labels. Goldens as M4-11"
+notes = "As the approved wireframe: the number, nights and people at the top, Packed as the label of the box, the filter's words, the progress as packed, the number in the line sheet, the Undo and Redo messages for packed. TRIP-02.1 to .4, .6 to .8. Plurals, en and da, TalkBack labels. Goldens as M4-11"
 
 [[task]]
 id = "M4-13"
