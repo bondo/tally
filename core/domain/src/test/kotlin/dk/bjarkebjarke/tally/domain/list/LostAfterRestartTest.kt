@@ -188,7 +188,7 @@ class LostAfterRestartTest :
             }
         }
 
-        // trace: M2-213.4.1 SYNC-02.6 SYNC-02.7
+        // trace: M2-213.4.1 SYNC-02.7
         listOf(true, false).forEach { shown ->
             phoneTest(
                 "a refused tick is told of at the next start: ${!shown}, as its message was shown: $shown",
@@ -204,7 +204,7 @@ class LostAfterRestartTest :
             }
         }
 
-        // trace: M2-213.4.1 SYNC-02.6 SYNC-02.7
+        // trace: M2-213.4.1 SYNC-02.7
         phoneTest("a refused rename or edit is told of whatever was written or is changed since") { phone ->
             val rename = phone.record.queued("l", null, Wanted(was = BEFORE))
             val forget = phone.record.refused(setOf(rename, phone.queued(edit)))
@@ -218,7 +218,7 @@ class LostAfterRestartTest :
             phone.store.changes.map { it.wanted } shouldBe listOf(Wanted(have = true))
         }
 
-        // trace: M2-213.4.1 SYNC-02.6
+        // trace: M2-213.4.1
         phoneTest("only the refused change is marked, and forgotten once its message was shown") { phone ->
             val other = phone.record.queued("l", "j", Wanted())
             val forget = phone.record.refused(setOf(phone.queued(tick)))
@@ -240,7 +240,7 @@ class LostAfterRestartTest :
             phone.told shouldBe 2
         }
 
-        // trace: M2-213.4.1 SYNC-02.6
+        // trace: M2-213.4.1
         phoneTest(
             "a message of a lost add or list forgets what was queued on it before, and nothing made since",
         ) { phone ->
