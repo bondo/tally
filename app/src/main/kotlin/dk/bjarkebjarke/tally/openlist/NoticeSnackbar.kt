@@ -92,7 +92,7 @@ internal fun NoticeSnackbar(
 
 @Composable
 @ReadOnlyComposable
-private fun namedText(notice: OpenListNotice.Named): String? =
+private fun namedText(notice: OpenListNotice.Named): String =
     when (notice) {
         is OpenListNotice.ItemRemovedFrom -> {
             stringResource(R.string.home_item_removed_from, notice.item, notice.list)

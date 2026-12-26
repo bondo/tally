@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-// trace: M2-370 SYNC-02.3 SYNC-02.4
+// trace: M2-370 SYNC-02.3 SYNC-02.4 SYNC-02.6
 
 private val NAMES = listOf("Milk", "Eggs", "Rice", "Salt", "Oats", "Jam")
 
@@ -146,6 +146,19 @@ class HomeNoticeCountTest {
             forgotten.drop(3) shouldBe listOf("l1/2", "l1/3")
             next() shouldBe null
             forgotten.drop(5) shouldBe listOf("l1/4", "l1/4", "l1/4", "l1/5")
+        }
+
+    @Test
+    fun anItemDeniedAgainUnderTheListsNewNameIsNotForgottenBeforeItsMessageWasShown() =
+        runTest {
+            collecting()
+            visit()
+            removed(1)
+            visit(name = "Shopping")
+            removed(1)
+            forgotten shouldBe emptyList()
+            told() shouldBe named("Milk")
+            forgotten shouldBe listOf("l1/1", "l1/1")
         }
 
     @Test

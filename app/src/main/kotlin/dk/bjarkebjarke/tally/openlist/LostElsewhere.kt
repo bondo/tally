@@ -134,7 +134,13 @@ internal class LostElsewhere(
             removals[listId]?.takeIf { it.waits(waiting.value) }
                 ?: Removals().also { removals[listId] = it }
         val counted = itemId in told.counted
-        val message = if (counted) told.rest else waiting.value.firstOrNull { it.notice == notice }
+        // The message that tells of this item already, else one that says the same
+        val message =
+            if (counted) {
+                told.rest
+            } else {
+                told.named[itemId]?.takeIf { it in waiting.value } ?: waiting.value.firstOrNull { it.notice == notice }
+            }
         when {
             message != null -> {
                 message.join(onShown)
@@ -145,9 +151,7 @@ internal class LostElsewhere(
                 onShown() // its message was shown
             }
 
-            told.named.values
-                .distinct()
-                .size < NAMED -> {
+            told.hasNameLeft() -> {
                 told.named[itemId] = add(notice, onShown)
             }
 
@@ -215,6 +219,9 @@ private class Removals {
     val named = mutableMapOf<String, HomeNotice>()
     val counted = mutableSetOf<String>()
     var rest: HomeNotice? = null
+
+    /** Whether another message may name items: messages are counted, as items of one name share one. */
+    fun hasNameLeft(): Boolean = named.values.distinct().size < NAMED
 
     /** Whether [queue] still tells of these: until the count was over, or the last name where none is counted. */
     fun waits(queue: List<HomeNotice>): Boolean = rest?.let { it in queue } ?: named.values.any { it in queue }
