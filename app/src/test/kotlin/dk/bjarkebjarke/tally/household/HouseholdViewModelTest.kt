@@ -156,7 +156,7 @@ class HouseholdViewModelTest {
         details.openedFor shouldBe listOf("h1", "h1", "h1", "h1")
     }
 
-    // trace: M2-316 HH-02.3
+    // trace: M2-316
     @Test
     fun aNewOwnerReadsTheInvitesAgainSoNoneStaysThatCannotBeRevoked() {
         inHousehold()
@@ -170,7 +170,7 @@ class HouseholdViewModelTest {
         state.invites.map { it.code } shouldBe listOf("c1", "c2")
     }
 
-    // trace: M2-316 HH-02.3
+    // trace: M2-316
     @Test
     fun aRenameOrARefusalWithTheSameOwnerReadsTheInvitesNoMoreOften() {
         inHousehold()

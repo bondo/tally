@@ -209,7 +209,7 @@ class JoinViewModelTest {
         state shouldBe open
     }
 
-    // trace: M2-316 HH-03.6
+    // trace: M2-316
     @Test
     fun theLinkOfTheHouseholdTheUserIsInSaysSoUntilTheHouseholdIsCleared() {
         membership.user = CurrentUser("sam", CODE.substringBefore('_'))

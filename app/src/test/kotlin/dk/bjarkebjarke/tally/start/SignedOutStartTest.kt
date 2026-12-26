@@ -421,7 +421,7 @@ class SignedOutStartTest {
     /**
      * M2-316: an activity started afresh from Recents still has the intent of the link that first started it, which
      * was dealt with then.
-     * trace: M2-316 HH-03.2
+     * trace: M2-316
      */
     @Test
     fun aLinkOfferedAgainFromRecentsIsIgnored() {

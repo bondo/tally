@@ -162,7 +162,7 @@ class JoinScreenTest {
         closed shouldBe 1
     }
 
-    // trace: M2-316 HH-03.6
+    // trace: M2-316
     @Test
     @Config(qualifiers = "en")
     fun theLinkOfMyOwnHouseholdSaysIAmAMemberAndLeadsToTheLists() {
@@ -174,7 +174,7 @@ class JoinScreenTest {
         closed shouldBe 1
     }
 
-    // trace: M2-316 HH-03.6
+    // trace: M2-316
     @Test
     @Config(qualifiers = "da")
     fun danishTheLinkOfMyOwnHouseholdSaysIAmAMember() {

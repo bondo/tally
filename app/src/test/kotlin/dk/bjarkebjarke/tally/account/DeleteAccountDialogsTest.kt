@@ -52,7 +52,7 @@ class DeleteAccountDialogsTest {
     private val announced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
     private val running = "Deleting your account. This can take a few minutes."
 
-    // trace: M2-316 AUTH-04.1
+    // trace: M2-316
     @Test
     @Config(qualifiers = "en")
     fun aRunningDeletionSaysSoAtTheConfirmInPlaceOfTheWarning() {
@@ -61,7 +61,7 @@ class DeleteAccountDialogsTest {
         compose.onNodeWithText("This cannot be undone.", substring = true).assertDoesNotExist()
     }
 
-    // trace: M2-316 AUTH-04.4
+    // trace: M2-316
     @Test
     @Config(qualifiers = "da")
     fun aRunningDeletionSaysSoAtThePasswordPromptInPlaceOfTheNote() {
@@ -72,7 +72,7 @@ class DeleteAccountDialogsTest {
         compose.onNodeWithText("først logge ind igen", substring = true).assertDoesNotExist()
     }
 
-    // trace: M2-316 AUTH-04.4
+    // trace: M2-316
     @Test
     @Config(qualifiers = "en")
     fun theStartsRetryOfADeletionSaysItRuns() {
@@ -82,7 +82,7 @@ class DeleteAccountDialogsTest {
         compose.onNodeWithText("Could not delete your account. Try again.").assertDoesNotExist()
     }
 
-    // trace: M2-316 AUTH-04.1
+    // trace: M2-316
     @Test
     @Config(qualifiers = "en")
     fun nothingSaysADeletionRunsBeforeItIsStarted() {
@@ -90,7 +90,7 @@ class DeleteAccountDialogsTest {
         compose.onNodeWithText(running).assertDoesNotExist()
     }
 
-    // trace: M2-316 AUTH-04.4
+    // trace: M2-316
     @Test
     @Config(qualifiers = "en")
     fun whileTheSignInIsStillAskedForNothingSaysADeletionRuns() {
