@@ -190,6 +190,21 @@ class KeptListsTest :
             screen.shown shouldBe listOf(EGGS, keptItem("ale"))
         }
 
+        // trace: M2-128.4.2.2.4
+        test("an item whose add landed leaves when it is removed elsewhere, also while its list counts as refused") {
+            val screen = KeptScreen()
+            screen.refused(MILK)
+            screen.lists.changed("l", 1, Create("eggs", false), EGGS)
+            screen.copy(synced = true) shouldBe keptOpen(listOf(MILK, EGGS))
+            screen.lists.settled("l", 1, landed = true) // the list had landed too, its answer was lost
+            screen.copy(EGGS, synced = true) shouldBe keptOpen(listOf(EGGS, MILK))
+            screen.copy(synced = false) shouldBe keptOpen(listOf(EGGS, MILK))
+            screen.copy(synced = true) shouldBe keptOpen(listOf(MILK))
+            screen.create = null
+            screen.waiting = setOf("milk")
+            screen.copy(synced = true) shouldBe keptOpen(listOf(MILK)) // the list was found
+        }
+
         test("a list refused while its screen does not listen is kept, and shown at once") {
             val screen = KeptScreen()
             screen.copy(MILK, EGGS)
