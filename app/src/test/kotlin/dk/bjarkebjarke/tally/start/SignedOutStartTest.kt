@@ -493,7 +493,7 @@ class SignedOutStartTest {
         signInByEmail()
         signedIn(true)
         compose.onNodeWithTag(EMAIL_FIELD_TAG).assert(hasText("sam@example.com"))
-        compose.onNodeWithTag(PASSWORD_FIELD_TAG).drawnText() shouldBe "hunter2"
+        compose.onNodeWithTag(PASSWORD_FIELD_TAG).drawnText() shouldBe "•••••••"
         compose.onNodeWithTag(SIGN_IN_BUTTON_TAG).assertIsNotEnabled()
 
         compose.activityRule.scenario.recreate() // a rotation is not leaving

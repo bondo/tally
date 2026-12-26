@@ -16,10 +16,10 @@ import javax.inject.Inject
 
 /**
  * The email sign-in screen's state (AUTH-07): [signIn] runs [PasswordAccount.signIn] and leaves the one error the user
- * must hear about. A signed-in session needs no state here: the start gates leave sign-in (AUTH-02) or show the verify
- * screen (AUTH-06). Editing a field clears the error, so the user can try again after "too many attempts" and the
- * server decides whether they may. The typed email survives process death in the saved state;
- * the password never does (#866).
+ * must hear about. After a sign-in that worked the form stays, its button off, until the start gates have left
+ * sign-in (AUTH-02, AUTH-06): [screenLeft] empties it, as does a session that ends before that. Editing a field clears
+ * the error, so the user can try again after "too many attempts" and the server decides whether they may. The typed
+ * email survives process death in the saved state; the password never does (#866).
  */
 @HiltViewModel
 class EmailSignInViewModel
@@ -35,20 +35,37 @@ class EmailSignInViewModel
         /** [codeStepEnded] came while the code step covered the screen: the next [opened] keeps its message. */
         private var codeStepEndedUnseen = false
 
+        /** A signed-in form's email is not saved: it must not come back after a sign-out. */
+        private var signedIn = false
+
+        /** Bumped by [screenLeft]: a sign-in that answers after it belongs to an earlier screen. */
+        private var screen = 0
+
         init {
             viewModelScope.launch {
                 state.collect {
-                    if (it.email.isEmpty()) savedState.remove<String>(EMAIL_KEY) else savedState[EMAIL_KEY] = it.email
-                }
-            }
-            // Signed in by any route: the form is done with, so a later sign-out finds it empty.
-            viewModelScope.launch {
-                session.signedIn().collect { signedIn ->
-                    if (signedIn) {
-                        state.update { it.copy(email = "", password = "", passwordVisible = false, error = null) }
+                    if (it.email.isEmpty() || signedIn) {
+                        savedState.remove<String>(EMAIL_KEY)
+                    } else {
+                        savedState[EMAIL_KEY] = it.email
                     }
                 }
             }
+            viewModelScope.launch {
+                session.signedIn().collect { now ->
+                    val ended = signedIn && !now
+                    signedIn = now
+                    if (now) savedState.remove<String>(EMAIL_KEY)
+                    if (ended) screenLeft()
+                }
+            }
+        }
+
+        /** The app left sign-in, or the session ended before it did: the next visit finds an empty form. */
+        fun screenLeft() {
+            screen++
+            codeStepEndedUnseen = false
+            state.value = EmailSignInUiState()
         }
 
         /**
@@ -69,6 +86,11 @@ class EmailSignInViewModel
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, error = null) }
 
+        /** The email typed on reset password; an empty one, or the one already here, changes nothing. */
+        fun carried(email: String) {
+            if (email.isNotBlank() && email != state.value.email) emailChanged(email)
+        }
+
         fun passwordChanged(password: String) = state.update { it.copy(password = password, error = null) }
 
         /** The code step has been shown for [EmailSignInUiState.secondFactorNeeded]; it is spent once. */
@@ -80,6 +102,7 @@ class EmailSignInViewModel
             val current = state.value
             if (current.busy) return
             state.update { it.copy(busy = true, error = null) }
+            val startedOn = screen
             viewModelScope.launch {
                 val result = account.signIn(current.email, current.password)
                 val error =
@@ -90,9 +113,10 @@ class EmailSignInViewModel
                         PasswordSignInResult.NeedsConnection -> EmailSignInError.NeedsConnection
                         PasswordSignInResult.Failed -> EmailSignInError.Failed
                     }
-                // A signed-in form is emptied: the view model outlives the sign-in entry. The code step follows for an
-                // account with two-step verification (AUTH-09); Firebase holds the password's sign-in meanwhile, only
-                // in memory, so the email stays for a form that may have to be filled in again.
+                if (startedOn != screen) return@launch
+                // A signed-in form stays busy until it is left. The code step follows for an account with two-step
+                // verification (AUTH-09); Firebase holds the password's sign-in meanwhile, only in memory, so the email
+                // stays for a form that may have to be filled in again.
                 when {
                     error != null -> {
                         state.update { it.copy(busy = false, error = error) }
@@ -100,10 +124,6 @@ class EmailSignInViewModel
 
                     result == PasswordSignInResult.SecondFactorNeeded -> {
                         state.update { EmailSignInUiState(email = it.email, secondFactorNeeded = true) }
-                    }
-
-                    else -> {
-                        state.value = EmailSignInUiState()
                     }
                 }
             }

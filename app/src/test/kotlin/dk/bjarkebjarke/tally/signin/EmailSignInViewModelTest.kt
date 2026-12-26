@@ -18,6 +18,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+// trace: M2-367 AUTH-07.5
 // trace: M1-134 AUTH-07.1 AUTH-07.2 AUTH-07.3 AUTH-07.4 AUTH-10.2
 
 /** M1-134 (AUTH-07, OQ-34(c), SYNC-03): what "Sign in" leaves on the email screen, with a fake for each answer. */
@@ -61,7 +62,7 @@ class EmailSignInViewModelTest {
         authentication.emails shouldBe listOf("sam@example.com")
         authentication.passwords shouldBe listOf("hunter2")
         viewModel.uiState.value.error shouldBe null
-        viewModel.uiState.value.busy shouldBe false
+        viewModel.uiState.value.busy shouldBe true
     }
 
     @Test
@@ -163,7 +164,7 @@ class EmailSignInViewModelTest {
         viewModel.signIn()
         dispatcher.scheduler.advanceUntilIdle()
         authentication.emails shouldBe listOf("sam@example.com")
-        viewModel.uiState.value.busy shouldBe false
+        viewModel.uiState.value.busy shouldBe true
     }
 
     // trace: M2-314 AUTH-09.3
@@ -181,10 +182,24 @@ class EmailSignInViewModelTest {
     }
 
     @Test
-    fun aSuccessfulSignInLeavesAnEmptyHiddenForm() {
+    fun aSuccessfulSignInKeepsTheFormBusyUntilItIsLeft() {
         val viewModel = viewModel()
-        viewModel.togglePasswordVisible()
         viewModel.signIn()
+        viewModel.uiState.value shouldBe
+            EmailSignInUiState(email = " sam@example.com ", password = "hunter2", busy = true)
+        viewModel.screenLeft()
+        viewModel.uiState.value shouldBe EmailSignInUiState()
+    }
+
+    /** M2-367: an answer for a form that was left meanwhile changes nothing, so its button is not left off. */
+    @Test
+    fun anAnswerAfterTheFormWasLeftChangesNothing() {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val viewModel = viewModel()
+        viewModel.signIn()
+        viewModel.screenLeft()
+        dispatcher.scheduler.advanceUntilIdle()
         viewModel.uiState.value shouldBe EmailSignInUiState()
     }
 

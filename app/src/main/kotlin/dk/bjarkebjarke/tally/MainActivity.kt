@@ -3,14 +3,17 @@ package dk.bjarkebjarke.tally
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -287,7 +290,19 @@ class MainActivity : ComponentActivity() {
         // sign-out only if its view model exists then (#866).
         remember { listOf(resetPasswordModel, renameListModel) }
         val googleSignIn by signInModel.uiState.collectAsStateWithLifecycle()
+        OnSignInLeft {
+            signInModel.screenLeft()
+            emailSignInModel.screenLeft()
+            createAccountModel.screenLeft()
+        }
         SignInFlow(
+            carryEmail = { toReset ->
+                if (toReset) {
+                    resetPasswordModel.carried(emailSignInModel.uiState.value.email)
+                } else {
+                    emailSignInModel.carried(resetPasswordModel.uiState.value.email)
+                }
+            },
             signIn = { onEmail -> SignInRoute(signInModel, onEmail) },
             emailSignIn = { onBack, onCreate, onForgot ->
                 EmailSignInRoute(
@@ -320,6 +335,16 @@ class MainActivity : ComponentActivity() {
                 )
             },
         )
+    }
+}
+
+/** Calls [left] when the app leaves the sign-in step (M2-367); a recreated activity (a rotation) has not left it. */
+@Composable
+private fun OnSignInLeft(left: () -> Unit) {
+    val activity = LocalActivity.current
+    val currentLeft by rememberUpdatedState(left)
+    DisposableEffect(Unit) {
+        onDispose { if (activity?.isChangingConfigurations != true) currentLeft() }
     }
 }
 

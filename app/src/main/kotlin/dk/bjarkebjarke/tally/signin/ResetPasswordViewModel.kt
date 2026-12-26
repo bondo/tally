@@ -52,6 +52,11 @@ class ResetPasswordViewModel
 
         fun emailChanged(email: String) = state.update { it.copy(email = email, sent = false, error = null) }
 
+        /** The email typed on the sign-in screen; an empty one, or the one already here, changes nothing. */
+        fun carried(email: String) {
+            if (email.isNotBlank() && email != state.value.email) emailChanged(email)
+        }
+
         fun sendLink() {
             val current = state.value
             if (current.busy) return

@@ -119,6 +119,7 @@ class TypedTextProcessDeathTest {
             passwordChanged("hunter2")
             signIn()
         }
+        session.signedIn = true
         kept() shouldBe emptyList<Any>()
         signIn().uiState.value.email shouldBe ""
     }
@@ -127,10 +128,10 @@ class TypedTextProcessDeathTest {
     fun signingInAnotherWayEmptiesTheSignInAndResetForms() {
         val signIn = signIn().apply { emailChanged("sam@example.com") }
         session.signedIn = true
-        signIn.uiState.value.email shouldBe ""
         kept() shouldBe emptyList<Any>()
-
         session.signedIn = false
+        signIn.uiState.value.email shouldBe ""
+
         val reset = reset().apply { emailChanged("kim@example.com") }
         session.signedIn = true
         reset.uiState.value.email shouldBe ""
@@ -146,6 +147,7 @@ class TypedTextProcessDeathTest {
                 signIn()
             }
         session.signedIn = true
+        session.signedIn = false
         viewModel.uiState.value shouldBe EmailSignInUiState()
     }
 
