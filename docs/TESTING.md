@@ -240,7 +240,8 @@ shape set that keeps main's version code, is refused by a test that reads main's
 The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/data/shape/Payloads.kt` and listed in
 `WriteShapes`, which so far covers the users, household create, join and leave, and invite writes (the rest follow in M2-76.5 and M2-76.6, which also adds the scan that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
 fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
-`compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites.
+`compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites. A field name with a dot, such as
+`placed.{itemId}`, is a path of an `update()`: only that place changes (M2-270.6).
 
 **`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
 whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,
