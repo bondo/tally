@@ -7,8 +7,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * M2-360 (#1651): what a timed-out wait at a test's end says. The connections still waiting for an answer to their
- * connect (from [netstat], the output of `netstat -tn`), then a line per thread that is busy in Firestore or gRPC, a
- * client's shutdown first. `failing_tests.py` keeps the first lines only, so the order matters.
+ * connect (from [netstat], the output of `netstat -atn`), then a line per thread that is busy in Firestore or gRPC: a
+ * client's shutdown first, a thread in a connect next. `failing_tests.py` keeps the first lines only, so the order
+ * matters.
  */
 fun stuckReport(
     netstat: String,
@@ -17,7 +18,7 @@ fun stuckReport(
     val busy =
         threads
             .filter { (_, stack) -> stack.any(::isSdk) && stack.none(::isIdleWorker) }
-            .sortedByDescending { (_, stack) -> stack.any { it.methodName == SHUTDOWN && isSdk(it) } }
+            .sortedBy { (_, stack) -> rank(stack) }
             .map { (name, stack) -> "$name: ${shortStack(stack)}" }
     return (listOf("connecting: ${connecting(netstat)}") + busy).joinToString("\n")
 }
@@ -25,7 +26,9 @@ fun stuckReport(
 private fun connecting(netstat: String): String {
     val lines = netstat.lines().map { it.trim().split(SPACES) }
     // Without its header the output is an error, or nothing: not a list with no such connection.
-    if (lines.none { it.first() == "Proto" }) return "netstat not read: ${netstat.lineSequence().first()}"
+    if (lines.none { it.first() == "Proto" }) {
+        return "netstat not read: ${netstat.lineSequence().first().ifEmpty { "no output" }}"
+    }
     val remote = lines.filter { it.last() == "SYN_SENT" }.map { it[it.lastIndex - 1] }
     return remote.joinToString().ifEmpty { "no TCP connection in SYN_SENT" }
 }
@@ -36,11 +39,28 @@ private fun isSdk(frame: StackTraceElement) = SDK.any { frame.className.startsWi
 private fun isIdleWorker(frame: StackTraceElement) =
     frame.className == "java.util.concurrent.ThreadPoolExecutor" && frame.methodName == "getTask"
 
-/** The top frame, where the thread is, and the lowest of its SDK frames that say what it is doing there. */
+private fun isShutdown(frame: StackTraceElement) = frame.methodName == SHUTDOWN && isSdk(frame)
+
+private fun rank(stack: Array<StackTraceElement>) =
+    when {
+        stack.any(::isShutdown) -> 0
+        stack.any { it.methodName == "connect" } -> 1
+        else -> 2
+    }
+
+/**
+ * The top frame, where the thread is, then its SDK frames from the lowest, one for each method name (gRPC's channel
+ * wrappers repeat it), and a client's shutdown however deep: its line says which of its two waits it is in.
+ */
 private fun shortStack(stack: Array<StackTraceElement>): String =
-    (listOf(stack.first()) + stack.filter(::isSdk).take(SDK_FRAMES))
+    (listOf(stack.first()) + sdkFrames(stack))
         .distinct()
         .joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+
+private fun sdkFrames(stack: Array<StackTraceElement>): List<StackTraceElement> {
+    val frames = stack.filter(::isSdk).distinctBy { it.methodName }
+    return (frames.take(SDK_FRAMES) + listOfNotNull(frames.firstOrNull(::isShutdown))).distinct()
+}
 
 /**
  * [work] in a scope of its own, given up on after [millis] also when it cannot be cancelled: then an [AssertionError]

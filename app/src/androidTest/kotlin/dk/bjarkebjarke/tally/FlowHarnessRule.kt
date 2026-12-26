@@ -163,9 +163,12 @@ class FlowHarnessRule(
     }
 }
 
-/** The device's TCP connections, read as the shell: an app may not read them itself. */
+/**
+ * The device's TCP connections, read as the shell: an app may not read them itself. With `-a`: toybox otherwise leaves
+ * out remote ports by their number, Auth's 9099 among them.
+ */
 internal fun tcpConnections(): String =
     ParcelFileDescriptor
         .AutoCloseInputStream(
-            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -tn"),
+            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("netstat -atn"),
         ).use { it.readBytes().decodeToString() }
