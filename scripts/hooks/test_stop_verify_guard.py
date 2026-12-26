@@ -85,12 +85,17 @@ def comsubs_after_signal_traps(script):
     the run then ignores the signal). Comment lines and arithmetic `$((...))` do not count. None (R3-01: fail closed) when no
     line sets a HUP, INT or TERM trap in any form (a `trap -` reset does not set one)."""
     lines = script.splitlines()
-    first = next((i for i, ln in enumerate(lines) if not ln.lstrip().startswith("#")
-                  and re.search(r"\btrap\s+(?!-\s)", ln) and re.search(r"\b(SIG)?(HUP|INT|TERM)\b", ln)), None)
+    first = next(
+        (
+            i
+            for i, ln in enumerate(lines)
+            if not ln.lstrip().startswith("#") and re.search(r"\btrap\s+(?!-\s)", ln) and re.search(r"\b(SIG)?(HUP|INT|TERM)\b", ln)
+        ),
+        None,
+    )
     if first is None:
         return None
-    return [i + 1 for i, ln in enumerate(lines[first:], first)
-            if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
+    return [i + 1 for i, ln in enumerate(lines[first:], first) if not ln.lstrip().startswith("#") and (re.search(r"\$\((?!\()", ln) or "`" in ln)]
 
 
 SIGNAL_TRAP = re.compile(r"\s*trap '.*' (HUP|INT|TERM)$")
@@ -119,11 +124,45 @@ def pre_trap_violations(script):
 
 
 RUNNERS = ("verify_run", "step", "step_launch", "step_join")  # verify.sh's own: each runs its command in the background under `wait`
-SHELL_WORDS = frozenset((
-    ":", "[", "[[", "echo", "printf", "read", "local", "return", "exit", "kill", "wait", "trap", "cd", "set", "shift", "case",
-    "esac", "for", "in", "if", "then", "else", "elif", "fi", "while", "until", "do", "done", "break", "continue", "export",
-    "unset", "true", "false", "test",
-))
+SHELL_WORDS = frozenset(
+    (
+        ":",
+        "[",
+        "[[",
+        "echo",
+        "printf",
+        "read",
+        "local",
+        "return",
+        "exit",
+        "kill",
+        "wait",
+        "trap",
+        "cd",
+        "set",
+        "shift",
+        "case",
+        "esac",
+        "for",
+        "in",
+        "if",
+        "then",
+        "else",
+        "elif",
+        "fi",
+        "while",
+        "until",
+        "do",
+        "done",
+        "break",
+        "continue",
+        "export",
+        "unset",
+        "true",
+        "false",
+        "test",
+    )
+)
 
 
 def foreground_violations(script):
@@ -187,10 +226,10 @@ def run_hook(repo, session=SID, stdin=None, env=None, cwd=None, project_dir=True
     if project_dir:
         e["CLAUDE_PROJECT_DIR"] = repo
     if stdin is None:
-        stdin = json.dumps({"session_id": session, "transcript_path": "/nonexistent.jsonl", "cwd": cwd or repo,
-                            "hook_event_name": "Stop", "stop_hook_active": active})
-    return subprocess.run([sys.executable, "-I", HOOK], input=stdin, env=e, cwd=cwd or tempfile.gettempdir(),
-                          capture_output=True, text=True, timeout=60)
+        stdin = json.dumps(
+            {"session_id": session, "transcript_path": "/nonexistent.jsonl", "cwd": cwd or repo, "hook_event_name": "Stop", "stop_hook_active": active}
+        )
+    return subprocess.run([sys.executable, "-I", HOOK], input=stdin, env=e, cwd=cwd or tempfile.gettempdir(), capture_output=True, text=True, timeout=60)
 
 
 class HookCase(unittest.TestCase):
@@ -302,11 +341,18 @@ class Allowed(HookCase):
     def test_malformed_markers(self):
         p = self.fake_verify()
         now = int(time.time())
-        for text in ("", "garbage", f"pid=abc\nsession={SID}\nroot={self.repo}\nstarted={now}\n",
-                     f"pid=0\nsession={SID}\nroot={self.repo}\nstarted={now}\n", f"pid=-1\nsession={SID}\nroot={self.repo}\nstarted={now}\n",
-                     f"pid=1\nsession={SID}\nroot={self.repo}\nstarted={now}\n", f"pid={p.pid}\nsession={SID}\nroot={self.repo}\nstarted=x\n",
-                     f"pid={p.pid}\nsession={SID}\nroot={self.repo}\n", f"session={SID}\nroot={self.repo}\nstarted={now}\n",
-                     "\xff\xfe binary"):
+        for text in (
+            "",
+            "garbage",
+            f"pid=abc\nsession={SID}\nroot={self.repo}\nstarted={now}\n",
+            f"pid=0\nsession={SID}\nroot={self.repo}\nstarted={now}\n",
+            f"pid=-1\nsession={SID}\nroot={self.repo}\nstarted={now}\n",
+            f"pid=1\nsession={SID}\nroot={self.repo}\nstarted={now}\n",
+            f"pid={p.pid}\nsession={SID}\nroot={self.repo}\nstarted=x\n",
+            f"pid={p.pid}\nsession={SID}\nroot={self.repo}\n",
+            f"session={SID}\nroot={self.repo}\nstarted={now}\n",
+            "\xff\xfe binary",
+        ):
             with self.subTest(text=text):
                 path = write_marker(self.repo, p.pid, text=text)
                 self.allowed(run_hook(self.repo))
@@ -348,8 +394,7 @@ class VerifyMarker(HookCase):
             env["CLAUDE_CODE_SESSION_ID"] = session
         verify = os.path.join(self.repo, "scripts", "verify.sh")
         argv = ["bash", "-c", wrap, verify] if wrap else ["bash", verify, "--fast"]
-        p = subprocess.Popen(argv, env=env,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(self.stop, p)
         return p
 
@@ -396,8 +441,10 @@ class VerifyMarker(HookCase):
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, True)
         with open(os.path.join(d, name), "w") as f:
-            f.write(f"#!/bin/sh\ntrap '' HUP INT TERM\n: >'{d}/started'\nwhile [ ! -e '{d}/go' ]; do sleep 0.05; done\n"
-                    f"'{shutil.which(name)}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n")
+            f.write(
+                f"#!/bin/sh\ntrap '' HUP INT TERM\n: >'{d}/started'\nwhile [ ! -e '{d}/go' ]; do sleep 0.05; done\n"
+                f"'{shutil.which(name)}' \"$@\"\nst=$?\n: >'{d}/done'\nexit $st\n"
+            )
         os.chmod(os.path.join(d, name), 0o755)
         return d
 
@@ -457,8 +504,7 @@ class VerifyMarker(HookCase):
         """R1-01: a signal that reaches verify.sh but not its step (sent to its pid alone, or by killpg just before the step is
         forked) ends the run at once and stops the step's whole tree (a script and the child it waits for), whether verify.sh
         leads its process group or runs under a shell."""
-        self.checkout('echo $$ >"$TMPDIR/guards-pid"\nsh -c \'echo $$ >"$TMPDIR/guards-child"; : >"$TMPDIR/guards-started"; '
-                      'exec sleep 60\'\n:')
+        self.checkout('echo $$ >"$TMPDIR/guards-pid"\nsh -c \'echo $$ >"$TMPDIR/guards-child"; : >"$TMPDIR/guards-started"; exec sleep 60\'\n:')
         started, *pids = (os.path.join(self.tmp, f"guards-{n}") for n in ("started", "pid", "child"))
         for under_shell in (False, True):
             for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -605,44 +651,98 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
 
     def test_the_foreground_check_flags_a_bare_command_and_allows_the_runners(self):
         traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
-        for line in ("mkdir -p x", "x=1 && rm -f y", "if python3 -I a.py; then", "[ -z a ] || mv a b", "ps -A >o", "grep -v a f >g",
-                     "{ grep a f || tail -25 f; } | head -25", "x=1 && { sed -n 1p f | sed s/a/b/; }"):
+        for line in (
+            "mkdir -p x",
+            "x=1 && rm -f y",
+            "if python3 -I a.py; then",
+            "[ -z a ] || mv a b",
+            "ps -A >o",
+            "grep -v a f >g",
+            "{ grep a f || tail -25 f; } | head -25",
+            "x=1 && { sed -n 1p f | sed s/a/b/; }",
+        ):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
-        for line in ("verify_run mkdir -p x", "step a python3 -I a.py", 'printf "%s" "rm -f x"', "echo 'a && mv b c'", ": >\"$log.time\""):
+        for line in ("verify_run mkdir -p x", "step a python3 -I a.py", 'printf "%s" "rm -f x"', "echo 'a && mv b c'", ': >"$log.time"'):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
 
     def test_the_foreground_check_fails_closed_on_any_command_it_does_not_know(self):
         """R1-02: not a denylist. Anything that is not a shell builtin, keyword, assignment or one of verify.sh's runners is flagged."""
         traps = "trap 'f HUP' HUP\ntrap 'f INT' INT\ntrap 'f TERM' TERM\n"
-        for line in ("gradle assemble", "./gradlew -q build", "./scripts/screenshots.sh verify", "bash -c 'x'", "npm test", "java -version",
-                     "cp a b", "ls x", "touch f", "x=1; env FOO=1 true", "if gradle x; then", "[ -n a ] && ./scripts/x.sh"):
+        for line in (
+            "gradle assemble",
+            "./gradlew -q build",
+            "./scripts/screenshots.sh verify",
+            "bash -c 'x'",
+            "npm test",
+            "java -version",
+            "cp a b",
+            "ls x",
+            "touch f",
+            "x=1; env FOO=1 true",
+            "if gradle x; then",
+            "[ -n a ] && ./scripts/x.sh",
+        ):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
         # R2-02: a builtin or a word that runs another command, a variable or redirect in command position, a process substitution
-        for line in ("command git status", "command mkdir x", "$GIT status", '"$GIT" status', ">f git status", "2>f git status",
-                     "mapfile -t a < <(git ls-files)", "read -r x < <(git rev-parse HEAD)", "exec git status", "eval git status", "source x.sh",
-                     ". x.sh"):
+        for line in (
+            "command git status",
+            "command mkdir x",
+            "$GIT status",
+            '"$GIT" status',
+            ">f git status",
+            "2>f git status",
+            "mapfile -t a < <(git ls-files)",
+            "read -r x < <(git rev-parse HEAD)",
+            "exec git status",
+            "eval git status",
+            "source x.sh",
+            ". x.sh",
+        ):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [line])
         self.assertEqual(self.foreground_commands(traps + "if command -v nix >/dev/null 2>&1; then\n"), [])
-        for line in ("gradle() { ./gradlew -q --console=plain \"$@\"; }", "local a=1", "x=$((y + 1))", "case \"$x\" in", "  *) y=1 ;;",
-                     "while IFS= read -r l; do", "done <f", "wait $!", "( trap - INT QUIT; exec mv a b ) &", "kill -s INT $$", "fi"):
+        for line in (
+            'gradle() { ./gradlew -q --console=plain "$@"; }',
+            "local a=1",
+            "x=$((y + 1))",
+            'case "$x" in',
+            "  *) y=1 ;;",
+            "while IFS= read -r l; do",
+            "done <f",
+            "wait $!",
+            "( trap - INT QUIT; exec mv a b ) &",
+            "kill -s INT $$",
+            "fi",
+        ):
             with self.subTest(line=line):
                 self.assertEqual(self.foreground_commands(traps + line + "\n"), [])
 
     def test_nothing_runs_above_the_traps_but_assignments_functions_and_the_exit_trap(self):
         """R1-01: the region above the first HUP, INT or TERM trap is untrapped. Every line there must be `set`, a constant assignment, a
         function definition (its body runs later) or the EXIT trap, so a `$(git ..)` or a bare `mkdir` above the traps is flagged."""
-        good = ("set -uo pipefail\nVERIFY_MARKER=\nverify_on_signal() {\n  table=$(ps -A)\n  rm -f x\n}\ntrap 'rm -f m' EXIT\n"
-                "trap 'f HUP' HUP\n")
+        good = "set -uo pipefail\nVERIFY_MARKER=\nverify_on_signal() {\n  table=$(ps -A)\n  rm -f x\n}\ntrap 'rm -f m' EXIT\ntrap 'f HUP' HUP\n"
         self.assertEqual(pre_trap_violations(good), [])
-        for line in ('verify_git_dir=$(git rev-parse --absolute-git-dir)', 'mkdir -p "${TMPDIR:-/tmp}/tally-verify"', "x=`date`", "cd ..",
-                     "printf -v t '%(%s)T' -1", "x=$y", "[ -z a ] || exit 1", "git status", "echo hi",
-                     # R2-01: more than an assignment on the line
-                     "x=1 git rev-parse --absolute-git-dir", "x=1; git rev-parse --absolute-git-dir", "x=a && mkdir b", "x=a | git status",
-                     "x=a & git status", "x='a' git status"):
+        for line in (
+            "verify_git_dir=$(git rev-parse --absolute-git-dir)",
+            'mkdir -p "${TMPDIR:-/tmp}/tally-verify"',
+            "x=`date`",
+            "cd ..",
+            "printf -v t '%(%s)T' -1",
+            "x=$y",
+            "[ -z a ] || exit 1",
+            "git status",
+            "echo hi",
+            # R2-01: more than an assignment on the line
+            "x=1 git rev-parse --absolute-git-dir",
+            "x=1; git rev-parse --absolute-git-dir",
+            "x=a && mkdir b",
+            "x=a | git status",
+            "x=a & git status",
+            "x='a' git status",
+        ):
             with self.subTest(line=line):
                 self.assertEqual(pre_trap_violations(good.replace("VERIFY_MARKER=\n", "VERIFY_MARKER=\n" + line + "\n")), [line])
         self.assertIsNone(pre_trap_violations("set -u\n"), "None: no signal trap to end the region (fails closed)")
@@ -669,8 +769,11 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
 
     def test_the_check_finds_the_traps_in_any_form(self):
         """R3-01: fail closed. Traps in another form still start the scan; a script without one is None, not a pass."""
-        for traps in ('trap "f HUP" HUP\ntrap "f INT" INT\ntrap "f TERM" TERM\n',
-                      'for s in HUP INT TERM; do trap "f $s" "$s"; done\n', "trap 'f INT' SIGINT\n"):
+        for traps in (
+            'trap "f HUP" HUP\ntrap "f INT" INT\ntrap "f TERM" TERM\n',
+            'for s in HUP INT TERM; do trap "f $s" "$s"; done\n',
+            "trap 'f INT' SIGINT\n",
+        ):
             with self.subTest(traps=traps):
                 self.assertEqual(comsubs_after_signal_traps(traps + 'x="$(pwd -P)"\n'), [traps.count("\n") + 1])
         for script in ('x=$(pwd -P)\ntrap "rm -f m" EXIT\n', "f() { trap - EXIT HUP INT TERM; x=$(ps); }\n", ""):
@@ -683,9 +786,11 @@ class NoCommandSubstitutionUnderTraps(unittest.TestCase):
                 self.assertEqual(comsubs_after_signal_traps("x=1\n" + self.TRAPS + "y=2\n" + line + "\n"), [6])
 
     def test_the_check_allows_what_does_not_substitute(self):
-        for script in ("x=$(pwd -P)\n" + self.TRAPS + "y=2\n",  # before the traps
-                       self.TRAPS + 'printf "%s" "$((SECONDS - 1))"\n',  # arithmetic
-                       self.TRAPS + "  # a comment with `code` and $(this)\n"):
+        for script in (
+            "x=$(pwd -P)\n" + self.TRAPS + "y=2\n",  # before the traps
+            self.TRAPS + 'printf "%s" "$((SECONDS - 1))"\n',  # arithmetic
+            self.TRAPS + "  # a comment with `code` and $(this)\n",
+        ):
             with self.subTest(script=script):
                 self.assertEqual(comsubs_after_signal_traps(script), [])
 
@@ -694,8 +799,9 @@ class Wiring(unittest.TestCase):
     def test_settings_wire_the_stop_hook(self):
         with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as f:
             stop = json.load(f)["hooks"]["Stop"]
-        self.assertEqual(stop, [{"hooks": [{"type": "command",
-                                            "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py"', "timeout": 30}]}])
+        self.assertEqual(
+            stop, [{"hooks": [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/scripts/hooks/stop_verify_guard.py"', "timeout": 30}]}]
+        )
 
 
 if __name__ == "__main__":

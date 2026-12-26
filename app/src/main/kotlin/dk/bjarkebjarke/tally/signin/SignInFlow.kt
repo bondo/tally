@@ -22,7 +22,9 @@ import androidx.navigation3.ui.NavDisplay
  * password ("Forgot password?"). Back returns one screen; the back stack is saved. While [checkYourEmail] is set
  * (AUTH-05, AUTH-10, R3-01), [verifyEmail] is the only entry, so it covers all of them. After a password or a Google
  * account that was right for an account with two-step verification, [secondFactor] (AUTH-09.3) is pushed over the
- * screen that asked, until its back or the sign-in ends. The screens are slots, so the flow holds no view model.
+ * screen that asked, until its back or the sign-in ends. When nothing waits for the code any more, [secondFactorEnded]
+ * is told whether the email screen is open, and the flow returns to it, else to sign-in. The screens are slots, so the
+ * flow holds no view model.
  */
 @Composable
 fun SignInFlow(
@@ -38,7 +40,8 @@ fun SignInFlow(
     verifyEmail: @Composable () -> Unit = {},
     secondFactorNeeded: Boolean = false,
     spendSecondFactor: () -> Unit = {},
-    secondFactor: @Composable (onBack: () -> Unit) -> Unit = {},
+    secondFactorEnded: (askedByEmail: Boolean) -> Unit = {},
+    secondFactor: @Composable (onBack: () -> Unit, onStartAgain: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val backStack = rememberSaveable(saver = SignInBackStackSaver) { mutableStateListOf(SignInKey.SignIn) }
     // Screens opened over the email screen, whose entry keeps its saved state: a new number is an opening (OnOpened).
@@ -91,7 +94,7 @@ fun SignInFlow(
                         }
 
                         SignInKey.SecondFactor -> {
-                            secondFactor { backStack.close(key) }
+                            secondFactor({ backStack.close(key) }) { backStack.endCodeStep(secondFactorEnded) }
                         }
 
                         SignInKey.CheckYourEmail -> {
@@ -126,3 +129,15 @@ private val SignInBackStackSaver =
         save = { it.toList() },
         restore = { it.toMutableStateList() },
     )
+
+/**
+ * Leaves a code step that nothing waits for, once. The email screen may be under more than the code step: its links
+ * stay usable while the sign-in runs.
+ */
+private fun SnapshotStateList<SignInKey>.endCodeStep(ended: (askedByEmail: Boolean) -> Unit) {
+    if (last() != SignInKey.SecondFactor) return
+    val byEmail = SignInKey.Email in this
+    ended(byEmail)
+    val asked = if (byEmail) SignInKey.Email else SignInKey.SignIn
+    while (last() != asked) removeAt(lastIndex)
+}

@@ -1,6 +1,7 @@
 package dk.bjarkebjarke.tally.domain.household
 
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 
 /**
  * The household screen's reads and revoke (M1-101 for M1-19; PLAN 3.1 Reads, HH-02, Expired invites). The two
@@ -43,10 +44,14 @@ sealed interface HouseholdState {
     data object Failed : HouseholdState
 }
 
-/** A member doc as the household screen lists it (P9: the `displayName` copied when they joined). */
+/**
+ * A member doc as the household screen lists it (P9: the `displayName` copied when they joined). [joinedAt]: the
+ * server's time of the join, which the log of changes names by (M3.md H19); null while the phone does not know it.
+ */
 data class HouseholdMember(
     val uid: String,
     val displayName: String,
+    val joinedAt: Instant? = null,
 )
 
 /** An invite the caller may revoke (HH-02): their own, or as the owner any of the household's. */

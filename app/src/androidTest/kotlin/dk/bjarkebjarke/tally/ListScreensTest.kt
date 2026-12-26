@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.core.app.ApplicationProvider
@@ -210,7 +212,13 @@ class ListScreensTest {
     private fun removeItem(name: String) {
         compose.onNodeWithText(name).performClick()
         steps.awaitText(R.string.item_sheet_remove)
-        steps.text(R.string.item_sheet_remove).performClick()
+        // The sheet opens with the cursor in the name, so the keyboard moves it, and on this screen Remove can end up
+        // below the visible part: wait for the sheet, scroll to Remove as a user does, and tap it when it is still.
+        steps.awaitSettled(steps.text(R.string.item_sheet_edit_title))
+        val remove = steps.text(R.string.item_sheet_remove)
+        remove.performScrollTo()
+        steps.awaitSettled(remove)
+        remove.assertIsDisplayed().performClick()
         steps.awaitText(R.string.open_list_undo)
     }
 

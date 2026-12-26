@@ -3,6 +3,10 @@ package dk.bjarkebjarke.tally.account
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -45,6 +49,56 @@ class DeleteAccountDialogsTest {
                 )
             }
         }
+
+    private val announced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+    private val running = "Deleting your account. This can take a few minutes."
+
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "en")
+    fun aRunningDeletionSaysSoAtTheConfirmInPlaceOfTheWarning() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true, deleting = true))
+        compose.onNodeWithText(running).assert(announced)
+        compose.onNodeWithText("This cannot be undone.", substring = true).assertDoesNotExist()
+    }
+
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "da")
+    fun aRunningDeletionSaysSoAtThePasswordPromptInPlaceOfTheNote() {
+        show(
+            DeleteAccountUiState(step = DeleteAccountStep.Password, password = "hunter2", busy = true, deleting = true),
+        )
+        compose.onNodeWithText("Din konto slettes. Det kan tage nogle få minutter.").assert(announced)
+        compose.onNodeWithText("først logge ind igen", substring = true).assertDoesNotExist()
+    }
+
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "en")
+    fun theStartsRetryOfADeletionSaysItRuns() {
+        val error = DeleteAccountError.Failed
+        show(DeleteAccountUiState(error = error, required = true, busy = true, deleting = true))
+        compose.onNodeWithText(running).assert(announced)
+        compose.onNodeWithText("Could not delete your account. Try again.").assertDoesNotExist()
+    }
+
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "en")
+    fun nothingSaysADeletionRunsBeforeItIsStarted() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Password))
+        compose.onNodeWithText(running).assertDoesNotExist()
+    }
+
+    // trace: M2-316
+    @Test
+    @Config(qualifiers = "en")
+    fun whileTheSignInIsStillAskedForNothingSaysADeletionRuns() {
+        show(DeleteAccountUiState(step = DeleteAccountStep.Confirm, busy = true))
+        compose.onNodeWithText(running).assertDoesNotExist()
+        compose.onNodeWithText("This cannot be undone.", substring = true).assertExists()
+    }
 
     @Test
     @Config(qualifiers = "en")

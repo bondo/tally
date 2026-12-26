@@ -129,8 +129,14 @@ class HouseholdViewModel(
         watching =
             viewModelScope.launch {
                 launch {
+                    // A new owner changes which invites this user may list and revoke, so they are read again (M2-316).
+                    var owner: String? = null
                     details.household(householdId).collect { s ->
                         if (!(settling && s == HouseholdState.Gone)) state.update { it.copy(household = s) }
+                        if (s is HouseholdState.Live) {
+                            if (owner != null && owner != s.ownerUid) launch { refreshInvites(householdId) }
+                            owner = s.ownerUid
+                        }
                     }
                 }
                 launch {

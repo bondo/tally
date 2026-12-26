@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import dk.bjarkebjarke.tally.domain.list.Wanted
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.domain.start.StartStep
+import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeServerCopy
@@ -28,7 +29,7 @@ class StartLostAfterRestartTest {
     private val online = CompletableDeferred<Unit>()
     private val record = QueuedRecord(store, scope.backgroundScope)
     private val server = FakeServerCopy().apply { onRead = { online.await() } }
-    private val lost = LostAfterRestart(record, server)
+    private val lost = LostAfterRestart(record, server, FakeConnectivity())
     private val start = StartListDeletes(FakeLists("me"), noPrune(), lost, scope.backgroundScope)
 
     /** The start showed each of [steps] offline, and then was online: the loss is told of [times] times. */
@@ -58,7 +59,7 @@ class StartLostAfterRestartTest {
     @Test
     fun aSignOutEndsTheCheckAndTheNextHomeStartsOne() = told(1, StartStep.Home, StartStep.SignIn, StartStep.Home)
 
-    /** R1-02 of #1496: a start offline with nothing left to send; also a screen that ended before the message did. */
+    /** R1-02 of #1496: a start the server did not answer; also a screen that ended before the message did. */
     @Test
     fun theNextHomeChecksAgainOnceACheckEndedAsLongAsALossIsNotToldOf() {
         server.unanswered += 1..5

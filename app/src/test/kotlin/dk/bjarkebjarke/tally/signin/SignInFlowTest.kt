@@ -44,6 +44,7 @@ class SignInFlowTest {
     private var checkYourEmail by mutableStateOf(false)
     private var secondFactorNeeded by mutableStateOf(false)
     private var shown = 0
+    private val ended = mutableListOf<Boolean>()
     private var staleCreate: () -> Unit = {}
     private var createBack: () -> Unit = {}
     private var flagInMemory: (Boolean) -> Unit = {}
@@ -82,10 +83,14 @@ class SignInFlowTest {
                         shown++
                         secondFactorNeeded = false
                     },
-                    secondFactor = { onBack ->
+                    secondFactorEnded = { ended += it },
+                    secondFactor = { onBack, onStartAgain ->
                         // As SecondFactorRoute: the code screen has a back handler of its own.
                         BackHandler { onBack() }
-                        Text("Code screen", Modifier.clickable(onClick = onBack))
+                        Column {
+                            Text("Code screen", Modifier.clickable(onClick = onBack))
+                            Text("Code expired", Modifier.clickable(onClick = onStartAgain))
+                        }
                     },
                 )
             }
@@ -330,6 +335,42 @@ class SignInFlowTest {
         compose.onNodeWithText("Code screen").assertExists()
         systemBack()
         compose.onNodeWithText("Email screen").assertExists()
+    }
+
+    // trace: M2-314 AUTH-09.3
+    @Test
+    fun aCodeStepThatEndsAfterARestoreReturnsToTheEmailScreenAndSaysSo() {
+        show()
+        compose.onNodeWithText("Use email and password").performClick()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Code expired").performClick()
+        compose.onNodeWithText("Email screen").assertExists()
+        ended shouldBe listOf(true)
+    }
+
+    // trace: M2-314 AUTH-09.3
+
+    /** "Create account" stays usable while the password sign-in runs, so the code step can come over it. */
+    @Test
+    fun aCodeStepThatEndsOverCreateAccountReturnsToTheEmailScreen() {
+        show()
+        openCreate()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.onNodeWithText("Code expired").performClick()
+        compose.onNodeWithText("Email screen").assertExists()
+        ended shouldBe listOf(true)
+    }
+
+    // trace: M2-314 AUTH-09.3
+    @Test
+    fun aCodeStepThatEndsOverSignInSaysSoThere() {
+        show()
+        compose.runOnIdle { secondFactorNeeded = true }
+        compose.onNodeWithText("Code expired").performClick()
+        compose.onNodeWithText("Use email and password").assertExists()
+        ended shouldBe listOf(false)
     }
 
     // trace: M2-163.5

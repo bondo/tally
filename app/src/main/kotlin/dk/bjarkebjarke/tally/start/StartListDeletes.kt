@@ -31,8 +31,8 @@ import javax.inject.Singleton
  * to the front at one (StartViewModel.foregrounded), runs it again. One that comes while a run still waits starts no
  * other, also when that run then ends unanswered. The prune has a job of its own, so neither waits for the other, and
  * it runs once per sign-in however often the resume runs: offline it waits for the server's answer instead of ending.
- * The check runs again at each of those homes unless one still runs: offline with nothing left to send it gives up, and
- * a loss whose message was not shown to its end is found again.
+ * The check runs again at each of those homes unless one still runs: offline it waits for the network (M2-213.4), it
+ * gives up when the server does not answer, and a loss whose message was not shown to its end is found again.
  */
 @Singleton
 class StartListDeletes
