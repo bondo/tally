@@ -1,5 +1,7 @@
 package dk.bjarkebjarke.tally.account
 
+import android.database.sqlite.SQLiteFullException
+import android.os.OperationCanceledException
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.domain.export.DataExport
 import dk.bjarkebjarke.tally.domain.export.ExportFormat
@@ -141,7 +143,7 @@ class ExportViewModelTest {
 
     // trace: M2-339
 
-    /** M2-339 (E-07): opening the file can be refused with more than an IOException; that must not close the app. */
+    /** M2-339 opening the file can be refused with more than an IOException; that must not close the app. */
     @Test
     fun aRefusalToOpenTheFileSaysSaveFailed() {
         val refusals =
@@ -150,6 +152,8 @@ class ExportViewModelTest {
                 IllegalArgumentException("unknown document"),
                 IllegalStateException("provider gone"),
                 UnsupportedOperationException("cannot write"),
+                SQLiteFullException("the provider's database is full"),
+                OperationCanceledException("the provider gave up"),
             )
         for (refusal in refusals) {
             val viewModel = viewModel()
