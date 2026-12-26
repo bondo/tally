@@ -68,6 +68,9 @@ sealed interface OpenListUiState {
     /** The list is gone, no longer readable (SYNC-02) or just archived (LIST-06.1): the screen leaves it. */
     data object Gone : OpenListUiState
 
+    /** The list was just archived from its menu: the screen goes to the Lists screen (LIST-06.1). */
+    data object Archived : OpenListUiState
+
     /**
      * [rows] are in the ITEM-05 order, only those [filter] lets through; [progress] counts all items.
      * [items]: all of them, in listener order, for the add and edit sheets' duplicate hint (M2-32).
@@ -147,6 +150,7 @@ sealed interface OpenListNotice {
 
     /** [list] was archived in its menu: says where it is (LIST-06.1). */
     data class ListArchived(
+        val listId: String,
         val list: String,
     ) : Named
 
@@ -550,7 +554,7 @@ private suspend fun OpenListWork.make(
         is ListMark.Archive -> {
             if (change.on) {
                 when (archive.archive(listId)) {
-                    Archiving.Sent -> OpenListNotice.ListArchived(name)
+                    Archiving.Sent -> OpenListNotice.ListArchived(listId, name)
                     Archiving.Full -> OpenListNotice.ArchiveFull
                     Archiving.Failed -> null
                 }

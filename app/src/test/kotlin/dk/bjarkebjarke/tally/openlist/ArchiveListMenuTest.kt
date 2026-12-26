@@ -96,7 +96,7 @@ class ArchiveListMenuTest {
     @Test
     @Config(qualifiers = "en")
     fun whereAnArchivedListIsIsSaid() =
-        says(OpenListNotice.ListArchived("Board games"), "“Board games” moved to Archived")
+        says(OpenListNotice.ListArchived("l1", "Board games"), "“Board games” moved to Archived")
 
     @Test
     @Config(qualifiers = "en")
@@ -109,7 +109,7 @@ class ArchiveListMenuTest {
     @Test
     @Config(qualifiers = "da")
     fun whereAnArchivedListIsIsSaidInDanish() =
-        says(OpenListNotice.ListArchived("Brætspil"), "“Brætspil” er flyttet til Arkiveret")
+        says(OpenListNotice.ListArchived("l1", "Brætspil"), "»Brætspil« er flyttet til Arkiveret")
 
     @Test
     @Config(qualifiers = "da")

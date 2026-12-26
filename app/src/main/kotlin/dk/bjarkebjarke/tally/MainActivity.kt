@@ -222,7 +222,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
-                openList = { id, onBack -> OpenListContent(id, onBack, banner) },
+                openList = { id, onBack, onShowLists -> OpenListContent(id, onBack, onShowLists, banner) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
     private fun OpenListContent(
         id: String,
         onBack: () -> Unit,
+        onShowLists: () -> Unit,
         banner: BannerState,
     ) {
         val snackbar = remember { SnackbarHostState() }
@@ -271,6 +272,7 @@ class MainActivity : ComponentActivity() {
             onShare = { kind, household -> shareListModel.open(id, kind, household) },
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
+            onShowLists = onShowLists,
         )
         RenameListRoute(renameListModel, id)
         DeleteListRoute(deleteListModel, id) {

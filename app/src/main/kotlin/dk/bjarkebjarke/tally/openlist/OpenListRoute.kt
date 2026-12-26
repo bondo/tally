@@ -42,6 +42,7 @@ fun OpenListRoute(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     covered: Boolean = false,
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
+    onShowLists: () -> Unit = onBack,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     // Open with the route, close when it leaves: the next open does not start from this one's state. A configuration
@@ -59,6 +60,7 @@ fun OpenListRoute(
     }
     // Leaving twice is harmless (the root's Back only clears what is open); a stable state does not recompose.
     if (state == OpenListUiState.Gone) SideEffect(onBack)
+    if (state == OpenListUiState.Archived) SideEffect(onShowLists)
     val sheetState by sheet.uiState.collectAsStateWithLifecycle()
     val loaded = state as? OpenListUiState.Loaded
     val items = loaded?.items

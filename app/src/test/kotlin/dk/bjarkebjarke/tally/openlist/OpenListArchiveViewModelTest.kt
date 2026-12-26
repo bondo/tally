@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.openlist
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.Archiving
+import dk.bjarkebjarke.tally.domain.list.DeniedWrite
+import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.MAX_ARCHIVED
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -87,9 +89,9 @@ class OpenListArchiveViewModelTest {
             model.setArchived(true)
             archive.ids shouldBe setOf("l1")
             pins.ids shouldBe emptySet()
-            model.uiState.value shouldBe OpenListUiState.Gone
+            model.uiState.value shouldBe OpenListUiState.Archived
             model.close()
-            model.homeNotice.value?.notice shouldBe OpenListNotice.ListArchived("Indkøb")
+            model.homeNotice.value?.notice shouldBe OpenListNotice.ListArchived("l1", "Indkøb")
             model.notice.value shouldBe null
         }
 
@@ -192,6 +194,42 @@ class OpenListArchiveViewModelTest {
             model.open("l2")
             answer.complete(Archiving.Sent)
             (model.uiState.value is OpenListUiState.Loaded) shouldBe true
-            model.homeNotice.value?.notice shouldBe OpenListNotice.ListArchived("Indkøb")
+            model.homeNotice.value?.notice shouldBe OpenListNotice.ListArchived("l1", "Indkøb")
+        }
+
+    /** LIST-06.4: a list brought back is not said to be archived any more, whether or not that message was seen. */
+    @Test
+    fun aListBroughtBackTakesItsWaitingMessageWithIt() =
+        runTest {
+            val model = open()
+            model.setArchived(true)
+            model.close()
+            model.open("l1")
+            model.setArchived(false)
+            model.close()
+            model.homeNotice.value shouldBe null
+        }
+
+    @Test
+    fun aBringBackLeavesTheMessageOfAnotherListOfTheSameName() =
+        runTest {
+            val model = open()
+            model.setArchived(true)
+            model.close()
+            archive.ids = archive.ids + "l2"
+            model.open("l2")
+            model.setArchived(false)
+            model.close()
+            model.homeNotice.value?.notice shouldBe OpenListNotice.ListArchived("l1", "Indkøb")
+        }
+
+    @Test
+    fun aBringBackMessageHidesNoLostChange() =
+        runTest {
+            archive.ids = setOf("l1")
+            val model = open()
+            items.denials.tryEmit(ItemDenial("l1", null, DeniedWrite.Rejected))
+            model.setArchived(false)
+            model.notice.value shouldBe OpenListNotice.ChangesDropped(1)
         }
 }

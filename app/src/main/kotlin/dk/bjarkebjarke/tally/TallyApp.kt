@@ -75,7 +75,7 @@ fun TallyApp(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
-    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -151,7 +151,7 @@ fun TallyApp(
     avatarInitial: () -> String = { "" },
     lists: ListsUiState = ListsUiState.Loaded(emptyList()),
     createList: @Composable (onCreated: (String) -> Unit) -> Unit = {},
-    openList: @Composable (id: String, onBack: () -> Unit) -> Unit = { _, _ -> },
+    openList: @Composable (id: String, onBack: () -> Unit, onShowLists: () -> Unit) -> Unit = { _, _, _ -> },
     homeNotice: HomeNotice? = null,
     homeWait: HomeWait = remember { HomeWait() },
 ) {
@@ -176,7 +176,7 @@ fun TallyApp(
                 val invite = pendingInvite?.takeIf { state.route is StartStep.Home }
                 TransferFirstAfterResume(state, onDismissTransferFirst) { open(Opened.Household) }
                 // LIST-06.4: the Archived screen with no list left closes, also from under an open list
-                CloseWhenNoneArchived(opened == Opened.Archived, lists, homeNotice) { close(Opened.Archived) }
+                CloseWhenNoneArchived(opened == Opened.Archived, lists) { close(Opened.Archived) }
                 NavDisplay(
                     backStack = backStackOf(state.route, account != null, opened, openedList, invite),
                     onBack = {
@@ -209,7 +209,7 @@ fun TallyApp(
                             entry<ArchivedKey> {
                                 ArchivedRoute(lists, listsActions, homeNotice, show) { close(Opened.Archived) }
                             }
-                            entry<OpenListKey> { key -> openList(key.id) { openedList = null } }
+                            entry<OpenListKey> { key -> openList(key.id, { openedList = null }) { openedList = null } }
                             entry<HouseholdKey> { household { close(Opened.Household) } }
                             entry<JoinKey> { key -> join(key.code, onInviteClose) }
                             entry<AccountKey> { AccountEntry(account, { close(Opened.Account) }, open) }

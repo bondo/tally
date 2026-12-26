@@ -52,7 +52,7 @@ class ListsOrderDuringOpenTransitionTest {
             TallyAppNoOps(
                 StartUiState.Ready(StartStep.Home),
                 lists = lists,
-                openList = { id, _ -> Text("Open list $id") },
+                openList = { id, _, _ -> Text("Open list $id") },
             )
         }
 

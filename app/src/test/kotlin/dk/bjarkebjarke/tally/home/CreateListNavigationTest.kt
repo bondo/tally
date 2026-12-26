@@ -72,6 +72,7 @@ class CreateListNavigationTest {
                 openList = {
                     id,
                     onBack,
+                    _,
                     ->
                     OpenListRoute(
                         openModel,
