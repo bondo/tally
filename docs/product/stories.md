@@ -286,14 +286,15 @@ ownership or delete the household, so that the household stays under control.
   those I archived (LIST-06.2). <!-- ac: LIST-01.1 M2 -->
 * Given a list in that screen, then it shows its name and whether it is private or shared; a shared list created by
   someone else also shows the creator's display name. <!-- ac: LIST-01.2 M2 -->
-* Given I have no lists, then I see an empty state that explains lists and offers "Create list". <!-- ac: LIST-01.3 M2 -->
+* Given I have no lists, then I see an empty state that explains lists and offers "Create list". It does not show while the
+  server has not yet answered and this phone holds none of my lists (LIST-01.16). <!-- ac: LIST-01.3 M2 -->
 * Given my lists, then the most recently used is first ("used" = last opened by me, kept on the device only; lists never opened on this device follow their last change: OQ-35), and each shows its progress as
   small text under its name, for example "12 of 30" (OQ-8, OQ-9). Pinned lists come before this order (LIST-05.1). There is no search in v1. <!-- ac: LIST-01.4 M2 -->
 * Given a list in that screen, when I tap it, then it opens, and Back returns to the Lists screen. <!-- ac: LIST-01.5 M2 -->
 * Given the Lists screen, then its top bar has a sort menu with two choices, "Last opened" (the default, LIST-01.4) and
   "Name"; the current choice is marked. <!-- ac: LIST-01.6 M2 -->
 * Given I choose "Name", then the lists are sorted by name with the item-name rule of ITEM-05.1 (case ignored, æ, ø
-  and å after z, in that order: OQ-33); lists whose names are equal under that rule keep a fixed order. Opening a list
+  and å after z, in that order, and numbers in names as numbers: OQ-33); lists whose names are equal under that rule keep a fixed order. Opening a list
   does not move it. My choice is kept on this device only (not synced, not in the household), survives a restart, and
   is not deleted at sign-out; with no choice stored the order is "Last opened" (OQ-8, issue #966). Pinned lists come
   first also when sorted by name (LIST-05.1). <!-- ac: LIST-01.7 M2 -->
@@ -320,6 +321,11 @@ ownership or delete the household, so that the household stays under control.
 * Given the server refuses to read the household's lists, when I have been removed from the household or it has been
   deleted, then there is no notice and only the dialog of HH-06.7 or HH-06.8: the notice waits for the membership check
   of HH-06.10, and shows if that check fails or finds nothing. <!-- ac: LIST-01.15 M2 -->
+* Given the server has not yet answered about my lists and this phone holds none of them, archived ones included (for example a new phone whose
+  connection dropped, or is open but silent), then the screen does not say that I have no lists and does not stay blank:
+  after at most a short wait it says that no lists are on this phone yet and that Tally looks again when I am online, in
+  words that also suit someone who has none. "Create list" still works (SYNC-01.2), and when the answer comes, the screen
+  shows my lists, or the empty state of LIST-01.3 if I have none. <!-- ac: LIST-01.16 M2 -->
 
 **LIST-02 Create a list.** As a user, I want to create a list with a name and a type, so that I can start collecting
 items.
@@ -340,8 +346,13 @@ items.
 lists stay tidy.
 * Given I created the list or it is shared with me (OQ-2, OQ-3), when I delete it, then I am first asked to confirm, with
   the list's name and its number of items (OQ-10); when I confirm, the list and all its items are gone, also for
-  members if it was shared. <!-- ac: LIST-04.1 M2 -->
+  members if it was shared (a shared list needs a connection, LIST-04.3). <!-- ac: LIST-04.1 M2 -->
 * Given I cancel, then nothing changes. <!-- ac: LIST-04.2 M2 -->
+* Given a shared list, whether I created it or it is shared with me, and no network, also one that drops as I confirm,
+  when I confirm deleting it, then I see "This needs a connection", and a delete that did not reach the server is not
+  kept on the phone and sent later, so that what others added meanwhile is not lost (owner decision 8087044782). <!-- ac: LIST-04.3 M2 -->
+* Given a private list and no network, when I confirm deleting it, then it is gone at once, and it is deleted on the
+  server when the network returns. <!-- ac: LIST-04.4 M2 -->
 
 **LIST-05 Pin a list.** As a user, I want the lists I use most at the top, so that I find them at once.
 * Given a list I can see, when I choose "Pin list" in its menu, then its row has a pin and comes before every list that is
@@ -447,11 +458,12 @@ and what I still miss.
 **ITEM-05 See what a list contains.** As a user, I want to see every item of a list with its check state (and years),
 so that I know at a glance what I have.
 * Given an open plain list sorted by name, then each item shows its name and whether it is checked, sorted by name,
-  ignoring case, with æ, ø and å after z, in that order (OQ-33). Items whose names are equal under this rule keep the order they
-  were added in, oldest first. <!-- ac: ITEM-05.1 M2 -->
+  ignoring case, with æ, ø and å after z, in that order, and with a run of the digits 0 to 9 compared as one number, so
+  "Bind 2" comes before "Bind 10" (OQ-33). Items whose names are equal under this rule ("Bind 2" and "Bind 02" are) keep
+  the order they were added in, oldest first. <!-- ac: ITEM-05.1 M2 -->
 * Given an open collection list sorted by release year, then each item also shows its release year and re-release year (each only
   if set), sorted by release year, oldest year first, with items without a release year last (OQ-33); items with the same
-  release year (or both without one) are sorted by name with the same rule as plain lists, and then oldest added
+  release year (or both without one) are sorted by name with the same rule as plain lists (numbers as numbers), and then oldest added
   first. The re-release year does not change the order. <!-- ac: ITEM-05.2 M2 -->
 * Given an open list, then its progress shows at the top, for example "12 of 30" (OQ-9; packing lists and trips, M4: PACK-01.1, TRIP-02.1). <!-- ac: ITEM-05.3 M2 -->
 * Given a list with 30 or more items, then all can be reached by scrolling, and no name or year is cut off at the
@@ -460,7 +472,14 @@ so that I know at a glance what I have.
 * Given I turn on "Missing" or "Have" on a list with items, then only its unchecked or only its checked items are
   shown; turning one on turns the other off, and tapping the active one shows everything. The progress still counts the
   whole list, a result with nothing in it says so, and the list opens the way I left it, on this phone only (OQ-8,
-  owner decisions 7960339699 item 2 and 7960457991 item 2). There is no search in v1. (Packing lists and trips, M4: PACK-01.1, TRIP-02.7.) <!-- ac: ITEM-05.6 M2 -->
+  owner decisions 7960339699 item 2 and 7960457991 item 2; a row just checked or unchecked stays briefly, ITEM-05.8). There is no search in v1. (Packing lists and trips, M4: PACK-01.1, TRIP-02.7.) <!-- ac: ITEM-05.6 M2 -->
+* Given "Missing" or "Have" is on, when I check or uncheck an item so that the filter would hide it, then its row stays
+  in its place, showing its new state, until 2 seconds after my last tap on a box; each further tap starts the 2 seconds
+  again, and then all such rows leave together. The progress counts each tap at once. Choosing another filter or leaving
+  the list ends the wait (owner decision 8087044782). <!-- ac: ITEM-05.8 M2 -->
+* Given "Missing" or "Have" is on, when I add an item that the filter would hide (under "Have" one without "I have it",
+  under "Missing" one with it, ITEM-01.10), then the filter is off and the new item is in the list, as for the type filter
+  (LIST-07.5); an item that the filter shows leaves it on. <!-- ac: ITEM-05.9 M2 -->
 * Given any open list, with or without items, then the line under its name starts with its type, an icon and the word
   "Collection" or "Plain list", before the progress and who can see it; the line wraps between these parts when it is
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
@@ -603,6 +622,9 @@ so that we never work on an old copy.
   section 1, Sync); changes to different fields are both kept (PLAN section 3.2). <!-- ac: SYNC-02.2 M2 -->
 * Given I edited an item offline and another member deleted it meanwhile, when the network returns, then the item stays
   deleted and I see a short message that it was removed (PLAN section 3.2). <!-- ac: SYNC-02.3 M2 -->
+* Given more than three items I changed in one list were removed by others, and the messages name them (outside that
+  list), then the first three are named, each in its own message, and one more message counts the rest, for example
+  "12 more items were removed from Groceries". The count is per list (owner decision 8087343121). <!-- ac: SYNC-02.8 M2 -->
 * Given a list I have open is deleted, stops being shared, or leaves the household with its creator (HH-05, HH-06),
   then I leave it and see a short message. <!-- ac: SYNC-02.4 M2 -->
 * Given I edited a list offline and lost access to it meanwhile (the cases above, or I was removed), when the network
@@ -622,8 +644,8 @@ so that we never work on an old copy.
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.
 * Given there is no network, when I sign in the first time, create an account, verify my email, reset or change my
-  password, open an invite link, join, create, leave or manage a household, create an invite, share a list or stop
-  sharing it, delete my account, or turn two-step verification on or off, then I see "This needs a connection" and
+  password, open an invite link, join, create, leave or manage a household, create an invite, share a list, stop
+  sharing it or delete a shared list (LIST-04.3), delete my account, or turn two-step verification on or off, then I see "This needs a connection" and
   nothing half-done is left behind (OQ-22). Deleting the account and turning two-step verification on or off need a
   recent sign-in with the server (AUTH-04, AUTH-09), so they cannot wait offline. <!-- ac: SYNC-03.1 M1 -->
 
@@ -739,7 +761,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-17 | **Decided (2026-11-16):** when a household is deleted, its shared lists go back to being private to their creators; nothing is lost, creators are notified and may share again later. This is the one exception to the OQ-5 rule: a member who leaves, is removed or deletes their account still takes the lists they created with them. | AUTH-04, HH-05, HH-06 |
 | OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. **Decided (M2 planning, #640 comment 7459231100):** Q1 A, lazy anonymise of former members' uids when a member opens the list, and the soft delete nulls households.createdBy; Q2 A, v1 shows no adder. | AUTH-04, HH-05, HH-06 |
 | OQ-19 | **Decided (2026-11-16):** no rule between the two years: each is optional, either may be set alone and in any order; each only has to be from 1900 to the current year plus 50. Labels: English "re-release year", Danish "Genudgivelsesår". | ITEM-01, ITEM-02, ITEM-05 |
-| OQ-20..22 | **Decided (2026-11-16):** see [flow section 10](flow.md#10-new-open-questions): sharing without a household is disabled; an invite page "install, then tap the link again"; household, invite and sharing actions need a connection. | VIS-02, HH-03, SYNC-03 |
+| OQ-20..22 | **Decided (2026-11-16):** see [flow section 10](flow.md#10-new-open-questions): sharing without a household is disabled; an invite page "install, then tap the link again"; household, invite and sharing actions need a connection. **Amended (owner decision 8087044782 on #1589):** so does deleting a shared list; a private list can still be deleted offline (LIST-04). | VIS-02, HH-03, SYNC-03, LIST-04 |
 | OQ-23 | **Decided (2026-11-16):** email and password sign-in is built together with Google in v1 (M1), not later. Google stays the main button. **Amended (2026-11-23, owner decision, #15 comment 7110878938):** Google sign-in does not block v1. v1 ships with email and password only; Google stays in the code behind a build-time switch in :app (M1-86), off in v1, and is turned on after v1 once Tally has a public support email (M3-O1, then M3-O2 and M3-O3, then an app update). While the switch is off, "Continue with Google" is not shown. **Amended (owner decision 7272832415 item 3 on #431, M1-154):** the public support email exists, so Google sign-in is on in v1 and the 2026-11-23 "after v1" part no longer holds; the off state stays a build-time parameter (`-Ptally.googleSignIn=false`, M1-86, M1-139). | AUTH-01, AUTH-05..08, AUTH-10 |
 | OQ-24 | **Decided (2026-11-16):** two-step verification with an authenticator app (TOTP) is optional, for password accounts. | AUTH-09 |
 | OQ-25 | **Decided (2026-11-16):** accept the Identity Platform upgrade for TOTP if it needs no billing; the owner verifies this first, so AUTH-09 depends on it. | AUTH-09 |
@@ -750,7 +772,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-30 | **Decided (2026-11-16):** a planner drafts the privacy text in Danish and English during M1, naming Google as processor; the owner approves it; ready before anyone but the owner installs the app. | AUTH-05 |
 | OQ-31 | **Decided (2026-11-16):** changing the password is in v1 (AUTH-11); changing the email and linking a second method come after v1. | AUTH-10, AUTH-11 |
 | OQ-32 | **Decided (2026-11-16):** a list's type cannot be changed in v1. Turning a plain list into a collection list may come later (section 9). | LIST-02 |
-| OQ-33 | **Decided (2026-11-16):** collection lists put items without a release year last; plain lists sort by name ignoring case, with æ, ø, å after z. | ITEM-05 |
+| OQ-33 | **Decided (2026-11-16):** collection lists put items without a release year last; plain lists sort by name ignoring case, with æ, ø, å after z. **Amended (owner decision 8087324179 on #1589):** numbers in names sort as numbers, so "Bind 2" comes before "Bind 10", wherever names are sorted by this rule: the open list, a collection within one release year, the Lists screen and the export. | ITEM-05, LIST-01 |
 | OQ-34(b) | **Decided (2026-11-17, M1.md):** a password reset may add a password to a Google-only account (same account, no lists lost); M1-130 records what Firebase does. | AUTH-08, AUTH-10 |
 | OQ-34(c) | **Decided (2026-11-17, texts 2026-11-19, issue #192):** every failed password sign-in shows "Wrong email or password. If you signed up with Google, use Continue with Google." / "Forkert e-mail eller adgangskode. Hvis du oprettede dig med Google, så brug Fortsæt med Google." The Google button is "Continue with Google" / "Fortsæt med Google". **Note (2026-11-23, #15 comment 7110878938):** while the Google switch is off, the "If you signed up with Google, use Continue with Google." sentence is hidden and only "Wrong email or password." / "Forkert e-mail eller adgangskode." is shown. **Amended (owner decision 7272832415 item 3 on #431, M1-154):** the switch is on in v1, so the sentence now shows by default; it is hidden only in a build with `-Ptally.googleSignIn=false`. | AUTH-01, AUTH-07 |
 | OQ-34(a), non-Gmail | **Decided (2026-11-17, texts 2026-11-19):** Google is trusted only for `@gmail.com`. A non-Gmail Google account whose email has a password account fails with "This email already has an account. Sign in with your email and password." / "Der findes allerede en konto med denne e-mail. Log ind med din e-mail og adgangskode." | AUTH-10 |
