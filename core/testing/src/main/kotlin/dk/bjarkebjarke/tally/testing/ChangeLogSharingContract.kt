@@ -32,6 +32,14 @@ suspend fun ChangeLogWorld.twoMembersChangesComeInOneOrder() {
         "me Checked Milk",
         "$creator Added Milk",
     )
+    log.answers(LogAnswer.Read, log.open())
+    log.shows(
+        "$creator Unchecked Milk",
+        "me Renamed Milk>Oat milk",
+        "$creator ListRenamed Food>Shopping",
+        "me Checked Milk",
+        "$creator Added Milk",
+    )
 }
 
 suspend fun ChangeLogWorld.aMemberSeesNothingFromBeforeTheShare() {
@@ -53,4 +61,7 @@ suspend fun ChangeLogWorld.threeChecksInARowAreOneLine() {
     share()
     listOf("Milk", "Eggs", "Bread").forEach { write(member, LoggedWhat.Check(true), it) }
     opened(creator).shows("$member Ticked Checked Bread, Checked Eggs, Checked Milk")
+    // Nothing was recorded before the share, so the log says where it starts, not "since the share" (LIST-08.7).
+    val end = opened(member).text()?.end
+    expect(end is LogEnd.SinceStart) { "end: $end" }
 }
