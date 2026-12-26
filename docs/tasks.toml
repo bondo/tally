@@ -5151,7 +5151,7 @@ milestone = "M3"
 status = "todo"
 assignee = "owner"
 risk = "normal"
-depends_on = ["M3-12", "M3-13"]
+depends_on = ["M3-12", "M3-13", "M2-369"]
 notes = "M3.md H13, docs/TESTING.md section 10 steps 3 and 4. Before any build writes the history (M3-15.1 waits). In the console, once the build with M3-12 and M3-13 is on Google Play internal testing; the PR that records it raises firebase/test/compat/floor.json to the fixture of M3-12 (compat-2, or the next free number: M2-197.1 and M2-199.1 add fixtures too) with its version code. Done after 7 days, when no tester is below it"
 
 [[task]]
@@ -5501,7 +5501,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = ["M3-12", "M3-O4"]
+depends_on = ["M3-12", "M3-O4", "M2-377"]
 notes = "area:sync-merge. Files of open PRs #1263, #1309, #1330 and #1331 (strings). H9, H16 (owner, 8046639211). The query of a list's log documents starts at the list's createdAt (PLAN 3.1), as a refusal is silent here; my own logs are found by uid without a range. One write closes a log, nothing is copied, and no entry is deleted but with its list. Always first the items, then the log (H9). Leave and removal do nothing at once, as for items; account deletion closes them beside the own-uid anonymise of M2-40, before it leaves, and waits for that; it also waits for the own lists, over several days if needed: the marker of M1-32.4 resumes it, and the account screen says so (en and da). The open list closes what is left, beside FirestoreFormerMembers and as that does it (the members read from the server, a refusal is silent): a member and the creator the log of anyone who is no member any more, the creator every log but their own when the list is not shared, also when that happens while the list is open; for which FirestoreFormerMembers' pass, once an open today, runs again; and on someone else's list only, my own log from before my joinedAt or historyFrom, after nulling my uid on the items I added or last changed before that (M2-12's rule allows it; H9; the creator keeps theirs, H10). A log is closed only when the pass over the items has ended without one left. ReadEstimate and the PLAN 3.3 row: 1 write a person and list. Emulator tests, each with every entry still there: leave, removal, stop sharing, a deleted household, account deletion; a crash after the items, between two logs and after them, and the next run does the rest; closed twice at once; closed offline, sent after the person is back: refused, no message; an account with more entries on its own lists than one budget goes on at the next start; removed and back before anyone opened the list, and stopped and shared again: a member's old steps do not count, the new ones do; the creator's steps from before the share are still there after they open the shared list; no uid of a former member is left on the list, in its items or its logs, after its creator opens it; left and back, removed and back, and stopped and shared again with the list open all the time: no item that a closed log names has the uid from before. Split point, above 400 lines: first the own logs with the account screen, then the open list. ITEM-06.12, AUTH-04.5, LIST-08.8"
 
 [[task]]
@@ -8344,6 +8344,28 @@ notes = "Finding C-09 of the code review on #1207 (comment 7929133630). account/
 # slot 2
 
 [[task]]
+id = "M2-372"
+title = "Data: a change that cannot be noted on a full phone is not handed to Firestore, so Tally stays open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-128.4.2.2.1"]
+notes = "area:sync-merge. RA-03 (minor), without its own text (M2-375). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. With no storage left Firestore ends the app at the next write, and the tick is lost. QueuedRecord notes each change after the commit today and nobody looks at whether that worked. Now the note comes first, and the commit only once it is written, in the order of the taps. When it cannot be written nothing is committed: the change is not shown and is told of on the denials with the text that exists (1 change could not be saved). For items (ItemCommits.queue, resends too) and lists (ListCommits, the list delete). A sign-out waits for a change that is still being noted; a kill between note and commit is told of at the next start, which is right. The fix is not tried: first show on an emulated phone with full storage, as the review did, that the note fails when Firestore would; if it does not, stop and report. Measure what the wait adds to a tick. Not covered: pin, archive, the name and sharing, which have no note (M2-372.1); and Firestore also writes what others changed, and can end the app there. After the open work on ItemCommits (#1620, M2-128.4.2.2.1); M2-213.4 changes the same record, the later one merges main. Tests with a store that fails: tick, add, edit, delete, rename, new list; two quick taps keep their order. Split items from lists if it passes the size rule. Tag SYNC-01.2, SYNC-01.5. About 250 lines with tests"
+
+[[task]]
+id = "M2-372.1"
+title = "Data: pin, archive, the name and sharing on a full phone leave Tally open too"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-372", "M2-375"]
+notes = "area:sync-merge. The rest of RA-03 (R1-01 of #1664). These go to Firestore with no note on the phone: MyListMarks.queue (pin, archive), FirestoreProfileRepository.saveName and the share and stop sharing of ListWrites. Before each one, a small write to the phone that must work, by the way M2-372 proved; if it does not, nothing is handed to Firestore, the screen shows what was there before, and text 5 of flow.md 8.1 says so (M2-375). Read first whether the transactions (household, join, rename of the own name) can end the app on a full phone as well, and say so in the PR; they are not in this row. Tests with a store that fails, for each of the four. Tag SYNC-01.6, SYNC-01.7. About 120 lines with tests"
+
+[[task]]
 id = "M2-342"
 title = "A start with an expired sign-in token shows the lists at once"
 milestone = "M2"
@@ -8351,7 +8373,7 @@ status = "todo"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
-depends_on = []
+depends_on = ["M2-366"]
 notes = "R-01 (major). Reads review of code review 3 (comment 8081253063 on #1207). When the token has run out and the phone already knows that the email is verified, the start goes on at once and checks the new token behind the screen; if that says otherwise, the verify step comes then. Only for a start with an expired token: a token that still holds is read on the phone as today, and right after the email was verified the gate still waits for the claim (M1-129), as the rules refuse everything before it. High because a mistake here locks people out. Integration test on the Auth emulator; before and after times in the PR. Row C of the first analysis on #713. Tag AUTH-02.1, AUTH-06.2, AUTH-06.6. About 15 lines and tests"
 
 [[task]]
@@ -8743,6 +8765,17 @@ depends_on = ["M2-213"]
 notes = "area:sync-merge. Finding 1 of the second code review of held and refused changes (comment 8075952607 on #1207). When the read of the server after a denial fails without a denial (no connection), ItemCommits and ListCommits gave the change up without a word. Now readAgain makes it again once the server answers, 5 times in all, for the same user only, and what is never answered is told of as not saved (SYNC-02.6). Finding 2, a sign-out meanwhile, is M2-323"
 
 # slot 3
+
+[[task]]
+id = "M2-373"
+title = "Signing in says so, and Check your email says when the email could not be sent (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-O6", "M2-367", "M2-368"]
+notes = "The texts of SI-02 and SI-04. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 1 and 2 as M2-O6 approves them. (1) From the tap on Sign in or Continue with Google until the app leaves the screen, a line under the button, read out by TalkBack once; gone with an error. Not while the account picker is open. (2) When the email could not be sent, Check your email says so in place of the line that a link was sent, until Send again has worked or the app is started again, as it is kept in memory only; the same for an email that has an account (AUTH-10). Goldens of the three screens, light and dark, en and da, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-07.6, AUTH-06.9. About 200 lines with tests"
 
 [[task]]
 id = "M2-343"
@@ -9449,6 +9482,17 @@ notes = "Findings A-09 and A-10 of the accessibility review on #1207. Split from
 # slot 4
 
 [[task]]
+id = "M2-374"
+title = "The sign-in screen says that the session ended, and that unsent changes are lost (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-O6"]
+notes = "area:sync-merge. SI-05 (minor). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, texts 3 and 4 as M2-O6 approves them. SignedOutCleanup sees each end of a session: when neither SignOut nor the deletion of the account on this phone ended it, it notes that before it clears the copy, and also whether QueuedRecord held a change without an answer (not one marked refused). Two yes or no values and nothing of the account, kept outside the data that is cleared, so they outlive a stopped process; gone once anyone signs in. A signed-out start that finds no copy says nothing. The sign-in screen shows them as a line above the buttons, read out by TalkBack, until then. An account deleted on another phone ends the same way and gets the same line, as Firebase does not say why. Check the privacy text for the two values; a change there needs the owner. Tests: each way a session ends, with and without unsent changes, and a process stopped before the screen showed. Goldens, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag AUTH-02.2, AUTH-02.3. About 250 lines with tests"
+
+[[task]]
 id = "M2-344"
 title = "A tick reads, sorts and redraws an open list less often"
 milestone = "M2"
@@ -10043,6 +10087,28 @@ notes = "Follow-up from #749 (R1-03). The separator wraps with the part that fol
 # slot 5
 
 [[task]]
+id = "M2-375"
+title = "A change that a full phone could not keep says why (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-O6", "M2-372"]
+notes = "The text of RA-03. Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. flow.md 8.1, text 5 as M2-O6 approves it, in place of the general message of M2-372, on the open list and on the Lists screen, where the changes of a list that was left are told of. Two such changes in a row show it once at a time. Tag SYNC-01.6. About 60 lines with tests"
+
+[[task]]
+id = "M2-365"
+title = "A tapped invite link opens in the Tally that is already open"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "RA-01 (minor), first of the findings of code review 4. Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. android:launchMode singleTask on MainActivity, and a line in ManifestSurfaceTest. Take FLAG_ACTIVITY_SINGLE_TOP out of the four tests that send a link with it (JourneyTest, HouseholdManagementTest, StopSharingTest, ExportListsTest), as it hid the fault. Test: three links sent as another app sends them leave one activity, and the join screen shows. Check what opens over Tally and comes back to it: the share sheet, the file picker of the export, the Google account picker, the authenticator app. Tag HH-03.8. About 10 lines and tests"
+
+[[task]]
 id = "M2-325"
 title = "Rules: the owner's transfer and soft delete keep the household's invite count a whole number"
 milestone = "M2"
@@ -10561,6 +10627,38 @@ notes = "Design sign-off of M2-270.1 (M2.md section 9; 8038637539: screens and t
 # slot 6
 
 [[task]]
+id = "M2-O6"
+title = "Approve the new texts of code review 4 (en, da), or say what to change"
+milestone = "M2"
+status = "todo"
+assignee = "owner"
+risk = "normal"
+depends_on = []
+notes = "Six texts in flow.md 8.1, a draft until then, with where each one shows: Signing in; the email could not be sent; you were signed out; unsent changes are lost; the phone is out of storage; an invite refused because of the clock. The owner sees new texts before they are built (8089093813 on #1589); M2-373 to M2-376 wait for this, the other rows of the review do not. Record the decision by comment id; the PR that does so takes out the draft marks in flow.md and stories.md. The orchestrator creates the issue (4.5)"
+
+[[task]]
+id = "M2-376"
+title = "A refused invite points to the date and time of the phone (en, da)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-O6", "M2-378"]
+notes = "The text of H-02 of code review 2 (comment 8075672231 on #1207). flow.md 8.1, text 6 as M2-O6 approves it, for an invite that the rules refused while the app is not too old: a clock more than an hour ahead does that. Other failures keep the text of today. Tag HH-02.5. About 20 lines with tests"
+
+[[task]]
+id = "M2-366"
+title = "A confirmed email is remembered on the phone, also when Continue was never tapped"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "SI-01 (major). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. In FirebasePasswordAuthentication: when the token says that the email is verified and the user on the phone does not, reload the user, so that a later start offline with an expired token shows the lists. Beside the gate: the start never waits for it, and a reload that fails (a token can hold offline) changes no answer and is tried again at the next token. M2-342 changes the same lines and counts on what the phone remembers, so it waits for this row. High because a mistake here locks people out. Tests on the Auth emulator: verified by the link, never Continue, online once, then offline and with a connection that does not answer, both with an expired token: the lists. An email that is not verified stays at Check your email. Tag AUTH-02.1, AUTH-06.7. About 5 lines and tests"
+
+[[task]]
 id = "M2-326"
 title = "Stories: what code review 3 changes for the person using the app (docs)"
 milestone = "M2"
@@ -10990,6 +11088,28 @@ depends_on = []
 notes = "H-03, H-05 and H-06 of the code review in #1207 (comment 8075672231). The screen for one's own household's link, the invites read again when the owner changes, and a line while an account deletion runs"
 
 # slot 7
+
+[[task]]
+id = "M2-377"
+title = "Opening a list that is read-only for this version writes nothing to it"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "area:sync-merge. RA-04 (nit). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. FirestoreItems.open starts the removal of former members from the items (FirestoreFormerMembers) also on a list with a newer schemaVersion: skip it when the list is not editable. Emulator test: a list with a newer version and an item of a former member, opened: the item is unchanged on the server; the same list at the known version: the id is gone, as today. M3-13 adds the logs to the same pass, so it comes after this. Tag LIST-01.8. About 3 lines and a test"
+
+[[task]]
+id = "M2-367"
+title = "The sign-in forms stay as they are until the app leaves them, and the email goes along to Reset password"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "SI-02 (major) without its text, which is M2-373, and SI-06 (nit). Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. (1) After a sign-in that worked the form keeps the email and its button stays off until the app has left the screen; the same for Continue with Google and Create account. Today EmailSignInViewModel, SignInViewModel and CreateAccountViewModel empty the form as soon as Firebase answers, or as soon as the session is signed in. The password is kept in memory at most, never in the saved state. Once the screen is left the form is emptied, as the view models outlive it: after a sign-out it is empty and its button works, also when the session ends by itself before the lists came. The code step works as today. (2) The email typed on Sign in is filled in on Reset password, and the other way when the user goes back; an email already typed there is not written over by an empty one. Tests with a held-back name gate, for each of the three ways in. Tag AUTH-07.5, AUTH-08.5. About 60 lines and tests"
 
 [[task]]
 id = "M2-327"
@@ -11556,6 +11676,28 @@ notes = "To catch a flake that shows about once in 1,000 launches: repeat-tests.
 # slot 8
 
 [[task]]
+id = "M2-378"
+title = "A refused invite checks whether the app is too old"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = []
+notes = "The app part of H-02 (major) of code review 2 (comment 8075672231 on #1207); its other two points are for the owner (#725, #1140). FirestoreHouseholds.createInvite answers Failed for everything but the limit: a refusal by the rules gets its own answer, and HouseholdViewModel.invite then asks UpdateRechecks, as the open list does, so an app too old for the rules shows Update the app. Any other failure stays as it is, and so does the text: the hint on the clock is M2-376. An emulator test for the refusal (a clock 61 minutes ahead is refused by the rules of today). Tag HH-02.4. About 40 lines with tests"
+
+[[task]]
+id = "M2-368"
+title = "Create account with the right password of my own account signs me in, and an email that never went out does not count"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = ["M2-367"]
+notes = "SI-03 (minor) and the half of SI-04 (minor) that needs no text; the line is M2-373. Sign-in review (comment 8087842351 on #1207), owner decision 8089093813 on #1589. PasswordAccount.created. (1) When the email has an account, sign in with the password just typed. It fits: signed in, no second account; the verification email goes out only if the email is not verified, and then always, as for a new account today: the limits of Send again do not hold it back, but it counts for them, so the screen never speaks of an email that was not sent; two-step verification on: the code step, as at a sign-in. It does not fit, or the sign-in is refused in any other way (too many attempts, a Google-only email): the same screen and answers as today, nobody signed in. (2) saveName merges over what is there, so the typed name is saved only when the server says that none is saved; without an answer nothing is saved, and the name step asks. (3) A verified account needs an answer of its own beside CheckYourEmail: with the checkYourEmail flag set, Check your email would show after a later sign-out. (4) An email that could not be sent for lack of a connection or a failure is not counted, so Send again works at once. The same when the try to sign in got no answer, so that a cut connection does not tell whether the email has an account (AUTH-10). Update the KDoc (R3-01, R1-02) and M1.md where they say otherwise; M1.md section 2 and M1-15 have the note. Decision table over account, password, verified, two-step and connection; Auth emulator tests for the lost answer (1 email) and for sign out and create again. High: auth state. Tag AUTH-05.6, AUTH-05.8, AUTH-06.8, AUTH-10.1. About 50 lines and tests"
+
+[[task]]
 id = "M2-338"
 title = "What is typed while an item is being added is kept"
 milestone = "M2"
@@ -12083,6 +12225,17 @@ depends_on = ["M2-218.1"]
 notes = "Wireframe 01 and flow.md section 8 (M2-218.1, owner decision 8008704582 on #1088). SignInScreen still sends every SignInMessage to its snackbar; NeedsConnection becomes a line in the error colour above the buttons, announced as a live region. It stays until the next try (continueWithGoogle already resets the message), so it must not be spent by messageShown, which the screen calls at once today; view-model test. The other sign-in messages (no account, email has a password, failed) are unchanged. Compose test and goldens SignInMessageNeedsConnection_*"
 
 # slot 9
+
+[[task]]
+id = "M2-369"
+title = "Update the app comes before the dialog of an unfinished account deletion"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "high"
+risk_class = "A"
+depends_on = []
+notes = "RA-02 (minor). Review of the released app (comment 8088501320 on #1207), owner decision 8089093813 on #1589. Before M3-O6 raises the minimum version. StartViewModel: when an update is required it shows, whatever the resume of the deletion says (checking, blocked). Decided here, cheap to change: a version known to be too old does not start the resume either, as it may lack what the deletion needs; the marker stays, and the deletion goes on at the first start after the update. So the resume waits for the first answer of the update gate, which comes from the phone at once (MinVersionGate); one that already runs when a new minimum arrives goes on behind the update screen. High because a mistake in the start gate locks people out. Tests: the version below the minimum with a deletion that fails, that wants a sign-in, and that is still being checked; a minimum that arrives while the dialog shows; no minimum known; the update done. Tag START-01.1, START-01.6, AUTH-04.4. About 15 lines and tests"
 
 [[task]]
 id = "M2-339"
