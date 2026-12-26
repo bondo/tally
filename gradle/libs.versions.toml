@@ -27,7 +27,7 @@ androidxTestRunner = "1.7.0"
 uiautomator = "2.4.1"
 # Espresso 3.5.1 calls InputManager.getInstance(), gone on SDK 37. Compose test 1.13 asks for this version itself; espresso-intents shares it.
 androidxTestEspresso = "3.7.0"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.8"
 composeRulesDetekt = "0.6.8"
 kotlinxCoroutines = "1.11.0"
 spotless = "8.12.0"
