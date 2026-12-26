@@ -123,6 +123,20 @@ class HouseholdRouteTest {
         compose.waitForIdle()
         startedActivity() shouldBe null
         compose.onNodeWithText("The invite could not be made. Try again.").assertExists()
+        compose.mainClock.advanceTimeBy(30_000)
+        compose.waitForIdle()
+        model.uiState.value.message shouldBe null
+    }
+
+    @Test
+    fun theSameFailureAgainGetsItsOwnFullSnackbar() {
+        inHousehold()
+        households.inviteResult = InviteResult.Failed
+        repeat(2) {
+            compose.onNodeWithTag(INVITE_BUTTON_TAG).performScrollTo().performClick()
+            compose.mainClock.advanceTimeBy(8_000)
+        }
+        compose.onNodeWithText("The invite could not be made. Try again.").assertExists()
     }
 
     @Test
