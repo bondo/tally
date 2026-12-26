@@ -1,0 +1,21 @@
+# Finished rows, moved out of docs/tasks.toml by `scripts/tasks.py archive` and read together with it. Do not edit.
+
+[[task]]
+id = "M6-01"
+title = "Release build: version code from -Ptally.versionCode and optional upload-key signing from the environment"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Owner decision 7436548042 (Play internal track), part 1 of 4 of the Play workflow (with M6-02, M6-05 and M6-03; the four parts together are about 1000 changed lines, so each is its own PR). Release area: second reviewer (PLAN 9.1). Test-first in the style of scripts/test_google_services_release_gate.py, with negative cases, wired into verify.sh and CI. (a) :app's versionCode comes from the Gradle property tally.versionCode when it is given: a whole number from 1 to 2100000000 (Play's maximum); empty, zero, negative, too large or not a number fails the build with a clear message; without the property it stays 1. (b) A release signing config is used only when both TALLY_UPLOAD_KEYSTORE (path to a PKCS12 file outside the checkout) and TALLY_UPLOAD_KEYSTORE_PASSWORD are set, with the alias tally-upload written in the build file (MO-O10); only one of the two set fails the build; neither set keeps release unsigned as today (release-smoke unchanged). :app:bundleRelease still refuses the demo-tally stand-in (M1-30 gate). No key, password or keystore in the repo; a test creates a throwaway key at run time"
+
+[[task]]
+id = "M6-02"
+title = "scripts/play_upload.py: upload an AAB to the Play internal track through the Play Developer API"
+milestone = "M6"
+status = "done"
+assignee = "implementer"
+risk = "high"
+depends_on = []
+notes = "Owner decision 7436548042, part 2 of 4 of the Play workflow (M6-01, M6-05, M6-03). Release area: second reviewer. Test-first against a local fake of the API (no network in tests), with negative cases, wired into verify.sh and the CI scripts job. With a short-lived access token read from the environment (never an argument, never printed or logged) it opens an edit for dk.bjarkebjarke.tally, uploads the bundle, sets the internal track to that bundle's version code with status completed, and commits the edit; on any failure it deletes the edit and exits non-zero with the HTTP status and Google's error message, the token redacted. Python standard library only (urllib), so the job that holds the token installs nothing new; no third-party upload action. The API accepts only draft releases while the app is a draft app, which MO-O12's order covers (upload on after the first manual release rolled out); the error message for that case says so"
