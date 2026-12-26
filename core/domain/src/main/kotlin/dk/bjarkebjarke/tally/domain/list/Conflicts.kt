@@ -63,12 +63,15 @@ internal object Conflicts {
         val found = differ + theirs.filter { field -> all || undos.any { seen.after(it)[field] != seen[field] } }
         val same = wrote.filter { change is HistoryChange.Edit && now.fields[it] == change.after[it] }
         val changed = found - same.filter { field -> undos.none { field in it.written() } }.toSet()
-        val have = now.have.takeIf { change is HistoryChange.Remove && it != seen.have }
+        val have = now.have.takeIf { change is HistoryChange.Remove && (it != seen.have || writers.ticked(late)) }
         val mine = (differ + setOfNotNull(have).map { null }).filter { writers[it] == null }.toSet()
         val by = (changed + setOfNotNull(have).map { null }).mapNotNull { writers[it] }.toSet() - GONE
         return OtherSide(now.fields, changed, have, mine, by)
             .takeIf { changed.isNotEmpty() || mine.isNotEmpty() || have != null }
     }
+
+    /** A [late] one replaced their check, also when they only took their own tick back. */
+    private fun Map<ItemField?, String?>.ticked(late: Boolean) = late && this[null] !in setOf(null, GONE)
 
     /**
      * The item I had [seen] after [unseen], and who wrote each field and the check last. My Undo ([GONE]) wrote only
